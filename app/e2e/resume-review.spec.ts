@@ -1,10 +1,9 @@
 import { execFileSync } from 'node:child_process';
 import path from 'node:path';
 import { expect, test, type Page } from '@playwright/test';
-import { TEMPLATE } from '../src/modules/resumes/templates';
 import { expectNoSidewaysScroll, signInAsNew } from './helpers';
 
-const TEMPLATES = Object.values(TEMPLATE).map(({ label }) => label);
+const TEMPLATES = ['Classic', 'Side column', 'Big numbers', 'Timeline', 'European CV'];
 
 function giveWeakResume(email: string): void {
   execFileSync('npx', ['tsx', 'scripts/e2e-weak-resume.ts', email], {
@@ -39,7 +38,6 @@ test('a resume is improved one line at a time', async ({ page, browser, baseURL 
   // The address they sign in with is there already. They may take it off, and are told what
   // that means before the resume goes anywhere.
   await expect(page.getByTestId('resume-preview')).toContainText(email);
-  await page.getByRole('button', { name: 'Content', exact: true }).click();
   await page.getByRole('button', { name: 'Contact', exact: true }).click();
   await expect(page.getByLabel('Email')).toHaveValue(email);
   await page.getByLabel('Email').fill('');
@@ -146,13 +144,15 @@ test('the tabs stay where they are with the same count, and marks keep a dark ba
   }
   expect(new Set(seen).size, seen.join(' | ')).toBe(1);
 
-  // Advice about email and phone marks the contact details on every template, and never the
+  // Advice about email and phone marks the contact details on every type, and never the
   // headline. White letters get a line round them and nothing behind them.
   for (const name of TEMPLATES) {
     await page.goto('/resume');
-    await page.getByLabel('Templates for').selectOption('all');
-    await page.getByText(name, { exact: true }).first().click();
-    await expect(page.getByRole('radio', { name, exact: true })).toBeChecked();
+    await page.getByRole('button', { name: /^See all \d+ types$/ }).click();
+    await page.getByRole('button', { name: /^All \d+ types$/ }).click();
+    await page.getByTestId('resume-types').getByRole('button', { name, exact: true }).click();
+    await page.getByRole('button', { name: /^(Use|Keep) this type$/ }).click();
+    await expect(page.getByTestId('resume-type')).toContainText(name);
     await expect(page.getByTestId('resume-status')).toHaveText('Saved');
     await page.goto('/resume/review');
     await reach(page, 'contact');
@@ -160,7 +160,7 @@ test('the tabs stay where they are with the same count, and marks keep a dark ba
     const mark = page.getByTestId('review-sheet').first().locator('[data-mark="now"]');
     await expect(mark, name).toHaveAttribute('data-spot', 'contact');
     const isDark = await mark.evaluate((element) => element.closest('[data-dark]') !== null);
-    expect(isDark, name).toBe(name === 'Studio');
+    expect(isDark, name).toBe(name === 'Side column' || name === 'Big numbers');
     const none = 'rgba(0, 0, 0, 0)';
     if (isDark) await expect(mark, name).toHaveCSS('background-color', none);
     else await expect(mark, name).not.toHaveCSS('background-color', none);

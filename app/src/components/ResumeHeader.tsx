@@ -2,10 +2,10 @@ import type { ReactNode } from 'react';
 import { Tabs } from '@/components/ui';
 import styles from './ResumeHeader.module.css';
 
-export type ResumeTab = 'design' | 'review' | 'web' | 'profile';
+export type ResumeTab = 'design' | 'review' | 'web' | 'linkedin' | 'profile';
 
 /**
- * The top of the four parts of the Resume section. One component, so that going from one part to
+ * The top of the parts of the Resume section. One component, so that going from one part to
  * the next moves nothing: the title, one line and the tabs are always in the same place.
  */
 export function ResumeHeader({
@@ -41,6 +41,7 @@ export function ResumeHeader({
               ...(toImprove > 0 ? { count: toImprove } : {}),
             },
             { value: 'web', label: 'Web resume', href: '/resume/web' },
+            { value: 'linkedin', label: 'LinkedIn', href: '/resume/linkedin' },
             { value: 'profile', label: 'Profile', href: '/profile' },
           ]}
         />

@@ -140,10 +140,21 @@ export function Sheet({
       ))}
     </div>
   );
+  const isSideDark = side?.fill === 'accent' || side?.fill === 'ink';
   const cols = (node: ColsNode) => (
     <div className={join('rl-cols', cls('', node.align), cls('gap', node.gap))}>
       {node.cols.map((col, index) => (
-        <div key={index} className={cls('w', col.w)}>
+        <div
+          key={index}
+          className={cls('w', col.w)}
+          // This column stands on the painted side.
+          data-dark={
+            (isSideDark &&
+              col.w === side?.w &&
+              index === (side.at === 'left' ? 0 : node.cols.length - 1)) ||
+            undefined
+          }
+        >
           {draw(col.node)}
         </div>
       ))}
@@ -226,7 +237,7 @@ export function Sheet({
           {side ? (
             <div
               aria-hidden="true"
-              data-dark={side.fill === 'accent' || side.fill === 'ink' || undefined}
+              data-dark={isSideDark || undefined}
               className={join('rl-side', `rl-${side.at}`, cls('w', side.w), cls('g', side.fill))}
             />
           ) : null}

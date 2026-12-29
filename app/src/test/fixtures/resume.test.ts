@@ -50,6 +50,7 @@ describe('browser-test fixtures', () => {
       'jobs.read_posting',
       'spoken.hear',
       'spoken.write',
+      'linkedin.write',
     ]);
     expect(aiNoteSchema.safeParse(onDisk['matching.explain']).success).toBe(true);
     expect((onDisk['matching.explain'] as { adjustment: number }).adjustment).toBe(0);

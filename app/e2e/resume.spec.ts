@@ -28,9 +28,6 @@ function runScript(...args: string[]): void {
 
 const saved = (page: Page) => expect(page.getByTestId('resume-status')).toHaveText('Saved');
 const preview = (page: Page) => page.getByTestId('resume-preview');
-/** Beside the page, or under it on a phone, is one panel: the template, or what it says. */
-const showContent = (page: Page) =>
-  page.getByRole('button', { name: 'Content', exact: true }).click();
 /** On a phone the web page's designs and its settings take turns. */
 async function showWeb(page: Page, part: 'Design' | 'Address and contact'): Promise<void> {
   if ((page.viewportSize()?.width ?? 0) > 900) return;
@@ -65,20 +62,26 @@ test('a resume is set up, downloaded, and put on the web and taken down', async 
   await expect(page.getByRole('heading', { level: 1, name: 'Resume' })).toBeVisible();
   await expectNoSidewaysScroll(page);
 
-  // A format is seen at once, and stays after a reload.
+  // The types stand by the story they tell, each with the person's own words, and two of them
+  // are compared before one is used. It is on the page at once, and stays after a reload.
   await expect(preview(page)).toContainText('Cut checkout drop-off from 31% to 22%');
   await expect(preview(page)).not.toContainText('Key results');
-  await page.getByText('Impact', { exact: true }).click();
+  await expect(page.getByTestId('resume-type')).toContainText('Safe for online forms');
+  await page.getByRole('button', { name: /^See all \d+ types$/ }).click();
+  const kinds = page.getByTestId('resume-types');
+  await expect(kinds.getByRole('button', { name: 'Big numbers', exact: true })).toBeVisible();
+  await kinds.getByRole('button', { name: 'Steady career', exact: true }).click();
+  await kinds.getByRole('button', { name: 'Results, then jobs', exact: true }).click();
+  await expectNoSidewaysScroll(page);
+  await page.getByRole('button', { name: 'Compare', exact: true }).click();
+  await expect(page.getByTestId('resume-compare')).toContainText('Comes first');
+  await expectNoSidewaysScroll(page);
+  await page.getByTestId('resume-compare').getByRole('button', { name: /^Use/ }).last().click();
+  await expect(page.getByTestId('resume-type')).toContainText('Results, then jobs');
   await expect(preview(page)).toContainText('Key results');
   await page.getByTitle('Green').click();
 
-  // Templates are offered for the person's kind of role first, and all of them can be seen.
-  await expect(page.getByLabel('Templates for')).toHaveValue('product');
-  await page.getByLabel('Templates for').selectOption('all');
-  await expect(page.getByRole('radio', { name: 'Campus' })).toBeAttached();
-
   // A project and marks are typed here, and are on the page at once.
-  await showContent(page);
   await page.getByRole('button', { name: 'Projects', exact: true }).click();
   await page.getByRole('button', { name: 'Add a project' }).click();
   await page.getByLabel('Name', { exact: true }).fill('Refund tracker');
@@ -109,12 +112,12 @@ test('a resume is set up, downloaded, and put on the web and taken down', async 
   await expect(preview(page)).not.toContainText('Led a team of 6');
   await page.getByRole('button', { name: 'Skills', exact: true }).click();
   await page.getByRole('button', { name: 'Move Experiment design up' }).click();
-  await expect(preview(page)).toContainText('Experiment design, SQL');
+  await expect(preview(page)).toContainText(/Experiment design\s*SQL/);
   await saved(page);
   await page.reload();
-  await expect(page.getByRole('radio', { name: 'Impact' })).toBeChecked();
+  await expect(page.getByTestId('resume-type')).toContainText('Results, then jobs');
   await expect(preview(page)).not.toContainText('Led a team of 6');
-  await expect(preview(page)).toContainText('Experiment design, SQL');
+  await expect(preview(page)).toContainText(/Experiment design\s*SQL/);
 
   // A part pressed on the page opens beside it, whatever stood there.
   await preview(page).getByText('asha.reach@example.test').click();
@@ -192,7 +195,6 @@ test('a resume is set up, downloaded, and put on the web and taken down', async 
   await page.getByRole('link', { name: 'Resume', exact: true }).first().click();
   await expect(page).toHaveURL(/\/resume$/);
   await expect(preview(page)).toBeVisible();
-  await showContent(page);
   await page.getByRole('checkbox', { name: 'Summary' }).uncheck();
   await saved(page);
   await outside.reload();

@@ -11,5 +11,6 @@ registerEraseStep('resumes', async ({ userId }) => {
     `DELETE FROM resume_page_addresses WHERE page_id IN ${PAGES}`,
     'DELETE FROM resume_pages WHERE user_id = $1',
     'DELETE FROM resume_settings WHERE user_id = $1',
+    'DELETE FROM linkedin_makeovers WHERE user_id = $1',
   ]);
 });

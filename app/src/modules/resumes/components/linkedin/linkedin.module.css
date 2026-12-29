@@ -1,0 +1,635 @@
+/* The LinkedIn page: the parts as steps, the profile as it will look, and the words to copy. */
+
+.bad {
+  color: var(--red);
+  font-weight: 500;
+}
+.write {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+.write small {
+  font: var(--t-meta);
+  color: var(--mute);
+}
+
+/* ---- the steps ---- */
+.steps {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  scroll-margin-top: calc(var(--nav-h) + 16px);
+}
+.steps ol {
+  flex: 1;
+  display: flex;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.steps li {
+  position: relative;
+  flex: 1 0 auto;
+}
+/* The way from one part to the next, coloured in once a part is done. */
+.steps li:not(:last-child)::after {
+  content: '';
+  position: absolute;
+  top: 19px;
+  right: 8px;
+  left: 44px;
+  height: 2px;
+  background: var(--line2);
+  transition: background-color var(--move);
+}
+.steps li[data-done]:not(:last-child)::after {
+  background: var(--green);
+}
+.steps button {
+  display: grid;
+  justify-items: start;
+  gap: 8px;
+  min-height: 40px;
+  padding: 4px 24px 4px 4px;
+  font: var(--t-label);
+  color: var(--ink2);
+  text-align: left;
+}
+.steps button small {
+  display: block;
+  font: var(--t-meta);
+  color: var(--mute);
+}
+.dot {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: var(--r-full);
+  background: var(--surface);
+  box-shadow:
+    inset 0 0 0 2px var(--line2),
+    0 0 0 4px var(--ground);
+  font: var(--t-label);
+  transition: background-color var(--menu);
+}
+.steps button:hover .dot {
+  box-shadow:
+    inset 0 0 0 2px var(--ind),
+    0 0 0 4px var(--ground);
+}
+.steps [aria-current] {
+  color: var(--ink);
+}
+.steps [aria-current] .dot {
+  background: var(--ink);
+  box-shadow: 0 0 0 4px var(--ground);
+  color: var(--surface);
+}
+.steps li[data-done] .dot {
+  background: var(--green);
+  box-shadow: 0 0 0 4px var(--ground);
+  color: var(--surface);
+  animation: pop var(--move) var(--spring);
+}
+.steps li[data-done] small {
+  color: var(--green);
+}
+.steps li[data-done] [aria-current] .dot {
+  box-shadow:
+    0 0 0 4px var(--ground),
+    0 0 0 6px var(--green);
+}
+@keyframes pop {
+  from {
+    transform: scale(0.6);
+  }
+}
+.steps > p {
+  flex: none;
+  font: var(--t-meta);
+  color: var(--ink2);
+}
+.steps > p b {
+  font: 600 28px/32px var(--disp);
+  color: var(--ink);
+}
+
+/* ---- the profile beside the words ---- */
+.desk {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 480px;
+  gap: 32px;
+  align-items: start;
+}
+.preview {
+  position: sticky;
+  top: calc(var(--nav-h) + 16px);
+  max-height: calc(100vh - var(--nav-h) - 32px);
+  overflow-y: auto;
+  border-radius: 16px;
+  background: var(--surface);
+  box-shadow:
+    0 0 0 1px var(--line),
+    var(--shadow-pop);
+  transition: opacity var(--move);
+}
+.preview[aria-busy='true'] {
+  opacity: 0.55;
+}
+.preview [data-part] {
+  position: relative;
+  cursor: pointer;
+}
+/* The part in hand. */
+.preview [data-part]::before {
+  content: '';
+  position: absolute;
+  z-index: 1;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 4px;
+  background: var(--ind);
+  transform: scaleY(0);
+  transition: transform var(--move) var(--ease);
+}
+.preview[data-step='headline'] [data-part='headline']::before,
+.preview[data-step='about'] [data-part='about']::before,
+.preview[data-step='jobs'] [data-part='jobs']::before,
+.preview[data-step='skills'] [data-part='skills']::before {
+  transform: none;
+}
+.preview [data-part]:hover {
+  background: var(--tint);
+}
+.preview h3 {
+  font: var(--t-section);
+}
+.cover {
+  height: 104px;
+  background: var(--cover);
+}
+.person {
+  padding-bottom: 24px;
+}
+.person > :nth-child(2) {
+  margin: -48px 0 0 32px;
+  box-shadow: 0 0 0 4px var(--surface);
+}
+.person > :last-child {
+  padding: 12px 32px 0;
+}
+.person h3 {
+  font: 600 24px/32px var(--disp);
+}
+.headline {
+  margin-top: 4px;
+  font: var(--t-read);
+  overflow-wrap: anywhere;
+  animation: change var(--move) var(--ease);
+}
+@keyframes change {
+  from {
+    background: var(--mar-soft);
+  }
+}
+.quiet {
+  margin-top: 4px;
+  font: var(--t-meta);
+  color: var(--mute);
+}
+.block {
+  padding: 20px 32px;
+  border-top: 1px solid var(--line);
+}
+.block ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.about {
+  margin-top: 8px;
+  font: var(--t-body);
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+.about button {
+  min-height: 24px;
+  font: var(--t-label);
+  color: var(--mute);
+}
+.about button:hover {
+  color: var(--ind);
+}
+.cut {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 8px 0;
+  font: var(--t-small);
+  color: var(--mar-text);
+  white-space: nowrap;
+}
+.cut::after {
+  content: '';
+  flex: 1;
+  border-top: 2px dashed var(--mar);
+}
+.rest {
+  display: block;
+  color: var(--ink2);
+}
+.block li > b {
+  display: block;
+  font: var(--t-label);
+}
+.block li > span {
+  font: var(--t-meta);
+  color: var(--mute);
+}
+.block li > p {
+  margin-top: 6px;
+  font: var(--t-body);
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+.block > ul:not(.chips) > li {
+  padding-top: 12px;
+}
+.block > ul:not(.chips) > li + li {
+  margin-top: 12px;
+  border-top: 1px solid var(--line);
+}
+.block > .chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+}
+.chips li {
+  padding: 6px 12px;
+  border-radius: var(--r-full);
+  background: var(--sunken);
+  font: var(--t-meta);
+}
+
+/* ---- the words to copy ---- */
+.panel {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+  animation: in var(--enter) var(--ease);
+}
+@keyframes in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+.panel h2 {
+  font: 600 28px/32px var(--disp);
+  letter-spacing: -0.01em;
+}
+.panel h2 + p {
+  margin-top: -8px;
+  color: var(--ink2);
+}
+.options {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.options label {
+  display: flex;
+  gap: 12px;
+  padding: 16px;
+  border-radius: var(--r-lg);
+  background: var(--surface);
+  box-shadow: 0 0 0 1px var(--line);
+  cursor: pointer;
+  transition: box-shadow var(--menu);
+}
+.options label:hover {
+  box-shadow: 0 0 0 1px var(--control);
+}
+.options label[data-picked] {
+  box-shadow: 0 0 0 2px var(--ind);
+}
+.options input {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin: 1px 0 0;
+  accent-color: var(--ind);
+}
+.options label > span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.options small {
+  display: block;
+  font: var(--t-small);
+  color: var(--mute);
+}
+.options b {
+  font: var(--t-label);
+}
+.options em {
+  display: block;
+  margin-top: 8px;
+  font: var(--t-meta);
+  color: var(--mar-text);
+}
+.options .reasons {
+  margin-top: 10px;
+}
+.reasons {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font: var(--t-meta);
+  color: var(--ink2);
+}
+.reasons li {
+  display: flex;
+  gap: 8px;
+}
+.reasons li > svg {
+  flex: none;
+  margin-top: 1px;
+  color: var(--mute);
+}
+.reasons li[data-good] > svg {
+  color: var(--green);
+}
+.editor {
+  position: relative;
+}
+.count {
+  display: block;
+  margin-top: 4px;
+  font: var(--t-meta);
+  color: var(--mute);
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.count[data-near] {
+  font-weight: 600;
+  color: var(--mar-text);
+}
+.use {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 20px;
+}
+.use label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 40px;
+  font: var(--t-label);
+  cursor: pointer;
+}
+.use input,
+.checks input {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  accent-color: var(--green);
+}
+.use[data-done] label {
+  color: var(--green);
+}
+.next {
+  justify-self: start;
+  margin-left: -8px;
+}
+.now {
+  display: grid;
+  gap: 16px;
+  padding-top: 16px;
+  border-top: 1px solid var(--line2);
+}
+.versus {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
+  animation: in var(--enter) var(--ease);
+}
+.versus > div {
+  padding-top: 12px;
+  border-top: 3px solid var(--line2);
+}
+.versus > div:last-child {
+  border-top-color: var(--green);
+}
+.versus h4 {
+  font: var(--t-label);
+}
+.versus p {
+  display: -webkit-box;
+  margin: 4px 0 12px;
+  overflow: hidden;
+  font: var(--t-meta);
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 6;
+}
+.job {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+  padding-top: 16px;
+  border-top: 1px solid var(--line2);
+}
+.job h3,
+.sub {
+  font: var(--t-row);
+}
+.job h3 small {
+  display: block;
+  font: var(--t-meta);
+  color: var(--mute);
+}
+.gap {
+  font: var(--t-meta);
+  color: var(--ink2);
+}
+.gap a,
+.checks a {
+  font-weight: 600;
+  color: var(--ind);
+}
+.sub {
+  margin-top: 8px;
+}
+.skills {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.skills li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 128px 84px;
+  align-items: center;
+  gap: 12px;
+  min-height: 32px;
+  font: var(--t-label);
+}
+.skills svg {
+  width: 100%;
+  height: 6px;
+  border-radius: 3px;
+}
+.skills rect {
+  fill: var(--sunken);
+}
+.skills rect + rect {
+  fill: var(--control);
+}
+.skills rect[data-own] {
+  fill: var(--green);
+}
+.skills small {
+  font: var(--t-meta);
+  color: var(--mute);
+  text-align: right;
+}
+.checks {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.checks li {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 12px 0;
+  border-top: 1px solid var(--line2);
+}
+.checks label {
+  flex: 1;
+  display: flex;
+  gap: 12px;
+  min-width: 0;
+  font: var(--t-meta);
+  color: var(--ink2);
+  cursor: pointer;
+}
+.checks label > span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.checks b {
+  display: block;
+  font: var(--t-label);
+  color: var(--ink);
+}
+.checks li[data-done] b {
+  color: var(--green);
+}
+.checks li > a {
+  flex: none;
+  font: var(--t-label);
+}
+
+@media (max-width: 1160px) {
+  .desk {
+    grid-template-columns: minmax(0, 1fr) 400px;
+    gap: 24px;
+  }
+}
+@media (max-width: 960px) {
+  .write {
+    align-items: flex-start;
+  }
+  .steps {
+    gap: 12px;
+  }
+  .steps ol {
+    overflow-x: auto;
+    margin: 0 calc(-1 * var(--gutter));
+    padding: 4px var(--gutter);
+    scrollbar-width: none;
+  }
+  .steps button {
+    padding-right: 20px;
+  }
+  .steps > p {
+    display: none;
+  }
+  .desk {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  /* Only the part in hand is shown, and the words that change it are right under it. */
+  .preview {
+    position: static;
+    max-height: none;
+  }
+  .preview:not([data-step='finish']) [data-part] {
+    display: none;
+  }
+  .preview[data-step='headline'] [data-part='headline'],
+  .preview[data-step='about'] [data-part='about'],
+  .preview[data-step='jobs'] [data-part='jobs'],
+  .preview[data-step='skills'] [data-part='skills'] {
+    display: block;
+  }
+  .preview[data-step='finish'],
+  .preview[data-step='jobs'] {
+    display: none;
+  }
+  .block {
+    padding: 16px 20px;
+    border-top: 0;
+  }
+  .person > :nth-child(2) {
+    margin-left: 20px;
+  }
+  .person > :last-child {
+    padding: 12px 20px 0;
+  }
+}
+@media (max-width: 640px) {
+  .skills li {
+    grid-template-columns: minmax(0, 1fr) 72px 80px;
+  }
+  .checks li {
+    flex-wrap: wrap;
+    gap: 4px 12px;
+  }
+  .checks label {
+    flex: 1 0 100%;
+  }
+  .checks li > :not(label) {
+    margin-left: 30px;
+  }
+  .checks li > a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 40px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .panel,
+  .headline,
+  .versus,
+  .steps li[data-done] .dot {
+    animation: none;
+  }
+}
