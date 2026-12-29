@@ -1,50 +1,51 @@
 import { Avatar, CompanyMark, Icon } from '@/components/ui';
+import type { OpenJobs } from './open-jobs';
 import { TypedCompany, TypedName } from './Typed';
 import styles from './Scene.module.css';
 
 /**
  * What happens on each side, in one picture: a job, the case study written for it, the answer.
- * The name and the company follow what is typed in the form. Examples, and they say so.
+ * The job is a real open one. What stands around it is an example, says so, and claims nothing
+ * about the company: no figure of theirs, no name, no reply in their name.
  */
-export function CandidateScene() {
+export function CandidateScene({ job }: { job: OpenJobs['one'] }) {
   return (
     <figure className={styles.scene} data-for="candidate">
       <div className={styles.stage} aria-hidden="true">
         <div className={`${styles.card} ${styles.job}`}>
-          <CompanyMark name="Example Pay" />
+          <CompanyMark name={job?.company ?? 'Product'} logo={job?.logo} />
           <div>
-            <b>Product Manager, Checkout</b>
-            <span>Example Pay, Bengaluru</span>
+            <b>{job?.title ?? 'Product Manager'}</b>
+            <span>{job ? `${job.company}, ${job.city}` : 'Bengaluru'}</span>
             <em>
               <Icon name="check" size="sm" />
-              Strong fit
+              Open now
             </em>
           </div>
         </div>
         <div className={styles.sheet}>
           <p className={styles.by}>
-            Case study by{' '}
-            <b>
-              <TypedName or="Asha" />
-            </b>
+            <span>
+              Case study by{' '}
+              <b>
+                <TypedName or="Asha" />
+              </b>
+            </span>
+            <i>Example</i>
           </p>
-          <p className={styles.title}>Why small shops lose buyers at the last step</p>
+          <p className={styles.title}>What I would do in my first 90 days</p>
           <div className={styles.steps}>
-            {[
-              ['Cart', 100],
-              ['Address', 82],
-              ['Payment', 47],
-            ].map(([name, left]) => (
-              <span key={name} data-low={left === 47 || undefined}>
+            {PLAN.map(([what, day]) => (
+              <span key={what}>
                 <i />
-                <small>{name}</small>
-                <b>{left}</b>
+                <small>{what}</small>
+                <b>{day}</b>
               </span>
             ))}
           </div>
           <p className={styles.words}>
-            I would start with payment on slow phones. I <mark>cut drop-off from 31% to 22%</mark>{' '}
-            there before.
+            I would start where people give up. I <mark>cut drop-off from 31% to 22%</mark> in my
+            last job.
           </p>
           <span className={styles.source}>
             <Icon name="file" size="sm" />
@@ -52,19 +53,24 @@ export function CandidateScene() {
           </span>
         </div>
         <div className={`${styles.card} ${styles.reply}`}>
-          <Avatar name="Meera Iyer" />
+          <Avatar name="Hiring Manager" />
           <div>
-            <span>Meera, Head of Product</span>
+            <span>A hiring manager</span>
             <b>
-              <TypedName or="Asha" />, this is our exact problem. Can you talk on Thursday?
+              <TypedName or="Asha" />, I like where you would start. Can you talk on Thursday?
             </b>
           </div>
         </div>
       </div>
-      <figcaption>An example. The people, the company and the figures are made up.</figcaption>
     </figure>
   );
 }
+
+const PLAN = [
+  ['Listen', 'Day 30'],
+  ['Fix', 'Day 60'],
+  ['Measure', 'Day 90'],
+] as const;
 
 const IDEAS = [
   { name: 'Dev Menon', idea: 'Tell the shop why a payment failed' },
@@ -76,11 +82,11 @@ export function HiringScene() {
     <figure className={styles.scene} data-for="hiring">
       <div className={styles.stage} aria-hidden="true">
         <div className={`${styles.card} ${styles.job}`}>
-          <CompanyMark name="Example Pay" />
+          <CompanyMark name="Product" />
           <div>
-            <b>Product Manager, Checkout</b>
+            <b>Product Manager</b>
             <span>
-              <TypedCompany or="Example Pay" />, Bengaluru
+              <TypedCompany or="Your company" />, Bengaluru
             </span>
             <em>3 ideas in</em>
           </div>
@@ -91,7 +97,7 @@ export function HiringScene() {
               <Avatar name="Ishita Rao" />
               <span>
                 <b>Ishita Rao</b>
-                <small>Product Manager, 6 years</small>
+                <small>Example, 6 years in product</small>
               </span>
               <em>
                 <Icon name="check" size="sm" />
@@ -118,7 +124,6 @@ export function HiringScene() {
           </div>
         </div>
       </div>
-      <figcaption>An example. The people and the role are made up.</figcaption>
     </figure>
   );
 }

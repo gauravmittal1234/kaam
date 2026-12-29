@@ -111,7 +111,7 @@ export default async function SignInPage({ searchParams }: Props) {
         </main>
         {/* Both sides are here, and SignIn.module.css shows the one that is chosen. */}
         <aside className={styles.panel} aria-label={`About ${config.appName}`}>
-          <CandidateScene />
+          <CandidateScene job={openJobs?.one ?? null} />
           <HiringScene />
           {openJobs ? (
             <div className={styles.open} data-for="candidate">

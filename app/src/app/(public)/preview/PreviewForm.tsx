@@ -227,7 +227,7 @@ function WhyItFits({
   );
 }
 
-/** Before the first search: what one result looks like. It says that it is made up. */
+/** Before the first search: what one result looks like. It says that it is an example. */
 function ExampleResult() {
   return (
     <section
@@ -236,11 +236,11 @@ function ExampleResult() {
       data-testid="preview-example"
     >
       <h2 id="example-title">What you will see</h2>
-      <p>An example. The company and the job are made up.</p>
+      <p>An example of one job, with why it fits.</p>
       <ul className={styles.jobs}>
         <JobCard
-          company="Example Pay"
-          title="Product Manager, Checkout"
+          company="The company"
+          title="Product Manager"
           level={3}
           place="Bengaluru"
           pay={{ min: 2_400_000, max: 3_200_000, interval: 'year' }}

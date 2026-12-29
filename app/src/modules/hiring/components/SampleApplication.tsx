@@ -7,7 +7,7 @@ import application from './application.module.css';
 import { Documents } from './Documents';
 import styles from './sample.module.css';
 
-const IS_SAMPLE = 'A made-up person and made-up companies. Nobody has applied.';
+const IS_SAMPLE = 'Nobody has applied yet.';
 
 /** On the first Home: what an application looks like, and the way to read one whole. */
 export function SampleCard() {

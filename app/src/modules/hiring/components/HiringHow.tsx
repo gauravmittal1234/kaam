@@ -144,7 +144,6 @@ export function HiringHow() {
           ))}
         </ul>
       </section>
-      <p className={styles.sample}>People, roles and figures in these pictures are made up.</p>
     </div>
   );
 }

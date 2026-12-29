@@ -78,7 +78,7 @@ export function BeFoundView({
             subtitle={
               card
                 ? 'All of it. Your job titles are put in plain words, so they give no company away.'
-                : 'A made-up person. Yours is made from your own profile.'
+                : 'An example. Yours is made from your own profile.'
             }
           />
           <div className={styles.paper}>

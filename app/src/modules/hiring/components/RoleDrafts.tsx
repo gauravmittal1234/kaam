@@ -103,7 +103,7 @@ export function NoRoles({ person, example }: { person: number; example: ReactNod
         { icon: 'idea', text: 'Each person who applies brings one idea for your team.' },
         { icon: 'search', text: 'Once it is open, find people who fit it and invite them.' },
       ]}
-      exampleLabel="Made-up roles, as this page shows them once people apply"
+      exampleLabel="Roles, once people apply"
       example={example}
     />
   );

@@ -95,7 +95,7 @@ export function PeopleStart({
         text={text}
         action={action}
         points={[...RULES]}
-        exampleLabel="A made-up person, as you would see them"
+        exampleLabel="A person, as you would see them"
         example={<PersonView card={SAMPLE_CARD} fit={SAMPLE_FIT} headingLevel={3} />}
       />
     </Stack>

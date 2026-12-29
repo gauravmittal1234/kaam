@@ -98,7 +98,7 @@ export function ApplicantsView({
               text: 'No need to wait: Find people shows who fits a role you posted.',
             },
           ]}
-          exampleLabel="Made-up people, as they would stand here"
+          exampleLabel="Applicants, as they would stand here"
           example={<SampleApplicants />}
         />
       </Stack>

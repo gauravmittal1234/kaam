@@ -24,7 +24,7 @@ export function PartyCard({
   );
 }
 
-/** What a party looks like once friends are in it. The people are made up; the words say so. */
+/** What a party looks like once friends are in it. The people are an example, and it says so. */
 export function PartySketch() {
   return (
     <figure className={styles.sketch}>
@@ -45,7 +45,7 @@ export function PartySketch() {
           <span>Friend One asks you to read a page</span>
         </p>
       </div>
-      <figcaption>An example, with made-up people</figcaption>
+      <figcaption>Example</figcaption>
     </figure>
   );
 }
