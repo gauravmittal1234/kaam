@@ -56,7 +56,7 @@ export function ApplyButton({
       >
         Apply through Rolish
       </Button>
-      {isEditing ? <p className={styles.small}>Save or cancel your edit first.</p> : null}
+      {isEditing ? <p className={styles.small}>Save or drop your edit first.</p> : null}
       <Dialog
         title={`Apply to ${companyName}?`}
         isOpen={isOpen}
@@ -109,8 +109,7 @@ export function ApplyButton({
               </span>
             </li>
           </ul>
-          <UnopenedNote onOpen={close} />
-          {unchecked ? <p className={styles.warn}>{unchecked}</p> : null}
+          <UnopenedNote onOpen={close} unchecked={unchecked} />
           {isChanged && !pending && !error ? (
             <p role="alert" className={styles.warn}>
               This pitch changed just now. Go back and read it again before you apply.

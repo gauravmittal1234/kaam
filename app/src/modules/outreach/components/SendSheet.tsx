@@ -25,8 +25,8 @@ export interface SendButtonProps {
   isDevMailbox: boolean;
   /** Names exactly the words and people on the screen. Nothing else is approved or sent. */
   fingerprint: string;
-  /** What follows if nobody answers, from the plan that decides it. */
-  followUps: string;
+  /** Who else is written to if nobody answers, from the plan that decides it. Null: nobody. */
+  followUps: string | null;
   /** "2 sentences not checked", where there are any. */
   unchecked: string | null;
   hasVoiceIntro: boolean;
@@ -81,7 +81,7 @@ export function SendButton(props: SendButtonProps) {
           {isSecond ? 'Email' : 'Send to'} {to.name}
         </span>
       </Button>
-      {isEditing ? <p className={styles.small}>Save or cancel your edit first.</p> : null}
+      {isEditing ? <p className={styles.small}>Save or drop your edit first.</p> : null}
       <Dialog
         title="Send this pitch?"
         isOpen={isOpen}
@@ -200,15 +200,14 @@ function Sheet({
               : (mail.address ?? 'Your own mailbox')}
           </Row>
         ) : null}
+        {followUps ? (
+          <Row label="Later">
+            <span data-testid="send-follow-ups">{followUps}</span>
+          </Row>
+        ) : null}
       </dl>
-      <p data-testid="send-follow-ups">{followUps}</p>
-      <UnopenedNote onOpen={onLeave} />
-      {unchecked ? (
-        <p className={styles.sheetNote} data-testid="send-unchecked">
-          <Icon name="alert" size="sm" />
-          <span>{unchecked}</span>
-        </p>
-      ) : null}
+      {/* At most two notes: what to look at again, and who else sees it. */}
+      <UnopenedNote onOpen={onLeave} unchecked={unchecked} />
       {rolishNotice}
       {mail.state === 'off' ? (
         <p className={styles.notice} data-testid="mail-state">
