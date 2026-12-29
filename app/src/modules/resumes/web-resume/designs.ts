@@ -129,10 +129,10 @@ export const DESIGN: Record<WebDesign, DesignInfo> = {
     note: 'Live tiles. One dot for every month you have worked.',
     roles: ['product', 'tech', 'business'],
     palettes: [
-      palette('cloud', 'Cloud', '#eceff4', '#1b2130', '#4b5bff'),
-      palette('peach', 'Peach', '#f7ebe4', '#2b1a16', '#f2542d'),
-      palette('sage', 'Sage', '#e6ece4', '#16241c', '#1f8a5b'),
-      palette('onyx', 'Onyx', '#0e0f12', '#f3f3f1', '#ffb84d'),
+      palette('cloud', 'Cloud', '#e6eaf1', '#1746d1', '#ffb9d6'),
+      palette('peach', 'Peach', '#f5e6dd', '#c93a17', '#ffc9ae'),
+      palette('sage', 'Sage', '#dfe7db', '#14533a', '#e9f56b'),
+      palette('onyx', 'Onyx', '#0b0c0e', '#ffb84d', '#2f3a52'),
     ],
   },
   quiet: {
@@ -140,10 +140,10 @@ export const DESIGN: Record<WebDesign, DesignInfo> = {
     note: 'Two calm halves. The left one turns as you read.',
     roles: ['leadership', 'business'],
     palettes: [
-      palette('stone', 'Stone', '#dcd9d3', '#23262b', '#6d4c3d'),
-      palette('bottle', 'Bottle', '#142b26', '#e4ebe4', '#c3a876'),
-      palette('slate', 'Slate', '#cfd8de', '#17242e', '#35566b'),
-      palette('oxblood', 'Oxblood', '#3b1219', '#f3e4e1', '#d99a8b'),
+      palette('stone', 'Stone', '#b9bfbe', '#1d2224', '#eef0ef'),
+      palette('bottle', 'Bottle', '#142b26', '#d5b98a', '#e9efe9'),
+      palette('slate', 'Slate', '#2f4b5e', '#cfe0ea', '#edf2f5'),
+      palette('oxblood', 'Oxblood', '#3b1219', '#e8b3a4', '#f6eceb'),
     ],
   },
   kite: {

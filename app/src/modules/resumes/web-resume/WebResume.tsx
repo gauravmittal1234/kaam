@@ -1,10 +1,13 @@
 import type { ComponentType, ReactNode } from 'react';
 import type { ResumeDocument } from '../types';
 import type { WebDesign, WebLook } from './designs';
+import { Bento } from './Bento';
+import { Docs } from './Docs';
 import { Feature } from './Feature';
 import { Index } from './Index';
 import { Launch } from './Launch';
 import type { DesignProps } from './parts';
+import { Quiet } from './Quiet';
 import { Studio } from './Studio';
 import { Timeline } from './Timeline';
 import { readDocument, type Pull } from './read';
@@ -15,6 +18,9 @@ const DRAWN: Record<WebDesign, { Design: ComponentType<DesignProps>; pull: Pull 
   index: { Design: Index, pull: 'each' },
   timeline: { Design: Timeline, pull: 'each' },
   studio: { Design: Studio, pull: 'each' },
+  docs: { Design: Docs, pull: 'none' },
+  bento: { Design: Bento, pull: 'top' },
+  quiet: { Design: Quiet, pull: 'none' },
 } as never;
 
 /**

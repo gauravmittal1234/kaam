@@ -292,4 +292,131 @@ const DESIGNS = {
         sheet.style.setProperty('--stick', `${Math.min(0, seen() - sheet.offsetHeight)}px`);
     };
   },
+  /** Documentation: a box that finds anything (K or /), two ways to read the data, light or dark. */
+  docs({ root, scroller, on, all, goTo }) {
+    const [finder] = all('.do-find');
+    const [field] = all('.do-find input');
+    const items = all('.do-find li');
+    let from = null;
+    const visible = () => items.filter((item) => !item.hidden);
+    const choose = (item) => {
+      for (const other of items) other.classList.toggle('is-on', other === item);
+      item?.scrollIntoView({ block: 'nearest' });
+    };
+    const filter = () => {
+      const wanted = field.value.trim().toLowerCase();
+      for (const item of items) item.hidden = !item.textContent.toLowerCase().includes(wanted);
+      choose(visible()[0]);
+    };
+    const open = () => {
+      from = document.activeElement;
+      finder.hidden = false;
+      field.value = '';
+      filter();
+      field.focus({ preventScroll: true });
+    };
+    const close = () => {
+      if (finder.hidden) return;
+      finder.hidden = true;
+      if (from instanceof HTMLElement) from.focus({ preventScroll: true });
+    };
+    on(root, 'click', (event) => {
+      const { target } = event;
+      if (target.closest('.do-ask')) open();
+      else if (target === finder || target.closest('.do-find li')) close();
+      const mode = target.closest('.do-mode');
+      if (mode) {
+        const isDark = getComputedStyle(root).colorScheme.includes('dark');
+        root.style.colorScheme = isDark ? 'light' : 'dark';
+      }
+      const form = target.closest('.do-form');
+      if (form) {
+        root.dataset.form = form.value;
+        for (const other of all('.do-form'))
+          other.setAttribute('aria-pressed', String(other.value === form.value));
+      }
+    });
+    on(field, 'input', filter);
+    // In the preview the keys belong to the editor around it, so only the box itself listens.
+    on(scroller ? finder : document, 'keydown', (event) => {
+      if (finder.hidden) {
+        const isTyping = /^(?:INPUT|TEXTAREA|SELECT)$/.test(event.target.tagName);
+        const isK = event.key.toLowerCase() === 'k' && (event.metaKey || event.ctrlKey);
+        const isAlone = !event.metaKey && !event.ctrlKey && !event.altKey;
+        if (isK || (!isTyping && isAlone && (event.key === '/' || event.key === 'k'))) {
+          event.preventDefault();
+          open();
+        }
+        return;
+      }
+      const shown = visible();
+      const at = shown.findIndex((item) => item.classList.contains('is-on'));
+      if (event.key === 'Escape') close();
+      else if (event.key === 'ArrowDown') choose(shown[Math.min(at + 1, shown.length - 1)]);
+      else if (event.key === 'ArrowUp') choose(shown[Math.max(at - 1, 0)]);
+      else if (event.key === 'Enter') {
+        const way = shown[at]?.firstElementChild;
+        close();
+        if (way?.dataset.to) goTo(way.dataset.to);
+        else way?.click();
+      } else if (event.key !== 'Tab') return;
+      event.preventDefault();
+    });
+  },
+  /** Tiles: dots that swell under the pointer, and the months of the job that is being read. */
+  bento({ root, on, all, boxOf, seen, still }) {
+    const field = all('.be-field')[0];
+    const dots = field ? all('circle', field) : [];
+    if (field && !still) {
+      const near = (event) => {
+        const box = field.getBoundingClientRect();
+        const { width, height } = field.viewBox.baseVal;
+        const scale = Math.max(box.width / width, box.height / height);
+        const x = (event.clientX - box.right) / scale + width;
+        const y = (event.clientY - box.top) / scale;
+        for (const dot of dots) {
+          const far = Math.hypot(dot.cx.baseVal.value - x, dot.cy.baseVal.value - y);
+          dot.style.transform = far < 130 ? `scale(${(1 + (1 - far / 130) * 2.4).toFixed(2)})` : '';
+        }
+      };
+      const tile = field.parentElement;
+      on(tile, 'pointermove', near);
+      on(tile, 'pointerleave', () => dots.forEach((dot) => (dot.style.transform = '')));
+    }
+    const jobs = all('.be-job');
+    const months = all('.be-months')[0];
+    let held = null;
+    const show = (at) => {
+      if (months) months.dataset.job = at ?? '';
+      for (const job of jobs) job.classList.toggle('is-now', job.dataset.job === at);
+    };
+    on(root, 'pointerover', (event) => {
+      const from = event.target.closest('.be-job, .be-months [data-job]');
+      held = from?.dataset.job ?? null;
+      if (from) show(held);
+    });
+    // Pressing a month goes to the job it belongs to.
+    on(root, 'click', (event) => {
+      const at = event.target.closest('.be-months [data-job]')?.dataset.job;
+      const job = jobs.find((item) => item.dataset.job === at);
+      job?.scrollIntoView({ block: 'center', behavior: still ? 'instant' : 'smooth' });
+    });
+    return () => {
+      if (held !== null || jobs.length === 0) return;
+      let now = jobs[0];
+      for (const job of jobs) if (boxOf(job).top < seen() * 0.45) now = job;
+      show(now.dataset.job);
+    };
+  },
+  /** Two halves: the left one says what the right one is at. */
+  quiet({ root, all }) {
+    const plates = all('.qu-plate');
+    let shown = null;
+    return () => {
+      if (root.dataset.at === shown) return;
+      shown = root.dataset.at;
+      const now = plates.find((plate) => plate.dataset.for === shown) ?? plates[0];
+      for (const plate of plates) plate.classList.toggle('is-now', plate === now);
+    };
+  },
 };
