@@ -205,6 +205,8 @@ export interface MessageView {
     staleName: string | null;
     carriesFiles: boolean;
   };
+  /** Set when it goes to the person who had the first email, in the same thread. */
+  again?: { subject: string };
   draftFailure: string | null;
   approvedAt: Date | null;
   sentAt: Date | null;
@@ -271,6 +273,19 @@ export interface TrackerItem {
 export const isEnded = (stage: TrackerStage): boolean =>
   stage === 'closed' || stage === 'not_a_fit' || stage === 'withdrawn';
 
+/**
+ * How far an application has got. An interview or an offer that is there says so, also where
+ * the pitch itself was not moved along. The list, the board and its own page all ask here.
+ */
+export function reachedStage(
+  stage: TrackerStage,
+  has: { interviews: { status: string }[]; offers: { status: string }[] },
+): TrackerStage {
+  if (isEnded(stage) || stage === 'offer') return stage;
+  if (has.offers.some(({ status }) => status === 'open' || status === 'accepted')) return 'offer';
+  return has.interviews.some(({ status }) => status !== 'cancelled') ? 'interview' : stage;
+}
+
 export type Funnel = Record<TrackerStage, number>;
 
 export interface TrackerList {
@@ -323,6 +338,13 @@ export interface TrackerPitch {
   channelText: string | null;
 }
 
+/** `outside`: the candidate said so. `team`: the hiring team did it on Rolish. */
+export type HeardBy = 'outside' | 'team' | null;
+export const HEARD_TEXT = {
+  outside: 'Heard back outside Rolish',
+  team: 'The hiring team answered on Rolish',
+} as const;
+
 export interface ConversationSummary {
   pitchId: number;
   roleTitle: string;
@@ -332,6 +354,8 @@ export interface ConversationSummary {
   /** The stage in words, as every other screen has it. */
   stageName?: string;
   lastAt: Date;
+  /** They were answered, and not by a reply Rolish has read. */
+  heard: HeardBy;
   /** The newest reply from a person, cut short. Untrusted text: render as text only. */
   lastReplyPreview: string | null;
   unreadCount: number;
@@ -351,6 +375,8 @@ export interface Conversation {
   stage: TrackerStage;
   /** The stage in words, as every other screen has it. */
   stageName?: string;
+  /** They were answered, and not by a reply Rolish has read. */
+  heard: HeardBy;
   entries: ConversationEntry[];
   /** The reply the candidate is writing, if any. */
   draft: MessageView | null;

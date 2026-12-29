@@ -7,6 +7,7 @@ import { errors } from '@/lib/errors';
 import { sharedFactsSchema } from '@/lib/shared-facts';
 import {
   approveAndSend,
+  approveAndSendReply,
   approveDraft,
   cancelFollowUps,
   discardDraft,
@@ -155,6 +156,21 @@ export async function approveDraftAction(
   return asCandidate('outreach.approve_draft_failed', async (user) => {
     const shown = parse(z.string().length(64), seen, 'Reload the page, then approve again.');
     await approveDraft(user.id, idOf(messageId), { seen: shown });
+    refresh();
+    return {};
+  });
+}
+
+const seenInput = sendInput.pick({ fingerprint: true, from: true });
+
+/**
+ * Approve the caller's reply as it was in the window that showed it, and send it. If who it goes
+ * to, where it goes from or a word of it differs now, nothing is approved and nothing goes.
+ */
+export async function sendReplyAction(messageId: unknown, shown: unknown): Promise<ActionResult> {
+  return asCandidate('outreach.send_reply_failed', async (user) => {
+    const seen = parse(seenInput, shown, 'Read the reply again, then send it.');
+    await approveAndSendReply(user.id, idOf(messageId), { seen });
     refresh();
     return {};
   });

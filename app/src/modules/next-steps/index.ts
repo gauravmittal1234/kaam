@@ -71,6 +71,10 @@ export async function listNextSteps(
   return withStanding ? steps : steps.filter((step) => !isStanding(step));
 }
 
+/** One job added by hand is one row, however many interviews and offers it has. */
+const rowOf = (step: NextStep): string =>
+  /^(offer|times|interview)-/.test(step.key) ? step.about.trim().toLowerCase() : step.key;
+
 /**
  * The numbers beside the sections: one for each application or conversation that waits, however
  * many steps it has, so that the number is how many rows ask for something when it is opened.
@@ -80,7 +84,7 @@ export function countSteps(steps: NextStep[]): { applications: number; messages:
     new Set(
       steps
         .filter((step) => step.section === section && !isStanding(step))
-        .map((step) => (step.pitchId === null ? step.key : step.pitchId)),
+        .map((step) => (step.pitchId === null ? rowOf(step) : step.pitchId)),
     ).size;
   return { applications: count('applications'), messages: count('messages') };
 }

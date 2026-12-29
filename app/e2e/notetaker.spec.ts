@@ -156,7 +156,7 @@ test('an interview is recorded, written up, read, and its thank-you note waits f
   await expect(
     page.getByText('Thank you for taking the time to speak with me').first(),
   ).toBeVisible();
-  await expect(page.getByRole('button', { name: /Approve/ })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Review and send' })).toBeVisible();
   await shot(page, 'reply-draft');
   // Nothing went out by itself.
   await page.goto('/dev/mailbox');

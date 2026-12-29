@@ -236,11 +236,14 @@ export function SettleButtons({ messageId }: { messageId: number }) {
 export function DraftEditor({
   messageId,
   subject,
+  isSubjectFixed = false,
   body,
   label,
 }: {
   messageId: number;
   subject: string;
+  /** It belongs to a thread that has one already. */
+  isSubjectFixed?: boolean;
   body: string;
   label: string;
 }) {
@@ -322,6 +325,10 @@ export function DraftEditor({
           label="Subject"
           value={values.subject}
           maxLength={200}
+          readOnly={isSubjectFixed}
+          hint={
+            isSubjectFixed ? 'It stays the same, so the email lands in the same thread.' : undefined
+          }
           onChange={(event) => change({ ...values, subject: event.target.value })}
         />
         <TextAreaField
@@ -358,8 +365,16 @@ export function DraftEditor({
   );
 }
 
-/** Write a reply on a conversation. It makes a draft to look over; it sends nothing. */
-export function ReplyBox({ pitchId, canUseAi }: { pitchId: number; canUseAi: boolean }) {
+/** Write a reply on a conversation. It makes a draft and opens it to look over; it sends nothing. */
+export function ReplyBox({
+  pitchId,
+  canUseAi,
+  onSaved,
+}: {
+  pitchId: number;
+  canUseAi: boolean;
+  onSaved: () => void;
+}) {
   const { pending, error, run } = useRun();
   const { text, setText, clear, backFrom } = useKeptText(`reply:${pitchId}`);
   return (
@@ -370,14 +385,22 @@ export function ReplyBox({ pitchId, canUseAi }: { pitchId: number; canUseAi: boo
       value={text}
       onChange={setText}
       limit={MESSAGE_BODY_LIMIT}
-      onSend={() => run(() => saveReplyDraftAction(pitchId, { body: text }), clear)}
+      onSend={() =>
+        run(
+          () => saveReplyDraftAction(pitchId, { body: text }),
+          () => {
+            clear();
+            onSaved();
+          },
+        )
+      }
       sendLabel="Review reply"
       sendTestId="save-reply"
       isBusy={pending}
       error={error}
       note={
         <BackAgain when={backFrom} onDrop={clear}>
-          Nothing is sent until you approve the exact text and press Send.
+          You see exactly what goes, and to whom, before you send it.
         </BackAgain>
       }
       assist={

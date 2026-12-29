@@ -165,6 +165,10 @@ const hasReached = (view: TrackerPitch) =>
 const personOf = (view: TrackerPitch): string | null =>
   [view.first, ...view.followUps].find((message) => message?.toName)?.toName ?? null;
 
+/** Somebody there is talking to them, or it is over: writing to a stranger there is behind them. */
+const hasHeard = (view: TrackerPitch): boolean =>
+  view.stage !== 'sent' || view.replyCount > 0 || view.team?.hasWritten === true;
+
 /** What happens next when nothing waits for the candidate, or the pitch has not gone. */
 function standing(
   view: TrackerPitch,
@@ -492,7 +496,9 @@ const TURNING_POINTS: EventKind[] = [
 /** How much of what happened is in view before "Earlier". */
 const RECENT = 6;
 
-/** One thing on the line: what it is, and all there is to do about it. */
+const PAST: MessageView['status'][] = ['sent', 'skipped', 'cancelled'];
+
+/** One thing that is on now: what it is, and all there is to do about it. */
 export function TimelineItem({
   icon,
   needsYou,
@@ -626,11 +632,16 @@ const followUpNote = (item: MessageView) =>
       : `follow-up ${item.step}${item.dueAt ? `, ${formatDay(item.dueAt)}` : ''}`;
 
 function People({ view, first }: { view: TrackerPitch; first: MessageView }) {
+  const again = view.followUps.find((item) => item.again);
+  const others = view.followUps.filter((item) => item !== again);
   return (
     <section className={own.part}>
       <h3>Who it went to</h3>
       <ul className={own.people}>
-        <Person message={first} note="first email" />
+        <Person
+          message={first}
+          note={again ? `first email, ${followUpNote(again)}` : 'first email'}
+        />
         {first.ccEmail ? (
           <li>
             <Avatar name={first.ccEmail} />
@@ -640,14 +651,12 @@ function People({ view, first }: { view: TrackerPitch; first: MessageView }) {
             </div>
           </li>
         ) : null}
-        {view.followUps.map((item) => (
+        {others.map((item) => (
           <Person key={item.id} message={item} note={followUpNote(item)} />
         ))}
       </ul>
       {view.followUps.length === 0 ? (
-        <p className={own.railNote}>
-          Everyone you chose was on the first email, so no follow-ups are planned.
-        </p>
+        <p className={own.railNote}>No follow-ups are planned.</p>
       ) : null}
     </section>
   );
@@ -720,8 +729,8 @@ function Files({ view }: { view: TrackerPitch }) {
 }
 
 /**
- * One application: where it stands and the next move, then one line of everything there is,
- * what is coming before what has happened. People and files are a drawer away. Interviews,
+ * One application: where it stands and the next move, then what is on now, then what has
+ * happened. People and files are a drawer away. Interviews,
  * offers, preparation, notes and pay belong to other modules and are handed in.
  */
 export function TrackerDetail({
@@ -781,7 +790,7 @@ export function TrackerDetail({
   const person = personOf(view);
   // Offered once: at the top when it is the next move, and here when something else is.
   const channels =
-    view.channelText && !next.isWriting ? (
+    view.channelText && !next.isWriting && !hasHeard({ ...view, stage }) ? (
       <TimelineItem icon="external">
         <div className={own.write}>
           <h2>{person ? `Write to ${person} yourself` : 'Find the recruiter on LinkedIn'}</h2>
@@ -794,11 +803,14 @@ export function TrackerDetail({
         </div>
       </TimelineItem>
     ) : null;
-  const isEmpty =
-    Children.toArray(children).length === 0 &&
-    !(sent && view.followUps.length > 0) &&
-    !channels &&
-    events.length === 0;
+  const followUps =
+    sent && view.followUps.length > 0 ? (
+      <FollowUps view={view} mail={mail} assistantDrafts={assistantDrafts} open={openFollowUps} />
+    ) : null;
+  // Sent, skipped or cancelled, every one: they are part of what has happened.
+  const isPast = view.followUps.every((item) => PAST.includes(item.status) && !item.isInDoubt);
+  const hasNow =
+    Children.toArray(children).length > 0 || (followUps !== null && !isPast) || channels;
   // The drawer is called what is in it: "People, files and pay", or only "Pay".
   const inDrawer = [
     sent && view.first ? 'people' : null,
@@ -888,32 +900,42 @@ export function TrackerDetail({
         />
         {foot}
       </section>
+      {hasNow ? (
+        <Card data-testid="now-and-next">
+          <CardHeader title="Now and next" />
+          <ul className={`${own.timeline} ${own.now}`}>
+            {children}
+            {followUps && !isPast ? (
+              <TimelineItem icon="clock" needsYou={needsApproval}>
+                {followUps}
+              </TimelineItem>
+            ) : null}
+            {channels}
+          </ul>
+        </Card>
+      ) : null}
       <Card data-testid="timeline">
         <CardHeader title="Timeline" />
-        {isEmpty ? (
+        {events.length === 0 ? (
           <CardBody>
             <p className={styles.small}>
               Nothing yet. What you send, and what comes back, is kept here.
             </p>
           </CardBody>
         ) : null}
-        <ol className={own.timeline} hidden={isEmpty}>
-          {children}
-          {sent && view.followUps.length > 0 ? (
-            <TimelineItem icon="clock" needsYou={needsApproval}>
-              <FollowUps
-                view={view}
-                mail={mail}
-                assistantDrafts={assistantDrafts}
-                open={openFollowUps}
-              />
-            </TimelineItem>
-          ) : null}
-          {channels}
+        <ol className={own.timeline} hidden={events.length === 0}>
           {recent.map((event) => (
             <Event key={event.id} event={event} />
           ))}
         </ol>
+        {followUps && isPast ? (
+          <details className={own.earlier}>
+            <summary>{plural(view.followUps.length, 'follow-up')}</summary>
+            <div className={own.past}>
+              <div className={own.content}>{followUps}</div>
+            </div>
+          </details>
+        ) : null}
         {earlier.length > 0 ? (
           <details className={own.earlier}>
             <summary>{plural(earlier.length, 'earlier event')}</summary>

@@ -12,6 +12,7 @@ import {
   Stack,
 } from '@/components/ui';
 import { requirePageUser } from '@/lib/auth';
+import { listCurrentApplications } from '@/modules/outreach';
 import { writeDay } from '@/lib/india-time';
 import { shortRupees } from '@/lib/rupees';
 import { getCompanyLogos } from '@/modules/companies';
@@ -60,7 +61,7 @@ export default async function OfferPage({ params }: { params: Promise<{ id: stri
   const help = await loadOwn((await params).id);
   if (!help) notFound();
   const { offer } = help;
-  const [logos, newer] = await Promise.all([
+  const [logos, newer, applications] = await Promise.all([
     getCompanyLogos([offer.companyId]),
     offer.status === 'replaced' && offer.pitchId
       ? listOwnOffers(user.id, { pitchId: offer.pitchId }).then((all) =>
@@ -69,6 +70,7 @@ export default async function OfferPage({ params }: { params: Promise<{ id: stri
           ),
         )
       : undefined,
+    offer.source === 'outside' ? listCurrentApplications(user.id) : [],
   ]);
   const isOpen = offer.status === 'open';
   const isOutside = offer.source === 'outside';
@@ -92,7 +94,7 @@ export default async function OfferPage({ params }: { params: Promise<{ id: stri
           {isOutside ? (
             <div className={styles.own}>
               <Badge>Added by you</Badge>
-              <AddOutsideOffer current={offer} variant="ghost" />
+              <AddOutsideOffer current={offer} applications={applications} variant="ghost" />
               <RemoveOutsideOffer offerId={offer.id} />
             </div>
           ) : null}

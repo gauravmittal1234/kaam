@@ -21,7 +21,7 @@ import {
   withOwnApplication,
   type HiringActor,
 } from '@/modules/hiring';
-import { followStage } from '@/modules/outreach';
+import { followStage, listCurrentApplications, sameApplication } from '@/modules/outreach';
 import { doubtsOf, postedTerms } from './doubts';
 import { readChoices, readOffer, readOutsideOffer, type OfferChoices } from './input';
 import {
@@ -38,6 +38,7 @@ import {
   lockKey,
   lockOffer,
   updateOffer,
+  loadOutsidePitchId,
   updateOutside,
 } from './queries';
 import {
@@ -287,18 +288,27 @@ export async function getOwnOffer(
 // --- offers from outside Rolish --------------------------------------------------
 
 async function outsideValues(tx: DbOrTx, userId: number, input: unknown) {
-  const { pitchId, ...typed } = readOutsideOffer(input);
+  const { pitchId: chosen, ...typed } = readOutsideOffer(input);
+  // Never a second row for an application that is here: the same company and role is it.
+  const same =
+    chosen === undefined ? sameApplication(await listCurrentApplications(userId), typed) : null;
+  const pitchId = chosen ?? same?.pitchId;
   const pitch = pitchId === undefined ? null : await loadOwnPitch(tx, userId, pitchId);
   if (pitchId !== undefined && !pitch) throw errors.notFound('That pitch was not found.');
   return { ...typed, ...pitch, pitchId: pitchId ?? null };
 }
+
+/** The application it was put with, chosen or found. */
+type Joined = { pitchId: number; companyName: string };
+const joinedOf = (values: { pitchId: number | null; companyName: string }): Joined | null =>
+  values.pitchId === null ? null : { pitchId: values.pitchId, companyName: values.companyName };
 
 /** Keep a record of an offer from elsewhere. Only the candidate ever sees it. */
 export async function addOutsideOffer(
   userId: number,
   input: unknown,
   { now = new Date() }: Clock = {},
-): Promise<{ offerId: number }> {
+): Promise<{ offerId: number; joined: Joined | null }> {
   return inTransaction(async (tx) => {
     await lockKey(tx, `outside-offers:${userId}`);
     if ((await countOutside(tx, userId)) >= OUTSIDE_PER_CANDIDATE) {
@@ -314,7 +324,7 @@ export async function addOutsideOffer(
     });
     if (values.pitchId) await followStage(tx, userId, values.pitchId, 'offer', now);
     await audit(tx, userId, 'added', offerId);
-    return { offerId };
+    return { offerId, joined: joinedOf(values) };
   });
 }
 
@@ -323,10 +333,32 @@ export async function updateOutsideOffer(
   offerId: number,
   input: unknown,
   { now = new Date() }: Clock = {},
-): Promise<void> {
-  await inTransaction(async (tx) => {
+): Promise<{ joined: Joined | null }> {
+  return inTransaction(async (tx) => {
+    const before = await loadOutsidePitchId(tx, userId, offerId);
     const values = await outsideValues(tx, userId, input);
     if (!(await updateOutside(tx, userId, offerId, values, now))) throw errors.notFound(NOT_FOUND);
+    // Only when it is put there now: a stage they set back themselves stays.
+    if (values.pitchId && values.pitchId !== before) {
+      await followStage(tx, userId, values.pitchId, 'offer', now);
+    }
+    return { joined: joinedOf(values) };
+  });
+}
+
+/** One that stood alone belongs to this application after all. What was typed stays as it is. */
+export async function joinOutsideOffer(
+  userId: number,
+  offerId: number,
+  pitchId: number,
+  { now = new Date() }: Clock = {},
+): Promise<void> {
+  await inTransaction(async (tx) => {
+    if (!(await loadOwnPitch(tx, userId, pitchId))) throw errors.notFound(NOT_FOUND);
+    if (!(await updateOutside(tx, userId, offerId, { pitchId }, now))) {
+      throw errors.notFound(NOT_FOUND);
+    }
+    await followStage(tx, userId, pitchId, 'offer', now);
   });
 }
 

@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import type { ApplicationChoice } from '@/modules/outreach/application-choice';
 import { panelStyles as styles } from '@/components/forms';
 import {
   Badge,
@@ -285,12 +286,15 @@ export function OwnInterviewList({
   withTitle,
   canPrepare = false,
   others = interviews,
+  applications,
 }: {
   interviews: OwnInterview[];
   withTitle: boolean;
   /** Offer interview preparation for the ones still to come. */
   canPrepare?: boolean;
   others?: OwnInterview[];
+  /** The current applications, so that one added by hand can be put with one of them. */
+  applications?: ApplicationChoice[];
 }) {
   return interviews.map((interview) => {
     const isOnHold = interview.isOnHold && interview.status !== 'cancelled';
@@ -382,6 +386,7 @@ export function OwnInterviewList({
               {interview.source === 'outside' ? (
                 <span className={own.together}>
                   <AddOutsideInterview
+                    applications={applications}
                     current={{
                       interviewId: interview.id,
                       pitchId: interview.pitchId,

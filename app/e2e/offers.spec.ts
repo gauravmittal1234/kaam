@@ -215,6 +215,9 @@ test('an interview and an offer go from the hiring team to the candidate and bac
   // One arranged elsewhere is added by hand.
   await page.getByRole('button', { name: 'Add an interview' }).click();
   const drawer = page.getByRole('dialog');
+  // It could belong to the one application there is. This one does not.
+  await expect(drawer.getByLabel('Which application?')).not.toHaveValue('none');
+  await drawer.getByLabel('Which application?').selectOption('None of these');
   await drawer.getByLabel('Paste the invite').fill('https://meet.example.test/orchard');
   await expect(drawer.getByLabel('Video link')).toHaveValue('https://meet.example.test/orchard');
   await drawer.getByLabel('Company').fill('Orchard Labs (fictional)');

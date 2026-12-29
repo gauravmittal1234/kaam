@@ -39,6 +39,7 @@ const conversation: Conversation = {
   companyId: 1,
   companyName: 'Tidewater Pay (fictional)',
   stage: 'replied',
+  heard: null,
   entries: [],
   draft,
   needsAnswer: true,
@@ -74,5 +75,13 @@ describe('the reply card', () => {
   it('names the latest person when there is no draft yet', () => {
     const html = card({ ...conversation, draft: null });
     expect(html).toContain('To Ravi Example (ravi@tidewater.example)');
+  });
+
+  it('does not say that nobody replied, once they said they were answered elsewhere', () => {
+    const none = { ...conversation, draft: null, replyTo: null, needsAnswer: false };
+    const html = card({ ...none, heard: 'outside' });
+    expect(html).toContain('Heard back outside Rolish');
+    expect(html).not.toMatch(/Nobody has replied|as soon as someone does/);
+    expect(card(none)).toContain('Nobody has replied yet');
   });
 });

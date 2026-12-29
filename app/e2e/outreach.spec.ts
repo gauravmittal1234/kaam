@@ -176,6 +176,38 @@ test('an approved pitch is sent, a reply arrives, the tracker shows it and follo
   );
   await expectNoSidewaysScroll(page);
 
+  // LinkedIn and WhatsApp: the candidate's own hand. Nothing is sent by Rolish, the phone
+  // number never reaches the server, and only the click is recorded.
+  await page.goto(`/tracker/${pitchId}`);
+  const requests: string[] = [];
+  page.on('request', (request) => requests.push(`${request.url()} ${request.postData() ?? ''}`));
+  await page.evaluate(() => {
+    const opened: string[] = [];
+    (window as unknown as { opened: string[] }).opened = opened;
+    window.open = (url) => {
+      opened.push(String(url));
+      return null;
+    };
+  });
+  await page.getByTestId('open-channels').click();
+  await page.getByTestId('open-linkedin').click();
+  await page.getByLabel('Their WhatsApp number').fill('91 00000 00000');
+  await page.getByTestId('open-whatsapp').click();
+  const opened = await page.evaluate(() => (window as unknown as { opened: string[] }).opened);
+  expect(opened[0]).toBe('https://www.linkedin.com/');
+  expect(opened[1]).toMatch(/^https:\/\/wa\.me\/910000000000\?text=Hi%2C%20I'm%20Asha%20Sample/);
+  expect(decodeURIComponent(opened[1] as string)).toContain(pageUrl);
+  await closeSheet(page);
+  await eventually(page, async () => {
+    await expect(page.getByTestId('timeline')).toContainText('You opened WhatsApp', {
+      timeout: 1000,
+    });
+    await expect(page.getByTestId('timeline')).toContainText('You opened LinkedIn', {
+      timeout: 1000,
+    });
+  });
+  expect(requests.join('\n')).not.toMatch(/0000000000|00000 00000/);
+
   // The person replies (simulated in the development mailbox).
   await page.goto('/dev/mailbox');
   await sentMail(page, to.priya).getByTestId('simulate-open').click();
@@ -200,6 +232,8 @@ test('an approved pitch is sent, a reply arrives, the tracker shows it and follo
   await expect(page.getByTestId('tracker-row')).toContainText('1 reply');
   await page.goto(`/tracker/${pitchId}`);
   await expect(page.getByTestId('tracker-stage')).toHaveText('Heard back');
+  // Somebody there is talking to them now: no advice to write to people on LinkedIn.
+  await expect(page.getByTestId('open-channels')).toHaveCount(0);
   const followUps = page.getByTestId('follow-up');
   await expect(followUps).toHaveCount(2);
   for (const item of await followUps.all()) {
@@ -239,16 +273,21 @@ test('an approved pitch is sent, a reply arrives, the tracker shows it and follo
   // Read is not answered: the mark stays until the candidate replies.
   await expect(page.getByTestId('nav-badge-messages')).toContainText('1');
 
-  // Answer on the same thread: draft, approve the exact text, then send.
+  // Answer on the same thread: write it, read it as it goes, then send.
   const replyCard = page.getByTestId('reply-card');
   await replyCard.getByLabel('Your reply').fill('Tuesday works. Would 4 pm suit you?');
   await replyCard.getByTestId('save-reply').click();
   await expect(replyCard.getByTestId('reply-draft-body')).toHaveText(
     'Tuesday works. Would 4 pm suit you?',
   );
-  await expect(replyCard.getByTestId('send-reply')).toHaveCount(0);
-  await replyCard.getByTestId('approve-reply').click();
-  await replyCard.getByTestId('send-reply').click();
+  // The window opens by itself, with exactly what goes and to whom. Its button sends it.
+  const letter = page.getByRole('dialog', { name: 'Send this reply?' });
+  await expect(letter.getByTestId('reply-envelope')).toContainText(to.priya);
+  await expect(letter.getByTestId('reply-as-sent')).toContainText(
+    'Tuesday works. Would 4 pm suit you?',
+  );
+  await expectNoSidewaysScroll(page);
+  await letter.getByTestId('send-reply').click();
   await expect(page.getByTestId('thread').locator('li')).toHaveCount(3, { timeout: 60_000 });
   await expect(page.getByTestId('thread')).toContainText('Tuesday works. Would 4 pm suit you?');
   await eventually(page, async () => {
@@ -261,39 +300,8 @@ test('an approved pitch is sent, a reply arrives, the tracker shows it and follo
     'Re: An idea for your checkout team',
   );
 
-  // LinkedIn and WhatsApp: the candidate's own hand. Nothing is sent by Rolish, the phone
-  // number never reaches the server, and only the click is recorded.
-  await page.goto(`/tracker/${pitchId}`);
-  const requests: string[] = [];
-  page.on('request', (request) => requests.push(`${request.url()} ${request.postData() ?? ''}`));
-  await page.evaluate(() => {
-    const opened: string[] = [];
-    (window as unknown as { opened: string[] }).opened = opened;
-    window.open = (url) => {
-      opened.push(String(url));
-      return null;
-    };
-  });
-  await page.getByTestId('open-channels').click();
-  await page.getByTestId('open-linkedin').click();
-  await page.getByLabel('Their WhatsApp number').fill('91 00000 00000');
-  await page.getByTestId('open-whatsapp').click();
-  const opened = await page.evaluate(() => (window as unknown as { opened: string[] }).opened);
-  expect(opened[0]).toBe('https://www.linkedin.com/');
-  expect(opened[1]).toMatch(/^https:\/\/wa\.me\/910000000000\?text=Hi%2C%20I'm%20Asha%20Sample/);
-  expect(decodeURIComponent(opened[1] as string)).toContain(pageUrl);
-  await closeSheet(page);
-  await eventually(page, async () => {
-    await expect(page.getByTestId('timeline')).toContainText('You opened WhatsApp', {
-      timeout: 1000,
-    });
-    await expect(page.getByTestId('timeline')).toContainText('You opened LinkedIn', {
-      timeout: 1000,
-    });
-  });
-  expect(requests.join('\n')).not.toMatch(/0000000000|00000 00000/);
-
   // The candidate sets a later stage by hand.
+  await page.goto(`/tracker/${pitchId}`);
   await page.getByRole('button', { name: 'Move to Interview' }).click();
   await expect(page.getByTestId('tracker-stage')).toHaveText('Interview');
   // A slip is taken back, to the stage the reply had set, and it can be moved again.
@@ -364,6 +372,10 @@ test('heard back by phone: the candidate says so, takes it back, and adds the in
   await expect(page.getByTestId('timeline')).not.toContainText('Reply received');
   await expect(followUps).toHaveCount(2);
   await expect(followUps.first()).toHaveAttribute('data-status', 'cancelled');
+  await expect(page.getByTestId('open-channels')).toHaveCount(0);
+  await page.goto(`/messages/${pitchId}`);
+  await expect(page.getByTestId('reply-card')).toContainText('Heard back outside Rolish');
+  await page.goto(`/tracker/${pitchId}`);
 
   // A slip is taken back, and the follow-ups with it.
   await page.getByRole('button', { name: 'Move back to Sent' }).click();

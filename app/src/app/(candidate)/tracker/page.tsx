@@ -19,10 +19,14 @@ import { getFunnelView } from '@/modules/funnel';
 import { FunnelCard } from '@/modules/funnel/components';
 import { getMatchReadiness } from '@/modules/matching';
 import { JobsRail, MatchActionsProvider, MatchRow } from '@/modules/matching/components';
+import { listOwnInterviews } from '@/modules/interviews';
 import { isNews, listNextSteps, type NextStep } from '@/modules/next-steps';
+import { listOwnOffers } from '@/modules/offers';
 import {
   FUNNEL_LINE,
+  listCurrentApplications,
   listTracker,
+  reachedStage,
   STAGE_LABEL,
   stageName,
   stageNames,
@@ -30,6 +34,7 @@ import {
   type TrackerItem,
   type TrackerStage,
 } from '@/modules/outreach';
+import { applicationKey } from '@/modules/outreach/application-choice';
 import { MoveCard, StageTrack } from '@/modules/outreach/components';
 import { formatDay, plural } from '@/modules/outreach/format';
 import { listPitches, SELF_SENT_TEXT, type PitchStatus } from '@/modules/pitch';
@@ -37,6 +42,8 @@ import { getConfirmedProfile } from '@/modules/profile';
 import { freshMatches, ROLES_SHOWN } from '../fresh-matches';
 import styles from './tracker.module.css';
 import { SetUpLink } from '../SetUpLink';
+import { groupAdded, type Added } from './added';
+import { JoinAdded } from './JoinAdded';
 
 export const metadata: Metadata = { title: 'Applications' };
 export const dynamic = 'force-dynamic';
@@ -73,11 +80,16 @@ export default async function ApplicationsPage({
       ? (rawStage as TrackerStage)
       : null;
   const companyId = rawCompany && /^[1-9]\d{0,9}$/.test(rawCompany) ? Number(rawCompany) : null;
-  const [tracker, steps, pitches] = await Promise.all([
+  const [tracker, steps, pitches, interviews, offers, current] = await Promise.all([
     listTracker(user.id, { companyId }),
     listNextSteps(user.id),
     listPitches(user.id),
+    listOwnInterviews(user.id),
+    listOwnOffers(user.id),
+    listCurrentApplications(user.id),
   ]);
+  const of = <T extends { pitchId: number | null }>(list: T[], pitchId: number) =>
+    list.filter((each) => each.pitchId === pitchId);
   // Without a profile there are no jobs to choose from: the way starts one step before.
   const hasProfile = tracker.total > 0 || (await getConfirmedProfile(user.id)) !== null;
   const logos = await getCompanyLogos(tracker.items.map((item) => item.companyId));
@@ -93,15 +105,21 @@ export default async function ApplicationsPage({
         item,
         step,
         news,
-        stage: stageOf(item, step),
+        stage: reachedStage(item.stage, {
+          interviews: of(interviews, item.pitchId),
+          offers: of(offers, item.pitchId),
+        }),
         isBeingWritten: isDrafting(item, statusOf.get(item.pitchId)),
       };
       return { entry, order: first ? steps.indexOf(first) : steps.length };
     })
     .sort((a, b) => a.order - b.order)
     .map(({ entry }) => entry);
+  // What belongs to no pitch: interviews and offers they added themselves, a row for each job.
+  const added = companyId ? [] : groupAdded({ interviews, offers, steps, applications: current });
   // Counted and filtered by the stage each row shows, so a number is what it opens.
-  const countAt = (at: TrackerStage) => all.filter((entry) => entry.stage === at).length;
+  const countAt = (at: TrackerStage) =>
+    [...all, ...added].filter((entry) => entry.stage === at).length;
   // By the one word its rows use, when they all use the same one.
   const nameOf = (at: TrackerStage) => {
     const names = new Set(
@@ -112,9 +130,7 @@ export default async function ApplicationsPage({
     return names.size === 1 ? ([...names][0] as string) : STAGE_LABEL[at];
   };
   const entries = stage ? all.filter((entry) => entry.stage === stage) : all;
-  // What waits but belongs to no pitch: an interview or an offer they added themselves.
-  const added = steps.filter((step) => step.section === 'applications' && step.pitchId === null);
-  const loose = stage || companyId || isBoard ? [] : added;
+  const loose = stage ? added.filter((each) => each.stage === stage) : added;
   const company = tracker.companies.find((item) => item.id === companyId);
   const shownStages = [...FUNNEL_LINE, 'not_a_fit' as const, 'withdrawn' as const].filter(
     (item) => countAt(item) > 0 || item === stage,
@@ -123,7 +139,12 @@ export default async function ApplicationsPage({
   const rest = entries.filter((each) => !each.step && !each.news);
   const isHired = (each: (typeof entries)[number]) => each.item.team?.stage === 'hired';
   const groups = [
-    { title: 'Needs you', isYours: true, loose, entries: entries.filter((each) => each.step) },
+    {
+      title: 'Needs you',
+      isYours: true,
+      loose: loose.filter((each) => each.step),
+      entries: entries.filter((each) => each.step),
+    },
     {
       title: 'New for you',
       isYours: true,
@@ -132,6 +153,7 @@ export default async function ApplicationsPage({
     { title: 'Hired', entries: rest.filter(isHired) },
     {
       title: 'In progress',
+      loose: loose.filter((each) => !each.step),
       entries: rest.filter((each) => !ENDED.includes(each.stage) && !isHired(each)),
     },
     { title: 'Ended', entries: rest.filter((each) => ENDED.includes(each.stage)) },
@@ -148,7 +170,7 @@ export default async function ApplicationsPage({
           </>
         }
       />
-      {tracker.total === 0 && loose.length === 0 ? (
+      {tracker.total === 0 && added.length === 0 ? (
         <Card>
           <EmptyState
             art="applications"
@@ -182,7 +204,7 @@ export default async function ApplicationsPage({
             {isBoard ? null : (
               <nav className={styles.stages} aria-label="Stage" data-testid="funnel">
                 <Link href="/tracker" aria-current={stage === null ? 'page' : undefined}>
-                  All <b>{(all.length + (companyId ? 0 : added.length)).toLocaleString('en-IN')}</b>
+                  All <b>{(all.length + added.length).toLocaleString('en-IN')}</b>
                 </Link>
                 {shownStages.map((item) => (
                   <Link
@@ -203,7 +225,7 @@ export default async function ApplicationsPage({
             </p>
           ) : null}
           {isBoard ? (
-            <Stages nameOf={nameOf} entries={entries} now={now} logos={logos} />
+            <Stages nameOf={nameOf} entries={entries} added={added} now={now} logos={logos} />
           ) : groups.length === 0 ? (
             <Card>
               <EmptyState
@@ -236,11 +258,11 @@ export default async function ApplicationsPage({
                       logo={logos.get(entry.item.companyId)}
                     />
                   ))}
-                  {group.loose?.map((step, index) => (
+                  {group.loose?.map((row, index) => (
                     <LooseRow
-                      key={step.key}
-                      step={step}
-                      isFirst={group.entries.length === 0 && index === 0}
+                      key={row.key}
+                      row={row}
+                      isFirst={group.isYours === true && group.entries.length === 0 && index === 0}
                     />
                   ))}
                 </ul>
@@ -295,12 +317,6 @@ async function WhatNext({ userId, now, isNew }: { userId: number; now: Date; isN
   );
 }
 
-function stageOf(item: TrackerItem, step: NextStep | null): TrackerStage {
-  if (ENDED.includes(item.stage) || item.stage === 'offer') return item.stage;
-  if (step?.key.startsWith('offer-')) return 'offer';
-  return /^(interview|times)-/.test(step?.key ?? '') ? 'interview' : item.stage;
-}
-
 const isDrafting = (item: TrackerItem, status: PitchStatus | undefined) =>
   item.stage === 'drafted' && status === 'drafting';
 
@@ -338,11 +354,13 @@ function nowText({ item, step, stage, isBeingWritten }: Entry): string {
 /** The stages side by side, for how far each has got. What has not gone or has ended is in the list. */
 function Stages({
   entries,
+  added,
   nameOf,
   now,
   logos,
 }: {
   entries: Entry[];
+  added: Added[];
   nameOf: (stage: TrackerStage) => string;
   now: Date;
   logos: CompanyLogos;
@@ -360,52 +378,75 @@ function Stages({
         empty="None yet"
         columns={ON_BOARD.map((key) => {
           const here = entries.filter(({ stage }) => stage === key);
+          const own = added.filter(({ stage }) => stage === key);
           return {
             key,
             title: nameOf(key),
-            count: here.length,
-            isYours: here.some(({ step }) => step !== null),
-            children: here.map((entry) => {
-              const { item, step, news } = entry;
-              return (
+            count: here.length + own.length,
+            isYours: [...here, ...own].some(({ step }) => step !== null),
+            children: [
+              ...here.map((entry) => {
+                const { item, step, news } = entry;
+                return (
+                  <BoardCard
+                    key={item.pitchId}
+                    data-testid="board-application"
+                    picture={
+                      <CompanyMark
+                        name={item.companyName}
+                        size="sm"
+                        logo={logos.get(item.companyId)}
+                      />
+                    }
+                    title={
+                      <Link href={hrefOf(item, key)}>
+                        {item.companyName}
+                        <span className="visually-hidden">, {item.roleTitle}</span>
+                      </Link>
+                    }
+                    detail={item.isDirect ? `${item.roleTitle} · No posted job` : item.roleTitle}
+                    menu={
+                      canMove(item) ? (
+                        <MoveCard
+                          pitchId={item.pitchId}
+                          about={`${item.roleTitle}, ${item.companyName}`}
+                          names={stageNames({ ...item, stage: key })}
+                          current={key}
+                          isSelfSent={item.selfSent !== null}
+                          reached={item.team?.reached ?? null}
+                        />
+                      ) : null
+                    }
+                    foot={
+                      <div className={styles.foot} data-yours={step ? '' : undefined}>
+                        <span>{step ? step.title : news ? news.title : nowText(entry)}</span>
+                        <small>{step?.when ?? quiet(item, now) ?? formatDay(item.lastAt)}</small>
+                      </div>
+                    }
+                  />
+                );
+              }),
+              ...own.map(({ step, ...row }) => (
                 <BoardCard
-                  key={item.pitchId}
-                  data-testid="board-application"
-                  picture={
-                    <CompanyMark
-                      name={item.companyName}
-                      size="sm"
-                      logo={logos.get(item.companyId)}
-                    />
-                  }
+                  key={row.key}
+                  data-testid="board-added"
+                  picture={<CompanyMark name={row.companyName} size="sm" />}
                   title={
-                    <Link href={hrefOf(item, key)}>
-                      {item.companyName}
-                      <span className="visually-hidden">, {item.roleTitle}</span>
+                    <Link href={row.href}>
+                      {row.companyName}
+                      <span className="visually-hidden">, {row.roleTitle}</span>
                     </Link>
                   }
-                  detail={item.isDirect ? `${item.roleTitle} · No posted job` : item.roleTitle}
-                  menu={
-                    canMove(item) ? (
-                      <MoveCard
-                        pitchId={item.pitchId}
-                        about={`${item.roleTitle}, ${item.companyName}`}
-                        names={stageNames({ ...item, stage: key })}
-                        current={key}
-                        isSelfSent={item.selfSent !== null}
-                        reached={item.team?.reached ?? null}
-                      />
-                    ) : null
-                  }
+                  detail={row.roleTitle}
                   foot={
                     <div className={styles.foot} data-yours={step ? '' : undefined}>
-                      <span>{step ? step.title : news ? news.title : nowText(entry)}</span>
-                      <small>{step?.when ?? quiet(item, now) ?? formatDay(item.lastAt)}</small>
+                      <span>{step ? step.title : 'Added by you'}</span>
+                      <small>{step?.when}</small>
                     </div>
                   }
                 />
-              );
-            }),
+              )),
+            ],
           };
         })}
       />
@@ -418,23 +459,31 @@ function Stages({
   );
 }
 
-/** An interview or an offer from elsewhere that waits: it has no pitch, so no stage. */
-function LooseRow({ step, isFirst }: { step: NextStep; isFirst: boolean }) {
-  const [role, ...rest] = step.about.split(' · ');
-  const company = rest.join(' · ');
+/** A job they added an interview or an offer for, with no application here. */
+function LooseRow({ row, isFirst }: { row: Added; isFirst: boolean }) {
+  const { step, likely, companyName, roleTitle } = row;
+  const isTwin = likely !== null && applicationKey(likely) === applicationKey(row);
   return (
     <li className={styles.row} data-testid="tracker-loose">
-      <CompanyMark name={company || step.about} size="lg" />
+      <CompanyMark name={companyName} size="lg" />
       <div className={styles.what}>
         <h3>
-          <Link href={step.href}>{role}</Link>
+          <Link href={step?.href ?? row.href}>{roleTitle}</Link>
         </h3>
-        {company ? <p>{company}</p> : null}
+        <p>{companyName}</p>
         <p>Added by you</p>
+        {likely ? (
+          <JoinAdded
+            pitchId={likely.pitchId}
+            interviewIds={row.interviewIds}
+            offerIds={row.offerIds}
+            application={isTwin ? null : likely.roleTitle}
+          />
+        ) : null}
       </div>
       <div className={styles.status}>
-        <strong>{step.title}</strong>
-        {step.when ? (
+        <strong>{step?.title ?? STAGE_LABEL[row.stage]}</strong>
+        {step?.when ? (
           step.isUrgent ? (
             <Badge tone="amber">{step.when}</Badge>
           ) : (
@@ -443,12 +492,14 @@ function LooseRow({ step, isFirst }: { step: NextStep; isFirst: boolean }) {
         ) : null}
       </div>
       <ButtonLink
-        href={step.href}
+        href={step?.href ?? row.href}
         variant={isFirst ? 'primary' : 'outline'}
         className={styles.action}
       >
-        {step.action}
-        <span className="visually-hidden">: {step.about}</span>
+        {step?.action ?? 'See the details'}
+        <span className="visually-hidden">
+          : {roleTitle} · {companyName}
+        </span>
       </ButtonLink>
     </li>
   );

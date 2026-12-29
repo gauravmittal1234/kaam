@@ -89,6 +89,21 @@ export async function updateOffer(tx: DbOrTx, id: number, patch: Patch, now: Dat
     .where(eq(offers.id, id));
 }
 
+/** The application one they typed in belongs to now. Null: none, or it is not there. */
+export async function loadOutsidePitchId(
+  tx: DbOrTx,
+  userId: number,
+  id: number,
+): Promise<number | null> {
+  const [row] = await tx
+    .select({ pitchId: offers.pitchId })
+    .from(offers)
+    .where(
+      and(eq(offers.id, id), eq(offers.candidateUserId, userId), eq(offers.source, 'outside')),
+    );
+  return row?.pitchId ?? null;
+}
+
 /** A change to the candidate's own record of an outside offer. False when it is not theirs. */
 export async function updateOutside(
   tx: DbOrTx,

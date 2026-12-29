@@ -20,6 +20,7 @@ import {
 import {
   findCareersInbox,
   findContactsInPosting,
+  followUpsFor,
   planRecipients,
   planTier,
   RECIPIENT_LABELS,
@@ -213,7 +214,7 @@ export function plannedFollowUps(
   pitch: PitchRow,
   recipients: RecipientRow[],
 ): ApprovalContent['followUps'] {
-  return buildPlan(pitch, recipients).followUps.map((item) => ({
+  return followUpsFor(buildPlan(pitch, recipients)).map((item) => ({
     ...asApprovalRecipient(item.recipient),
     afterDays: item.afterDays,
   }));

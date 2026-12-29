@@ -103,8 +103,39 @@
 .sorted summary::-webkit-details-marker {
   display: none;
 }
+/* Who it goes to, and the way out, on one line. */
+.to {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 16px;
+}
+.to > h2 {
+  min-width: 0;
+}
+.to > button {
+  flex: none;
+}
 @media (max-width: 960px) {
   .entries {
     padding: 16px;
+  }
+  /* The conversation keeps two thirds of a phone: one line for who it goes to, three for a
+     draft. The window shows all of both. */
+  .to > h2 {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .waiting > div > div:first-child {
+    display: none;
+  }
+  .waiting > div > div:last-child {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    overflow: hidden;
+    padding-bottom: 0;
+    border-bottom: 12px solid transparent;
   }
 }

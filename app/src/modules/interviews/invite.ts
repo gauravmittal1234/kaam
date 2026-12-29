@@ -52,10 +52,11 @@ function dayIn(text: string, today: string): string | undefined {
 
 interface Clock {
   minutes: number;
-  /** Where in the text it ends. */
+  /** Where in the text it stands. */
+  start: number;
   end: number;
 }
-function timesIn(text: string): Clock[] {
+export function timesIn(text: string): Clock[] {
   const found: Clock[] = [];
   const pattern =
     /\b(\d{1,2})(?:[:.](\d{2}))?\s*(am|pm|a\.m\.|p\.m\.)(?![a-z])|\b([01]?\d|2[0-3]):([0-5]\d)\b(?!\s*(?:am|pm))/gi;
@@ -65,7 +66,11 @@ function timesIn(text: string): Clock[] {
     const minute = Number(match[2] ?? match[5] ?? 0);
     if (minute > 59 || (half && (hour < 1 || hour > 12))) continue;
     const day = half ? (hour % 12) + (half === 'p' ? 12 : 0) : hour;
-    found.push({ minutes: day * 60 + minute, end: (match.index ?? 0) + match[0].length });
+    found.push({
+      minutes: day * 60 + minute,
+      start: match.index,
+      end: match.index + match[0].length,
+    });
   }
   return found;
 }
