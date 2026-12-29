@@ -16,16 +16,6 @@ export const WEB_ROLES = [
   'first_job',
 ] as const;
 export type WebRole = (typeof WEB_ROLES)[number];
-export const ROLE_LABEL: Record<WebRole, string> = {
-  product: 'Product',
-  tech: 'Tech',
-  marketing: 'Marketing',
-  design: 'Design',
-  business: 'Business',
-  leadership: 'Leadership',
-  first_job: 'First job',
-};
-
 export interface WebPalette {
   id: string;
   label: string;
