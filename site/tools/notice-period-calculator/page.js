@@ -115,7 +115,7 @@ Thank you,
 function calendarFile(lastDay, stamp) {
   const flat = (day) => iso(day).replaceAll('-', '');
   return ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Rolish//Notice period calculator//EN', 'BEGIN:VEVENT',
-    `UID:last-working-day-${flat(lastDay)}@rolish.in`, `DTSTAMP:${stamp.toISOString().replace(/[-:]|\.\d{3}/g, '')}`,
+    `UID:last-working-day-${flat(lastDay)}-rolish`, `DTSTAMP:${stamp.toISOString().replace(/[-:]|\.\d{3}/g, '')}`,
     `DTSTART;VALUE=DATE:${flat(lastDay)}`, `DTEND;VALUE=DATE:${flat(addDays(lastDay, 1))}`,
     'SUMMARY:Last working day', 'DESCRIPTION:Worked out from your notice period. Check that HR has confirmed this date in writing.',
     'TRANSP:TRANSPARENT', 'END:VEVENT', 'END:VCALENDAR', ''].join('\r\n');
