@@ -24,21 +24,17 @@ Choose Rolish if you were invited and
 - You are ready to write a page about how you would do the job.
 ```
 
+## How Internshala and Rolish work
+
+@paths
+
+@f(form) Answer with one example from a project or a class, and say what came of it. Copying the same answer into every form is easy to spot.
+
 ## Side by side
 
 @versus
 
 @open
-
-## How Internshala works
-
-@steps(s1,s2,s3,s4)
-
-@f(form) Answer with one example from a project or a class, and say what came of it. Copying the same answer into every form is easy to spot.
-
-## How Rolish works
-
-@steps(rolish.s1,rolish.s2,rolish.s3,rolish.s4,rolish.s5)
 
 ## What the rules say
 

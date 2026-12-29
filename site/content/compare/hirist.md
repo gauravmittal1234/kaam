@@ -24,19 +24,15 @@ Choose Rolish if you were invited and
 - You are happy with fewer jobs and more time on each.
 ```
 
+## How Hirist and Rolish work
+
+@paths
+
 ## Side by side
 
 @versus
 
 @open
-
-## How Hirist works
-
-@steps(s1,s2,s3,s4)
-
-## How Rolish works
-
-@steps(rolish.s1,rolish.s2,rolish.s3,rolish.s4,rolish.s5)
 
 ## What Hirist Pro costs
 

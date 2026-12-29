@@ -25,27 +25,23 @@ Choose Rolish if you were invited and
 - You look at larger companies too.
 ```
 
+## How Backdoor and Rolish work
+
+@paths
+
 ## Side by side
 
 @versus
 
 @open
 
-## How Backdoor works
-
-@steps(s1,s2,s3,s4)
-
-## How Rolish works
-
-@steps(rolish.s1,rolish.s2,rolish.s3,rolish.s4,rolish.s5)
-
 ## Where the two differ most
 
 **Who finds the company.** Backdoor reads the news. A startup that raised money last week may need people it has not advertised for, and Backdoor brings it to you. Rolish brings you posted jobs. For a company with nothing posted, you name the company yourself.
 
-**Writing with no job posted.** Both can do it. Rolish has three limits here. It goes by email only. The company needs a website that Rolish can read, or no draft is started. And the email always says that you are not answering a job post, so nobody is misled. As with every email, you read it, choose who gets it and press Send.
+**Writing with no job posted.** Both can do it. In Rolish it goes by email only, the company needs a website that Rolish can read, and the email always says that you are not answering a job post.
 
-**A note or a page.** Backdoor sends a short note. Rolish sends a short note too, with one page on how you would do the work. The page takes longer to write and to read. It helps when the work is about judgement, and adds little when a founder only wants to know if you can start on Monday.
+**A note or a page.** Backdoor sends a short note. Rolish sends a short note too, with one page on how you would do the work. The page takes longer to write and to read. It adds little when a founder only wants to know if you can start on Monday.
 
 **Follow-ups.** @f(follow) In Rolish, each follow-up is a draft that waits for you.
 

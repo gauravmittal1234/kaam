@@ -24,21 +24,17 @@ Choose Rolish if you were invited and
 - You want follow-ups drafted for you.
 ```
 
+## How Indeed and Rolish work
+
+@paths
+
+@f(sponsor) So the first results are not always the newest or the best fit. Sort by date before you start reading.
+
 ## Side by side
 
 @versus
 
 @open
-
-## How Indeed works
-
-@steps(s1,s2,s3,s4)
-
-@f(sponsor) So the first results are not always the newest or the best fit. Sort by date before you start reading.
-
-## How Rolish works
-
-@steps(rolish.s1,rolish.s2,rolish.s3,rolish.s4,rolish.s5)
 
 ## Two things to set first
 

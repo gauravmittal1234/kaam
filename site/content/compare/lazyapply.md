@@ -24,19 +24,15 @@ Choose Rolish if you were invited and
 - You are looking in India.
 ```
 
+## How LazyApply and Rolish work
+
+@paths
+
 ## Side by side
 
 @versus
 
 @open
-
-## How LazyApply works
-
-@steps(s1,s2,s3,s4)
-
-## How Rolish works
-
-@steps(rolish.s1,rolish.s2,rolish.s3,rolish.s4,rolish.s5)
 
 ## What it costs
 
