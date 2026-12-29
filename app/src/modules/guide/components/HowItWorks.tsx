@@ -116,7 +116,7 @@ const ASKED: Record<'candidate' | 'hiring', Question[]> = {
     {
       ask: 'Who can see my profile and my pay?',
       answer:
-        'A company reads what you send it. Other hiring teams find you only if you choose to be found. Your pay is never shown to a company.',
+        'A company reads what you send it. If you publish a web resume, people with its link read that too. Your pay is never shown to a company.',
     },
     {
       ask: 'Where do the jobs come from?',

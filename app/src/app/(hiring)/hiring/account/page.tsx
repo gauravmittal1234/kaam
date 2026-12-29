@@ -27,7 +27,12 @@ export default async function HiringAccountPage() {
   }
   return (
     <CompanyFrame current="/hiring/account">
-      <AccountView email={user.email} name={user.displayName} kind="hiring" />
+      <AccountView
+        email={user.email}
+        name={user.displayName}
+        joinedOn={user.createdAt}
+        kind="hiring"
+      />
     </CompanyFrame>
   );
 }
