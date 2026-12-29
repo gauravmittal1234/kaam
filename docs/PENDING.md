@@ -16,7 +16,7 @@ Things the build cannot do without you. Add to this list during the build; do no
 11. Before public sign-up: a named grievance officer, Google's review for reading mail, and paid plans for Supabase and Resend. Then the listings in `docs/AI_LISTING.md`.
 12. Confirm or change the new rule for careers inboxes: one new pitch a week from each candidate, and at most 10 a day to one inbox from everybody. Before, one candidate closed the inbox for all others for a week. A named person's address keeps one a week.
 13. Whether the Backdoor comparison page should say that we studied Backdoor while building.
-14. A way in from the website. Today every page ends at "Invited? Sign in", and the judge called it a dead end. An "Ask for an invite" form is being built, switched off. It keeps people's email addresses, so it needs your yes, and points 2 and 3 first.
+14. A way in from the website. Today every page ends at "Invited? Sign in", and the judge called it a dead end. An "Ask for an invite" form is built and switched off (`INVITE_REQUESTS_ENABLED`). It keeps people's email addresses, so it needs your yes, and points 2 and 3 first. A lawyer should also read the consent words on it.
 
 ## Accounts and keys
 - [x] Google Cloud test project `rolish-518919` with a Gmail login for this computer (values in `.env`). A second, production project is needed before launch.

@@ -614,3 +614,8 @@
 | 628 | Suggestions put jobs whose pitch can go today first, then those with no address yet, then the rest. A job with no address is still offered as a pitch: it can be used on the company's own page | Most outside jobs have no known address until one is looked up; playing them down would leave a new user with nothing to do | Changed by 630 |
 | 629 | A note to a friend leaves out the candidate's full name | They send it to somebody who knows them | Yes |
 | 630 | Suggested jobs come best fit first everywhere, as on the Jobs page. Only a job nothing can be started for today (its inbox had its pitches, or the company is on hold) goes last. Replaces the order in 628 | A 77 was offered as "your best match" above a 100, which nobody can trust | Yes |
+| 631 | The website leads each page with the product itself. No pictures of invented people (changes 517 to 519) | A visitor who fears scams does not trust a computer-made face | Yes |
+| 632 | Asking for an invite sits behind `INVITE_REQUESTS_ENABLED`, off. It is a page of the app (`/invite`), not a form on the website | One setting opens it, and the website stays static | Yes |
+| 633 | While Rolish is private, staff can invite only addresses in `INVITED_EMAILS` | Nobody is told it is open and then refused | Yes |
+| 634 | With no exact fit, the open job search shows up to three nearest real jobs and says what differs | More useful than an empty page, and honest | Yes |
+| 635 | Compare pages start with the answer and five rows; the "not open yet" box comes after. That we make Rolish is said near the top | Readers came for the answer | Yes |
