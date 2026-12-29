@@ -28,6 +28,7 @@ ADDING A CONTENT PAGE (a guide, a free tool, a gallery). Nothing in this file ch
          content/tools/notice-period.html        ->  /tools/notice-period/
          content/guides/mail-to-hr-for-job.md    ->  /guides/mail-to-hr-for-job/
      A page in a folder needs the hub of that folder. The hub lists its pages by itself, as cards.
+     A page may stand under another hub with "hub: /resume-templates/", as /resume/product-manager/ does.
   2. Start it with a comment of settings, then the page. A guide:
 
          <!--
@@ -203,6 +204,7 @@ for folder, _, names in sorted(os.walk(os.path.join(HERE, 'content'))):
 in_order = lambda pages: sorted(pages, key=lambda p: int(p.get('order', 99)))
 HUBS = in_order(p for p in CONTENT.values() if p['kind'] == 'hub')
 def parent(p):
+    if p.get('hub'): return CONTENT.get(p['hub']) or sys.exit(f'The site was not built. {p["address"]} asks for the hub {p["hub"]}, which is not in site/content.')
     up = p['address'].rstrip('/').rsplit('/', 1)[0] + '/'
     return CONTENT.get(up) if up != '/' else None
 def children(hub): return in_order(p for p in CONTENT.values() if parent(p) is hub)
