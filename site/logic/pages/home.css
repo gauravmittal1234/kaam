@@ -186,4 +186,5 @@ button.co{cursor:pointer;min-height:32px}
 @media (max-width:760px){.bd-n{grid-template-columns:minmax(0,1fr);font-size:17px;line-height:26px}}
 @media (prefers-reduced-motion:reduce){.live-b .co{transition:none}}
 .board:not(.live-b) .ct-w{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
-@media (max-width:760px){.live-b .ct{left:0;transform:translate(0,-60%)}}
+@media (max-width:760px){.live-b .ct{left:0;top:auto;bottom:88%;transform:none}}
+.board{overflow:clip}.live-b .flip .ct{left:auto;right:0;top:auto;bottom:88%;transform:none}

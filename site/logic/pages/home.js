@@ -176,7 +176,9 @@ new ResizeObserver(() => { tie(); if (wide.matches) underline(); }).observe(pape
   // One stop for the keyboard, then the arrow keys.
   const buttons = names.map((li, i) => { const b = Object.assign(document.createElement('button'), { type: 'button', className: 'co', tabIndex: i ? -1 : 0 }); b.append(...li.firstChild.childNodes); li.replaceChildren(b); return b; });
   let isTouched = false;
-  const show = (i) => { names.forEach((li, n) => li.classList.toggle('on', n === i)); board.classList.toggle('one', i >= 0); };
+  const show = (i) => { names.forEach((li, n) => li.classList.toggle('on', n === i)); board.classList.toggle('one', i >= 0);
+    // Near the right edge the count sits inside the name's end, so it is never cut.
+    if (i >= 0) { const li = names[i]; li.classList.remove('flip'); li.classList.toggle('flip', $('.ct', li).getBoundingClientRect().right > innerWidth - 8); } };
   const mine = (i) => { isTouched = true; show(i); };
   board.classList.add('live-b');
   buttons.forEach((b, i) => {

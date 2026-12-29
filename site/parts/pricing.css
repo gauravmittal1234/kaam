@@ -10,3 +10,4 @@
 .week-s{margin-top:24px;font-size:18px;line-height:28px;color:var(--ink2)}.week-s b{color:var(--ink);font-weight:600}.key{display:inline-block;width:18px;height:18px;border-radius:4px;margin-right:12px;vertical-align:-1px}
 .one-w{margin-top:clamp(28px,3vw,44px);font-family:var(--show);font-weight:500;font-size:clamp(22px,2.3vw,34px);line-height:1.25;letter-spacing:-.022em;max-width:30em;color:var(--ink2)}.one-w b{color:var(--ink);font-weight:700}
 @media (max-width:1000px){.zero .wrap,.gets-g,.week{grid-template-columns:minmax(0,1fr)}}@media (max-width:700px){.days{min-height:380px;padding:14px;gap:6px}.day-b{padding:5px;gap:4px}}
+.zero-n{pointer-events:none}
