@@ -22,7 +22,7 @@ export async function SharedRoleCard({ userId, role }: { userId: number; role: S
   }[status as string];
   return (
     <Stack>
-      <BackLink href="/matches" label="All jobs" />
+      <BackLink href="/matches" label="Jobs for you" />
       <Card data-testid="shared-role">
         <div className={styles.job}>
           <header>

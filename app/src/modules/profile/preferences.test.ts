@@ -194,7 +194,10 @@ describe('minimum pay stays private', () => {
       // rank their own matches. These two files read it and pass it to the comparison;
       // matching/recompute.test.ts pins that the figure is never stored with a match.
       file === 'modules/matching/recompute.ts' ||
-      file === 'modules/matching/score.ts';
+      file === 'modules/matching/score.ts' ||
+      // The market page sets the candidate's own pay beside what postings state, for them alone.
+      // market/market.test.ts pins that neither figure is in the page's address.
+      file.startsWith('modules/market/');
     const mentionsPay = files
       .filter((file) =>
         /minimumPay|currentPay|minimum_pay|current_pay|getOwnPay|private-pay/.test(

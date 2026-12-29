@@ -5,9 +5,15 @@ import { getCompany } from '@/modules/companies';
 import type { DbOrTx } from '@/lib/db';
 import { errors } from '@/lib/errors';
 import { getConfirmedProfile, getOwnPay, getPreferences } from '@/modules/profile';
-import { listAddedRoles, listMatchableRoles, type MatchableRole } from '@/modules/roles';
+import {
+  listAddedRoles,
+  listMatchableRoles,
+  listSharedRolesById,
+  type MatchableRole,
+} from '@/modules/roles';
 import { explainTopMatches } from './explain';
 import {
+  loadSavedRoleIds,
   loadSummary,
   lockCandidateMatches,
   writeAddedMatch,
@@ -96,6 +102,21 @@ export async function matchAddedRole(
   await writeAddedMatch(tx, userId, await score(role), now);
 }
 
+/**
+ * Open jobs from anywhere in the list of all jobs, scored now by the same rules. Only jobs that
+ * could fit are kept with a candidate; the others are worked out when somebody looks at one.
+ * Empty without a confirmed profile and saved preferences.
+ */
+export async function scoreSharedRoles(
+  userId: number,
+  roleIds: number[],
+): Promise<ComputedMatch[]> {
+  if (roleIds.length === 0) return [];
+  const score = await scorerFor(userId);
+  if (!score) return [];
+  return Promise.all((await listSharedRolesById(roleIds)).map(score));
+}
+
 export async function recomputeMatchesForUser(
   userId: number,
   /** `explain: false` leaves out the optional AI notes (the job plans them, sample data has none). */
@@ -119,6 +140,11 @@ export async function recomputeMatchesForUser(
       if (roles.length < PAGE || !last) break;
       afterId = last.id;
     }
+
+    // A job they saved from the list of all jobs stays saved, wherever in the world it is.
+    const considered = new Set(matches.map((match) => match.roleId));
+    const saved = (await loadSavedRoleIds(userId)).filter((id) => !considered.has(id));
+    for (const role of await listSharedRolesById(saved)) matches.push(await score(role));
 
     const isFirst = (await loadSummary(userId)) === null;
     await writeMatches(tx, userId, matches, now);

@@ -17,7 +17,7 @@ import { readInput, typedText } from '@/lib/typed-text';
 import { hasAiBudgetFor } from '@/modules/ai-spend';
 import { getCompany } from '@/modules/companies';
 import { listOwnInterviews } from '@/modules/interviews';
-import { getMatchForRole } from '@/modules/matching';
+import { getMatchOrScore } from '@/modules/matching';
 import { getPitchIdsForRoles } from '@/modules/pitch';
 import { takeOne } from '@/modules/plans';
 import { getConfirmedProfile } from '@/modules/profile';
@@ -124,7 +124,7 @@ interface Target {
 async function targetForRole(userId: number, roleId: number): Promise<Target> {
   // A role the candidate was matched to, or already has a pitch for.
   const isTheirs =
-    (await getMatchForRole(userId, roleId)) !== null ||
+    (await getMatchOrScore(userId, roleId)) !== null ||
     (await getPitchIdsForRoles(userId, [roleId])).has(roleId);
   const role = isTheirs ? await getRole(roleId, userId) : null;
   if (!role) throw errors.notFound('That role is not in your matches.');
@@ -381,6 +381,7 @@ export async function getPrep(
   return {
     ...summaryOf(prep, starts.get(prep.id) ?? null, now),
     roleId: prep.roleId,
+    companyId: (await loadPrepCompanies(userId, [prep])).get(prep.id) ?? null,
     failure: isLost(prep, now) ? LOST_MESSAGE : prep.failure,
     aboutInterview: prep.aboutInterview,
     hasJobText: prep.jobText !== '',

@@ -756,8 +756,11 @@ export function TrackerDetail({
   foot,
   ways,
   logo,
+  company,
 }: {
   view: TrackerPitch;
+  /** The name of the company, leading to its page. */
+  company?: ReactNode;
   logo?: string | null;
   mail: MailStatus;
   /** Message id to app name, for drafts a connected assistant wrote. */
@@ -840,7 +843,7 @@ export function TrackerDetail({
           <div className={own.titles}>
             <h1>{view.roleTitle}</h1>
             <p>
-              {view.companyName}
+              {company ?? view.companyName}
               {view.isDirect ? ' · No posted job' : ''}
             </p>
           </div>

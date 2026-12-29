@@ -11,6 +11,7 @@ import {
   BackLink,
   type BadgeTone,
 } from '@/components/ui';
+import { CompanyLink } from '@/modules/company-pages/components/CompanyLink';
 import { indiaDate, writeDay, writeMoment } from '@/lib/india-time';
 import { countdown } from '../countdown';
 import { firstSentence } from '../first-sentence';
@@ -110,7 +111,7 @@ export function PrepReader({
           <div>
             <h1>{prep.roleTitle}</h1>
             <p>
-              {prep.companyName}
+              <CompanyLink id={prep.companyId} name={prep.companyName} />
               {prep.startsAt ? ` · Interview on ${writeMoment(prep.startsAt)}, India time` : null}
             </p>
           </div>

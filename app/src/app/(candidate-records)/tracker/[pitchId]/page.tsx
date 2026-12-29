@@ -3,6 +3,7 @@ import { notFound } from 'next/navigation';
 import { cache } from 'react';
 import { Card, CardHeader, DrawerButton } from '@/components/ui';
 import { requirePageUser } from '@/lib/auth';
+import { CompanyLink } from '@/modules/company-pages/components/CompanyLink';
 import { listAssistantDrafts } from '@/modules/assistant';
 import { getCompanyLogos } from '@/modules/companies';
 import { getOwnApplicationForPitch } from '@/modules/hiring';
@@ -111,6 +112,7 @@ export default async function ApplicationPage({
     <TrackerDetail
       view={view}
       logo={logos.get(view.companyId)}
+      company={<CompanyLink id={view.companyId} name={view.companyName} />}
       mail={await mailState(user.id)}
       assistantDrafts={assistantDrafts}
       step={found ? stepHere(found, pitchId) : null}

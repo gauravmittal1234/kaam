@@ -26,7 +26,12 @@ export async function CandidateFrame({ children }: { children: ReactNode }) {
         homeHref="/home"
         links={[
           { href: '/home', label: 'Home', icon: 'home' },
-          { href: '/matches', label: 'Jobs', icon: 'briefcase' },
+          {
+            href: '/matches',
+            label: 'Jobs',
+            icon: 'briefcase',
+            also: ['/jobs', '/companies', '/market'],
+          },
           {
             href: '/tracker',
             label: 'Applications',
@@ -44,7 +49,7 @@ export async function CandidateFrame({ children }: { children: ReactNode }) {
           },
           { href: '/resume', label: 'Resume', icon: 'file', also: ['/profile'] },
         ]}
-        search={{ href: '/matches?q=', label: 'jobs', find: findJobsAction }}
+        search={{ href: '/jobs?q=', label: 'jobs', find: findJobsAction }}
         menu={[
           [
             {

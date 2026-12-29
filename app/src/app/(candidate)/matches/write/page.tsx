@@ -1,6 +1,8 @@
 import type { Metadata } from 'next';
 import { Card, EmptyState, Frame, PageHeader, Stack } from '@/components/ui';
 import { requirePageUser } from '@/lib/auth';
+import { getCompany } from '@/modules/companies';
+import { listLinkedIds } from '@/modules/company-pages';
 import { isPitchDraftingOn } from '@/modules/pitch';
 import { getConfirmedProfile, getPreferences } from '@/modules/profile';
 import { HowItGoes, WriteToCompany } from '@/modules/reach/components';
@@ -9,8 +11,15 @@ import { SetUpLink } from '../../SetUpLink';
 export const metadata: Metadata = { title: 'Write to a company' };
 export const dynamic = 'force-dynamic';
 
-export default async function WriteToCompanyPage() {
+export default async function WriteToCompanyPage({
+  searchParams,
+}: {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
   const user = await requirePageUser('candidate');
+  // From the page of a company: it is chosen already.
+  const asked = Number((await searchParams).company);
+  const company = (await listLinkedIds()).has(asked) ? await getCompany(asked) : null;
   const [profile, wants] = await Promise.all([
     getConfirmedProfile(user.id),
     getPreferences(user.id),
@@ -20,7 +29,7 @@ export default async function WriteToCompanyPage() {
       <PageHeader
         title="Write to a company"
         subtitle="Like a company that has no job posted for you? Write to it with an idea."
-        back={{ href: '/matches', label: 'All jobs' }}
+        back={{ href: '/matches', label: 'Jobs for you' }}
       />
       {!profile ? (
         <Card>
@@ -54,7 +63,16 @@ export default async function WriteToCompanyPage() {
             />
           }
         >
-          <WriteToCompany wanted={wants.roleTitles.slice(0, 1)} />
+          <WriteToCompany
+            wanted={wants.roleTitles.slice(0, 1)}
+            company={
+              company && {
+                id: company.id,
+                name: company.name,
+                websiteDomain: company.websiteDomain,
+              }
+            }
+          />
         </Frame>
       )}
     </Stack>

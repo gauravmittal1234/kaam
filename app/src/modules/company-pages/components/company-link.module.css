@@ -1,0 +1,14 @@
+/* As the text around it, until it is pointed at. It lies over a card that opens as a whole. */
+.link {
+  position: relative;
+  z-index: 1;
+  color: inherit;
+  text-decoration: underline;
+  text-decoration-color: var(--line2);
+  text-underline-offset: 3px;
+  transition: text-decoration-color var(--fast);
+}
+.link:hover {
+  color: var(--ind);
+  text-decoration-color: currentColor;
+}

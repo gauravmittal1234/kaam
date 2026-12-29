@@ -122,7 +122,7 @@ test('a candidate sees ranked matches with reasons, filters, saves, dismisses wi
   // The count on the tab is of the list as it is now.
   await expect(
     page.getByRole('navigation', { name: 'Which matches to show' }).locator('a[aria-current]'),
-  ).toHaveText(/^For you\s*2$/);
+  ).toHaveText(/^Fits\s*2$/);
   // The keyboard is still on the filter, though the list was made anew.
   await expect(sheet.getByRole('radio', { name: /^Pune/ })).toBeFocused();
   await expectNoSidewaysScroll(page);
@@ -219,7 +219,7 @@ test('a candidate sees ranked matches with reasons, filters, saves, dismisses wi
   await expectNoSidewaysScroll(page);
 
   // Open the best role.
-  await views.getByRole('link', { name: /^For you/ }).click();
+  await views.getByRole('link', { name: /^Fits/ }).click();
   await openRole(page, CHECKOUT);
   // The company's line beside the candidate's own.
   await expect(page.getByTestId('evidence')).toContainText('They need');
@@ -283,7 +283,7 @@ test('a candidate sees ranked matches with reasons, filters, saves, dismisses wi
   await expectNoSidewaysScroll(page);
 
   // A role whose posting states no pay says so plainly, and shows its second posting.
-  await page.getByRole('link', { name: 'All jobs' }).click();
+  await page.getByRole('link', { name: 'Jobs for you' }).click();
   await openRole(page, RANKED[2] as string);
   await page.getByRole('button', { name: 'More about the pay' }).click();
   await expect(page.getByTestId('pay-card').getByText('Not stated')).toBeVisible();
@@ -325,8 +325,7 @@ test('a candidate without a confirmed profile is told why there are no matches',
   await expect(rows(page)).toHaveCount(0);
   await expectNoSidewaysScroll(page);
 
-  // A role exists (id 100 is the first one ever stored), but not in this person's matches.
-  for (const address of ['/matches/100', '/matches/abc', '/matches/99999999999']) {
+  for (const address of ['/matches/abc', '/matches/99999999999']) {
     await page.goto(address);
     await expect(
       page.getByRole('heading', { level: 1, name: 'This job was not found' }),

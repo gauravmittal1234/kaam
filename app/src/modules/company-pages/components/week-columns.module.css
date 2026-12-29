@@ -1,0 +1,56 @@
+.weeks {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+.plot {
+  display: flex;
+  height: 88px;
+  border-radius: 4px;
+}
+.plot > span {
+  flex: 1;
+  min-width: 0;
+  padding: 0 2px;
+  cursor: default;
+}
+.plot svg {
+  display: block;
+  transform-origin: bottom;
+  animation: grow 480ms var(--ease) backwards;
+}
+@keyframes grow {
+  from {
+    transform: scaleY(0);
+  }
+}
+.plot rect {
+  fill: var(--ind);
+  opacity: 0.55;
+  transition: opacity var(--fast);
+}
+.plot rect[data-closed] {
+  fill: var(--ind-band);
+  opacity: 0.7;
+}
+.plot rect[data-base] {
+  fill: var(--line2);
+  opacity: 1;
+}
+.plot [data-on] rect:not([data-base]) {
+  opacity: 1;
+}
+.plot [data-on] rect[data-base] {
+  fill: var(--ink);
+}
+.weeks > p {
+  margin: 0;
+  font: 500 13px/20px var(--body);
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+@media (prefers-reduced-motion: reduce) {
+  .plot svg {
+    animation: none;
+  }
+}

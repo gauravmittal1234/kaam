@@ -38,6 +38,7 @@ export const STEP_ORDER = [
   'pitch',
   'email-rules',
   'picks',
+  'job-search',
   'matching',
   'pay',
   'reach', // the jobs they added, once nothing points at them

@@ -29,6 +29,14 @@ export interface ScoreInput {
   minimumPayInr: number | null;
   role: MatchableRole;
   company: { industry: string | null; fundingStage: string | null; sizeBand: string | null };
+  /** What `readSkills` found, when the posting was read before: its text is not searched again. */
+  reading?: SkillReading;
+}
+
+/** Which of somebody's skills a posting names, and which common ones it names that they lack. */
+export interface SkillReading {
+  found: string[];
+  lacking: string[];
 }
 
 export interface ScoreResult {
@@ -311,13 +319,42 @@ const SKILL_VOCABULARY = [
   'Stakeholder management',
 ];
 
+/** Tools with the name of an everyday word: only with a capital, and not at the head of advice. */
+const EVERYDAY = new Map(
+  ['Sketch', 'Excel', 'Spark', 'Swift', 'React', 'Rust', 'Git', 'Looker'].map((skill) => [
+    skill,
+    new RegExp(`(?<![A-Za-z0-9])${skill}(?![A-Za-z0-9])(?! (?:at|in|by|to|with|quickly)\\b)`),
+  ]),
+);
+
+/** The common skills a text names, in the order of the vocabulary. */
+export function commonSkillsIn(text: string): string[] {
+  const lower = text.toLowerCase();
+  return SKILL_VOCABULARY.filter(
+    (skill) => EVERYDAY.get(skill)?.test(text) ?? mentions(text, lower, skill),
+  );
+}
+
 /** The common skills a text asks for that somebody does not list, under any of their names. */
 export function skillsLacking(text: string, skills: string[]): string[] {
   const have = new Set(skills.flatMap(namesOf));
+  return commonSkillsIn(text).filter((skill) => !have.has(skill.toLowerCase()));
+}
+
+/** The text of a posting that skills are looked for in. */
+const wordsOf = (role: Pick<MatchableRole, 'title' | 'descriptionText'>) =>
+  `${role.title}\n${role.descriptionText}`;
+
+export function readSkills(
+  role: Pick<MatchableRole, 'title' | 'descriptionText'>,
+  skills: string[],
+): SkillReading {
+  const text = wordsOf(role);
   const lower = text.toLowerCase();
-  return SKILL_VOCABULARY.filter(
-    (skill) => !have.has(skill.toLowerCase()) && mentions(text, lower, skill),
-  );
+  return {
+    found: skills.filter((skill) => namesSkill(text, lower, skill)),
+    lacking: skillsLacking(text, skills),
+  };
 }
 
 const list = (values: string[]) => values.join(', ');
@@ -386,13 +423,12 @@ export function scoreRole(input: ScoreInput): ScoreResult {
   }
 
   // --- Skills -----------------------------------------------------------------
-  const text = `${role.title}\n${role.descriptionText}`;
-  const lower = text.toLowerCase();
   const skills = input.profile.skills;
+  const reading = input.reading ?? readSkills(role, skills);
   if (skills.length === 0) {
     add('skills', null, 'note', 'Your profile lists no skills, so skills were not compared.');
   } else {
-    const found = skills.filter((skill) => namesSkill(text, lower, skill));
+    const { found } = reading;
     const share = Math.min(1, found.length / Math.min(4, skills.length));
     if (found.length > 0) {
       add(
@@ -405,7 +441,7 @@ export function scoreRole(input: ScoreInput): ScoreResult {
       add('skills', 0, 'gap', 'The posting mentions none of the skills in your profile.');
     }
   }
-  const lacking = skillsLacking(text, skills).slice(0, 5);
+  const lacking = reading.lacking.slice(0, 5);
   if (lacking.length > 0) {
     reasons.push({
       kind: 'gap',

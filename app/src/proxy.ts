@@ -33,7 +33,7 @@ export function proxy(request: NextRequest): NextResponse {
   // secret it has) is never passed on to another site.
   // The same holds for a waitlist link, whose address is what lets someone confirm or leave,
   // and for the link that stops the morning email.
-  if (/^\/(p|waitlist|stop-picks)\//.test(request.nextUrl.pathname)) {
+  if (/^\/(p|waitlist|stop-picks|stop-job-emails)\//.test(request.nextUrl.pathname)) {
     response.headers.set('X-Robots-Tag', 'noindex, nofollow, noarchive');
     response.headers.set('Referrer-Policy', 'no-referrer');
     response.headers.set('Cache-Control', 'private, no-store');

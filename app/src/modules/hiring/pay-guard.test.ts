@@ -66,7 +66,7 @@ describe('hiring-side code cannot reach a candidate’s pay', () => {
 
   it('never names pay, preferences, matches, groups or the tracker', () => {
     const banned =
-      /getOwnPay|private-pay|candidate_private_pay|candidatePrivatePay|minimumPay|currentPay|minimum_pay|current_pay|PayInr|getPreferences|savePreferences|candidatePreferences|candidate_preferences|compareWithOwnMinimum|@\/modules\/(matching|groups|outreach|negotiation|pay)|getMatchForRole|getTrackerPitch/;
+      /getOwnPay|private-pay|candidate_private_pay|candidatePrivatePay|minimumPay|currentPay|minimum_pay|current_pay|PayInr|getPreferences|savePreferences|candidatePreferences|candidate_preferences|compareWithOwnMinimum|@\/modules\/(matching|groups|outreach|negotiation|pay|market)|getMatchForRole|getTrackerPitch/;
     const offenders = files.filter((file) => banned.test(readFileSync(file, 'utf8'))).map(relative);
     expect(offenders).toEqual([]);
   });
