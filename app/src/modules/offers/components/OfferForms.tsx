@@ -20,6 +20,7 @@ import {
   Segmented,
   SelectField,
   TextAreaField,
+  useToast,
 } from '@/components/ui';
 import {
   ENGAGEMENT_LABEL,
@@ -459,12 +460,17 @@ export function AddOutsideOffer({
   pitchId,
   current,
   variant = 'outline',
+  label = 'Add an offer',
+  size = 'sm',
 }: {
   /** The pitch it came from. The names are then known. */
   pitchId?: number;
   current?: OutsideOffer;
-  variant?: 'outline' | 'ghost';
+  variant?: 'outline' | 'ghost' | 'primary';
+  label?: string;
+  size?: 'sm' | 'md';
 }) {
+  const toast = useToast();
   const [isOpen, setIsOpen] = useState(false);
   /** The paste comes first; the fields open from it, or for filling in by hand. */
   const [isOpened, setOpened] = useState(false);
@@ -488,14 +494,17 @@ export function AddOutsideOffer({
     };
     run(
       () => (current ? updateOutsideOfferAction(current.id, input) : addOutsideOfferAction(input)),
-      close,
+      () => {
+        close();
+        toast('Offer saved. Only you see it.');
+      },
     );
   };
   return (
     <>
-      <Button size="sm" variant={variant} aria-haspopup="dialog" onClick={() => setIsOpen(true)}>
+      <Button size={size} variant={variant} aria-haspopup="dialog" onClick={() => setIsOpen(true)}>
         {current ? null : <Icon name="rupee" size="sm" />}
-        {current ? 'Edit' : 'Add an offer'}
+        {current ? 'Edit' : label}
       </Button>
       <Drawer
         title={current ? 'Edit the offer' : 'Add an offer'}

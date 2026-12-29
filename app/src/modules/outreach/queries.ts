@@ -29,7 +29,7 @@ import {
   type MessageStatus,
   type OutreachStage,
 } from './schema';
-import { PENDING_STATUSES } from './types';
+import { HEARD_ELSEWHERE, PENDING_STATUSES, STAGE_LABEL } from './types';
 
 /**
  * All database access for outreach. Reads and locks that serve a person take that
@@ -653,6 +653,23 @@ export async function lastStageEvent(
     .orderBy(desc(outreachEvents.occurredAt), desc(outreachEvents.id))
     .limit(1);
   return row?.kind ?? null;
+}
+
+/** The candidate said that they heard back somewhere Rolish cannot see, and did not undo it. */
+export async function isHeardElsewhere(pitchId: number, tx: DbOrTx = getDb()): Promise<boolean> {
+  const [row] = await tx
+    .select({ detail: outreachEvents.detail })
+    .from(outreachEvents)
+    .where(
+      and(
+        eq(outreachEvents.pitchId, pitchId),
+        eq(outreachEvents.kind, 'stage_changed'),
+        inArray(outreachEvents.detail, [HEARD_ELSEWHERE, STAGE_LABEL.sent]),
+      ),
+    )
+    .orderBy(desc(outreachEvents.occurredAt), desc(outreachEvents.id))
+    .limit(1);
+  return row?.detail === HEARD_ELSEWHERE;
 }
 
 /** An interview or an offer is kept with this pitch, so its stage is not only somebody's word. */

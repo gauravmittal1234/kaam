@@ -8,7 +8,7 @@ import {
   updateOutsideInterviewAction,
 } from '@/app/actions/interviews';
 import { Problem, useRun } from '@/components/forms';
-import { Button, Dialog, Drawer, Field, Icon, TextAreaField } from '@/components/ui';
+import { Button, Dialog, Drawer, Field, Icon, TextAreaField, useToast } from '@/components/ui';
 import { indiaDate, writeDay } from '@/lib/india-time';
 import { readInvite, type InviteFacts } from '../invite';
 import { CHANGE_NOTE_LIMIT, durationText } from '../types';
@@ -168,12 +168,17 @@ export function AddOutsideInterview({
   pitchId,
   current,
   variant = current ? 'ghost' : 'outline',
+  label = 'Add an interview',
+  size = 'sm',
 }: {
   /** The pitch it came from. The names are then known. */
   pitchId?: number;
   current?: OutsideValues;
   variant?: 'outline' | 'ghost' | 'primary';
+  label?: string;
+  size?: 'sm' | 'md';
 }) {
+  const toast = useToast();
   const sheet = useSheet();
   /** The paste comes first; the fields open from it, or for filling in by hand. */
   const [isOpened, setOpened] = useState(false);
@@ -198,14 +203,18 @@ export function AddOutsideInterview({
         current
           ? updateOutsideInterviewAction(current.interviewId, input)
           : addOutsideInterviewAction(input),
-      close,
+      () => {
+        close();
+        const [day = '', clock = ''] = input.startsAt.split('T');
+        toast(`Interview saved: ${writeDay(day)}, ${clockWords(clock)}.`);
+      },
     );
   };
   return (
     <>
-      <Button size="sm" variant={variant} aria-haspopup="dialog" onClick={sheet.open}>
+      <Button size={size} variant={variant} aria-haspopup="dialog" onClick={sheet.open}>
         {current ? null : <Icon name="calendar" size="sm" />}
-        {current ? 'Edit' : 'Add an interview'}
+        {current ? 'Edit' : label}
       </Button>
       <Drawer
         title={current ? 'Edit the interview' : 'Add an interview'}

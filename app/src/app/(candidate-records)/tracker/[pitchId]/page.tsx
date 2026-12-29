@@ -115,8 +115,21 @@ export default async function ApplicationPage({
       assistantDrafts={assistantDrafts}
       step={found ? stepHere(found, pitchId) : null}
       stage={stage}
-      hasInterview={interviews.length > 0}
-      hasOffer={offers.length > 0}
+      interviews={interviews.length}
+      offers={offers.length}
+      adds={{
+        interview: (
+          <AddOutsideInterview
+            pitchId={pitchId}
+            label="Add the time"
+            size="md"
+            variant={view.stage === 'interview' && !view.team ? 'primary' : 'outline'}
+          />
+        ),
+        offer: (
+          <AddOutsideOffer pitchId={pitchId} label="Add the offer" size="md" variant="primary" />
+        ),
+      }}
       add={
         <MoreMenu label="Add" about={view.roleTitle}>
           <AddElsewhere>

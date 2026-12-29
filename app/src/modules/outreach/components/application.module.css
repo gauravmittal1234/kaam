@@ -127,7 +127,7 @@
 .stepDate {
   font: 400 12px/16px var(--body);
 }
-/* A step to press looks like one; a step that Rolish sets by itself does not. */
+/* A step to press looks like one. */
 .steps li[data-state='next'] button .dot {
   border-color: var(--ind);
 }
@@ -151,9 +151,6 @@
 .steps button:hover .stepSet {
   background: var(--ind);
   color: var(--surface);
-}
-.steps li[data-fixed] .dot {
-  border-style: dashed;
 }
 .stepError {
   padding: 0 var(--pad) 8px;
