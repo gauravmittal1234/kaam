@@ -3,12 +3,7 @@
 Things the build cannot do without you. Add to this list during the build; do not block on it.
 
 ## Start here (29 December 2026)
-0. **GitHub's build time for December is used up, so nothing goes live by itself.** GitHub says "recent account payments have failed or your spending limit needs to be increased". The version with the fixes of reviews 17 to 20 was put on the server by hand on 29 December with your yes (commit `5185b96`). For the next one, choose:
-   - wait until 1 January, when the free minutes should start again, or
-   - set a small spending limit on GitHub under Settings, Billing and plans, or
-   - say yes to another delivery by hand. Each one needs its own yes, because GitHub's checks are skipped.
-
-   One release uses about 100 minutes, so 2,000 are enough for about 20 a month. There is one release for each round of work, after every check has passed on this computer. **Until then the newest code is on this computer and on the server only, not on GitHub.**
+0. **GitHub's checks run again.** You made the repository public on 29 December 2026, and GitHub does not charge for its standard machines there. Keep it public until the work of that night is live. When it goes back to private the monthly allowance counts again: set a small spending limit first (Settings, Billing and plans). One release costs about $0.60 over the allowance.
 1. Sign in at https://app.rolish.in and say what looks wrong. The last scores are in `docs/reviews/20-panel.md`: candidate 7.8 on a computer and 7.9 on a phone, hiring 8.5 and 8, of 10 (website 8.6 in review 19). The faults they found have been fixed since, and the fixed version is live (29 December). It has not been scored again.
 2. **The name of who runs Rolish and a contact address that may be shown publicly.** The website, the privacy page, the resume comparison and both assistant listings all wait for these. Reviews 18 and 19 named this the strongest reason to distrust the site: nobody stands behind it and nobody can be written to.
 3. A lawyer's yes to the privacy page (`site/policies/privacy.md`). Ask also about placement-agency rules and paid plans (`docs/research/12-seo-strategy.md`).
@@ -17,7 +12,8 @@ Things the build cannot do without you. Add to this list during the build; do no
 6. An accountant's look at the in-hand salary calculator before it is trusted by many.
 7. Decision 552: a candidate may write to a company that only they named, before anybody here has reviewed that company. Say if you want a review first.
 8. The list of recently funded startups needs a look every week, about 45 minutes (`docs/RAISED_LIST.md`). After 14 days the page says it is old.
-9. Reply to the test pitch from the rolish.in mailbox, so that a reply is seen arriving in Messages (`docs/GMAIL_TEST.md`), and say yes to one test alert email from the server.
+9. Done on 29 December: your reply to the test pitch arrived in Messages, was sorted as "interested" and moved the application to "Heard back". It ran on this computer; on the server Gmail is still off (`MAIL_ADAPTER=off`). Still to do: press **Disconnect** once at the end of testing, and say yes to one test alert email from the server.
+   - A Chrome Web Store developer account (one-time fee) for the interview recorder and the LinkedIn panel. Before saving, look at which name and email the store will show publicly. Listing them also needs points 2 and 3.
 10. Before real payments: live Razorpay keys limited to the server's address (13.205.97.227), a webhook secret, and some money in the Razorpay balance for refunds (`docs/PAYMENTS.md`).
 11. Before public sign-up: a named grievance officer, Google's review for reading mail, and paid plans for Supabase and Resend. Then the listings in `docs/AI_LISTING.md`.
 12. Confirm or change the new rule for careers inboxes: one new pitch a week from each candidate, and at most 10 a day to one inbox from everybody. Before, one candidate closed the inbox for all others for a week. A named person's address keeps one a week.
