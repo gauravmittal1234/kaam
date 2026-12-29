@@ -25,11 +25,7 @@ function candidateSteps(facts: CandidateFacts): PathStep[] {
   const ready: StepState = isSetUp ? 'ready' : 'locked';
   return [
     step('resume', 'Your resume', done(facts.hasProfile, 'ready')),
-    step(
-      'wants',
-      'What you want',
-      done(facts.hasPreferences, facts.hasProfile ? 'ready' : 'locked'),
-    ),
+    step('wants', 'Preferences', done(facts.hasPreferences, facts.hasProfile ? 'ready' : 'locked')),
     // A pitch that was sent and is not in the list any more was still picked.
     step('pick', 'Pick a job', done(facts.hasPitch || isSent, ready)),
     step('send', 'Send a pitch', done(isSent, facts.hasPitch && isSetUp ? 'ready' : 'locked')),

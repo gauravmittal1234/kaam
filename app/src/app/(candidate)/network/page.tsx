@@ -2,9 +2,8 @@ import type { Metadata } from 'next';
 import { Card, DrawerButton, Icon, PageHeader, Stack } from '@/components/ui';
 import { requirePageUser } from '@/lib/auth';
 import { getCompanyLogos } from '@/modules/companies';
-import { isBookingOn } from '@/modules/insiders';
 import { NetworkTabs } from '@/modules/insiders/components';
-import { listMatchedRoles } from '@/modules/matching';
+import { getOpenings } from '@/modules/openings';
 import {
   getNetworkOverview,
   isAiSortingOn,
@@ -33,6 +32,7 @@ import {
   UploadSummary,
   WordBoard,
 } from '@/modules/network/components';
+import { matchedByCompany } from './matched-by-company';
 
 export const metadata: Metadata = { title: 'Network', robots: { index: false, follow: false } };
 export const dynamic = 'force-dynamic';
@@ -43,15 +43,6 @@ const JOBS_SHOWN = 2;
 const SEATS_SHOWN = 5;
 /** Beside people who are there already. */
 const SEATS_BESIDE = 3;
-
-/** The candidate's matched jobs, one entry a company, best job first. */
-async function matchedByCompany(userId: number) {
-  const byCompany = new Map<number, Awaited<ReturnType<typeof listMatchedRoles>>>();
-  for (const role of await listMatchedRoles(userId)) {
-    byCompany.set(role.companyId, [...(byCompany.get(role.companyId) ?? []), role]);
-  }
-  return byCompany;
-}
 
 /** Companies where the candidate knows someone and an open job fits them, best job first. */
 async function hiringWhereKnown(
@@ -128,12 +119,13 @@ export default async function NetworkPage({
   searchParams: Promise<{ companyId?: string | string[] }>;
 }) {
   const user = await requirePageUser('candidate');
+  const { insiders } = await getOpenings(user.id);
   const [overview, profile] = await Promise.all([
     getNetworkOverview(user.id),
     getConfirmedProfile(user.id),
   ]);
   const places = placesOf(profile);
-  const tabs = <NetworkTabs current="/network" isBookingOn={isBookingOn()} />;
+  const tabs = <NetworkTabs current="/network" hasInsiders={insiders} />;
 
   if (overview.total === 0) {
     const seats = await openSeats(user.id, places, [], SEATS_SHOWN);

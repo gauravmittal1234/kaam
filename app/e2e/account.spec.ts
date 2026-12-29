@@ -10,7 +10,7 @@ for (const kind of ['candidate', 'hiring'] as const) {
     const email = await signInAsNew(page, browser, baseURL!, `leaver-${kind}`, kind);
     await page.getByRole('button', { name: 'Your menu' }).click();
     await page.getByRole('link', { name: 'Account', exact: true }).click();
-    await expect(page.getByRole('heading', { level: 1, name: 'Your account' })).toBeVisible();
+    await expect(page.getByRole('heading', { level: 1, name: 'Account' })).toBeVisible();
     // Closed until it is asked for; then it says what goes and what stays before any button.
     await expect(page.getByRole('button', { name: 'Send me a code' })).toBeHidden();
     const open = page.getByRole('button', { name: 'Delete my account', exact: true });

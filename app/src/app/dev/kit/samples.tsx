@@ -10,7 +10,18 @@ import {
   Field,
   StepView,
   useReorder,
+  useToast,
 } from '@/components/ui';
+
+/** Says something in a toast, on a page with a bar pinned to its foot. */
+export function ToastButton() {
+  const toast = useToast();
+  return (
+    <Button variant="primary" onClick={() => toast('Sent.')}>
+      Send
+    </Button>
+  );
+}
 
 export function OverlaySamples() {
   const [isOpen, setOpen] = useState(false);

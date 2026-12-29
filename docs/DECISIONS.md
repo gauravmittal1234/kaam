@@ -629,3 +629,12 @@
 | 643 | A hiring team sees the current job and years only from the resume that was sent; no years unless every job has dates | Nothing beyond what was shared, no guesses | Yes |
 | 644 | The resume PDF a hiring team downloads has no contact line | Contact details stay with the candidate | Yes |
 | 645 | A company's website can only be the domain of its checked work email | The domain decides the logo and who may join | With care |
+| 646 | `src/modules/openings` alone decides whether Insiders and Interview notes are shown. People who already have something there still see it | One place, and they appear by themselves when they open | Yes |
+| 647 | Interview notes open when `RECORDER_STORE_URL` is set | Nobody can add the recorder before it has a store page | Yes |
+| 648 | One name for each page: Preferences, Connect your AI, Account | Two names read as two things | Yes |
+| 649 | "Search party" is "friends group" in all words; code and tables keep the old name | The words were not understood | Yes |
+| 650 | A question that may be left empty has one button (replaces the skip button behind 593) | Two ways to do one thing | Yes |
+| 651 | The search in the top bar shows up to six open jobs once two letters are typed; each word must be in the title or company | Predictable, and cheap to run | Yes |
+| 652 | "Closest" jobs show only when a filter is on | Without a filter they looked like wrong results | Yes |
+| 653 | Short messages stand at the foot, above any fixed bar | They covered the steps and the header | Yes |
+| 654 | On a phone the resume comes before its controls | People come to see it | Yes |

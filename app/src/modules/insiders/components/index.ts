@@ -4,6 +4,7 @@ export { HoursForm, PauseAndStop, ProfileForm, WorkEmailForm } from './OfferForm
 export {
   DateStub,
   InsiderGrid,
+  InsidersClosed,
   NetworkTabs,
   NotOpenYet,
   OtherFace,

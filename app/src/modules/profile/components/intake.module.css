@@ -57,24 +57,27 @@
   gap: 20px;
   min-height: 400px;
   padding: 40px 24px;
+  /* The dashes go round all that takes the file. */
+  border: 2px dashed var(--control);
   border-radius: 16px;
   background: var(--surface);
-  box-shadow: 0 0 0 1px var(--line);
   text-align: center;
   cursor: pointer;
   transition:
+    border-color var(--fast),
     box-shadow var(--menu),
     transform var(--menu) var(--ease);
 }
 .drop:hover {
-  box-shadow:
-    0 0 0 1px var(--ind),
-    var(--shadow-pop);
+  border-color: var(--ind);
+  background: var(--tint);
+}
+.drop[data-chosen] {
+  border: 1px solid var(--line);
 }
 .page[data-over] .drop {
-  box-shadow:
-    0 0 0 2px var(--ind),
-    var(--shadow-over);
+  border-color: var(--ind);
+  box-shadow: var(--shadow-over);
   transform: scale(1.01);
 }
 .drop:focus-within {
@@ -86,10 +89,10 @@
   position: relative;
   display: grid;
   place-items: center;
-  width: 104px;
-  height: 136px;
-  border: 2px dashed var(--control);
-  border-radius: 6px;
+  width: 72px;
+  height: 72px;
+  border-radius: 50%;
+  background: var(--ind-soft);
   color: var(--ind);
   transition: transform var(--menu) var(--ease);
 }
@@ -100,10 +103,11 @@
 .drop:hover .landed,
 .page[data-over] .landed {
   transform: translateY(-4px);
-  border-color: var(--ind);
 }
 .drop[data-chosen] .landed {
-  border: 0;
+  width: 104px;
+  height: 136px;
+  border-radius: 6px;
   background:
     linear-gradient(var(--line2) 0 0) 16px 20px / 44px 8px no-repeat,
     linear-gradient(var(--line) 0 0) 16px 40px / 72px 5px no-repeat,

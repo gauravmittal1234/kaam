@@ -15,8 +15,8 @@ import {
   JoinButton,
   TOPIC_ICON,
 } from '@/modules/groups/components';
-import { isBookingOn } from '@/modules/insiders';
 import { NetworkTabs } from '@/modules/insiders/components';
+import { getOpenings } from '@/modules/openings';
 
 /** With fewer groups than this, all of them can be seen at once: no topics to choose from. */
 const TOPICS_FROM = 10;
@@ -32,6 +32,7 @@ export default async function BrowseGroupsPage({
   searchParams: Promise<{ topic?: string | string[]; page?: string | string[] }>;
 }) {
   const user = await requirePageUser('candidate');
+  const { insiders } = await getOpenings(user.id);
   const params = await searchParams;
   const topic = (GROUP_TOPICS as readonly string[]).includes(one(params.topic))
     ? (one(params.topic) as GroupTopic)
@@ -55,7 +56,7 @@ export default async function BrowseGroupsPage({
         title={topic ? `${TOPIC_LABEL[topic]} groups` : 'Open groups'}
         subtitle="Any candidate can join these."
       />
-      <NetworkTabs current="/groups" isBookingOn={isBookingOn()} />
+      <NetworkTabs current="/groups" hasInsiders={insiders} />
       {counts.total >= TOPICS_FROM || topic ? (
         <nav className={styles.topicTiles} aria-label="Topics">
           <Link href={href({ topic: null })} aria-current={topic ? undefined : 'page'}>

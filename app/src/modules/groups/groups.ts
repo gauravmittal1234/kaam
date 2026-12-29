@@ -278,7 +278,7 @@ async function join(
   if ((await q.countMembers(tx, groupId)) >= most) {
     throw errors.conflict(
       isParty
-        ? `This search party is full. It can have ${most} people.`
+        ? `This friends group is full. It can have ${most} people.`
         : `This group is full. A group can have ${most} members.`,
     );
   }

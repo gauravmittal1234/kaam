@@ -2,7 +2,14 @@
 
 import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { Button, ButtonLink, Icon, ProgressStrip, TextAreaField } from '@/components/ui';
+import {
+  Button,
+  ButtonLink,
+  Icon,
+  PageHeader,
+  ProgressStrip,
+  TextAreaField,
+} from '@/components/ui';
 import { MAX_SECONDS, QUESTIONS, TYPED_MAX_CHARS, type QuestionId } from '../questions';
 import { Bars } from './Bars';
 import { Listen, clock } from './Listen';
@@ -93,11 +100,13 @@ export function TellIt({ setsLeft, back }: { setsLeft: number; back: string }) {
   const clientKey = useRef<string | null>(null);
   const isSent = useRef(false);
   const title = useRef<HTMLHeadingElement>(null);
+  const top = useRef<HTMLDivElement>(null);
   const shown = useRef<Step>('intro');
   useEffect(() => {
     if (shown.current === step) return;
     shown.current = step;
-    title.current?.focus();
+    // The first look has the page's own title, which is reached through its way back.
+    (title.current ?? top.current?.querySelector('a'))?.focus();
     window.scrollTo({ top: 0 });
   }, [step]);
 
@@ -161,42 +170,29 @@ export function TellIt({ setsLeft, back }: { setsLeft: number; back: string }) {
 
   if (step === 'intro') {
     return (
-      <div className={`${styles.page} ${styles.wide}`}>
+      <div className={styles.wide}>
+        <div ref={top} className={styles.top}>
+          <PageHeader
+            title="Tell it, do not type it"
+            subtitle="Answer five questions out loud. We turn what you say into profile lines, and you check every one."
+            back={{ href: back, label: back === '/profile' ? 'Profile' : 'Your resume' }}
+          />
+        </div>
         <div className={styles.intro}>
-          <span className={styles.badge} aria-hidden="true">
-            <Icon name="mic" />
-          </span>
-          <h1 ref={title} tabIndex={-1}>
-            Tell it, do not type it
-          </h1>
-          <p className={styles.lead}>
-            Answer five questions out loud. We turn what you say into profile lines, and you check
-            every one.
-          </p>
           <p className={styles.languages}>
             Speak English, Hindi or a mix. Your profile is written in English.
           </p>
           {setsLeft > 0 ? (
             <>
-              <div className={styles.go}>
-                <Button variant="primary" onClick={() => setStep(0)}>
-                  Start
-                </Button>
-                <ButtonLink href={back} variant="ghost">
-                  Not now
-                </ButtonLink>
-              </div>
+              <Button variant="primary" className={styles.go} onClick={() => setStep(0)}>
+                Start
+              </Button>
               <Privacy />
             </>
           ) : (
-            <div className={styles.go}>
-              <p className={styles.trouble}>
-                You have done this a few times today. Try again tomorrow, or fill it in by hand.
-              </p>
-              <ButtonLink href={back} variant="primary">
-                Go back
-              </ButtonLink>
-            </div>
+            <p className={styles.trouble}>
+              You have done this a few times today. Try again tomorrow, or fill it in by hand.
+            </p>
           )}
         </div>
         <Example />

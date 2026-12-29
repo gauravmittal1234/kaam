@@ -262,7 +262,7 @@
   content: '';
   width: 6px;
   height: 6px;
-  margin-right: 2px;
+  margin: 0 2px;
   border-right: 1.5px solid currentColor;
   border-bottom: 1.5px solid currentColor;
   transform: rotate(-45deg);

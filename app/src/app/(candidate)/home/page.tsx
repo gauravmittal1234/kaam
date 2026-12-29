@@ -9,7 +9,7 @@ import { getCompanyLogos } from '@/modules/companies';
 import { getFunnelView } from '@/modules/funnel';
 import { HomeStrip } from '@/modules/funnel/components';
 import { getCandidateGuide, isFinished } from '@/modules/guide';
-import { PathFinished, PathLine, PathView } from '@/modules/guide/components';
+import { InThree, PathFinished, PathLine, PathView } from '@/modules/guide/components';
 import { listOwnInterviews, type OwnInterview } from '@/modules/interviews';
 import { WeekAhead } from '@/modules/interviews/components';
 import { daysFrom } from '@/modules/interviews/week';
@@ -53,7 +53,10 @@ export default async function CandidateHomePage() {
   if (!isSetUp) {
     // Before there is a profile and preferences, Home is the way to them and nothing else.
     return guide ? (
-      <PathView path={guide.path} panels={setUpPanels(guide.facts)} canHide={false} />
+      <Stack>
+        <PathView path={guide.path} panels={setUpPanels(guide.facts)} canHide={false} />
+        <InThree who="candidate" />
+      </Stack>
     ) : null;
   }
 
@@ -409,7 +412,7 @@ function suggestion({
   return {
     ...move,
     icon: 'sliders',
-    title: 'Widen what you want',
+    title: 'Widen your preferences',
     about: 'More places or titles bring more jobs.',
     action: (
       <ButtonLink href="/preferences" variant={variant}>

@@ -1,4 +1,4 @@
-/* The pitch at the side of the sign-in page: it writes itself once, then stays. */
+/* The pitch at the side of the sign-in page: whole from the start. Only the marks are drawn. */
 .scene {
   position: relative;
   width: 100%;
@@ -31,38 +31,16 @@
 .words {
   font: 400 18px/30px var(--body);
 }
-.words span {
-  animation: write 500ms var(--ease) backwards;
-}
-.words span:nth-child(1) {
-  animation-delay: 300ms;
-}
-.words span:nth-child(2) {
-  animation-delay: 900ms;
-}
-.words span:nth-child(3) {
-  animation-delay: 1500ms;
-}
-.words span:nth-child(4) {
-  animation-delay: 2000ms;
-}
-.words span:nth-child(5) {
-  animation-delay: 2600ms;
-}
-@keyframes write {
-  from {
-    opacity: 0;
-  }
-}
-/* What comes from the profile, marked once the line is there. */
+/* What comes from the profile. The mark reaches a little past the words without moving them. */
 .words mark {
-  padding: 2px 4px;
+  margin: 0 -2px;
+  padding: 2px;
   border-radius: 4px;
   background: linear-gradient(var(--mar), var(--mar)) no-repeat 0 0 / 100% 100%;
   color: var(--ink);
   -webkit-box-decoration-break: clone;
   box-decoration-break: clone;
-  animation: mark 500ms var(--ease) 3200ms backwards;
+  animation: mark 500ms var(--ease) 300ms backwards;
 }
 @keyframes mark {
   from {
@@ -95,7 +73,7 @@
   background: var(--mar);
   color: var(--ink);
   font: var(--t-label);
-  animation: land 400ms var(--spring) 3600ms backwards;
+  animation: land 400ms var(--spring) 600ms backwards;
 }
 @keyframes land {
   from {
@@ -143,11 +121,6 @@
   }
   .words {
     font: 400 14px/24px var(--body);
-  }
-  /* The whole pitch is these two lines here: written out slowly, the card starts almost blank. */
-  .words span,
-  .words mark {
-    animation: none;
   }
   .subject {
     font: var(--t-label);

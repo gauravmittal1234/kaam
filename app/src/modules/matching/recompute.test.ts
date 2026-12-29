@@ -417,6 +417,8 @@ describe('listMatches filters', () => {
   it('by search over title and company, treating the text literally', async () => {
     expect(await titles({ q: 'lending' })).toEqual(['Senior Product Manager, Lending']);
     expect(await titles({ q: 'paperboat' })).toEqual(['Account Executive']);
+    expect(await titles({ q: 'paperboat executive' })).toEqual(['Account Executive']);
+    expect(await titles({ q: 'paperboat lending' })).toEqual([]);
     expect(await titles({ q: '%' })).toEqual([]);
     expect(await titles({ q: "'; DROP TABLE roles; --" })).toEqual([]);
   });

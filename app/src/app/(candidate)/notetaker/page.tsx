@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { Badge, ButtonLink, Card, PageHeader, Stack } from '@/components/ui';
+import { ButtonLink, Card, EmptyState, PageHeader, Stack } from '@/components/ui';
 import { requirePageUser } from '@/lib/auth';
 import { getCompanyLogos } from '@/modules/companies';
 import { listOwnInterviews } from '@/modules/interviews';
@@ -13,6 +13,7 @@ import {
   notetakerStyles as styles,
   SampleNote,
 } from '@/modules/notetaker/components';
+import { getOpenings } from '@/modules/openings';
 import { findPrepIdForInterview, isPrepOn, listPreps } from '@/modules/prep';
 import { ComingList, type Coming } from '@/modules/prep/components';
 
@@ -24,6 +25,8 @@ export const dynamic = 'force-dynamic';
 
 export default async function NotetakerPage() {
   const user = await requirePageUser('candidate');
+  const { interviewNotes } = await getOpenings(user.id);
+  if (!interviewNotes) return <NotesClosed />;
   const [items, coming] = await Promise.all([listNotes(user.id), comingInterviews(user.id)]);
   const [nearest] = coming;
   const logos = await getCompanyLogos(
@@ -46,15 +49,12 @@ export default async function NotetakerPage() {
         {next}
         <section className={next ? `${styles.first} ${styles.quiet}` : styles.first}>
           <div>
-            <Badge tone="amber">Not open yet</Badge>
             <h2>No interviews recorded yet</h2>
-            <p>The recorder cannot be added today. When it opens, each call becomes a note.</p>
+            <p>Start the recorder in your browser during a call. The call becomes a note here.</p>
           </div>
-          {next ? null : (
-            <ButtonLink href="/prep" variant="primary">
-              Prepare for an interview
-            </ButtonLink>
-          )}
+          <ButtonLink href="/notetaker/connect" variant={next ? 'outline' : 'primary'}>
+            Connect the recorder
+          </ButtonLink>
         </section>
         <SampleNote />
       </Stack>
@@ -81,6 +81,31 @@ export default async function NotetakerPage() {
         </section>
       )}
       {items.some(isWaiting) ? <AutoRefresh /> : null}
+    </Stack>
+  );
+}
+
+/** All there is to see for somebody with a link while the recorder cannot be added. */
+function NotesClosed() {
+  return (
+    <Stack>
+      <PageHeader title="Interview notes" />
+      <Card data-testid="notes-closed">
+        <EmptyState
+          art="interview"
+          icon="mic"
+          title="Interview notes are not open yet"
+          tall
+          action={
+            <ButtonLink href="/prep" variant="primary">
+              Prepare for an interview
+            </ButtonLink>
+          }
+        >
+          Later you can record a call and get it back as notes. For now, practise the questions they
+          are likely to ask.
+        </EmptyState>
+      </Card>
     </Stack>
   );
 }

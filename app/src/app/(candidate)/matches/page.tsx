@@ -156,11 +156,18 @@ export default async function MatchesPage({
   const shown = { ...filters, page: list.page };
   const isOn = setFilters(facts, filters, now, ENGAGEMENT_LABEL);
   const isFiltered = isOn.length > 0 || filters.search !== '';
-  // Nothing fits the filters: the best few without them are shown in their place.
+  // Nothing fits the filters: the best few without them, for the same words, in their place.
   const closest =
-    list.items.length === 0 && isFiltered
-      ? (await listMatches(user.id, { view: filters.view }, { now, leaveOut })).items.slice(0, 3)
+    list.items.length === 0 && isOn.length > 0
+      ? (
+          await listMatches(user.id, { view: filters.view, q: filters.search }, { now, leaveOut })
+        ).items.slice(0, 3)
       : [];
+  // Words that nothing in this list has: how many jobs of the other list have them.
+  const elsewhere =
+    list.items.length === 0 && isOn.length === 0 && filters.search && filters.view === 'fits'
+      ? (await listMatches(user.id, { view: 'outside', q: filters.search }, { now })).total
+      : 0;
   // This morning's picks, on the plain list only: a search or a filter asks for something else.
   const isPlain =
     filters.view === 'fits' && !isFiltered && filters.sort === 'best' && list.page === 1;
@@ -193,15 +200,11 @@ export default async function MatchesPage({
 
   // Two or more kept jobs are set side by side; what was put aside is only a line each.
   const isCompared = filters.view === 'saved' && list.items.length > 1;
-  const hasPane = !isCompared && filters.view !== 'dismissed';
+  const hasPane = !isCompared && filters.view !== 'dismissed' && list.items.length > 0;
   // On a wide screen one job is open beside the list: the one picked, or else the first.
   const asked = Number(raw.role);
   const ordered =
-    list.items.length === 0
-      ? closest
-      : filters.view === 'outside'
-        ? groupsOf(list.items).flatMap((group) => group.items)
-        : jobs;
+    filters.view === 'outside' ? groupsOf(list.items).flatMap((group) => group.items) : jobs;
   const picked = hasPane
     ? (ordered.find((item) => item.roleId === asked) ?? ordered[0])?.roleId
     : undefined;
@@ -279,6 +282,7 @@ export default async function MatchesPage({
                     isOn={isOn}
                     isFiltered={isFiltered}
                     list={list}
+                    elsewhere={elsewhere}
                   />
                 </Card>
                 {closest.length > 0 ? (
@@ -528,26 +532,73 @@ function PaneLoading() {
   );
 }
 
+const SEARCHED: Record<MatchFilters['view'], string> = {
+  fits: 'that fit your preferences',
+  outside: 'outside your preferences',
+  saved: 'you saved',
+  dismissed: 'you put aside',
+};
+
 function NothingToShow({
   filters,
   isOn,
   isFiltered,
   list,
+  elsewhere,
 }: {
   filters: MatchFilters;
   isOn: SetFilter[];
   isFiltered: boolean;
   list: MatchList;
+  /** Jobs outside the preferences that have the words searched for. */
+  elsewhere: number;
 }) {
   const { view } = filters;
-  if (isFiltered) {
-    // Taking one off, where that alone brings something back.
-    const offs = isOn.filter((each) => each.without > 0);
-    const isOnlySearch = isOn.length === 0;
+  if (isFiltered && isOn.length === 0) {
+    const search = `“${filters.search}”`;
     return (
       <EmptyState
         art="nothing"
-        title={isOnlySearch ? `No job matches “${filters.search}”` : 'Nothing fits these filters'}
+        title={`No job for ${search}`}
+        action={
+          <div className={styles.offs}>
+            {elsewhere > 0 ? (
+              <ButtonLink
+                href={`/matches${filtersToQuery({ ...DEFAULT_FILTERS, view: 'outside', search: filters.search })}`}
+                variant="primary"
+              >
+                See {elsewhere.toLocaleString('en-IN')} outside your preferences
+              </ButtonLink>
+            ) : (
+              <ButtonLink href="/matches/add">Add a job you found</ButtonLink>
+            )}
+            <ButtonLink
+              href={`/matches${filtersToQuery({ ...DEFAULT_FILTERS, view })}`}
+              variant="ghost"
+            >
+              Clear the search
+            </ButtonLink>
+          </div>
+        }
+      >
+        {view === 'fits' && elsewhere === 0
+          ? 'No open job has '
+          : `None of the jobs ${SEARCHED[view]} has `}
+        {/\s/.test(filters.search) ? 'all these words' : 'this word'} in its title or company.
+      </EmptyState>
+    );
+  }
+  if (isFiltered) {
+    // Taking one off, where that alone brings something back.
+    const offs = isOn.filter((each) => each.without > 0);
+    return (
+      <EmptyState
+        art="nothing"
+        title={
+          filters.search
+            ? `Nothing for “${filters.search}” with these filters`
+            : 'Nothing fits these filters'
+        }
         action={
           <div className={styles.offs}>
             {offs.map((each) => (
@@ -560,10 +611,10 @@ function NothingToShow({
               </ButtonLink>
             ))}
             <ButtonLink
-              href={`/matches${filtersToQuery({ ...DEFAULT_FILTERS, view })}`}
+              href={`/matches${filtersToQuery({ ...DEFAULT_FILTERS, view, search: filters.search })}`}
               variant={offs.length > 0 ? 'ghost' : 'quiet'}
             >
-              {isOnlySearch ? 'Clear the search' : 'Clear filters'}
+              Clear filters
             </ButtonLink>
           </div>
         }

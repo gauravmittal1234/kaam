@@ -13,6 +13,7 @@ import {
   listSegments,
   listSessions,
   loadFirstName,
+  loadHasPlace,
   loadProfileName,
   loadSession,
   lockSession,
@@ -95,6 +96,12 @@ export async function listNotes(
   await assertCandidate(userId);
   const [rows, names] = await Promise.all([listSessions(userId, filter), interviewNames(userId)]);
   return rows.map((row) => summaryOf(row, names));
+}
+
+/** Whether they have a recording or a connected browser: they keep their way in. */
+export async function hasNotesPlace(userId: number): Promise<boolean> {
+  await assertCandidate(userId);
+  return loadHasPlace(userId);
 }
 
 const summaryLimitEnds = (userId: number, tx: Sql = sqlPool()) =>

@@ -5,7 +5,7 @@ import { listConnections } from '@/modules/assistant';
 import { hasComingBooking } from '@/modules/insiders';
 import { getMailbox } from '@/modules/mailbox';
 
-export const metadata: Metadata = { title: 'Your account' };
+export const metadata: Metadata = { title: 'Account' };
 export const dynamic = 'force-dynamic';
 
 export default async function AccountPage() {

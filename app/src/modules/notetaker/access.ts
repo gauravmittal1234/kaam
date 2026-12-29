@@ -17,5 +17,11 @@ export async function assertCandidate(userId: number, tx: Sql = sqlPool()): Prom
 /** Without an AI there is nothing to do with a recording, so none is taken. */
 export const isNotetakerOn = (): boolean => getConfig().adapters.llm !== 'off';
 
+/** Where anybody can add the recorder to their browser. Null until it is in the store. */
+export const recorderStoreUrl = (): string | null => getConfig().recorderStoreUrl;
+
+/** Somebody new could record an interview today. Until then nothing leads to it (decision 528). */
+export const isRecorderOut = (): boolean => isNotetakerOn() && recorderStoreUrl() !== null;
+
 export const NOTETAKER_OFF =
   'Interview notes are not switched on for this copy of Rolish yet, so nothing can be recorded.';

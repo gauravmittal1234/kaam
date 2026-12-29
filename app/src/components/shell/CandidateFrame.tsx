@@ -1,18 +1,21 @@
 import type { ReactNode } from 'react';
+import { findJobsAction } from '@/app/actions/matches';
 import { requirePageUser } from '@/lib/auth';
 import { getConfig } from '@/lib/config';
 import { candidateFactsOf, listTips } from '@/modules/guide';
 import { TipHost } from '@/modules/guide/components';
 import { countSteps, listNextSteps } from '@/modules/next-steps';
+import { getOpenings } from '@/modules/openings';
 import { Shell } from './Shell';
 import { TopBar } from './TopBar';
 
 /** Every candidate screen: signed in, and a candidate, inside the candidate's navigation. */
 export async function CandidateFrame({ children }: { children: ReactNode }) {
   const user = await requirePageUser('candidate');
-  const [steps, tips] = await Promise.all([
+  const [steps, tips, open] = await Promise.all([
     listNextSteps(user.id),
     listTips(user, candidateFactsOf(user.id)),
+    getOpenings(user.id),
   ]);
   const waiting = countSteps(steps);
   const interview = steps.find((step) => step.key.startsWith('interview-') && step.when);
@@ -41,7 +44,7 @@ export async function CandidateFrame({ children }: { children: ReactNode }) {
           },
           { href: '/resume', label: 'Resume', icon: 'file', also: ['/profile'] },
         ]}
-        search={{ href: '/matches?q=', label: 'jobs' }}
+        search={{ href: '/matches?q=', label: 'jobs', find: findJobsAction }}
         menu={[
           [
             {
@@ -60,7 +63,16 @@ export async function CandidateFrame({ children }: { children: ReactNode }) {
               note: interview?.when?.replace(/^\w+ (.*) \d{4},/, '$1,') ?? 'Practise your answers',
               isLive: Boolean(interview),
             },
-            { href: '/notetaker', label: 'Interview notes', icon: 'text', note: 'What was said' },
+            ...(open.interviewNotes
+              ? [
+                  {
+                    href: '/notetaker',
+                    label: 'Interview notes',
+                    icon: 'text' as const,
+                    note: 'What was said',
+                  },
+                ]
+              : []),
           ],
           [
             { href: '/profile', label: 'Profile', icon: 'user' },

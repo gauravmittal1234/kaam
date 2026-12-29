@@ -288,20 +288,21 @@
   display: grid;
   gap: 12px;
   padding: 20px;
+  border: 1px solid var(--line);
   border-radius: var(--r-lg);
-  background: var(--ind-deep);
-  color: var(--ind-band);
+  background: var(--surface);
+  color: var(--mute);
   font: var(--t-meta);
 }
 .fit b {
   display: block;
   font: 600 36px/40px var(--disp);
   letter-spacing: -0.02em;
-  color: #fff;
+  color: var(--ink);
 }
 .fit > p:first-child > span {
   font: 500 14px/20px var(--body);
-  color: #fff;
+  color: var(--ink2);
 }
 .fit[data-stale] > p:first-child {
   opacity: 0.5;
@@ -310,7 +311,7 @@
   display: flex;
 }
 .marks > * {
-  box-shadow: 0 0 0 2px var(--ind-deep);
+  box-shadow: 0 0 0 2px var(--surface);
 }
 .marks > * + * {
   margin-left: -6px;
@@ -321,12 +322,7 @@
   align-items: center;
   min-height: 24px;
   font: var(--t-label);
-  color: #fff;
-  text-decoration: underline;
-  text-underline-offset: 3px;
-}
-.fit a:focus-visible {
-  outline-color: var(--mar);
+  color: var(--ind);
 }
 @media (max-width: 960px) {
   .fit {

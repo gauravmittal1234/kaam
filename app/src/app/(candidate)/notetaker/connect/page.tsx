@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import { ButtonLink, Card, EmptyState, PageHeader, Stack } from '@/components/ui';
 import { requirePageUser } from '@/lib/auth';
-import { isNotetakerOn, listBrowsers, NOTETAKER_OFF } from '@/modules/notetaker';
+import { isNotetakerOn, listBrowsers, NOTETAKER_OFF, recorderStoreUrl } from '@/modules/notetaker';
 import {
   BrowserList,
   HowItWorks,
@@ -34,6 +34,7 @@ export default async function ConnectPage() {
       />
       {isOn ? (
         <TesterSetUp
+          storeUrl={recorderStoreUrl()}
           instead={<ButtonLink href="/prep">Prepare for an interview</ButtonLink>}
           use="Click the Rolish icon beside the address bar, and type the code there."
           code={<PairingCode newestBrowserId={browsers[0]?.id ?? 0} />}

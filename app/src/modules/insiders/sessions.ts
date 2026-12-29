@@ -38,6 +38,7 @@ import {
   loadSessionsOf,
   expireOwnHolds,
   loadComingBookings,
+  loadHasPlace,
   loadUpcomingIds,
   lockSession,
   updateSession,
@@ -522,6 +523,12 @@ export async function hasComingBooking(
 ): Promise<boolean> {
   await assertCandidate(userId);
   return (await loadComingBookings(userId, now)).length > 0;
+}
+
+/** Whether they are an insider or have a session, coming or past: they keep their way in. */
+export async function hasInsiderPlace(userId: number): Promise<boolean> {
+  await assertCandidate(userId);
+  return loadHasPlace(userId);
 }
 
 /** Cancel these sessions, whoever gives them. Each candidate gets the whole price back. */

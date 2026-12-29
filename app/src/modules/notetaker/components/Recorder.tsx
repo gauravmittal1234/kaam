@@ -55,12 +55,15 @@ export function RecorderScenes() {
  * and then serves the people who were given the files.
  */
 export function TesterSetUp({
+  storeUrl = null,
   instead,
   add,
   use,
   code,
   children,
 }: {
+  /** Where anybody can add it. Null while it is handed out as files. */
+  storeUrl?: string | null;
   /** What somebody without the files can do now. */
   instead: ReactNode;
   /** How to add it by hand. */
@@ -73,25 +76,38 @@ export function TesterSetUp({
 }) {
   return (
     <>
-      <div className={styles.notYet}>
-        <Icon name="lock" />
-        <p>
-          <strong>For testers only.</strong> It is not in the Chrome Web Store yet.
-        </p>
-        {instead}
-      </div>
+      {storeUrl ? null : (
+        <div className={styles.notYet}>
+          <Icon name="lock" />
+          <p>
+            <strong>For testers only.</strong> It is not in the Chrome Web Store yet.
+          </p>
+          {instead}
+        </div>
+      )}
       <Card className={styles.setUp}>
         <ol className={styles.setUpSteps}>
           <li>
             <h2>Add it to Chrome</h2>
-            <p>On a computer, from the files we gave you.</p>
-            <details className={styles.testers}>
-              <summary>
-                Show me how
-                <Icon name="down" size="sm" />
-              </summary>
-              {add}
-            </details>
+            {storeUrl ? (
+              <>
+                <p>On a computer. It is free.</p>
+                <a href={storeUrl} target="_blank" rel="noreferrer">
+                  Open the Chrome Web Store
+                </a>
+              </>
+            ) : (
+              <>
+                <p>On a computer, from the files we gave you.</p>
+                <details className={styles.testers}>
+                  <summary>
+                    Show me how
+                    <Icon name="down" size="sm" />
+                  </summary>
+                  {add}
+                </details>
+              </>
+            )}
           </li>
           <li>
             <h2>Get a code</h2>

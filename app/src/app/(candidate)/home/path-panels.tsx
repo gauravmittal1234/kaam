@@ -41,8 +41,8 @@ export function setUpPanels({ hasStarted }: CandidateFacts): Panels {
     wants: (
       <PathPanel
         isPageTitle
-        title="Say what you want"
-        actions={link('/preferences', 'Set your preferences')}
+        title="Set your preferences"
+        actions={link('/preferences', 'Choose roles and places')}
         picture={<ExampleJobs />}
       >
         Roles, places and pay. Your pay is never shown to a company.

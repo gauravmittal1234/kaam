@@ -1,7 +1,7 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
-import { useId, useState, useTransition } from 'react';
+import { useState, useTransition } from 'react';
 import { addKnownPersonAction } from '@/app/actions/network';
 import { reach } from '@/components/forms';
 import {
@@ -10,6 +10,7 @@ import {
   Field,
   Icon,
   SelectField,
+  SuggestField,
   useToast,
   type ButtonSize,
   type ButtonVariant,
@@ -61,7 +62,6 @@ export function AddPerson({
 }) {
   const router = useRouter();
   const toast = useToast();
-  const list = useId();
   const ways = waysOf(places);
   const preset = at ? ways.findIndex((way) => way.at === at) : -1;
   const [isOpen, setOpen] = useState(false);
@@ -134,21 +134,15 @@ export function AddPerson({
             required
             onChange={(event) => setName(event.target.value)}
           />
-          <Field
+          <SuggestField
             name="person-company"
             label="Where they work now"
             value={where}
             maxLength={200}
-            autoComplete="off"
-            list={list}
+            suggestions={companies}
             required
-            onChange={(event) => setWhere(event.target.value)}
+            onChange={setWhere}
           />
-          <datalist id={list}>
-            {companies.map((one) => (
-              <option key={one} value={one} />
-            ))}
-          </datalist>
           <SelectField
             name="person-way"
             label="How you know them"

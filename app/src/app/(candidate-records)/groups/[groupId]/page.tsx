@@ -58,7 +58,7 @@ export default async function GroupPage({ params }: { params: Promise<{ groupId:
 
   const about = (
     <Card className={styles.sideCard}>
-      <h2>{group.isParty ? 'About this search party' : 'About this group'}</h2>
+      <h2>{group.isParty ? 'About this friends group' : 'About this group'}</h2>
       <ul className={styles.facts}>
         {group.topics.length > 0 ? (
           <li>

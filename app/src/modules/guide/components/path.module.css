@@ -1,4 +1,5 @@
-/* The way to the first win: one step open in ink beside its picture, the steps in a line below. */
+/* The way to the first win: the steps in a line, and under it the one to do now, beside what it
+   leads to. Light and low, so that the first jobs are on the same screen. */
 .path {
   border: 1px solid var(--line);
   border-radius: 16px;
@@ -51,69 +52,69 @@
 /* ---- the open step ---- */
 .panel {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 460px;
-  min-height: 320px;
-}
-/* Alone on Home it is the page, and stands taller. */
-.panel:has(h1) {
-  min-height: 440px;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 480px);
+  align-items: stretch;
 }
 .words {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
   justify-content: center;
-  padding: 40px 48px;
-  background: var(--ink);
-  color: var(--surface);
+  padding: 24px 32px 24px var(--pad);
 }
-.words :is(h1, h2) {
+.words h2 {
+  font: 600 24px/32px var(--disp);
+  letter-spacing: -0.015em;
+  text-wrap: balance;
+}
+/* Alone on Home it is the page, and speaks louder. */
+.words h1 {
   font: 600 32px/40px var(--disp);
   letter-spacing: -0.02em;
   text-wrap: balance;
 }
-.words h1 {
-  font: 600 36px/44px var(--disp);
+.panel:has(h1) :is(.words, .picture) {
+  padding-block: 40px;
 }
 .text {
-  max-width: 44ch;
-  margin-top: 12px;
-  font: var(--t-read);
-  color: var(--line);
+  max-width: 52ch;
+  margin-top: 4px;
+  font: var(--t-body);
+  color: var(--ink2);
   text-wrap: pretty;
+}
+.words h1 + .text {
+  margin-top: 8px;
+  font: var(--t-read);
 }
 .note {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  margin-bottom: 12px;
+  margin-bottom: 4px;
   font: var(--t-label);
-  color: var(--mar);
+  color: var(--green);
+}
+.note[data-icon='clock'] {
+  color: var(--mar-text);
 }
 .actions {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 8px;
-  margin-top: 28px;
+  margin-top: 16px;
 }
-/* The second choice, on ink. */
-.actions > :nth-child(2) {
-  color: var(--surface);
-}
-.actions > :nth-child(2):hover {
-  background: var(--ink2);
-}
-.words :is(a, button):focus-visible {
-  outline-color: var(--mar);
+.words h1 ~ .actions {
+  margin-top: 24px;
 }
 .picture {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  justify-items: center;
   place-items: center;
-  padding: 32px;
-  background: var(--ind-soft);
+  padding: 20px 24px;
+  border-left: 1px solid var(--line);
+  background: var(--tint);
   overflow: hidden;
 }
 
@@ -125,6 +126,7 @@
   display: grid;
   grid-auto-flow: column;
   grid-auto-columns: minmax(0, 1fr);
+  border-bottom: 1px solid var(--line);
 }
 .steps[data-alone] {
   border: 1px solid var(--line);
@@ -138,7 +140,7 @@
   align-items: center;
   gap: 8px;
   width: 100%;
-  min-height: 56px;
+  min-height: 48px;
   padding: 8px 12px 8px 16px;
   font: var(--t-label);
   color: var(--mute);
@@ -154,10 +156,13 @@
 .steps li > button:focus-visible {
   outline-offset: -2px;
 }
+.steps li:first-child > * {
+  padding-left: var(--pad);
+}
 .steps li > :is(span, button)::before {
   content: '';
   position: absolute;
-  inset: 0 0 auto;
+  inset: auto 0 -1px;
   height: 3px;
   background: transparent;
 }
@@ -335,6 +340,7 @@
 }
 .goal fieldset {
   display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 8px;
   margin: 0;
   padding: 0;
@@ -347,11 +353,12 @@
 }
 .goal label {
   position: relative;
-  display: flex;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-content: start;
   align-items: center;
-  gap: 16px;
-  min-height: 52px;
-  padding: 0 16px;
+  gap: 4px 8px;
+  padding: 12px;
   border: 1.5px solid var(--line2);
   border-radius: var(--r-md);
   background: var(--surface);
@@ -381,6 +388,8 @@
   color: var(--ink);
 }
 .goal label span {
+  grid-column: 1 / -1;
+  font: var(--t-meta);
   color: var(--ink2);
 }
 .goal [role='alert'] {
@@ -388,54 +397,70 @@
 }
 
 @media (max-width: 960px) {
-  .panel,
-  .panel:has(h1) {
+  .panel {
     grid-template-columns: minmax(0, 1fr);
-    min-height: 0;
+  }
+  .panel:has(h1) :is(.words, .picture) {
+    padding-block: 24px;
   }
   .words {
-    padding: 28px var(--pad);
+    padding: 20px var(--pad);
   }
   .picture {
-    padding: 24px var(--pad);
+    padding: 16px var(--pad);
+    border-width: 1px 0 0;
   }
-  .steps li > * {
+  .steps li > *,
+  .steps li:first-child > * {
     flex-direction: column;
     justify-content: flex-start;
     gap: 4px;
-    min-height: 72px;
-    padding: 12px 4px 8px;
+    min-height: 64px;
+    padding: 8px 4px;
     font: var(--t-small);
     text-align: center;
   }
 }
 @media (max-width: 640px) {
   .words {
-    padding: 24px 20px;
+    padding: 16px;
   }
-  .words :is(h1, h2) {
+  .words h1 {
     font: 600 28px/36px var(--disp);
   }
-  .text {
-    margin-top: 8px;
+  .words h2 {
+    font: 600 20px/28px var(--disp);
   }
   .actions {
+    flex-wrap: nowrap;
     width: 100%;
-    margin-top: 20px;
+    margin-top: 12px;
   }
   .actions > * {
-    width: 100%;
+    flex: 1 1 auto;
+    padding-inline: 12px;
   }
-  .picture {
-    padding: 20px;
-  }
-  .steps li > * {
-    min-height: 76px;
-    padding: 10px 1px 8px;
+  .steps li > *,
+  .steps li:first-child > * {
+    min-height: 60px;
+    padding: 8px 1px;
     font: 500 11px/14px var(--body);
   }
   .hide {
     min-height: 44px;
+  }
+  .goal fieldset {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .goal label {
+    grid-template-columns: auto auto minmax(0, 1fr);
+    align-content: center;
+    gap: 12px;
+    min-height: 48px;
+    padding: 0 12px;
+  }
+  .goal label span {
+    grid-column: auto;
   }
   .line {
     gap: 12px;

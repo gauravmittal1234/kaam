@@ -11,14 +11,14 @@ export function PartyCard({
   return (
     <section className={styles.card} data-testid="party-card">
       <div>
-        <h2>Search with a few friends</h2>
+        <h2>Search together with friends</h2>
         <p>
-          A search party is a private group of 2 to {PARTY_MAX_MEMBERS}. See how many pitches each
-          of you sent this week, and read each other’s pages.
+          A private group of 2 to {PARTY_MAX_MEMBERS}. You see how many pitches each of you sent
+          this week, and read each other’s pages.
         </p>
       </div>
       <ButtonLink href="/groups/party" variant={isQuiet ? 'outline' : 'primary'}>
-        Start a search party
+        Start a friends group
       </ButtonLink>
     </section>
   );
