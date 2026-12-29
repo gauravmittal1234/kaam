@@ -9,7 +9,11 @@ This policy says what Rolish knows about you, why, who else sees it, how long it
 - **Your account.** Your email address, your name, and whether you are looking for work or hiring. We use it to sign you in with a code we send you. There is no password.
 - **Your resume and profile.** The file you upload, what is read from it, your voice intro if you record one, the answers you give out loud or type in place of a resume, and what you tell us you want. We use it to find roles and to write drafts for you.
 - **What you earn now and the least you want.** Only you see these figures. They are stored apart from your profile and are never shown to a hiring team or given to an AI model.
-- **Pitches.** The drafts, what you approved, who you sent them to, and views of the page your pitch links to. We do not put tracking pixels in emails.
+- **A web resume, if you publish one.** The page shows only what you choose, and anyone with its address can read it. Search engines are told to stay out unless you let them in. Taking it down deletes the public copy.
+- **Extra lines and a photo for your resume, if a type you pick asks for them.** A few types, such as a government form, ask for a date of birth, marks, a licence number or a photo. They go on your own files only, never on a web page.
+- **Jobs you search for and companies you follow.** The searches you save and the companies you follow. No company is told. We email you about them only if you turn that on.
+- **Your LinkedIn rewrite.** The texts you prepare, and the ones you paste to compare. You copy them to LinkedIn yourself.
+- **Pitches.** The drafts, your own changes for other places such as a cover letter or a form, what you approved, who you sent them to, and views of the page your pitch links to. We do not put tracking pixels in emails.
 - **People you write to.** The name and work email of a hiring manager or recruiter that you typed. We use it to send the message you approved, and to stop one person from being written to too often.
 - **Your LinkedIn connections, if you upload them.** Names, profile addresses, companies, job titles and dates from the file LinkedIn gives you. Email addresses in the file are dropped. We never sign in to LinkedIn.
 - **People you add by hand.** The name, company and job title you type, and how you know them. Only you see them.
@@ -17,10 +21,13 @@ This policy says what Rolish knows about you, why, who else sees it, how long it
 - **People you add from the side panel, if you install it.** When you click its icon on a LinkedIn profile, it sends us the address of that profile, and the name, company and job title you type. It does not read the page. Any other address stays in your browser.
 - **Interviews, offers and messages** that you or a hiring team put on Rolish.
 - **Interview preparation, if you ask for it.** The company, the role, the job description, and anything you type about the interview, with the preparation written for you. See "Preparing for an interview" below.
+- **Practice interviews.** The questions, your answers in words and what was said about them. The sound is never stored. See "Practising an interview" below.
+- **What you write down after an interview.** The questions you remember, how it went, and what was promised. Only you see it.
 - **Interview notes, if you record a call.** The sound while it is being written down, the words, and the notes made from them. See "Recording a call" below.
 - **Groups and search parties.** What you post, the name you choose there, and reports. In a search party your friends see how many pitches you sent this week only if you turn that on, and read a page of yours only if you share it.
 - **Insider sessions.** What you book or offer, session notes, private feedback, reports and payment records. For insiders we also keep a scrambled form of the work address that was checked, the company and the date.
 - **Hiring teams.** Your work email, the company it belongs to and when it was last checked, the roles you post, and your notes and messages.
+- **Passes, once they are on sale.** What you bought, when it ends and what you have used. Card and bank details go to the payment company and never reach us.
 - **Safety records.** What was done, by which account and when, and a scrambled form of network addresses to stop misuse of sign-in and forms.
 
 ## Your Gmail
@@ -42,9 +49,9 @@ Disconnecting in Preferences ends our access and deletes the text of the replies
 > The companies you write to, and the few services Rolish runs on. We do not sell your data.
 
 - **A company you apply to.** When you send a pitch or apply on Rolish, your name, pitch email, case study, tailored resume and voice intro are copied to that company. Everyone there whose work email is checked can read them. You are told before you send.
-- **Anthropic (Claude).** Its AI reads your resume, turns the answers you give in place of one into lines for your profile, drafts and checks pitches, sorts and drafts replies, helps you answer an offer (it is given the offer and what you ask for), researches companies and writes your interview preparation (see below), sorts job titles in your connections if you ask it to, and makes notes from the words of recorded calls. Anthropic keeps what we send and what it answers for up to 30 days, and longer if its safety checks flag it. It does not train its models on it unless we allow that, and we do not.
+- **Anthropic (Claude).** Its AI reads your resume, turns the answers you give in place of one into lines for your profile, drafts and checks pitches, sorts and drafts replies, helps you answer an offer (it is given the offer and what you ask for), researches companies and writes your interview preparation (see below), says what was strong and weak in your practice answers, rewrites your LinkedIn texts if you ask it to, sorts job titles in your connections if you ask it to, and makes notes from the words of recorded calls. Anthropic keeps what we send and what it answers for up to 30 days, and longer if its safety checks flag it. It does not train its models on it unless we allow that, and we do not.
 - **Hunter.** When Rolish has no address for the people hiring, it may ask Hunter for work addresses at the company. Hunter gets the company's website and the department, and nothing about you.
-- **Google (Gemini).** Its AI writes down recorded calls, and the answers you record in place of a resume. We ask Google not to store these requests.
+- **Google (Gemini).** Its AI writes down recorded calls, the answers you record in place of a resume, and the answers you say in a practice interview. We ask Google not to store these requests.
 - **An AI assistant you connect.** If you connect your own assistant, such as Claude or ChatGPT, it can read the parts of your Rolish account shown on the connect screen. What it reads goes to the company that runs it, under its terms. It cannot send anything for you.
 - **Resend.** It sends our sign-in codes and notices, so it holds your email address and the text of those emails. It stores them in the United States.
 - **Supabase.** It hosts our database, in Mumbai.
@@ -65,6 +72,12 @@ When you ask Rolish to prepare you for an interview, two separate things are sen
 The company research is kept and shared: another candidate who prepares for the same company within 14 days gets the same research. It says nothing about you or that you asked. It can name the company's founders and leaders and what they have said or done in public, each with its source. It has no end date today.
 
 The preparation itself is seen only by you. When you delete it, its content, the job description and what you typed are erased at once. The company research stays, because it holds nothing about you.
+
+## Practising an interview
+
+> The sound is written down at once and never stored. Nobody at a company sees your practice.
+
+When you answer out loud, the sound goes to Google's AI to be written down and is dropped as soon as the words come back. You can type instead. The words, the question and lines from your profile then go to Anthropic, which says what to change. The words stay until you delete the answer, the practice or your account.
 
 ## Recording a call
 
@@ -99,7 +112,7 @@ You can answer five questions out loud, or typed, in place of a resume. Nothing 
 
 You can see and correct your details in Rolish, take back a permission as easily as you gave it, and delete your account under "Your account". You can also ask us for a copy or a summary of your data, ask who received it, and name someone to act for you if you die or cannot act.[[ Write to {contact} from the address on your account.]][[ We answer within {answerDays} days.]]
 
-If you are not satisfied, use the [grievance page](grievance.html). After that you can complain to the Data Protection Board of India.
+If you are not satisfied with our answer, write to the same address again and say so. After that you can complain to the Data Protection Board of India.
 
 If you are in someone's connections file, pitch or recording and do not have an account, you have the same right to ask us what we hold and to have it removed.[[ Write to {contact}.]]
 
