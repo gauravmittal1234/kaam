@@ -1,7 +1,15 @@
 'use client';
 
 import Link from 'next/link';
-import { useEffect, useMemo, useRef, useState, type MouseEvent } from 'react';
+import {
+  useDeferredValue,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type MouseEvent,
+  type ReactNode,
+} from 'react';
 import { flushSync } from 'react-dom';
 import { ResumeHeader } from '@/components/ResumeHeader';
 import {
@@ -11,28 +19,50 @@ import {
   CardBody,
   CardHeader,
   Icon,
-  Segmented,
   Stack,
   type IconName,
 } from '@/components/ui';
-import { buildResume } from '../build';
-import { estimatePages } from '../estimate';
+import { factsOf, pagesOf, thisMonth } from '../layout';
+import { recommend } from '../recommend';
 import { reviewResume } from '../review/engine';
 import type { AimJob } from '../review/types';
-import { TEMPLATE } from '../templates';
-import { RESUME_SECTIONS, SECTION_LABEL, type ResumeSettings, type ResumeSource } from '../types';
+import { TEMPLATE, type Need } from '../templates';
+import {
+  RESUME_FORMATS,
+  RESUME_SECTIONS,
+  SECTION_LABEL,
+  type ResumeFormat,
+  type ResumeSettings,
+  type ResumeSource,
+} from '../types';
 import { ContactFields } from './ContactFields';
 import { EditInProfile, JobChoices, SkillChoices } from './ContentChoices';
 import { Accents } from './Accents';
 import { MarksFields, MoreFields, ProjectFields } from './ExtraFields';
-import { ResumeSheet } from './ResumeSheet';
-import { TemplatePicker } from './TemplatePicker';
+import { Sheet } from './Sheet';
+import {
+  AimField,
+  isFilled,
+  isSpecial,
+  needLabel,
+  PhotoField,
+  SpecialFields,
+} from './SpecialFields';
+import { FormSafe, Thumb, TypeGallery, useLayoutOf, type Drawn } from './TypeGallery';
 import { ReviewEntry } from './review/ReviewEntry';
 import styles from './resume.module.css';
+import types from './types.module.css';
 import { contactProblems, useResumeSettings } from './use-settings';
 
 const PARTS = ['contact', ...RESUME_SECTIONS, 'projects', 'extras'] as const;
 type Part = (typeof PARTS)[number];
+/** What a type asks for that is one of the parts every resume has. */
+const PART_OF: Partial<Record<Need, Part>> = {
+  projects: 'projects',
+  marks: 'education',
+  languages: 'extras',
+};
+const EVERY_NEED = [...new Set(Object.values(TEMPLATE).flatMap((one) => one.needs))];
 const PART_ICON: Record<Part, IconName> = {
   contact: 'user',
   summary: 'text',
@@ -77,6 +107,7 @@ export function ResumeStudio({
   today,
   ownEmail,
   aim,
+  hasPhoto,
 }: {
   source: ResumeSource;
   initial: ResumeSettings;
@@ -86,25 +117,39 @@ export function ResumeStudio({
   ownEmail: string;
   /** The job the resume is aimed at, so that the review counts the same here as on its own page. */
   aim: AimJob | null;
+  hasPhoto: boolean;
 }) {
   const { settings, change, flush, status, error } = useResumeSettings(initial);
-  const [part, setPart] = useState<Part | null>(null);
-  // One thing at a time: beside the page, and under it on a phone.
-  const [side, setSide] = useState<'look' | 'content'>('look');
-  const list = useRef<HTMLUListElement>(null);
-  const controls = useRef<HTMLDivElement>(null);
+  const [part, setPart] = useState<Part | Need | null>(null);
+  const [isBrowsing, setIsBrowsing] = useState(false);
+  const [photo, setPhoto] = useState(hasPhoto ? '/api/resume/photo' : null);
+  const list = useRef<HTMLDivElement>(null);
+  const card = useRef<HTMLElement>(null);
   const [isLarge, setIsLarge] = useState(false);
   const [isFetching, setIsFetching] = useState<string | null>(null);
-  const document = useMemo(() => buildResume(source, settings), [source, settings]);
+  const now = useMemo(() => thisMonth(new Date(today)), [today]);
+  const drawn = useMemo<Drawn>(
+    () => ({ source, settings, aim, now, photo }),
+    [source, settings, aim, now, photo],
+  );
+  const layout = useLayoutOf(drawn, settings.format);
+  // The page itself follows every key. These may come a moment later.
+  const later = useDeferredValue(drawn);
+  const advice = useMemo(
+    () =>
+      recommend(factsOf(source, later.settings, { aim, now }))
+        .filter((one) => one.format !== settings.format)
+        .slice(0, 2),
+    [source, later, aim, now, settings.format],
+  );
   const toImprove = useMemo(
     () => reviewResume({ source, settings, job: aim, today: new Date(today) }).open,
     [source, settings, aim, today],
   );
   const problems = contactProblems(settings);
-  const pages = estimatePages(document, settings.format);
+  const pages = pagesOf(layout);
+  const template = TEMPLATE[settings.format];
 
-  const lacksProof =
-    settings.format === 'skills' && !document.sections.some((each) => each.kind === 'proof');
   const { extras } = settings;
   const changeExtras = (update: (now: typeof extras) => typeof extras) =>
     change((now) => ({ ...now, extras: update(now.extras) }));
@@ -114,26 +159,40 @@ export function ResumeStudio({
     education: source.education.length > 0,
     skills: source.skills.length > 0,
   };
+  // What this type asks for, and whatever was typed for another and still stands on the page.
+  const needs = EVERY_NEED.filter(
+    (need) =>
+      template.needs.includes(need) ||
+      (isSpecial(need) && isFilled(need, settings, { aim, photo })),
+  ).sort((a, b) => place(template.needs, a) - place(template.needs, b));
+  const missing = template.needs.filter((need) => !isFilled(need, settings, { aim, photo }));
 
+  const inView = (id: string, block: ScrollLogicalPosition) =>
+    list.current?.querySelector(`[data-row="${id}"]`)?.scrollIntoView({ block });
   /** Open a part's choices, and bring them into view where they are under the page. */
   function pick(id: Part) {
+    flushSync(() => setPart(id));
+    inView(id, 'nearest');
+  }
+  function use(format: ResumeFormat) {
+    change((now) => ({ ...now, format }));
     flushSync(() => {
-      setSide('content');
-      setPart(id);
+      setIsBrowsing(false);
+      setPart(null);
     });
-    list.current?.querySelector(`[data-row="${id}"]`)?.scrollIntoView({ block: 'nearest' });
+    window.scrollTo({ top: 0 });
+    card.current?.focus({ preventScroll: true });
   }
 
-  // Other screens link to a part by its name: /resume#projects opens the projects.
+  // Other screens link to a part by its name: /resume#projects opens the projects, #types the types.
   useEffect(() => {
     const open = () => {
       const id = window.location.hash.slice(1);
+      if (id === 'types') setIsBrowsing(true);
       if (!Object.hasOwn(PART_LABEL, id)) return;
-      setSide('content');
+      setIsBrowsing(false);
       setPart(id as Part);
-      requestAnimationFrame(() =>
-        list.current?.querySelector(`[data-row="${id}"]`)?.scrollIntoView({ block: 'center' }),
-      );
+      requestAnimationFrame(() => inView(id, 'center'));
     };
     open();
     window.addEventListener('hashchange', open);
@@ -193,176 +252,251 @@ export function ResumeStudio({
           </div>
         }
       />
-      {toImprove.length > 0 ? (
-        <div className={styles.review}>
-          <ReviewEntry open={toImprove} />
-        </div>
-      ) : null}
-      <div className={styles.studio} data-side={side}>
-        <div ref={controls} className={styles.sides}>
-          <Segmented
-            label="Change"
-            isBlock
-            current={side}
-            onChange={setSide}
-            options={[
-              { value: 'look', label: 'Template' },
-              { value: 'content', label: 'Content' },
-            ]}
-          />
-        </div>
-        <div className={styles.strip}>
-          <Accents
-            accent={settings.accent}
-            onChange={(accent) => change((now) => ({ ...now, accent }))}
-          />
-          <TemplatePicker
-            source={source}
-            settings={settings}
-            onChange={(format) => change((now) => ({ ...now, format }))}
-          />
-        </div>
-        <div className={styles.desk}>
-          <div className={styles.deskBar}>
-            <div>
-              <b>{TEMPLATE[settings.format].label}</b>
+      {toImprove.length > 0 && !isBrowsing ? <ReviewEntry open={toImprove} /> : null}
+      {isBrowsing ? (
+        <TypeGallery drawn={drawn} onUse={use} onClose={() => setIsBrowsing(false)} />
+      ) : (
+        <div className={styles.studio}>
+          <section
+            ref={card}
+            tabIndex={-1}
+            className={types.now}
+            aria-label="Type of resume"
+            data-testid="resume-type"
+          >
+            <div className={types.nowHead}>
+              <h2>{template.label}</h2>
+              <p>{template.note}</p>
               <p>
-                {lacksProof
-                  ? 'Name two or more of your skills in the lines of your work, and they lead here.'
-                  : TEMPLATE[settings.format].note}
+                <FormSafe format={settings.format} />{' '}
+                <span data-testid="resume-pages">
+                  About {pages} {pages === 1 ? 'page' : 'pages'}
+                </span>
               </p>
             </div>
-            <span
-              className={styles.fit}
-              data-plain={TEMPLATE[settings.format].isPlain || undefined}
-            >
-              {TEMPLATE[settings.format].isPlain
-                ? 'Safe for online forms'
-                : 'Best sent to a person'}
-            </span>
-            <span data-testid="resume-pages">
-              About {pages} {pages === 1 ? 'page' : 'pages'}
-            </span>
-            <button
-              type="button"
-              className={styles.zoom}
-              aria-pressed={isLarge}
-              onClick={() => setIsLarge(!isLarge)}
-            >
-              <Icon name="search" size="sm" />
-              {isLarge ? 'Fit to screen' : 'Zoom in'}
-            </button>
-            <Button
-              size="sm"
-              className={styles.toChange}
-              onClick={() => {
-                controls.current?.scrollIntoView({ block: 'start' });
-                controls.current?.querySelector('button')?.focus({ preventScroll: true });
-              }}
-            >
-              <Icon name="edit" size="sm" />
-              Change it
-            </Button>
-          </div>
-          <div
-            className={styles.paper}
-            role="region"
-            aria-label="Preview of your resume"
-            // It scrolls sideways when zoomed in, so the keyboard must reach it.
-            tabIndex={isLarge ? 0 : undefined}
-            data-testid="resume-preview"
-            data-picked={part ?? undefined}
-            // A shortcut for the pointer: every part can be opened in the list beside it too.
-            onClick={(event) => {
-              const picked = (event.target as Element).closest('[data-part]');
-              const id = PARTS.find((each) => each === picked?.getAttribute('data-part'));
-              if (id) pick(id);
-            }}
-          >
-            <div className={isLarge ? styles.large : undefined}>
-              <ResumeSheet document={document} look={settings} />
-            </div>
-          </div>
-        </div>
-        <div className={styles.panel}>
-          <section className={styles.parts} aria-labelledby="parts-title">
-            <h2 id="parts-title">On your resume</h2>
-            <p>Press a part here or on the page. Your profile stays as it is.</p>
-            <ul ref={list}>
-              {PARTS.filter((each) => !isFromProfile(each) || has[each]).map((each) => {
-                const isOpen = part === each;
-                const isShown = !isFromProfile(each) || settings.sections[each];
-                return (
-                  <li key={each} data-row={each} data-open={isOpen || undefined}>
-                    <div className={styles.partRow}>
+            <Accents
+              accent={settings.accent}
+              onChange={(accent) => change((now) => ({ ...now, accent }))}
+            />
+            {advice.length > 0 ? (
+              <div className={types.try}>
+                <h3>Also suits you</h3>
+                <ul>
+                  {advice.map(({ format, reason }) => (
+                    <li key={format}>
                       <button
                         type="button"
-                        aria-expanded={isOpen}
-                        onClick={() => setPart(isOpen ? null : each)}
+                        className={types.card}
+                        aria-label={`Use ${TEMPLATE[format].label}`}
+                        aria-describedby={`try-${format}`}
+                        onClick={() => change((now) => ({ ...now, format }))}
                       >
-                        <Icon name={PART_ICON[each]} />
-                        <span data-off={isShown ? undefined : ''}>{PART_LABEL[each]}</span>
-                        <Icon name="down" size="sm" />
+                        <Thumb {...later} format={format} />
+                        <b>{TEMPLATE[format].label}</b>
+                        <span id={`try-${format}`}>{reason}</span>
                       </button>
-                      {!isFromProfile(each) ? null : (
-                        <label className={styles.switch}>
-                          <input
-                            type="checkbox"
-                            checked={isShown}
-                            onChange={(event) => {
-                              const isOn = event.target.checked;
-                              change((now) => ({
-                                ...now,
-                                sections: { ...now.sections, [each]: isOn },
-                              }));
-                            }}
-                          />
-                          <span aria-hidden="true" />
-                          <span className="visually-hidden">{PART_LABEL[each]}</span>
-                        </label>
-                      )}
-                    </div>
-                    {isOpen ? (
-                      <div className={styles.partBody}>
-                        {each === 'contact' ? (
-                          <ContactFields
-                            contact={settings.contact}
-                            place={source.location}
-                            problems={problems}
-                            ownEmail={ownEmail}
-                            onChange={(contact) => change((now) => ({ ...now, contact }))}
-                          />
-                        ) : !isShown ? (
-                          <p className={styles.small}>Left out of your resume.</p>
-                        ) : each === 'experience' ? (
-                          <JobChoices source={source} settings={settings} change={change} />
-                        ) : each === 'skills' ? (
-                          <SkillChoices source={source} settings={settings} change={change} />
-                        ) : each === 'projects' ? (
-                          <ProjectFields extras={extras} onChange={changeExtras} />
-                        ) : each === 'extras' ? (
-                          <MoreFields extras={extras} onChange={changeExtras} />
-                        ) : each === 'education' ? (
-                          <>
-                            <MarksFields extras={extras} onChange={changeExtras} source={source} />
-                            <EditInProfile />
-                          </>
-                        ) : (
-                          <EditInProfile />
-                        )}
-                      </div>
-                    ) : null}
-                  </li>
-                );
-              })}
-            </ul>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ) : null}
+            <Button block onClick={() => setIsBrowsing(true)}>
+              See all {RESUME_FORMATS.length} types
+            </Button>
           </section>
+          <div className={styles.desk}>
+            <div className={styles.deskBar}>
+              <span>Press any part of the page to change it.</span>
+              <button
+                type="button"
+                className={styles.zoom}
+                aria-pressed={isLarge}
+                onClick={() => setIsLarge(!isLarge)}
+              >
+                <Icon name="search" size="sm" />
+                {isLarge ? 'Fit to screen' : 'Zoom in'}
+              </button>
+            </div>
+            <div
+              className={styles.paper}
+              role="region"
+              aria-label="Preview of your resume"
+              // It scrolls sideways when zoomed in, so the keyboard must reach it.
+              tabIndex={isLarge ? 0 : undefined}
+              data-testid="resume-preview"
+              data-picked={part ?? undefined}
+              // A shortcut for the pointer: every part can be opened in the list beside it too.
+              onClick={(event) => {
+                const picked = (event.target as Element).closest('[data-part]');
+                const id = PARTS.find((each) => each === picked?.getAttribute('data-part'));
+                if (id) pick(id);
+              }}
+            >
+              <div key={settings.format} className={isLarge ? styles.large : styles.turned}>
+                <Sheet layout={layout} accent={settings.accent} photo={photo} />
+              </div>
+            </div>
+          </div>
+          <div ref={list} className={styles.panel}>
+            {needs.length > 0 ? (
+              <section className={styles.parts} aria-labelledby="needs-title">
+                <h2 id="needs-title">This type asks for</h2>
+                <p>
+                  {missing.length > 0
+                    ? 'Not on your profile. What you leave empty stays off the page.'
+                    : 'All here. Change it whenever you like.'}
+                </p>
+                <ul>
+                  {needs.map((need) => {
+                    const isDone = isFilled(need, settings, { aim, photo });
+                    const other = PART_OF[need];
+                    return (
+                      <Row
+                        key={need}
+                        id={other ? `need-${need}` : need}
+                        icon={isDone ? 'check' : 'plus'}
+                        label={needLabel(need)}
+                        note={isDone ? 'Added' : 'Add'}
+                        isDone={isDone}
+                        isOpen={part === need && !other}
+                        onToggle={() =>
+                          other ? pick(other) : setPart(part === need ? null : need)
+                        }
+                      >
+                        {need === 'aim' ? (
+                          <AimField aim={aim} />
+                        ) : need === 'photo' ? (
+                          <PhotoField photo={photo} onChange={setPhoto} />
+                        ) : isSpecial(need) ? (
+                          <SpecialFields
+                            need={need}
+                            special={settings.special}
+                            onChange={(update) =>
+                              change((now) => ({ ...now, special: update(now.special) }))
+                            }
+                          />
+                        ) : null}
+                      </Row>
+                    );
+                  })}
+                </ul>
+              </section>
+            ) : null}
+            <section className={styles.parts} aria-labelledby="parts-title">
+              <h2 id="parts-title">On your resume</h2>
+              <p>Leave a part out here and your profile stays as it is.</p>
+              <ul>
+                {PARTS.filter((each) => !isFromProfile(each) || has[each]).map((each) => {
+                  const isShown = !isFromProfile(each) || settings.sections[each];
+                  return (
+                    <Row
+                      key={each}
+                      id={each}
+                      icon={PART_ICON[each]}
+                      label={PART_LABEL[each]}
+                      isOff={!isShown}
+                      isOpen={part === each}
+                      onToggle={() => setPart(part === each ? null : each)}
+                      side={
+                        !isFromProfile(each) ? null : (
+                          <label className={styles.switch}>
+                            <input
+                              type="checkbox"
+                              checked={isShown}
+                              onChange={(event) => {
+                                const isOn = event.target.checked;
+                                change((now) => ({
+                                  ...now,
+                                  sections: { ...now.sections, [each]: isOn },
+                                }));
+                              }}
+                            />
+                            <span aria-hidden="true" />
+                            <span className="visually-hidden">{PART_LABEL[each]}</span>
+                          </label>
+                        )
+                      }
+                    >
+                      {each === 'contact' ? (
+                        <ContactFields
+                          contact={settings.contact}
+                          place={source.location}
+                          problems={problems}
+                          ownEmail={ownEmail}
+                          onChange={(contact) => change((now) => ({ ...now, contact }))}
+                        />
+                      ) : !isShown ? (
+                        <p className={styles.small}>Left out of your resume.</p>
+                      ) : each === 'experience' ? (
+                        <JobChoices source={source} settings={settings} change={change} />
+                      ) : each === 'skills' ? (
+                        <SkillChoices source={source} settings={settings} change={change} />
+                      ) : each === 'projects' ? (
+                        <ProjectFields extras={extras} onChange={changeExtras} />
+                      ) : each === 'extras' ? (
+                        <MoreFields extras={extras} onChange={changeExtras} />
+                      ) : each === 'education' ? (
+                        <>
+                          <MarksFields extras={extras} onChange={changeExtras} source={source} />
+                          <EditInProfile />
+                        </>
+                      ) : (
+                        <EditInProfile />
+                      )}
+                    </Row>
+                  );
+                })}
+              </ul>
+            </section>
+            <WebCard web={web} />
+          </div>
         </div>
-        <div className={styles.webCard}>
-          <WebCard web={web} />
-        </div>
-      </div>
+      )}
     </Stack>
+  );
+}
+const place = (needs: Need[], need: Need) => {
+  const at = needs.indexOf(need);
+  return at === -1 ? needs.length : at;
+};
+
+/** One part of the resume, with what can be changed about it under it. */
+function Row({
+  id,
+  icon,
+  label,
+  note,
+  isDone,
+  isOff,
+  isOpen,
+  onToggle,
+  side,
+  children,
+}: {
+  id: string;
+  icon: IconName;
+  label: string;
+  note?: string;
+  isDone?: boolean;
+  isOff?: boolean;
+  isOpen: boolean;
+  onToggle: () => void;
+  side?: ReactNode;
+  children: ReactNode;
+}) {
+  return (
+    <li data-row={id} data-open={isOpen || undefined}>
+      <div className={styles.partRow} data-done={isDone}>
+        <button type="button" aria-label={label} aria-expanded={isOpen} onClick={onToggle}>
+          <Icon name={icon} />
+          <span data-off={isOff ? '' : undefined}>{label}</span>
+          {note ? <small>{note}</small> : null}
+          <Icon name="down" size="sm" />
+        </button>
+        {side}
+      </div>
+      {isOpen ? <div className={styles.partBody}>{children}</div> : null}
+    </li>
   );
 }
 

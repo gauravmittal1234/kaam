@@ -2,9 +2,14 @@ import { Document, Page, renderToBuffer, Text, View } from '@react-pdf/renderer'
 import { toDocx } from '@/modules/resumes/docx';
 import { DOCX_TYPE, fileNameFor, PDF_TYPE } from '@/modules/resumes/files';
 import type { MadeFile } from '@/modules/resumes';
-import { FONTS, printable as T, registerFonts, SERIF_FONTS } from '@/modules/resumes/pdf/fonts';
-import { NO_DATE } from '@/modules/resumes/pdf/ResumePdf';
-import { ACCENT_HEX, type ResumeLook } from '@/modules/resumes/types';
+import {
+  FONTS,
+  NO_DATE,
+  printable as T,
+  registerFonts,
+  SERIF_FONTS,
+} from '@/modules/resumes/pdf/fonts';
+import { ACCENT_HEX, isSerifFormat, type ResumeLook } from '@/modules/resumes/types';
 
 export interface Letter {
   name: string;
@@ -12,7 +17,6 @@ export interface Letter {
   body: string;
 }
 const WHAT = 'Cover letter';
-const isSerif = (look: ResumeLook) => look.format === 'consulting' || look.format === 'leader';
 
 /** One page, headed like their resume: the name in its colour and the same contact line. */
 function LetterPdf({ letter, look }: { letter: Letter; look: ResumeLook }) {
@@ -27,7 +31,7 @@ function LetterPdf({ letter, look }: { letter: Letter; look: ResumeLook }) {
       <Page
         size="A4"
         style={{
-          fontFamily: isSerif(look) ? SERIF_FONTS : FONTS,
+          fontFamily: isSerifFormat(look.format) ? SERIF_FONTS : FONTS,
           fontSize: 10.5,
           lineHeight: 1.55,
           color: '#1f2433',

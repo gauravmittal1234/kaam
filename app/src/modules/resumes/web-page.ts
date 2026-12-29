@@ -9,7 +9,8 @@ import { getPorts } from '@/ports/registry';
 import { addressFromName, addressProblem } from './address';
 import { buildResume } from './build';
 import { fileNameFor } from './files';
-import { resumePdf } from './pdf';
+import { layoutOf, thisMonth } from './layout';
+import { layoutPdf } from './pdf';
 import { canBeReached, NOBODY_CAN_REACH, publicDocument, publicSettings } from './public-copy';
 import {
   countAddresses,
@@ -25,6 +26,7 @@ import {
 import { getResumeSettings, getResumeSource } from './settings';
 import {
   NO_CONTACT,
+  NO_SPECIAL,
   publicContentSchema,
   publishSchema,
   type PageContact,
@@ -48,11 +50,15 @@ const TAKEN = 'That address is taken. Choose another.';
 export interface PublicCopy {
   /** The page itself, in one order whatever the format of the file is. */
   page: ResumeDocument;
-  /** The PDF behind the download button, in the person's own format. */
+  /** What the file says, in words: part of whether the page is up to date. */
   file: ResumeDocument;
+  /** What the PDF behind the download button is drawn from: only what may be public. */
+  open: ResumeSettings;
   look: ResumeLook;
   /** The design of the page. Null when none was chosen: the calm one stands in. */
   web: WebLook | null;
+  /** What only some types of resume ask for. Null when nothing of it was filled in. */
+  special: ResumeSettings['special'] | null;
   hash: string;
 }
 
@@ -65,29 +71,40 @@ export function publicCopyOf(
   const page = publicDocument(source, settings, chosen);
   const file = buildResume(source, open);
   const look = { format: settings.format, accent: settings.accent };
+  const isSpecial = JSON.stringify(open.special) !== JSON.stringify(NO_SPECIAL);
   return {
     page,
     file,
+    open,
     look,
     web: settings.web,
-    hash: hashOf(page, file, look, settings.web),
+    special: isSpecial ? open.special : null,
+    hash: hashOf(page, file, look, settings.web, isSpecial ? open.special : null),
   };
 }
 
-/** Without a chosen design as it always was, so no page from before looks out of date. */
-const hashOf = (...[page, file, look, web]: [...unknown[], object | null]) =>
+/** With nothing chosen that is newer, as it always was: no page from before looks out of date. */
+const hashOf = (
+  ...[page, file, look, web, special]: [...unknown[], object | null, object | null]
+) =>
   createHash('sha256')
-    .update(JSON.stringify([page, file, look, ...(web ? [web] : [])]))
+    .update(
+      JSON.stringify([page, file, look, ...(web ? [web] : []), ...(special ? [special] : [])]),
+    )
     .digest('hex');
 
 /**
  * Whether the page is still what would be published now. One that went up in a design we replaced
  * wears the new one already, so that alone does not ask its owner to do anything.
  */
-function isAsPublished({ page, file, look, web, hash }: PublicCopy, stored: string | null) {
+function isAsPublished(
+  { page, file, look, web, special, hash }: PublicCopy,
+  stored: string | null,
+) {
   return (
     hash === stored ||
-    (web !== null && formerLooks(web).some((old) => hashOf(page, file, look, old) === stored))
+    (web !== null &&
+      formerLooks(web).some((old) => hashOf(page, file, look, old, special) === stored))
   );
 }
 
@@ -185,9 +202,13 @@ export async function publishWebPage(userId: number, input: unknown): Promise<{ 
   // The file is made and kept first: a page is never up with a download that does not work.
   const fileKey = `resume-pages/${userId}/${randomBytes(16).toString('hex')}.pdf`;
   const { storage } = getPorts();
-  await storage.put(fileKey, await resumePdf(copy.file, copy.look), {
-    contentType: 'application/pdf',
-  });
+  await storage.put(
+    fileKey,
+    await layoutPdf(layoutOf(source, copy.open, { now: thisMonth() }), copy.look),
+    {
+      contentType: 'application/pdf',
+    },
+  );
   let replaced: string | null;
   try {
     replaced = await getDb().transaction(async (tx) => {

@@ -1,5 +1,6 @@
 import { buildResume } from './build';
 import {
+  NO_SPECIAL,
   PAGE_PARTS,
   type PageContact,
   type PagePart,
@@ -11,13 +12,16 @@ import {
 
 /** What a public page is made of. Pure, so the preview and the page itself cannot differ. */
 
-/** The contact lines a page may show, and no other. */
+/**
+ * The contact lines a page may show, and no other. What only a form or an employer abroad asks for
+ * stays out, and so do licence numbers, which can be used to pass for someone.
+ */
 export function publicSettings(
   settings: ResumeSettings,
   chosen: PageContact,
   location: string | null,
 ): ResumeSettings {
-  const { contact } = settings;
+  const { contact, special } = settings;
   return {
     ...settings,
     contact: {
@@ -26,6 +30,12 @@ export function publicSettings(
       // An empty city, not null: null would fall back to the place on the profile.
       city: chosen.city ? (contact.city ?? location ?? '') : '',
       links: chosen.links ? contact.links : [],
+    },
+    special: {
+      ...special,
+      personal: NO_SPECIAL.personal,
+      letter: NO_SPECIAL.letter,
+      licences: special.licences.map((one) => ({ ...one, number: '' })),
     },
   };
 }
@@ -47,7 +57,7 @@ export function publicDocument(
 ): ResumeDocument {
   const open = publicSettings(settings, chosen, source.location);
   const { note, order, hidden } = settings.page;
-  const { sections, ...document } = buildResume(source, open, 'classic');
+  const { sections, ...document } = buildResume(source, open);
   return {
     ...document,
     ...(note ? { note } : {}),

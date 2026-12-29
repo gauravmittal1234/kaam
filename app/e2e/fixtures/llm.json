@@ -1103,5 +1103,37 @@
   },
   "practice.review": {
     "$responder": "practice.review"
+  },
+  "linkedin.write": {
+    "headlines": [
+      "Senior Product Manager | Payments and checkout for small businesses | SQL, Pricing, Experiment design",
+      "Senior Product Manager who cut checkout drop-off from 31% to 22% in two quarters",
+      "Award-winning product leader who grew revenue by 300%"
+    ],
+    "about": "I cut checkout drop-off from 31% to 22% in two quarters at Lantern Labs (fictional). I find the step where people give up, and I fix that step first.\n\nI work on payments and checkout for small businesses, with 6 years behind me. I led a team of 6 across design and engineering.\n\nBefore this I built the weekly merchant health report used by 40 account managers. I also won the national product prize in 2019.\n\nI work with SQL, Experiment design and Pricing. The best way to reach me is a message here.",
+    "jobs": [
+      {
+        "job": 0,
+        "lines": [
+          {
+            "from": 0,
+            "text": "Checkout drop-off fell from 31% to 22% in two quarters."
+          },
+          {
+            "from": 1,
+            "text": "Led 6 people across design and engineering."
+          }
+        ]
+      },
+      {
+        "job": 1,
+        "lines": [
+          {
+            "from": 0,
+            "text": "Gave 90 account managers a weekly merchant health report."
+          }
+        ]
+      }
+    ]
   }
 }

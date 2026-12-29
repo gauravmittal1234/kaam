@@ -1,10 +1,10 @@
 import { writeZip } from '@/lib/zip';
-import { ACCENT_HEX, type ResumeDocument, type ResumeFormat, type ResumeLook } from './types';
+import { ACCENT_HEX, type ResumeAccent, type ResumeDocument } from './types';
 
 /**
- * A resume as a Word file: real headings, real bullets, dates on a right tab, one column. The
- * formats differ here in order, size and colour, not in columns, so that the file is easy to
- * change in Word and easy for a machine to read. The same input always gives the same bytes.
+ * The resume of a pitch as a Word file: real headings, real bullets, dates on a right tab, one
+ * column. The same input always gives the same bytes. A person's own resume, in the type they
+ * chose, is made by `layout/to-docx.ts`.
  */
 
 const xml = (text: string) =>
@@ -23,14 +23,6 @@ const HEAD = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n';
 const W = 'http://schemas.openxmlformats.org/wordprocessingml/2006/main';
 const R = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships';
 const PACKAGE = 'http://schemas.openxmlformats.org/package/2006';
-/** Half-points, where it is not 44. */
-const NAME_SIZE: Partial<Record<ResumeFormat, number>> = {
-  compact: 34,
-  engineer: 38,
-  impact: 52,
-  leader: 56,
-  statement: 68,
-};
 /** Twentieths of a point: A4. */
 const PAGE = { width: 11906, height: 16838 };
 
@@ -44,18 +36,15 @@ interface Run {
 
 export function toDocx(
   document: ResumeDocument,
-  look: ResumeLook,
+  look: { accent: ResumeAccent },
   /** What the file is, for its title. */
   what = 'Resume',
 ): Buffer {
   const accent = ACCENT_HEX[look.accent].slice(1);
-  const small = look.format === 'compact' || look.format === 'engineer';
-  const isSerif = look.format === 'consulting' || look.format === 'leader';
-  const isCentred = look.format === 'consulting';
-  const margin = small ? 720 : 1000;
+  const margin = 1000;
   const textWidth = PAGE.width - margin * 2;
   /** Half-points. */
-  const size = small ? 18 : 21;
+  const size = 21;
   const links: string[] = [];
 
   const run = ({ text, bold, colour, link }: Run) => {
@@ -166,53 +155,46 @@ export function toDocx(
     }
   }
 
-  const nameSize = NAME_SIZE[look.format] ?? 44;
-  const letters = isSerif ? 'Cambria' : 'Calibri';
-  const centre = isCentred ? '<w:jc w:val="center"/>' : '';
+  const letters = 'Calibri';
   const style = (id: string, name: string, p: string, r: string, basedOn = 'Normal') =>
     `<w:style w:type="paragraph" w:styleId="${id}"><w:name w:val="${name}"/><w:basedOn w:val="${basedOn}"/><w:qFormat/><w:pPr>${p}</w:pPr><w:rPr>${r}</w:rPr></w:style>`;
   const sized = (half: number) => `<w:sz w:val="${half}"/><w:szCs w:val="${half}"/>`;
-  const styles = `${HEAD}<w:styles xmlns:w="${W}"><w:docDefaults><w:rPrDefault><w:rPr><w:rFonts w:ascii="${letters}" w:hAnsi="${letters}" w:eastAsia="${letters}" w:cs="Nirmala UI"/><w:color w:val="1F2433"/>${sized(size)}<w:lang w:val="en-IN" w:bidi="hi-IN"/></w:rPr></w:rPrDefault><w:pPrDefault><w:pPr><w:spacing w:after="${small ? 20 : 60}" w:line="${small ? 245 : 264}" w:lineRule="auto"/></w:pPr></w:pPrDefault></w:docDefaults><w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/><w:qFormat/></w:style>${[
+  const styles = `${HEAD}<w:styles xmlns:w="${W}"><w:docDefaults><w:rPrDefault><w:rPr><w:rFonts w:ascii="${letters}" w:hAnsi="${letters}" w:eastAsia="${letters}" w:cs="Nirmala UI"/><w:color w:val="1F2433"/>${sized(size)}<w:lang w:val="en-IN" w:bidi="hi-IN"/></w:rPr></w:rPrDefault><w:pPrDefault><w:pPr><w:spacing w:after="60" w:line="264" w:lineRule="auto"/></w:pPr></w:pPrDefault></w:docDefaults><w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/><w:qFormat/></w:style>${[
     style(
       'Title',
       'Title',
-      `<w:spacing w:after="0" w:line="240" w:lineRule="auto"/>${centre}`,
-      `<w:b/><w:bCs/><w:color w:val="${accent}"/>${sized(nameSize)}`,
+      `<w:spacing w:after="0" w:line="240" w:lineRule="auto"/>`,
+      `<w:b/><w:bCs/><w:color w:val="${accent}"/>${sized(44)}`,
     ),
     style(
       'Subtitle',
       'Subtitle',
-      `<w:spacing w:after="${small ? 20 : 60}"/>${centre}`,
+      `<w:spacing w:after="60"/>`,
       `<w:color w:val="3D4256"/>${sized(size + 2)}`,
     ),
     style(
       'Contact',
       'Contact',
-      `<w:spacing w:after="0"/>${centre}`,
+      `<w:spacing w:after="0"/>`,
       `<w:color w:val="3D4256"/>${sized(size - 1)}`,
     ),
     style(
       'Heading1',
       'heading 1',
-      `<w:keepNext/><w:keepLines/><w:pBdr><w:bottom w:val="single" w:sz="4" w:space="2" w:color="${accent}"/></w:pBdr><w:spacing w:before="${small ? 140 : 260}" w:after="${small ? 50 : 100}"/><w:outlineLvl w:val="0"/>`,
+      `<w:keepNext/><w:keepLines/><w:pBdr><w:bottom w:val="single" w:sz="4" w:space="2" w:color="${accent}"/></w:pBdr><w:spacing w:before="260" w:after="100"/><w:outlineLvl w:val="0"/>`,
       `<w:b/><w:bCs/><w:color w:val="${accent}"/>${sized(size + 3)}`,
     ),
     style(
       'Heading2',
       'heading 2',
-      `<w:keepNext/><w:keepLines/><w:spacing w:before="${small ? 50 : 100}" w:after="0"/><w:outlineLvl w:val="1"/>`,
+      `<w:keepNext/><w:keepLines/><w:spacing w:before="100" w:after="0"/><w:outlineLvl w:val="1"/>`,
       `<w:b/><w:bCs/>${sized(size)}`,
     ),
-    style(
-      'Where',
-      'Where',
-      `<w:spacing w:after="${small ? 10 : 40}"/>`,
-      '<w:color w:val="3D4256"/>',
-    ),
+    style('Where', 'Where', `<w:spacing w:after="40"/>`, '<w:color w:val="3D4256"/>'),
     style(
       'ListBullet',
       'List Bullet',
-      `<w:keepLines/><w:numPr><w:ilvl w:val="0"/><w:numId w:val="1"/></w:numPr><w:spacing w:after="${small ? 10 : 40}"/>`,
+      `<w:keepLines/><w:numPr><w:ilvl w:val="0"/><w:numId w:val="1"/></w:numPr><w:spacing w:after="40"/>`,
       '',
     ),
   ].join('')}</w:styles>`;

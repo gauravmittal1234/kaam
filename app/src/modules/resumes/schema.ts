@@ -1,4 +1,13 @@
-import { boolean, char, integer, jsonb, pgTable, timestamp, varchar } from 'drizzle-orm/pg-core';
+import {
+  boolean,
+  char,
+  date,
+  integer,
+  jsonb,
+  pgTable,
+  timestamp,
+  varchar,
+} from 'drizzle-orm/pg-core';
 import type { BlockReason } from './types';
 
 /** Drizzle definitions for the resume section. The SQL in `drizzle/` is the source of truth. */
@@ -13,6 +22,8 @@ export const resumeSettings = pgTable('resume_settings', {
   userId: integer('user_id').notNull(),
   /** Always read through `resumeSettingsSchema`. */
   settings: jsonb('settings').$type<unknown>().notNull(),
+  /** The photo for the types that carry one. */
+  photoKey: varchar('photo_key', { length: 200 }),
   createdAt: createdAt(),
   updatedAt: updatedAt(),
 });
@@ -41,6 +52,20 @@ export const resumePageAddresses = pgTable('resume_page_addresses', {
   pageId: integer('page_id').notNull(),
   address: varchar('address', { length: 40 }).notNull(),
   retiredAt: ts('retired_at'),
+  createdAt: createdAt(),
+  updatedAt: updatedAt(),
+});
+
+/** What a person prepares for their LinkedIn profile. */
+export const linkedinMakeovers = pgTable('linkedin_makeovers', {
+  id: id(),
+  userId: integer('user_id').notNull(),
+  /** Always read through `choicesSchema`. */
+  choices: jsonb('choices').$type<unknown>().notNull().default({}),
+  /** The AI's last answer, checked. Always read through `writtenSchema`. */
+  written: jsonb('written').$type<unknown>(),
+  askedOn: date('asked_on', { mode: 'string' }),
+  askedCount: integer('asked_count').notNull().default(0),
   createdAt: createdAt(),
   updatedAt: updatedAt(),
 });

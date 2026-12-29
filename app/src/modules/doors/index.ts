@@ -7,6 +7,7 @@ import { getPitch, type PitchView } from '@/modules/pitch';
 import { getConfirmedProfile, getPreferences } from '@/modules/profile';
 import { getPitchContact, getResumeSettings } from '@/modules/resumes';
 import type { MadeFile } from '@/modules/resumes';
+import { isSerifFormat } from '@/modules/resumes/types';
 import { LlmError } from '@/ports/llm';
 import { getPorts } from '@/ports/registry';
 import { makeDoor, saidIn, type Basis } from './build';
@@ -108,7 +109,7 @@ export async function getDoors(
     contact: found.contact,
     look: {
       accent: settings.accent,
-      isSerif: settings.format === 'consulting' || settings.format === 'leader',
+      isSerif: isSerifFormat(settings.format),
     },
     isSent: isGone(pitch),
     shortensLeft: Math.max(0, SHORTEN_PER_DAY - runs),

@@ -20,6 +20,7 @@ export const APPLICATION_TABLES = [
   'resume_page_addresses',
   'resume_pages',
   'resume_settings',
+  'linkedin_makeovers',
   'notetaker_points',
   'notetaker_segments',
   'notetaker_chunks',

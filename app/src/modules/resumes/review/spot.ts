@@ -33,7 +33,7 @@ export function spotOf(
       if (!text) return null;
       return {
         // Under its job; some templates tell it only under a skill or as a result.
-        within: ['[data-kind="experience"] li', '[data-spot="line"]'],
+        within: ['[data-kind="experience"] [data-spot="line"]', '[data-spot="line"]'],
         text,
         nth: lines.slice(0, index).filter((one) => one.text === text).length,
       };
@@ -43,7 +43,7 @@ export function spotOf(
       if (!job) return null;
       const title = oneLine(job.title);
       return {
-        within: ['[data-kind="experience"] [data-spot="job"]'],
+        within: ['[data-kind="experience"] [data-spot="job"]', '[data-spot="job"]'],
         text: title,
         nth: source.experience.slice(0, place.job).filter((one) => oneLine(one.title) === title)
           .length,
@@ -70,7 +70,7 @@ export function spotOf(
       if (!text) return null;
       const part = isProject ? 'projects' : 'extras';
       return {
-        within: [`[data-part="${part}"] li`, `[data-part="${part}"] p`],
+        within: [`[data-part="${part}"] [data-spot="line"]`, `[data-part="${part}"] p`],
         text,
         nth: lines.slice(0, index).filter((one) => oneLine(one) === text).length,
       };

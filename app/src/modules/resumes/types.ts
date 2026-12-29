@@ -7,21 +7,83 @@ import { DEFAULT_REVIEW, reviewSettingsSchema } from './review/types';
 
 export const RESUME_FORMATS = [
   'classic',
-  'modern',
-  'compact',
-  'impact',
+  'harvard',
+  'sidebar',
+  'timeline',
+  'combination',
+  'targeted',
+  'skills',
+  'returner',
+  'defence',
+  'starter',
+  'campus',
+  'bschool',
+  'metrics',
+  'scorecard',
+  'charts',
+  'stories',
+  'projects',
+  'freelance',
+  'engineer',
+  'columns',
+  'portfolio',
+  'leader',
+  'biography',
+  'academic',
+  'licence',
+  'biodata',
+  'european',
+  'gulf',
+  'handbill',
+  'letter',
+] as const;
+export type ResumeFormat = (typeof RESUME_FORMATS)[number];
+
+/** The types set in letters with feet. A cover letter is set as the resume it goes with. */
+const SERIF_FORMATS: ReadonlySet<ResumeFormat> = new Set<ResumeFormat>([
+  'harvard',
+  'targeted',
+  'returner',
+  'stories',
+  'engineer',
+  'leader',
+  'biography',
+  'academic',
+  'biodata',
+  'letter',
+]);
+export const isSerifFormat = (format: ResumeFormat): boolean => SERIF_FORMATS.has(format);
+
+/** Templates of before 30 December 2026, and what stands in for each. Never remove one. */
+export const RETIRED_FORMATS = {
+  modern: 'sidebar',
+  studio: 'sidebar',
+  compact: 'classic',
+  impact: 'combination',
+  statement: 'portfolio',
+  consulting: 'harvard',
+} as const satisfies Record<string, ResumeFormat>;
+
+/** The names a version of the app from before the 30 types can read. */
+export const BEFORE_TYPES = [
+  'classic',
   'engineer',
   'metrics',
-  'statement',
-  'studio',
-  'consulting',
   'leader',
   'timeline',
   'skills',
   'starter',
   'campus',
-] as const;
-export type ResumeFormat = (typeof RESUME_FORMATS)[number];
+] as const satisfies ResumeFormat[];
+
+/** A template by its name, an old name included. */
+const formatSchema = z.preprocess(
+  (value) =>
+    typeof value === 'string' && Object.hasOwn(RETIRED_FORMATS, value)
+      ? RETIRED_FORMATS[value as keyof typeof RETIRED_FORMATS]
+      : value,
+  z.enum(RESUME_FORMATS),
+);
 
 export const RESUME_ACCENTS = ['ink', 'navy', 'green', 'wine', 'plum', 'teal'] as const;
 export type ResumeAccent = (typeof RESUME_ACCENTS)[number];
@@ -118,9 +180,55 @@ export const PAGE_PART_LABEL: Record<PagePart, string> = {
 export const MAX_NOTE = 140;
 const NO_PAGE_CHOICES = { note: '', order: [], hidden: [] };
 
+const specialLines = (most: number, max = 400) => z.array(typed(max)).max(most).default([]);
+const rows = <T extends z.ZodRawShape>(shape: T, most: number) =>
+  z.array(z.object(shape)).max(most).default([]);
+
+/**
+ * What only some templates have a place for. Typed by the person, like the parts beside the
+ * profile, and used on their own resume and nowhere else.
+ */
+const specialSchema = z.object({
+  /** One or two sentences: the work they want next, or what they are ready for. */
+  next: typed(400).default(''),
+  responsibilities: specialLines(12),
+  publications: specialLines(60, 600),
+  teaching: specialLines(20),
+  research: typed(600).default(''),
+  /** "Client, what you did, year" */
+  clients: specialLines(16, 160),
+  /** Class 12, class 10 and the like, which a profile often leaves out. */
+  schooling: rows({ exam: typed(80), board: typed(120), year: typed(20), marks: typed(40) }, 4),
+  licences: rows({ name: typed(120), number: typed(60), issuer: typed(120), until: typed(40) }, 8),
+  /** A military role, and the same thing in a company's words. */
+  service: rows({ was: typed(160), means: typed(300) }, 8),
+  stories: rows(
+    { title: typed(160), problem: typed(500), action: typed(700), result: typed(400) },
+    6,
+  ),
+  targets: rows({ period: typed(40), goal: typed(40), got: typed(40), note: typed(160) }, 10),
+  pause: z
+    .object({ dates: typed(60), reason: typed(160), points: specialLines(5, 300) })
+    .default(() => ({ dates: '', reason: '', points: [] })),
+  /** Asked for by some employers outside India and by government forms. Never on a public page. */
+  personal: z
+    .object({
+      nationality: typed(60).default(''),
+      born: typed(40).default(''),
+      visa: typed(120).default(''),
+      driving: typed(80).default(''),
+    })
+    .default(() => ({ nationality: '', born: '', visa: '', driving: '' })),
+  letter: z
+    .object({ to: typed(160).default(''), body: typed(3000).default('') })
+    .default(() => ({ to: '', body: '' })),
+});
+export type Special = z.infer<typeof specialSchema>;
+export const NO_SPECIAL: Special = specialSchema.parse({});
+
 /** What a person chose for their own resume. Contact lines are typed here and used nowhere else. */
 export const resumeSettingsSchema = z.object({
-  format: z.enum(RESUME_FORMATS),
+  format: formatSchema,
   accent: z.enum(RESUME_ACCENTS),
   sections: z.object({
     summary: z.boolean(),
@@ -187,6 +295,7 @@ export const resumeSettingsSchema = z.object({
       languages: [],
       marks: [],
     })),
+  special: specialSchema.default(() => specialSchema.parse({})),
   /** Null until a design is chosen. One that no longer exists is no choice, and costs no other. */
   web: webLookSchema.default(null).catch(null),
   /** The page on the web alone: the files and the resume in a pitch never read this. */
@@ -214,6 +323,7 @@ export const DEFAULT_SETTINGS: ResumeSettings = {
   skillOrder: [],
   contact: { email: '', phone: '', city: null, links: [] },
   extras: { projects: [], achievements: [], certificates: [], languages: [], marks: [] },
+  special: NO_SPECIAL,
   web: null,
   page: { note: '', order: [], hidden: [] },
   review: DEFAULT_REVIEW,

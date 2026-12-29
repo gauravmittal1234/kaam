@@ -281,3 +281,5 @@ export function nearVerbs(base: string, object: string): string[] {
   }
   return NEAR[base] ?? [];
 }
+/** "lead", said of somebody else now: "leads". */
+export const thirdPerson = (base: string) => thirdOf(base);

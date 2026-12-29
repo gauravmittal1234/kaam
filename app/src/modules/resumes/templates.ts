@@ -1,299 +1,331 @@
-import type { ResumeFormat } from './types';
+import type { ResumeFormat, Special } from './types';
 
 /**
- * The templates a resume comes in: who each is for, and what it puts first. How each is drawn is in
- * `pdf/templates` for the file and `components/sheet.module.css` for the screen. Safe to import from
- * client components.
+ * The types a resume comes in: who each is for, when to leave it, and what it needs that a profile
+ * does not hold. How each is drawn is in `layout/templates`. Why these and no others:
+ * `docs/research/16-resume-types.md`. Safe to import from client components.
  */
 
-export const RESUME_ROLES = [
-  'tech',
-  'product',
-  'marketing',
-  'design',
-  'business',
-  'leadership',
-  'starting',
+export const STORIES = [
+  'steady',
+  'change',
+  'first',
+  'numbers',
+  'making',
+  'academic',
+  'leading',
+  'government',
+  'abroad',
 ] as const;
-export type ResumeRole = (typeof RESUME_ROLES)[number];
-
-export const ROLE_LABEL: Record<ResumeRole, string> = {
-  tech: 'Tech and data',
-  product: 'Product',
-  marketing: 'Marketing and sales',
-  design: 'Design',
-  business: 'Business and operations',
-  leadership: 'Leadership',
-  starting: 'First job or a new field',
+export type Story = (typeof STORIES)[number];
+export const STORY: Record<Story, { label: string; tip: string }> = {
+  steady: { label: 'Steady career', tip: 'One job led to the next. Let the dates do the work.' },
+  change: {
+    label: 'Change or comeback',
+    tip: 'A new field, or time away. Lead with what carries over.',
+  },
+  first: { label: 'First job', tip: 'Study, projects and marks before work.' },
+  numbers: { label: 'Showing numbers', tip: 'You can count what you did, so it is counted first.' },
+  making: { label: 'Things I made', tip: 'The work itself is the argument.' },
+  academic: { label: 'Research and teaching', tip: 'Publications, posts and teaching, in full.' },
+  leading: { label: 'Leading people', tip: 'Posts held and results, for a board to read.' },
+  government: { label: 'Government forms', tip: 'Numbered, complete and signed.' },
+  abroad: { label: 'Going abroad', tip: 'What employers outside India expect to see.' },
 };
 
-/** What each kind of role is first looked at for, in one line. */
-export const ROLE_TIP: Record<ResumeRole, string> = {
-  tech: 'Tools first: the first read checks for the stack.',
-  product: 'Results first: what moved, and by how much.',
-  marketing: 'Your numbers and your name should be hard to miss.',
-  design: 'Show taste in the page itself, and link your portfolio.',
-  business: 'Employers, dates and steady growth, easy to follow.',
-  leadership: 'A short statement, a few large results, then the career.',
-  starting: 'Lead with what you studied and what you can do.',
-};
-
-export type ResumePart =
-  | 'results'
-  | 'proof'
-  | 'summary'
-  | 'experience'
-  | 'projects'
-  | 'education'
-  | 'achievements'
-  | 'skills'
-  | 'certificates'
-  | 'languages';
+/** What a type has a place for and a profile does not. A name in `Special`, or a part typed beside it. */
+export type Need = keyof Special | 'photo' | 'aim' | 'projects' | 'marks' | 'languages';
 
 export interface ResumeTemplate {
   label: string;
-  /** One line on what makes it different. */
+  /** What makes it different, in one line. */
   note: string;
-  order: ResumePart[];
-  /** One column in reading order: what company websites that read resumes by machine handle best. */
+  /** Whom it suits, and when to choose another. */
+  suits: string;
+  avoid: string;
+  /** Read top to bottom, with every job a plain block: what online forms handle best. */
   isPlain: boolean;
-  /** Skills sorted into languages, tools and so on, where enough of them are known. */
-  groupsSkills?: boolean;
-  /** Results drawn as large figures, with this many at most. */
-  tiles?: number;
+  /** Its own story first. */
+  stories: Story[];
+  needs: Need[];
 }
 
 export const TEMPLATE: Record<ResumeFormat, ResumeTemplate> = {
   classic: {
     label: 'Classic',
-    note: 'One column, plain headings. The safest for company websites.',
-    order: [
-      'summary',
-      'experience',
-      'projects',
-      'achievements',
-      'education',
-      'skills',
-      'certificates',
-      'languages',
-    ],
+    note: 'Newest job first, one plain column.',
+    suits: 'Anyone with a steady run of jobs, and every company website.',
+    avoid: 'Your best work was long ago, or your last job is not what you want next.',
     isPlain: true,
+    stories: ['steady', 'government', 'abroad'],
+    needs: [],
   },
-  modern: {
-    label: 'Modern',
-    note: 'Your name in a band, with skills and education at the side.',
-    order: [
-      'summary',
-      'experience',
-      'projects',
-      'achievements',
-      'skills',
-      'education',
-      'certificates',
-      'languages',
-    ],
+  harvard: {
+    label: 'Campus classic',
+    note: 'Study at the top, centred headings, employer before title.',
+    suits: 'Consulting, finance and banks, and people a few years out of college.',
+    avoid: 'Your degree is old or says little about the job.',
+    isPlain: true,
+    stories: ['steady', 'first', 'abroad'],
+    needs: ['responsibilities'],
+  },
+  sidebar: {
+    label: 'Side column',
+    note: 'A coloured side holds contact, skills and study. Work runs beside it.',
+    suits: 'A page a person opens from an email.',
+    avoid: 'An online form will read it: a machine can mix the two columns.',
     isPlain: false,
-  },
-  compact: {
-    label: 'Compact',
-    note: 'Smaller type and tighter spacing, to fit one page.',
-    order: [
-      'summary',
-      'skills',
-      'experience',
-      'projects',
-      'achievements',
-      'education',
-      'certificates',
-      'languages',
-    ],
-    isPlain: true,
-  },
-  impact: {
-    label: 'Impact',
-    note: 'Your strongest results with a figure come first, then your jobs.',
-    order: [
-      'results',
-      'summary',
-      'experience',
-      'projects',
-      'achievements',
-      'skills',
-      'education',
-      'certificates',
-      'languages',
-    ],
-    isPlain: true,
-  },
-  engineer: {
-    label: 'Engineer',
-    note: 'Skills come first, sorted into languages, tools and data.',
-    order: [
-      'summary',
-      'skills',
-      'experience',
-      'projects',
-      'education',
-      'achievements',
-      'certificates',
-      'languages',
-    ],
-    isPlain: true,
-    groupsSkills: true,
-  },
-  metrics: {
-    label: 'Metrics',
-    note: 'Three large figures across the top, each with its story.',
-    order: [
-      'results',
-      'summary',
-      'experience',
-      'projects',
-      'achievements',
-      'skills',
-      'education',
-      'certificates',
-      'languages',
-    ],
-    isPlain: false,
-    tiles: 3,
-  },
-  statement: {
-    label: 'Statement',
-    note: 'A very large name, titles in the margin, big results.',
-    order: [
-      'summary',
-      'results',
-      'experience',
-      'projects',
-      'achievements',
-      'skills',
-      'education',
-      'certificates',
-      'languages',
-    ],
-    isPlain: false,
-    tiles: 2,
-  },
-  studio: {
-    label: 'Studio',
-    note: 'A full colour side with your name, contact and skills.',
-    order: [
-      'summary',
-      'experience',
-      'projects',
-      'achievements',
-      'skills',
-      'education',
-      'certificates',
-      'languages',
-    ],
-    isPlain: false,
-  },
-  consulting: {
-    label: 'Consulting',
-    note: 'Bookish letters, employer first, the shape consulting firms expect.',
-    order: [
-      'summary',
-      'education',
-      'experience',
-      'projects',
-      'achievements',
-      'skills',
-      'certificates',
-      'languages',
-    ],
-    isPlain: true,
-  },
-  leader: {
-    label: 'Leader',
-    note: 'Opens with a statement, then selected results, then the career.',
-    order: [
-      'summary',
-      'results',
-      'experience',
-      'projects',
-      'achievements',
-      'education',
-      'skills',
-      'certificates',
-      'languages',
-    ],
-    isPlain: true,
+    stories: ['steady'],
+    needs: [],
   },
   timeline: {
     label: 'Timeline',
-    note: 'Dates run down a line at the left, so growth is easy to see.',
-    order: [
-      'summary',
-      'experience',
-      'projects',
-      'achievements',
-      'education',
-      'skills',
-      'certificates',
-      'languages',
-    ],
+    note: 'Years down the left, joined by a line.',
+    suits: 'Showing growth, year after year, without gaps.',
+    avoid: 'There is a gap you would rather explain in words.',
     isPlain: false,
+    stories: ['steady'],
+    needs: [],
+  },
+  combination: {
+    label: 'Results, then jobs',
+    note: 'Your strongest lines and skills in a panel, then the history.',
+    suits: 'People with proof from more than one job for the same kind of role.',
+    avoid: 'You have only one job to draw from.',
+    isPlain: false,
+    stories: ['change', 'steady', 'leading'],
+    needs: [],
+  },
+  targeted: {
+    label: 'Made for one job',
+    note: 'A table: what they ask for, and where you have done it.',
+    suits: 'One job you really want.',
+    avoid: 'You will send the same file to many companies.',
+    isPlain: false,
+    stories: ['change', 'steady'],
+    needs: ['aim'],
   },
   skills: {
-    label: 'Skills first',
-    note: 'Each main skill with the work that proves it, then a short job list.',
-    order: [
-      'summary',
-      'proof',
-      'experience',
-      'projects',
-      'achievements',
-      'education',
-      'skills',
-      'certificates',
-      'languages',
-    ],
-    isPlain: true,
+    label: 'By skill',
+    note: 'Work told under each skill. Jobs become a short table.',
+    suits: 'Moving to a new field with skills that carry over.',
+    avoid: 'Your last job is close to the one you want. Many recruiters look for dates first.',
+    isPlain: false,
+    stories: ['change'],
+    needs: [],
+  },
+  returner: {
+    label: 'Coming back',
+    note: 'Says you are ready first, and gives the break its own dated entry.',
+    suits: 'Returning after care, study, health or travel.',
+    avoid: 'The gap was only a few months.',
+    isPlain: false,
+    stories: ['change'],
+    needs: ['next', 'pause'],
+  },
+  defence: {
+    label: 'Leaving the services',
+    note: 'Each service role beside what it means in a company.',
+    suits: 'Officers and soldiers moving to a company.',
+    avoid: 'You are applying inside the services.',
+    isPlain: false,
+    stories: ['change', 'government'],
+    needs: ['service', 'next', 'responsibilities'],
   },
   starter: {
-    label: 'First job',
-    note: 'Education, projects and skills lead, in larger type that fills a page.',
-    order: [
-      'summary',
-      'education',
-      'projects',
-      'skills',
-      'experience',
-      'achievements',
-      'certificates',
-      'languages',
-    ],
-    isPlain: true,
+    label: 'First steps',
+    note: 'A wide head, study and skills at the left, projects before jobs.',
+    suits: 'Students and people in their first year of work.',
+    avoid: 'You have three years of work or more.',
+    isPlain: false,
+    stories: ['first'],
+    needs: ['next', 'projects', 'marks'],
   },
   campus: {
-    label: 'Campus',
-    note: 'The placement cell shape: marks first, bands, one line for each point.',
-    order: [
-      'education',
-      'achievements',
-      'experience',
-      'projects',
-      'skills',
-      'certificates',
-      'languages',
-      'summary',
-    ],
+    label: 'Placement',
+    note: 'Marks in a table, then positions of responsibility, on one page.',
+    suits: 'Campus placements and internships.',
+    avoid: 'Your college gives its own form. Use that one.',
+    isPlain: false,
+    stories: ['first'],
+    needs: ['schooling', 'marks', 'responsibilities', 'projects'],
+  },
+  bschool: {
+    label: 'Business school grid',
+    note: 'One ruled grid: labels at the left, years at the right.',
+    suits: 'MBA placements, and anyone asked for one page of facts.',
+    avoid: 'You want room to explain.',
+    isPlain: false,
+    stories: ['numbers', 'first'],
+    needs: ['schooling', 'marks', 'responsibilities'],
+  },
+  metrics: {
+    label: 'Big numbers',
+    note: 'Three large figures across the top.',
+    suits: 'Product, growth and operations people with clear results.',
+    avoid: 'Fewer than two of your lines have a number.',
+    isPlain: false,
+    stories: ['numbers'],
+    needs: [],
+  },
+  scorecard: {
+    label: 'Targets and results',
+    note: 'Target, result and share met, period by period.',
+    suits: 'Sales, collections and account managers.',
+    avoid: 'Your targets are confidential.',
+    isPlain: false,
+    stories: ['numbers'],
+    needs: ['targets'],
+  },
+  charts: {
+    label: 'Drawn',
+    note: 'Your years as bars, and your changes as small charts.',
+    suits: 'Analysts, and roles where showing data is the job.',
+    avoid: 'An online form will read it: charts are pictures to a machine.',
+    isPlain: false,
+    stories: ['numbers', 'making'],
+    needs: [],
+  },
+  stories: {
+    label: 'Three or four stories',
+    note: 'A few pieces of work told whole: the problem, what you did, what came of it.',
+    suits: 'Roles where how you think matters more than how many jobs you had.',
+    avoid: 'You are asked for a full history.',
+    isPlain: false,
+    stories: ['making', 'leading', 'numbers'],
+    needs: ['stories'],
+  },
+  projects: {
+    label: 'Project list',
+    note: 'A numbered list of work, with who it was for and when.',
+    suits: 'Civil, site and IT services people who move from project to project.',
+    avoid: 'You did one steady job.',
+    isPlain: false,
+    stories: ['making'],
+    needs: ['projects'],
+  },
+  freelance: {
+    label: 'For hire',
+    note: 'What you are hired for, who has hired you, then each engagement.',
+    suits: 'Freelancers, consultants and contractors.',
+    avoid: 'You want a permanent job and never worked for yourself.',
+    isPlain: false,
+    stories: ['making'],
+    needs: ['clients', 'next'],
+  },
+  engineer: {
+    label: 'Engineer',
+    note: 'Tools sorted by kind at the top, then work and projects, tight.',
+    suits: 'Software, data and hardware roles.',
+    avoid: 'Your tools are not what you are hired for.',
     isPlain: true,
+    stories: ['making', 'steady'],
+    needs: ['projects'],
+  },
+  columns: {
+    label: 'Two columns',
+    note: 'Narrow facts at the left, work at the right, thin letters.',
+    suits: 'Early engineers and designers with many small facts.',
+    avoid: 'An online form will read it.',
+    isPlain: false,
+    stories: ['making', 'first'],
+    needs: ['projects', 'languages'],
+  },
+  portfolio: {
+    label: 'Portfolio cover',
+    note: 'A very large name, your links, and each job as a numbered plate.',
+    suits: 'Designers, writers and film people with work to show.',
+    avoid: 'You have no link to show.',
+    isPlain: false,
+    stories: ['making'],
+    needs: ['projects'],
+  },
+  leader: {
+    label: 'For a board',
+    note: 'Posts held, selected results, then the career, in ruled rows.',
+    suits: 'Heads, directors and founders.',
+    avoid: 'You lead no one yet.',
+    isPlain: false,
+    stories: ['leading'],
+    needs: ['responsibilities'],
+  },
+  biography: {
+    label: 'Biography',
+    note: 'One page in sentences, as someone else would introduce you.',
+    suits: 'Speakers, board seats, partners and event pages.',
+    avoid: 'A job asks for a resume. Send this beside one.',
+    isPlain: false,
+    stories: ['leading', 'academic'],
+    needs: ['publications'],
+  },
+  academic: {
+    label: 'Academic CV',
+    note: 'Every post, paper and course, as long as it needs to be.',
+    suits: 'Research, teaching and fellowships.',
+    avoid: 'A company job. Use a one or two page type.',
+    isPlain: false,
+    stories: ['academic'],
+    needs: ['research', 'publications', 'teaching'],
+  },
+  licence: {
+    label: 'Licence first',
+    note: 'Registrations with numbers and dates before anything else.',
+    suits: 'Nurses, pharmacists, teachers, pilots, electricians and drivers.',
+    avoid: 'Your work needs no licence.',
+    isPlain: false,
+    stories: ['steady', 'abroad'],
+    needs: ['licences'],
+  },
+  biodata: {
+    label: 'Government bio-data',
+    note: 'Numbered fields, oldest job first, a declaration and a place to sign.',
+    suits: 'Deputation and public sector posts that ask for a bio-data.',
+    avoid: 'The notice has its own form. Copy these answers into it.',
+    isPlain: false,
+    stories: ['government'],
+    needs: ['personal', 'schooling', 'marks'],
+  },
+  european: {
+    label: 'European CV',
+    note: 'Labels in a left margin, language levels in a table.',
+    suits: 'Jobs and study in Europe.',
+    avoid: 'They ask for the official Europass file. This is not it.',
+    isPlain: false,
+    stories: ['abroad'],
+    needs: ['languages', 'personal', 'photo'],
+  },
+  gulf: {
+    label: 'Gulf CV',
+    note: 'Nationality, visa and languages under your name, then the work.',
+    suits: 'The Emirates, Saudi Arabia, Qatar and nearby.',
+    avoid: 'The company says to leave personal details out.',
+    isPlain: true,
+    stories: ['abroad'],
+    needs: ['personal', 'languages', 'photo'],
+  },
+  handbill: {
+    label: 'One-page flyer',
+    note: 'Three results, what to ask you about, and how to reach you.',
+    suits: 'Job fairs, meetups and a friend who offers to pass it on.',
+    avoid: 'A job asks for a resume.',
+    isPlain: false,
+    stories: ['leading', 'making'],
+    needs: ['next'],
+  },
+  letter: {
+    label: 'Letter and resume',
+    note: 'A short letter, then the plain resume behind it.',
+    suits: 'A named person, or a job that asks for a cover letter.',
+    avoid: 'The form has its own box for the letter.',
+    isPlain: true,
+    stories: ['change', 'steady'],
+    needs: ['letter', 'aim'],
   },
 };
 
-/** The best templates for a role, best first. */
-export const FOR_ROLE: Record<ResumeRole, ResumeFormat[]> = {
-  tech: ['engineer', 'compact', 'metrics', 'classic', 'skills'],
-  product: ['metrics', 'impact', 'modern', 'leader', 'classic'],
-  marketing: ['statement', 'metrics', 'studio', 'modern', 'classic'],
-  design: ['studio', 'statement', 'modern', 'timeline', 'classic'],
-  business: ['consulting', 'timeline', 'impact', 'compact', 'classic'],
-  leadership: ['leader', 'consulting', 'timeline', 'impact', 'classic'],
-  starting: ['starter', 'campus', 'skills', 'compact', 'classic'],
-};
+/** The kinds of role a person's own words can place them in. */
+export type ResumeRole =
+  'tech' | 'product' | 'marketing' | 'design' | 'business' | 'leadership' | 'starting';
 
 const has = (words: string) => new RegExp(`(?:^|[^\\p{L}])(?:${words})(?![\\p{L}])`, 'iu');
 /** In this order: a "Head of Marketing" is a leader before a marketer. */

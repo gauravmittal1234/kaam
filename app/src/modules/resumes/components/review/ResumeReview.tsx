@@ -20,6 +20,7 @@ import {
   type Target,
 } from '../../review/types';
 import type { ResumeSettings, ResumeSource } from '../../types';
+import { thisMonth } from '../../layout';
 import { AimDialog, AimPanel } from './Aim';
 import { FindingCard } from './FindingCard';
 import { MarkedSheet } from './MarkedSheet';
@@ -195,9 +196,12 @@ export function ResumeReview({
     setView(next?.kind === 'job' ? 'job' : 'improve');
   }
 
+  const now = useMemo(() => thisMonth(new Date(today)), [today]);
   const sheet = (
     <MarkedSheet
       {...preview}
+      aim={job}
+      now={now}
       open={open}
       current={view === 'improve' ? current : null}
       onPick={(id) => {

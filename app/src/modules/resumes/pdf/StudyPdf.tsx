@@ -14,8 +14,7 @@ import {
   type StudyStep,
 } from '@/modules/study/grammar';
 import type { ContactItem } from '../types';
-import { FONTS, printable as T, SERIF_FONTS } from './fonts';
-import { NO_DATE } from './ResumePdf';
+import { FONTS, NO_DATE, printable as T, SERIF_FONTS } from './fonts';
 
 /**
  * A structured case study as a document to send: a cover band, the whole of it in three lines,

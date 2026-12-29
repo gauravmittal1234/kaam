@@ -9,6 +9,14 @@ export { buildResume } from './build';
 export { downloadOf } from './file-response';
 export { dispositionFor, fileNameFor } from './files';
 export { hasMadeResume } from './made';
+export { countAsked } from './linkedin/plain';
+export {
+  getMakeover,
+  isLinkedInWriterOn,
+  saveMakeoverChoices,
+  writeMakeover,
+} from './linkedin/service';
+export type { Demand, Makeover, Wanted } from './linkedin/types';
 export {
   allowPublicPage,
   blockPublicPage,
@@ -22,6 +30,7 @@ export {
   pitchFileNames,
   pitchResumeFile,
 } from './pitch-files';
+export { hasPhoto as hasResumePhoto, MAX_PHOTO_BYTES, readPhoto as readResumePhoto } from './photo';
 export { reviewResume } from './review/engine';
 export { applyReviewEdits, type Reviewed } from './review/service';
 export { askedSkills } from './review/skills';
@@ -32,6 +41,8 @@ export {
   getResumeSettings,
   getResumeSource,
   makeResumeFile,
+  removeResumePhoto,
+  saveResumePhoto,
   saveResumeSettings,
   type FileKind,
   type MadeFile,
