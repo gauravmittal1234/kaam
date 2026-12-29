@@ -6,7 +6,8 @@ export {
   TeamView,
   VerifyFirst,
 } from './CompanyViews';
-export { ApplicantsView, type ApplicantsPlace } from './ApplicantsView';
+export { ApplicantsView } from './ApplicantsView';
+export type { ApplicantsPlace } from './applicants-place';
 export { MessagesView } from './ApplicantViews';
 export { ApplicationView } from './ApplicationView';
 export { AlsoOnRolishNotice, OwnApplicationCard, OwnThreadView } from './CandidateViews';

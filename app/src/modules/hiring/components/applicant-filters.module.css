@@ -1,0 +1,112 @@
+/* Finding somebody among many: one row over the list, one button on a phone. */
+.filters {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+}
+.bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.search {
+  position: relative;
+  flex: 1 1 200px;
+  min-width: 0;
+}
+.search > svg {
+  position: absolute;
+  z-index: 1;
+  left: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--mute);
+  pointer-events: none;
+}
+.search input {
+  padding-left: 36px;
+  background-color: var(--surface);
+}
+.facts {
+  flex: 0 1 auto;
+  display: flex;
+  gap: 8px;
+}
+/* The choice says what it is about: its name is only heard. */
+.facts label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.facts > div {
+  width: 168px;
+}
+.facts > :last-child {
+  width: 192px;
+}
+.facts select {
+  text-overflow: ellipsis;
+}
+.facts select[data-on] {
+  border-color: var(--ind);
+  background-color: var(--ind-soft);
+  color: var(--ind-press);
+  font-weight: 600;
+}
+.more {
+  display: none;
+  flex: none;
+}
+.more b {
+  min-width: 20px;
+  padding: 0 6px;
+  border-radius: var(--r-full);
+  background: var(--ind);
+  color: #fff;
+  font: 600 12px/20px var(--body);
+  text-align: center;
+}
+.found {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+  font: var(--t-meta);
+  color: var(--mute);
+}
+.found:empty {
+  display: none;
+}
+.found b {
+  color: var(--ink);
+}
+.found a {
+  padding: 4px 0;
+  font-weight: 600;
+  color: var(--ind);
+}
+.found[data-busy] {
+  opacity: 0.6;
+}
+.sheet {
+  display: grid;
+  gap: 20px;
+}
+@media (max-width: 1100px) {
+  .facts {
+    display: none;
+  }
+  .more {
+    display: inline-flex;
+  }
+}
+@media (max-width: 640px) {
+  .found a {
+    min-height: 44px;
+    display: inline-flex;
+    align-items: center;
+  }
+}

@@ -2,6 +2,15 @@ import type { HiringActor } from './access';
 import type { SharedFacts } from '@/lib/shared-facts';
 import { backgroundOf, type Background } from './background';
 import { countWaiting, loadApplicants, loadCompanyThreads } from './application-queries';
+import {
+  choicesFor,
+  fits,
+  inOrder,
+  isNarrowed,
+  NOT_NARROWED,
+  type NarrowChoices,
+  type Narrowing,
+} from './narrow';
 import { emptyStageCounts, APPLICANTS_SHOWN, CONVERSATIONS_SHOWN } from './types';
 import { listCompanyRoles, type CompanyRoleSummary } from './roles';
 import type { ApplicationSource, ApplicationStage, MessageSide } from './schema';
@@ -42,9 +51,15 @@ export interface Applicant {
 
 export interface ApplicantList {
   items: Applicant[];
-  /** By stage, for the chosen role or for all of them. Not narrowed by the chosen stage. */
+  /**
+   * By stage, of the people who fit the search and the filters, for the chosen role or for all
+   * of them. Not narrowed by the chosen stage.
+   */
   counts: Record<ApplicationStage, number>;
   total: number;
+  /** Before the search and the filters. */
+  everyone: number;
+  choices: NarrowChoices;
   /** The roles someone applied to, for the filter. */
   roles: { roleId: number; title: string; isOpen: boolean; total: number }[];
 }
@@ -87,25 +102,46 @@ const toApplicant = (row: Row): Applicant => ({
 /** Everyone who applied to the caller's company, whoever needs something first. */
 export async function listApplicants(
   actor: HiringActor,
-  filter: { roleId?: number; stage?: ApplicationStage } = {},
+  filter: { roleId?: number; stage?: ApplicationStage; narrowing?: Narrowing } = {},
   { now = new Date() }: { now?: Date } = {},
 ): Promise<ApplicantList> {
+  const { roleId, stage, narrowing = NOT_NARROWED } = filter;
   const mayRead = await mayReadApplicants(actor);
   const [rows, roles] = await Promise.all([
-    mayRead ? loadApplicants(actor.companyId, { ...filter, limit: APPLICANTS_SHOWN, now }) : [],
+    mayRead
+      ? loadApplicants(actor.companyId, {
+          roleId,
+          words: narrowing.words.split(' ').filter(Boolean),
+          limit: APPLICANTS_SHOWN,
+          now,
+        })
+      : [],
     listCompanyRoles(actor),
   ]);
-  const counted = filter.roleId ? roles.filter((role) => role.roleId === filter.roleId) : roles;
+  const people = rows.map((row) => ({ ...toApplicant(row), isFound: row.isFound }));
+  const found = inOrder(
+    people.filter((person) => person.isFound && fits(person, narrowing)),
+    narrowing.sort,
+  ).map(({ isFound: _isFound, ...person }) => person);
   const counts = emptyStageCounts();
-  for (const role of counted) {
-    for (const stage of Object.keys(counts) as ApplicationStage[]) {
-      counts[stage] += role.counts[stage];
+  const counted = roleId ? roles.filter((role) => role.roleId === roleId) : roles;
+  const everyone = counted.reduce((sum, role) => sum + role.total, 0);
+  if (isNarrowed(narrowing)) {
+    for (const person of found) counts[person.stage] += 1;
+  } else {
+    // From the roles: these are right also when there are more people than one list holds.
+    for (const role of counted) {
+      for (const each of Object.keys(counts) as ApplicationStage[]) {
+        counts[each] += role.counts[each];
+      }
     }
   }
   return {
-    items: rows.map(toApplicant),
+    items: stage ? found.filter((person) => person.stage === stage) : found,
     counts,
-    total: counted.reduce((sum, role) => sum + role.total, 0),
+    total: isNarrowed(narrowing) ? found.length : everyone,
+    everyone,
+    choices: choicesFor(people),
     roles: roles
       .filter((role) => role.total > 0)
       .map(({ roleId, title, isOpen, total }) => ({ roleId, title, isOpen, total })),

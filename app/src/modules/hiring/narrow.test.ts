@@ -1,0 +1,85 @@
+import { describe, expect, it } from 'vitest';
+import {
+  choicesFor,
+  fits,
+  inOrder,
+  narrowingFrom,
+  narrowingQuery,
+  NOT_NARROWED,
+  type Narrowing,
+} from './narrow';
+
+const person = (
+  name: string,
+  years: number | null,
+  noticeDays: number | null,
+  city: string | null,
+  day: number,
+) => ({
+  name,
+  background: { years },
+  shared: { noticeDays, city, isOpenToMove: false },
+  receivedAt: new Date(Date.UTC(2026, 11, day)),
+});
+const PEOPLE = [
+  person('waits', 3, 60, 'Pune', 10),
+  person('new', 8, 0, 'pune', 20),
+  person('silent', null, null, null, 15),
+  person('senior', 12, 30, 'Delhi', 5),
+];
+const names = (change: Partial<Narrowing>) => {
+  const narrowing = { ...NOT_NARROWED, ...change };
+  return inOrder(
+    PEOPLE.filter((each) => fits(each, narrowing)),
+    narrowing.sort,
+  ).map((each) => each.name);
+};
+
+describe('narrowing the people who applied', () => {
+  it('finds only people whose resume or whose own words say it', () => {
+    expect(names({})).toEqual(['waits', 'new', 'silent', 'senior']);
+    expect(names({ minYears: 8 })).toEqual(['new', 'senior']);
+    expect(names({ city: 'pune' })).toEqual(['waits', 'new']);
+    expect(names({ maxNotice: 30 })).toEqual(['new', 'senior']);
+    expect(names({ maxNotice: 30, city: 'delhi' })).toEqual(['senior']);
+  });
+
+  it('orders by what was chosen, with unknown years last', () => {
+    expect(names({ sort: 'newest' })).toEqual(['new', 'silent', 'waits', 'senior']);
+    expect(names({ sort: 'years' })).toEqual(['senior', 'new', 'waits', 'silent']);
+  });
+
+  it('offers only choices that tell these people apart', () => {
+    const { years, cities, notice } = choicesFor(PEOPLE);
+    expect(years.map((choice) => choice.value)).toEqual(['2', '4', '6', '8', '10']);
+    expect(cities).toEqual([
+      { value: 'pune', label: 'Pune', count: 2 },
+      { value: 'delhi', label: 'Delhi', count: 1 },
+    ]);
+    expect(notice.map((choice) => choice.label)).toEqual([
+      'Can join immediately',
+      'Up to 30 days',
+      'Up to 60 days',
+    ]);
+    expect(choicesFor([person('one', 5, null, null, 1)])).toEqual({
+      years: [],
+      cities: [],
+      notice: [],
+    });
+  });
+
+  it('comes back from the address as it was, and ignores what makes no sense', () => {
+    const narrowing: Narrowing = {
+      sort: 'years',
+      words: 'asha payments',
+      minYears: 4,
+      city: 'new delhi',
+      maxNotice: 0,
+    };
+    expect(narrowingFrom(Object.fromEntries(narrowingQuery(narrowing)))).toEqual(narrowing);
+    expect(narrowingQuery(NOT_NARROWED)).toEqual([]);
+    expect(narrowingFrom({ sort: 'pay', q: '  ', years: '-1', city: ' ', notice: '9999' })).toEqual(
+      NOT_NARROWED,
+    );
+  });
+});

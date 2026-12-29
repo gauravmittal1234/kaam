@@ -38,6 +38,7 @@ import {
   told,
   UNDO_SECONDS,
 } from '../types';
+import { applicantsHref, type ApplicantsPlace } from './applicants-place';
 import company from './company.module.css';
 import controls from './controls.module.css';
 import styles from './hiring.module.css';
@@ -375,16 +376,13 @@ export function MoveButton({
 /** Which role's applicants to show. Choosing one goes there at once. */
 export function RoleFilter({
   roles,
-  roleId,
-  stage,
-  view,
+  place,
 }: {
   roles: { roleId: number; title: string; isOpen: boolean; total: number }[];
-  roleId: number | null;
-  stage: ApplicationStage | null;
-  view: 'list' | 'board';
+  place: ApplicantsPlace;
 }) {
   const router = useRouter();
+  const { roleId } = place;
   const isListed = roleId === null || roles.some((role) => role.roleId === roleId);
   return (
     <SelectField
@@ -393,13 +391,14 @@ export function RoleFilter({
       hideLabel
       className={company.roleFilter}
       value={roleId ?? ''}
-      onChange={(event) => {
-        const query = new URLSearchParams();
-        if (event.target.value) query.set('role', event.target.value);
-        if (stage && view === 'list') query.set('stage', stage);
-        if (view === 'board') query.set('view', view);
-        router.push(query.size > 0 ? `/hiring/applicants?${query}` : '/hiring/applicants');
-      }}
+      onChange={(event) =>
+        router.push(
+          applicantsHref({
+            ...place,
+            roleId: event.target.value ? Number(event.target.value) : null,
+          }),
+        )
+      }
     >
       <option value="">All roles</option>
       {isListed ? null : <option value={roleId ?? ''}>This role</option>}

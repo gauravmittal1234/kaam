@@ -11,7 +11,7 @@ import {
   type ApplicationStage,
   type MessageSide,
 } from './schema';
-import { hasWordStarting } from './word-start';
+import { hasWordStarting, hasWordStartingInText } from './word-start';
 import { ALL_STATES, needsOf, stateKey, type ApplicationState } from './next-move';
 import { MESSAGES_SHOWN, NOTES_SHOWN, ROLE_APPLICATIONS_SHOWN } from './types';
 
@@ -585,6 +585,8 @@ export async function loadApplicants(
     roleId?: number;
     stage?: ApplicationStage;
     isWaiting?: boolean;
+    /** Each has to begin a word somewhere in what they sent: `isFound` says whether all do. */
+    words?: string[];
     limit: number;
     now: Date;
   },
@@ -609,6 +611,20 @@ export async function loadApplicants(
       timesAskedNote: sql<string | null>`${askedForTimes('change_note')}`,
       interviewEndedAt: sql<Date | null>`(SELECT max(i.ends_at) ${ITS_INTERVIEWS}
         AND i.status = 'booked')`.mapWith(interviews.endsAt),
+      isFound: sql<boolean>`${
+        and(
+          ...(filter.words ?? []).map((word) =>
+            or(
+              ...[
+                applications.candidateName,
+                applications.caseStudyTitle,
+                applications.emailSubject,
+                applications.resumeBody,
+              ].map((column) => hasWordStartingInText(column, word)),
+            ),
+          ),
+        ) ?? sql`true`
+      }`,
       offerAnsweredAt: sql<Date | null>`${itsOffer(sql`o.answered_at`)}`.mapWith(offers.answeredAt),
     })
     .from(applications)
@@ -627,7 +643,6 @@ export async function loadApplicants(
     .limit(filter.limit);
 }
 
-/** Applicants of one company whose name has a word starting with each of these. */
 /**
  * Applicants with every word in their name or somewhere in the resume they sent, those found by
  * name alone first. A match in the resume is only a guess: the caller reads which words count.
