@@ -12,7 +12,7 @@ const steps = (
     sent: [
       {
         roleId: 1,
-  pitchId: 1,
+        pitchId: 1,
         roleTitle: 'Role',
         companyName: 'Company',
         day: '2026-12-01',

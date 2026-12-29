@@ -59,6 +59,14 @@ test('the funnel starts empty, fills with what was sent, and moves with the pace
   await card.getByRole('link', { name: 'See your plan' }).click();
   await expect(page).toHaveURL(/\/progress$/);
 
+  // This week and one job come first. Where the pace leads waits behind a press.
+  await expect(page.getByTestId('funnel-headline')).toHaveText(/^[1-9]\d* sent, /);
+  await expect(
+    page.getByTestId('plan-next').getByRole('button', { name: /^Start pitch/ }),
+  ).toBeVisible();
+  await expect(page.getByTestId('funnel-pace')).toBeHidden();
+  await page.getByText('Where this pace leads').click();
+
   // The pointer is still where the link was, and resting on a step chooses it.
   await page.mouse.move(0, 0);
   // The furthest step with something in it is chosen first.
@@ -91,7 +99,7 @@ test('the funnel starts empty, fills with what was sent, and moves with the pace
   await page.mouse.up();
   await expect(slider).toHaveValue('20');
   await slider.fill('30');
-  await expect(page.getByTestId('funnel-headline')).toContainText('this week');
+  await expect(page.getByTestId('funnel-headline')).toHaveText(/^[1-9]\d* sent, \d+ to go$/);
   await expect(pace).toHaveText('About 5 interviews a month, and an offer in about 3 months');
   await expect(page.getByTestId('funnel-saved')).toHaveText('Saved');
   await page.getByLabel('Role type').selectOption({ label: 'Sales' });
@@ -104,6 +112,7 @@ test('the funnel starts empty, fills with what was sent, and moves with the pace
 
   await page.reload();
   await expect(slider).toHaveValue('30');
+  await page.getByText('Where this pace leads').click();
   await expect(page.getByLabel('Role type')).toHaveValue('sales');
   await page.goto('/home');
   await expect(card.getByTestId('funnel-week')).toContainText('of 30 sent');

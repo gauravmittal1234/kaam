@@ -1,17 +1,22 @@
 import type { Metadata } from 'next';
-import { PageHeader, Stack, TipSlot } from '@/components/ui';
+import Link from 'next/link';
+import { ButtonLink, PageHeader, Stack, TipSlot } from '@/components/ui';
 import { requirePageUser } from '@/lib/auth';
 import { indiaDate } from '@/lib/india-time';
 import { getCompanyLogos } from '@/modules/companies';
 import { getFunnelView } from '@/modules/funnel';
-import { Plan, SharePicture } from '@/modules/funnel/components';
+import { NextJob, Plan, SharePicture } from '@/modules/funnel/components';
 import { WEEKS_SHOWN } from '@/modules/funnel/rates';
 import { STEPS, type Step } from '@/modules/funnel/targets';
 import { calendarWeeks, streakOf } from '@/modules/funnel/weeks';
 import { stepActions } from '@/modules/funnel/words';
-import { listNextSteps } from '@/modules/next-steps';
-import { listTracker, stageNames } from '@/modules/outreach';
+import { getMatchReadiness } from '@/modules/matching';
+import { listNextSteps, type NextStep } from '@/modules/next-steps';
+import { listTracker, stageNames, type TrackerItem } from '@/modules/outreach';
+import { isPitchDraftingOn } from '@/modules/pitch';
+import { StartPitchButton } from '@/modules/pitch/components';
 import { isPrepOn } from '@/modules/prep';
+import { freshMatches } from '../fresh-matches';
 
 export const metadata: Metadata = { title: 'Your plan' };
 export const dynamic = 'force-dynamic';
@@ -44,6 +49,7 @@ export default async function ProgressPage() {
       return logo ? [[item.pitchId, logo]] : [];
     }),
   );
+  const draft = waiting.find((step) => /^(send|review|failed)-/.test(step.key));
   const days = view.applications.map((item) => item.day);
   return (
     <Stack>
@@ -73,7 +79,82 @@ export default async function ProgressPage() {
         unlinked={view.unlinked}
         stageNames={names}
         logos={logos}
+        next={
+          draft ? (
+            <DraftFirst step={draft} items={tracker.items} />
+          ) : (
+            <BestJob userId={user.id} now={now} />
+          )
+        }
       />
     </Stack>
+  );
+}
+
+/** A pitch already begun counts for this week sooner than a new one. */
+async function DraftFirst({ step, items }: { step: NextStep; items: TrackerItem[] }) {
+  const item = items.find((each) => each.pitchId === step.pitchId);
+  const name = item?.companyName ?? step.about.split(' · ').at(-1);
+  const logo = item ? (await getCompanyLogos([item.companyId])).get(item.companyId) : undefined;
+  return (
+    <NextJob
+      company={name ? { name, logo: logo ?? null } : null}
+      title={step.title}
+      about={step.about}
+      action={
+        <ButtonLink href={step.href} variant="primary">
+          {step.action}
+          <span className="visually-hidden">: {step.about}</span>
+        </ButtonLink>
+      }
+    />
+  );
+}
+
+/** The best job with no pitch yet: the same one Home suggests. */
+async function BestJob({ userId, now }: { userId: number; now: Date }) {
+  const { status } = await getMatchReadiness(userId);
+  const { fresh } = status === 'ready' ? await freshMatches(userId, now) : { fresh: [] };
+  const best = fresh.find((item) => item.isCompanyReviewed);
+  if (!best) {
+    return (
+      <NextJob
+        company={null}
+        title="Find the next job to pitch"
+        about="Jobs that fit you are on the Jobs page."
+        action={
+          <ButtonLink href="/matches" variant="primary">
+            Open Jobs
+          </ButtonLink>
+        }
+      />
+    );
+  }
+  const logo = (await getCompanyLogos([best.companyId])).get(best.companyId) ?? null;
+  return (
+    <NextJob
+      company={{ name: best.companyName, logo }}
+      title="Pitch this one next"
+      about={
+        <>
+          <Link href={`/matches/${best.roleId}`}>{best.title}</Link> · {best.companyName}
+        </>
+      }
+      action={
+        isPitchDraftingOn() ? (
+          <StartPitchButton
+            roleId={best.roleId}
+            roleTitle={best.title}
+            pitchId={null}
+            size="md"
+            variant="primary"
+          />
+        ) : (
+          <ButtonLink href={`/matches/${best.roleId}`} variant="primary">
+            See the job
+          </ButtonLink>
+        )
+      }
+    />
   );
 }
