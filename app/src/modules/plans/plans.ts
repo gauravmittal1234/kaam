@@ -52,7 +52,7 @@ export interface Feature {
  * list prices in `modules/ai-spend/prices.ts`. All are estimates but the preparation, which was
  * measured. Check them against the staff desk's figures before opening.
  *
- * - pitch: $0.30. Sonnet, about 40,000 tokens in and 14,000 out over four calls (write, list the
+ * - pitch: $0.35 with the full case study ($0.30 before it). Sonnet, about 40,000 tokens in and 14,000 out over four calls (write, list the
  *   claims, screen, verify) is $0.22; the rest is for a second round after unsupported claims.
  * - prep: $0.26, measured: $0.22 for a company nobody asked about before, $0.04 for the person.
  * - practice_answer: $0.02. Haiku reads a spoken answer Gemini wrote down (3 minutes: $0.01).
@@ -72,7 +72,7 @@ export const FEATURES: readonly Feature[] = [
       'Every pitch you have started stays open: edit it, send it, follow it up. Trying a failed draft again is not counted.',
     isReady: true,
     isFromBefore: true,
-    costPaise: 30_00,
+    costPaise: 35_00,
   },
   {
     key: 'prep',

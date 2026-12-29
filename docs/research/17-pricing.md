@@ -33,20 +33,20 @@ scorecards.
 
 ### No plan loses money at full use
 
-Costs are our own estimates, at ₹100 to the dollar and rounded up. Only the preparation was measured: a pitch ₹30, a preparation ₹26, a
+Costs are our own estimates, at ₹100 to the dollar and rounded up. Only the preparation was measured: a pitch ₹35, a preparation ₹26, a
 practice answer ₹2, a LinkedIn rewrite ₹5, a posted role ₹5, an invitation ₹1, a scorecard ₹2.
 "We keep" takes 18% GST out of the price as if it were included, then Razorpay's 2% and the GST on it.
 
 | Pass | We keep | Everything used, with the four that are not on yet | Left |
 |---|---|---|---|
-| Candidate 30 days | ₹823 | ₹590 | ₹233 |
-| Candidate 90 days | ₹2,059 | ₹1,624 | ₹435 |
+| Candidate 30 days | ₹823 | ₹650 | ₹173 |
+| Candidate 90 days | ₹2,059 | ₹1,789 | ₹270 |
 | Team 30 days | ₹2,482 | ₹165 | ₹2,317 |
 | Team 90 days | ₹6,205 | ₹515 | ₹5,690 |
 
 A unit test fails if a price or a count is changed so that a pass can lose money. What the table does not carry:
-the free part, up to about ₹242 for one person who uses all of it in a month, plus servers and people's time.
-With only pitches and preparations on, a full 30-day pass costs ₹490.
+the free part, up to about ₹267 for one person who uses all of it in a month, plus servers and people's time.
+With only pitches and preparations on, a full 30-day pass costs ₹550.
 
 The costs are not measured on enough real use yet. Compare them with the `ai_spend` table before
 opening: the 90-day pass loses money once a pitch costs about ₹43. The first sizes (15 and 7, 40 and 20)
