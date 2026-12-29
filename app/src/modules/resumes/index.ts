@@ -31,6 +31,7 @@ export {
   pitchResumeFile,
 } from './pitch-files';
 export { hasPhoto as hasResumePhoto, MAX_PHOTO_BYTES, readPhoto as readResumePhoto } from './photo';
+export { cropSchema } from './web-photo';
 export { reviewResume } from './review/engine';
 export { applyReviewEdits, type Reviewed } from './review/service';
 export { askedSkills } from './review/skills';
@@ -42,14 +43,18 @@ export {
   getResumeSource,
   makeResumeFile,
   removeResumePhoto,
+  removeWebPhoto,
   saveResumePhoto,
   saveResumeSettings,
+  saveWebPhoto,
   type FileKind,
   type MadeFile,
 } from './settings';
 export {
   getPublicResume,
   getPublicResumeFile,
+  getPublicResumePhoto,
+  getWebArt,
   getWebPage,
   pageAddressUrl,
   publicCopyOf,

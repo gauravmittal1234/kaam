@@ -148,7 +148,13 @@ export async function updatePage(
     .where(eq(resumePages.id, id));
 }
 
-export const DOWN = { publishedAt: null, content: null, contentHash: null, fileKey: null } as const;
+export const DOWN = {
+  publishedAt: null,
+  content: null,
+  contentHash: null,
+  fileKey: null,
+  photoKey: null,
+} as const;
 
 export async function lockPage(tx: DbOrTx, id: number): Promise<PageRow | null> {
   const [row] = await tx
@@ -199,40 +205,56 @@ export async function listBlockedPages(limit: number) {
     .limit(limit);
 }
 
+export type PhotoColumn = 'photoKey' | 'webPhotoKey';
+
+export async function loadPhotoKey(
+  userId: number,
+  column: PhotoColumn,
+  tx: DbOrTx = getDb(),
+): Promise<string | null> {
+  const [row] = await tx
+    .select({ key: resumeSettings[column] })
+    .from(resumeSettings)
+    .where(eq(resumeSettings.userId, userId))
+    .limit(1);
+  return row?.key ?? null;
+}
+
 /** Point at another photo, or none. The answer is the one before. */
 export async function storePhotoKey(
   tx: DbOrTx,
   userId: number,
-  photoKey: string | null,
+  column: PhotoColumn,
+  key: string | null,
   settings: unknown,
 ): Promise<string | null> {
   const [before] = await tx
-    .select({ key: resumeSettings.photoKey })
+    .select({ key: resumeSettings[column] })
     .from(resumeSettings)
     .where(eq(resumeSettings.userId, userId))
     .for('update');
   await tx
     .insert(resumeSettings)
-    .values({ userId, settings, photoKey })
+    .values({ userId, settings, [column]: key })
     .onConflictDoUpdate({
       target: resumeSettings.userId,
-      set: { photoKey, updatedAt: new Date() },
+      set: { [column]: key, updatedAt: new Date() },
     });
   return before?.key ?? null;
 }
 
-/** Every stored file of a person's resume: the public PDF and the photo. */
+/** Every stored file of a person's resume: the public PDF and the photos. */
 export async function listFileKeys(userId: number): Promise<string[]> {
   const db = getDb();
   const rows = [
     ...(await db
-      .select({ key: resumePages.fileKey })
+      .select({ one: resumePages.fileKey, two: resumePages.photoKey })
       .from(resumePages)
       .where(eq(resumePages.userId, userId))),
     ...(await db
-      .select({ key: resumeSettings.photoKey })
+      .select({ one: resumeSettings.photoKey, two: resumeSettings.webPhotoKey })
       .from(resumeSettings)
       .where(eq(resumeSettings.userId, userId))),
   ];
-  return rows.map((row) => row.key).filter((key) => key !== null);
+  return rows.flatMap((row) => [row.one, row.two]).filter((key) => key !== null);
 }

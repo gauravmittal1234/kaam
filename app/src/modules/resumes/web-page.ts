@@ -12,12 +12,14 @@ import { fileNameFor } from './files';
 import { layoutOf, thisMonth } from './layout';
 import { layoutPdf } from './pdf';
 import { canBeReached, NOBODY_CAN_REACH, publicDocument, publicSettings } from './public-copy';
+import { companyLogosByName } from '@/modules/companies';
 import {
   countAddresses,
   DOWN,
   ensurePage,
   findAddress,
   loadOwnPage,
+  loadPhotoKey,
   loadPublicPage,
   lockPerson,
   updatePage,
@@ -36,6 +38,8 @@ import {
   type ResumeSource,
   type WebPageState,
 } from './types';
+import { photoId } from './web-photo';
+import { companyKey, readDocument, type WebArt } from './web-resume/read';
 import { formerLooks, lookFromAccent, type WebLook } from './web-resume/designs';
 
 /**
@@ -114,10 +118,11 @@ export const pageAddressUrl = (address: string) => `${getConfig().appUrl}/r/${ad
 
 /** Where a person's page stands, for its owner. */
 export async function getWebPage(userId: number): Promise<WebPageState> {
-  const [own, source, settings] = await Promise.all([
+  const [own, source, settings, photo] = await Promise.all([
     loadOwnPage(userId),
     getResumeSource(userId),
     getResumeSettings(userId),
+    loadPhotoKey(userId, 'webPhotoKey'),
   ]);
   if (!own) {
     return {
@@ -147,7 +152,8 @@ export async function getWebPage(userId: number): Promise<WebPageState> {
     hasChanged:
       isLive &&
       source !== null &&
-      !isAsPublished(publicCopyOf(source, settings, contact), page.contentHash),
+      (photoId(settings.page.photo ? photo : null) !== photoId(page.photoKey) ||
+        !isAsPublished(publicCopyOf(source, settings, contact), page.contentHash)),
     blocked:
       page.blockedAt && page.blockedReason
         ? { at: page.blockedAt, reason: page.blockedReason }
@@ -195,7 +201,8 @@ export async function publishWebPage(userId: number, input: unknown): Promise<{ 
 
   const source = await getResumeSource(userId);
   if (!source) throw errors.conflict('Add your resume first.');
-  const copy = publicCopyOf(source, await getResumeSettings(userId), contact);
+  const settings = await getResumeSettings(userId);
+  const copy = publicCopyOf(source, settings, contact);
   if (copy.page.sections.length === 0) {
     throw errors.conflict('Every part of your resume is hidden, so there is nothing to publish.');
   }
@@ -211,7 +218,14 @@ export async function publishWebPage(userId: number, input: unknown): Promise<{ 
       contentType: 'application/pdf',
     },
   );
-  let replaced: string | null;
+  // The page has a photo of its own, copied now: what is changed later is not public by itself.
+  const chosenPhoto = settings.page.photo ? await loadPhotoKey(userId, 'webPhotoKey') : null;
+  const picture = chosenPhoto ? await storage.get(chosenPhoto) : null;
+  const photoKey = picture
+    ? `resume-pages/${userId}/${randomBytes(8).toString('hex')}-${photoId(chosenPhoto)}.jpg`
+    : null;
+  if (picture && photoKey) await storage.put(photoKey, picture, { contentType: 'image/jpeg' });
+  let replaced: (string | null)[];
   try {
     replaced = await getDb().transaction(async (tx) => {
       await lockPerson(tx, userId);
@@ -229,12 +243,15 @@ export async function publishWebPage(userId: number, input: unknown): Promise<{ 
           'You have changed your address as often as you can. Choose one you have used before.',
         );
       }
+      // Taken away or changed while this was being made: the page goes up without it.
+      const isSame = (await loadPhotoKey(userId, 'webPhotoKey', tx)) === chosenPhoto;
       if (isNewAddress) await useAddress(tx, page.id, address, known);
       await updatePage(tx, page.id, {
         publishedAt: new Date(),
         content: { document: copy.page, accent: copy.look.accent, web: copy.web },
         contentHash: copy.hash,
         fileKey,
+        photoKey: isSame ? photoKey : null,
         showsEmail: contact.email,
         showsPhone: contact.phone,
         showsCity: contact.city,
@@ -251,22 +268,23 @@ export async function publishWebPage(userId: number, input: unknown): Promise<{ 
         },
         tx,
       );
-      return page.fileKey;
+      return [page.fileKey, page.photoKey, isSame ? null : photoKey];
     });
   } catch (error) {
     await removeFile(fileKey);
+    await removeFile(photoKey);
     throw isTaken(error) ? errors.conflict(TAKEN) : error;
   }
-  await removeFile(replaced);
+  for (const key of replaced) await removeFile(key);
   return { url: pageAddressUrl(address) };
 }
 
 /** Take the page down: the copy and its file are deleted, the address is kept for next time. */
 export async function takeDownWebPage(userId: number): Promise<void> {
-  const fileKey = await getDb().transaction(async (tx) => {
+  const files = await getDb().transaction(async (tx) => {
     await lockPerson(tx, userId);
     const own = await loadOwnPage(userId, tx);
-    if (!own?.page.publishedAt) return null;
+    if (!own?.page.publishedAt) return [];
     await updatePage(tx, own.page.id, DOWN);
     await recordAudit(
       {
@@ -277,9 +295,9 @@ export async function takeDownWebPage(userId: number): Promise<void> {
       },
       tx,
     );
-    return own.page.fileKey;
+    return [own.page.fileKey, own.page.photoKey];
   });
-  await removeFile(fileKey);
+  for (const key of files) await removeFile(key);
 }
 
 export interface PublicResume {
@@ -287,6 +305,19 @@ export interface PublicResume {
   look: WebLook;
   /** Search engines may list it. Never while Rolish itself is private. */
   isListed: boolean;
+  art: WebArt;
+}
+
+/** The logos we hold for the companies in a resume, looked up when it is shown and never stored. */
+const logosOf = (document: ResumeDocument) =>
+  companyLogosByName(
+    readDocument(document).jobs.flatMap((job) => (job.company ? [companyKey(job.company)] : [])),
+  );
+
+/** What the owner's own screens draw their page with. The photo is given whether it is on or not. */
+export async function getWebArt(userId: number, document: ResumeDocument): Promise<WebArt> {
+  const [key, logos] = await Promise.all([loadPhotoKey(userId, 'webPhotoKey'), logosOf(document)]);
+  return { photo: key ? `/api/resume/photo/web?v=${photoId(key)}` : null, logos };
 }
 
 /** What anybody sees at an address. Null for every reason there may be nothing: they look alike. */
@@ -304,6 +335,10 @@ export async function getPublicResume(address: string): Promise<PublicResume | n
     document,
     look: web ?? lookFromAccent(accent),
     isListed: page.isListed && getConfig().invitedEmails === null,
+    art: {
+      photo: page.photoKey ? `/r/${address}/photo?v=${photoId(page.photoKey)}` : null,
+      logos: await logosOf(document),
+    },
   };
 }
 
@@ -317,4 +352,11 @@ export async function getPublicResumeFile(
   if (!page?.fileKey || !stored.success) return null;
   const bytes = await getPorts().storage.get(page.fileKey);
   return bytes ? { bytes, name: fileNameFor(stored.data.document.name, 'Resume', 'pdf') } : null;
+}
+
+/** The photo on a public page. */
+export async function getPublicResumePhoto(address: string): Promise<Uint8Array | null> {
+  if (addressProblem(address) !== null) return null;
+  const page = await loadPublicPage(address);
+  return page?.photoKey ? await getPorts().storage.get(page.photoKey) : null;
 }

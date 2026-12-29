@@ -24,6 +24,8 @@ export const resumeSettings = pgTable('resume_settings', {
   settings: jsonb('settings').$type<unknown>().notNull(),
   /** The photo for the types that carry one. */
   photoKey: varchar('photo_key', { length: 200 }),
+  /** The square one for the page on the web. */
+  webPhotoKey: varchar('web_photo_key', { length: 200 }),
   createdAt: createdAt(),
   updatedAt: updatedAt(),
 });
@@ -36,6 +38,8 @@ export const resumePages = pgTable('resume_pages', {
   content: jsonb('content').$type<unknown>(),
   contentHash: char('content_hash', { length: 64 }),
   fileKey: varchar('file_key', { length: 200 }),
+  /** The page's own copy of the photo. */
+  photoKey: varchar('photo_key', { length: 200 }),
   showsEmail: boolean('shows_email').notNull().default(false),
   showsPhone: boolean('shows_phone').notNull().default(false),
   showsCity: boolean('shows_city').notNull().default(false),
