@@ -692,7 +692,7 @@ page('/insiders.html', 'People you know at companies that are hiring | Rolish',
 
 # ------------------------------------------------------------------ how it works, and what happens to data
 # Everything that leaves passes this screen, so the page about trust shows it.
-APPROVE = lambda: shown(picture('s-approve', 'A pitch in the app, before it is sent. It says who gets it and what is not known yet, then the email to read and edit, and a button: Approve this pitch.', '', small='s-approve-m'), 'From the app, with a made-up job.')
+APPROVE = lambda: shown(picture('s-approve', 'A pitch in the app, before it is sent. It says who gets it, then the email to read and edit, with the case study and the resume beside it, and a button to send it.', '', small='s-approve-m'), 'From the app, with a made-up job.')
 DOES = [
  ('Finds roles', 'It reads the public job boards of a few dozen companies, most of them in technology, and sets each role against your profile. A job site lists far more. Roles that do not suit you are set aside, where you can still see them.'),
  ('Works on what you found', 'Paste a job from anywhere else. Or name a company that has posted nothing, and the work you would do there. Rolish must be able to read the company’s website. That pitch goes by email only, and the email says that no job was posted. You approve every word.'),

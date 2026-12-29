@@ -517,7 +517,7 @@ function Widen({ miss, items }: { miss: Miss; items: MatchListItem[] }) {
 function pitchFlag(item: TrackerItem | undefined) {
   if (!item) return null;
   const { stage } = item;
-  if (stage === 'drafted') return <Badge tone="indigo">Finish your pitch</Badge>;
+  if (stage === 'drafted') return <Badge tone="indigo">Pitch drafted</Badge>;
   if (stage === 'approved') return <Badge tone="indigo">Ready to send</Badge>;
   if (stage === 'sent') return <Badge tone="indigo">{item.team ? 'Applied' : 'Pitch sent'}</Badge>;
   return <Badge tone={STAGE_TONE[stage]}>{stageName(item)}</Badge>;

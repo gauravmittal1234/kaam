@@ -47,5 +47,15 @@ Worst faults on both:
 11. Interview times stay open after an offer.
 12. Small details: button heights, dialog headers, errors that stay.
 
+## What was done about it (same day)
+
+Built in four parts and joined; decisions 631 to 660. Not scored again yet.
+
+- **Pitching:** one "Send" with one sheet that shows who gets it and what goes with it; the email is in the first screen; the job page has one header; stages can be taken back; applying on Rolish is read once.
+- **First steps:** a light, compact guide with the best fit first; the profile check shows every achievement; what is not open yet is not shown; search in the top bar; one name for each page.
+- **Hiring:** offers in lakh, with the amount in words and the candidate's view before sending; shortlisting shows what the person is told and can be undone for 12 seconds; the work email is checked once; the real reason when nobody can apply.
+- **Public:** a calmer website with pictures of the app as it is; a sign-in page for hiring teams; a form to ask for an invite, which is built and off.
+- **Not done:** who is behind the site and the policies wait for the founder; company description, logo upload and a list of invited teammates need schema or upload work.
+
 ## Not checked by the judges
 A real PDF or Word upload, connecting a mailbox, speech, finished interview prep, replies from a team, two-person teams, a company's approval, answering an interview or offer, real AI writing, full use by keyboard, and whether the salary, tax and funding facts are right.
