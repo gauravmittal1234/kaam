@@ -53,7 +53,12 @@ export function AccountView({
           <h2>Delete my account</h2>
           <p>You see what goes and what stays before anything happens.</p>
         </div>
-        <DeleteAccount email={email} kind={kind} hasComingBooking={hasComingBooking} />
+        <DeleteAccount
+          email={email}
+          kind={kind}
+          hasComingBooking={hasComingBooking}
+          hasPass={connections?.plan?.isOnPass}
+        />
       </div>
     </Card>
   );

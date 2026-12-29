@@ -32,6 +32,10 @@
 .about {
   color: var(--mute);
 }
+.quiet {
+  font: var(--t-meta);
+  color: var(--mute);
+}
 .meters {
   list-style: none;
   margin: 0;
@@ -395,6 +399,9 @@
   padding: 12px var(--pad);
   border-top: 1px solid var(--line);
 }
+.bought li > svg {
+  flex: none;
+}
 .bought li:hover {
   background: var(--tint);
 }
@@ -679,11 +686,7 @@
     gap: 14px;
   }
   .bought li {
-    flex-wrap: wrap;
-    gap: 4px 12px;
-  }
-  .bought li > div {
-    flex-basis: 60%;
+    gap: 12px;
   }
   .limit {
     gap: 14px;

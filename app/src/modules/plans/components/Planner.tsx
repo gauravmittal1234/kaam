@@ -53,6 +53,7 @@ export function Planner(props: PlannerProps) {
       <Card className={styles.planner} data-testid="planner">
         <div className={styles.ask}>
           <h2>How much do you need?</h2>
+          <p className={styles.quiet}>Counted from the first day of a month.</p>
           <Slider
             label={`${main.label} a week`}
             value={need.perWeek}

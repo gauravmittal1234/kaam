@@ -92,10 +92,13 @@ export function DeleteAccount({
   email,
   kind,
   hasComingBooking,
+  hasPass = false,
 }: {
   email: string;
   kind: AccountKind;
   hasComingBooking: boolean;
+  /** A pass they paid for is still running. */
+  hasPass?: boolean;
 }) {
   const [isOpen, setOpen] = useState(false);
   // Kept here, so closing the dialog by mistake does not lose the code that was sent.
@@ -168,6 +171,15 @@ export function DeleteAccount({
           </div>
         ) : (
           <div className={styles.fates}>
+            {hasPass ? (
+              <p className={styles.notice} role="note">
+                <Icon name="alert" size="sm" />
+                <span>
+                  Your pass ends with your account, and nothing is paid back by itself. If you want
+                  a refund, ask for it on the receipt first.
+                </span>
+              </p>
+            ) : null}
             {hasComingBooking ? (
               <p className={styles.notice} role="note">
                 <Icon name="alert" size="sm" />
