@@ -748,6 +748,9 @@
     flex-wrap: wrap;
     gap: 0 20px;
   }
+  .wr-kinds .is-said ul {
+    gap: 0;
+  }
   .wr-lens {
     bottom: 84px;
   }
