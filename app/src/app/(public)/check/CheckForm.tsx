@@ -76,6 +76,7 @@ export function CheckForm({ whatToDo, addStep }: { whatToDo: ReactNode; addStep:
           autoComplete="off"
           spellCheck={false}
           error={error}
+          onChange={() => setError(null)}
           hint={
             <span className={styles.privacy}>
               <Icon name="lock" size="sm" />

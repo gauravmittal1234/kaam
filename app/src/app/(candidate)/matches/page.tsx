@@ -71,6 +71,12 @@ export const dynamic = 'force-dynamic';
 /** The question about the morning email comes after this many jobs: the jobs come first. */
 const ASK_AFTER = 3;
 
+/** "A, B and 2 more": both halves of the line are read in full on a phone too. */
+const firstFew = (names: string[], most: number): string =>
+  names.length <= most + 1
+    ? names.join(', ')
+    : `${names.slice(0, most).join(', ')} and ${names.length - most} more`;
+
 export default async function MatchesPage({
   searchParams,
 }: {
@@ -197,7 +203,7 @@ export default async function MatchesPage({
   );
   const logos = await getCompanyLogos(items.map((item) => item.companyId));
   const canDraft = isPitchDraftingOn();
-  const places = [...wants.locations, wants.isOpenToRemote ? 'Remote' : null].filter(Boolean);
+  const places = [...wants.locations, ...(wants.isOpenToRemote ? ['Remote'] : [])];
 
   // Two or more kept jobs are set side by side; what was put aside is only a line each.
   const isCompared = filters.view === 'saved' && list.items.length > 1;
@@ -246,7 +252,7 @@ export default async function MatchesPage({
           subtitle={
             <span className={styles.wants}>
               <span>
-                {wants.roleTitles.join(', ') || 'Any role'} in {places.join(', ') || 'India'}
+                {firstFew(wants.roleTitles, 2) || 'Any role'} in {firstFew(places, 3) || 'India'}
               </span>
               <Link href="/preferences" className={matchStyles.change}>
                 Change

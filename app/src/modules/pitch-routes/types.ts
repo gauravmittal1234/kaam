@@ -49,6 +49,13 @@ export function routeText(route: PitchRoute): string {
   }
 }
 
+/**
+ * Where jobs stand best first and one of them cannot be pitched today, it keeps its place and
+ * says why. Null: there is nothing to wait for.
+ */
+export const waitText = (route: PitchRoute | null | undefined): string | null =>
+  !route || canStartToday(route) ? null : routeText(route);
+
 /** The same in one sentence, on the page of the job: how a pitch for it goes out. */
 export function routeLine(route: PitchRoute, companyName: string): string {
   switch (route.kind) {

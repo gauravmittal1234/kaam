@@ -96,6 +96,33 @@ describe('toResumeDraft', () => {
     expect(draft?.education[0]?.source).not.toBeNull();
   });
 
+  it('finds a line that differs only in its last full stop, its spaces, quotes or dashes', () => {
+    const [job] = ai().experience as [AiResume['experience'][number]];
+    const sourcesOf = (said: string[], resume: string) =>
+      toResumeDraft(
+        ai({
+          experience: [{ ...job, highlights: said.map((text) => ({ text, source: text })) }],
+        }),
+        resume,
+      )?.experience[0]?.highlights.map(({ source }) => source);
+    expect(
+      sourcesOf(
+        [
+          'Cut checkout drop-off from 31% to 22% in two quarters.',
+          'Ran the "Fast lane" pilot - 300 shops;',
+        ],
+        'Cut  checkout drop‑off from 31% to 22% in two quarters\nRan the «Fast lane» pilot — 300 shops',
+      ),
+    ).not.toContain(null);
+    // Nothing more: another word, another number, or the start of a longer one is asked about.
+    expect(
+      sourcesOf(
+        ['Cut drop-off by 1.', 'Cut drop-off by 15.', 'Cut the drop-off by 15%.', 'Raised 2.'],
+        'Cut drop-off by 15%\nRaised 2.5 crore',
+      ),
+    ).toEqual([null, null, null, null]);
+  });
+
   it('drops a quote that is not in the resume, and keeps the item for the candidate to check', () => {
     const draft = toResumeDraft(
       ai({ skills: [{ name: 'Kubernetes', source: 'Ran Kubernetes clusters at scale' }] }),

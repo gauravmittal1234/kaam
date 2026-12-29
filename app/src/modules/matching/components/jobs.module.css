@@ -607,17 +607,11 @@
   }
   /* What they asked for on one line, and the way to change it always on it. */
   .wants {
-    flex-wrap: nowrap;
     /* Its words never make the page wider than the phone. */
     contain: inline-size;
   }
+  /* The role and the place take the lines they need; the links stand after them. */
   .wants > span {
-    min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-  .wants > a {
-    flex: none;
+    flex-basis: 100%;
   }
 }

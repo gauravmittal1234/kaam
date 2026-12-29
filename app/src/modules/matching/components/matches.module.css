@@ -75,30 +75,7 @@
 /* ---- undo bar ---- */
 .undo {
   /* Stays in view wherever in a long list the dismissed row was. */
-  position: fixed;
-  left: 50%;
-  transform: translateX(-50%);
-  bottom: 20px;
-  z-index: 40;
-  width: min(560px, calc(100vw - 24px));
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 10px 12px 10px 16px;
-  border-radius: var(--r-lg);
-  background: var(--ink);
-  color: #fff;
-  font-size: 14px;
-  line-height: 20px;
-  box-shadow: var(--shadow-pop);
-}
-.undo span {
-  flex: 1 1 200px;
-  min-width: 0;
-  overflow-wrap: anywhere;
-}
-.undo button {
-  background: var(--surface);
+  composes: bar from '../../../components/ui/Toast.module.css';
 }
 
 /* ---- pages ---- */
@@ -234,12 +211,6 @@
   font-size: 14px;
 }
 
-@media (max-width: 960px) {
-  .undo {
-    /* Above the section tabs along the bottom of a phone. */
-    bottom: calc(68px + env(safe-area-inset-bottom));
-  }
-}
 @media (max-width: 640px) {
   .more {
     position: static;

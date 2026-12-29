@@ -43,6 +43,15 @@ const KEEP_AFTER_MS = 300;
 const refsOf = (entry: { ref: string | null; highlights?: { ref: string | null }[] }) =>
   [entry.ref, ...(entry.highlights ?? []).map((line) => line.ref)].filter((ref) => ref !== null);
 
+/** What is still to be looked at, as it is now and not as it was at the start. */
+function toLookAt(left: number, all: number, isAfterFound: boolean): string {
+  if (left < all) return `${left} of ${all} ${left === 1 ? 'is' : 'are'} still to be looked at.`;
+  if (!isAfterFound) return all === 1 ? 'Look at it.' : 'Look at each one.';
+  return all === 1
+    ? 'Look first at the one we could not find.'
+    : `Look first at the ${all} we could not find.`;
+}
+
 /**
  * What was read from a resume, beside the resume itself. Only the lines that were not found in it
  * are asked about, one at a time; the rest is a summary that opens to be changed. The server
@@ -238,9 +247,14 @@ export function CheckProfile({
             subtitle={
               steps.length === 0
                 ? 'We found every line in your resume. Look it over, then confirm.'
-                : foundCount > 0
-                  ? `We found ${plural(foundCount, 'detail')} in your resume: one press at the end confirms them. ${steps.length === 1 ? 'Look first at the one we could not find.' : `Look first at the ${steps.length} we could not find.`}`
-                  : 'We could not find these lines in your resume, so look at each one.'
+                : open.length === 0
+                  ? 'You have looked at every line we could not find. Confirm when all of it is right.'
+                  : [
+                      foundCount > 0
+                        ? `We found ${plural(foundCount, 'detail')} in your resume: one press at the end confirms them.`
+                        : 'We could not find these lines in your resume.',
+                      toLookAt(open.length, steps.length, foundCount > 0),
+                    ].join(' ')
             }
           />
         </div>

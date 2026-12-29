@@ -242,6 +242,11 @@ test('a candidate drafts a pitch from a match, checks its claims, edits, picks r
   await expect(approval(page)).toContainText(/Nothing goes until you confirm it/);
   await expectNoSidewaysScroll(page);
 
+  // The address has the width of the row to itself: the button beside it takes none of it.
+  const address = (await inbox.getByText('careers@tidewater.example').boundingBox())!;
+  expect(address.height).toBeLessThan(30);
+  if (page.viewportSize()!.width <= 640) expect(address.width).toBeGreaterThan(200);
+
   // The line says who gets it once the choices are folded again.
   await page.getByTestId('change-recipient').click();
   await expect(page.getByTestId('mail-to')).toContainText('Priya Example');
@@ -418,4 +423,32 @@ test('another person cannot open, poll or change someone else’s pitch', async 
   // The owner still sees it.
   await page.reload();
   await expect(status(page)).toHaveText('Needs your review');
+});
+
+test('a paste that is longer than the email box says what was left out', async ({
+  page,
+  browser,
+  baseURL,
+  context,
+}) => {
+  test.setTimeout(120_000);
+  const email = await signInAsNew(page, browser, baseURL as string, 'long');
+  seedMatchesFor(email);
+  await startPitchFromJobs(page, ROLE);
+  await expect(emailCard(page)).toBeVisible({ timeout: 60_000 });
+  await emailCard(page).getByRole('button', { name: 'Edit email' }).click();
+  const box = emailCard(page).getByLabel('Email text');
+  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  await page.evaluate(() => navigator.clipboard.writeText('Twelve chars'.repeat(400)));
+  await box.click();
+  await page.keyboard.press('ControlOrMeta+A');
+  await page.keyboard.press('ControlOrMeta+V');
+  expect((await box.inputValue()).length).toBe(4000);
+  await expect(emailCard(page).getByRole('alert')).toContainText('800 characters were left out');
+  await expect(emailCard(page).getByText('0 left')).toBeVisible();
+  // Typing goes on from there, and the note about the paste goes.
+  await page.keyboard.press('Backspace');
+  await expect(emailCard(page).getByText('1 left')).toBeVisible();
+  await expect(emailCard(page).getByText(/left out/)).toHaveCount(0);
+  await expectNoSidewaysScroll(page);
 });

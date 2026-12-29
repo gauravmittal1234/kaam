@@ -1,15 +1,16 @@
 import { listMatches, type MatchList } from '@/modules/matching';
 import { listAppliedRoleIds } from '@/modules/outreach';
 import { getPitchIdsForRoles } from '@/modules/pitch';
-import { canStartToday, startableFirst, type PitchRoute } from '@/modules/pitch-routes';
+import { getTodaysPicks } from '@/modules/picks';
+import { canStartToday, listPitchRoutes, type PitchRoute } from '@/modules/pitch-routes';
 
 export const ROLES_SHOWN = 8;
 /** Pages of matches looked through for ones with no pitch yet. */
 const PAGES_READ = 3;
 
 /**
- * The best matches with no pitch yet, best first as on the Jobs page; those nothing can be
- * started for today come last. With how each can go, and the counts over all matches.
+ * The best matches with no pitch yet, in the very order of the Jobs page: this morning's picks,
+ * then best first. One nothing can be started for today keeps its place, and its route says why.
  */
 export async function freshMatches(
   userId: number,
@@ -18,6 +19,10 @@ export async function freshMatches(
   counts: MatchList['counts'];
   fresh: MatchList['items'];
   routes: Map<number, PitchRoute>;
+  /** This morning's picks among them, by role. */
+  picked: Set<number>;
+  /** What to pitch for next: the best fit that can be started today, or else the best fit. */
+  best: MatchList['items'][number] | null;
 }> {
   const fresh: MatchList['items'] = [];
   const leaveOut = await listAppliedRoleIds(userId);
@@ -32,15 +37,29 @@ export async function freshMatches(
     if (isEnough || page >= Math.min(list.pageCount, PAGES_READ)) break;
     list = await listMatches(userId, { page: page + 1 }, { now, leaveOut });
   }
-  const { jobs, routes } = await startableFirst(userId, fresh, { now });
-  return { counts: list.counts, fresh: jobs, routes };
+  const today = (await getTodaysPicks(userId, { now })).map((pick) => pick.item);
+  const pitched = await getPitchIdsForRoles(
+    userId,
+    today.map((item) => item.roleId),
+  );
+  const picks = today.filter((item) => !pitched.has(item.roleId));
+  const picked = new Set(picks.map((item) => item.roleId));
+  const jobs = [...picks, ...fresh.filter((item) => !picked.has(item.roleId))];
+  const routes = await listPitchRoutes(
+    userId,
+    jobs.map((item) => item.roleId),
+    { now },
+  );
+  const reviewed = fresh.filter((item) => item.isCompanyReviewed);
+  const best =
+    reviewed.find((item) => canStartToday(routes.get(item.roleId))) ?? reviewed[0] ?? null;
+  return { counts: list.counts, fresh: jobs, routes, picked, best };
 }
 
 /** Where the next pitch starts: on a job whose pitch can be used today, or else at the jobs. */
 export async function nextPitchHref(userId: number, now: Date): Promise<string> {
-  const { fresh, routes } = await freshMatches(userId, now);
-  const next = fresh.find(
-    (item) => item.isCompanyReviewed && canStartToday(routes.get(item.roleId)),
-  );
-  return next ? `/pitches/new?role=${next.roleId}` : '/matches';
+  const { best, routes } = await freshMatches(userId, now);
+  return best && canStartToday(routes.get(best.roleId))
+    ? `/pitches/new?role=${best.roleId}`
+    : '/matches';
 }

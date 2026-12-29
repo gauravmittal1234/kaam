@@ -152,6 +152,48 @@ describe('the morning email', () => {
     ]);
   });
 
+  it('keeps the best fit first when its email has to wait, and says from when', async () => {
+    const billing = await role('Senior Product Manager, Billing');
+    const other = await addCompany('Harbourline (fictional)');
+    await addOpenRole({
+      companyId: other,
+      title: 'Senior Product Manager, Freight',
+      postedAt: at('01:00', 26),
+    });
+    await getPool().query(`UPDATE companies SET website_domain = 'lantern.example' WHERE id = $1`, [
+      company,
+    ]);
+    await getPool().query(
+      `INSERT INTO company_research_pages (company_id, url, kind, text, contact_emails, fetched_at)
+       VALUES ($1, 'https://lantern.example/careers', 'careers', 'x', '{careers@lantern.example}', now())`,
+      [company],
+    );
+    await recompute();
+    await setPicksOn(asha, true, { now: EVENING_BEFORE });
+    // The inbox had its pitch: the next can go days later.
+    const { rows } = await getPool().query<{ id: number }>(
+      `INSERT INTO pitches (user_id, role_id, company_id) VALUES ($1, $2, $3) RETURNING id`,
+      [asha, billing, company],
+    );
+    await getPool().query(
+      `INSERT INTO outreach_messages (pitch_id, user_id, kind, step, status, to_email, subject, body,
+         approved_at, approved_hash, sent_at, provider_message_id, provider_thread_id)
+       VALUES ($1, $2, 'first', 0, 'sent', 'careers@lantern.example', 's', 'b', $3, repeat('a', 64),
+         $3, 'm', 't')`,
+      [rows[0]!.id, asha, EVENING_BEFORE],
+    );
+    const checkout = await role('Senior Product Manager, Checkout');
+    await recompute();
+    await runMorningPicks({ now: at('08:05') });
+    expect(await titles(at('10:00'))).toEqual([
+      'Senior Product Manager, Checkout',
+      'Senior Product Manager, Freight',
+    ]);
+    const [first, second] = sent[0]!.body.split('\n\n').slice(1);
+    expect(first).toMatch(new RegExp(`Email can go from \\d+ Jan\\n.*/matches/${checkout}$`));
+    expect(second).not.toContain('Email can go');
+  });
+
   it('goes once a day, however often the worker runs or two run at once', async () => {
     await role('Senior Product Manager, Checkout');
     await recompute();

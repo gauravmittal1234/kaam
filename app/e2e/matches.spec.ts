@@ -68,6 +68,10 @@ test('a candidate sees ranked matches with reasons, filters, saves, dismisses wi
   await expect(
     page.getByRole('list', { name: 'Your best matches' }).getByRole('link').first(),
   ).toHaveText(RANKED[0] as string);
+  // The same jobs in the same order as on Jobs.
+  await expect(
+    page.getByRole('list', { name: 'Your best matches' }).getByRole('heading'),
+  ).toHaveText(RANKED.slice(0, 4) as string[]);
   await expectNoSidewaysScroll(page);
   await page.getByRole('link', { name: 'See all', exact: true }).first().click();
   await expect(page).toHaveURL(/\/matches$/);
@@ -90,9 +94,13 @@ test('a candidate sees ranked matches with reasons, filters, saves, dismisses wi
   await expect(best).toContainText('₹45 to 60 lakh a year');
   // The same role posted for two cities is one row with both places.
   await expect(row(page, RANKED[2] as string)).toContainText('Bengaluru, Pune');
-  // No pay stated and one skill in common: the number stands, but it is not called a strong fit.
-  await expect(row(page, RANKED[2] as string)).toContainText('Likely fit');
-  await expect(row(page, RANKED[2] as string)).not.toContainText('Strong fit');
+  // No pay stated and one skill in common: the word follows the number, and beside it stands
+  // that the post says little.
+  await expect(row(page, RANKED[2] as string).getByTestId('match-score')).toContainText(
+    /85.*Strong fit/,
+  );
+  await expect(row(page, RANKED[2] as string)).toContainText('Few details in the post');
+  await expect(best).not.toContainText('Few details');
   await expect(
     page.getByText('These are sample roles: no company job board has been read yet.'),
   ).toBeVisible();

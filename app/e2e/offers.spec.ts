@@ -447,3 +447,39 @@ test('contract work is posted, found, filtered and chosen, and its rate is never
   await expect(row).toHaveCount(0);
   await hiring.context().close();
 });
+
+test('a pasted offer fills in what it says for certain, and a CTC is never taken for fixed pay', async ({
+  page,
+  browser,
+  baseURL,
+}) => {
+  await signInAsNew(page, browser, baseURL as string, 'letter');
+  await page.goto('/offers');
+  await page.getByRole('button', { name: 'Add an offer' }).first().click();
+  const drawer = page.getByRole('dialog');
+  const paste = drawer.getByLabel('Paste the offer');
+  await paste.fill(
+    [
+      'Company: Lantern Labs (fictional)',
+      'Role: Senior Product Manager',
+      'CTC: Rs 48,00,000',
+      'Date of joining: 1 February 2030',
+      'Please answer by 5 January 2030.',
+    ].join('\n'),
+  );
+  await expect(drawer.getByLabel('Company')).toHaveValue('Lantern Labs (fictional)');
+  await expect(drawer.getByLabel('Role')).toHaveValue('Senior Product Manager');
+  await expect(drawer.getByLabel('Start date')).toHaveValue('2030-02-01');
+  await expect(drawer.getByLabel('Answer by')).toHaveValue('2030-01-05');
+  await expect(drawer.getByLabel('Fixed pay for a year')).toHaveValue('');
+  await expect(drawer).toContainText('The CTC is ₹48 lakh');
+  await expect(drawer).toContainText('How does it split into fixed and variable?');
+  await expectNoSidewaysScroll(page);
+  await shot(page, 'letter');
+
+  // What was typed by hand stays when the text is pasted again with more in it.
+  await drawer.getByLabel('Role').fill('Product Lead');
+  await paste.fill('Role: Senior Product Manager\nFixed pay: 40 lakh\nVariable pay: 8 lakh');
+  await expect(drawer.getByLabel('Fixed pay for a year')).toHaveValue('40');
+  await expect(drawer.getByLabel('Role')).toHaveValue('Product Lead');
+});

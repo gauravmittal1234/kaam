@@ -28,6 +28,24 @@
   color: var(--red);
   font-weight: 500;
 }
+/* What did not fit, and how much still does. */
+.limit {
+  display: flex;
+  justify-content: space-between;
+  gap: 4px 16px;
+  margin-top: 6px;
+  font: var(--t-meta);
+}
+.limit > p {
+  color: var(--mar-text);
+  font-weight: 500;
+}
+.limit > span {
+  flex: none;
+  margin-left: auto;
+  color: var(--ink2);
+  font-variant-numeric: tabular-nums;
+}
 /* A unit in the box with what is typed. The box is drawn once, round both. */
 .withUnit {
   display: flex;

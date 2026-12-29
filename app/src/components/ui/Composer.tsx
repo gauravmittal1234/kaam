@@ -3,6 +3,7 @@
 import { useId, useLayoutEffect, useRef, type FormEvent, type ReactNode } from 'react';
 import { Button } from './Button';
 import { Icon } from './Icon';
+import { useLimit } from './limit';
 import styles from './Composer.module.css';
 
 export interface ComposerProps {
@@ -27,9 +28,6 @@ export interface ComposerProps {
   sendTestId?: string;
 }
 
-/** Where fewer than this many characters are left, the box says how many. */
-const NEAR_LIMIT = 200;
-
 /**
  * The place to write, at the foot of a conversation. It grows with the text up to a third of the
  * window. Control or Command with Enter sends; Enter alone is a new line.
@@ -53,7 +51,7 @@ export function Composer({
   const id = useId();
   const box = useRef<HTMLTextAreaElement>(null);
   const isEmpty = value.trim() === '';
-  const left = limit === undefined ? Infinity : limit - value.length;
+  const { watch, left, cut } = useLimit(limit, value);
 
   useLayoutEffect(() => {
     const element = box.current;
@@ -85,6 +83,7 @@ export function Composer({
           value={value}
           placeholder={placeholder}
           maxLength={limit}
+          {...watch}
           aria-describedby={note || error ? `${id}n` : undefined}
           aria-invalid={error ? true : undefined}
           onChange={(event) => onChange(event.target.value)}
@@ -98,9 +97,9 @@ export function Composer({
         <div className={styles.foot}>
           {assist}
           <span className={styles.space} />
-          {left <= NEAR_LIMIT ? (
+          {left ? (
             <span className={styles.left} role="status">
-              {left.toLocaleString('en-IN')} left
+              {left}
             </span>
           ) : null}
           <Button
@@ -119,6 +118,9 @@ export function Composer({
       <div id={`${id}n`} className={styles.under}>
         <p role="alert" className={styles.error} hidden={!error}>
           {error}
+        </p>
+        <p role="status" className={styles.cut} hidden={!cut}>
+          {cut}
         </p>
         {note ? <p>{note}</p> : null}
       </div>

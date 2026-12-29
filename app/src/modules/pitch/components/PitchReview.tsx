@@ -450,7 +450,8 @@ function Head({
   const isInSteps =
     pitch.role.isOpen && !appliedAt && !pitch.sentAt && !pitch.selfSent && !isSending;
   return (
-    <header className={styles.head}>
+    // As wide as what stands under it: the page being written takes the whole width.
+    <header className={styles.head} data-wide={pitch.status === 'drafting' || undefined}>
       <BackLink href="/tracker" label="Applications" />
       <div className={styles.headIn}>
         <CompanyMark name={pitch.company.name} size="lg" logo={logo} />
@@ -828,7 +829,7 @@ function PeoplePanel({
           {people.map((recipient) => (
             <li key={recipient.id} data-testid="recipient">
               <Avatar name={recipientName(recipient)} size="sm" />
-              <div>
+              <div className={styles.whom}>
                 <p className={styles.person}>
                   {recipientName(recipient)}{' '}
                   <span className={styles.slot} data-testid="recipient-slot">
@@ -853,6 +854,16 @@ function PeoplePanel({
                   <SomeoneElse pitchId={pitch.id} type={recipient.type} disabled={isChecking} />
                 ) : null}
               </div>
+              {!isLocked && plan.cc?.id === recipient.id ? (
+                <div className={styles.swap}>
+                  <SwapFirstButton
+                    pitchId={pitch.id}
+                    recipientId={recipient.id}
+                    name={recipientName(recipient)}
+                    disabled={isChecking}
+                  />
+                </div>
+              ) : null}
               <div className={styles.personActs}>
                 <Popover
                   isIconOnly
@@ -867,14 +878,6 @@ function PeoplePanel({
                       : ''}
                   </p>
                 </Popover>
-                {!isLocked && plan.cc?.id === recipient.id ? (
-                  <SwapFirstButton
-                    pitchId={pitch.id}
-                    recipientId={recipient.id}
-                    name={recipientName(recipient)}
-                    disabled={isChecking}
-                  />
-                ) : null}
                 {isLocked ? null : (
                   <RemoveRecipientButton
                     pitchId={pitch.id}

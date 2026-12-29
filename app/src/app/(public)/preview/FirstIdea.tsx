@@ -218,7 +218,10 @@ export function FirstIdea({
                     rows={8}
                     maxLength={MAX_RESUME_LETTERS}
                     value={text}
-                    onChange={(event) => setText(event.target.value)}
+                    onChange={(event) => {
+                      setText(event.target.value);
+                      setError(null);
+                    }}
                     placeholder="Paste the whole resume here. The layout does not matter."
                   />
                 )}
