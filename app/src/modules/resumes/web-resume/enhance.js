@@ -169,23 +169,32 @@ export function enhance(root, { scroller = null } = {}) {
 
 /** What one layout does that the others do not. */
 const DESIGNS = {
-  /** One minute or five: the page folds to what fits a screen, and each job opens by itself. */
-  brief({ root, on, all }) {
-    const jobs = all('details');
+  /** One minute shows the board alone. Whatever leads into the story unfolds it first. */
+  brief({ root, on, all, scrollTo }) {
     const read = (mode) => {
       root.dataset.read = mode;
-      for (const job of jobs) job.open = mode === 'five';
       for (const button of all('.br-switch [data-read]'))
         button.setAttribute('aria-pressed', String(button.dataset.read === mode));
     };
-    read('one');
+    // An address that names a part of the story opens it.
+    read(location.hash.length > 1 ? 'five' : 'one');
     on(root, 'click', (event) => {
       const wanted = event.target.closest('button[data-read]')?.dataset.read;
-      if (wanted) read(wanted);
+      if (!wanted) return;
+      read(wanted);
+      const [board] = all('.br-board');
+      scrollTo(wanted === 'one' ? 0 : board.offsetTop + board.offsetHeight - 160);
     });
     return (thing) => {
-      const job = thing.closest('details');
-      if (job) job.open = true;
+      if (thing.closest('.br-story')) read('five');
+      return false;
+    };
+  },
+  /** What is folded opens when something in it is looked for. */
+  document() {
+    return (thing) => {
+      const folded = thing.closest('details');
+      if (folded) folded.open = true;
       return false;
     };
   },

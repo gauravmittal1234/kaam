@@ -11,10 +11,16 @@
   --wr-screen: 100vh;
   container: wr / inline-size;
   position: relative;
+  display: flex;
+  flex-direction: column;
   min-height: var(--wr-screen);
   overflow-wrap: anywhere;
   text-align: left;
   -webkit-font-smoothing: antialiased;
+}
+.wr > :first-child {
+  flex: 1 0 auto;
+  width: 100%;
 }
 @supports (height: 100svh) {
   .wr {
