@@ -139,11 +139,13 @@ test('a new hiring manager is shown the way from the work email to a team', asyn
   await expectNoSidewaysScroll(page);
 
   await page.goto('/hiring/applicants');
-  await expect(page.getByRole('heading', { name: 'Check your work email first' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Set up your hiring account' })).toBeVisible();
 
   const id = Date.now();
   const work = fictionalEmail('meera').replace('example.test', `guide${id}.example`);
   await page.goto('/hiring/verify');
+  // The address they signed in with would do. This test checks another one with a code.
+  await page.getByRole('button', { name: 'Use a different work email' }).click();
   const form = page.getByTestId('verify-form');
   await form.getByLabel('Your name').fill('Meera Example');
   await form.getByLabel('Your job title').fill('Head of Product');
@@ -175,7 +177,10 @@ test('a new hiring manager is shown the way from the work email to a team', asyn
     .getByLabel('Description')
     .fill('Run our payments ledger. Own the roadmap and talk to customers each week.');
   await role.getByRole('button', { name: 'Post role' }).click();
-  await expect(page).toHaveURL(/\/hiring\/roles\/\d+$/);
+  await expect(page).toHaveURL(/\/hiring\/roles\/\d+\?posted=1$/);
+  // First that it is posted and why nobody can apply yet; the tip is for the next visit.
+  await expect(page.getByTestId('role-posted')).toContainText('Rolish is checking your company');
+  await page.goto(new URL(page.url()).pathname);
   await expect(page.getByTestId('tip')).toContainText('You can change it any time');
 
   await page.goto('/hiring');

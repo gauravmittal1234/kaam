@@ -5,6 +5,7 @@ import {
   companyIdOf,
   expectNoSidewaysScroll,
   readSignInCode,
+  requestCode,
   signInAsNew,
   startPitchFromJobs,
   startPitchHere,
@@ -97,6 +98,8 @@ async function verifyWorkEmail(
   endsOn = /\/hiring\/roles\/new$/,
 ): Promise<void> {
   await page.goto('/hiring/verify');
+  // The address they signed in with would do. This test checks another one with a code.
+  await page.getByRole('button', { name: 'Use a different work email' }).click();
   const form = page.getByTestId('verify-form');
   await form.getByLabel('Your name').fill(input.name);
   await form.getByLabel('Your job title').fill(input.title);
@@ -129,7 +132,7 @@ test('a hiring user checks their work email, posts a role, and a candidate finds
 
   const hiring = await newPerson(browser, base, 'poster', 'hiring');
   // Before the check, the hiring home says what to do first.
-  await expect(hiring.page.getByText('Check your work email first')).toBeVisible();
+  await expect(hiring.page.getByText('Set up your hiring account')).toBeVisible();
   await verifyWorkEmail(hiring.page, browser, base, {
     name: 'Meera Example',
     title: 'Head of Product',
@@ -162,10 +165,14 @@ test('a hiring user checks their work email, posts a role, and a candidate finds
   await expectNoSidewaysScroll(hiring.page);
   await form.getByRole('button', { name: 'Post role' }).click();
   // The development server builds the role's page the first time it opens.
-  await expect(hiring.page).toHaveURL(/\/hiring\/roles\/\d+$/, { timeout: 30_000 });
+  await expect(hiring.page).toHaveURL(/\/hiring\/roles\/\d+\?posted=1$/, { timeout: 30_000 });
   const roleId = new URL(hiring.page.url()).pathname.split('/').pop() as string;
   await expect(hiring.page.getByRole('heading', { level: 1, name: title })).toBeVisible();
   await expect(hiring.page.getByText('Posted on Rolish').first()).toBeVisible();
+  // It says that it worked and gives the link; nothing asks to improve what was just written.
+  await expect(hiring.page.getByTestId('role-posted')).toContainText('Your role is live');
+  await expect(hiring.page.getByTestId('role-posted')).toContainText(`/matches/${roleId}`);
+  await expect(hiring.page.getByRole('link', { name: 'Improve the role' })).toHaveCount(0);
   // The description is shown as text: the script in it did not run.
   await expect(hiring.page.getByTestId('role-description')).toContainText('<script>');
   expect(await hiring.page.evaluate(() => '__posted' in window)).toBe(false);
@@ -186,6 +193,7 @@ test('a hiring user checks their work email, posts a role, and a candidate finds
   await page.goto(`/matches/${roleId}`);
   await expect(page.getByRole('heading', { level: 1, name: title })).toBeVisible();
   await expect(page.getByText('Posted on Rolish', { exact: true })).toBeVisible();
+  await expect(page.getByRole('main')).toContainText('On site');
   await expect(page.getByTestId('role-description')).toContainText('<script>');
   expect(await page.evaluate(() => '__posted' in window)).toBe(false);
   await expect(page.getByTestId('apply-rolish-card')).toContainText('Start a pitch for this role');
@@ -378,8 +386,19 @@ test('a sent pitch reaches the hiring team without any pay, and a stage change s
     await expectNoSidewaysScroll(hiring.page);
   }
 
-  // A private note, a stage move and a message.
+  // The resume is a page, and a file of the same words.
   await hiring.page.goto(`/hiring/applications/${applicationId}`);
+  await hiring.page.getByRole('tab', { name: 'Resume' }).click();
+  await expect(hiring.page.getByTestId('resume-page')).toContainText('Asha Sample');
+  await expectNoSidewaysScroll(hiring.page);
+  const file = await hiring.page.request.get(`/api/hiring/applications/${applicationId}/resume`);
+  expect(file.headers()['content-type']).toBe('application/pdf');
+  expect((await file.body()).subarray(0, 5).toString()).toBe('%PDF-');
+  expect(
+    (await page.request.get(`/api/hiring/applications/${applicationId}/resume`)).status(),
+  ).toBe(403);
+
+  // A private note, a stage move and a message.
   const note = 'PRIVATE-NOTE strong on pricing, check ledger depth';
   const desk = hiring.page.getByTestId('desk');
   await desk.getByRole('tab', { name: /^Notes/ }).click();
@@ -410,7 +429,10 @@ test('a sent pitch reaches the hiring team without any pay, and a stage change s
   // The candidate's tracker shows the stage in neutral words, and never the note.
   await page.goto(`/tracker/${pitchId}`);
   const card = page.getByTestId('hiring-application-card');
-  await expect(card.getByTestId('hiring-stage')).toHaveText('Shortlisted');
+  // The move is held for a few seconds, so that it can be taken back before they are told.
+  await eventually(page, async () => {
+    await expect(card.getByTestId('hiring-stage')).toHaveText('Shortlisted', { timeout: 1000 });
+  });
   await expect(card.getByTestId('hiring-timeline')).toContainText(
     'The hiring team shortlisted your application.',
   );
@@ -420,7 +442,13 @@ test('a sent pitch reaches the hiring team without any pay, and a stage change s
   // They were told, without the note, the message text or anyone's name.
   await page.goto('/dev/mailbox');
   const notices = page.locator(`[data-testid="dev-mail"][data-to="${candidateEmail}"]`);
-  await expect(notices.filter({ hasText: 'an update on one of your applications' })).toHaveCount(1);
+  // The email waits as long as the move can still be taken back.
+  await eventually(page, async () => {
+    await expect(notices.filter({ hasText: 'an update on one of your applications' })).toHaveCount(
+      1,
+      { timeout: 1000 },
+    );
+  });
   await expect(notices.filter({ hasText: 'a message from a hiring team' })).toHaveCount(1);
   const noticeText = (await notices.allInnerTexts()).join('\n');
   expect(noticeText).not.toMatch(/PRIVATE-NOTE|Tuesday|Priya|Tidewater/);
@@ -588,7 +616,7 @@ test('a company its own hiring user added takes no applications until Rolish rev
   await form.getByLabel('Experience from').fill('5');
   await form.getByLabel('Experience to').fill('9');
   await form.getByRole('button', { name: 'Post role' }).click();
-  await expect(owner.page).toHaveURL(/\/hiring\/roles\/\d+$/);
+  await expect(owner.page).toHaveURL(/\/hiring\/roles\/\d+\?posted=1$/);
   const roleId = new URL(owner.page.url()).pathname.split('/').pop() as string;
 
   // The candidate sees the domain that was checked and that Rolish has not reviewed it.
@@ -598,6 +626,7 @@ test('a company its own hiring user added takes no applications until Rolish rev
     await expect(listed).toBeVisible({ timeout: 1000 });
   });
   await expect(listed).toContainText('Company not reviewed');
+  await expect(listed).toContainText('On site');
   await expectNoSidewaysScroll(page);
   await page.goto(`/matches/${roleId}`);
   await expect(page.getByTestId('not-reviewed')).toBeVisible();
@@ -647,6 +676,45 @@ test('a company its own hiring user added takes no applications until Rolish rev
   await owner.close();
 });
 
+test('signing in with a work address is the check: only the rest is asked', async ({
+  browser,
+  baseURL,
+}) => {
+  test.setTimeout(180_000);
+  const page = await (await browser.newContext({ baseURL })).newPage();
+  const run = unique();
+  const email = `nila@berths${run}.example`;
+  await requestCode(page, email, 'hiring');
+  await page.getByLabel('Code').fill(await readSignInCode(browser, baseURL as string, email));
+  await page.getByRole('button', { name: 'Sign in' }).click();
+  await expect(page).toHaveURL(/\/hiring$/);
+  const form = page.getByTestId('join-form');
+  await expect(form).toContainText(email);
+  await expect(form.getByLabel('Work email')).toHaveCount(0);
+  await expectNoSidewaysScroll(page);
+  await form.getByLabel('Your name').fill('Nila Example');
+  await form.getByLabel('Your job title').fill('Founder');
+  await form.getByLabel('Company name').fill(`Berths ${run} (fictional)`);
+  await form.getByRole('button', { name: 'Add my company' }).click();
+  await expect(page).toHaveURL(/\/hiring\/roles\/new$/);
+
+  // What is typed right after a prompt is pressed lands behind it, whole.
+  const role = page.getByTestId('role-form');
+  await role.getByRole('button', { name: /In the first six months/ }).click();
+  await page.keyboard.type('run the planner.');
+  await expect(role.getByLabel('Description')).toHaveValue(
+    'In the first six months you will run the planner.',
+  );
+
+  // The company still waits for a person at Rolish, and its website is one press.
+  await page.goto('/hiring/verify');
+  await expect(page.getByText('Not reviewed yet')).toBeVisible();
+  await page.getByRole('button', { name: `Add berths${run}.example` }).click();
+  await expect(page.getByTestId('company-website')).toContainText('Website and logo');
+  await expectNoSidewaysScroll(page);
+  await page.context().close();
+});
+
 test('a hiring user whose work email is not checked is blocked everywhere', async ({
   page,
   browser,
@@ -663,7 +731,7 @@ test('a hiring user whose work email is not checked is blocked everywhere', asyn
     '/hiring/team',
   ]) {
     await page.goto(path);
-    await expect(page.getByText('Check your work email first')).toBeVisible();
+    await expect(page.getByText('Set up your hiring account')).toBeVisible();
     await expect(page.getByTestId('role-form')).toHaveCount(0);
     await expectNoSidewaysScroll(page);
   }
@@ -675,6 +743,8 @@ test('a hiring user whose work email is not checked is blocked everywhere', asyn
   expect((await page.request.get('/api/hiring/applications/100/voice')).status()).toBe(403);
 
   // A personal address can never be used.
+  // The address they signed in with would do. This test checks another one with a code.
+  await page.getByRole('button', { name: 'Use a different work email' }).click();
   const form = page.getByTestId('verify-form');
   await form.getByLabel('Your name').fill('Nila Example');
   await form.getByLabel('Your job title').fill('Recruiter');
@@ -685,5 +755,5 @@ test('a hiring user whose work email is not checked is blocked everywhere', asyn
   await expectNoSidewaysScroll(page);
   // Still blocked.
   await page.goto('/hiring');
-  await expect(page.getByText('Check your work email first')).toBeVisible();
+  await expect(page.getByText('Set up your hiring account')).toBeVisible();
 });

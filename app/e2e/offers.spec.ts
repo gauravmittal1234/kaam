@@ -52,6 +52,8 @@ async function verifiedHiring(browser: Browser, baseURL: string): Promise<Page> 
   await signInAsNew(page, browser, baseURL, 'offerer', 'hiring');
   const email = `priya.o.${unique()}@tidewater.example`;
   await page.goto('/hiring/verify');
+  // The address they signed in with would do. This test checks another one with a code.
+  await page.getByRole('button', { name: 'Use a different work email' }).click();
   const form = page.getByTestId('verify-form');
   await form.getByLabel('Your name').fill('Priya Example');
   await form.getByLabel('Your job title').fill('Head of Product');
@@ -342,7 +344,7 @@ test('an interview and an offer go from the hiring team to the candidate and bac
   // Closing the application cancels the booked interview, and the candidate can clear their calendar.
   await hiring.getByText('Change stage', { exact: true }).click();
   await hiring.getByRole('button', { name: 'Not moving forward' }).click();
-  await hiring.getByRole('button', { name: 'Pass', exact: true }).click();
+  await hiring.getByRole('dialog').getByRole('button', { name: 'Pass', exact: true }).click();
   await expect(team).toContainText('Cancelled');
   await page.goto(`/tracker/${pitchId}`);
   await expect(mine).toContainText('The hiring team cancelled this');
@@ -389,7 +391,7 @@ test('contract work is posted, found, filtered and chosen, and its rate is never
   await expectNoSidewaysScroll(hiring);
   await shot(hiring, 'contract-form');
   await form.getByRole('button', { name: 'Post role' }).click();
-  await expect(hiring).toHaveURL(/\/hiring\/roles\/\d+$/);
+  await expect(hiring).toHaveURL(/\/hiring\/roles\/\d+\?posted=1$/);
   await expect(hiring.getByText('₹9,000 to ₹12,000 a day')).toBeVisible();
   await expect(hiring.getByText(/Contract for 3 months/)).toBeVisible();
   const roleId = new URL(hiring.url()).pathname.split('/').pop() as string;

@@ -437,7 +437,7 @@ function Posted({
       <div className={styles.share}>
         <div>
           <b>Share it</b>
-          <p>Candidates signed in to Rolish can open it.</p>
+          <p>It opens for candidates who have set up their profile and preferences on Rolish.</p>
         </div>
         <code>{shareUrl.replace(/^https?:\/\//, '')}</code>
         <CopyLink url={shareUrl} />
