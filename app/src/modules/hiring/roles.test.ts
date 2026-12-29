@@ -59,6 +59,16 @@ afterEach(() => resetPorts());
 afterAll(() => closeDb());
 
 describe('posting a role', () => {
+  it('asks about pay far apart, and takes it when it is meant', async () => {
+    const wide = { ...ROLE, payMinInr: 1_200_000, payMaxInr: 18_000_000 };
+    await expect(postRole(meera.actor, wide, { now: NOW })).rejects.toMatchObject({
+      code: 'validation',
+      message: expect.stringContaining('15 times the bottom'),
+    });
+    const { roleId } = await postRole(meera.actor, { ...wide, isWidePayMeant: true }, { now: NOW });
+    expect((await getRole(roleId))?.pay).toMatchObject({ min: 1_200_000, max: 18_000_000 });
+  });
+
   it('stores it as a role posted on Rolish, exactly as typed, and queues matching', async () => {
     const { roleId } = await postRole(meera.actor, ROLE, { now: NOW });
     const role = await getRole(roleId);

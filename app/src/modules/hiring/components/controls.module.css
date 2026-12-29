@@ -85,3 +85,28 @@
 .other:hover {
   text-decoration: underline;
 }
+
+/* On a card whose whole face is a link: over it, so that a press moves and does not open. */
+.moveIcon {
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  min-height: 32px;
+  margin: -6px -6px -6px auto;
+  padding: 0 6px;
+  border-radius: var(--r-sm);
+  color: var(--ind);
+  font: var(--t-meta);
+  font-weight: 600;
+}
+.moveIcon:hover {
+  background: var(--ind-soft);
+}
+@media (max-width: 960px) {
+  .moveIcon {
+    min-height: 44px;
+    padding: 0 12px;
+  }
+}

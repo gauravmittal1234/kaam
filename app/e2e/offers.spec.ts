@@ -343,7 +343,7 @@ test('an interview and an offer go from the hiring team to the candidate and bac
   // Closing the application cancels the booked interview, and the candidate can clear their calendar.
   await hiring.getByText('Change stage', { exact: true }).click();
   await hiring.getByRole('button', { name: 'Not moving forward' }).click();
-  await hiring.getByRole('dialog').getByRole('button', { name: 'Pass', exact: true }).click();
+  await hiring.getByRole('dialog').getByRole('button', { name: 'Decline', exact: true }).click();
   await expect(team).toContainText('Cancelled');
   await page.goto(`/tracker/${pitchId}`);
   await expect(mine).toContainText('The hiring team cancelled this');

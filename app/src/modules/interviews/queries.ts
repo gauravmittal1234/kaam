@@ -310,7 +310,11 @@ export async function loadBusy(db: DbOrTx, companyId: number, now: Date) {
     organiserUserId: interviews.organiserUserId,
     organiserName: users.displayName,
   };
-  const ofCompany = and(eq(interviews.companyId, companyId), eq(interviews.source, 'rolish'));
+  const ofCompany = and(
+    eq(interviews.companyId, companyId),
+    eq(interviews.source, 'rolish'),
+    companyMayAct(),
+  );
   const booked = await db
     .select({ ...about, startsAt: interviews.startsAt, endsAt: interviews.endsAt })
     .from(interviews)

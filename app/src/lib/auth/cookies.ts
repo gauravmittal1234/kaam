@@ -66,6 +66,17 @@ export function gmailConnectCookie(config: Config): SessionCookie {
   };
 }
 
+/**
+ * The number of the job somebody opened before they had an account, until their first run is
+ * done. It is looked up like any other when they get there, and grants nothing.
+ */
+export function sharedJobCookie(config: Config): SessionCookie {
+  return {
+    name: prefixed(config, 'rolish_job'),
+    options: { ...sessionCookie(config).options, maxAge: 7 * 24 * 60 * 60 },
+  };
+}
+
 /** The session of someone on Rolish's staff. Never the same cookie as an ordinary session. */
 export function staffCookie(config: Config): SessionCookie {
   return {

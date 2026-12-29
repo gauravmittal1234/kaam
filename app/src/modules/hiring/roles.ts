@@ -20,7 +20,7 @@ import {
 } from '@/modules/roles';
 import type { FeedPay, FeedRole } from '@/ports/job-feed';
 import type { HiringActor } from './access';
-import { payProblem } from '@/lib/pay-figures';
+import { payProblem, widePay } from '@/lib/pay-figures';
 import { composeDescription } from './posted-text';
 import { inTransaction, loadCompanyIdentity, lockKey } from './queries';
 import {
@@ -119,6 +119,8 @@ export const roleInputSchema = z
       .default('year'),
     payMinInr: rupees,
     payMaxInr: rupees,
+    /** They were asked about a top far above the bottom, and it is no slip. */
+    isWidePayMeant: z.boolean().default(false),
     applyMethod: z.enum(APPLY_METHODS, { message: 'Choose how candidates apply.' }),
     applyLink: z.string().trim().max(1000).nullable(),
   })
@@ -142,6 +144,12 @@ export const roleInputSchema = z
     if (wrongPay) issue(wrongPay);
     if (role.payMinInr !== null && role.payMaxInr !== null && role.payMinInr > role.payMaxInr) {
       issue('The pay range starts higher than it ends.');
+    }
+    const wide = wrongPay ? null : widePay(role.payMinInr, role.payMaxInr);
+    if (wide && !role.isWidePayMeant) {
+      issue(
+        `The top of the pay range is ${wide.times} times the bottom. Confirm that you mean it.`,
+      );
     }
     if (role.applyMethod === 'link') {
       if (!role.applyLink) issue('Add the link candidates should apply through.');

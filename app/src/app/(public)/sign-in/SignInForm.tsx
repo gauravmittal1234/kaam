@@ -19,6 +19,7 @@ export function SignInForm({
   heading,
   showDevMailboxLink,
   returnTo,
+  job,
   startAs = 'candidate',
 }: {
   /** The page's title, when the form carries it. It changes with the step. */
@@ -26,6 +27,8 @@ export function SignInForm({
   showDevMailboxLink: boolean;
   /** Set when signing in to connect an app, which is for candidates only. */
   returnTo?: string;
+  /** The number of the job whose link they opened. They go on to it, as a candidate. */
+  job?: number;
   /** The side chosen before anything is pressed. A link for hiring teams says `?as=hiring`. */
   startAs?: AccountKind;
 }) {
@@ -65,7 +68,7 @@ export function SignInForm({
             required
             autoFocus
           />
-          {returnTo ? (
+          {returnTo || job ? (
             <input type="hidden" name="accountKind" value="candidate" />
           ) : (
             <fieldset className={styles.kinds}>
@@ -106,6 +109,7 @@ export function SignInForm({
       <form action={action} onInput={onInput} className={styles.form} noValidate>
         <input type="hidden" name="intent" value="verify" />
         {returnTo ? <input type="hidden" name="returnTo" value={returnTo} /> : null}
+        {job ? <input type="hidden" name="job" value={job} /> : null}
         <input type="hidden" name="email" value={state.email} />
         <input type="hidden" name="accountKind" value={state.accountKind} />
         <CodeField sendsItself error={error} />

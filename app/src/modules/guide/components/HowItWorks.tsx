@@ -102,7 +102,7 @@ const FOR_HIRING: Part[] = [
   },
   {
     title: 'Answer in one place',
-    text: 'Shortlist, write, offer times or pass. You see what they are told before it goes.',
+    text: 'Shortlist, write, offer times or decline. You see what they are told before it goes.',
     picture: (
       <ol className={styles.track}>
         <li data-done>New</li>

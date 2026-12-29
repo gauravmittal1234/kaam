@@ -58,6 +58,25 @@ export function payProblem(period: PostedPayPeriod, rupees: number | null): stri
   }`;
 }
 
+/** Above this many times the bottom, a range is asked about: it is most often a slip. */
+const WIDE_RANGE = 2.5;
+
+/**
+ * What to ask about a range whose top is far above its bottom, "12 to 180". Null when it is an
+ * ordinary one. `likely` is the top with one nought less, where that makes an ordinary range.
+ */
+export function widePay(
+  min: number | null,
+  max: number | null,
+): { times: number; likely: number | null } | null {
+  if (!min || !max || min < 0 || max <= min * WIDE_RANGE) return null;
+  const less = max / 10;
+  return {
+    times: Math.round((max / min) * 10) / 10,
+    likely: Number.isInteger(less) && less > min && less <= min * WIDE_RANGE ? less : null,
+  };
+}
+
 /** The figure read back in full, so that a wrong one shows. */
 export function payReadBack(period: PostedPayPeriod, typed: string): string {
   const rupees = readPay(period, typed);

@@ -22,10 +22,10 @@ import { APPLICATION_STAGES } from '../constants';
 import { formatDay, plural, publishedPay, SOURCE_TEXT as CAME_BY } from '../format';
 import type { Applicant } from '../inbox';
 import type { CompanyRoleDetail, CompanyRoleSummary } from '../roles';
-import { APPLICANTS_SHOWN, IN_REVIEW, STAGE_LABEL } from '../types';
+import { APPLICANTS_SHOWN, CLOSED_STAGES, IN_REVIEW, STAGE_LABEL } from '../types';
 import { Clamp } from './Clamp';
 import { BackgroundLine } from './BackgroundLine';
-import { CopyLink, RoleOpenButton } from './HiringControls';
+import { CopyLink, RoleOpenButton, StageMover } from './HiringControls';
 import { NEED } from './needs';
 import { OnlyNewest } from './parts';
 import styles from './roles.module.css';
@@ -87,7 +87,7 @@ function stepFor(role: CompanyRoleSummary, now: Date, isInReview: boolean) {
   if (!role.isOpen || isInReview) return null;
   if (!role.isEditable) {
     return {
-      href: '/hiring/roles/new',
+      href: `/hiring/roles/new?from=${role.roleId}`,
       label: 'Post it here to take applications',
       short: 'Post it here',
     };
@@ -136,11 +136,7 @@ export function RolesTable({
   isInReview?: boolean;
 }) {
   const nobody = (role: CompanyRoleSummary) =>
-    !role.isOpen
-      ? 'Nobody'
-      : isInReview && role.isEditable
-        ? 'Not open to apply yet'
-        : 'Nobody yet';
+    !role.isOpen ? 'Nobody' : isInReview && role.isEditable ? 'Waiting for review' : 'Nobody yet';
   // With nobody in any of them there are no figures to compare, only what to do about it.
   const isEmpty = roles.every((role) => role.total === 0);
   const all: Column<CompanyRoleSummary>[] = [
@@ -395,9 +391,13 @@ function RoleBoard({ role, applicants }: { role: CompanyRoleDetail; applicants: 
               lead={<BackgroundLine isCard background={item.background} />}
               detail={item.idea}
               foot={
-                <span>
-                  {CAME_BY[item.source]}, {formatDay(item.receivedAt)}
-                </span>
+                <>
+                  <span>
+                    <span className="visually-hidden">{CAME_BY[item.source]}, </span>
+                    {formatDay(item.receivedAt)}
+                  </span>
+                  <StageMover isIcon {...item} current={item.stage} />
+                </>
               }
             />
           )),
@@ -424,24 +424,26 @@ function Posted({
           <Icon name={isInReview ? 'clock' : 'check'} />
         </span>
         <div>
-          <h2>{isInReview ? 'Posted. Not open to apply yet' : 'Your role is live'}</h2>
+          <h2>{isInReview ? 'Posted. Waiting for review' : 'Your role is live'}</h2>
           <p>
             {isInReview
-              ? `${IN_REVIEW.title}. ${IN_REVIEW.text}`
+              ? `${IN_REVIEW.title}. ${IN_REVIEW.text} The link to share is here once they can.`
               : isLink
                 ? 'Candidates it fits find it in their jobs. They apply on your own page.'
                 : 'Candidates it fits find it in their jobs. We email you when somebody applies.'}
           </p>
         </div>
       </div>
-      <div className={styles.share}>
-        <div>
-          <b>Share it</b>
-          <p>It opens for candidates who have set up their profile and preferences on Rolish.</p>
+      {isInReview ? null : (
+        <div className={styles.share}>
+          <div>
+            <b>Share it</b>
+            <p>It opens for candidates who have set up their profile and preferences on Rolish.</p>
+          </div>
+          <code>{shareUrl.replace(/^https?:\/\//, '')}</code>
+          <CopyLink url={shareUrl} />
         </div>
-        <code>{shareUrl.replace(/^https?:\/\//, '')}</code>
-        <CopyLink url={shareUrl} />
-      </div>
+      )}
     </Card>
   );
 }
@@ -467,6 +469,8 @@ export function RoleDetailView({
   const { posted } = role;
   const step = stepFor(role, now, isInReview);
   const isWaiting = isInReview && role.isOpen;
+  /** Posted here, and nobody can find it or apply until Rolish has looked at the company. */
+  const isHeldBack = isWaiting && role.isEditable;
   // The skills and the experience stand beside it: the text is the one that was typed.
   const text = posted?.description ?? role.descriptionText;
   const facts: [string, string | null][] = [
@@ -486,8 +490,8 @@ export function RoleDetailView({
         title={role.title}
         subtitle={
           <span className={styles.state}>
-            <Badge tone={role.isOpen ? 'green' : 'neutral'}>
-              {role.isOpen ? 'Open' : 'Closed'}
+            <Badge tone={!role.isOpen ? 'neutral' : isHeldBack ? 'amber' : 'green'}>
+              {!role.isOpen ? 'Closed' : isHeldBack ? 'Waiting for review' : 'Open'}
             </Badge>
             {SOURCE_TEXT[role.source]}
           </span>
@@ -495,14 +499,21 @@ export function RoleDetailView({
         actions={
           role.isEditable ? (
             <>
-              {role.isOpen && !isJustPosted ? <CopyLink url={shareUrl} /> : null}
+              {role.isOpen && !isJustPosted && !isHeldBack ? <CopyLink url={shareUrl} /> : null}
               {role.isOpen ? (
                 <ButtonLink href={`/hiring/roles/${role.roleId}/edit`}>
                   <Icon name="edit" size="sm" />
                   Edit
                 </ButtonLink>
               ) : null}
-              <RoleOpenButton roleId={role.roleId} isOpen={role.isOpen} />
+              <RoleOpenButton
+                roleId={role.roleId}
+                isOpen={role.isOpen}
+                title={role.title}
+                inProgress={APPLICATION_STAGES.filter(
+                  (stage) => !CLOSED_STAGES.includes(stage),
+                ).reduce((sum, stage) => sum + role.counts[stage], 0)}
+              />
             </>
           ) : undefined
         }

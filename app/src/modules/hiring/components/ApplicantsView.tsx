@@ -32,7 +32,7 @@ import { APPLICANTS_SHOWN, IN_REVIEW, STAGE_LABEL, toldBy } from '../types';
 import styles from './applicants.module.css';
 import { BackgroundLine } from './BackgroundLine';
 import { Documents } from './Documents';
-import { MoveButton, PassButton, RoleFilter, StageFilter } from './HiringControls';
+import { MoveButton, PassButton, RoleFilter, StageFilter, StageMover } from './HiringControls';
 import { NEED } from './needs';
 import { OnlyNewest } from './parts';
 
@@ -300,13 +300,17 @@ function ApplicantsBoard({ list, place }: { list: ApplicantList; place: Applican
                   </Link>
                 }
                 lead={<BackgroundLine isCard background={item.background} />}
-                detail={place.roleId ? item.idea : `${item.roleTitle} · ${item.idea}`}
+                detail={place.roleId ? item.idea : item.roleTitle}
                 foot={
                   <>
-                    {need ? <strong>{NEED[need.kind].short}</strong> : <span />}
-                    <time dateTime={item.receivedAt.toISOString()}>
-                      {shortWhen(item.receivedAt)}
-                    </time>
+                    {need ? (
+                      <strong>{NEED[need.kind].short}</strong>
+                    ) : (
+                      <time dateTime={item.receivedAt.toISOString()}>
+                        {shortWhen(item.receivedAt)}
+                      </time>
+                    )}
+                    <StageMover isIcon {...item} current={item.stage} />
                   </>
                 }
               />

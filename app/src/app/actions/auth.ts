@@ -5,6 +5,7 @@ import { z } from 'zod';
 import {
   SIGN_IN_PATH,
   clearSessionCookie,
+  clearSharedJob,
   clearSignInToken,
   clientAddress,
   getCurrentUser,
@@ -14,7 +15,10 @@ import {
   readSignInToken,
   setDeviceToken,
   setSessionCookie,
+  setSharedJob,
   setSignInToken,
+  sharedJobId,
+  sharedJobPath,
 } from '@/lib/auth';
 import { endStaffSession, setStaffCookie } from '@/lib/auth/staff-request';
 import {
@@ -27,6 +31,7 @@ import { connectReturnTo } from '@/lib/auth/return-to';
 import type { AccountKind } from '@/lib/db/schema';
 import { isAppError, toPublicError } from '@/lib/errors';
 import { getLogger } from '@/lib/logger';
+import { getMatchReadiness } from '@/modules/matching';
 
 export interface SignInState {
   step: 'email' | 'code';
@@ -49,6 +54,10 @@ function publicMessage(error: unknown): string {
   }
   return toPublicError(error).message;
 }
+
+/** Their profile or their preferences are still to be filled in. */
+const isBeforeFirstMatches = async (userId: number): Promise<boolean> =>
+  ['no_profile', 'no_preferences'].includes((await getMatchReadiness(userId)).status);
 
 /** One action drives both steps of the sign-in form. Nothing personal goes in the URL. */
 export async function signInAction(
@@ -111,7 +120,15 @@ export async function signInAction(
     } else {
       await endStaffSession();
       await setSessionCookie(signedIn.sessionToken);
-      destination = connectReturnTo(formData.get('returnTo')) ?? homePathFor(signedIn.user.kind);
+      const { id, kind } = signedIn.user;
+      // Only a candidate has a page for the job. Before their first run is done it is kept too.
+      const jobId = kind === 'candidate' ? sharedJobId(formData.get('job')) : null;
+      const isNew = jobId !== null && (await isBeforeFirstMatches(id));
+      if (jobId !== null && isNew) await setSharedJob(jobId);
+      else await clearSharedJob();
+      destination =
+        connectReturnTo(formData.get('returnTo')) ??
+        (jobId === null ? homePathFor(kind) : sharedJobPath(jobId));
     }
     await setDeviceToken(signedIn.deviceToken);
     await clearSignInToken();
@@ -125,5 +142,6 @@ export async function signOutAction(): Promise<void> {
   const user = await getCurrentUser();
   await signOut(await readSessionToken(), user?.id);
   await clearSessionCookie();
+  await clearSharedJob();
   redirect(SIGN_IN_PATH);
 }

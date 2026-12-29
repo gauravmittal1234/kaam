@@ -1,0 +1,123 @@
+import {
+  ENGAGEMENTS,
+  PAY_PERIODS_FOR,
+  WORK_MODES,
+  type Engagement,
+  type PostedPayPeriod,
+} from '@/lib/engagement';
+import { payProblem } from '@/lib/pay-figures';
+import { lakhOf } from '@/lib/rupees';
+import { APPLY_METHODS, type ApplyMethod, type WorkMode } from './constants';
+import type { CompanyRoleDetail } from './roles';
+import { DESCRIPTION_LIMIT } from './types';
+
+/** The role form as it is typed: from nothing, from a role, or from what this browser kept. */
+
+export interface RoleFormValues {
+  title: string;
+  workMode: WorkMode;
+  location: string;
+  description: string;
+  skills: string[];
+  experienceMinYears: number | null;
+  experienceMaxYears: number | null;
+  engagement: Engagement;
+  contractMonths: number | null;
+  payPeriod: PostedPayPeriod;
+  payMinInr: number | null;
+  payMaxInr: number | null;
+  applyMethod: ApplyMethod;
+  applyLink: string | null;
+}
+
+const textOf = (value: number | null | undefined) => (value == null ? '' : String(value));
+
+/** Everything as it is typed, so that nothing is lost when the server says no. */
+export function startFrom(initial: RoleFormValues | undefined) {
+  const inLakh = !initial || initial.payPeriod === 'year';
+  const pay = [initial?.payMinInr ?? null, initial?.payMaxInr ?? null] as const;
+  return {
+    title: initial?.title ?? '',
+    engagement: initial?.engagement ?? ('full_time' as Engagement),
+    workMode: initial?.workMode ?? ('onsite' as WorkMode),
+    contractMonths: textOf(initial?.contractMonths),
+    location: initial?.location ?? '',
+    description: initial?.description ?? '',
+    skills: initial?.skills ?? [],
+    yearsFrom: textOf(initial?.experienceMinYears),
+    yearsTo: textOf(initial?.experienceMaxYears),
+    payPeriod: initial?.payPeriod ?? ('year' as PostedPayPeriod),
+    // Lakh and rupees are kept apart: a figure typed as one is never read as the other.
+    lakhFrom: inLakh && pay[0] !== null ? lakhOf(pay[0]) : '',
+    lakhTo: inLakh && pay[1] !== null ? lakhOf(pay[1]) : '',
+    rupeesFrom: inLakh ? '' : textOf(pay[0]),
+    rupeesTo: inLakh ? '' : textOf(pay[1]),
+    applyMethod: initial?.applyMethod ?? ('kaam' as ApplyMethod),
+    applyLink: initial?.applyLink ?? '',
+  };
+}
+export type TypedRole = ReturnType<typeof startFrom>;
+
+/** What was kept in the browser, if it still is a role form. Anything else is left. */
+export function readTypedRole(value: unknown): TypedRole | null {
+  if (typeof value !== 'object' || value === null) return null;
+  const kept = value as Record<string, unknown>;
+  const blank = startFrom(undefined);
+  for (const [key, example] of Object.entries(blank)) {
+    const isSame = Array.isArray(example)
+      ? Array.isArray(kept[key]) && kept[key].every((item) => typeof item === 'string')
+      : typeof kept[key] === typeof example;
+    if (!isSame) return null;
+  }
+  const typed = kept as unknown as TypedRole;
+  const isKnown =
+    ENGAGEMENTS.includes(typed.engagement) &&
+    WORK_MODES.includes(typed.workMode) &&
+    APPLY_METHODS.includes(typed.applyMethod) &&
+    PAY_PERIODS_FOR[typed.engagement].includes(typed.payPeriod);
+  return isKnown ? typed : null;
+}
+
+/**
+ * A role read from the company's own job board, as a start for posting it here. Only what the
+ * board says: pay in another currency or for another time is left out, not converted.
+ */
+export function valuesFromListed(
+  role: Pick<
+    CompanyRoleDetail,
+    'title' | 'places' | 'descriptionText' | 'engagement' | 'contractMonths' | 'pay'
+  >,
+): RoleFormValues {
+  const engagement = role.engagement ?? 'full_time';
+  const periods: readonly string[] = PAY_PERIODS_FOR[engagement];
+  const { pay } = role;
+  const period = (
+    pay?.currency === 'INR' && periods.includes(pay.interval) ? pay.interval : periods[0]
+  ) as PostedPayPeriod;
+  const figure = (rupees: number | null | undefined) =>
+    pay?.currency === 'INR' && pay.interval === period && rupees && !payProblem(period, rupees)
+      ? rupees
+      : null;
+  const [first = ''] = role.places;
+  const words = `${role.title} ${role.places.join(' ')}`;
+  return {
+    title: role.title.slice(0, 200),
+    workMode: /\bhybrid\b/i.test(words)
+      ? 'hybrid'
+      : /\bremote\b/i.test(words)
+        ? 'remote'
+        : 'onsite',
+    location: first.slice(0, 200),
+    description: role.descriptionText.slice(0, DESCRIPTION_LIMIT),
+    skills: [],
+    experienceMinYears: null,
+    experienceMaxYears: null,
+    engagement,
+    contractMonths: engagement === 'contract' ? role.contractMonths : null,
+    payPeriod: period,
+    payMinInr: figure(pay?.min),
+    payMaxInr: figure(pay?.max),
+    applyMethod: 'kaam',
+    applyLink: null,
+  };
+}

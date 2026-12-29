@@ -5,7 +5,7 @@ import { workNote } from '@/lib/engagement';
 import type { MoneyRange } from '@/lib/rupees';
 import { detectIndiaFit } from '@/modules/roles/location';
 import styles from './role-form.module.css';
-import type { TypedRole } from './RoleForm';
+import type { TypedRole } from '../role-draft';
 
 /** The place as the Jobs list will write it, read by the same rules. */
 function placeOf({ location, workMode }: TypedRole): string {
