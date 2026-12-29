@@ -39,7 +39,6 @@
   display: grid;
   justify-items: start;
   gap: 16px;
-  padding-top: 24px;
 }
 .languages {
   padding: 8px 16px;
@@ -75,14 +74,13 @@
   font-weight: 600;
   color: var(--ind);
 }
-.go,
 .ways {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 8px;
 }
-.go > :first-child {
+.go {
   min-width: 136px;
 }
 .privacy {
@@ -96,35 +94,32 @@
   margin-top: 1px;
 }
 
-/* The first look: what it is and the way in, beside what comes of it. */
+/* The first look, on the page's own grid: the way in, beside what comes of it. */
 .wide {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  grid-template-rows: auto 1fr;
-  gap: 32px 64px;
-  max-width: 1040px;
-  min-height: 0;
+  grid-template-rows: auto auto 1fr;
+  gap: 24px 48px;
 }
-.wide h1 {
-  font: 600 36px/44px var(--disp);
+.top {
+  grid-column: 1 / -1;
 }
 .example {
   position: relative;
-  grid-area: 1 / 2 / 3 / 3;
+  grid-area: 2 / 2 / 4 / 3;
   align-self: start;
   display: grid;
   justify-items: center;
   gap: 12px;
-  margin: 24px 0 0;
+  margin: 0;
   padding: 24px;
   border-radius: var(--r-lg);
-  background: var(--ink);
-  color: #fff;
+  background: var(--ind-soft);
 }
 .example figcaption {
   justify-self: start;
   font: var(--t-meta);
-  color: rgb(255 255 255 / 0.72);
+  color: var(--ink2);
 }
 .said,
 .became {
@@ -135,12 +130,12 @@
   border-radius: var(--r-lg);
 }
 .said {
-  background: rgb(255 255 255 / 0.1);
+  background: var(--surface);
 }
 .said svg {
   width: 150px;
   height: 24px;
-  fill: var(--mar);
+  fill: var(--ind);
 }
 .said > span,
 .became > span:first-child {
@@ -172,18 +167,10 @@
     grid-template-columns: minmax(0, 1fr);
     grid-template-rows: none;
     gap: 24px;
-    max-width: 640px;
-  }
-  .wide h1 {
-    font: 600 28px/36px var(--disp);
   }
   .example {
     grid-area: auto;
-    margin: 0;
     padding: 16px;
-  }
-  .wide .intro {
-    padding-top: 8px;
   }
 }
 
