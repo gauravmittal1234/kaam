@@ -7,6 +7,7 @@ import {
   readSignInCode,
   signInAsNew,
   startPitchFromJobs,
+  closeRole,
 } from './helpers';
 import { closeSheet, openPanel, sendPitchNow } from './pitch-panels';
 
@@ -443,8 +444,7 @@ test('contract work is posted, found, filtered and chosen, and its rate is never
 
   // Closed again: other tests count the open roles at this sample company.
   await hiring.goto(`/hiring/roles/${roleId}`);
-  await hiring.getByRole('button', { name: 'Close role' }).click();
-  await expect(hiring.getByRole('button', { name: 'Reopen role' })).toBeVisible();
+  await closeRole(hiring);
   await page.goto('/matches?view=outside&work=contract');
   await expect(row).toHaveCount(0);
   await hiring.context().close();

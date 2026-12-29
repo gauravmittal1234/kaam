@@ -41,13 +41,39 @@ export async function HiringFrame({ children }: { children: ReactNode }) {
         ]}
         menu={[
           [
-            { href: '/hiring/team', label: 'Team', icon: 'people', also: ['/hiring/verify'] },
-            { href: '/hiring/account', label: 'Account', icon: 'gear' },
+            {
+              href: '/hiring/team',
+              label: 'Team',
+              icon: 'people',
+              also: ['/hiring/verify'],
+              words: 'invite colleague settings',
+            },
+            {
+              href: '/hiring/account',
+              label: 'Account',
+              icon: 'gear',
+              words: 'settings your name job title email sign out leave delete',
+            },
             { href: '/hiring/how-it-works', label: 'How Rolish works', icon: 'info' },
           ],
         ]}
+        pages={
+          actor && !isOnHold
+            ? [
+                {
+                  href: '/hiring/verify',
+                  label: 'Company',
+                  icon: 'briefcase',
+                  words: 'settings website logo domain review',
+                },
+                { href: '/hiring/roles/new', label: 'Post a role', icon: 'plus', words: 'new job' },
+              ]
+            : []
+        }
         search={
-          actor && !isOnHold ? { label: 'people, roles', find: findInHiringAction } : undefined
+          actor && !isOnHold
+            ? { label: 'people, employers, roles', find: findInHiringAction }
+            : undefined
         }
         user={{ displayName: user.displayName, email: user.email, roleLabel: 'Hiring' }}
       />

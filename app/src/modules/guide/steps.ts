@@ -39,7 +39,7 @@ function hiringSteps(facts: HiringFacts, marks: ReadonlySet<string>): PathStep[]
   const hasApplicant = facts.applicants > 0;
   const team = marks.has(TEAM_SKIPPED) ? 'skipped' : isVerified ? 'ready' : 'locked';
   return [
-    step('email', 'Work email', done(isVerified, 'ready')),
+    step('email', 'Your company', done(isVerified, 'ready')),
     step('role', 'First role', done(isVerified && hasRole, isVerified ? 'ready' : 'locked')),
     step(
       'applicant',

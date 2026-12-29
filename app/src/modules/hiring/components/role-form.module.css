@@ -286,3 +286,10 @@
     min-height: 40px;
   }
 }
+@media (max-width: 640px) {
+  /* A gap is something to press: never smaller than a finger. */
+  .sentence .blank {
+    min-width: 56px;
+    height: 44px;
+  }
+}

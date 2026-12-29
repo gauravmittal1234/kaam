@@ -54,9 +54,11 @@ export default async function SignInPage({ searchParams }: Props) {
       <main id="main" tabIndex={-1} className={styles.main}>
         <SignInForm
           heading={{
-            title: shared ? 'Sign in to see it and apply' : 'Sign in or join',
+            title: shared ? 'Sign in to apply' : 'Sign in or join',
             text: config.invitedEmails
-              ? `${config.appName} is private for now. Codes go only to invited email addresses.`
+              ? shared
+                ? `${config.appName} is private for now, so for the moment codes go only to invited email addresses.`
+                : `${config.appName} is private for now. Codes go only to invited email addresses.`
               : shared
                 ? 'We email you a one-time code. There is no password, and a new account takes the same code.'
                 : 'We email you a one-time code. There is no password.',

@@ -41,7 +41,7 @@
   border-top: 4px solid var(--mar);
   border-radius: var(--r-lg);
   background: var(--surface);
-  overflow: hidden;
+  overflow: clip;
 }
 .read > header {
   display: flex;
@@ -406,8 +406,13 @@
   .idea {
     font: 600 24px/32px var(--disp);
   }
+  /* The decision stays in view above the menu while the rest is read. */
   .read > footer {
-    padding: 12px var(--pad) 16px;
+    position: sticky;
+    bottom: var(--foot-h);
+    z-index: 4;
+    padding: 12px var(--pad);
+    background: var(--surface);
   }
   .read > footer > p {
     text-align: left;

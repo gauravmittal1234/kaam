@@ -16,8 +16,13 @@
 .who {
   display: flex;
   align-items: center;
-  gap: 20px;
-  padding: 24px 32px;
+  gap: 16px;
+  padding: 16px 32px;
+}
+.who > :first-child {
+  width: 56px;
+  height: 56px;
+  font-size: 18px;
 }
 .who > div:nth-child(2) {
   flex: 1;
@@ -63,7 +68,7 @@
   display: flex;
   align-items: center;
   gap: 12px;
-  padding: 12px 32px;
+  padding: 8px 32px;
   border-top: 1px solid var(--line);
 }
 .stage > p {
@@ -134,16 +139,16 @@
 }
 /* The idea is the title of the page they wrote. */
 .idea {
-  padding: 36px 48px 20px;
+  padding: 24px 48px 12px;
 }
 .idea > p {
   font: 600 13px/18px var(--body);
   color: var(--mute);
 }
 .idea h2 {
-  max-width: 20em;
-  margin-top: 8px;
-  font: 600 32px/40px var(--disp);
+  max-width: 30em;
+  margin-top: 4px;
+  font: 600 24px/32px var(--disp);
   letter-spacing: -0.02em;
   text-wrap: balance;
   overflow-wrap: anywhere;
@@ -252,7 +257,7 @@
     gap: 16px;
   }
   .idea {
-    padding: 28px 32px 16px;
+    padding: 20px 32px 12px;
   }
   .all {
     padding: 16px 32px;
@@ -273,19 +278,24 @@
     position: static;
   }
   .who {
-    padding: 20px var(--pad);
+    padding: 16px var(--pad);
   }
   .stage {
-    padding: 12px var(--pad);
+    padding: 8px var(--pad);
   }
 }
 @media (max-width: 640px) {
   .who {
     align-items: flex-start;
-    gap: 14px;
+    gap: 12px;
+  }
+  /* The job they hold says it shorter. */
+  .headline:has(+ .background) {
+    display: none;
   }
   .stage {
     flex-wrap: wrap;
+    gap: 4px 12px;
   }
   .stage > p {
     order: 5;
@@ -299,17 +309,17 @@
     width: 18px;
   }
   .idea {
-    padding: 20px var(--pad) 12px;
+    padding: 16px var(--pad) 8px;
   }
   .idea h2 {
-    font: 600 24px/32px var(--disp);
+    font: 600 20px/26px var(--disp);
   }
   .all {
     padding: 14px var(--pad);
   }
   .who > :first-child {
-    width: 56px;
-    height: 56px;
-    font-size: 18px;
+    width: 44px;
+    height: 44px;
+    font-size: 15px;
   }
 }

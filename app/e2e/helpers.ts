@@ -148,3 +148,10 @@ export async function startPitchHere(page: Page, title: string): Promise<void> {
   await expect(page.getByTestId('start-route')).toBeVisible();
   await page.getByRole('button', { name: 'Write my pitch' }).click();
 }
+
+/** Close a role from its own page: the button asks, and says what it does, before it is done. */
+export async function closeRole(page: Page): Promise<void> {
+  await page.getByRole('button', { name: 'Close role' }).click();
+  await page.getByRole('alertdialog').getByRole('button', { name: 'Close role' }).click();
+  await expect(page.getByRole('button', { name: 'Reopen role' })).toBeVisible();
+}

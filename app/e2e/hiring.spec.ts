@@ -9,6 +9,7 @@ import {
   signInAsNew,
   startPitchFromJobs,
   startPitchHere,
+  closeRole,
 } from './helpers';
 import { closeSheet, openPanel, openSend } from './pitch-panels';
 
@@ -269,8 +270,7 @@ test('a hiring user checks their work email, posts a role, and a candidate finds
 
   // Closing the role takes it out of what candidates are offered (and leaves the sample
   // company as the other browser tests expect it).
-  await hiring.page.getByRole('button', { name: 'Close role' }).click();
-  await expect(hiring.page.getByRole('button', { name: 'Reopen role' })).toBeVisible();
+  await closeRole(hiring.page);
   await expect(hiring.page.getByRole('link', { name: 'Edit' })).toHaveCount(0);
   await page.goto(`/matches/${roleId}`);
   await eventually(page, async () => {
@@ -361,6 +361,12 @@ test('a sent pitch reaches the hiring team without any pay, and a stage change s
   await hiring.page.keyboard.type('asha sam');
   const found = hiring.page.getByRole('option').first();
   await expect(found).toContainText('Asha Sample');
+  // Or by the employer on the resume they sent, and settings by what is on them.
+  const search = hiring.page.getByRole('combobox', { name: /^Search people/ });
+  await search.fill('lantern');
+  await expect(found).toContainText('Lantern Labs');
+  await search.fill('logo');
+  await expect(found).toContainText('Company');
   await hiring.page.keyboard.press('Escape');
 
   // What the candidate sent is there. Their pay is not, on the screen or in the page's data.
@@ -431,6 +437,27 @@ test('a sent pitch reaches the hiring team without any pay, and a stage change s
   await expect(hiring.page.getByTestId('thread-message')).toHaveText(message);
   await expectNoSidewaysScroll(hiring.page);
 
+  // On the board a card moves its person with the same question, by keyboard too.
+  await hiring.page.goto('/hiring/applicants?view=board');
+  const boardCard = hiring.page
+    .getByTestId('applicant-card')
+    .filter({ has: hiring.page.locator(`a[href="/hiring/applications/${applicationId}"]`) });
+  await boardCard.getByRole('button', { name: 'Move Asha Sample to another stage' }).focus();
+  await hiring.page.keyboard.press('Enter');
+  await expect(hiring.page.getByTestId('stage-mover')).toContainText('Shortlisted');
+  await hiring.page.keyboard.press('Escape');
+  await expectNoSidewaysScroll(hiring.page);
+
+  // Someone who could never join is not invited, and the reason is given.
+  await hiring.page.goto('/hiring/team');
+  await hiring.page.getByLabel('Colleague’s work email').fill('friend@gmail.com');
+  await hiring.page.getByRole('button', { name: 'Write the email' }).click();
+  await expect(hiring.page.getByText(/Only a work email at tidewater\.example/)).toBeVisible();
+
+  // An address that leads nowhere keeps the menu.
+  expect((await hiring.page.goto('/hiring/nope'))?.status()).toBe(404);
+  await expect(hiring.page.getByRole('navigation', { name: 'Main' })).toBeVisible();
+
   // The candidate's tracker shows the stage in neutral words, and never the note.
   await page.goto(`/tracker/${pitchId}`);
   const card = page.getByTestId('hiring-application-card');
@@ -499,6 +526,18 @@ test('a sent pitch reaches the hiring team without any pay, and a stage change s
   await expect(conversation).toContainText('1 unread');
   await conversation.getByRole('link').click();
   await expect(hiring.page.getByTestId('open-conversation')).toContainText('Tuesday works for me.');
+  // What was just written is in view, above the box it was written in.
+  const box = hiring.page.getByTestId('hiring-message-form').getByLabel('Message the candidate');
+  for (const text of ['First line\nand a second', 'Then this\nand more', 'See you on Tuesday.']) {
+    await box.fill(text);
+    await hiring.page.getByRole('button', { name: 'Send message' }).click();
+    const sent = hiring.page.getByTestId('thread-message').filter({ hasText: text.split('\n')[0] });
+    await expect(sent).toBeInViewport({ ratio: 0.9 });
+    await expect(async () => {
+      const [last, form] = [await sent.boundingBox(), await box.boundingBox()];
+      expect(last!.y + last!.height).toBeLessThanOrEqual(form!.y);
+    }).toPass({ timeout: 5000 });
+  }
   await expectNoSidewaysScroll(hiring.page);
   await eventually(hiring.page, async () => {
     await expect(conversation).not.toContainText('unread', { timeout: 1000 });
@@ -678,8 +717,7 @@ test('a company its own hiring user added takes no applications until Rolish rev
 
   // Leaves the sample matches as the other tests expect them.
   await owner.page.goto(`/hiring/roles/${roleId}`);
-  await owner.page.getByRole('button', { name: 'Close role' }).click();
-  await expect(owner.page.getByRole('button', { name: 'Reopen role' })).toBeVisible();
+  await closeRole(owner.page);
   await owner.close();
 });
 

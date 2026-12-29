@@ -3,6 +3,7 @@ import { closeDb, getPool } from '@/lib/db';
 import { resetPorts } from '@/ports/registry';
 import { putOnHold, setUpApplicationWorld, type ApplicationWorld } from '@/test/applications';
 import { expectNoCandidatePay } from '@/test/hiring';
+import { backgroundOf } from './background';
 import { findForCompany } from './find';
 import { markCompanyReviewed } from './verify';
 
@@ -25,6 +26,7 @@ describe('the hiring search', () => {
           applicationId: world.applicationId,
           name: 'Asha Sample',
           roleTitle: expect.stringContaining('Product Manager'),
+          job: null,
         },
       ]);
     }
@@ -32,6 +34,29 @@ describe('the hiring search', () => {
       expect((await find(words)).applicants, words).toEqual([]);
     }
     expectNoCandidatePay(await find('asha'));
+  });
+
+  it('finds an applicant by the employer on their resume, and says so', async () => {
+    const { rows } = await getPool().query<{ resume_body: string }>(
+      'SELECT resume_body FROM applications WHERE id = $1',
+      [world.applicationId],
+    );
+    const { job } = backgroundOf(rows[0]?.resume_body ?? '');
+    const employer = job?.company.split(' ')[0] as string;
+    for (const words of [employer, `asha ${employer.toLowerCase()}`]) {
+      const { applicants } = await find(words);
+      expect(applicants, words).toHaveLength(1);
+      expect(applicants[0]?.job).toContain(job?.company);
+      expectNoCandidatePay(applicants);
+    }
+    expect((await find(employer, world.zed)).applicants).toEqual([]);
+  });
+
+  it('does not take a word elsewhere in the resume for the employer', async () => {
+    await getPool().query(
+      `UPDATE applications SET resume_body = resume_body || E'\n- Zebracrossing'`,
+    );
+    expect((await find('zebracrossing')).applicants).toEqual([]);
   });
 
   it('finds the company’s roles by their title', async () => {

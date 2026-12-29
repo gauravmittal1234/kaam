@@ -1,5 +1,7 @@
 .field {
   display: grid;
+  /* Beside a field with more under it, the box keeps its height. */
+  align-content: start;
   min-width: 0;
 }
 .label {
@@ -50,6 +52,12 @@
 .withUnit:focus-within {
   border-color: var(--ind);
   box-shadow: inset 0 0 0 1px var(--ind);
+}
+/* The frame around it goes red, once. */
+.withUnit .input[aria-invalid='true'],
+.withUnit .input[aria-invalid='true']:focus {
+  border: 0;
+  box-shadow: none;
 }
 .withUnit:has([aria-invalid='true']) {
   border-color: var(--red);

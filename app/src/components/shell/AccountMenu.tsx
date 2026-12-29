@@ -14,6 +14,8 @@ export interface MenuLink {
   icon: IconName;
   /** Another part of the same section, at an address of its own. */
   also?: string[];
+  /** What else the search finds it by. */
+  words?: string;
   /** What waits there, or what it is for. Shown on the tiles only. */
   note?: string;
   /** The note is a thing that is really coming up, not a description. */

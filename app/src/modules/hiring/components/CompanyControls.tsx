@@ -324,6 +324,7 @@ export function EditName({ fullName, jobTitle }: { fullName: string; jobTitle: s
         <form
           id={id}
           className={styles.form}
+          onChange={() => setError(null)}
           onSubmit={(event) => {
             event.preventDefault();
             const form = new FormData(event.currentTarget);
@@ -371,9 +372,19 @@ export function Invite({
   isAlone: boolean;
 }) {
   const [said, setSaid] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
   const write = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const to = String(new FormData(event.currentTarget).get('colleague') ?? '').trim();
+    const theirs = to.slice(to.lastIndexOf('@') + 1).toLowerCase();
+    // The same rule as when they join: this domain, or one under it.
+    if (domain && theirs !== domain && !theirs.endsWith(`.${domain}`)) {
+      setSaid(null);
+      setError(
+        `Nobody can join ${companyName} with an address at ${theirs}. Only a work email at ${domain} proves they work there.`,
+      );
+      return;
+    }
     const body = [
       `Join me on the hiring team of ${companyName} on Rolish.`,
       `1. Open ${joinUrl}`,
@@ -404,6 +415,8 @@ export function Invite({
             autoComplete="off"
             maxLength={320}
             placeholder={domain ? `name@${domain}` : undefined}
+            error={error ?? undefined}
+            onChange={() => setError(null)}
             required
           />
           <div className={styles.row}>

@@ -135,7 +135,7 @@ test('a new hiring manager is shown the way from the work email to a team', asyn
   test.setTimeout(240_000);
   await signInAsNew(page, browser, baseURL as string, 'guide-hiring', 'hiring');
   const steps = page.getByRole('list', { name: 'Get started' });
-  await expect(steps.locator('[aria-current="step"]')).toContainText('Work email');
+  await expect(steps.locator('[aria-current="step"]')).toContainText('Your company');
   await expectNoSidewaysScroll(page);
 
   await page.goto('/hiring/applicants');
