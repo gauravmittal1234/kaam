@@ -3,7 +3,7 @@
 Things the build cannot do without you. Add to this list during the build; do not block on it.
 
 ## Start here (29 December 2026)
-1. Sign in at https://app.rolish.in and say what looks wrong. The last scores are in `docs/reviews/15-panel.md`.
+1. Sign in at https://app.rolish.in and say what looks wrong. The last scores are in `docs/reviews/16-panel.md` (about 6.8 of 10, a stricter judge than before).
 2. **The name of who runs Rolish and a contact address that may be shown publicly.** The website, the privacy page, the resume comparison and both assistant listings all wait for these.
 3. A lawyer's yes to the privacy page (`site/policies/privacy.md`). Ask also about placement-agency rules and paid plans (`docs/research/12-seo-strategy.md`).
 4. Switches that are off and can be opened by you: `CHECK_ENABLED` ("Is this job real?"), `PREVIEW_ENABLED` (open jobs without an account), `PREVIEW_RESUME_ENABLED` (after point 3). They are in `/etc/rolish/rolish.env` on the server.
@@ -14,6 +14,8 @@ Things the build cannot do without you. Add to this list during the build; do no
 9. Reply to the test pitch from the rolish.in mailbox, so that a reply is seen arriving in Messages (`docs/GMAIL_TEST.md`), and say yes to one test alert email from the server.
 10. Before real payments: live Razorpay keys limited to the server's address (13.205.97.227), a webhook secret, and some money in the Razorpay balance for refunds (`docs/PAYMENTS.md`).
 11. Before public sign-up: a named grievance officer, Google's review for reading mail, and paid plans for Supabase and Resend. Then the listings in `docs/AI_LISTING.md`.
+12. Confirm or change the new rule for careers inboxes: one new pitch a week from each candidate, and at most 10 a day to one inbox from everybody. Before, one candidate closed the inbox for all others for a week. A named person's address keeps one a week.
+13. Whether the Backdoor comparison page should say that we studied Backdoor while building.
 
 ## Accounts and keys
 - [x] Google Cloud test project `rolish-518919` with a Gmail login for this computer (values in `.env`). A second, production project is needed before launch.
