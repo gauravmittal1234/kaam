@@ -63,7 +63,7 @@ export default async function CandidateHomePage() {
     return guide ? (
       <Stack>
         <PathView path={guide.path} panels={setUpPanels(guide.facts)} canHide={false} />
-        <InThree who="candidate" />
+        <InThree />
       </Stack>
     ) : null;
   }
