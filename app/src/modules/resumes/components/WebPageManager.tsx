@@ -15,10 +15,18 @@ import {
   type ResumeSource,
   type WebPageState,
 } from '../types';
-import { designsFor, lookFromAccent, lookOf, roleFrom, type WebLook } from '../web-resume/designs';
+import {
+  designsFor,
+  lookFromAccent,
+  lookOf,
+  roleFrom,
+  type WebDesign,
+  type WebLook,
+} from '../web-resume/designs';
 import { DesignGallery } from './DesignGallery';
 import { PageParts } from './PageParts';
 import { LINES, PublishCard, type PublishDraft } from './PublishCard';
+import { SpecialFields } from './SpecialFields';
 import { useResumeSettings } from './use-settings';
 import { WebStage } from './WebStage';
 import styles from './web-editor.module.css';
@@ -71,10 +79,6 @@ export function WebPageManager({
   const [isAsked, setAsked] = useState(false);
   const reach = useRef<HTMLFieldSetElement>(null);
   const { address, contact, isListed, isUnreachable } = draft;
-  const document = useMemo(
-    () => publicDocument(source, settings, contact),
-    [source, settings, contact],
-  );
   // Every part the resume has, those kept off the page too, in the order they stand in.
   const parts = useMemo(() => {
     const all = { ...settings, page: { ...settings.page, hidden: [] } };
@@ -92,6 +96,12 @@ export function WebPageManager({
         : lookOf(designsFor(roleFrom(source.headline))[0])),
     [settings.web, settings.accent, state.isLive, source.headline],
   );
+  const documents = useMemo(() => {
+    const plain = publicDocument(source, { ...settings, web: lookOf('profile') }, contact);
+    const told = publicDocument(source, { ...settings, web: lookOf('cases') }, contact);
+    return (design: WebDesign) => (design === 'cases' ? told : plain);
+  }, [source, settings, contact]);
+  const document = documents(look.design);
   const choose = (web: WebLook) => change((now) => ({ ...now, web }));
   const values: Record<keyof PageContact, string> = {
     email: settings.contact.email,
@@ -105,6 +115,7 @@ export function WebPageManager({
     settings.web?.design !== initial.web?.design ||
     settings.web?.palette !== initial.web?.palette ||
     JSON.stringify(settings.page) !== JSON.stringify(initial.page) ||
+    JSON.stringify(settings.special) !== JSON.stringify(initial.special) ||
     LINES.some(({ key }) => contact[key] !== state.contact[key]);
   const hasNews = !state.isLive || state.hasChanged || isEdited;
   const ticked = LINES.filter(({ key }) => contact[key]).map(({ key }) => key);
@@ -182,15 +193,28 @@ export function WebPageManager({
         fullHref={whole}
         onLeave={() => void flush()}
         words={
-          <PageParts
-            parts={parts}
-            page={settings.page}
-            onChange={(page) => change((now) => ({ ...now, page }))}
-          />
+          <>
+            <PageParts
+              parts={parts}
+              page={settings.page}
+              onChange={(page) => change((now) => ({ ...now, page }))}
+            />
+            {look.design === 'cases' ? (
+              <div className={styles.told}>
+                <h3>Tell it as a case</h3>
+                <p>The problem, what you did and what came of it. These stand first on the page.</p>
+                <SpecialFields
+                  need="stories"
+                  special={settings.special}
+                  onChange={(update) => change((now) => ({ ...now, special: update(now.special) }))}
+                />
+              </div>
+            ) : null}
+          </>
         }
       />
       <DesignGallery
-        document={document}
+        documents={documents}
         look={look}
         onChange={(web, isPressed) => {
           choose(web);

@@ -28,7 +28,9 @@
   aspect-ratio: 390 / 800;
 }
 .screen[data-on='card'] {
-  aspect-ratio: 4 / 3;
+  /* Narrow enough for its words to be read at this size. */
+  --page: 820px;
+  aspect-ratio: 5 / 6;
   contain: strict;
 }
 .page {
@@ -57,7 +59,7 @@
   outline: 6px solid var(--ind);
   outline-offset: -6px;
 }
-/* Ten pages that all move are too many: a card moves when it is pointed at. */
+/* Five pages that all move are too many: a card moves when it is pointed at. */
 .screen[data-still] :global(.wr) :is(*, *::before, *::after) {
   animation: none;
   transition: none;
@@ -207,6 +209,20 @@
   margin-bottom: 4px;
   font: var(--t-label);
 }
+.told {
+  display: grid;
+  gap: 8px;
+  margin-top: 20px;
+  padding-top: 20px;
+  border-top: 1px solid var(--line);
+}
+.told h3 {
+  font: var(--t-label);
+}
+.told > p {
+  color: var(--mute);
+  font: var(--t-meta);
+}
 .parts {
   margin: 0 0 8px;
   padding: 0;
@@ -346,15 +362,6 @@
   font: 600 20px/28px var(--disp);
   letter-spacing: -0.01em;
 }
-.roles {
-  display: flex;
-  flex: 1 1 320px;
-  gap: 4px;
-  min-width: 0;
-  overflow-x: auto;
-  scrollbar-width: none;
-}
-.roles button,
 .turns button {
   flex: none;
   min-width: 40px;
@@ -365,16 +372,8 @@
   font: var(--t-label);
   cursor: pointer;
 }
-.roles button:hover,
 .turns button:hover {
   background: var(--sunken);
-}
-.roles button[aria-pressed='true'] {
-  background: var(--ink);
-  color: var(--surface);
-}
-.roles button:focus-visible {
-  outline-offset: -3px;
 }
 .turns {
   display: flex;
@@ -403,14 +402,14 @@
 }
 .gallery[data-open] .cards {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 380px), 1fr));
   gap: 32px 24px;
   overflow: visible;
 }
 .card {
   position: relative;
   display: grid;
-  flex: 0 0 376px;
+  flex: 0 0 408px;
   gap: 12px;
   align-content: start;
   min-width: 0;
@@ -767,11 +766,6 @@
   .turns {
     display: none;
   }
-  .roles {
-    flex: 1 1 100%;
-    margin: 0 calc(-1 * var(--gutter));
-    padding: 0 var(--gutter);
-  }
   /* The way to publish stays in reach while there is something to publish. */
   .send:not([data-idle]) {
     position: fixed;
@@ -820,7 +814,7 @@
     gap: 16px;
   }
   .card {
-    flex-basis: 216px;
+    flex-basis: 288px;
   }
   .screen[data-on='card'] {
     --page: 390px;

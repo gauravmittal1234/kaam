@@ -58,9 +58,17 @@ export function publicDocument(
   const open = publicSettings(settings, chosen, source.location);
   const { note, order, hidden } = settings.page;
   const { sections, ...document } = buildResume(source, open);
+  // Only the design that tells results as cases has a place for them, so only it takes them along.
+  const stories =
+    settings.web?.design === 'cases'
+      ? open.special.stories.filter(
+          (story) => story.title.trim() && (story.action.trim() || story.result.trim()),
+        )
+      : [];
   return {
     ...document,
     ...(note ? { note } : {}),
+    ...(stories.length > 0 ? { stories } : {}),
     sections: inOrder(sections, order).filter((section) => {
       const part = partOf(section);
       return part === null || !hidden.includes(part);

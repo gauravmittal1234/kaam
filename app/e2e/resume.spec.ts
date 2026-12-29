@@ -148,9 +148,9 @@ test('a resume is set up, downloaded, and put on the web and taken down', async 
   await expect(web).toContainText('Asha Sample');
   await expectNoSidewaysScroll(page);
   // Another design is one press, and it is the one that goes on the web.
-  await page.getByText('Timeline', { exact: true }).click();
-  await expect(page.getByRole('radio', { name: 'Timeline', exact: true })).toBeChecked();
-  await expect(web.locator('.wr-timeline')).toBeVisible();
+  await page.getByText('Career map', { exact: true }).click();
+  await expect(page.getByRole('radio', { name: 'Career map', exact: true })).toBeChecked();
+  await expect(web.locator('.wr-career')).toBeVisible();
   // What they look for, and a part that is moved and one that is left off.
   await page.getByRole('button', { name: 'Words', exact: true }).click();
   await page.getByLabel('Looking for').fill('Product roles in Pune, from March');
@@ -174,16 +174,14 @@ test('a resume is set up, downloaded, and put on the web and taken down', async 
   expect(response?.headers()['x-robots-tag']).toContain('noindex');
   expect(response?.headers()['referrer-policy']).toBe('no-referrer');
   await expect(outside.getByRole('heading', { level: 1, name: 'Asha Sample' })).toBeVisible();
-  // At the top and again at the end, where they have read enough to write.
   const write = outside.getByRole('link', { name: 'asha.reach@example.test' });
-  await expect(write.first()).toBeVisible();
-  await expect(write).toHaveCount(2);
+  await expect(write).toBeVisible();
   await expect(outside.locator('body')).not.toContainText('98765');
   await expect(outside.locator('body')).not.toContainText('Led a team of 6');
   expect(await outside.locator('script').count()).toBe(1);
   // Its own script ran, under the same rules as every other page.
   await expect(outside.locator('.wr.is-live')).toBeVisible();
-  await expect(outside.locator('.wr-timeline')).toBeVisible();
+  await expect(outside.locator('.wr-career')).toBeVisible();
   await expect(outside.locator('body')).toContainText('Product roles in Pune, from March');
   await expect(outside.getByRole('heading', { name: 'Education' })).toHaveCount(0);
   expect(await visitor.cookies()).toEqual([]);

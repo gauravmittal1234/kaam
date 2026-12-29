@@ -20,7 +20,7 @@ import {
   WEB_ROLES,
 } from './designs';
 import { webFont } from './fonts';
-import { chartOf, cutFigure, readDocument } from './read';
+import { chartOf, cutFigure, finderOf, halvesOf, readDocument } from './read';
 
 const FULL: ResumeDocument = {
   name: 'Asha Sample',
@@ -247,21 +247,27 @@ describe('what was stored before there were designs', () => {
   });
 
   it('takes no palette from another design', () => {
-    const web = { design: 'bento', palette: 'garden' };
+    const web = { design: 'brief', palette: 'garden' };
     expect(resumeSettingsSchema.parse({ ...DEFAULT_SETTINGS, web }).web).toBeNull();
-    expect(lookOf('bento', 'garden')).toEqual({ design: 'bento', palette: 'cloud' });
-    expect(lookOf('nothing')).toEqual({ design: 'quiet', palette: 'stone' });
+    expect(lookOf('brief', 'garden')).toEqual({ design: 'brief', palette: 'sky' });
+    expect(lookOf('nothing')).toEqual({ design: 'document', palette: 'ink' });
   });
 
   it.each([
-    ['tiles', 'night', 'bento', 'onyx'],
-    ['editor', 'daylight', 'docs', 'paper'],
-    ['metro', 'red', 'timeline', 'dusk'],
-    ['poster', 'jade', 'studio', 'monsoon'],
-    ['frontpage', 'pink', 'feature', 'plum'],
-    ['grid', 'black', 'index', 'night'],
-    ['print', 'madder', 'studio', 'fig'],
-    ['letterhead', 'wine', 'quiet', 'oxblood'],
+    ['tiles', 'night', 'brief', 'slate'],
+    ['editor', 'daylight', 'profile', 'ink'],
+    ['metro', 'red', 'career', 'violet'],
+    ['letterhead', 'wine', 'document', 'wine'],
+    ['feature', 'plum', 'cases', 'plum'],
+    ['launch', 'sea', 'cases', 'leaf'],
+    ['index', 'field', 'brief', 'sage'],
+    ['timeline', 'coast', 'career', 'harbour'],
+    ['studio', 'night', 'profile', 'night'],
+    ['docs', 'moss', 'profile', 'pine'],
+    ['bento', 'peach', 'brief', 'rose'],
+    ['quiet', 'slate', 'document', 'navy'],
+    ['kite', 'basant', 'profile', 'clay'],
+    ['numbers', 'press', 'cases', 'signal'],
   ])('reads the replaced look %s, %s as %s, %s', (design, palette, now, colour) => {
     const today = { design: now, palette: colour };
     const web = { design, palette };
@@ -271,13 +277,13 @@ describe('what was stored before there were designs', () => {
   });
 
   it('keeps the colour of a page that never had a design', () => {
-    expect(lookFromAccent('wine')).toEqual({ design: 'quiet', palette: 'oxblood' });
-    expect(lookFromAccent('plum')).toEqual({ design: 'quiet', palette: 'stone' });
+    expect(lookFromAccent('wine')).toEqual({ design: 'document', palette: 'wine' });
+    expect(lookFromAccent('plum')).toEqual({ design: 'document', palette: 'ink' });
   });
 });
 
 describe('which design for whom', () => {
-  it('has at least two designs for every kind of work, and all ten in every order', () => {
+  it('has at least two designs for every kind of work, and all of them in every order', () => {
     for (const role of WEB_ROLES) {
       expect(
         WEB_DESIGNS.filter((design) => DESIGN[design].roles.includes(role)).length,
@@ -303,22 +309,52 @@ describe('figures', () => {
     ['Joined in 2019', null],
   ])('cuts from "%s": %s', (line, figure) => expect(cutFigure(line)).toBe(figure));
 
-  it.each(['top', 'each', 'none'] as const)('every line is given once (%s)', (pull) => {
-    const doc = readDocument(FULL, pull, new Date('2026-12-29'));
-    const lines = [
-      ...doc.figures.map((figure) => figure.text),
-      ...(doc.jobs?.items ?? []).flatMap((job) => [
-        ...(job.lead ? [job.lead.text] : []),
-        ...job.points,
-      ]),
-    ];
-    const all = FULL.sections.flatMap((section) =>
-      section.kind === 'experience' && section.title === 'Experience'
-        ? section.jobs.flatMap((job) => job.points)
-        : [],
-    );
-    expect(lines.sort()).toEqual(all.sort());
+  it('gives every line of every job once, in its own words', () => {
+    const doc = readDocument(FULL, new Date('2026-12-29'));
+    expect(doc.jobs?.items.map((job) => job.lines.map((line) => line.text))).toEqual([
+      [
+        'Cut drop-off from 31% to 22% in two quarters',
+        'Grew orders to ₹4.2 crore a month',
+        'Writes the weekly note',
+      ],
+      ['Served 14,000 shops', 'Built the first dashboard'],
+    ]);
   });
+});
+
+describe('a skill and what proves it', () => {
+  it.each([
+    ['SQL', 'Wrote the SQL behind it', true],
+    ['Go', 'Services in Go on Kafka', true],
+    // A common word is the skill only when it is written as one.
+    ['Go', 'Helped people go home', false],
+    ['Java', 'Moved it to JavaScript', false],
+    ['Mentoring', 'Mentored 5 engineers', true],
+  ])('%s in "%s": %s', (skill, line, isThere) => {
+    expect(finderOf(skill)(line) !== null).toBe(isThere);
+  });
+  it('names only the jobs whose own lines say it, and keeps the rest as said', () => {
+    const doc = readDocument(
+      {
+        ...FULL,
+        sections: FULL.sections.map((section) =>
+          section.kind === 'skills' ? { ...section, skills: ['Dashboards', 'Pricing'] } : section,
+        ),
+      },
+      new Date('2026-12-29'),
+    );
+    expect(doc.skills?.proven.map((skill) => skill.name)).toEqual(['Dashboards']);
+    expect(doc.skills?.others).toEqual(['Pricing']);
+  });
+});
+
+it('a line is parted only where the person said how', () => {
+  const read = (text: string) => halvesOf({ id: 'a', text, figure: cutFigure(text), shows: [] });
+  expect(read('Cut the wait by 38% by moving the desk')).toEqual({
+    came: 'Cut the wait by 38%',
+    did: 'by moving the desk',
+  });
+  expect(read('Served 14,000 shops')).toBeNull();
 });
 
 describe('a small chart of a figure', () => {
@@ -329,10 +365,10 @@ describe('a small chart of a figure', () => {
   it.each([
     ['Cut drop-off from 31% to 22%', { kind: 'change', from: 31, to: 22, unit: '%' }],
     ['Cut the monthly bill by 38%', { kind: 'fell', by: 38 }],
-    ['Trained 40 store managers', { kind: 'count', value: 40, each: 1 }],
   ])('draws "%s"', (text, chart) => expect(drawn(text)).toEqual(chart));
   it.each([
     'Closed a loan of ₹4 crore',
+    'Trained 40 store managers',
     // Up or down is not said, so it is not guessed.
     'Moved 12% of the traffic',
     'From 3 days to 4 hours',
@@ -353,7 +389,7 @@ describe('the letters', () => {
 });
 
 it('a preview is not an address anybody could be sent to', () => {
-  const page = previewResumeHtml(FULL, lookOf('bento'), { nonce: null });
+  const page = previewResumeHtml(FULL, lookOf('brief'), { nonce: null });
   expect(page).not.toContain('canonical');
   expect(page).toContain('/api/resume/pdf');
 });

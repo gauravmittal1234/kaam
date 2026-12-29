@@ -1,20 +1,24 @@
-import { figureStrength, MAX_RESULTS, strongestLines } from '../figures';
+import { figureStrength, strongestLines } from '../figures';
 import { safeLink, type ContactItem, type ResumeDocument } from '../types';
 
 /**
  * A resume document, read once for the page: which lines carry a figure, when each job was, what
  * the first sentence is. Everything here is cut out of the person's own words or counted from
- * their own dates. Each line is given out exactly once, so no design says a thing twice.
+ * their own dates.
  */
 
-export interface Figure {
-  /** The part of the line set large: "31% to 22%". Always the person's own characters. */
-  figure: string;
+/** One line of work, as the person wrote it. */
+export interface WebLine {
+  /** Its own name on the page: "work-1-2" is the second line of the first job. */
+  id: string;
   text: string;
-  /** Where it was done. Null when it stands under its own job. */
-  from: string | null;
+  /** The part of the line that is a figure: "31% to 22%". Always the person's own characters. */
+  figure: string | null;
+  /** The keys of the skills it names. */
+  shows: string[];
 }
 export interface WebJob {
+  id: string;
   title: string;
   company: string | null;
   location: string | null;
@@ -27,10 +31,17 @@ export interface WebJob {
   length: string | null;
   /** Where it can be seen, when they gave an address. */
   link: { text: string; href: string } | null;
-  lead: Figure | null;
-  points: string[];
+  lines: WebLine[];
+  /** The keys of the skills that its title or its lines name. */
+  shows: string[];
+}
+/** A line that carries a figure, and the job it is from. */
+export interface WebResult {
+  line: WebLine;
+  job: WebJob;
 }
 export interface WebStudy {
+  id: string;
   title: string;
   place: string | null;
   dates: string | null;
@@ -38,12 +49,11 @@ export interface WebStudy {
   end: number | null;
   marks: string | null;
 }
-/** A stretch of time to be drawn: a job, or a course of study. */
-export interface WebTime {
-  label: string;
-  start: number;
-  end: number;
-  isNow: boolean;
+/** A skill, and every line of theirs that names it. */
+export interface WebSkill {
+  key: string;
+  name: string;
+  proof: WebResult[];
 }
 export interface WebList {
   title: string;
@@ -54,9 +64,7 @@ export interface WebList {
 export type WebPart = 'opening' | 'jobs' | 'projects' | 'skills' | 'studies' | `list${number}`;
 export interface WebDoc {
   name: string;
-  words: string[];
-  initials: string;
-  /** How wide the name is: a class name for its size. */
+  /** The name is long, so its letters are smaller. */
   size: 's' | 'm' | 'l' | 'xl';
   /** Letters in its longest word. */
   longest: number;
@@ -67,18 +75,22 @@ export interface WebDoc {
   note: string | null;
   /** The job they are in, when their dates say so. */
   now: WebJob | null;
+  /** "10 years", counted from the months of their jobs. Null when a job does not say when. */
+  worked: string | null;
   contact: ContactItem[];
   order: WebPart[];
   /** The summary: its first sentence, and what follows as paragraphs. */
   opening: { title: string; first: string; rest: string[] } | null;
-  figures: Figure[];
+  /** The strongest lines of all jobs, best first. Empty when there is too little to choose from. */
+  results: WebResult[];
   jobs: { title: string; items: WebJob[] } | null;
   projects: { title: string; items: WebJob[] } | null;
   studies: { title: string; items: WebStudy[] } | null;
-  skills: { title: string; names: string[] } | null;
+  /** `proven`: named in their own lines. `others`: only on their list of skills. */
+  skills: { title: string; proven: WebSkill[]; others: string[] } | null;
   lists: WebList[];
-  /** The jobs that say when, newest first, and the studies with them. */
-  times: { jobs: WebTime[]; studies: WebTime[] };
+  /** Told by the person with its problem, what they did and what came of it. */
+  stories: NonNullable<ResumeDocument['stories']>;
 }
 
 const UNIT = String.raw`(?:\s?(?:%|x\b|lakhs?\b|crores?\b|cr\b|lpa\b|k\b|mn?\b|million\b|billion\b|bn\b|per ?cent\b)(?:\s(?:crores?|lakhs?)\b)?)`;
@@ -166,30 +178,44 @@ export function splitOpening(text: string): [string, string] {
   return [text, ''];
 }
 
-/**
- * `top`: the strongest lines of all jobs leave them for a place of their own (a job always keeps
- * one line at least). `each`: every job leads with its own strongest line. `none`: no line moves.
- */
-export type Pull = 'top' | 'each' | 'none';
+/** How many results the first screen has room for. */
+const MOST_RESULTS = 3;
+/** With fewer lines than this the work itself is on the first screen, and nothing is said twice. */
+const ENOUGH_LINES = 5;
 
-export function readDocument(document: ResumeDocument, pull: Pull, today = new Date()): WebDoc {
+export function readDocument(document: ResumeDocument, today = new Date()): WebDoc {
   const now = today.getUTCFullYear() + today.getUTCMonth() / 12;
   const doc: WebDoc = {
     ...nameOf(document.name),
     headline: document.headline,
-    note: document.note ?? null,
+    // Set beside the words "Looking for", so it does not begin with them as well.
+    note: document.note ? document.note.replace(/^\s*looking for:?\s+(?=\S)/i, '') : null,
     now: null,
+    worked: null,
     contact: document.contact,
     order: [],
     opening: null,
-    figures: [],
+    results: [],
     jobs: null,
     projects: null,
     studies: null,
     skills: null,
     lists: [],
-    times: { jobs: [], studies: [] },
+    stories: document.stories ?? [],
   };
+  const names = document.sections.flatMap((section) =>
+    section.kind === 'skills'
+      ? section.skills
+      : section.kind === 'proof'
+        ? section.skills.map((skill) => skill.name)
+        : [],
+  );
+  const skills = [...new Map(names.map((name) => [name.toLowerCase(), name])).values()].map(
+    (name, at) => ({ key: `s${at}`, name, isIn: finderOf(name) }),
+  );
+  const shownIn = (text: string) =>
+    skills.filter((skill) => skill.isIn(text) !== null).map((skill) => skill.key);
+
   const addList = (list: WebList) => {
     doc.order.push(`list${doc.lists.length}`);
     doc.lists.push(list);
@@ -213,13 +239,26 @@ export function readDocument(document: ResumeDocument, pull: Pull, today = new D
       }
       case 'experience': {
         const part = /project/i.test(section.title) ? 'projects' : 'jobs';
-        const items = section.jobs.map((job): WebJob => ({
-          ...job,
-          points: [...job.points],
-          ...readDates(job.dates, now),
-          link: job.link ?? (part === 'projects' ? addressIn(job.company) : null),
-          lead: null,
-        }));
+        const before = doc[part]?.items.length ?? 0;
+        const items = section.jobs.map((job, at): WebJob => {
+          const id = `${part === 'jobs' ? 'work' : 'project'}-${before + at + 1}`;
+          return {
+            id,
+            title: job.title,
+            company: job.company,
+            location: job.location,
+            dates: job.dates,
+            ...readDates(job.dates, now),
+            link: job.link ?? (part === 'projects' ? addressIn(job.company) : null),
+            lines: job.points.map((text, line) => ({
+              id: `${id}-${line + 1}`,
+              text,
+              figure: cutFigure(text),
+              shows: shownIn(text),
+            })),
+            shows: shownIn([job.title, ...job.points].join('\n')),
+          };
+        });
         const known = doc[part];
         if (known) known.items.push(...items);
         else {
@@ -229,9 +268,11 @@ export function readDocument(document: ResumeDocument, pull: Pull, today = new D
         break;
       }
       case 'education': {
-        const items = section.entries.map((entry) => {
+        const before = doc.studies?.items.length ?? 0;
+        const items = section.entries.map((entry, at) => {
           const { start, end } = readDates(entry.dates, now);
           return {
+            id: `study-${before + at + 1}`,
             title: entry.title,
             place: entry.place,
             dates: entry.dates,
@@ -249,47 +290,97 @@ export function readDocument(document: ResumeDocument, pull: Pull, today = new D
         break;
       }
       case 'skills':
-        if (doc.skills) doc.skills.names.push(...section.skills);
-        else {
-          doc.skills = { title: section.title, names: [...section.skills] };
+      case 'proof':
+        if (!doc.skills) {
+          doc.skills = { title: section.title, proven: [], others: [] };
           doc.order.push('skills');
         }
         break;
-      case 'results': {
-        const plain: WebList = { title: section.title, isList: true, lines: [] };
-        for (const item of section.items) {
-          const named = (item as { figure?: string | null }).figure;
-          const figure = named && item.text.includes(named) ? named : cutFigure(item.text);
-          if (figure && pull === 'top')
-            doc.figures.push({ figure, text: item.text, from: item.from });
-          else plain.lines.push({ text: item.text, from: item.from });
-        }
-        if (plain.lines.length > 0) addList(plain);
+      case 'results':
+        addList({
+          title: section.title,
+          isList: true,
+          lines: section.items.map(({ text, from }) => ({ text, from })),
+        });
         break;
-      }
       case 'text':
-        addList(
-          asList(section.title, section.lines, (section as { isList?: boolean }).isList === true),
-        );
+        addList(asList(section.title, section.lines, section.isList === true));
     }
   }
   const jobs = doc.jobs?.items ?? [];
+  const all = [...jobs, ...(doc.projects?.items ?? [])];
   doc.now = jobs.find((job) => job.isNow) ?? null;
-  if (pull === 'top') pullTop(doc, jobs);
-  if (pull === 'each') [...jobs, ...(doc.projects?.items ?? [])].forEach(leadWithBest);
-  const timeOf = (label: string, dates: string | null): WebTime[] => {
-    const { start, end, isNow } = readDates(dates, now);
-    return start === null
-      ? []
-      : [{ label, start: Math.min(start, now), end: Math.min(end ?? start + 1, now), isNow }];
-  };
-  doc.times = {
-    jobs: jobs.flatMap((job) => timeOf(job.company ?? job.title, job.dates)),
-    studies: (doc.studies?.items ?? []).flatMap((item) =>
-      timeOf(item.place ?? item.title, item.dates),
-    ),
-  };
+  doc.worked = workedIn(jobs);
+  if (doc.skills) {
+    for (const { key, name } of skills) {
+      const proof = all.flatMap((job) =>
+        job.lines.filter((line) => line.shows.includes(key)).map((line) => ({ line, job })),
+      );
+      if (proof.length > 0) doc.skills.proven.push({ key, name, proof });
+      else doc.skills.others.push(name);
+    }
+  }
+  if (all.reduce((sum, job) => sum + job.lines.length, 0) >= ENOUGH_LINES)
+    doc.results = strongest(all).slice(0, MOST_RESULTS);
   return doc;
+}
+
+/** The lines that carry a figure, the strongest first, and no more than two of one job. */
+export function strongest(jobs: WebJob[]): WebResult[] {
+  return strongestLines(jobs.map((job) => ({ points: job.lines.map((line) => line.text) })))
+    .map(({ job: at, point }) => {
+      const job = jobs[at] as WebJob;
+      return { job, line: job.lines[point] as WebLine };
+    })
+    .filter(({ line }) => line.figure !== null);
+}
+
+/** Words of everyday English that are also the name of a tool: these count only as written. */
+const ALSO_A_WORD =
+  /^(?:access|airflow|chef|dart|excel|express|fiber|flask|flink|gin|go|helm|hive|jest|linear|make|node|notion|oracle|puppet|r|c|react|ruby|rust|salt|segment|sentry|sketch|slack|spark|spring|swift|teams|word)$/i;
+/** Where a text names a skill: only the name itself, or its plural. Never something like it. */
+export function finderOf(skill: string): (text: string) => [from: number, to: number] | null {
+  const word = skill.trim().replace(/(?<=[^s\d\W]{4})s$/, '');
+  const exact = ALSO_A_WORD.test(skill.trim()) || skill.trim().length < 3;
+  const name = word.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/\s+/g, '\\s+');
+  // "Mentoring" is also shown by "Mentored 5 engineers". "Accounted for" is not accounting.
+  const past = /^(?!account)\p{L}{5,}ing$/iu.test(word) ? `|${name.slice(0, -3)}ed` : '';
+  const find = new RegExp(
+    `(?<![\\p{L}\\p{M}\\d])(?:${name}s?${past})(?![\\p{L}\\p{M}\\d+#]|[ -]to[ -])`,
+    exact ? 'u' : 'iu',
+  );
+  return (text) => {
+    const found = word ? find.exec(text) : null;
+    return found ? [found.index, found.index + found[0].length] : null;
+  };
+}
+
+/** Years of work, with no month counted twice. Null when a job does not name its months. */
+function workedIn(jobs: WebJob[]): string | null {
+  const spans = jobs.map((job) => (job.length ? [job.start, job.end] : null));
+  if (spans.length === 0 || spans.includes(null)) return null;
+  const months = new Set<number>();
+  for (const span of spans as [number, number][])
+    for (let at = Math.round(span[0] * 12); at <= Math.round(span[1] * 12); at += 1) months.add(at);
+  const years = Math.floor(months.size / 12);
+  if (years > 0) return `${years} ${years === 1 ? 'year' : 'years'}`;
+  return `${months.size} ${months.size === 1 ? 'month' : 'months'}`;
+}
+
+/**
+ * A line in two: what came of it, and how. Cut where the person wrote "by doing", "with" or a
+ * semicolon, and only when the figure is in one of the halves. Null when it does not come apart.
+ */
+export function halvesOf({ text, figure }: WebLine): { came: string; did: string } | null {
+  if (!figure) return null;
+  const at = text.indexOf(figure);
+  const [first = '', second = '', ...more] = text.split(/;\s+/);
+  if (second && more.length === 0)
+    return first.includes(figure) ? { came: first, did: second } : { came: second, did: first };
+  const how = /\s(?=(?:by\s\p{L}+ing|with|through|after)\s)/u.exec(text.slice(at + figure.length));
+  if (!how) return null;
+  const cut = at + figure.length + how.index;
+  return { came: text.slice(0, cut), did: text.slice(cut + 1) };
 }
 
 /** Copies published before projects had a link of their own keep the address as the company. */
@@ -305,45 +396,15 @@ const asList = (title: string, lines: string[], isList: boolean): WebList => ({
 });
 
 function nameOf(name: string) {
-  const words = name.split(/\s+/).filter(Boolean);
   const count = letters(name).length;
-  const first = letters(words[0] ?? '')[0] ?? '';
-  const last = words.length > 1 ? (letters(words[words.length - 1] ?? '')[0] ?? '') : '';
-  const longest = Math.max(1, ...words.map((word) => letters(word).length));
+  const longest = Math.max(1, ...name.split(/\s+/).map((word) => letters(word).length));
   const wide = Math.max(count, longest * 1.7);
   return {
     name,
-    words,
-    initials: `${first}${last}`.toUpperCase(),
-    size: wide <= 13 ? 's' : wide <= 20 ? 'm' : wide <= 30 ? 'l' : 'xl',
+    size: wide <= 16 ? 's' : wide <= 24 ? 'm' : wide <= 36 ? 'l' : 'xl',
     longest,
     isOtherScript: /[^\p{Script=Latin}\p{Script=Common}\p{Script=Inherited}]/u.test(name),
   } as const;
-}
-
-function pullTop(doc: WebDoc, jobs: WebJob[]) {
-  const taken = new Map<number, Set<number>>();
-  for (const { job: at, point } of strongestLines(jobs)) {
-    const job = jobs[at] as WebJob;
-    const text = job.points[point] as string;
-    const own = taken.get(at) ?? new Set<number>();
-    const figure = cutFigure(text);
-    if (!figure || doc.figures.length >= MAX_RESULTS || own.size + 1 >= job.points.length) continue;
-    taken.set(at, own.add(point));
-    doc.figures.push({ figure, text, from: job.company ?? job.title });
-  }
-  for (const [at, own] of taken) {
-    const job = jobs[at] as WebJob;
-    job.points = job.points.filter((_, point) => !own.has(point));
-  }
-}
-
-function leadWithBest(job: WebJob) {
-  const best = strongestLines([job]).find(({ point }) => cutFigure(job.points[point] as string));
-  if (!best) return;
-  const text = job.points[best.point] as string;
-  job.lead = { figure: cutFigure(text) as string, text, from: null };
-  job.points = job.points.filter((_, point) => point !== best.point);
 }
 
 /** What a figure says, for a picture of it. Read from the words around it, and null when unsure. */
@@ -352,27 +413,13 @@ export type Chart =
   | { kind: 'change'; from: number; to: number; unit: string }
   /** "down by 38%": against the same thing before, set to a hundred. */
   | { kind: 'grew' | 'fell'; by: number }
-  /** "99.9% uptime": a part of a whole. */
-  | { kind: 'share'; of: number }
   /** "10x", "doubled", "halved" */
-  | { kind: 'times'; by: number }
-  /** "14,000 merchants": one dot for every so many. */
-  | { kind: 'count'; value: number; each: number };
+  | { kind: 'times'; by: number };
 
 const amountOf = (text: string) => {
   const found = /\d+(?:,\d+)*(?:\.\d+)?/.exec(text)?.[0];
   return found ? Number(found.replaceAll(',', '')) : Number.NaN;
 };
-const SCALE: [RegExp, number][] = [
-  [/lakh crores?/i, 1e12],
-  [/\bcr(?:ores?)?\b/i, 1e7],
-  [/\blakhs?\b/i, 1e5],
-  [/\d\s?(?:m|mn|million)\b/i, 1e6],
-  [/\d\s?(?:bn|billion)\b/i, 1e9],
-  [/\d\s?k\b/i, 1e3],
-];
-const scaled = (text: string) =>
-  amountOf(text) * (SCALE.find(([unit]) => unit.test(text))?.[1] ?? 1);
 const WORD_TIMES: Record<string, number> = {
   doubled: 2,
   twofold: 2,
@@ -388,7 +435,8 @@ const UP =
 const DOWN =
   /\b(?:cut|reduced|reduce|lowered|down|decreased|dropped|brought down|shrank|saved|fewer|less|slashed|trimmed)\b/i;
 
-export function chartOf({ figure, text }: Pick<Figure, 'figure' | 'text'>): Chart | null {
+export function chartOf({ figure, text }: Pick<WebLine, 'figure' | 'text'>): Chart | null {
+  if (!figure) return null;
   const [from, to] = figure.split(/\sto\s/i);
   if (from && to) {
     const unitOf = (part: string) => part.replace(/[\d.,\s]/g, '').toLowerCase();
@@ -418,37 +466,7 @@ export function chartOf({ figure, text }: Pick<Figure, 'figure' | 'text'>): Char
       return { kind: 'fell', by: value };
     if (isBy && UP.test(before) && !DOWN.test(before) && value <= 900)
       return { kind: 'grew', by: value };
-    // "to 98%", "kept 99.98% uptime": a level. Anything else might be either, so it is not drawn.
-    return value <= 100 &&
-      /\b(?:to|at|kept|with|of|achieved|maintained|held|above)\s*(?:over|about|nearly)?\s*$/i.test(
-        before,
-      )
-      ? { kind: 'share', of: value }
-      : null;
   }
-  // Money is a sum and not a crowd: it stands as a number.
-  if (/₹|\$|€|£|\brs|\binr|\busd/i.test(figure)) return null;
-  const value = scaled(figure);
-  if (!Number.isInteger(value) || value < 3) return null;
-  // A round number for each dot, so that there are never more dots than the eye takes in.
-  const least = 10 ** Math.max(0, Math.floor(Math.log10(value / 150)));
-  const each = [1, 2, 5, 10].map((unit) => unit * least).find((size) => value / size <= 150) ?? 1;
-  return { kind: 'count', value, each };
-}
-
-/** A number from a text, the same for the same text: for drawings that are a person's own. */
-export function seedOf(text: string): number {
-  let seed = 2166136261;
-  for (const letter of text) seed = Math.imul(seed ^ (letter.codePointAt(0) ?? 0), 16777619);
-  return seed >>> 0;
-}
-/** Numbers from 0 to 1 that follow from a seed. */
-export function randomFrom(seed: number): () => number {
-  let at = seed;
-  return () => {
-    at = (at + 0x6d2b79f5) >>> 0;
-    let mixed = Math.imul(at ^ (at >>> 15), 1 | at);
-    mixed = (mixed + Math.imul(mixed ^ (mixed >>> 7), 61 | mixed)) ^ mixed;
-    return ((mixed ^ (mixed >>> 14)) >>> 0) / 4294967296;
-  };
+  // A level, a sum or a number of people: there is nothing before it to draw it against.
+  return null;
 }

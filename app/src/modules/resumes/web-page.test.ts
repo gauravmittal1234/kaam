@@ -193,7 +193,7 @@ describe('publishing', () => {
     const settings = {
       ...DEFAULT_SETTINGS,
       contact: CONTACT,
-      web: { design: 'bento', palette: 'cloud' },
+      web: { design: 'brief', palette: 'sky' },
     };
     await saveResumeSettings(asha, settings);
     await publishWebPage(asha, form());
@@ -210,7 +210,7 @@ describe('publishing', () => {
     expect((await getWebPage(asha)).hasChanged).toBe(false);
     expect((await getPublicResume('asha-sample'))?.look).toEqual(settings.web);
     // Another colour is a change of theirs, and waits for them to publish it.
-    await saveResumeSettings(asha, { ...settings, web: { design: 'bento', palette: 'sage' } });
+    await saveResumeSettings(asha, { ...settings, web: { design: 'brief', palette: 'sage' } });
     expect((await getWebPage(asha)).hasChanged).toBe(true);
   });
 

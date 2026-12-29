@@ -3,18 +3,7 @@
  * its design. Kept free of everything else: the database, the page and the editor all read it.
  */
 
-export const WEB_DESIGNS = [
-  'feature',
-  'launch',
-  'index',
-  'timeline',
-  'studio',
-  'docs',
-  'bento',
-  'quiet',
-  'kite',
-  'numbers',
-] as const;
+export const WEB_DESIGNS = ['profile', 'career', 'cases', 'brief', 'document'] as const;
 export type WebDesign = (typeof WEB_DESIGNS)[number];
 
 export const WEB_ROLES = [
@@ -58,128 +47,86 @@ const palette = (id: string, label: string, ...swatch: [string, string, string])
 });
 
 export const DESIGN: Record<WebDesign, DesignInfo> = {
-  feature: {
-    label: 'Feature',
-    note: 'A magazine profile. The chapters follow you down the page.',
-    roles: ['marketing', 'leadership', 'business'],
+  profile: {
+    label: 'Profile',
+    note: 'For most people. Your name stays in sight while your work scrolls past.',
+    roles: ['product', 'tech', 'business', 'marketing', 'design', 'leadership', 'first_job'],
     palettes: [
-      palette('bottle', 'Bottle', '#123a2f', '#d6f0c2', '#ffffff'),
-      palette('ink', 'Ink', '#1b2559', '#ffd9c7', '#ffffff'),
-      palette('plum', 'Plum', '#4a1238', '#ffd0e4', '#ffffff'),
-      palette('sky', 'Sky', '#bfe0f5', '#10324a', '#ffffff'),
+      palette('ink', 'Ink', '#ffffff', '#14161a', '#2f5fe0'),
+      palette('pine', 'Pine', '#ffffff', '#12211c', '#0e7a55'),
+      palette('clay', 'Clay', '#ffffff', '#241a16', '#b8431f'),
+      palette('night', 'Night', '#101216', '#f1f2f4', '#8fb1ff'),
     ],
   },
-  launch: {
-    label: 'Launch',
-    note: 'A keynote about you. The sun rises as the results count up.',
-    roles: ['product', 'tech', 'leadership'],
+  career: {
+    label: 'Career map',
+    note: 'For a career of three jobs or more. Your years on one line, and each opens.',
+    roles: ['leadership', 'tech', 'business', 'product'],
     palettes: [
-      palette('dawn', 'Dawn', '#0c0b14', '#ff7a3d', '#ffd9a8'),
-      palette('sea', 'Sea', '#04141a', '#1fb6a6', '#d6fff0'),
-      palette('orchid', 'Orchid', '#120a1c', '#d65bb8', '#ffd9ec'),
-      palette('moon', 'Moon', '#0d0f12', '#aab4c2', '#f3f5f7'),
+      palette('harbour', 'Harbour', '#ffffff', '#0f1d2b', '#0b6a8f'),
+      palette('violet', 'Violet', '#ffffff', '#1b1730', '#5b45d6'),
+      palette('moss', 'Moss', '#ffffff', '#1a2116', '#4a7020'),
+      palette('graphite', 'Graphite', '#ffffff', '#17181a', '#3d4147'),
     ],
   },
-  index: {
-    label: 'Index',
-    note: 'One table of everything you have done. Each row opens.',
-    roles: ['design', 'business', 'product'],
+  cases: {
+    label: 'Case by case',
+    note: 'For people with results to show. Each one opens into how you did it.',
+    roles: ['product', 'marketing', 'design', 'business'],
     palettes: [
-      palette('signal', 'Signal', '#ffffff', '#0b0b0c', '#ff4f1f'),
-      palette('field', 'Field', '#ffffff', '#10201a', '#19a463'),
-      palette('ultra', 'Ultra', '#ffffff', '#0d1030', '#3d4cff'),
-      palette('night', 'Night', '#101113', '#f2f2f0', '#e8ff5a'),
+      palette('signal', 'Signal', '#ffffff', '#15130f', '#d23c14'),
+      palette('cobalt', 'Cobalt', '#ffffff', '#10142a', '#2440d8'),
+      palette('leaf', 'Leaf', '#ffffff', '#111c16', '#12784a'),
+      palette('plum', 'Plum', '#ffffff', '#21131f', '#8a2a72'),
     ],
   },
-  timeline: {
-    label: 'Timeline',
-    note: 'Your years on a dial. Drag it to go back.',
-    roles: ['business', 'tech', 'product'],
+  brief: {
+    label: 'One minute',
+    note: 'For busy readers. One screen says it all, and unfolds to the full story.',
+    roles: ['leadership', 'first_job', 'marketing', 'tech'],
     palettes: [
-      palette('dusk', 'Dusk', '#ffd3b8', '#c8402a', '#2b1a3d'),
-      palette('coast', 'Coast', '#cfe8ee', '#0c6f86', '#08283a'),
-      palette('orchard', 'Orchard', '#e0ebc4', '#4d7a1f', '#1b2d14'),
-      palette('berry', 'Berry', '#f7cfe0', '#b01e5f', '#35102a'),
+      palette('sky', 'Sky', '#f3f7fb', '#10202e', '#1766b5'),
+      palette('sage', 'Sage', '#f3f7f3', '#14211a', '#28704a'),
+      palette('rose', 'Rose', '#fbf5f5', '#2a1619', '#b02f4c'),
+      palette('slate', 'Slate', '#f4f5f7', '#16191f', '#4a5468'),
     ],
   },
-  studio: {
-    label: 'Studio',
-    note: 'Paper cut-outs that are only yours, and sheets that stack.',
-    roles: ['design', 'marketing', 'first_job'],
+  document: {
+    label: 'Document',
+    note: 'For people who like it quiet. A resume set like a good book.',
+    roles: ['business', 'design', 'first_job', 'leadership'],
     palettes: [
-      palette('garden', 'Garden', '#f4f1ff', '#2f3fd6', '#ff6a3d'),
-      palette('monsoon', 'Monsoon', '#e6f2ef', '#0f5c5c', '#f2a900'),
-      palette('fig', 'Fig', '#fbeef0', '#6b1d4f', '#ff8f6b'),
-      palette('night', 'Night', '#17182b', '#ffc857', '#5ec8b0'),
-    ],
-  },
-  docs: {
-    label: 'Docs',
-    note: 'You, documented. Press K to find anything.',
-    roles: ['tech'],
-    palettes: [
-      palette('paper', 'Paper', '#ffffff', '#171717', '#0a66ff'),
-      palette('graphite', 'Graphite', '#0f1012', '#ededed', '#7aa7ff'),
-      palette('moss', 'Moss', '#fbfcfa', '#17201a', '#1c7c4a'),
-      palette('plum', 'Plum', '#141018', '#efe9f5', '#c79bff'),
-    ],
-  },
-  bento: {
-    label: 'Bento',
-    note: 'Live tiles. One dot for every month you have worked.',
-    roles: ['product', 'tech', 'business'],
-    palettes: [
-      palette('cloud', 'Cloud', '#e6eaf1', '#1746d1', '#ffb9d6'),
-      palette('peach', 'Peach', '#f5e6dd', '#c93a17', '#ffc9ae'),
-      palette('sage', 'Sage', '#dfe7db', '#14533a', '#e9f56b'),
-      palette('onyx', 'Onyx', '#0b0c0e', '#ffb84d', '#2f3a52'),
-    ],
-  },
-  quiet: {
-    label: 'Quiet',
-    note: 'Two calm halves. The left one turns as you read.',
-    roles: ['leadership', 'business'],
-    palettes: [
-      palette('stone', 'Stone', '#b9bfbe', '#1d2224', '#eef0ef'),
-      palette('bottle', 'Bottle', '#142b26', '#d5b98a', '#e9efe9'),
-      palette('slate', 'Slate', '#2f4b5e', '#cfe0ea', '#edf2f5'),
-      palette('oxblood', 'Oxblood', '#3b1219', '#e8b3a4', '#f6eceb'),
-    ],
-  },
-  kite: {
-    label: 'Kite',
-    note: 'A drawn morning over the rooftops, and a kite that climbs.',
-    roles: ['first_job', 'marketing'],
-    palettes: [
-      palette('morning', 'Morning', '#bfe6ff', '#ff5a4f', '#ffd166'),
-      palette('basant', 'Basant', '#ffe08a', '#d81e6b', '#1f8f7a'),
-      palette('evening', 'Evening', '#ffb8a1', '#5b2a86', '#ffe08a'),
-      palette('starry', 'Starry', '#1d2a5c', '#ffd166', '#ff7aa8'),
-    ],
-  },
-  numbers: {
-    label: 'Numbers',
-    note: 'Each result drawn as a small chart from the figures you wrote.',
-    roles: ['product', 'business', 'marketing'],
-    palettes: [
-      palette('press', 'Press', '#ffffff', '#1c1c28', '#e4572e'),
-      palette('lagoon', 'Lagoon', '#f2f8f8', '#0d2b33', '#0a8f8f'),
-      palette('violet', 'Violet', '#f7f5fc', '#1f1838', '#6a3df0'),
-      palette('dark', 'Dark', '#12151c', '#eef1f6', '#ffb703'),
+      palette('ink', 'Ink', '#ffffff', '#1a1a1a', '#1a1a1a'),
+      palette('navy', 'Navy', '#ffffff', '#17191f', '#1c3f77'),
+      palette('green', 'Green', '#ffffff', '#171c1a', '#14573f'),
+      palette('wine', 'Wine', '#ffffff', '#1e1719', '#7a2340'),
     ],
   },
 };
 
-/** Designs that were replaced on 29 December 2026, and what a page made in one of them wears now. */
+/**
+ * Designs that were replaced, on 29 and on 30 December 2026, and what a page made in one of them
+ * wears now. Never remove one: a page that is up may still name it.
+ */
 const REPLACED: Record<string, [design: WebDesign, palettes: Record<string, string>]> = {
-  tiles: ['bento', { sky: 'cloud', coral: 'peach', mint: 'sage', night: 'onyx' }],
-  editor: ['docs', { midnight: 'graphite', ember: 'plum', pine: 'moss', daylight: 'paper' }],
-  metro: ['timeline', { blue: 'coast', red: 'dusk', yellow: 'orchard', purple: 'berry' }],
-  poster: ['studio', { tomato: 'garden', cobalt: 'garden', marigold: 'fig', jade: 'monsoon' }],
-  frontpage: ['feature', { pink: 'plum', white: 'ink', green: 'bottle', late: 'ink' }],
-  grid: ['index', { red: 'signal', blue: 'ultra', yellow: 'field', black: 'night' }],
-  print: ['studio', { indigo: 'garden', madder: 'fig', peacock: 'monsoon', leaf: 'monsoon' }],
-  letterhead: ['quiet', { ink: 'stone', navy: 'slate', green: 'bottle', wine: 'oxblood' }],
+  feature: ['cases', { bottle: 'leaf', ink: 'cobalt', plum: 'plum', sky: 'cobalt' }],
+  launch: ['cases', { dawn: 'signal', sea: 'leaf', orchid: 'plum', moon: 'cobalt' }],
+  index: ['brief', { signal: 'rose', field: 'sage', ultra: 'sky', night: 'slate' }],
+  timeline: ['career', { dusk: 'violet', coast: 'harbour', orchard: 'moss', berry: 'violet' }],
+  studio: ['profile', { garden: 'ink', monsoon: 'pine', fig: 'clay', night: 'night' }],
+  docs: ['profile', { paper: 'ink', graphite: 'night', moss: 'pine', plum: 'night' }],
+  bento: ['brief', { cloud: 'sky', peach: 'rose', sage: 'sage', onyx: 'slate' }],
+  quiet: ['document', { stone: 'ink', bottle: 'green', slate: 'navy', oxblood: 'wine' }],
+  kite: ['profile', { morning: 'ink', basant: 'clay', evening: 'clay', starry: 'night' }],
+  numbers: ['cases', { press: 'signal', lagoon: 'leaf', violet: 'cobalt', dark: 'cobalt' }],
+  tiles: ['brief', { sky: 'sky', coral: 'rose', mint: 'sage', night: 'slate' }],
+  editor: ['profile', { midnight: 'night', ember: 'night', pine: 'pine', daylight: 'ink' }],
+  metro: ['career', { blue: 'harbour', red: 'violet', yellow: 'moss', purple: 'violet' }],
+  poster: ['profile', { tomato: 'clay', cobalt: 'ink', marigold: 'clay', jade: 'pine' }],
+  frontpage: ['cases', { pink: 'plum', white: 'cobalt', green: 'leaf', late: 'cobalt' }],
+  grid: ['brief', { red: 'rose', blue: 'sky', yellow: 'sage', black: 'slate' }],
+  print: ['profile', { indigo: 'ink', madder: 'clay', peacock: 'pine', leaf: 'pine' }],
+  letterhead: ['document', { ink: 'ink', navy: 'navy', green: 'green', wine: 'wine' }],
 };
 
 export interface WebLook {
@@ -192,7 +139,7 @@ export const isDesign = (value: unknown): value is WebDesign =>
 
 /** A look that exists: a palette the design does not have becomes its first. */
 export function lookOf(design: unknown, wanted?: unknown): WebLook {
-  const known = isDesign(design) ? design : 'quiet';
+  const known = isDesign(design) ? design : 'document';
   const palettes = DESIGN[known].palettes;
   return {
     design: known,
@@ -218,9 +165,9 @@ export const formerLooks = (look: WebLook): { design: string; palette: string }[
         ),
   );
 
-/** What stands for a page or settings from before there were designs: the calm one, same colour. */
+/** What stands for a page or settings from before there were designs: the plain one, same colour. */
 export const lookFromAccent = (accent: string): WebLook =>
-  lookOf('quiet', REPLACED.letterhead?.[1][accent]);
+  lookOf('document', REPLACED.letterhead?.[1][accent]);
 
 const WORDS: [WebRole, RegExp][] = [
   ['first_job', /\b(?:student|fresher|graduate|intern|trainee|apprentice)\b/i],
