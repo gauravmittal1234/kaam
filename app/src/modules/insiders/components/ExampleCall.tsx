@@ -44,7 +44,7 @@ export function ExampleCall() {
     <figure className={styles.example} data-testid="example-call">
       <figcaption>
         <Icon name="info" size="sm" />
-        An example. Nobody real said this
+        Example
       </figcaption>
       <div className={styles.wants} role="group" aria-label="What the call is about">
         {KINDS.map((one) => (
