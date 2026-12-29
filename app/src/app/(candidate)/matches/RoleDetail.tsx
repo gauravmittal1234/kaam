@@ -14,7 +14,7 @@ import {
   TipSlot,
 } from '@/components/ui';
 import { Fit } from '@/components/job-card';
-import { ENGAGEMENT_LABEL, engagementText } from '@/lib/engagement';
+import { workText } from '@/lib/engagement';
 import { shortRupees } from '@/lib/rupees';
 import { hostOfLink } from '@/lib/web-link';
 import { getCompany, getCompanyLogos, type Fact } from '@/modules/companies';
@@ -105,10 +105,7 @@ export async function RoleDetail({
     ...role.otherPostings.flatMap((posting) => posting.locations),
   ];
   const where = [...new Set(places)].join(' · ') || 'Place not stated';
-  const kindOfWork =
-    role.engagement && role.engagement !== 'full_time'
-      ? engagementText(role.engagement, role.contractMonths)
-      : (role.employmentType ?? (role.engagement ? ENGAGEMENT_LABEL[role.engagement] : null));
+  const kindOfWork = workText({ ...role, workMode: posted?.workMode }) || null;
   const by = (kind: MatchReason['kind']) => match.reasons.filter((reason) => reason.kind === kind);
   const [fits, outside, gaps, notes] = [by('fit'), by('outside'), by('gap'), by('note')];
   const factSources = company

@@ -7,6 +7,7 @@ import {
   MAX_FAILURES_PER_EMAIL,
   RATE_WINDOW_MS,
 } from '@/lib/auth/service';
+import { createSession } from '@/lib/auth/sessions';
 import { closeDb, getPool } from '@/lib/db';
 import type { User } from '@/lib/db/schema';
 import { upsertSampleCompany } from '@/modules/companies';
@@ -23,6 +24,7 @@ import {
 import { createTestUser } from '@/test/users';
 import { assertVerifiedHiring } from './access';
 import {
+  confirmBySignIn,
   confirmWorkEmailCode,
   getHiringAccount,
   canReceiveOnRolish,
@@ -290,6 +292,89 @@ describe('confirming a work email code', () => {
       code: 'validation',
     });
     expect((await loadUser(meera.id)).isWorkEmailVerified).toBe(false);
+  });
+});
+
+describe('a sign-in with a code to the work address', () => {
+  const signedIn = async (email: string, at = NOW, kind = 'hiring') => {
+    const { rows } = await getPool().query<{ id: number }>(
+      'INSERT INTO users (email, kind) VALUES ($1, $2) RETURNING id',
+      [email, kind],
+    );
+    const user = await loadUser((rows[0] as { id: number }).id);
+    await createSession(user.id, { now: at });
+    return user;
+  };
+  const join = (user: User, over: object = {}) =>
+    confirmBySignIn(
+      user,
+      { ...DETAILS, companyName: 'Harbourline (fictional)', ...over },
+      { now: NOW },
+    );
+  const NOT_PROVEN = { code: 'conflict', message: expect.stringMatching(/code to your work/) };
+
+  it('is the check: no second code, and the new company still waits for Rolish', async () => {
+    const user = await signedIn(WORK);
+    expect((await getHiringAccount(user, { now: NOW })).signIn).toEqual({
+      email: WORK,
+      domain: 'harbourline.example',
+      companyName: null,
+    });
+    await expect(join(user, { companyName: '' })).rejects.toMatchObject({ code: 'validation' });
+    expect(await join(user)).toMatchObject({ created: true });
+    expect(notices).toEqual([]);
+    const account = await getHiringAccount(await loadUser(user.id), { now: NOW });
+    expect(account).toMatchObject({ workEmail: WORK, verifiedAt: NOW, signIn: null });
+    expect(account.company?.isReviewed).toBe(false);
+    expect(await canReceiveOnRolish((await companies())[0]!.id)).toBe(false);
+
+    // The next one from there joins the same company, whatever name they type.
+    const second = await signedIn('ravi@harbourline.example');
+    expect((await getHiringAccount(second, { now: NOW })).signIn?.companyName).toBe(
+      'Harbourline (fictional)',
+    );
+    expect(await join(second, { companyName: 'Another' })).toMatchObject({ created: false });
+    expect(await companies()).toHaveLength(1);
+  });
+
+  it.each(['meera@gmail.com', 'meera@mail.gmail.com', 'meera@mailinator.com'])(
+    'counts for nothing at %s',
+    async (email) => {
+      const user = await signedIn(email);
+      expect((await getHiringAccount(user, { now: NOW })).signIn).toBeNull();
+      await expect(join(user)).rejects.toMatchObject(NOT_PROVEN);
+    },
+  );
+
+  it('counts for a day only, and not once signed out: a session can outlive a job', async () => {
+    const old = await signedIn(WORK, new Date(NOW.getTime() - 25 * 3_600_000));
+    expect((await getHiringAccount(old, { now: NOW })).signIn).toBeNull();
+    await expect(join(old)).rejects.toMatchObject(NOT_PROVEN);
+    const out = await signedIn('out@harbourline.example');
+    await getPool().query('UPDATE sessions SET revoked_at = $2 WHERE user_id = $1', [out.id, NOW]);
+    await expect(join(out)).rejects.toMatchObject(NOT_PROVEN);
+  });
+
+  it('refuses a candidate, a second company, and an address that proved another account', async () => {
+    const asha = await signedIn('asha@harbourline.example', NOW, 'candidate');
+    await expect(join(asha)).rejects.toMatchObject({ code: 'forbidden' });
+    const done = await signedIn('ravi@harbourline.example');
+    await join(done);
+    await expect(join(done)).rejects.toMatchObject({ code: 'conflict' });
+    await addVerifiedHiringUser('other', WORK);
+    const late = await signedIn(WORK);
+    await expect(join(late)).rejects.toMatchObject({
+      code: 'conflict',
+      message: expect.stringMatching(/already been used/),
+    });
+  });
+
+  it('waits for Rolish when the name is already here', async () => {
+    await ask();
+    await confirmWorkEmailCode(meera, codeIn(notices.at(-1)), { now: NOW });
+    const user = await signedIn('zed@harbour-line.example');
+    expect(await join(user)).toEqual({ held: true, companyName: 'Harbourline (fictional)' });
+    expect((await loadUser(user.id)).isWorkEmailVerified).toBe(false);
   });
 });
 

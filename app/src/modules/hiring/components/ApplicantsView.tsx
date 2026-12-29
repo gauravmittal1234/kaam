@@ -27,7 +27,7 @@ import { formatDay, SOURCE_TEXT } from '../format';
 import type { Applicant, ApplicantList } from '../inbox';
 import { nextMove, type NextMove } from '../next-move';
 import { headlineOf, ideaOf } from '../sent-text';
-import { APPLICANTS_SHOWN, STAGE_LABEL } from '../types';
+import { APPLICANTS_SHOWN, IN_REVIEW, STAGE_LABEL, toldBy } from '../types';
 import styles from './applicants.module.css';
 import { Documents } from './Documents';
 import { MoveButton, PassButton, RoleFilter, StageFilter } from './HiringControls';
@@ -80,7 +80,7 @@ export function ApplicantsView({
           <EmptyState
             art="hiring"
             icon="people"
-            title="Nobody has applied yet"
+            title={hasRole && !isReviewed ? IN_REVIEW.title : 'Nobody has applied yet'}
             tall
             action={
               <ButtonLink href={hasRole ? '/hiring/roles' : '/hiring/roles/new'} variant="primary">
@@ -92,7 +92,7 @@ export function ApplicantsView({
               ? 'Post a role first. Whoever applies appears here with one idea for your team.'
               : isReviewed
                 ? 'When a candidate applies to one of your roles, they appear here with what they chose to send.'
-                : 'Applications start once Rolish has reviewed your company. Candidates can already see your roles.'}
+                : IN_REVIEW.text}
           </EmptyState>
         </Card>
       </Stack>
@@ -351,6 +351,9 @@ function ApplicantPane({
           <div className={styles.foot}>
             <p className={styles.next} data-yours={move.isYours || undefined}>
               {move.text}
+              {move.action && 'stage' in move.action ? (
+                <span>{toldBy(move.action.label, move.action.stage)}</span>
+              ) : null}
             </p>
             <div className={styles.actions} data-tip="applicant-answer">
               {move.action ? (

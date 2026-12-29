@@ -2,7 +2,7 @@ import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { Fit, JobCard } from '@/components/job-card';
 import { Badge, Icon } from '@/components/ui';
-import { engagementText } from '@/lib/engagement';
+import { workNote } from '@/lib/engagement';
 import { isOldPosting, postedShort, whereText } from '../format';
 import type { MatchListItem } from '../types';
 import { routeText, type PitchRoute } from '@/modules/pitch-routes/types';
@@ -67,11 +67,7 @@ export function MatchRow({
       }
       place={whereText(item.cities, item.remote)}
       // Full time is what people expect; anything else is said up front.
-      kind={
-        item.engagement && item.engagement !== 'full_time'
-          ? engagementText(item.engagement, item.contractMonths)
-          : null
-      }
+      kind={workNote(item)}
       detail={
         <>
           {isNew ? <span className={styles.fresh}>New today</span> : null}

@@ -21,6 +21,7 @@ export {
 } from './session';
 export {
   canReceiveOnRolish,
+  confirmBySignIn,
   confirmWorkEmailCode,
   getHiringAccount,
   lapseWorkEmails,
@@ -94,6 +95,8 @@ export {
   moveStage,
   readApplicationVoice,
   sendHiringMessage,
+  undoStageMove,
+  type StageMove,
   type ApplicationDetail,
   type ApplicationSummary,
   type NoteView,

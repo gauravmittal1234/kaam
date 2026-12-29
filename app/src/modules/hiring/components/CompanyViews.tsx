@@ -14,6 +14,7 @@ import {
   type IconName,
 } from '@/components/ui';
 import { formatDay, plural } from '../format';
+import { IN_REVIEW } from '../types';
 import type { HiringAccount, TeamMember } from '../verify';
 import { EditName, Invite, LeaveButton, VerifyForm } from './CompanyControls';
 import styles from './settings.module.css';
@@ -69,6 +70,7 @@ export function VerifyFirst({
   children?: ReactNode;
 }) {
   const held = account?.held;
+  const signIn = account?.pending ? null : (account?.signIn ?? null);
   return (
     <Stack>
       <PageHeader title={title} />
@@ -77,14 +79,19 @@ export function VerifyFirst({
         <div className={styles.welcome}>
           <div className={styles.start}>
             <div>
-              <h2>Check your work email first</h2>
-              <p>It shows that you work at the company. We email a one-time code to it.</p>
+              <h2>{signIn ? 'Set up your hiring account' : 'Check your work email first'}</h2>
+              <p>
+                {signIn
+                  ? 'Candidates see your name, your title and your company.'
+                  : 'It shows that you work at the company. We email a one-time code to it.'}
+              </p>
             </div>
             {account ? (
               <VerifyForm
                 displayName={account.displayName ?? ''}
                 jobTitle={account.jobTitle ?? ''}
                 pendingEmail={account.pending?.email ?? null}
+                signIn={signIn}
               />
             ) : (
               <ButtonLink href="/hiring/verify" variant="primary">
@@ -272,12 +279,12 @@ export function CompanyView({
                 You can post roles now. They are marked “Not reviewed by Rolish”.
               </li>
               <li aria-current="step">
-                <b>Someone at Rolish looks</b>
-                We email you when it is decided, at the address you sign in with.
+                <b>{IN_REVIEW.title}</b>
+                {IN_REVIEW.text}
               </li>
               <li>
                 <b>Candidates can apply</b>
-                Until then nobody can apply through Rolish and no pitches arrive.
+                Who applies then shows under Applicants.
               </li>
             </ol>
           ) : null}

@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { recordAudit } from '@/lib/audit';
 import type { DbOrTx } from '@/lib/db';
 import { errors } from '@/lib/errors';
+import { enqueueIn } from '@/lib/jobs/queue';
 import { readVoiceIntro } from '@/modules/profile';
 import type { HiringActor } from './access';
 import {
@@ -9,6 +10,9 @@ import {
   countMessagesSince,
   countNotesSince,
   countStageEventsSince,
+  deleteUntoldEvent,
+  hasStageEvent,
+  loadHeldNotice,
   insertMessage,
   insertNote,
   insertStageEvent,
@@ -39,6 +43,7 @@ import {
   NOTE_LIMIT,
   STAGE_NOTICES_PER_DAY,
   THREAD_MESSAGES_PER_DAY,
+  UNDO_SECONDS,
 } from './types';
 
 /**
@@ -226,29 +231,33 @@ async function locked(
  * Closing the application ends its interviews with it, so nobody prepares for a call that
  * will not happen. Opening it again does not bring them back. A company on hold can still
  * tell a candidate that it is not moving forward, so nobody is left waiting.
+ *
+ * With `isUndoable` the candidate hears of it a few seconds later: until then nothing of theirs
+ * shows it, and `undoStageMove` takes it back as if it had not been. A move that cancels an
+ * interview is told at once, because the interview is gone at once.
  */
 export async function moveStage(
   actor: HiringActor,
   applicationId: number,
   stage: unknown,
-  options: { now?: Date } = {},
-): Promise<void> {
+  options: { now?: Date; isUndoable?: boolean } = {},
+): Promise<StageMove> {
   const now = options.now ?? new Date();
   const parsed = z.enum(APPLICATION_STAGES).safeParse(stage);
   if (!parsed.success) throw errors.validation('Choose one of the stages.');
   const to = parsed.data;
-  const tell = await inTransaction(async (tx) => {
+  const { tell, move } = await inTransaction(async (tx) => {
     const row = await locked(tx, actor, applicationId, {
       isClosing: to === 'not_moving_forward',
     });
-    if (row.stage === to) return null;
+    const nothing = { tell: null, move: { from: row.stage, isUndoable: false } };
+    if (row.stage === to) return nothing;
     await updateStage(tx, applicationId, to, now);
     const visible = CANDIDATE_VISIBLE_STAGES.includes(to);
     // Every move is on the tracker. Only the first few of a day are emailed about.
     const told = visible
       ? await countStageEventsSince(tx, applicationId, new Date(now.getTime() - DAY_MS))
       : 0;
-    if (visible) await insertStageEvent(tx, applicationId, to, now);
     await recordAudit(
       {
         actorUserId: actor.userId,
@@ -262,22 +271,91 @@ export async function moveStage(
     const off = CLOSED_STAGES.includes(to)
       ? await callOffInterviews(tx, applicationId, actor.userId, 'application_closed', now)
       : null;
+    const isHeld = options.isUndoable === true && !off?.notice;
+    const at = isHeld ? new Date(now.getTime() + UNDO_SECONDS * 1000) : now;
+    // Back to New before they were told is the same as never having moved.
+    if (!visible) await deleteUntoldEvent(tx, applicationId, row.stage, now);
+    const eventId = visible ? await insertStageEvent(tx, applicationId, to, at) : null;
+    const move = { from: row.stage, isUndoable: isHeld };
+    if (isHeld) {
+      if (eventId !== null && told < STAGE_NOTICES_PER_DAY) {
+        await enqueueIn(tx, STAGE_NOTICE_JOB, { eventId }, { runAt: at });
+      }
+      return { tell: null, move };
+    }
     // An interview that is off is always news, however many emails went today.
-    return off?.notice || (visible && told < STAGE_NOTICES_PER_DAY)
-      ? {
-          candidateUserId: row.candidateUserId,
-          pitchId: row.pitchId,
-          interview: off?.notice ?? '',
-        }
-      : null;
+    if (!off?.notice && !(visible && told < STAGE_NOTICES_PER_DAY)) return { tell: null, move };
+    const { candidateUserId, pitchId } = row;
+    return { tell: { candidateUserId, pitchId, interview: off?.notice ?? '' }, move };
   });
-  if (tell) {
-    await notifyCandidateOfApplication(tell.candidateUserId, {
-      subject: 'an update on one of your applications',
-      body: `A hiring team has updated one of your applications. ${tell.interview}Open your tracker to see where it stands.`,
-      path: `/tracker/${tell.pitchId}`,
-    });
-  }
+  if (tell) await sendStageNotice(tell);
+  return move;
+}
+
+/** What a move of an application came to. */
+export interface StageMove {
+  from: ApplicationStage;
+  /** The candidate has not been told yet: `undoStageMove` still works for a few seconds. */
+  isUndoable: boolean;
+}
+
+/** Job kind. The handler is registered in ./jobs.ts. */
+export const STAGE_NOTICE_JOB = 'hiring.stage_notice';
+
+const sendStageNotice = (tell: { candidateUserId: number; pitchId: number; interview?: string }) =>
+  notifyCandidateOfApplication(tell.candidateUserId, {
+    subject: 'an update on one of your applications',
+    body: `A hiring team has updated one of your applications. ${tell.interview ?? ''}Open your tracker to see where it stands.`,
+    path: `/tracker/${tell.pitchId}`,
+  });
+
+/** The email about a move that was held for a moment, unless it was taken back. */
+export async function sendHeldStageNotice(eventId: number): Promise<void> {
+  const tell = await loadHeldNotice(eventId);
+  if (tell) await sendStageNotice(tell);
+}
+
+/**
+ * Take back a move made with `isUndoable`, before the candidate was told. Nothing of it is left
+ * for them to see. Refused once they have been told: then it is a new move, which they hear of.
+ */
+export async function undoStageMove(
+  actor: HiringActor,
+  applicationId: number,
+  move: { from: unknown; to: unknown },
+  options: { now?: Date } = {},
+): Promise<void> {
+  const now = options.now ?? new Date();
+  const parsed = z
+    .object({ from: z.enum(APPLICATION_STAGES), to: z.enum(APPLICATION_STAGES) })
+    .safeParse(move);
+  if (!parsed.success) throw errors.validation('Choose one of the stages.');
+  const { from, to } = parsed.data;
+  await inTransaction(async (tx) => {
+    const row = await locked(tx, actor, applicationId);
+    // Only back to where it has been, so that no stage is ever reached without telling them.
+    const wasThere = from === 'new' || (await hasStageEvent(tx, applicationId, from));
+    if (row.stage !== to || from === to || !wasThere) {
+      throw errors.conflict('This application has moved on since. Change its stage instead.');
+    }
+    if (
+      CANDIDATE_VISIBLE_STAGES.includes(to) &&
+      !(await deleteUntoldEvent(tx, applicationId, to, now))
+    ) {
+      throw errors.conflict('They have been told already. Change the stage instead.');
+    }
+    await updateStage(tx, applicationId, from, now);
+    await recordAudit(
+      {
+        actorUserId: actor.userId,
+        action: 'application.stage_undone',
+        subjectType: 'application',
+        subjectId: applicationId,
+        detail: { from: to, to: from },
+      },
+      tx,
+    );
+  });
 }
 
 /** Add a note. Notes are for verified hiring users of this company only; candidates never see them. */

@@ -1,6 +1,6 @@
 import { and, asc, desc, eq, gt, inArray, isNotNull, isNull, or, sql } from 'drizzle-orm';
 import { getDb, type DbOrTx } from '@/lib/db';
-import { companies, users } from '@/lib/db/schema';
+import { companies, sessions, users } from '@/lib/db/schema';
 import { COMPANY_IS_REVIEWED } from '@/modules/companies';
 import {
   heldCompanies,
@@ -607,6 +607,25 @@ export async function lockLiveCode(tx: DbOrTx, userId: number): Promise<WorkEmai
  * its address is taken, which is used up at the moment it is made: the person who asked must
  * see the same either way, or the screen would tell them who is on Rolish.
  */
+/** The newest live sign-in of a person. A session is only ever made by typing the emailed code. */
+export async function loadLatestSignIn(userId: number, now: Date, tx: DbOrTx = getDb()) {
+  const [row] = await tx
+    .select({ email: users.email, at: sessions.createdAt })
+    .from(sessions)
+    .innerJoin(users, eq(users.id, sessions.userId))
+    .where(
+      and(
+        eq(sessions.userId, userId),
+        isNull(sessions.revokedAt),
+        gt(sessions.expiresAt, now),
+        isNull(users.deletedAt),
+      ),
+    )
+    .orderBy(desc(sessions.createdAt))
+    .limit(1);
+  return row ?? null;
+}
+
 export async function loadPendingCode(userId: number, now: Date) {
   const [row] = await getDb()
     .select({

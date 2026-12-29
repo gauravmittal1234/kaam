@@ -34,6 +34,7 @@ import {
   loadCompanyNames,
   loadHiringProfile,
   loadLapsedUsers,
+  loadLatestSignIn,
   loadPendingCode,
   loadOwnHeldCompany,
   loadRemovedPeople,
@@ -109,6 +110,11 @@ export interface HiringAccount {
   held: { name: string; domain: string; status: HeldCompanyStatus } | null;
   /** A code that was sent and can still be used. */
   pending: { email: string; expiresAt: Date } | null;
+  /**
+   * The address they signed in with, when that sign-in counts as the check (`confirmBySignIn`),
+   * and the company on Rolish it belongs to, if there is one.
+   */
+  signIn: { email: string; domain: string; companyName: string | null } | null;
 }
 
 /** What a hiring user sees about their own account. */
@@ -125,7 +131,14 @@ export async function getHiringAccount(
     ? (profile?.workEmailRecheckedAt ?? profile?.workEmailVerifiedAt ?? null)
     : null;
   const by = checkedAt && new Date(checkedAt.getTime() + WORK_EMAIL_RECHECK_DAYS * DAY_MS);
+  const proven = company ? null : await provenSignInAddress(user.id, now);
+  const joins = proven && (await findCompanyByDomains(domainAndParents(proven.domain)));
   return {
+    signIn: proven && {
+      email: proven.email,
+      domain: proven.base,
+      companyName: joins?.name ?? null,
+    },
     displayName: user.displayName,
     jobTitle: profile?.jobTitle || null,
     workEmail: company ? (profile?.workEmail ?? null) : null,
@@ -285,79 +298,154 @@ export async function confirmWorkEmailCode(
         return { companyId: company.id, companyName: company.name, created: false };
       }
 
-      const domain = domainOfEmail(row.email);
-      const base = domain ? registrableDomain(domain) : null;
-      if (!domain || !base || isPersonalOrDisposable(domain)) throw errors.validation(NOT_WORK);
-      await lockKey(tx, `work-email:address:${row.email}`);
-      if (await isWorkEmailTaken(tx, row.email, user.id)) throw errors.conflict(TAKEN);
-
-      // The domain decides the company, again, now: a company may have been added or
-      // removed since the code was sent. One writer per domain, so two people confirming
-      // at once cannot both add it.
-      await lockKey(tx, `company:domain:${base}`);
-      let company = await findCompanyByDomains(domainAndParents(domain), tx);
-      let created = false;
-      if (!company) {
-        const name = row.newCompanyName;
-        if (!name) throw errors.conflict('That company is no longer available.');
-        // One new name at a time, so two people cannot both add it.
-        await lockKey(tx, 'company:new-name');
-        const same = (await loadCompanyNames(tx)).find((item) =>
-          isSameCompanyName(item.name, name),
-        );
-        if (same) {
-          await insertHeldCompany(
-            tx,
-            { userId: user.id, name, emailDomain: base, matchedCompanyId: same.id },
-            now,
-          );
-          await recordAudit(
-            {
-              actorUserId: user.id,
-              action: 'hiring.company_held',
-              subjectType: 'company',
-              subjectId: same.id,
-            },
-            tx,
-          );
-          return { held: true, companyName: name };
-        }
-        company = await insertCompany(tx, {
-          name,
-          emailDomain: base,
-          createdByUserId: user.id,
-        });
-        created = true;
-      }
-      if (!company.domain || !domainBelongsTo(domain, company.domain)) {
-        throw errors.conflict('That address does not belong to the company’s domain.');
-      }
-      const workEmailHash = hashOf(row.email);
-      if (await isRemovedFrom(tx, { companyId: company.id, userId: user.id, workEmailHash })) {
-        throw errors.conflict(REMOVED);
-      }
-
-      await setUserCompany(tx, user.id, company.id, now);
-      await upsertHiringProfile(tx, user.id, {
-        workEmail: row.email,
-        workEmailVerifiedAt: now,
-        workEmailRecheckedAt: null,
-      });
-      await recordAudit(
-        {
-          actorUserId: user.id,
-          action: 'hiring.work_email_verified',
-          subjectType: 'company',
-          subjectId: company.id,
-          detail: { createdCompany: created },
-        },
+      return joinCompanyOf(
         tx,
+        { userId: user.id, email: row.email, newCompanyName: row.newCompanyName },
+        now,
       );
-      return { companyId: company.id, companyName: company.name, created };
     },
   );
   if (outcome === 'invalid') throw errors.validation(INVALID_CODE);
   return outcome;
+}
+
+/**
+ * What follows from an address that was just proven, by its code or by the sign-in code: the
+ * person acts for the company its domain belongs to, or waits for Rolish. The caller holds the
+ * `work-email:user:<id>` lock and the person's row.
+ */
+async function joinCompanyOf(
+  tx: DbOrTx,
+  who: { userId: number; email: string; newCompanyName: string | null },
+  now: Date,
+): Promise<WorkEmailConfirmed | WorkEmailHeld> {
+  const { userId, email } = who;
+  const domain = domainOfEmail(email);
+  const base = domain ? registrableDomain(domain) : null;
+  if (!domain || !base || isPersonalOrDisposable(domain)) throw errors.validation(NOT_WORK);
+  await lockKey(tx, `work-email:address:${email}`);
+  if (await isWorkEmailTaken(tx, email, userId)) throw errors.conflict(TAKEN);
+
+  // The domain decides the company, again, now: a company may have been added or
+  // removed since the code was sent. One writer per domain, so two people confirming
+  // at once cannot both add it.
+  await lockKey(tx, `company:domain:${base}`);
+  let company = await findCompanyByDomains(domainAndParents(domain), tx);
+  let created = false;
+  if (!company) {
+    const name = who.newCompanyName;
+    if (!name) throw errors.conflict('That company is no longer available.');
+    // One new name at a time, so two people cannot both add it.
+    await lockKey(tx, 'company:new-name');
+    const same = (await loadCompanyNames(tx)).find((item) => isSameCompanyName(item.name, name));
+    if (same) {
+      await insertHeldCompany(
+        tx,
+        { userId: userId, name, emailDomain: base, matchedCompanyId: same.id },
+        now,
+      );
+      await recordAudit(
+        {
+          actorUserId: userId,
+          action: 'hiring.company_held',
+          subjectType: 'company',
+          subjectId: same.id,
+        },
+        tx,
+      );
+      return { held: true, companyName: name };
+    }
+    company = await insertCompany(tx, {
+      name,
+      emailDomain: base,
+      createdByUserId: userId,
+    });
+    created = true;
+  }
+  if (!company.domain || !domainBelongsTo(domain, company.domain)) {
+    throw errors.conflict('That address does not belong to the company’s domain.');
+  }
+  const workEmailHash = hashOf(email);
+  if (await isRemovedFrom(tx, { companyId: company.id, userId: userId, workEmailHash })) {
+    throw errors.conflict(REMOVED);
+  }
+
+  await setUserCompany(tx, userId, company.id, now);
+  await upsertHiringProfile(tx, userId, {
+    workEmail: email,
+    workEmailVerifiedAt: now,
+    workEmailRecheckedAt: null,
+  });
+  await recordAudit(
+    {
+      actorUserId: userId,
+      action: 'hiring.work_email_verified',
+      subjectType: 'company',
+      subjectId: company.id,
+      detail: { createdCompany: created },
+    },
+    tx,
+  );
+  return { companyId: company.id, companyName: company.name, created };
+}
+
+/** How fresh a sign-in has to be to count as the check of the address it was made with. */
+const SIGN_IN_COUNTS_MS = DAY_MS;
+
+/**
+ * The address they signed in with, when that already shows a work email: it is one by the same
+ * rules, and the code sent to it was typed in within the last day. Older sign-ins do not count,
+ * because a session outlives a job: then the ordinary code is sent.
+ */
+async function provenSignInAddress(
+  userId: number,
+  now: Date,
+  tx?: DbOrTx,
+): Promise<{ email: string; domain: string; base: string } | null> {
+  const signIn = await loadLatestSignIn(userId, now, tx);
+  if (!signIn || now.getTime() - signIn.at.getTime() > SIGN_IN_COUNTS_MS) return null;
+  const domain = domainOfEmail(signIn.email);
+  const base = domain ? registrableDomain(domain) : null;
+  if (!domain || !base || isPersonalOrDisposable(domain)) return null;
+  return { email: signIn.email, domain, base };
+}
+
+/**
+ * The first check for somebody who signed in with a code to their work address: that code is the
+ * proof, so no second one is sent. Everything else is as in `confirmWorkEmailCode`: the same
+ * locks, one account per address, people who were removed stay out, and a new company waits for
+ * Rolish.
+ */
+export async function confirmBySignIn(
+  user: Pick<User, 'id' | 'kind'>,
+  input: { fullName: string; jobTitle: string; companyName?: string | undefined },
+  options: { now?: Date | undefined } = {},
+): Promise<WorkEmailConfirmed | WorkEmailHeld> {
+  const now = options.now ?? new Date();
+  if (user.kind !== 'hiring') throw errors.forbidden();
+  const profile = hiringProfileSchema.safeParse(input);
+  if (!profile.success)
+    throw errors.validation(profile.error.issues[0]?.message ?? 'Check the form.');
+  let newCompanyName: string | null = null;
+  if (input.companyName?.trim()) {
+    const name = companyNameSchema.safeParse(input.companyName);
+    if (!name.success) throw errors.validation(name.error.issues[0]?.message ?? 'Check the name.');
+    newCompanyName = name.data;
+  }
+  return inTransaction(async (tx) => {
+    await lockKey(tx, `work-email:user:${user.id}`);
+    const person = await lockUser(tx, user.id);
+    if (!person || person.kind !== 'hiring') throw errors.forbidden();
+    if (person.isWorkEmailVerified) throw errors.conflict(ALREADY);
+    const address = await provenSignInAddress(user.id, now, tx);
+    if (!address) throw errors.conflict('Ask for a code to your work email first.');
+    if (!newCompanyName && !(await findCompanyByDomains(domainAndParents(address.domain), tx))) {
+      throw errors.validation('Enter the company’s name.');
+    }
+    await setUserDisplayName(tx, user.id, profile.data.fullName);
+    await upsertHiringProfile(tx, user.id, { jobTitle: profile.data.jobTitle });
+    return joinCompanyOf(tx, { userId: user.id, email: address.email, newCompanyName }, now);
+  });
 }
 
 /**

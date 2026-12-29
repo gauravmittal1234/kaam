@@ -42,6 +42,8 @@ import {
   listRoleApplications,
   markHiringThreadSeen,
   moveStage,
+  sendHeldStageNotice,
+  undoStageMove,
   readApplicationVoice,
   sendHiringMessage,
 } from './applications';
@@ -63,7 +65,7 @@ import {
 } from './intake';
 import { getHiringHome } from './inbox';
 import { postRole } from './roles';
-import { STAGE_NOTICES_PER_DAY } from './types';
+import { STAGE_NOTICES_PER_DAY, UNDO_SECONDS } from './types';
 import {
   confirmWorkEmailCode,
   leaveCompany,
@@ -806,6 +808,70 @@ describe('the pipeline', () => {
       'The hiring team is not moving forward with your application.',
     );
     expect(JSON.stringify([own, notices])).not.toContain('budget');
+  });
+
+  describe('a move that can be taken back', () => {
+    const timeline = async () =>
+      (await getOwnApplicationForPitch(world.asha, world.pitchId))?.timeline.map((e) => e.text);
+    const heldEvent = async () =>
+      (
+        await getPool().query<{ payload: { eventId: number }; run_at: Date }>(
+          `SELECT payload, run_at FROM jobs WHERE kind = 'hiring.stage_notice' ORDER BY id DESC LIMIT 1`,
+        )
+      ).rows[0];
+
+    it('is not shown or emailed to the candidate before the time to undo is over', async () => {
+      const id = await sentApplication();
+      const now = new Date();
+      expect(await moveStage(priya.actor, id, 'shortlisted', { now, isUndoable: true })).toEqual({
+        from: 'new',
+        isUndoable: true,
+      });
+      // The team sees it at once; nothing of the candidate's does.
+      expect((await getApplication(priya.actor, id))?.stage).toBe('shortlisted');
+      expect(await timeline()).toHaveLength(1);
+      expect(notices).toEqual([]);
+      const held = await heldEvent();
+      expect(held?.run_at.getTime()).toBe(now.getTime() + UNDO_SECONDS * 1000);
+
+      // When the time is over it is on the tracker, and the email goes.
+      await getPool().query(
+        `UPDATE application_events SET occurred_at = now() - interval '1 second' WHERE id = $1`,
+        [held?.payload.eventId],
+      );
+      await sendHeldStageNotice(held?.payload.eventId as number);
+      expect(await timeline()).toHaveLength(2);
+      expect(notices).toHaveLength(1);
+      await expect(
+        undoStageMove(priya.actor, id, { from: 'new', to: 'shortlisted' }),
+      ).rejects.toMatchObject({ code: 'conflict', message: expect.stringMatching(/told already/) });
+    });
+
+    it('leaves nothing for the candidate when it is taken back', async () => {
+      const id = await sentApplication();
+      await moveStage(priya.actor, id, 'not_moving_forward', { isUndoable: true });
+      const held = await heldEvent();
+      await undoStageMove(ravi.actor, id, { from: 'new', to: 'not_moving_forward' });
+      expect((await getApplication(priya.actor, id))?.stage).toBe('new');
+      await sendHeldStageNotice(held?.payload.eventId as number);
+      expect(notices).toEqual([]);
+      expect(await timeline()).toHaveLength(1);
+    });
+
+    it('cannot reach a stage the candidate was never told of, nor another company', async () => {
+      const id = await sentApplication();
+      await moveStage(priya.actor, id, 'shortlisted', { isUndoable: true });
+      await expect(
+        undoStageMove(priya.actor, id, { from: 'hired', to: 'shortlisted' }),
+      ).rejects.toMatchObject({ code: 'conflict' });
+      await expect(
+        undoStageMove(priya.actor, id, { from: 'new', to: 'offer' }),
+      ).rejects.toMatchObject({ code: 'conflict' });
+      await expect(
+        undoStageMove(zed.actor, id, { from: 'new', to: 'shortlisted' }),
+      ).rejects.toMatchObject({ code: 'not_found' });
+      expect((await getApplication(priya.actor, id))?.stage).toBe('shortlisted');
+    });
   });
 
   it('puts every move on the tracker but emails about only a few of them a day', async () => {

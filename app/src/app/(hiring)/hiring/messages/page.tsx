@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { OpenNewest } from '@/components/ui';
 import {
+  getHiringAccount,
   getApplication,
   getHiringPageActor,
   listCompanyRoles,
@@ -19,8 +20,8 @@ export default async function HiringMessagesPage({
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
-  const { actor, isOnHold, isDeclined } = await getHiringPageActor();
-  if (!actor) return <VerifyFirst title="Messages" />;
+  const { user, actor, isOnHold, isDeclined } = await getHiringPageActor();
+  if (!actor) return <VerifyFirst title="Messages" account={await getHiringAccount(user)} />;
   if (isOnHold) return <CompanyOnHold title="Messages" isDeclined={isDeclined} />;
   const query = await searchParams;
   const applicationId = idOf(query.application);

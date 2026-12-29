@@ -250,11 +250,74 @@ export async function insertStageEvent(
   tx: DbOrTx,
   applicationId: number,
   stage: ApplicationStage,
-  now: Date,
-): Promise<void> {
+  /** From when the candidate is shown it. A little ahead while the team can take it back. */
+  at: Date,
+): Promise<number> {
+  // One still held is behind this one: it is shown now, so they are always read in order.
+  const now = new Date(Math.min(at.getTime(), Date.now()));
   await tx
+    .update(applicationEvents)
+    .set({ occurredAt: now })
+    .where(
+      and(
+        eq(applicationEvents.applicationId, applicationId),
+        gt(applicationEvents.occurredAt, now),
+      ),
+    );
+  const [row] = await tx
     .insert(applicationEvents)
-    .values({ applicationId, kind: 'stage_changed', stage, occurredAt: now });
+    .values({ applicationId, kind: 'stage_changed', stage, occurredAt: at })
+    .returning({ id: applicationEvents.id });
+  if (!row) throw new Error('Event row was not created.');
+  return row.id;
+}
+
+/** Take back a stage move the candidate has not been shown yet. False when they have been. */
+export async function deleteUntoldEvent(
+  tx: DbOrTx,
+  applicationId: number,
+  stage: ApplicationStage,
+  now: Date,
+): Promise<boolean> {
+  const gone = await tx
+    .delete(applicationEvents)
+    .where(
+      and(
+        eq(applicationEvents.applicationId, applicationId),
+        eq(applicationEvents.kind, 'stage_changed'),
+        eq(applicationEvents.stage, stage),
+        gt(applicationEvents.occurredAt, now),
+      ),
+    )
+    .returning({ id: applicationEvents.id });
+  return gone.length > 0;
+}
+
+/** Whether the application was ever moved to this stage with the candidate told, or about to be. */
+export async function hasStageEvent(
+  tx: DbOrTx,
+  applicationId: number,
+  stage: ApplicationStage,
+): Promise<boolean> {
+  const [row] = await tx
+    .select({ id: applicationEvents.id })
+    .from(applicationEvents)
+    .where(
+      and(eq(applicationEvents.applicationId, applicationId), eq(applicationEvents.stage, stage)),
+    )
+    .limit(1);
+  return row !== undefined;
+}
+
+/** Whom to tell about a stage move that was held for a moment. Null when it was taken back. */
+export async function loadHeldNotice(eventId: number) {
+  const [row] = await getDb()
+    .select({ candidateUserId: applications.candidateUserId, pitchId: applications.pitchId })
+    .from(applicationEvents)
+    .innerJoin(applications, eq(applications.id, applicationEvents.applicationId))
+    .where(eq(applicationEvents.id, eventId))
+    .limit(1);
+  return row ?? null;
 }
 
 /** Stage moves of one application the candidate was told about since a moment. */
@@ -727,6 +790,8 @@ export async function loadOwnEvents(userId: number, applicationIds: number[]) {
     .where(
       and(
         eq(applications.candidateUserId, userId),
+        // A move the team can still take back is not shown yet.
+        sql`${applicationEvents.occurredAt} <= now()`,
         sql`${applicationEvents.applicationId} IN (${sql.join(
           applicationIds.map((id) => sql`${id}`),
           sql`, `,

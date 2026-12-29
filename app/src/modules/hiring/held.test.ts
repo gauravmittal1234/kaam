@@ -64,6 +64,8 @@ const APPLICANT_DATA: Record<string, () => Promise<unknown>> = {
   getApplication: () => hiring.getApplication(world.priya.actor, world.applicationId),
   listRoleApplications: () => hiring.listRoleApplications(world.priya.actor, world.roleId),
   moveStage: () => hiring.moveStage(world.priya.actor, world.applicationId, 'shortlisted', now),
+  undoStageMove: () =>
+    hiring.undoStageMove(world.priya.actor, world.applicationId, { from: 'new', to: 'offer' }, now),
   addNote: () => hiring.addNote(world.priya.actor, world.applicationId, 'Another note', now),
   sendHiringMessage: () =>
     hiring.sendHiringMessage(world.priya.actor, world.applicationId, 'Hello again', now),

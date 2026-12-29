@@ -80,6 +80,7 @@ describe('posting a role', () => {
     expect(await getPostedRoleInfo(roleId)).toEqual({
       applyMethod: 'kaam',
       companyId: meera.companyId,
+      workMode: 'hybrid',
     });
   });
 

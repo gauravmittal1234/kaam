@@ -13,9 +13,9 @@ import {
   RecordRow,
 } from '@/components/ui';
 import type { AttentionItem } from '../inbox';
-import { STAGE_NOTICE } from '../types';
 import { MoveButton, PassButton } from './HiringControls';
 import styles from './home.module.css';
+import { toldBy } from '../types';
 import { NEED } from './needs';
 
 /** A new applicant to decide on: their own words only. */
@@ -154,12 +154,7 @@ export function Triage({ waiting, reads }: { waiting: AttentionItem[]; reads: To
           <footer key={`do-${read.applicationId}`}>
             <div className={styles.decide}>
               <div>
-                <MoveButton
-                  applicationId={read.applicationId}
-                  to="shortlisted"
-                  label="Shortlist"
-                  done={`${read.candidateName} is shortlisted`}
-                />
+                <MoveButton applicationId={read.applicationId} to="shortlisted" label="Shortlist" />
               </div>
               <ButtonLink
                 variant="quiet"
@@ -169,7 +164,7 @@ export function Triage({ waiting, reads }: { waiting: AttentionItem[]; reads: To
               </ButtonLink>
               <PassButton applicationId={read.applicationId} candidateName={read.candidateName} />
             </div>
-            <p>If you shortlist, they are told: “{STAGE_NOTICE.shortlisted}”</p>
+            <p>{toldBy('Shortlist', 'shortlisted')}</p>
           </footer>
         </section>
       ) : null}

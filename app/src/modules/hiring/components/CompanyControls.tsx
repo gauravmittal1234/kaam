@@ -3,6 +3,7 @@
 import { useRouter } from 'next/navigation';
 import { useId, useState, useTransition, type FormEvent } from 'react';
 import {
+  confirmBySignInAction,
   confirmWorkEmailCodeAction,
   leaveCompanyAction,
   requestWorkEmailCodeAction,
@@ -10,6 +11,7 @@ import {
 } from '@/app/actions/hiring';
 import { ConfirmButton, useRun, reach } from '@/components/forms';
 import { Button, Card, Dialog, Field, Icon, useToast } from '@/components/ui';
+import type { HiringAccount } from '../verify';
 import styles from './settings.module.css';
 
 function Problem({ error }: { error: string | null }) {
@@ -30,11 +32,14 @@ export function VerifyForm({
   displayName,
   jobTitle,
   pendingEmail,
+  signIn = null,
   email,
 }: {
   displayName: string;
   jobTitle: string;
   pendingEmail: string | null;
+  /** They signed in with a code to a work address: that was the check, and only the rest is asked. */
+  signIn?: HiringAccount['signIn'];
   /** Filled in when an address already on file is being checked again. */
   email?: string;
 }) {
@@ -43,6 +48,34 @@ export function VerifyForm({
   const [error, setError] = useState<string | null>(null);
   const [sentTo, setSentTo] = useState<string | null>(pendingEmail);
   const [needsCompany, setNeedsCompany] = useState<string | null>(null);
+
+  const [isOther, setOther] = useState(false);
+  const known = isOther || email ? null : signIn;
+
+  /** A first check leads to what they came for. One who is only checking again goes home. */
+  const enter = (isHeld: boolean) => {
+    // Held for Rolish to look at: this same page says so once it is read again.
+    if (isHeld) setSentTo(null);
+    else router.push(email ? '/hiring' : '/hiring/roles/new');
+    router.refresh();
+  };
+  const join = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const form = new FormData(event.currentTarget);
+    const text = (name: string) => String(form.get(name) ?? '');
+    setError(null);
+    start(async () => {
+      const result = await reach(() =>
+        confirmBySignInAction({
+          fullName: text('fullName'),
+          jobTitle: text('jobTitle'),
+          companyName: known?.companyName ? undefined : text('companyName'),
+        }),
+      );
+      if (!result.ok) return setError(result.error);
+      enter(result.held);
+    });
+  };
 
   const request = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -72,11 +105,7 @@ export function VerifyForm({
     start(async () => {
       const result = await reach(() => confirmWorkEmailCodeAction(code));
       if (!result.ok) return setError(result.error);
-      // Held for Rolish to look at: this same page says so once it is read again.
-      if (result.held) setSentTo(null);
-      // A first check leads to what they came for. One who is only checking again goes home.
-      else router.push(email ? '/hiring' : '/hiring/roles/new');
-      router.refresh();
+      enter(result.held);
     });
   };
 
@@ -114,24 +143,67 @@ export function VerifyForm({
       </form>
     );
   }
+  const who = (
+    <div className={styles.pair}>
+      <Field
+        label="Your name"
+        name="fullName"
+        defaultValue={displayName}
+        autoComplete="name"
+        maxLength={120}
+        required
+      />
+      <Field
+        label="Your job title"
+        name="jobTitle"
+        defaultValue={jobTitle}
+        autoComplete="organization-title"
+        maxLength={120}
+        required
+      />
+    </div>
+  );
+  if (known) {
+    return (
+      <form key="known" className={styles.form} onSubmit={join} data-testid="join-form">
+        <div className={styles.sent}>
+          <span>
+            <Icon name="check" />
+          </span>
+          <p>
+            Your work email is checked: you signed in with a code sent to <b>{known.email}</b>.
+          </p>
+        </div>
+        {who}
+        {known.companyName ? (
+          <p className={styles.quiet}>
+            {known.domain} belongs to <b>{known.companyName}</b>. You join its hiring team.
+          </p>
+        ) : (
+          <Field
+            label="Company name"
+            name="companyName"
+            autoComplete="organization"
+            maxLength={200}
+            required
+            hint={`The first from ${known.domain} adds the company. Rolish checks every new one before candidates can apply. You can post roles meanwhile.`}
+          />
+        )}
+        <Problem error={error} />
+        <div className={styles.row}>
+          <Button type="submit" variant="primary" busy={pending}>
+            {known.companyName ? `Join ${known.companyName}` : 'Add my company'}
+          </Button>
+          <Button variant="ghost" onClick={() => setOther(true)} disabled={pending}>
+            Use a different work email
+          </Button>
+        </div>
+      </form>
+    );
+  }
   return (
     <form key="request" className={styles.form} onSubmit={request} data-testid="verify-form">
-      <div className={styles.pair}>
-        <Field
-          label="Your name"
-          name="fullName"
-          defaultValue={displayName}
-          maxLength={120}
-          required
-        />
-        <Field
-          label="Your job title"
-          name="jobTitle"
-          defaultValue={jobTitle}
-          maxLength={120}
-          required
-        />
-      </div>
+      {who}
       <Field
         label="Work email"
         name="email"

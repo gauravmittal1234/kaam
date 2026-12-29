@@ -1,4 +1,4 @@
-import { APPLICATION_STAGES, type ApplicationStage, type WorkMode } from './constants';
+import { APPLICATION_STAGES, type ApplicationStage } from './constants';
 
 /** Words, limits and shapes for the hiring side. Safe to import from client components. */
 
@@ -44,11 +44,21 @@ export const STAGE_NOTICE: Record<Exclude<ApplicationStage, 'new'>, string> = {
   not_moving_forward: 'The hiring team is not moving forward with your application.',
 };
 
-export const WORK_MODE_LABEL: Record<WorkMode, string> = {
-  remote: 'Remote',
-  hybrid: 'Hybrid',
-  onsite: 'On site',
-};
+/** What the candidate is told, before it is told. Back to "New" is the one quiet move. */
+export const told = (stage: ApplicationStage): string =>
+  stage === 'new' ? 'They are not told about this.' : `They will read: “${STAGE_NOTICE[stage]}”`;
+
+/** The same beside the button that does it: "Shortlist: they will read …". */
+export const toldBy = (label: string, stage: ApplicationStage): string =>
+  `${label}: ${told(stage).replace(/^T/, 't')}`;
+
+export { WORK_MODE_LABEL } from '@/lib/engagement';
+
+/** Why nobody can apply to a new company yet, in the same words everywhere. No time is promised. */
+export const IN_REVIEW = {
+  title: 'Rolish is checking your company',
+  text: 'Until then nobody can apply here and no pitches arrive. We email you when it is decided.',
+} as const;
 
 export const emptyStageCounts = (): Record<ApplicationStage, number> =>
   Object.fromEntries(APPLICATION_STAGES.map((stage) => [stage, 0])) as Record<
@@ -56,6 +66,8 @@ export const emptyStageCounts = (): Record<ApplicationStage, number> =>
     number
   >;
 
+/** How long a stage move can be taken back. Only then is the candidate told of it. */
+export const UNDO_SECONDS = 12;
 /** Roles one hiring user may post in 24 hours. */
 export const ROLE_POSTS_PER_DAY = 20;
 /** Messages one person may send in application threads in 24 hours. */

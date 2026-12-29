@@ -1,4 +1,4 @@
-import type { Engagement } from '@/lib/engagement';
+import type { Engagement, WorkMode } from '@/lib/engagement';
 import { and, eq, ne, sql, type SQL } from 'drizzle-orm';
 import type { AnyPgColumn } from 'drizzle-orm/pg-core';
 import { getDb, type DbOrTx } from '@/lib/db';
@@ -312,6 +312,7 @@ async function loadItems(reader: Reader, rows: SQL): Promise<MatchListItem[]> {
     company_domain: string | null;
     engagement: Engagement | null;
     contract_months: number | null;
+    work_mode: WorkMode | null;
     funding_stage: string | null;
     industry: string | null;
     posted_at: Date | null;
@@ -333,6 +334,7 @@ async function loadItems(reader: Reader, rows: SQL): Promise<MatchListItem[]> {
            r.posted_at, ${score} AS score, ${isOutside} AS is_outside_preferences, m.state, m.reasons,
            r.pay_min, r.pay_max, r.pay_currency, r.pay_interval,
            r.owner_user_id IS NOT NULL AS is_private,
+           (SELECT p.work_mode FROM posted_roles p WHERE p.role_id = r.id) AS work_mode,
            -- A job the candidate added may be anywhere: its places are shown as they were written.
            (SELECT array_agg(DISTINCT coalesce(l.india_city, l.name) ORDER BY coalesce(l.india_city, l.name))
               FROM role_locations l INNER JOIN roles g ON g.id = l.role_id
@@ -355,6 +357,7 @@ async function loadItems(reader: Reader, rows: SQL): Promise<MatchListItem[]> {
     remote: row.is_remote_india ? 'india' : row.is_remote_unclear ? 'unclear' : null,
     engagement: row.engagement,
     contractMonths: row.contract_months,
+    workMode: row.work_mode,
     fundingStage: row.funding_stage,
     industry: row.industry,
     postedAt: row.posted_at ? new Date(row.posted_at) : null,

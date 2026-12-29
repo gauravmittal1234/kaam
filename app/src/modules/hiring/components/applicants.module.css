@@ -83,6 +83,11 @@
   font-weight: 600;
   color: var(--ink);
 }
+.next > span {
+  display: block;
+  font: var(--t-meta);
+  color: var(--mute);
+}
 .actions {
   flex: none;
   display: flex;

@@ -316,7 +316,7 @@ export function RoleForm({
       } else {
         const result = await reach(() => postRoleAction(input));
         if (!result.ok) return setError(result.error);
-        router.push(`/hiring/roles/${result.roleId}`);
+        router.push(`/hiring/roles/${result.roleId}?posted=1`);
       }
       router.refresh();
     });
