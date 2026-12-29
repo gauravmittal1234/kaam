@@ -1636,7 +1636,9 @@
   .start,
   .manage,
   .finds,
-  .shareBody,
+  .shareBody {
+    grid-template-columns: minmax(0, 1fr);
+  }
   .manageSide {
     position: static;
   }

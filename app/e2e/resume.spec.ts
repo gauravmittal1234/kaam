@@ -34,7 +34,12 @@ const showContent = (page: Page) =>
 /** On a phone the web page's designs and its settings take turns. */
 async function showWeb(page: Page, part: 'Design' | 'Address and contact'): Promise<void> {
   if ((page.viewportSize()?.width ?? 0) > 900) return;
-  await page.getByRole('button', { name: part, exact: true }).click();
+  const tab = page.getByRole('button', { name: part, exact: true });
+  // A press before the page is ready does nothing.
+  await expect(async () => {
+    await tab.click();
+    await expect(tab).toHaveAttribute('aria-pressed', 'true', { timeout: 500 });
+  }).toPass();
 }
 
 async function downloaded(page: Page, button: Locator): Promise<{ name: string; bytes: Buffer }> {
@@ -192,6 +197,7 @@ test('a resume is set up, downloaded, and put on the web and taken down', async 
   await page.goto('/resume/web');
   await expect(page.getByText('Your resume has changed: update the page.')).toBeVisible();
   await page.getByRole('button', { name: 'Update the page' }).click();
+  await expect(page.getByText('Your resume has changed: update the page.')).toBeHidden();
   await showWeb(page, 'Address and contact');
   await expect(page.getByRole('button', { name: 'Up to date' })).toBeDisabled();
   await outside.reload();

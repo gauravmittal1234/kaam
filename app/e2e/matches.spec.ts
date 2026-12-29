@@ -136,7 +136,10 @@ test('a candidate sees ranked matches with reasons, filters, saves, dismisses wi
   const box = page.getByRole('combobox', { name: /^Search jobs/ });
   await box.fill('quillstack');
   const options = page.getByRole('option');
-  await expect(options.filter({ hasText: 'Quillstack' })).toHaveCount(2);
+  // The two that fit come before the one that does not.
+  const found = options.filter({ hasText: 'Quillstack (fictional)' });
+  await expect(found).toHaveCount(3);
+  await expect(found.last()).toContainText('Product Designer');
   await box.press('Escape');
   // Words that no job has: said plainly, with no other job in their place.
   await page.goto('/matches?q=astronaut');
