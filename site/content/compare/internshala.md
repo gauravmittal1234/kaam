@@ -21,7 +21,7 @@ Choose Internshala if
 Choose Rolish if you were invited and
 - You have done real work, paid or not, that you can describe with a result.
 - You want a full-time job and know which companies you want.
-- You are ready to write a page about how you would do the job.
+- You are ready to write a case study of how you would do the job.
 ```
 
 ## How Internshala and Rolish work

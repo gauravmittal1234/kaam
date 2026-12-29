@@ -19,7 +19,7 @@ Choose Hirist if
 - You want recruiters to be able to write to you.
 - You want to start today.
 Choose Rolish if you were invited and
-- You have a view on how a team should solve its problem, and can write it on one page.
+- You have a view on how a team should solve its problem, and can write it up as a case study.
 - You want your letter to reach the engineering manager.
 - You are happy with fewer jobs and more time on each.
 ```

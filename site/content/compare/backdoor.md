@@ -4,7 +4,7 @@ title: Backdoor AI alternatives: Backdoor and Rolish compared
 description: Backdoor and Rolish both send job mails from your Gmail. How they differ on price, approval, follow-ups and jobs, from Backdoor’s own pages.
 h1: Backdoor and Rolish compared, and other ways to reach founders
 name: Backdoor
-intro: Both help you write to the people who hire, from your own Gmail. Backdoor is open today, works in chat and finds startups for you, with or without a posted job. Rolish starts from a posted job, or a company you name, and sends one page of ideas with the email.
+intro: Both help you write to the people who hire, from your own Gmail. Backdoor is open today, works in chat and finds startups for you, with or without a posted job. Rolish starts from a posted job, or a company you name, and sends a case study with the email.
 card: The closest to Rolish: how the two differ
 published: 2026-12-29
 checked: 2026-12-29
@@ -20,7 +20,7 @@ Choose Backdoor if
 - You want to reach many founders, up to 10 a day.
 Choose Rolish if you were invited and
 - You know the job or the company you want.
-- You want to send a one-page idea and a resume made for that job.
+- You want to send a case study of the work and a resume made for that job.
 - You want to read each follow-up before it goes.
 - You look at larger companies too.
 ```
@@ -41,7 +41,7 @@ Choose Rolish if you were invited and
 
 **Writing with no job posted.** Both can do it. In Rolish it goes by email only, the company needs a website that Rolish can read, and the email always says that you are not answering a job post.
 
-**A note or a page.** Backdoor sends a short note. Rolish sends a short note too, with one page on how you would do the work. The page takes longer to write and to read. It adds little when a founder only wants to know if you can start on Monday.
+**A note, or a note with a case study.** Backdoor sends a short note. Rolish sends a short note too, with a case study behind it: the problem, why you, the options, a plan by week, how to measure it and the risks. That takes longer to check and to read. It adds little when a founder only wants to know if you can start on Monday.
 
 **Follow-ups.** @f(follow) In Rolish, each follow-up is a draft that waits for you.
 
