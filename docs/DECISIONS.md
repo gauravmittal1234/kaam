@@ -677,3 +677,4 @@
 | 691 | The link of a role posted on Rolish shows the whole job to anybody who has the link. Signing in is asked only to apply. Search engines are still told not to list it | Nobody gives an email for a job they cannot read. Only what the company published is there | Yes |
 | 692 | Interview times run to 9 pm, and the calendar opens on the first day with at least six free times. On a phone, times that are past are left out | People with a job are often free only in the evening | Yes |
 | 693 | In the list of applicants the idea has two lines of its own, and the role stands under it only when there is more than one role | The idea is what people are chosen by, and it was cut off | Yes |
+| 694 | The website has guides for hiring teams too: a job description format and mails to candidates. Both are linked from the hiring page | Hiring teams had nothing to use while testing is private, and people search for both | Yes |

@@ -374,7 +374,9 @@ def with_contents(body):
 
 def reading(body, after=''):
     body, toc = with_contents(body)
-    return f'<div class="wrap reading{"" if toc else " plain"}">{toc}<article class="prose">{body}{after}</article></div>'
+    kind = '' if toc else ' plain'
+    if toc and 'class="table vs' in body: kind = ' broad'  # a comparison takes the room beside the words
+    return f'<div class="wrap reading{kind}">{toc}<article class="prose">{body}{after}</article></div>'
 
 def content(p):
     up = parent(p)
@@ -647,6 +649,7 @@ page('/hiring.html', 'Hire from ideas, not a pile of resumes | Rolish',
     <p class="hears"><small>What the candidate reads</small><span id="hears" aria-live="polite">The hiring team shortlisted your application.</span></p></div>
 </div></section>
 <section id="checks"><div class="wrap">{head('What Rolish checks, and what it does not')}{facts([('Your work email', 'A code goes to the work address of everyone who posts a role or reads an application, and again every 90 days.'), ('Your company', 'A person at Rolish reviews it before it can receive a single application.'), ('Not the candidate', 'Rolish does not check identity or past employers. Please do that yourself, as you would anywhere.')], 'three-f')}</div></section>
+<section class="tint" id="use-now"><div class="wrap">{head('Use these now, with no account')}<ul class="free"><li><a href="/guides/job-description-format/"><b>Job description format</b><span>One page people can decide on, to copy</span></a></li><li><a href="/guides/mails-to-candidates/"><b>Mails to candidates</b><span>Interview call, a kind no, and the offer</span></a></li></ul></div></section>
 ''' + ends('hiring'), changed=CHANGED['hiring'], trail=[('/hiring.html', 'Hiring teams')])
 
 # ------------------------------------------------------------------ insiders. Its talks are not open, so search engines are not sent here.

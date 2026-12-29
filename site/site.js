@@ -146,8 +146,14 @@ const tool = $('.tool'), result = tool && $('.tool-out .out[id]', tool);
 if (result && window.IntersectionObserver) {
   const bar = document.createElement('a'), label = document.createElement('span'), value = document.createElement('b'), box = result.closest('.tool-out'), form = $('.tool-in', tool);
   box.id ||= 'answer'; bar.className = 'ans'; bar.href = `#${box.id}`; bar.append(label, value); document.body.append(bar);
-  const say = () => { label.textContent = result.previousElementSibling?.textContent ?? 'Answer'; value.textContent = result.textContent; };
-  new MutationObserver(say).observe(box, { childList: true, characterData: true, subtree: true }); say();
+  // Two answers side by side, as with two offers, are both said.
+  const all = () => $$('.out', result.closest('.heads') ?? box).filter(o => o === result || (result.closest('.heads') && !o.closest('[hidden]') && o.textContent));
+  const say = () => {
+    const shown = all();
+    label.textContent = shown.map(o => o.previousElementSibling?.textContent ?? 'Answer').join(' · ');
+    value.textContent = shown.map(o => o.textContent).join(' · ');
+  };
+  new MutationObserver(say).observe(box, { childList: true, characterData: true, subtree: true, attributes: true, attributeFilter: ['hidden'] }); say();
   const seen = new Map();
   const look = new IntersectionObserver(all => {
     all.forEach(e => seen.set(e.target, e));

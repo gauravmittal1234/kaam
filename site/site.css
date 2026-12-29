@@ -228,6 +228,7 @@ html:not(.js) .mail-f{padding:14px 22px}
 /* reading pages: guides, tools, legal */
 .reading{display:grid;grid-template-columns:minmax(0,680px) 240px;justify-content:space-between;gap:40px 56px;padding-top:clamp(36px,4vw,56px);padding-bottom:var(--air);align-items:start}
 .reading.plain{grid-template-columns:minmax(0,680px)}
+@media (min-width:1101px){.reading.broad{grid-template-columns:minmax(0,1fr) 240px}.broad .prose>*{max-width:680px}.broad .prose>:is(.table,.either,.vs-more){max-width:none}}
 .toc{order:2;position:sticky;top:calc(var(--nav) + 28px);font-size:15px;line-height:22px;max-height:calc(100vh - var(--nav) - 56px);overflow:auto}.prose{order:1;min-width:0}
 .toc summary{font-weight:600;list-style:none;cursor:default}.toc summary::-webkit-details-marker{display:none}
 .toc ol{margin-top:8px;border-left:1px solid var(--line)}.toc a{display:block;padding:6px 0 6px 16px;margin-left:-1px;color:var(--mute)}.toc a:hover{color:var(--ink)}.toc a.at{color:var(--ink);box-shadow:inset 1.5px 0 0 var(--ind)}
