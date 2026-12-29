@@ -7,6 +7,7 @@ import { Feature } from './Feature';
 import { Index } from './Index';
 import { Kite } from './Kite';
 import { Launch } from './Launch';
+import { Numbers } from './Numbers';
 import type { DesignProps } from './parts';
 import { Quiet } from './Quiet';
 import { Studio } from './Studio';
@@ -23,7 +24,8 @@ const DRAWN: Record<WebDesign, { Design: ComponentType<DesignProps>; pull: Pull 
   bento: { Design: Bento, pull: 'top' },
   quiet: { Design: Quiet, pull: 'none' },
   kite: { Design: Kite, pull: 'each' },
-} as never;
+  numbers: { Design: Numbers, pull: 'none' },
+};
 
 /**
  * A resume as a page on the web, in one of its designs. No state and plain class names: the public

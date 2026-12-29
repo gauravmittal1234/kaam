@@ -35,8 +35,10 @@ export function Timeline({ doc, level, isPage, downloadHref, foot }: DesignProps
   const run = (
     <div className={`ti-run ${hasDial ? 'has-dial' : ''}`}>
       {hasDial ? (
-        <div className="ti-stage wr-live" aria-hidden="true">
-          <span className="ti-year">{Math.floor(to)}</span>
+        <div className="ti-rail wr-live" aria-hidden="true">
+          <div className="ti-stage">
+            <span className="ti-year">{Math.floor(to)}</span>
+          </div>
         </div>
       ) : null}
       <div className="ti-eras">

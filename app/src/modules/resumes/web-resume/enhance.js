@@ -456,4 +456,27 @@ const DESIGNS = {
     }
     return draw;
   },
+  /** The years as bars: the pointer reads off the year, and the bars under it stay lit. */
+  numbers({ on, all, clamp, set }) {
+    const [years] = all('.nu-years');
+    const [when] = all('.nu-when');
+    if (!years || !when) return null;
+    const [first, last] = [Number(years.dataset.from), Number(years.dataset.to)];
+    const rows = all('.nu-row', years);
+    on(years, 'pointermove', (event) => {
+      const box = when.parentElement.getBoundingClientRect();
+      const at = clamp((event.clientX - box.left) / box.width);
+      const year = first + at * (last - first);
+      set(when, '--at', at);
+      when.firstElementChild.textContent = String(Math.min(last - 1, Math.floor(year)));
+      years.classList.add('is-read');
+      for (const row of rows)
+        row.classList.toggle(
+          'is-on',
+          Number(row.dataset.from) <= year && year <= Number(row.dataset.to),
+        );
+    });
+    on(years, 'pointerleave', () => years.classList.remove('is-read'));
+    return null;
+  },
 };
