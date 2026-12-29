@@ -78,7 +78,7 @@ export default async function CandidateHomePage() {
     mailState(user.id),
   ]);
   const prepare = isPrepOn() ? await toPrepare(user.id, tracker.items, steps) : null;
-  const best = matches?.fresh.find((item) => item.isCompanyReviewed) ?? null;
+  const best = matches?.best ?? null;
   const logos = await getCompanyLogos([
     ...(matches?.fresh.map((item) => item.companyId) ?? []),
     ...tracker.items.map((item) => item.companyId),
@@ -125,7 +125,7 @@ export default async function CandidateHomePage() {
   if (isSuggested) moves.push(suggested);
   // A job is offered once on the page: the one on the list is not among those below.
   const shown = (matches?.fresh ?? [])
-    .filter((item) => isPathOpen || !isSuggested || item !== best)
+    .filter((item) => isPathOpen || !isSuggested || item.roleId !== best?.roleId)
     .slice(0, JOBS_ON_HOME);
   const today = indiaDate(now);
   const ahead = interviews.filter((item) => item.status !== 'cancelled' && !item.hasStarted);
@@ -226,6 +226,7 @@ export default async function CandidateHomePage() {
                 now={now}
                 logo={logos.get(item.companyId)}
                 route={matches.routes.get(item.roleId)}
+                isNew={matches.picked.has(item.roleId)}
               />
             ))}
           </JobsRail>

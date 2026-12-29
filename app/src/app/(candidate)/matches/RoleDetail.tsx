@@ -41,7 +41,13 @@ import {
   SaveButton,
 } from '@/modules/matching/components';
 import { descriptionBlocks } from '@/lib/description-blocks';
-import { fewFacts, formatDay, isOldPosting, postedWhen } from '@/modules/matching/format';
+import {
+  FEW_DETAILS,
+  fewDetails,
+  formatDay,
+  isOldPosting,
+  postedWhen,
+} from '@/modules/matching/format';
 import { listConnectionsAtCompany } from '@/modules/network';
 import { getPayView } from '@/modules/pay';
 import { PayCard } from '@/modules/pay/components';
@@ -154,7 +160,7 @@ export async function RoleDetail({
     );
   const few = match.isOutsidePreferences
     ? null
-    : fewFacts({ pay: pay?.posted ?? null, reasons: match.reasons });
+    : fewDetails({ pay: pay?.posted ?? null, reasons: match.reasons });
   const profile = await getConfirmedProfile(userId);
   const pairs = profile ? evidencePairs(role.descriptionText, profile) : [];
   // What a hiring user typed in fields of their own stands beside the text, once.
@@ -408,7 +414,9 @@ export async function RoleDetail({
           <Title>{role.title}</Title>
           <p>{role.companyName}</p>
           <div className={own.meta} data-testid="role-meta">
-            <span>{[where, kindOfWork, when].filter(Boolean).join(' · ')}</span>
+            <span>
+              {[where, kindOfWork, when, few ? FEW_DETAILS : null].filter(Boolean).join(' · ')}
+            </span>
             {sources}
           </div>
           {inPane ? null : knownLink}
@@ -416,7 +424,7 @@ export async function RoleDetail({
         {match.isOutsidePreferences ? (
           <Badge tone="amber">Outside your preferences</Badge>
         ) : (
-          <Fit score={match.score} few={few} />
+          <Fit score={match.score} />
         )}
       </div>
       <div className={own.pay}>
@@ -520,7 +528,7 @@ export async function RoleDetail({
         }
       />
       {few ? (
-        <p className={own.few} data-testid="few-facts">
+        <p className={own.few} data-testid="few-details">
           {few}
         </p>
       ) : null}

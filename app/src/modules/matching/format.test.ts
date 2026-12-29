@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { descriptionBlocks } from '@/lib/description-blocks';
-import { fewFacts, filtersToQuery, formatDay, postedAgo, postedWhen, whereText } from './format';
+import { fewDetails, filtersToQuery, formatDay, postedAgo, postedWhen, whereText } from './format';
 import { DEFAULT_FILTERS } from './types';
 
 describe('dates', () => {
@@ -83,7 +83,7 @@ describe('filtersToQuery', () => {
   });
 });
 
-describe('fewFacts', () => {
+describe('fewDetails', () => {
   const skills = (count: number) => [
     {
       kind: 'fit' as const,
@@ -92,13 +92,13 @@ describe('fewFacts', () => {
     },
   ];
   it('speaks up when no pay is stated and at most one skill is named', () => {
-    expect(fewFacts({ pay: null, reasons: skills(1) })).toBe(
-      'Few facts to go on: pay is not stated, and the posting names one of your skills.',
+    expect(fewDetails({ pay: null, reasons: skills(1) })).toBe(
+      'Few details in the post: pay is not stated, and it names one of your skills.',
     );
-    expect(fewFacts({ pay: null, reasons: [] })).toContain('names none of your skills');
+    expect(fewDetails({ pay: null, reasons: [] })).toContain('names none of your skills');
   });
   it('is quiet when there is something to go on', () => {
-    expect(fewFacts({ pay: null, reasons: skills(2) })).toBeNull();
-    expect(fewFacts({ pay: {}, reasons: [] })).toBeNull();
+    expect(fewDetails({ pay: null, reasons: skills(2) })).toBeNull();
+    expect(fewDetails({ pay: {}, reasons: [] })).toBeNull();
   });
 });

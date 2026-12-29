@@ -285,6 +285,7 @@ async function WhatNext({ userId, now, isNew }: { userId: number; now: Date; isN
                 now={now}
                 logo={logos.get(item.companyId)}
                 route={matches?.routes.get(item.roleId)}
+                isNew={matches?.picked.has(item.roleId)}
               />
             ))}
           </JobsRail>

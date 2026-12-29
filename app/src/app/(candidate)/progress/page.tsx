@@ -115,7 +115,7 @@ async function DraftFirst({ step, items }: { step: NextStep; items: TrackerItem[
 async function BestJob({ userId, now }: { userId: number; now: Date }) {
   const { status } = await getMatchReadiness(userId);
   const matches = status === 'ready' ? await freshMatches(userId, now) : null;
-  const best = matches?.fresh.find((item) => item.isCompanyReviewed);
+  const best = matches?.best;
   if (!best) {
     return (
       <NextJob

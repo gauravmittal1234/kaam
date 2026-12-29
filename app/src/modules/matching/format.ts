@@ -59,12 +59,15 @@ export function briefReason(text: string): string {
     .replace(/\.$/, '');
 }
 
+/** On a card, beside a score that rests on little. `fewDetails` says why, on the job's page. */
+export const FEW_DETAILS = 'Few details in the post';
+
 /**
- * Said beside a score that rests on little: the posting gives no pay and names at most one of
- * their skills, so mostly the title, the level and the place were compared. The score stands;
- * the word for it is "Likely fit" and not "Strong fit". Null: there is enough to go on.
+ * A score that rests on little: the posting gives no pay and names at most one of their skills,
+ * so mostly the title, the level and the place were compared. The score and the word for it
+ * stand; this is said beside them. Null: there is enough to go on.
  */
-export function fewFacts({
+export function fewDetails({
   pay,
   reasons,
 }: {
@@ -75,7 +78,7 @@ export function fewFacts({
   const skills = reasons.find(({ kind, dimension }) => kind === 'fit' && dimension === 'skills');
   const named = Number(/^Mentions (\d+) of your skills/.exec(skills?.text ?? '')?.[1] ?? 0);
   if (pay || named > 1) return null;
-  return `Few facts to go on: pay is not stated, and the posting names ${
+  return `${FEW_DETAILS}: pay is not stated, and it names ${
     named === 1 ? 'one' : 'none'
   } of your skills.`;
 }

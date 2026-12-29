@@ -3,9 +3,9 @@ import type { ReactNode } from 'react';
 import { Fit, JobCard } from '@/components/job-card';
 import { Badge, Icon } from '@/components/ui';
 import { workNote } from '@/lib/engagement';
-import { fewFacts, isOldPosting, postedShort, whereText } from '../format';
+import { FEW_DETAILS, fewDetails, isOldPosting, postedShort, whereText } from '../format';
 import type { MatchListItem } from '../types';
-import { routeText, type PitchRoute } from '@/modules/pitch-routes/types';
+import { routeText, waitText, type PitchRoute } from '@/modules/pitch-routes/types';
 import { NotForMeButton, SaveButton } from './MatchActions';
 import { PickLink } from './PickLink';
 import { ReasonList } from './Reasons';
@@ -30,7 +30,7 @@ export function MatchRow({
   action?: ReactNode;
   /** Where the candidate's own pitch for it stands. */
   flag?: ReactNode;
-  /** How a pitch for it can go out. Not said once there is a pitch. */
+  /** How a pitch for it can go out. Not said once there is a pitch; among a few, only a wait. */
   route?: PitchRoute | null;
   /** One of this morning's picks. */
   isNew?: boolean;
@@ -88,17 +88,19 @@ export function MatchRow({
         </>
       }
       hasLongDetail={isOld || isNew}
-      pay={item.pay}
-      fit={
-        item.isOutsidePreferences ? null : (
-          <Fit score={item.score} few={fewFacts({ pay: item.pay, reasons: item.topReasons })} />
-        )
+      note={
+        !item.isOutsidePreferences && fewDetails({ pay: item.pay, reasons: item.topReasons })
+          ? FEW_DETAILS
+          : null
       }
+      pay={item.pay}
+      fit={item.isOutsidePreferences ? null : <Fit score={item.score} />}
       reasons={reasons
         .filter((reason) => !misses.includes(reason))
         .map((reason) => (
           <ReasonList key={`${reason.dimension}:${reason.text}`} reasons={[reason]} isBrief />
         ))}
+      wait={brief && route && waitText(route) ? <RouteNote route={route} /> : null}
       status={
         !item.isCompanyReviewed ? (
           <Badge tone="amber">Company not reviewed</Badge>
