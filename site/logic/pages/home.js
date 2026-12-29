@@ -2,6 +2,7 @@
 import { rupees } from '../../logic/money.mjs';
 import { inHand } from '../../logic/salary.mjs';
 import { factsOf } from '../../logic/facts.mjs';
+import { isOld } from '../../logic/jobs.mjs';
 
 const DATA = /*PITCHES*/null;
 const wait = (ms) => new Promise((done) => setTimeout(done, ms));
@@ -166,3 +167,34 @@ const count = () => {
 };
 pay.addEventListener('input', count); $('#payF').addEventListener('submit', (e) => e.preventDefault()); count();
 new ResizeObserver(() => { tie(); if (wide.matches) underline(); }).observe(papers);
+
+/* ---- the companies whose jobs are read: a count for each name, or no figures at all when the count is old */
+(() => {
+  const board = $('#jobs'), day = board.dataset.counted, names = $$('#names li'), say = $('#boardSay');
+  if (!day) return;
+  if (isOld(day)) { $('h2', board).textContent = board.dataset.plain; $$('.ct', board).forEach((e) => e.remove()); say.remove(); return; }
+  // One stop for the keyboard, then the arrow keys.
+  const buttons = names.map((li, i) => { const b = Object.assign(document.createElement('button'), { type: 'button', className: 'co', tabIndex: i ? -1 : 0 }); b.append(...li.firstChild.childNodes); li.replaceChildren(b); return b; });
+  let isTouched = false;
+  const show = (i) => { names.forEach((li, n) => li.classList.toggle('on', n === i)); board.classList.toggle('one', i >= 0); };
+  const mine = (i) => { isTouched = true; show(i); };
+  board.classList.add('live-b');
+  buttons.forEach((b, i) => {
+    b.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse') mine(i); });
+    b.addEventListener('focus', () => mine(i)); b.addEventListener('click', () => mine(i));
+    b.addEventListener('keydown', (e) => {
+      const to = { ArrowRight: i + 1, ArrowDown: i + 1, ArrowLeft: i - 1, ArrowUp: i - 1, Home: 0, End: buttons.length - 1 }[e.key];
+      if (to === undefined) return;
+      e.preventDefault(); const next = buttons[(to + buttons.length) % buttons.length]; b.tabIndex = -1; next.tabIndex = 0; next.focus();
+    });
+  });
+  $('#names').addEventListener('pointerleave', () => { if (!$('#names').contains(document.activeElement)) show(-1); });
+  $('#names').addEventListener('focusout', (e) => { if (!$('#names').contains(e.relatedTarget)) show(-1); });
+  if (still) return;
+  // Once, when it comes into view, a marker passes over the first few names. Under five seconds, and it stops when touched.
+  new IntersectionObserver(async ([seen], watch) => {
+    if (!seen.isIntersecting) return;
+    watch.disconnect();
+    for (const i of [0, 1, 4, 7, 8, -1]) { if (isTouched) return; show(i); await wait(800); }
+  }, { threshold: .6 }).observe($('#names'));
+})();

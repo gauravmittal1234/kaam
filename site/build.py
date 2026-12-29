@@ -434,7 +434,7 @@ if os.path.isdir(os.path.join(HERE, 'content', 'files')): shutil.copytree(os.pat
 # ------------------------------------------------------------------ pieces the pages below share
 # The day the words of each page last changed. Set it by hand when you change them; the sitemap tells it
 # to search engines, so it must be true.
-CHANGED = {'home': '2026-12-29', 'hiring': '2026-12-29', 'trust': '2026-12-29', 'pricing': '2026-12-29', 'policies': '2026-12-27'}
+CHANGED = {'home': '2026-12-30', 'hiring': '2026-12-30', 'trust': '2026-12-30', 'pricing': '2026-12-30', 'policies': '2026-12-27'}
 
 def picture(name, alt, sizes, small=None, below=700, eager=False, c=''):
     """A picture from site/img, at its true shape so nothing moves as it loads. `small` is another crop for phones."""
@@ -524,7 +524,7 @@ def who_part():
     return f'''<section id="who"><div class="wrap split">
   {head('Who is behind Rolish')}
   <div class="say"><p>Rolish is independent and built in India. It is in {STAGE} with {'invited people' if IS_PRIVATE else 'small groups of people'}.</p>
-  <p>There are no customer stories, ratings or user counts on this site, because there are none to show yet. Every person and company in the examples is made up.</p><p>Write to us at {MAIL}.</p></div>
+  <p>Every person and company in the product examples is made up.</p><p>Write to us at {MAIL}.</p></div>
 </div></section>'''
 
 FAQ = [
@@ -532,7 +532,7 @@ FAQ = [
  ('Is this mass emailing?', 'No. Each email is about one job or one company, and goes to people you chose, after you read it. Through Rolish, one person gets at most one new pitch a week, whoever is sending, and a shared careers inbox at most ten a day.'),
  ('How does it know who to write to?', 'It starts with the name or address in the job post, or a careers address on the company’s own website. If those name nobody, it may ask Hunter, a service that finds work addresses. You see who it is, why, and where the address came from before anything goes. It never makes up a name.'),
  ('Will my current employer find out?', 'Rolish writes only to the people you approve, about jobs you chose. It never posts about your search, and hiring teams can find you only if you turn that on. It starts off.'),
- ('Who is behind Rolish?', f'It is independent and built in India, and it is in {STAGE}. There are no customer stories, ratings or user counts here, because there are none to show yet. Write to us at {MAIL}.'),
+ ('Who is behind Rolish?', f'It is independent and built in India, and it is in {STAGE}. Write to us at {MAIL}.'),
  ('What if the AI gets me wrong?', 'A second check compares each claim about you with your profile and removes what it cannot back. It can still make mistakes, which is why you read every word before you send.'),
 ]
 # ------------------------------------------------------------------ the first page. Its words are in logic/pages/home.html
@@ -567,10 +567,50 @@ def wave():
     """A drawing of somebody speaking, the first two thirds of it already said."""
     tall = [round(10 + 46 * abs(math.sin(i * 1.7) * math.sin(i * .37 + .6)) + (i * 7 % 9)) for i in range(72)]
     return '<svg viewBox="0 0 572 72" preserveAspectRatio="none">' + ''.join(f'<rect{"" if i < 47 else " class=later-w"} x="{i * 8}" y="{36 - h / 2:g}" width="4" height="{h}" rx="2"/>' for i, h in enumerate(tall)) + '</svg>'
+# The companies whose open jobs Rolish reads, set as type. The count is in logic/jobs.json, made by logic/jobs.sql.
+# They are not customers, so the page says that in plain words beside them, and never shows a logo.
+JOBS_FILE = os.environ.get('ROLISH_JOBS_FILE') or os.path.join(HERE, 'logic', 'jobs.json')
+JOBS_KEEP_DAYS = 21   # the same as in logic/jobs.mjs, which applies it again when the page is opened
+JOBS_NAMES = ['Paytm', 'Okta', 'MongoDB', 'Zscaler', 'Meesho', 'Databricks', 'Stripe', 'InMobi', 'Razorpay', 'GitLab', 'CRED', 'OpenAI', 'Snowflake', 'Groww']
+JOBS_PLAIN = 'Open jobs in India, read from companies’ own job pages'
+def jobs_count():
+    """The count, or None when there is no file, or it is too old to show."""
+    if not os.path.exists(JOBS_FILE): return None
+    with open(JOBS_FILE, encoding='utf-8') as f: d = json.load(f)
+    if sum(c['jobs'] for c in d['byCompany']) != d['jobs'] or len(d['byCompany']) != d['companies']: raise SystemExit('logic/jobs.json does not add up')
+    d['isOld'] = (datetime.date.today() - datetime.date.fromisoformat(d['counted'])).days > JOBS_KEEP_DAYS
+    return d
+def board():
+    d = jobs_count(); has = bool(d) and not d['isOld']
+    size = lambda n: next(i for i, least in enumerate((100, 50, 30, 15, 0), 1) if n >= least)
+    every = d['byCompany'] if d else [{'name': n, 'jobs': 0} for n in JOBS_NAMES]
+    names = ''.join(f'<li class="z{size(c["jobs"]) if d else 3}"><span class="co">{esc(c["name"])}' + (f'<span class="ct"><span class="sr">, </span>{c["jobs"]}<span class="ct-w"> open jobs</span></span>' if has else '') + '</span></li>' for c in every)
+    title, day, extra = JOBS_PLAIN, '', ''
+    if has:
+        title = f'Over {d["jobs"] // 100 * 100:,} open jobs in India, read from {d["companies"]} companies’ own job pages'
+        day = datetime.date.fromisoformat(d['counted']); day = f'{day.day} {day:%B %Y}'
+        extra = f'<p class="bd-d" id="boardSay">Counted on {day}, with remote jobs open to India.' + (f' {d["newThisWeek"]} were posted in the week before, by the companies’ own dates.' if d['newThisWeek'] else '') + '</p>'
+    return (f'<section class="board" id="jobs"' + (f' data-counted="{d["counted"]}" data-plain="{JOBS_PLAIN}"' if has else '') + f'><div class="wrap"><h2>{title}</h2><ul class="names" id="names">{names}</ul>'
+            f'<div class="bd-n">{extra}<p class="not-ours">These companies are not customers or partners of Rolish, and Rolish is not affiliated with them. It reads the jobs they publish. You write to them yourself.</p></div></div></section>')
+# Each of these can be tried or read on the spot. The link goes to the proof.
+CHECKED = [
+ ('Nothing is sent until you press Send', '/trust.html#waits', 'See the screen it waits on'),
+ ('The resume check makes 0 internet requests', '#check', 'Try it and watch the counter'),
+ ('Each claim it drafts about you is traced to your resume or profile', '#sample', 'Follow the lines on a sample'),
+ ('You can delete your account and your data', '/trust.html#leaving', 'Read what goes, and when'),
+ ('The free tools ask for no account', '/tools/', 'Open one now'),
+]
+CHECKED_HIRING = [
+ ('A person at Rolish reviews each company before it receives an application', '#checks', 'See what is checked'),
+ ('Everyone who posts or reads proves a work email, again every 90 days', '/trust.html#teams', 'Read how'),
+ ('Each application opens with the idea, and the resume is behind it', '#ideas', 'Turn one over'),
+]
+def proofs(title, items, c=''):
+    return f'<section class="proof{c}" id="proof"><div class="wrap"><h2>{title}</h2><ul>' + ''.join(f'<li><a href="{to}"><b>{what}</b><span>{see}</span></a></li>' for what, to, see in items) + '</ul></div></section>'
 def home():
     sample = pages.facts('product', 'pay')
     words = pages.fill('home.html', {
-      'door': door(), 'opens': OPENS,
+      'door': door(), 'opens': OPENS, 'board': board(), 'proofs': proofs('Five things you can check yourself', CHECKED),
       'works': radios('work', [(k, p['label']) for k, p in pages.PITCHES['people'].items()]), 'companies': radios('company', [(k, c['label']) for k, c in pages.PITCHES['companies'].items()]),
       'ways': ''.join(f'<button type="button" role="tab" id="t-{k}" aria-controls="way-{k}" aria-selected="{"true" if i == 0 else "false"}">{l}</button>' for i, (k, l) in enumerate([('email', 'Email'), ('linkedin', 'LinkedIn'), ('whatsapp', 'WhatsApp'), ('letter', 'Cover letter')])),
       'wave': wave(), 'switches': switches(), 'papers': looks(PAPERS, True), 'webs': looks(WEBS), 'rack': rack(), 'faq': questions(FAQ), **pay_now()}, sample)
@@ -611,7 +651,7 @@ def hiring():
     compare = '<thead><tr><th scope="col"><span class="sr">What</span></th>' + ''.join(f'<th scope="col" data-who="{p["id"]}">{p["name"]}</th>' for p in PEOPLE) + '</tr></thead><tbody>' + ''.join(f'<tr><th scope="row">{h}</th>{"".join(make(p) for p in PEOPLE)}</tr>' for h, make in rows_of) + '</tbody>'
     try_it = '<a class="btn line" href="#role">Try posting a role</a>'
     cta = f'<div class="cta">{door(hiring=True)}{try_it}</div>' if IS_PRIVATE else act('Ask for hiring access', '/start.html?as=hiring', '#role', 'Try posting a role')
-    return pages.fill('hiring.html', {'cta': cta, 'free': f'Free during {STAGE}.', 'people': ''.join(map(person, PEOPLE)), 'say': say, 'compare': compare,
+    return pages.fill('hiring.html', {'proofs': proofs('Three things that hold for every team', CHECKED_HIRING, ' light'), 'cta': cta, 'free': f'Free during {STAGE}.', 'people': ''.join(map(person, PEOPLE)), 'say': say, 'compare': compare,
       'moves': ''.join(f'<button type="button" data-to="{k}" aria-pressed="false">{l}</button>' for k, l in [('short', 'Shortlist'), ('talk', 'Interview'), ('offer', 'Offer'), ('no', 'Not moving forward')]),
       'picks': ''.join(f'<button type="button" data-who="{p["id"]}" aria-pressed="false">{p["name"]}</button>' for p in PEOPLE),
       'asks': ''.join(f'<label><input type="checkbox" value="{q}"{" checked" if i == 0 else ""}><span>{q}</span></label>' for i, q in enumerate(['Have you worked on payments before?', 'How soon could you start?', 'Can you visit shops twice a month?']))}) + ends('hiring').replace('</p></div></div>', f'</p><p>A question first? Write to {MAIL}.</p></div></div>', 1)
@@ -742,7 +782,7 @@ page('/pricing.html', f'Rolish pricing: free during {STAGE}',
  f'''<section class="zero"><div class="wrap">{crumbs([('/pricing.html', 'Pricing')])}<p class="zero-n" aria-hidden="true">₹0</p><div><h1>Free during {STAGE}</h1><p class="lede">For job seekers and for hiring teams. There are no paid plans, and no card is asked for.</p></div></div></section>
 <section class="gets"><div class="wrap gets-g">{''.join(f'<div><h2>{h}</h2><ul>' + ''.join(f'<li>{ic("check")}<span>{x}</span></li>' for x in items) + '</ul></div>' for h, items in GETS)}</div></section>
 <section id="limits"><div class="wrap">
-  <div class="bighead"><h2>Plan your week. It still costs ₹0</h2><p>There are daily limits, the same for everyone. Move the bars, and see how your week fills.</p></div>
+  <div class="bighead"><h2>Plan your week. It still costs ₹0</h2><p>There are daily limits, the same for everyone. <span class="js-only">Move the bars, and see how your week fills.</span></p></div>
   <div class="week"><ul class="lim">{''.join(f'<li><label for="w-{k}"><b><i class="key {c}" aria-hidden="true"></i><output class="js-only" id="n-{k}" for="w-{k}">{n}</output> {l}</b></label><input class="js-only" id="w-{k}" type="range" min="0" max="{m}" value="{n}"><p>{p}</p></li>' for k, c, l, n, m, p in WEEK)}</ul>
   <div class="days js-only" id="days" aria-hidden="true">{''.join(f'<div class="day"><div class="day-b"></div><b>{d}</b></div>' for d in ['Mon', 'Tue', 'Wed', 'Thu', 'Fri'])}</div></div>
   <p class="week-s js-only" id="weekSay" role="status"></p>

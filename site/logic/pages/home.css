@@ -169,3 +169,21 @@
   .switches li{gap:0 16px;padding:16px 0;grid-template-columns:64px minmax(0,1fr)}.swt{width:64px;height:38px}.swt::after{width:28px;height:28px}.swt[aria-checked=true]::after{transform:translateX(26px)}.swt.never::before{top:12px;right:11px}.swt.never i{top:5px;right:14px}
   .bar{height:40px}.bar-k{display:grid;gap:6px}.bar-k div{justify-content:space-between}.pay-big{margin:20px 0}
 }
+
+/* the companies whose jobs are read */
+.board{padding-bottom:clamp(36px,3.6vw,56px)}
+.board h2{max-width:19em}
+.names{list-style:none;padding:0;margin:clamp(24px,2.6vw,38px) 0 0;display:flex;flex-wrap:wrap;align-items:baseline;gap:0 clamp(16px,2vw,30px);font-family:var(--show);font-weight:700;letter-spacing:-.03em;line-height:1.16}
+.co{position:relative;font:inherit;letter-spacing:inherit;line-height:inherit;color:var(--ink);background:none;border:0;padding:0;white-space:nowrap;text-align:left}
+button.co{cursor:pointer;min-height:32px}
+.z1{font-size:clamp(68px,7.2vw,96px)}.z2{font-size:clamp(42px,5.2vw,76px)}.z3{font-size:clamp(31px,3.6vw,54px)}.z4{font-size:clamp(25px,2.6vw,38px)}.z5{font-size:clamp(21px,1.9vw,28px)}
+.ct{font:600 15px/20px "Inter",system-ui,sans-serif;letter-spacing:0;color:var(--mute);vertical-align:super;margin-left:5px}
+.live-b .co{transition:color .25s;background:linear-gradient(var(--sheet),var(--sheet)) 0 62%/0 58% no-repeat;transition:background-size .35s var(--ease),color .25s}
+.live-b .ct{position:absolute;left:100%;top:0;margin-left:3px;padding:2px 8px;border-radius:6px;background:var(--ink);color:#fff;opacity:0;pointer-events:none;z-index:2;transform:translate(-50%,-45%)}
+.live-b .on .co{background-size:100% 58%}.live-b .on .ct{opacity:1}
+.live-b.one li:not(.on) .co{color:var(--mute)}
+.bd-n{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.35fr);gap:12px clamp(32px,5vw,80px);margin-top:clamp(24px,2.6vw,36px);padding-top:20px;border-top:2px solid var(--ink);font-size:18px;line-height:28px;color:var(--ink2)}.bd-n p:only-child{grid-column:1/-1}
+@media (max-width:760px){.bd-n{grid-template-columns:minmax(0,1fr);font-size:17px;line-height:26px}}
+@media (prefers-reduced-motion:reduce){.live-b .co{transition:none}}
+.board:not(.live-b) .ct-w{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+@media (max-width:760px){.live-b .ct{left:0;transform:translate(0,-60%)}}
