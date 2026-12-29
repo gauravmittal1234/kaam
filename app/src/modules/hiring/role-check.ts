@@ -1,7 +1,7 @@
 import { MAX_CONTRACT_MONTHS, type Engagement, type PostedPayPeriod } from '@/lib/engagement';
 import { isPlainHttpsLink } from '@/lib/web-link';
 import type { ApplyMethod } from './constants';
-import { payProblem, readPay } from './posted-pay';
+import { payProblem, readPay } from '@/lib/pay-figures';
 import { MAX_SKILLS } from './types';
 
 /** A role as it is typed, before anything is sent. */

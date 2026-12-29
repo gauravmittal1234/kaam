@@ -147,9 +147,13 @@ export async function isPostedRoleOpen(
 /** How a posted role is applied to, for the candidate's role screen. Not company-scoped: it is public to candidates. */
 export async function loadApplyMethod(
   roleId: number,
-): Promise<{ applyMethod: ApplyMethod; companyId: number } | null> {
+): Promise<{ applyMethod: ApplyMethod; companyId: number; workMode: WorkMode } | null> {
   const [row] = await getDb()
-    .select({ applyMethod: postedRoles.applyMethod, companyId: postedRoles.companyId })
+    .select({
+      applyMethod: postedRoles.applyMethod,
+      companyId: postedRoles.companyId,
+      workMode: postedRoles.workMode,
+    })
     .from(postedRoles)
     .innerJoin(roles, eq(roles.id, postedRoles.roleId))
     .where(and(eq(postedRoles.roleId, roleId), eq(roles.provider, 'kaam')))

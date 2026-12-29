@@ -64,11 +64,14 @@ const APPLICANT_DATA: Record<string, () => Promise<unknown>> = {
   getApplication: () => hiring.getApplication(world.priya.actor, world.applicationId),
   listRoleApplications: () => hiring.listRoleApplications(world.priya.actor, world.roleId),
   moveStage: () => hiring.moveStage(world.priya.actor, world.applicationId, 'shortlisted', now),
+  undoStageMove: () =>
+    hiring.undoStageMove(world.priya.actor, world.applicationId, { from: 'new', to: 'offer' }, now),
   addNote: () => hiring.addNote(world.priya.actor, world.applicationId, 'Another note', now),
   sendHiringMessage: () =>
     hiring.sendHiringMessage(world.priya.actor, world.applicationId, 'Hello again', now),
   markHiringThreadSeen: () =>
     hiring.markHiringThreadSeen(world.priya.actor, world.applicationId, now),
+  readApplicationResume: () => hiring.readApplicationResume(world.priya.actor, world.applicationId),
   readApplicationVoice: () => hiring.readApplicationVoice(world.priya.actor, world.applicationId),
   listApplicants: () => hiring.listApplicants(world.priya.actor),
   listConversations: () => hiring.listConversations(world.priya.actor),
@@ -112,6 +115,7 @@ const ROLES: Record<string, () => Promise<unknown>> = {
 };
 /** Takes a hiring actor and touches no applicant: the company's own people and postings. */
 const NOT_ABOUT_APPLICANTS = [
+  'addCompanyWebsite',
   'leaveCompany',
   'listTeam',
   'postRole',
@@ -120,6 +124,11 @@ const NOT_ABOUT_APPLICANTS = [
 ];
 
 describe('a company on hold', () => {
+  it('cannot put a website on record', async () => {
+    await hold();
+    await expect(hiring.addCompanyWebsite(world.priya.actor)).rejects.toMatchObject(refused);
+  });
+
   it('is tested for every function that takes a hiring user', () => {
     const takesActor = [hiring, interviews, offers].flatMap((module) =>
       Object.entries(module)

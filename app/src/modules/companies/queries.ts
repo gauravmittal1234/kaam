@@ -127,6 +127,38 @@ async function writeCompany(
   });
 }
 
+/**
+ * Put the domain a company's own people showed they work at on record as its website. Only while
+ * it has none, and never another domain: the website decides whose logo is shown, and whose
+ * address counts as the company's. Null when there is nothing to add.
+ */
+export async function writeCheckedDomainAsWebsite(id: number): Promise<string | null> {
+  return getDb().transaction(async (tx) => {
+    const [row] = await tx
+      .update(companies)
+      .set({ websiteDomain: sql`${companies.emailDomain}`, updatedAt: new Date() })
+      .where(
+        and(
+          eq(companies.id, id),
+          isNull(companies.deletedAt),
+          isNull(companies.websiteDomain),
+          isNotNull(companies.emailDomain),
+        ),
+      )
+      .returning({ domain: companies.websiteDomain });
+    if (!row?.domain) return null;
+    const source = { sourceText: 'Added by the company’s own hiring team', sourceUrl: null };
+    await tx
+      .insert(companyFactSources)
+      .values({ companyId: id, field: 'website_domain', ...source })
+      .onConflictDoUpdate({
+        target: [companyFactSources.companyId, companyFactSources.field],
+        set: { ...source, updatedAt: new Date() },
+      });
+    return row.domain;
+  });
+}
+
 export async function loadCompany(id: number): Promise<CompanyRecord | null> {
   const [row] = await getDb()
     .select({

@@ -15,6 +15,8 @@ import styles from './Toast.module.css';
 export interface ToastOptions {
   /** Milliseconds before it goes away. Default 4000. */
   duration?: number;
+  /** One thing to do about it, such as Undo. It takes the place of "Dismiss". */
+  action?: { label: string; onPress: () => void };
 }
 
 type ShowToast = (message: string, options?: ToastOptions) => void;
@@ -25,6 +27,7 @@ const ToastContext = createContext<ShowToast | null>(null);
 export function ToastProvider({ children }: { children: ReactNode }) {
   const [message, setMessage] = useState('');
   const [visible, setVisible] = useState(false);
+  const [action, setAction] = useState<ToastOptions['action']>();
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const dismiss = useCallback(() => {
@@ -36,6 +39,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
     (text, options) => {
       if (timer.current) clearTimeout(timer.current);
       setMessage(text);
+      setAction(options?.action);
       setVisible(true);
       timer.current = setTimeout(dismiss, options?.duration ?? 4000);
     },
@@ -54,8 +58,15 @@ export function ToastProvider({ children }: { children: ReactNode }) {
         aria-live="polite"
       >
         <span>{message}</span>
-        <button type="button" onClick={dismiss} tabIndex={visible ? 0 : -1}>
-          Dismiss
+        <button
+          type="button"
+          tabIndex={visible ? 0 : -1}
+          onClick={() => {
+            dismiss();
+            action?.onPress();
+          }}
+        >
+          {action?.label ?? 'Dismiss'}
         </button>
       </div>
     </ToastContext.Provider>

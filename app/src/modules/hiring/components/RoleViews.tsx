@@ -17,14 +17,15 @@ import {
   type Column,
 } from '@/components/ui';
 import { descriptionBlocks } from '@/lib/description-blocks';
-import { engagementText } from '@/lib/engagement';
+import { workText } from '@/lib/engagement';
 import { APPLICATION_STAGES } from '../constants';
 import { formatDay, plural, publishedPay, SOURCE_TEXT as CAME_BY } from '../format';
 import type { Applicant } from '../inbox';
 import type { CompanyRoleDetail, CompanyRoleSummary } from '../roles';
-import { APPLICANTS_SHOWN, STAGE_LABEL, WORK_MODE_LABEL } from '../types';
+import { APPLICANTS_SHOWN, IN_REVIEW, STAGE_LABEL } from '../types';
 import { Clamp } from './Clamp';
-import { RoleOpenButton } from './HiringControls';
+import { BackgroundLine } from './BackgroundLine';
+import { CopyLink, RoleOpenButton } from './HiringControls';
 import { NEED } from './needs';
 import { OnlyNewest } from './parts';
 import styles from './roles.module.css';
@@ -74,24 +75,40 @@ function StageBar({ counts, total }: Pick<CompanyRoleSummary, 'counts' | 'total'
   );
 }
 
-/** What to do about an open role nobody came for. A role from a job board is changed there. */
-const stepFor = (role: CompanyRoleSummary) =>
-  !role.isOpen
-    ? null
-    : role.isEditable
-      ? {
-          href: `/hiring/roles/${role.roleId}/edit`,
-          label: 'Improve the role',
-          short: 'Improve the role',
-        }
-      : {
-          href: '/hiring/roles/new',
-          label: 'Post it here to take applications',
-          short: 'Post it here',
-        };
+/** Open this long with nobody in it, a role is worth another look. */
+const QUIET_DAYS = 7;
 
-function EmptyRoleStep({ role, isShort }: { role: CompanyRoleSummary; isShort?: boolean }) {
-  const step = stepFor(role);
+/**
+ * What to do about an open role nobody came for, only when there is a reason to: it shows no
+ * pay, or it has been open for a week. While Rolish checks the company there is nothing to do. A
+ * role from a job board is changed there.
+ */
+function stepFor(role: CompanyRoleSummary, now: Date, isInReview: boolean) {
+  if (!role.isOpen || isInReview) return null;
+  if (!role.isEditable) {
+    return {
+      href: '/hiring/roles/new',
+      label: 'Post it here to take applications',
+      short: 'Post it here',
+    };
+  }
+  const days = role.listedAt ? (now.getTime() - role.listedAt.getTime()) / DAY_MS : 0;
+  const label = !role.hasPay ? 'Add the pay' : days >= QUIET_DAYS ? 'Improve the role' : null;
+  return label ? { href: `/hiring/roles/${role.roleId}/edit`, label, short: label } : null;
+}
+
+function EmptyRoleStep({
+  role,
+  now,
+  isInReview,
+  isShort,
+}: {
+  role: CompanyRoleSummary;
+  now: Date;
+  isInReview: boolean;
+  isShort?: boolean;
+}) {
+  const step = stepFor(role, now, isInReview);
   return step ? (
     <Link href={step.href} className={styles.step}>
       {isShort ? step.short : step.label}
@@ -107,6 +124,7 @@ export function RolesTable({
   caption,
   now,
   isPlaceUnder,
+  isInReview = false,
 }: {
   roles: CompanyRoleSummary[];
   arrivals: Map<number, number[]>;
@@ -114,7 +132,15 @@ export function RolesTable({
   now: Date;
   /** With no room for a column of its own, the place stands under the title. */
   isPlaceUnder?: boolean;
+  /** Rolish has not reviewed the company: nobody can apply, and that is the reason. */
+  isInReview?: boolean;
 }) {
+  const nobody = (role: CompanyRoleSummary) =>
+    !role.isOpen
+      ? 'Nobody'
+      : isInReview && role.isEditable
+        ? 'Not open to apply yet'
+        : 'Nobody yet';
   // With nobody in any of them there are no figures to compare, only what to do about it.
   const isEmpty = roles.every((role) => role.total === 0);
   const all: Column<CompanyRoleSummary>[] = [
@@ -138,15 +164,11 @@ export function RolesTable({
         <>
           {role.places.join(', ') || 'Not given'}
           <span className={styles.phoneOnly}>
-            {role.total > 0
-              ? ` · ${plural(role.total, 'applicant')}`
-              : role.isOpen
-                ? ' · Nobody yet'
-                : ' · Nobody'}
+            {role.total > 0 ? ` · ${plural(role.total, 'applicant')}` : ` · ${nobody(role)}`}
             {role.total > 0 ? (
               <StageBar {...role} />
             ) : (
-              <EmptyRoleStep role={role} isShort={isPlaceUnder} />
+              <EmptyRoleStep role={role} now={now} isInReview={isInReview} isShort={isPlaceUnder} />
             )}
           </span>
         </>
@@ -179,8 +201,8 @@ export function RolesTable({
           </span>
         ) : (
           <span className={styles.quiet}>
-            {role.isOpen ? 'Nobody yet' : 'Nobody'}
-            <EmptyRoleStep role={role} isShort={isPlaceUnder} />
+            {nobody(role)}
+            <EmptyRoleStep role={role} now={now} isInReview={isInReview} isShort={isPlaceUnder} />
           </span>
         ),
     },
@@ -226,10 +248,12 @@ export function RolesView({
   roles,
   arrivals,
   now,
+  isInReview,
 }: {
   roles: CompanyRoleSummary[];
   arrivals: Map<number, number[]>;
   now: Date;
+  isInReview: boolean;
 }) {
   const open = roles.filter((role) => role.isOpen);
   const closed = roles.filter((role) => !role.isOpen);
@@ -252,7 +276,13 @@ export function RolesView({
       </h2>
       <Card>
         {list.length > 0 ? (
-          <RolesTable roles={list} arrivals={arrivals} caption={`${title} roles`} now={now} />
+          <RolesTable
+            roles={list}
+            arrivals={arrivals}
+            caption={`${title} roles`}
+            now={now}
+            isInReview={isInReview}
+          />
         ) : (
           none
         )}
@@ -262,6 +292,7 @@ export function RolesView({
   return (
     <Stack>
       <PageHeader title="Roles" actions={postRole} />
+      {isInReview ? <ReviewNote /> : null}
       <div className={styles.parts} data-testid="roles-list">
         {part(
           'Open',
@@ -271,6 +302,18 @@ export function RolesView({
         {closed.length > 0 ? part('Closed', closed) : null}
       </div>
     </Stack>
+  );
+}
+
+/** Why nobody can apply yet, in the words used everywhere. */
+function ReviewNote() {
+  return (
+    <p className={styles.notice} data-testid="waiting-for-review">
+      <Icon name="clock" size="sm" />
+      <span>
+        <b>{IN_REVIEW.title}.</b> {IN_REVIEW.text}
+      </span>
+    </p>
   );
 }
 
@@ -349,6 +392,7 @@ function RoleBoard({ role, applicants }: { role: CompanyRoleDetail; applicants: 
                   {item.candidateName}
                 </Link>
               }
+              lead={<BackgroundLine isCard background={item.background} />}
               detail={item.idea}
               foot={
                 <span>
@@ -363,31 +407,71 @@ function RoleBoard({ role, applicants }: { role: CompanyRoleDetail; applicants: 
   );
 }
 
+/** Right after posting: that it worked, whether anybody can apply, and the link to send around. */
+function Posted({
+  isInReview,
+  isLink,
+  shareUrl,
+}: {
+  isInReview: boolean;
+  isLink: boolean;
+  shareUrl: string;
+}) {
+  return (
+    <Card data-testid="role-posted">
+      <div className={styles.posted} role="status">
+        <span data-waiting={isInReview || undefined}>
+          <Icon name={isInReview ? 'clock' : 'check'} />
+        </span>
+        <div>
+          <h2>{isInReview ? 'Posted. Not open to apply yet' : 'Your role is live'}</h2>
+          <p>
+            {isInReview
+              ? `${IN_REVIEW.title}. ${IN_REVIEW.text}`
+              : isLink
+                ? 'Candidates it fits find it in their jobs. They apply on your own page.'
+                : 'Candidates it fits find it in their jobs. We email you when somebody applies.'}
+          </p>
+        </div>
+      </div>
+      <div className={styles.share}>
+        <div>
+          <b>Share it</b>
+          <p>It opens for candidates who have set up their profile and preferences on Rolish.</p>
+        </div>
+        <code>{shareUrl.replace(/^https?:\/\//, '')}</code>
+        <CopyLink url={shareUrl} />
+      </div>
+    </Card>
+  );
+}
+
 /** One role: what waits, the people by stage, then its facts and the words candidates read. */
 export function RoleDetailView({
   role,
   applicants,
   now,
+  isInReview,
+  isJustPosted = false,
+  shareUrl,
 }: {
   role: CompanyRoleDetail;
   applicants: Applicant[];
   now: Date;
+  isInReview: boolean;
+  /** They come from the form: say that it worked, and what happens next. */
+  isJustPosted?: boolean;
+  /** Where a candidate reads it. */
+  shareUrl: string;
 }) {
   const { posted } = role;
-  const step = stepFor(role);
+  const step = stepFor(role, now, isInReview);
+  const isWaiting = isInReview && role.isOpen;
   // The skills and the experience stand beside it: the text is the one that was typed.
   const text = posted?.description ?? role.descriptionText;
   const facts: [string, string | null][] = [
     ['Place', role.places.join(', ') || null],
-    [
-      'Work',
-      [
-        role.engagement ? engagementText(role.engagement, role.contractMonths) : null,
-        posted ? WORK_MODE_LABEL[posted.workMode] : null,
-      ]
-        .filter(Boolean)
-        .join(' · ') || null,
-    ],
+    ['Work', workText({ ...role, workMode: posted?.workMode }) || null],
     ['Published pay', publishedPay(role.pay) ?? 'None published'],
     [
       'Experience',
@@ -411,6 +495,7 @@ export function RoleDetailView({
         actions={
           role.isEditable ? (
             <>
+              {role.isOpen && !isJustPosted ? <CopyLink url={shareUrl} /> : null}
               {role.isOpen ? (
                 <ButtonLink href={`/hiring/roles/${role.roleId}/edit`}>
                   <Icon name="edit" size="sm" />
@@ -422,7 +507,14 @@ export function RoleDetailView({
           ) : undefined
         }
       />
-      {role.isEditable && role.isOpen ? <TipSlot id="role-found" /> : null}
+      {isJustPosted && role.isEditable && role.isOpen ? (
+        <Posted
+          isInReview={isInReview}
+          isLink={posted?.applyMethod === 'link'}
+          shareUrl={shareUrl}
+        />
+      ) : null}
+      {role.isEditable && role.isOpen && !isJustPosted ? <TipSlot id="role-found" /> : null}
       <WaitingIdeas applicants={applicants} />
       <section className={styles.part} data-testid="role-applications">
         <header className={styles.partHead}>
@@ -436,15 +528,21 @@ export function RoleDetailView({
             <EmptyState
               art="hiring"
               icon="people"
-              title="Nobody has applied yet"
+              title={isWaiting && !isJustPosted ? IN_REVIEW.title : 'Nobody has applied yet'}
               headingLevel={3}
               action={step ? <ButtonLink href={step.href}>{step.label}</ButtonLink> : undefined}
             >
               {!role.isOpen
                 ? 'Reopen the role for candidates to find it again.'
-                : role.isEditable
-                  ? 'Candidates it fits find it in their jobs. Say clearly what the work is, and add the pay if you can.'
-                  : 'Candidates can apply on Rolish only to a role you post here.'}
+                : !role.isEditable
+                  ? 'Candidates can apply on Rolish only to a role you post here.'
+                  : isWaiting
+                    ? isJustPosted
+                      ? 'Whoever applies shows here, with one idea for your team.'
+                      : IN_REVIEW.text
+                    : posted?.applyMethod === 'link'
+                      ? 'Candidates apply on your own page, so those applications are not listed here.'
+                      : `${role.hasPay ? '' : 'The role shows no pay. '}Candidates it fits find it in their jobs. We email you when somebody applies.`}
             </EmptyState>
           </Card>
         ) : (

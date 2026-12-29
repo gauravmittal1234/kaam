@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { IN_REVIEW } from '@/modules/hiring/components';
 import { ButtonLink } from '@/components/ui';
 import type { GuidePath, HiringFacts } from '@/modules/guide';
 import {
@@ -38,14 +39,14 @@ export function hiringPanels({
     applicant: (
       <PathPanel
         note={{ icon: 'clock', text: 'Nothing for you to do' }}
-        title={facts.isReviewed ? 'Your role is live' : 'Rolish is checking your company'}
+        title={facts.isReviewed ? 'Your role is live' : IN_REVIEW.title}
         actions={<ButtonLink href={roleHref}>See your role</ButtonLink>}
         picture={<ApplicantPicture />}
         data-says-review={facts.isReviewed ? undefined : ''}
       >
         {facts.isReviewed
           ? 'Candidates it fits can find it now. We email you when somebody applies.'
-          : 'Until then nobody can apply here and no pitches arrive. We email you when it is decided.'}
+          : IN_REVIEW.text}
       </PathPanel>
     ),
     answer: (
@@ -58,7 +59,7 @@ export function hiringPanels({
         }
         picture={<ApplicantPicture />}
       >
-        Shortlist them, write to them or pass. You see what they are told first.
+        Shortlist them, write to them or pass. You read what they will be told before you press.
       </PathPanel>
     ),
     team: (

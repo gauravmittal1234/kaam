@@ -28,6 +28,10 @@
   letter-spacing: -0.01em;
   overflow-wrap: anywhere;
 }
+.background {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
 .headline {
   color: var(--ink2);
   overflow-wrap: anywhere;
@@ -37,6 +41,20 @@
   display: flex;
   align-items: center;
   gap: 8px;
+}
+/* The buttons, and under them what the main one says to the candidate. */
+.decision {
+  flex: none;
+  display: grid;
+  justify-items: end;
+  gap: 8px;
+  max-width: 400px;
+}
+.told {
+  font: var(--t-meta);
+  color: var(--mute);
+  text-align: right;
+  text-wrap: balance;
 }
 .main {
   min-width: 128px;
@@ -242,7 +260,7 @@
 }
 @media (max-width: 960px) {
   /* The bar at the foot has the buttons. */
-  .who .decide {
+  .who .decision {
     display: none;
   }
   .main {

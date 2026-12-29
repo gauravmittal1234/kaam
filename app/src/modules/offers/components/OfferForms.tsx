@@ -1,6 +1,6 @@
 'use client';
 
-import { useId, useState, type FormEvent, type ReactNode } from 'react';
+import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import {
   addOutsideOfferAction,
   answerOfferAction,
@@ -9,17 +9,18 @@ import {
   updateOutsideOfferAction,
   withdrawOfferAction,
 } from '@/app/actions/offers';
-import { ConfirmButton, Problem, RupeeField, useRun } from '@/components/forms';
+import { ConfirmButton, LakhField, Problem, RupeeField, useRun } from '@/components/forms';
 import {
   Button,
+  Dialog,
   Drawer,
   Field,
+  Fieldset,
   Icon,
   Segmented,
   SelectField,
   TextAreaField,
 } from '@/components/ui';
-import { Overlay } from '@/components/ui/Overlay';
 import {
   ENGAGEMENT_LABEL,
   ENGAGEMENTS,
@@ -28,10 +29,11 @@ import {
   type Engagement,
   type RatePeriod,
 } from '@/lib/engagement';
-import { parseRupees, shortRupees } from '@/lib/rupees';
+import { outsidePosted } from '@/lib/pay-figures';
+import { moneyInWords, parseLakh, parseRupees, shortRupees } from '@/lib/rupees';
 import { readLetter, type LetterFacts } from '../read-letter';
-import { breakdownOf, ESOP_LIMIT, NOT_A_CONTRACT, NOTE_LIMIT, type OfferTerms } from '../types';
-import { OfferSheet, type SheetOffer } from './OfferSheet';
+import { amountsProblem, ESOP_LIMIT, NOTE_LIMIT, partProblem, type OfferTerms } from '../types';
+import { OfferSheet } from './OfferSheet';
 import { PayBar, type PostedPay } from './PayBar';
 import styles from './sheet.module.css';
 
@@ -112,25 +114,29 @@ function TermFields({
           {side === 'hiring' ? (
             <PayBar posted={posted} defaultValue={initial?.fixedYearly ?? null} />
           ) : (
-            <RupeeField
-              label="Fixed pay for a year (₹)"
+            <LakhField
+              label="Fixed pay for a year"
               name="fixedYearly"
               required
-              defaultValue={initial?.fixedYearly ?? ''}
+              missing="Enter the fixed pay for a year, in lakh."
+              rupees={initial?.fixedYearly}
             />
           )}
           <div className={styles.pair}>
-            <RupeeField
-              label="Variable for a year (₹)"
+            <LakhField
+              label="Variable for a year"
               name="variableYearly"
-              hint="If all targets are met"
-              defaultValue={initial?.variableYearly ?? ''}
+              hint="In lakh, if all targets are met"
+              check={(rupees) => partProblem('variable pay', rupees)}
+              rupees={initial?.variableYearly}
             />
-            <RupeeField
-              label="Joining bonus (₹)"
+            <LakhField
+              label="Joining bonus"
               name="joiningBonus"
-              hint="Paid once"
-              defaultValue={initial?.joiningBonus ?? ''}
+              hint="In lakh, paid once"
+              period="once"
+              check={(rupees) => partProblem('joining bonus', rupees)}
+              rupees={initial?.joiningBonus}
             />
           </div>
         </>
@@ -198,15 +204,15 @@ function TermFields({
 function termsFrom(form: FormData) {
   const text = (name: string) => String(form.get(name) ?? '');
   // A figure that is not a number goes through as it is, and the server says so.
-  const amount = (name: string) => parseRupees(text(name));
+  const lakh = (name: string) => parseLakh(text(name));
   return {
-    engagement: text('engagement'),
-    fixedYearly: amount('fixedYearly'),
-    variableYearly: amount('variableYearly'),
-    joiningBonus: amount('joiningBonus'),
+    engagement: text('engagement') as Engagement,
+    fixedYearly: lakh('fixedYearly'),
+    variableYearly: lakh('variableYearly'),
+    joiningBonus: lakh('joiningBonus'),
     esopText: text('esopText'),
-    rate: amount('rate'),
-    ratePeriod: text('ratePeriod') || null,
+    rate: parseRupees(text('rate')),
+    ratePeriod: (text('ratePeriod') || null) as RatePeriod | null,
     lengthMonths: text('lengthMonths') ? Number(text('lengthMonths')) : null,
     startDate: text('startDate') || null,
     answerBy: text('answerBy') || null,
@@ -214,58 +220,53 @@ function termsFrom(form: FormData) {
   };
 }
 
-const CLEAR = { startDate: null, answerBy: null, note: '', source: 'rolish' } as const;
+type Typed = ReturnType<typeof termsFrom>;
 
-/** What has been typed so far, as the candidate's page would show it. Null: no pay yet. */
-function asTyped(form: HTMLFormElement): SheetOffer | null {
-  const typed = termsFrom(new FormData(form));
-  const known = (amount: number | null) => (Number.isNaN(amount) ? null : amount);
-  const terms = {
-    ...typed,
-    source: 'rolish' as const,
-    engagement: typed.engagement as Engagement,
-    ratePeriod: typed.ratePeriod as RatePeriod | null,
-    fixedYearly: known(typed.fixedYearly),
-    variableYearly: known(typed.variableYearly),
-    joiningBonus: known(typed.joiningBonus),
-    rate: known(typed.rate),
-  };
-  return breakdownOf(terms).lines.some((line) => line.key === 'fixed' || line.key === 'rate')
-    ? terms
-    : null;
-}
-
-/** The hiring team records an offer, or changes the terms of the open one. */
+/**
+ * The hiring team records an offer, or changes the terms of the open one. Two steps: the terms,
+ * then the page the candidate will read, with whatever has to be meant on purpose beside it.
+ */
 export function OfferForm({
   applicationId,
+  candidateName,
   current,
   startWith = 'full_time',
-  posted,
+  posted = null,
+  openInterview = null,
   isMain,
 }: {
   applicationId: number;
+  candidateName: string;
   /** The open offer these terms replace. */
   current?: OfferFormValues & { id: number };
   /** What the role was posted as. */
   startWith?: Engagement;
   /** The pay on the role's own posting, marked under the bar. */
   posted?: PostedPay | null;
+  /** An interview still to come, in a sentence: "Interview times are waiting for their answer." */
+  openInterview?: string | null;
   /** The one filled button of its page. */
   isMain?: boolean;
 }) {
   const [isOpen, setIsOpen] = useState(false);
-  const [live, setLive] = useState<SheetOffer | null>(null);
+  /** The terms as they will be sent. Null: still being filled in. */
+  const [checked, setChecked] = useState<Typed | null>(null);
   const { pending, error, run, setError } = useRun();
   const formId = useId();
+  const top = useRef<HTMLDivElement>(null);
   const label = current ? 'Change the terms' : 'Make an offer';
-  const open = () => {
-    setLive(current ? { ...CLEAR, ...current } : null);
-    setIsOpen(true);
-  };
   const close = () => {
     setIsOpen(false);
+    setChecked(null);
     setError(null);
   };
+  const side = checked ? outsidePosted(checked.fixedYearly, posted) : null;
+
+  useEffect(() => {
+    // The other step takes the place of this one: the keyboard goes with it.
+    if (checked) top.current?.focus();
+  }, [checked]);
+
   return (
     <>
       <Button
@@ -273,74 +274,118 @@ export function OfferForm({
         variant={isMain ? 'primary' : 'outline'}
         block={isMain}
         aria-haspopup="dialog"
-        onClick={open}
+        onClick={() => setIsOpen(true)}
       >
         {label}
       </Button>
-      <Overlay
+      <Dialog
+        title={checked ? `What ${candidateName} will read` : label}
         isOpen={isOpen}
         isLocked={pending}
         onClose={close}
-        labelledBy={`${formId}t`}
-        className={styles.composer}
+        actions={
+          checked ? (
+            <>
+              <Button type="submit" form={`${formId}s`} variant="primary" busy={pending}>
+                {current ? 'Send the new terms' : 'Send this offer'}
+              </Button>
+              <Button
+                variant="quiet"
+                disabled={pending}
+                onClick={() => {
+                  setChecked(null);
+                  setError(null);
+                }}
+              >
+                Go back and change it
+              </Button>
+            </>
+          ) : (
+            <>
+              <Button type="submit" form={formId} variant="primary">
+                Check the offer
+              </Button>
+              <Button variant="quiet" onClick={close}>
+                Cancel
+              </Button>
+            </>
+          )
+        }
       >
-        <div className={styles.composerIn}>
-          <header className={styles.composerHead}>
-            <h2 id={`${formId}t`}>{label}</h2>
-            <Button iconOnly variant="ghost" aria-label="Close" disabled={pending} onClick={close}>
-              <Icon name="x" />
-            </Button>
-          </header>
-          <div className={styles.cols}>
-            <form
-              id={formId}
-              className={styles.form}
-              aria-label={label}
-              // Read from the form itself: whatever changed, the page beside it says the same.
-              onInput={(event) => {
-                const form = event.currentTarget;
-                requestAnimationFrame(() => setLive(asTyped(form)));
-              }}
-              onClick={(event) => {
-                const form = event.currentTarget;
-                requestAnimationFrame(() => setLive(asTyped(form)));
-              }}
-              onSubmit={(event) => {
-                event.preventDefault();
-                const input = termsFrom(new FormData(event.currentTarget));
-                run(() => makeOfferAction(applicationId, input, current?.id ?? null), close);
-              }}
-            >
-              <TermFields initial={current} startWith={startWith} side="hiring" posted={posted} />
-            </form>
-            <section className={styles.live} aria-label="What the candidate sees">
-              <p className={styles.liveName}>
-                <Icon name="eye" size="sm" />
-                What the candidate sees
-              </p>
-              <div className={styles.liveCard}>
-                {live ? (
-                  <OfferSheet offer={live} side="candidate" />
-                ) : (
-                  <p className={styles.liveEmpty}>
-                    Enter the pay and their offer page appears here.
-                  </p>
-                )}
+        <form
+          id={formId}
+          className={styles.form}
+          aria-label={label}
+          // Kept on the page while the offer is checked, so that going back loses nothing.
+          hidden={checked !== null}
+          onSubmit={(event) => {
+            event.preventDefault();
+            const typed = termsFrom(new FormData(event.currentTarget));
+            const problem = amountsProblem(typed);
+            setError(problem);
+            if (!problem) setChecked(typed);
+          }}
+        >
+          <TermFields initial={current} startWith={startWith} side="hiring" posted={posted} />
+          {checked ? null : <Problem error={error} />}
+        </form>
+        {checked ? (
+          <form
+            id={`${formId}s`}
+            className={styles.form}
+            onSubmit={(event) => {
+              event.preventDefault();
+              const chosen = new FormData(event.currentTarget);
+              const interviews = chosen.get('interviews');
+              run(
+                () =>
+                  makeOfferAction(applicationId, checked, current?.id ?? null, {
+                    isOutsidePostedMeant: chosen.get('isMeant') === 'on',
+                    ...(interviews === null ? {} : { interviews }),
+                  }),
+                close,
+              );
+            }}
+          >
+            <div ref={top} tabIndex={-1} className={styles.checked} data-testid="offer-check">
+              <OfferSheet offer={{ ...checked, source: 'rolish' }} side="candidate" />
+            </div>
+            {side && posted ? (
+              <div className={styles.outside}>
+                <p>
+                  <Icon name="info" size="sm" />
+                  <span>
+                    {shortRupees(checked.fixedYearly ?? 0)} fixed is {side} than the{' '}
+                    {moneyInWords({ min: posted.low, max: posted.high, interval: 'year' })} you
+                    posted on the role.
+                  </span>
+                </p>
+                <label className={styles.tick}>
+                  <input type="checkbox" name="isMeant" required />
+                  Yes, I mean to offer {side} than we posted
+                </label>
               </div>
-              {live ? null : <p className={styles.private}>{NOT_A_CONTRACT}</p>}
-            </section>
-          </div>
-          <footer className={styles.composerFoot}>
-            <Button type="submit" form={formId} variant="primary" busy={pending}>
-              {current ? 'Send the new terms' : 'Send this offer'}
-            </Button>
-            <Button variant="quiet" disabled={pending} onClick={close}>
-              Cancel
-            </Button>
+            ) : null}
+            {openInterview ? (
+              <Fieldset className={styles.keep} missing="Choose what happens to the interview.">
+                <legend>{openInterview}</legend>
+                <label className={styles.tick}>
+                  <input type="radio" name="interviews" value="keep" required />
+                  Keep it
+                </label>
+                <label className={styles.tick}>
+                  <input type="radio" name="interviews" value="cancel" />
+                  Cancel it. They are told that it is off
+                </label>
+              </Fieldset>
+            ) : null}
+            <p className={styles.private}>
+              Nothing has gone yet. Once you send it, they can accept, decline or write back.
+            </p>
             <Problem error={error} />
-          </footer>
-        </div>
-      </Overlay>
+          </form>
+        ) : null}
+      </Dialog>
     </>
   );
 }
@@ -350,8 +395,8 @@ export function WithdrawOffer({ offerId }: { offerId: number }) {
     <ConfirmButton
       label="Withdraw"
       question="Withdraw this offer? The candidate is told and can no longer accept it."
-      confirmLabel="Yes, withdraw it"
-      keepLabel="Keep it open"
+      confirmLabel="Withdraw the offer"
+      keepLabel="Do not withdraw"
       isDestructive
       action={() => withdrawOfferAction(offerId)}
     />

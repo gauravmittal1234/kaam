@@ -3,7 +3,7 @@ import { ENGAGEMENTS, MAX_CONTRACT_MONTHS } from '@/lib/engagement';
 import { errors } from '@/lib/errors';
 import { indiaDate, isDay } from '@/lib/india-time';
 import { readInput, typedText } from '@/lib/typed-text';
-import { ESOP_LIMIT, MAX_AMOUNT, NOTE_LIMIT } from './types';
+import { ESOP_LIMIT, MAX_AMOUNT, NOTE_LIMIT, amountsProblem } from './types';
 
 /** What people type about an offer, checked. Amounts are whole rupees. */
 
@@ -57,17 +57,18 @@ type Terms = z.output<typeof offerSchema>;
 function checkTerms<T extends Terms>(offer: T): T {
   const yearly = offer.fixedYearly ?? offer.variableYearly ?? offer.joiningBonus;
   if (offer.engagement === 'full_time') {
-    if (!offer.fixedYearly) throw errors.validation('Enter the fixed pay for a year.');
     if (offer.rate !== null || offer.ratePeriod !== null || offer.lengthMonths !== null) {
       throw errors.validation('A full-time offer has pay for a year, not a rate or a length.');
     }
+    const wrong = amountsProblem(offer);
+    if (wrong) throw errors.validation(wrong);
     return offer;
   }
   if (yearly !== null) {
     throw errors.validation('Contract and project work has a rate, not pay for a year.');
   }
-  if (!offer.rate || !offer.ratePeriod)
-    throw errors.validation('Enter the rate and what it is for.');
+  const wrongRate = amountsProblem(offer);
+  if (wrongRate) throw errors.validation(wrongRate);
   if (offer.engagement === 'contract') {
     if (offer.ratePeriod === 'project') {
       throw errors.validation('A contract is paid per month or per day.');
@@ -92,3 +93,16 @@ export function readOutsideOffer(input: unknown) {
   }
   return offer;
 }
+
+/** What the hiring team decided along with the terms. Asked for only where it matters. */
+const choicesSchema = z.strictObject(
+  {
+    /** Pay outside the range on the role's own posting is meant. */
+    isOutsidePostedMeant: z.boolean().default(false),
+    /** What becomes of interviews still to come. */
+    interviews: z.enum(['keep', 'cancel']).nullable().default(null),
+  },
+  NOT_READ,
+);
+export type OfferChoices = z.input<typeof choicesSchema>;
+export const readChoices = (input: unknown) => readInput(choicesSchema, input);

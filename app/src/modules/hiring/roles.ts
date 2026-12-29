@@ -20,7 +20,7 @@ import {
 } from '@/modules/roles';
 import type { FeedPay, FeedRole } from '@/ports/job-feed';
 import type { HiringActor } from './access';
-import { payProblem } from './posted-pay';
+import { payProblem } from '@/lib/pay-figures';
 import { composeDescription } from './posted-text';
 import { inTransaction, loadCompanyIdentity, lockKey } from './queries';
 import {
@@ -355,6 +355,8 @@ export interface CompanyRoleSummary {
   listedAt: Date | null;
   counts: Record<ApplicationStage, number>;
   total: number;
+  /** Candidates are shown what it pays. */
+  hasPay: boolean;
 }
 
 export interface CompanyRoleDetail extends CompanyRoleSummary {
@@ -400,6 +402,7 @@ function summarise(
     listedAt: row.postedAt,
     counts: byStage,
     total: Object.values(byStage).reduce((sum, n) => sum + n, 0),
+    hasPay: row.payMin !== null || row.payMax !== null,
   };
 }
 
@@ -453,6 +456,6 @@ export async function getCompanyRole(
  */
 export async function getPostedRoleInfo(
   roleId: number,
-): Promise<{ applyMethod: ApplyMethod; companyId: number } | null> {
+): Promise<{ applyMethod: ApplyMethod; companyId: number; workMode: WorkMode } | null> {
   return loadApplyMethod(roleId);
 }

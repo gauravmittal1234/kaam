@@ -45,6 +45,10 @@
 .flow > ol:last-child {
   margin-top: auto;
 }
+/* What the conversation is about stands right over it, with no gap between them. */
+.flow > a ~ ol:last-child {
+  margin-top: 0;
+}
 .open {
   flex: none;
 }

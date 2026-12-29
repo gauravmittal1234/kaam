@@ -4,6 +4,7 @@ import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from 'vites
 import { closeDb, getPool } from '@/lib/db';
 import { getLogger } from '@/lib/logger';
 import { getApplication, getOwnThread, moveStage } from '@/modules/hiring';
+import { acceptSlot, listOwnInterviews, proposeInterview } from '@/modules/interviews';
 import { getTrackerPitch } from '@/modules/outreach';
 import { resetPorts } from '@/ports/registry';
 import { setUpApplicationWorld, putOnHold, type ApplicationWorld } from '@/test/applications';
@@ -106,6 +107,13 @@ describe('making an offer', () => {
     [{ fixedYearly: 0 }, /fixed pay/i],
     [{ fixedYearly: 4800000.5 }, /whole rupees/i],
     [{ variableYearly: -1 }, /whole rupees/i],
+    // 48 typed as rupees once went out as a real offer of ₹48 a year.
+    [{ fixedYearly: 48 }, /less than ₹1 lakh a year.*in lakh/i],
+    [{ fixedYearly: 480_000_000_000 }, /₹100 crore/i],
+    [{ fixedYearly: 480_000_000 }, /more than ₹10 crore/i],
+    [{ variableYearly: 6 }, /variable pay.*in lakh/i],
+    [{ joiningBonus: 2 }, /joining bonus.*in lakh/i],
+    [{ ...CONTRACT, rate: 90 }, /less than ₹5,000 a month/i],
     [{ rate: 1000, ratePeriod: 'day' }, /full-time offer/i],
     [{ ...CONTRACT, fixedYearly: 100 }, /rate/i],
     [{ ...CONTRACT, rate: null }, /rate/i],
@@ -145,6 +153,79 @@ describe('making an offer', () => {
   it('is refused on a closed application', async () => {
     await moveStage(world.priya.actor, world.applicationId, 'not_moving_forward', now);
     await expect(make()).rejects.toMatchObject({ code: 'conflict' });
+  });
+});
+
+describe('pay outside the posted range', () => {
+  const post = (low: number, high: number) =>
+    getPool().query(
+      `UPDATE roles SET pay_min = $2, pay_max = $3, pay_currency = 'INR', pay_interval = 'year'
+       WHERE id = (SELECT role_id FROM applications WHERE id = $1)`,
+      [world.applicationId, low, high],
+    );
+
+  it('is refused until the team says it is meant, and nothing is stored or sent', async () => {
+    await post(2_500_000, 3_500_000);
+    await expect(make()).rejects.toMatchObject({
+      code: 'validation',
+      message:
+        'The fixed pay is more than the ₹25 to 35 lakh a year on the role. Confirm that you mean it.',
+    });
+    await expect(make({ fixedYearly: 2_000_000 })).rejects.toMatchObject({ code: 'validation' });
+    expect(await listOwnOffers(world.asha, now)).toEqual([]);
+    expect(world.notices).toEqual([]);
+    const id = await make({}, { choices: { isOutsidePostedMeant: true } });
+    expect((await getOwnOffer(world.asha, id, now))?.fixedYearly).toBe(4_800_000);
+  });
+
+  it('asks nothing inside the range', async () => {
+    await post(4_500_000, 5_000_000);
+    expect(await make()).toBeGreaterThan(0);
+  });
+});
+
+describe('an offer while an interview is still open', () => {
+  const propose = () =>
+    proposeInterview(
+      world.priya.actor,
+      world.applicationId,
+      {
+        format: 'video',
+        durationMinutes: 45,
+        slots: ['2026-12-28T11:00'],
+        place: 'https://meet.example.test/abc',
+        attendees: '',
+        note: '',
+      },
+      now,
+    );
+  const interview = async () => (await listOwnInterviews(world.asha, now))[0]!;
+
+  it('is refused until the team says what becomes of it', async () => {
+    await propose();
+    await expect(make()).rejects.toMatchObject({
+      code: 'conflict',
+      message: expect.stringMatching(/keep or cancel/),
+    });
+    await make({}, { choices: { interviews: 'keep' } });
+    expect((await interview()).status).toBe('proposed');
+    expect(world.notices.at(-1)!.body).not.toMatch(/interview/i);
+  });
+
+  it('cancels the open times and says so to the candidate', async () => {
+    await propose();
+    await make({}, { choices: { interviews: 'cancel' } });
+    expect(await interview()).toMatchObject({ status: 'cancelled', cancelledBy: 'hiring' });
+    expect(world.notices.at(-1)!.body).toMatch(/interview times they offered no longer stand/);
+  });
+
+  it('says a booked one will not go ahead', async () => {
+    await propose();
+    const { id, slots } = await interview();
+    await acceptSlot(world.asha, id, slots[0]!.id, now);
+    await make({}, { choices: { interviews: 'cancel' } });
+    expect((await interview()).status).toBe('cancelled');
+    expect(world.notices.at(-1)!.body).toMatch(/interview planned with them will not go ahead/);
   });
 });
 

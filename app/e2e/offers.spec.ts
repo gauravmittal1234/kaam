@@ -52,6 +52,8 @@ async function verifiedHiring(browser: Browser, baseURL: string): Promise<Page> 
   await signInAsNew(page, browser, baseURL, 'offerer', 'hiring');
   const email = `priya.o.${unique()}@tidewater.example`;
   await page.goto('/hiring/verify');
+  // The address they signed in with would do. This test checks another one with a code.
+  await page.getByRole('button', { name: 'Use a different work email' }).click();
   const form = page.getByTestId('verify-form');
   await form.getByLabel('Your name').fill('Priya Example');
   await form.getByLabel('Your job title').fill('Head of Product');
@@ -117,8 +119,8 @@ test('pay research on a role shows only what is posted, and keeps the candidate�
   // The sample roles are made up, so they are never counted as evidence of pay.
   await expect(card.getByTestId('similar-pay')).toContainText('Not enough posted pay to compare');
   await card.getByRole('button', { name: 'Add a figure you found' }).click();
-  await card.getByLabel('From (₹)').fill('38,00,000');
-  await expect(card).toContainText('₹38 lakh');
+  await card.getByLabel('From', { exact: true }).fill('38');
+  await expect(card).toContainText('₹38,00,000 a year');
   await card.getByLabel('Where you found it').fill('A friend <b>there</b>');
   await expectNoSidewaysScroll(page);
   await shot(page, 'pay-form');
@@ -250,17 +252,34 @@ test('an interview and an offer go from the hiring team to the candidate and bac
   await desk.getByRole('tab', { name: /^Offer/ }).click();
   await offerCard.getByRole('button', { name: 'Make an offer' }).click();
   const composer = hiring.getByRole('dialog');
-  await composer.getByLabel('Fixed pay for a year (₹)').fill('48,00,000');
-  await composer.getByLabel('Variable for a year (₹)').fill('6,00,000');
-  await composer.getByLabel('Joining bonus (₹)').fill('2,00,000');
+  // Rupees where lakh are asked for go nowhere.
+  const fixed = composer.getByLabel('Fixed pay for a year');
+  await fixed.fill('48,00,000');
+  await composer.getByRole('button', { name: 'Check the offer' }).click();
+  await expect(composer.getByRole('alert').first()).toContainText('42 means ₹42,00,000');
+  await fixed.fill('72');
+  await expect(composer).toContainText('Seventy-two lakh rupees a year. About ₹6,00,000 a month.');
+  await composer.getByLabel('Variable for a year').fill('6');
+  await composer.getByLabel('Joining bonus').fill('2');
   await composer.locator('summary', { hasText: 'ESOP' }).click();
   await composer.getByLabel('ESOP, if any').fill('500 options, four-year vesting');
   await composer.getByLabel('Answer by').fill(inDays(10, '00:00').slice(0, 10));
-  // What the candidate will see is worked out as it is typed.
+  // Outside what the role posts, it is asked for on purpose.
+  await composer.getByRole('button', { name: 'Check the offer' }).click();
+  const meant = composer.getByLabel('Yes, I mean to offer more than we posted');
+  await expect(meant).toBeVisible();
+  await composer.getByRole('button', { name: 'Go back and change it' }).click();
+  await fixed.fill('48');
+  await composer.getByRole('button', { name: 'Check the offer' }).click();
+  await expect(meant).toHaveCount(0);
+  // The page they will read, before anything goes.
   await expect(composer.getByTestId('offer-total')).toHaveText('₹56 lakh');
+  await expect(composer.getByTestId('offer-fixed')).toContainText('₹4,00,000 a month');
   await expect(composer).toContainText('not a signed contract');
   await expectNoSidewaysScroll(hiring);
   await shot(hiring, 'offer-form');
+  // An interview is still booked: they say what becomes of it.
+  await composer.getByLabel('Keep it').check();
   await composer.getByRole('button', { name: 'Send this offer' }).click();
   await expect(offerCard).toContainText('Waiting for the candidate');
   await expect(hiring.getByTestId('application-stage')).toHaveText('Offer');
@@ -286,12 +305,12 @@ test('an interview and an offer go from the hiring team to the candidate and bac
   await expect(page.getByTestId('own-goal')).toContainText('Above your minimum');
   expect(await page.content()).not.toMatch(/42,00,000|4200000|₹42 lakh/);
   const counter = page.getByTestId('counter-card');
-  const ask = page.getByLabel('Fixed pay you want, a year (₹)');
+  const ask = page.getByLabel('Fixed pay you want, a year');
   const message = counter.getByLabel('Your message');
   // The bar moves the ask, and the message beside it follows.
   await page.getByRole('slider', { name: 'Slide to your ask' }).press('ArrowRight');
   await expect(message).toHaveValue(/₹48\.5 lakh a year/);
-  await ask.fill('52,00,000');
+  await ask.fill('52');
   await counter
     .getByLabel('Your reasons, in your words')
     .fill('I have led payments teams for 6 years.');
@@ -325,7 +344,7 @@ test('an interview and an offer go from the hiring team to the candidate and bac
   // Closing the application cancels the booked interview, and the candidate can clear their calendar.
   await hiring.getByText('Change stage', { exact: true }).click();
   await hiring.getByRole('button', { name: 'Not moving forward' }).click();
-  await hiring.getByRole('button', { name: 'Yes, close it' }).click();
+  await hiring.getByRole('dialog').getByRole('button', { name: 'Pass', exact: true }).click();
   await expect(team).toContainText('Cancelled');
   await page.goto(`/tracker/${pitchId}`);
   await expect(mine).toContainText('The hiring team cancelled this');
@@ -372,7 +391,7 @@ test('contract work is posted, found, filtered and chosen, and its rate is never
   await expectNoSidewaysScroll(hiring);
   await shot(hiring, 'contract-form');
   await form.getByRole('button', { name: 'Post role' }).click();
-  await expect(hiring).toHaveURL(/\/hiring\/roles\/\d+$/);
+  await expect(hiring).toHaveURL(/\/hiring\/roles\/\d+\?posted=1$/);
   await expect(hiring.getByText('₹9,000 to ₹12,000 a day')).toBeVisible();
   await expect(hiring.getByText(/Contract for 3 months/)).toBeVisible();
   const roleId = new URL(hiring.url()).pathname.split('/').pop() as string;

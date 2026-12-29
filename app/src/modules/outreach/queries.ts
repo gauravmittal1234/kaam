@@ -521,6 +521,8 @@ export async function listAnsweredByTeam(
           JOIN application_events AS e ON e.application_id = a.id
           WHERE a.pitch_id = ${outreachMessages.pitchId}
             AND e.kind = 'stage_changed' AND e.stage <> 'new'
+            -- One the team can still take back has not been told yet.
+            AND e.occurred_at <= now()
         )`,
       ),
     )

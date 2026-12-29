@@ -51,15 +51,32 @@ describe('roles nobody came for', () => {
   it('say what to do, with no columns of nothing', () => {
     const html = table([role({})]);
     expect(html).toContain('href="/hiring/roles/3/edit"');
-    expect(html).toContain('Improve the role');
+    expect(html).toContain('Add the pay');
     expect(html).not.toContain('Last 14 days');
     expect(html).not.toContain('>None<');
+  });
+  it('ask for nothing without a reason', () => {
+    expect(table([role({ hasPay: true })])).not.toContain('/edit"');
+    const listedAt = new Date(now.getTime() - 8 * 86_400_000);
+    expect(table([role({ hasPay: true, listedAt })])).toContain('Improve the role');
+    // Nobody can apply while Rolish checks the company, so nothing about the role is why.
+    const waiting = renderToStaticMarkup(
+      <RolesTable
+        roles={[role({ listedAt })]}
+        arrivals={new Map()}
+        caption="Roles"
+        now={now}
+        isInReview
+      />,
+    );
+    expect(waiting).toContain('Not open to apply yet');
+    expect(waiting).not.toContain('/edit"');
   });
   it('from a job board can be posted here, and a closed one asks for nothing', () => {
     expect(table([role({ source: 'feed', isEditable: false })])).toContain(
       'Post it here to take applications',
     );
-    expect(table([role({ isOpen: false })])).not.toContain('Improve the role');
+    expect(table([role({ isOpen: false })])).not.toContain('Add the pay');
   });
 });
 

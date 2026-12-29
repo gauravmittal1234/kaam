@@ -1,4 +1,5 @@
 import type { HiringActor } from './access';
+import { backgroundOf, type Background } from './background';
 import { countWaiting, loadApplicants, loadCompanyThreads } from './application-queries';
 import { emptyStageCounts, APPLICANTS_SHOWN, CONVERSATIONS_SHOWN } from './types';
 import { listCompanyRoles, type CompanyRoleSummary } from './roles';
@@ -24,6 +25,8 @@ export interface Applicant {
   candidateName: string;
   /** What they say they do, from the top of the resume they sent. */
   headline: string | null;
+  /** The job they hold and the years behind them, as that resume states them. */
+  background: Background;
   /** Their idea for the team, in one line: the title of the case study they sent. */
   idea: string;
   roleId: number;
@@ -66,7 +69,8 @@ const needsWithTimes = (row: Row): Need[] =>
 const toApplicant = (row: Row): Applicant => ({
   applicationId: row.applicationId,
   candidateName: row.candidateName,
-  headline: headlineOf(row.resumeTop, row.candidateName),
+  headline: headlineOf(row.resumeOutline, row.candidateName),
+  background: backgroundOf(row.resumeOutline),
   idea: ideaOf(row),
   roleId: row.roleId,
   roleTitle: row.roleTitle,

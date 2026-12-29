@@ -24,11 +24,13 @@ import {
 import type { ApplicationDetail } from '../applications';
 import { APPLICATION_STAGES, type ApplicationStage } from '../constants';
 import { formatDay, SOURCE_TEXT } from '../format';
+import { backgroundOf, backgroundText } from '../background';
 import type { Applicant, ApplicantList } from '../inbox';
 import { nextMove, type NextMove } from '../next-move';
 import { headlineOf, ideaOf } from '../sent-text';
-import { APPLICANTS_SHOWN, STAGE_LABEL } from '../types';
+import { APPLICANTS_SHOWN, IN_REVIEW, STAGE_LABEL, toldBy } from '../types';
 import styles from './applicants.module.css';
+import { BackgroundLine } from './BackgroundLine';
 import { Documents } from './Documents';
 import { MoveButton, PassButton, RoleFilter, StageFilter } from './HiringControls';
 import { NEED } from './needs';
@@ -80,7 +82,7 @@ export function ApplicantsView({
           <EmptyState
             art="hiring"
             icon="people"
-            title="Nobody has applied yet"
+            title={hasRole && !isReviewed ? IN_REVIEW.title : 'Nobody has applied yet'}
             tall
             action={
               <ButtonLink href={hasRole ? '/hiring/roles' : '/hiring/roles/new'} variant="primary">
@@ -92,7 +94,7 @@ export function ApplicantsView({
               ? 'Post a role first. Whoever applies appears here with one idea for your team.'
               : isReviewed
                 ? 'When a candidate applies to one of your roles, they appear here with what they chose to send.'
-                : 'Applications start once Rolish has reviewed your company. Candidates can already see your roles.'}
+                : IN_REVIEW.text}
           </EmptyState>
         </Card>
       </Stack>
@@ -239,7 +241,14 @@ function ApplicantRows({
         title={applicant.candidateName}
         // In a list of one role its name is over the list already: only heard, not seen again.
         hiddenTitle={place.roleId ? `for ${applicant.roleTitle}` : undefined}
-        detail={place.roleId ? applicant.idea : `${applicant.roleTitle} · ${applicant.idea}`}
+        detail={
+          <>
+            <BackgroundLine background={applicant.background} />
+            <span className={styles.about}>
+              {place.roleId ? applicant.idea : `${applicant.roleTitle} · ${applicant.idea}`}
+            </span>
+          </>
+        }
         value={need ? NEED[need.kind].short : STAGE_LABEL[applicant.stage]}
         valueTone={need ? 'needs' : 'quiet'}
         isCurrent={applicant.applicationId === openId}
@@ -290,6 +299,7 @@ function ApplicantsBoard({ list, place }: { list: ApplicantList; place: Applican
                     {item.candidateName}
                   </Link>
                 }
+                lead={<BackgroundLine isCard background={item.background} />}
                 detail={place.roleId ? item.idea : `${item.roleTitle} · ${item.idea}`}
                 foot={
                   <>
@@ -323,6 +333,7 @@ function ApplicantPane({
   const full = `/hiring/applications/${applicationId}`;
   const move = nextMove(application.state);
   const headline = headlineOf(application.resumeBody, candidateName);
+  const background = backgroundText(backgroundOf(application.resumeBody));
   /** The main button already leads to the conversation. */
   const isReply = move.action && 'href' in move.action && move.action.href === '#messages';
   const isClosed = stage === 'hired' || stage === 'not_moving_forward';
@@ -337,7 +348,9 @@ function ApplicantPane({
           <Avatar name={candidateName} size="lg" />
           <div className={styles.person}>
             <h2>{candidateName}</h2>
-            <p>{headline ?? application.roleTitle}</p>
+            <p>
+              {background.length > 0 ? background.join(' · ') : (headline ?? application.roleTitle)}
+            </p>
           </div>
           <ButtonLink href={full} size="sm" variant="ghost">
             <span className={styles.wide}>Full application</span>
@@ -351,6 +364,9 @@ function ApplicantPane({
           <div className={styles.foot}>
             <p className={styles.next} data-yours={move.isYours || undefined}>
               {move.text}
+              {move.action && 'stage' in move.action ? (
+                <span>{toldBy(move.action.label, move.action.stage)}</span>
+              ) : null}
             </p>
             <div className={styles.actions} data-tip="applicant-answer">
               {move.action ? (
@@ -380,6 +396,7 @@ function ApplicantPane({
         />
         <h3>{ideaOf(application)}</h3>
         <Documents
+          applicationId={applicationId}
           sent={{
             caseStudyTitle: application.caseStudyTitle,
             caseStudyBody: application.caseStudyBody,

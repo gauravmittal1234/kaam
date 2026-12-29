@@ -18,6 +18,48 @@ export const engagementText = (engagement: Engagement, contractMonths: number | 
     ? `Contract for ${monthsText(contractMonths)}`
     : ENGAGEMENT_LABEL[engagement];
 
+/** Where the work happens, as a role posted on Rolish says it. */
+export const WORK_MODES = ['remote', 'hybrid', 'onsite'] as const;
+export type WorkMode = (typeof WORK_MODES)[number];
+export const WORK_MODE_LABEL: Record<WorkMode, string> = {
+  remote: 'Remote',
+  hybrid: 'Hybrid',
+  onsite: 'On site',
+};
+
+/**
+ * The kind of work in one line, the same for the hiring side and for candidates: "Full time ·
+ * On site". Empty when the posting says neither.
+ */
+export function workText(job: {
+  engagement: Engagement | null;
+  contractMonths: number | null;
+  /** What the company's own job board calls it, when it gives no kind we know. */
+  employmentType?: string | null | undefined;
+  workMode?: WorkMode | null | undefined;
+}): string {
+  const kind =
+    job.engagement && job.engagement !== 'full_time'
+      ? engagementText(job.engagement, job.contractMonths)
+      : (job.employmentType ?? (job.engagement ? ENGAGEMENT_LABEL[job.engagement] : null));
+  return [kind, job.workMode ? WORK_MODE_LABEL[job.workMode] : null].filter(Boolean).join(' · ');
+}
+
+/**
+ * The same for a row in a list, where only what is not expected is said: full time is not, and
+ * remote stands with the place already.
+ */
+export const workNote = (job: {
+  engagement: Engagement | null;
+  contractMonths: number | null;
+  workMode?: WorkMode | null | undefined;
+}): string | null =>
+  workText({
+    ...job,
+    engagement: job.engagement === 'full_time' ? null : job.engagement,
+    workMode: job.workMode === 'remote' ? null : job.workMode,
+  }) || null;
+
 export type RatePeriod = 'month' | 'day' | 'project';
 export const RATE_PERIOD_TEXT: Record<RatePeriod, string> = {
   month: 'a month',

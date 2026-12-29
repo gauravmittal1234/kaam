@@ -66,6 +66,25 @@ export const INTERVIEW_UPKEEP_JOB = 'interviews.upkeep';
 interface Clock {
   now?: Date;
 }
+
+/** What is still to come of an application's interviews, as a sentence. Null when nothing is. */
+export function openInterviewText(interviews: TeamInterview[]): string | null {
+  const open = interviews.filter(
+    (each) =>
+      each.status === 'proposed' ||
+      each.status === 'change_asked' ||
+      (each.status === 'booked' && !each.hasStarted),
+  );
+  const [only] = open;
+  if (!only) return null;
+  if (open.length > 1) return `${open.length} interviews with them are still to come.`;
+  if (only.status === 'booked' && only.startsAt) {
+    return `An interview is booked for ${writeMoment(only.startsAt)}, India time.`;
+  }
+  return only.status === 'change_asked'
+    ? 'They asked you for other interview times.'
+    : 'Interview times are waiting for their answer.';
+}
 const NOT_FOUND = 'That interview was not found.';
 
 /** An application that is closed, or a company on hold, leaves only cancelling. */

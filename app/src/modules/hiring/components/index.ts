@@ -1,3 +1,4 @@
+export { IN_REVIEW } from '../types';
 export { CompanyFrame, CompanyView, TeamView, VerifyFirst } from './CompanyViews';
 export { ApplicantsView, type ApplicantsPlace } from './ApplicantsView';
 export { MessagesView } from './ApplicantViews';

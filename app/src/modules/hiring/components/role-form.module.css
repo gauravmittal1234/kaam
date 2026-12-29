@@ -89,9 +89,15 @@
 .kept {
   white-space: nowrap;
 }
+/* A gap nobody filled in looks like one: white, with a broken line under what goes there. */
+.sentence .blank:placeholder-shown:not([aria-invalid], :hover) {
+  border-bottom: 2px dashed var(--control);
+  background: transparent;
+}
 .sentence .blank::placeholder {
   color: var(--mute);
   font-weight: 400;
+  font-size: 0.75em;
 }
 .sentence .blank[data-figure] {
   text-align: center;

@@ -1,6 +1,7 @@
 import { ButtonLink, Card, EmptyState, Frame, Icon, PageHeader, Stack } from '@/components/ui';
 import { PAY_PERIODS_FOR, type PostedPayPeriod } from '@/lib/engagement';
 import type { CompanyRoleDetail } from '../roles';
+import { IN_REVIEW } from '../types';
 import styles from './company.module.css';
 import { RoleForm } from './RoleForm';
 
@@ -24,10 +25,6 @@ export function CompanyOnHold({ title, isDeclined }: { title: string; isDeclined
     </Frame>
   );
 }
-
-/** How a company's review works, wherever it matters. No time is promised: none is agreed. */
-const WHILE_WAITING =
-  'Someone at Rolish looks at every company added here. Until they have, candidates see your roles marked “Not reviewed by Rolish”, nobody can apply through Rolish and no pitches arrive. We email you when it is decided, at the address you sign in with.';
 
 export function RoleFormView({
   role,
@@ -63,7 +60,9 @@ export function RoleFormView({
       {!role && !company.isReviewed ? (
         <p className={styles.notice}>
           <Icon name="clock" size="sm" />
-          <span>You can post now. {WHILE_WAITING}</span>
+          <span>
+            You can post now. {IN_REVIEW.title}. {IN_REVIEW.text}
+          </span>
         </p>
       ) : null}
       <RoleForm

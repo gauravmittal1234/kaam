@@ -8,7 +8,7 @@ export const dynamic = 'force-dynamic';
 
 export default async function NewRolePage() {
   const { user, actor, isOnHold, isDeclined } = await getHiringPageActor();
-  if (!actor) return <VerifyFirst title="Post a role" />;
+  if (!actor) return <VerifyFirst title="Post a role" account={await getHiringAccount(user)} />;
   if (isOnHold) return <CompanyOnHold title="Post a role" isDeclined={isDeclined} />;
   const [account, roles, logos] = await Promise.all([
     getHiringAccount(user),

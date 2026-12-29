@@ -122,6 +122,52 @@ export function moneyInWords(range: MoneyRange): string {
 /** One sum the same way: "₹38 lakh", "₹1.2 crore", "₹45,000". */
 export const shortRupees = (amount: number): string => moneyInWords({ min: amount, max: amount });
 
+const ONES = [
+  '',
+  'one',
+  'two',
+  'three',
+  'four',
+  'five',
+  'six',
+  'seven',
+  'eight',
+  'nine',
+  'ten',
+  'eleven',
+  'twelve',
+  'thirteen',
+  'fourteen',
+  'fifteen',
+  'sixteen',
+  'seventeen',
+  'eighteen',
+  'nineteen',
+];
+const TENS = ['', '', 'twenty', 'thirty', 'forty', 'fifty', 'sixty', 'seventy', 'eighty', 'ninety'];
+const underHundred = (n: number): string =>
+  n < 20 ? (ONES[n] ?? '') : [TENS[Math.floor(n / 10)], ONES[n % 10]].filter(Boolean).join('-');
+
+/** A sum the way a cheque says it: 4850000 is "Forty-eight lakh fifty thousand rupees". */
+export function rupeesSpelled(amount: number): string {
+  let rest = Math.round(amount);
+  const parts: string[] = [];
+  const crores = Math.floor(rest / CRORE);
+  if (crores > 0) parts.push(`${rupeesSpelled(crores).replace(/ rupees?$/, '')} crore`);
+  rest %= CRORE;
+  for (const [unit, name] of [
+    [LAKH, 'lakh'],
+    [1000, 'thousand'],
+    [100, 'hundred'],
+  ] as const) {
+    if (rest >= unit) parts.push(`${underHundred(Math.floor(rest / unit))} ${name}`);
+    rest %= unit;
+  }
+  if (rest > 0) parts.push(underHundred(rest));
+  const words = (parts.join(' ') || 'zero').toLowerCase();
+  return `${words.charAt(0).toUpperCase()}${words.slice(1)} ${words === 'one' ? 'rupee' : 'rupees'}`;
+}
+
 /** What someone typed as a whole number of rupees: "38,00,000" is 3800000. Null when empty, NaN when not a number. */
 export function parseRupees(text: string): number | null {
   const plain = text.replace(/[₹,\s]/g, '');

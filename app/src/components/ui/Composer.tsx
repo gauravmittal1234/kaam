@@ -106,7 +106,7 @@ export function Composer({
           <Button
             type="submit"
             variant="primary"
-            size="sm"
+            className={styles.send}
             busy={isBusy}
             disabled={isEmpty}
             data-testid={sendTestId}

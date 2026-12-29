@@ -3,6 +3,7 @@ import { registerJobHandler, registeredHandlers } from '@/lib/jobs/worker';
 import { registerStaffQueue } from '@/modules/staff';
 import { COMPANY_HELD_HIRING_JOB } from '@/modules/companies';
 import { HIRING_ALERTS_JOB, runHiringAlerts } from './alerts';
+import { sendHeldStageNotice, STAGE_NOTICE_JOB } from './applications';
 import {
   HIRING_DECISION_JOB,
   sendDecisionNotice,
@@ -34,6 +35,17 @@ if (!registeredHandlers()[HIRING_ALERTS_JOB]) {
   registerJobHandler(HIRING_ALERTS_JOB, async () => void (await runHiringAlerts()), {
     timeoutMs: 120_000,
   });
+}
+
+if (!registeredHandlers()[STAGE_NOTICE_JOB]) {
+  registerJobHandler(
+    STAGE_NOTICE_JOB,
+    async (payload) => {
+      const { eventId } = z.object({ eventId: z.number().int().positive() }).parse(payload);
+      await sendHeldStageNotice(eventId);
+    },
+    { timeoutMs: 60_000 },
+  );
 }
 
 if (!registeredHandlers()[HIRING_DECISION_JOB]) {

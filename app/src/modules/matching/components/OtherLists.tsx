@@ -3,7 +3,7 @@ import type { ReactNode } from 'react';
 import { Fit } from '@/components/job-card';
 import { Badge, CompanyMark, Money } from '@/components/ui';
 import type { CompanyLogos } from '@/modules/companies';
-import { engagementText } from '@/lib/engagement';
+import { workText } from '@/lib/engagement';
 import { formatDay, isOldPosting, postedShort, whereText } from '../format';
 import type { MatchListItem } from '../types';
 import { SaveButton } from './MatchActions';
@@ -97,11 +97,7 @@ export function ComparedJobs({
                   </div>
                   <div>
                     <dt>Kind of work</dt>
-                    <dd>
-                      {item.engagement
-                        ? engagementText(item.engagement, item.contractMonths)
-                        : 'Not stated'}
-                    </dd>
+                    <dd>{workText(item) || 'Not stated'}</dd>
                   </div>
                   <div>
                     <dt>Posted</dt>

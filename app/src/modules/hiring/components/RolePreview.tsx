@@ -1,7 +1,7 @@
 import { Badge, Card, CardHeader } from '@/components/ui';
 import { JobCard } from '@/components/job-card';
 import { descriptionBlocks } from '@/lib/description-blocks';
-import { engagementText } from '@/lib/engagement';
+import { workNote } from '@/lib/engagement';
 import type { MoneyRange } from '@/lib/rupees';
 import { detectIndiaFit } from '@/modules/roles/location';
 import styles from './role-form.module.css';
@@ -63,11 +63,7 @@ export function RolePreview({
           status={company.isReviewed ? null : <Badge tone="amber">Company not reviewed</Badge>}
           pay={pay.min !== null || pay.max !== null ? pay : null}
           place={typed.location.trim() ? placeOf(typed) : 'Place'}
-          kind={
-            typed.engagement === 'full_time'
-              ? null
-              : engagementText(typed.engagement, months > 0 ? months : null)
-          }
+          kind={workNote({ ...typed, contractMonths: months > 0 ? months : null })}
         />
       </div>
       <div className={styles.opened}>
