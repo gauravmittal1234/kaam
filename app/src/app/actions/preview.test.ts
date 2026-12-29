@@ -14,6 +14,7 @@ vi.mock('next/navigation', () => ({
 
 const START: PreviewState = {
   roles: null,
+  near: [],
   error: null,
   typed: { kind: '', years: '', place: '', pay: '' },
 };

@@ -4,8 +4,8 @@ import { closeDb, getPool } from '@/lib/db';
 import { createTestUser } from '@/test/users';
 import { resetDatabase } from '@/test/db';
 import { addCompany, addOpenRole } from '@/test/roles';
-import { chooseRoles, levelFor, yearsAsked, type Answers, type OpenRole } from './fit';
-import { forgetRoles, isPreviewOn, previewRoles } from './index';
+import { chooseRoles, levelFor, nearRoles, yearsAsked, type Answers, type OpenRole } from './fit';
+import { forgetRoles, isPreviewOn, previewRoles, searchRoles } from './index';
 
 const ANSWERS: Answers = { kind: 'product', years: 6, place: 'Bengaluru', lowestPayInr: null };
 let id = 0;
@@ -102,6 +102,60 @@ describe('which jobs are chosen', () => {
   });
 });
 
+describe('the nearest, when none fits', () => {
+  const near = (some: Partial<OpenRole>, answers: Partial<Answers> = {}) =>
+    nearRoles([role(some)], { ...ANSWERS, ...answers })[0]?.reasons[0] ?? null;
+
+  it('says first what is different', () => {
+    expect(near({}, { place: 'remote' })).toEqual({
+      text: 'In Bengaluru, not remote.',
+      isFit: false,
+      miss: 'place',
+    });
+    expect(near({ indiaCities: ['Pune', 'Mumbai'] })?.text).toBe(
+      'In Pune and Mumbai, not Bengaluru.',
+    );
+    expect(near({ indiaCities: [], isRemoteIndia: true })?.text).toBe(
+      'Remote within India, so it can be done from Bengaluru.',
+    );
+    expect(near({ indiaCities: [] }, { place: 'remote' })?.text).toBe('In India, not remote.');
+    expect(near({ asks: { min: 8, max: null } })?.text).toBe(
+      'Asks for 8+ years. You have 6 years.',
+    );
+    expect(near({ level: 5 })?.text).toBe('A director role, usual for more than 6 years.');
+    expect(near({ level: 1 })?.text).toBe('A junior role, usual for fewer than 6 years.');
+    expect(near({ pay: pay(1_000_000, 1_500_000) }, { lowestPayInr: 3_000_000 })?.text).toBe(
+      'The posted pay is below your minimum.',
+    );
+  });
+
+  it('leaves out what is not near, and what already fits', () => {
+    expect(near({})).toBeNull();
+    expect(near({ family: 'sales' }, { place: 'remote' })).toBeNull();
+    expect(near({ indiaCities: [], isInIndia: false }, { place: 'remote' })).toBeNull();
+    expect(near({ asks: { min: 12, max: null } })).toBeNull();
+    expect(near({ level: 0 })).toBeNull();
+    // Different in every way is not near.
+    expect(
+      near(
+        { asks: { min: 8, max: null }, pay: pay(1_000_000, 1_500_000) },
+        { place: 'remote', lowestPayInr: 3_000_000 },
+      ),
+    ).toBeNull();
+  });
+
+  it('puts the one with the least difference first', () => {
+    const far = role({ asks: { min: 8, max: null }, indiaCities: ['Pune'] });
+    const other = role({ indiaCities: ['Pune'] });
+    const remote = role({ indiaCities: [], isRemoteIndia: true });
+    expect(nearRoles([far, other, remote], ANSWERS).map((each) => each.roleId)).toEqual([
+      remote.id,
+      other.id,
+      far.id,
+    ]);
+  });
+});
+
 describe('the page', () => {
   const typed = { kind: 'product', years: '6', place: 'Bengaluru', pay: '' };
   const title = 'Senior Product Manager';
@@ -146,6 +200,17 @@ describe('the page', () => {
     await addOpenRole({ companyId: good, title: `${title}, New`, city: 'Bengaluru' });
     expect(await previewRoles(typed)).toEqual([]);
     expect(await previewRoles(typed, { now: Date.now() + 6 * 60_000 })).toHaveLength(1);
+  });
+
+  it('offers the nearest only when nothing fits', async () => {
+    const good = await addCompany('Lantern (fictional)');
+    const open = await addOpenRole({ companyId: good, title, city: 'Bengaluru' });
+    expect(await searchRoles(typed)).toMatchObject({ roles: [{ roleId: open }], near: [] });
+    const wide = await searchRoles({ ...typed, place: 'Pune' });
+    expect(wide.roles).toEqual([]);
+    expect(wide.near.map((each) => each.roleId)).toEqual([open]);
+    await getPool().query('UPDATE roles SET closed_at = now() WHERE id = $1', [open]);
+    expect((await searchRoles({ ...typed, place: 'Pune' })).near).toEqual([]);
   });
 
   it('asks again for an answer it cannot use', async () => {

@@ -4,7 +4,7 @@ import styles from './preview.module.css';
 
 /** The last step: what an account adds, and whether one can be had today. */
 export function SignUpStep({ hasIdea = false }: { hasIdea?: boolean }) {
-  const { appName, invitedEmails, waitlist } = getConfig();
+  const { appName, invitedEmails, isInviteRequestOn, waitlist } = getConfig();
   const isOpen = invitedEmails === null;
   const canJoinList = waitlist.isOpen && waitlist.siteOrigin !== null;
   const account = hasIdea
@@ -12,7 +12,9 @@ export function SignUpStep({ hasIdea = false }: { hasIdea?: boolean }) {
     : 'With an account we compare jobs with your resume, and write a pitch for the ones you pick. Nothing is sent until you press Send.';
   const wait = canJoinList
     ? 'Only invited people can sign in today. Join the waitlist and we write to you when your group opens.'
-    : 'Only invited people can sign in today, so there is nothing to join from here.';
+    : isInviteRequestOn
+      ? 'Only invited people can sign in today. Ask for an invite and we write to you when there is a place.'
+      : 'Only invited people can sign in today, and new people are not taken yet.';
   const title = isOpen
     ? hasIdea
       ? 'Write the rest of this page'
@@ -37,6 +39,10 @@ export function SignUpStep({ hasIdea = false }: { hasIdea?: boolean }) {
       ) : canJoinList ? (
         <ButtonLink href={waitlist.siteOrigin as string} variant="primary">
           Join the waitlist
+        </ButtonLink>
+      ) : isInviteRequestOn ? (
+        <ButtonLink href="/invite" variant="primary">
+          Ask for an invite
         </ButtonLink>
       ) : (
         <ButtonLink href="/sign-in" variant="outline">
