@@ -17,6 +17,9 @@ import {
 } from '../week';
 import styles from './plan.module.css';
 
+/** A day with fewer free times than this is not the one to open on. */
+const ENOUGH_TIMES = 6;
+
 const KIND = { booked: 'Booked', offered: 'On offer' } as const;
 
 const MOVES: Record<string, [days: number, times: number]> = {
@@ -54,11 +57,12 @@ export function WeekPicker({
 }) {
   const isOpen = (at: string) => at >= earliest && at <= latest;
   const firstOpen = (() => {
-    for (const day of daysFrom(earliest.slice(0, 10), 7)) {
-      const time = TIMES.find((each) => isOpen(`${day}T${each}`));
-      if (time) return `${day}T${time}`;
-    }
-    return earliest;
+    const first = daysFrom(earliest.slice(0, 10), 7).flatMap((day) => {
+      const open = TIMES.filter((each) => isOpen(`${day}T${each}`));
+      return open[0] ? [{ at: `${day}T${open[0]}`, count: open.length }] : [];
+    });
+    // Late in the day little of it is left: the next one is where people look.
+    return (first.find(({ count }) => count >= ENOUGH_TIMES) ?? first[0])?.at ?? earliest;
   })();
   const [monday, setMonday] = useState(() => mondayOf(firstOpen.slice(0, 10)));
   /** Where the keyboard is, and on a phone the day that shows. */

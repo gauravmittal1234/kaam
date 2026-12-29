@@ -674,3 +674,6 @@
 | 688 | "Heard back" can be set by hand from Sent. Follow-ups stop. The plan counts it as heard back, never as a reply that arrived | Rolish cannot see calls and WhatsApp | Yes |
 | 689 | A card on the board is moved in a small window, not by dragging | It works with a keyboard and on a phone | Yes |
 | 690 | While jobs wait to be worked out again, Jobs and Home say so and look again by themselves | After a changed city the old jobs stood there as if they were the answer | Yes |
+| 691 | The link of a role posted on Rolish shows the whole job to anybody who has the link. Signing in is asked only to apply. Search engines are still told not to list it | Nobody gives an email for a job they cannot read. Only what the company published is there | Yes |
+| 692 | Interview times run to 9 pm, and the calendar opens on the first day with at least six free times. On a phone, times that are past are left out | People with a job are often free only in the evening | Yes |
+| 693 | In the list of applicants the idea has two lines of its own, and the role stands under it only when there is more than one role | The idea is what people are chosen by, and it was cut off | Yes |

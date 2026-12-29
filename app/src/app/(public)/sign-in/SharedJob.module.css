@@ -1,43 +1,59 @@
-/* The job somebody was sent, as a sheet on the coloured side of the page. */
-.job {
-  width: 100%;
-  max-width: 480px;
-  padding: 32px;
-  border-radius: 16px;
+.page {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 368px;
+  gap: 24px;
+  align-items: start;
+  max-width: 1160px;
+  margin: 0 auto;
+  padding: 24px 16px 64px;
+}
+.job,
+.apply {
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
   background: var(--surface);
-  color: var(--ink);
-  box-shadow: var(--shadow-over);
+}
+.job {
+  padding: 32px;
 }
 .job header {
   display: flex;
-  align-items: center;
-  gap: 12px;
+  align-items: flex-start;
+  gap: 16px;
 }
-.job header p {
+.job header > div {
   min-width: 0;
-  font: var(--t-row);
-  overflow-wrap: anywhere;
 }
-.job h2 {
-  margin-top: 20px;
+.job h1 {
   font: 600 28px/36px var(--disp);
   letter-spacing: -0.02em;
   text-wrap: balance;
   overflow-wrap: anywhere;
 }
-.job dl {
-  margin: 20px 0 0;
-  display: grid;
-  gap: 12px;
-  padding-top: 20px;
-  border-top: 1px solid var(--line);
+.job header p {
+  margin-top: 4px;
+  font: var(--t-read);
+  color: var(--ink2);
+  overflow-wrap: anywhere;
 }
-.job dl > div {
-  display: grid;
-  grid-template-columns: 72px minmax(0, 1fr);
-  gap: 12px;
+.pay {
+  margin-top: 24px;
+  color: var(--mute);
+}
+.pay[data-stated] {
+  font: 600 20px/28px var(--disp);
+  color: var(--ink);
+}
+.job dl {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px 40px;
+  margin: 16px 0 0;
+  padding: 20px 0;
+  border-block: 1px solid var(--line);
 }
 .job dt {
+  font: var(--t-meta);
   color: var(--mute);
 }
 .job dd {
@@ -45,22 +61,75 @@
   font-weight: 600;
   overflow-wrap: anywhere;
 }
-@media (max-width: 800px) {
+.words {
+  display: grid;
+  gap: 24px;
+  max-width: 680px;
+  padding-top: 24px;
+}
+.words section {
+  display: grid;
+  gap: 12px;
+}
+.words h2 {
+  font: 600 18px/26px var(--disp);
+}
+.words :is(p, li) {
+  font: var(--t-read);
+  overflow-wrap: anywhere;
+}
+.words ul {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding-left: 20px;
+}
+.apply {
+  position: sticky;
+  top: 24px;
+  padding: 24px;
+  scroll-margin-top: 16px;
+}
+.bar {
+  display: none;
+}
+/* A phone: the job, then the form, with the way to it always under the thumb. */
+@media (max-width: 860px) {
+  .page {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+    padding: 12px 12px 24px;
+  }
   .job {
-    padding: 16px;
-    border-radius: 12px;
+    padding: 20px 16px;
   }
-  .job header p {
-    font: var(--t-body);
+  .job header {
+    gap: 12px;
   }
-  .job h2 {
-    margin-top: 12px;
-    font: 600 20px/26px var(--disp);
-    letter-spacing: -0.01em;
+  .job h1 {
+    font-size: 24px;
+    line-height: 32px;
   }
-  .job dl {
-    margin-top: 12px;
-    padding-top: 12px;
-    gap: 4px;
+  .pay {
+    margin-top: 16px;
+  }
+  .apply {
+    position: static;
+    padding: 20px 16px;
+  }
+  .bar {
+    display: block;
+    position: sticky;
+    bottom: 0;
+    margin: 0 -12px -24px;
+    padding: 12px 16px calc(12px + env(safe-area-inset-bottom));
+    border-top: 1px solid var(--line);
+    background: var(--surface);
+  }
+  /* At the form it has done its work. */
+  .page:has(.apply:target) .bar,
+  .page:has(.apply :focus-within) .bar,
+  .page:has([data-step='code']) .bar {
+    display: none;
   }
 }

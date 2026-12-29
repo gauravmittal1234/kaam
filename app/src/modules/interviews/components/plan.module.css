@@ -482,9 +482,9 @@
     text-align: center;
     color: inherit;
   }
+  /* What is past is left out: on a day half gone it would fill the screen. */
   .cell:disabled {
-    border-color: var(--line);
-    color: var(--mute);
+    display: none;
   }
   .cell i,
   .cell[data-busy] i {

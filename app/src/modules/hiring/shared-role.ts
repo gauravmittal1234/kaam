@@ -2,6 +2,7 @@ import { workText } from '@/lib/engagement';
 import { getRole } from '@/modules/roles';
 import { loadCompanyStanding } from '@/modules/companies';
 import { publishedPay } from './format';
+import { splitPosted } from './posted-text';
 import { loadApplyMethod } from './role-queries';
 
 /** What a link to a role says to somebody who is not signed in: what the company published. */
@@ -15,6 +16,10 @@ export interface SharedRole {
   work: string;
   /** As posted. Null: none was. */
   pay: string | null;
+  /** What the job is, as the company wrote it. */
+  description: string;
+  skills: string[];
+  experience: string | null;
 }
 
 /**
@@ -35,5 +40,6 @@ export async function getSharedRole(roleId: number): Promise<SharedRole | null> 
     place: role.locations.map(({ name }) => name).join(', '),
     work: workText({ ...role, workMode: posted?.workMode }),
     pay: publishedPay(role.pay),
+    ...splitPosted(role.descriptionText),
   };
 }

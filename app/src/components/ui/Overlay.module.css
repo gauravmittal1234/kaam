@@ -6,7 +6,8 @@
   color: var(--ink);
   font: var(--t-body);
   box-shadow: var(--shadow-over);
-  overflow: hidden;
+  /* Not `hidden`: that can still be scrolled by focus, and the title slides out of view. */
+  overflow: clip;
   opacity: 0;
   transition:
     opacity var(--menu) var(--ease),
@@ -118,6 +119,7 @@
 }
 .wide {
   width: 880px;
+  max-height: min(800px, 100dvh - 48px);
 }
 /* A long form scrolls behind the buttons: a line says where it goes on. */
 .wide .actions {

@@ -4,7 +4,8 @@ import { writeDay } from '@/lib/india-time';
 
 /** The hours a picker shows. Any other time is typed. */
 export const FIRST_HOUR = 9;
-export const LAST_HOUR = 19;
+/** People with a job are often free only after it. */
+export const LAST_HOUR = 21;
 export const STEP_MINUTES = 30;
 
 export const addDays = (day: string, count: number): string =>

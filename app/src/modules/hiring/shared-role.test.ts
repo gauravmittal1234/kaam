@@ -56,6 +56,9 @@ describe('a role behind a shared link', () => {
       place: 'Pune',
       work: 'Full time · Hybrid',
       pay: '₹30 to 45 lakh a year',
+      description: 'A made-up role with enough words to be accepted here.',
+      skills: [],
+      experience: null,
     });
   });
 

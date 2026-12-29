@@ -244,9 +244,10 @@ function ApplicantRows({
         detail={
           <>
             <BackgroundLine background={applicant.background} />
-            <span className={styles.about}>
-              {place.roleId ? applicant.idea : `${applicant.roleTitle} · ${applicant.idea}`}
-            </span>
+            <span className={styles.about}>{applicant.idea}</span>
+            {place.roleId || list.roles.length < 2 ? null : (
+              <span className={styles.forRole}>{applicant.roleTitle}</span>
+            )}
           </>
         }
         value={need ? NEED[need.kind].short : STAGE_LABEL[applicant.stage]}

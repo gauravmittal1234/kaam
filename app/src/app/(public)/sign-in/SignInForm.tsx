@@ -23,7 +23,7 @@ export function SignInForm({
   startAs = 'candidate',
 }: {
   /** The page's title, when the form carries it. It changes with the step. */
-  heading?: { title: string; text: string };
+  heading?: { title: string; text: string; /** Under the title of a job. */ isSecond?: boolean };
   showDevMailboxLink: boolean;
   /** Set when signing in to connect an app, which is for candidates only. */
   returnTo?: string;
@@ -44,12 +44,14 @@ export function SignInForm({
   const error = changed === state ? undefined : state.error;
   const onInput = () => setChanged(state);
 
+  const Title = heading?.isSecond ? 'h2' : 'h1';
+
   if (state.step === 'email') {
     return (
       <div className={styles.whole}>
         {heading ? (
           <div className={styles.head}>
-            <h1>{heading.title}</h1>
+            <Title>{heading.title}</Title>
             <p>{heading.text}</p>
           </div>
         ) : null}
@@ -66,7 +68,8 @@ export function SignInForm({
             defaultValue={state.email}
             error={error}
             required
-            autoFocus
+            // Beside a job, the job is read first. On a phone the form stands under it.
+            autoFocus={!job}
           />
           {returnTo || job ? (
             <input type="hidden" name="accountKind" value="candidate" />
@@ -101,7 +104,7 @@ export function SignInForm({
   return (
     <div className={styles.whole} data-step="code">
       <div className={styles.head}>
-        {heading ? <h1>Check your email</h1> : null}
+        {heading ? <Title>Check your email</Title> : null}
         <p>
           Enter the 8-digit code sent to <b>{state.email}</b>. It works only in this browser.
         </p>
