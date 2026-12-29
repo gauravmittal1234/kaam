@@ -810,7 +810,7 @@ page('/trust.html', 'How Rolish works: what it does and what it never does',
 # Counts and prices come from the app's own list, and and ROLISH_PRICES_OPEN=0 takes them off. See plans.py.
 def way(hiring=False):
     return door(hiring=hiring) if IS_PRIVATE else f'<a class="btn" href="/start.html{"?as=hiring" if hiring else ""}">{"Ask for hiring access" if hiring else "Get early access"}</a>'
-FREE_WAY = {'candidate': '<a class="btn line" href="/tools/">Use the free tools</a>', 'hiring': '<a class="btn line" href="/guides/job-description-format/">Write a job post, free</a>'}
+FREE_WAY = {'candidate': '<a class="btn" href="/tools/">Use the free tools</a>', 'hiring': '<a class="btn" href="/guides/job-description-format/">Write a job post</a>'}
 def faq_prices():
     is_open = plans.PRICES_OPEN
     return questions([
@@ -824,7 +824,7 @@ def faq_prices():
   ('Will Rolish ever ask me to pay for a job?', 'Never.', 'A pass pays for tools, not for a job. An honest employer does not ask for money to hire you. If someone asks in the name of Rolish, do not pay.')]).replace('<details>', '<details open>', 1)
 _long = next(p for p in plans.PLANS if p['key'] == 'hiring-90')
 ASK_OFFER = f'mailto:{esc(SUPPORT)}?subject=Founding%20offer%20for%20our%20company'
-OFFER = f'''<section class="deal"><div class="wrap"><div class="deal-h"><h2>The first 100 companies pay nothing for 6 months</h2><a class="btn" href="{ASK_OFFER}">Ask for it by email</a></div><div class="deal-g">
+OFFER = f'''<section class="px-deal"><div class="wrap"><div class="deal-h"><h2>The first 100 companies pay nothing for 6 months</h2><a class="btn" href="{ASK_OFFER}">Ask for it by email</a></div><div class="deal-g">
   <div><h3>You get</h3><ul>{f"<li><b>The {_long['name']}, twice</b>, one after the other</li><li><b>Worth {plans.rupees(2 * _long['price'])}</b>, for ₹0</li>" if plans.PRICES_OPEN else "<li><b>The largest team pass</b>, for 6 months</li><li><b>₹0</b>, and no card is asked for</li>"}</ul></div>
   <div><h3>You give</h3><ul><li><b>An answer to every applicant</b> within 5 working days</li><li><b>Permission to name you</b> as a company that hires on Rolish</li></ul></div></div>
   <p class="end-p">Write to {esc(SUPPORT)} with your company’s name and website. The 6 months start when plans open. After them you are on Free, and nothing is charged.</p></div></section>''' if plans.HAS_OFFER else ''
@@ -838,25 +838,26 @@ def week():
   <div class="week"><ul class="lim">{''.join(f'<li><label for="w-{k}"><b><i class="key {c}" aria-hidden="true"></i><output class="js-only" id="n-{k}" for="w-{k}">{n}</output> {l}</b></label><input class="js-only" id="w-{k}" type="range" min="0" max="{m}" value="{n}"><p>{p}</p></li>' for k, c, l, n, m, p in WEEK)}</ul>
   <div class="days js-only" id="days" aria-hidden="true">{''.join(f'<div class="day"><div class="day-b"></div><b>{d}</b></div>' for d in ['Mon', 'Tue', 'Wed', 'Thu', 'Fri'])}</div></div>
   <p class="week-s js-only" id="weekSay" role="status"></p></div></section>'''
-TRY = '<section class="p-try"><div class="wrap try-w"><div><h2>Try the hiring side now</h2><p>Read four example applications, compare two, and write a role in one sentence. No account is needed.</p></div><a class="btn" href="/hiring.html">Try it</a></div></section>'
+TRY = '<section class="px-need"><div class="wrap px-try"><div><h2>Try the hiring side now</h2><p class="px-a">Read four applications. Write a role in one sentence</p><p class="px-ap">They are examples, and no account is needed.</p></div><a class="btn" href="/hiring.html">Try it</a></div></section>'
 def price_side(audience, name, id, off=''):
     is_hiring = audience == 'hiring'
-    ask = plans.need(audience, 'What does your hiring need?' if is_hiring else 'What does my week need?', '<span class="js-only">Move the bars. </span>If Free is enough, this says so.') if plans.PRICES_OPEN else TRY if is_hiring else week()
-    others = f'''<section class="bs"><div class="wrap"><div class="bighead"><h2>What others charge</h2><p>These do different work, so read what each one does before you compare.</p></div>{plans.beside(day)}</div></section>''' if plans.PRICES_OPEN and not is_hiring else ''
+    ask = plans.need(audience, 'What does your hiring need?' if is_hiring else 'What does my week need?') if plans.PRICES_OPEN else TRY if is_hiring else week()
+    others = f'''<section class="px-others"><div class="wrap"><div class="px-h"><h2>What others charge</h2><p>They do different work, so read what each one does before you compare.</p></div>{plans.beside(day)}</div></section>''' if plans.PRICES_OPEN and not is_hiring else ''
     return f'''<div class="p-side" data-id="{id}"{off}><div class="off-h"><div class="wrap"><span id="{id}"></span><h2>{name}</h2></div></div>
-<section class="p-plans"><div class="wrap">{plans.cards(audience, FREE_WAY[audience] if plans.PRICES_OPEN else f'<a class="btn line" href="#{id}-free">See what stays free</a>', way(is_hiring))}<p class="pcs-n">{plans.WHAT[audience]}{" Passes are not on sale yet." if plans.PRICES_OPEN else ""}</p></div></section>
-{OFFER if is_hiring else ''}{ask}{others}<section class="tint" id="{id}-free"><div class="wrap"><h2>What stays free</h2><ul class="stays-g">{plans.always(audience)}</ul></div></section></div>'''
-_top = ({'title': 'Rolish pricing: free today, and what a pass will cost', 'h1': 'Free to use. Pay once if you need more', 'lede': f'Today everything is free, because Rolish is in {STAGE}. These prices start when plans open.',
+<section class="px-plans"><div class="wrap">{plans.cards(audience, FREE_WAY[audience] if plans.PRICES_OPEN else f'<a class="btn" href="#{id}-free">See what stays free</a>', way(is_hiring))}</div></section>
+{OFFER if is_hiring else ''}{plans.show(audience)}{ask}{others}<section class="px-free" id="{id}-free"><div class="wrap"><h2>What stays free</h2><ul>{plans.always(audience)}</ul></div></section></div>'''
+_top = ({'title': 'Rolish pricing: free today, and what a pass will cost', 'h1': '<span data-for="job-seekers">Free to start.</span><span data-for="hiring-teams">Free to post.</span><br>Pay once for more', 'lede': 'Everything is free today. Passes are not on sale yet.',
          'desc': 'Rolish is free today. When plans open, a free plan stays, and a pass is paid once: from {} for job seekers and {} for hiring teams. Nothing renews.'.format(*(plans.rupees(min(p['price'] for p in plans.PLANS if p['audience'] == a)) for a in ('candidate', 'hiring')))} if plans.PRICES_OPEN
-   else {'title': f'Rolish pricing: free during {STAGE}', 'h1': 'Free today, for both sides', 'lede': f'Rolish is in {STAGE}, and everything in it is free. Prices come before anybody is asked to pay.',
+   else {'title': f'Rolish pricing: free during {STAGE}', 'h1': 'Free today,<br>for both sides', 'lede': f'Rolish is in {STAGE}, and everything in it is free.',
          'desc': f'Rolish is free for job seekers and hiring teams during {STAGE}. What you get today, what a pass will add later, and what stays free.'})
 page('/pricing.html', _top['title'], _top['desc'],
- f'''<section class="top-p"><div class="wrap">{crumbs([('/pricing.html', 'Pricing')])}<h1>{_top['h1']}</h1><div class="top-r"><p class="lede">{_top['lede']}</p>
-<div class="p-who js-only" role="group" aria-label="Show prices for"><button type="button" data-to="job-seekers" aria-pressed="true">Job seekers</button><button type="button" data-to="hiring-teams" aria-pressed="false">Hiring teams</button></div></div></div></section>
+ f'''<div class="px" data-side="job-seekers"><div class="px-field" aria-hidden="true"></div>
+<div class="wrap px-top">{crumbs([('/pricing.html', 'Pricing')])}<h1>{_top['h1']}</h1><div class="px-s"><div class="p-who js-only" role="group" aria-label="Show prices for"><button type="button" data-to="job-seekers" aria-pressed="true">Job seekers</button><button type="button" data-to="hiring-teams" aria-pressed="false">Hiring teams</button></div><p>{_top['lede']}</p></div></div>
 {price_side('candidate', 'Job seekers', 'job-seekers')}
-{price_side('hiring', 'Hiring teams', 'hiring-teams', ' data-off')}
-<section><div class="wrap split">{head('Plain answers', f'Another question? Write to {MAIL}.')}{faq_prices()}</div></section>
-''' + ends('pricing'), changed=CHANGED['pricing'], trail=[('/pricing.html', 'Pricing')], own='pricing')
+{price_side('hiring', 'Hiring teams', 'hiring-teams', ' data-off')}</div>
+<section class="px-faq"><div class="wrap split"><div class="px-h"><h2>Plain answers</h2><p>Another question? Write to {MAIL}.</p></div>{faq_prices()}</div></section>
+<section class="px-last"><div class="wrap"><h2>Start with what is open</h2><p>Rolish is in {STAGE}. The free tools are open to everyone.</p><div class="cta"><a class="btn" href="/tools/">See the free tools</a>{way().replace('class="btn', 'class="btn line', 1)}</div></div></section>
+''', changed=CHANGED['pricing'], trail=[('/pricing.html', 'Pricing')], own='pricing')
 
 # ------------------------------------------------------------------ start. Its forms and ids are used by site.js and app/e2e/waitlist.spec.ts
 def notice_block():

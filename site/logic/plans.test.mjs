@@ -27,7 +27,7 @@ test('with the prices open every price, day and count of the app is on the page'
   assert.equal(sold.length, 4);
   for (const [, paise, extras] of sold) {
     assert.ok(page.includes(rupees(+paise.replaceAll('_', '') / 100)), paise);
-    for (const [, n] of extras.matchAll(/: (\d+)/g)) assert.ok(page.includes(`<b>${n}</b> more`), `${n} more`);
+    for (const [, n] of extras.matchAll(/: (\d+)/g)) assert.ok(page.includes(`${n} from the pass`) || page.includes(`data-extra="${n}"`), `${n} from the pass`);
   }
   for (const [, n] of app.matchAll(/freePerMonth: (\d+)/g)) assert.ok(page.includes(`<b>${n}</b> `), `${n} free`);
   assert.ok(prices.read('compare/index.html').includes(rupees(sums[0])));
@@ -38,7 +38,7 @@ test('with them closed no page, script or picture text has a price or a count of
     // Other sellers ask for some of the same sums, so what is said of them is taken out first.
     const words = others.reduce((all, say) => all.replaceAll(say, ''), site.read(name));
     for (const n of [...sums, 14998, 498, 1498]) assert.ok(!words.includes(rupees(n)) && !new RegExp(`(price|content)":\\s*"?${n}\\b`).test(words), `${name}: ${n}`);
-    assert.doesNotMatch(words, /<b>\d+<\/b> more|for each added|team pass, ₹|"pricePaise"|"extras":/, name);
+    assert.doesNotMatch(words, /data-extra=|\d+ from the pass|team pass, ₹|"pricePaise"|"extras":/, name);
   }
   for (const fact of Object.values(JSON.parse(at('./compare/rolish.json')).facts)) assert.doesNotMatch(fact.say, /₹/);
   assert.match(off.read('parts/pricing.js'), /const PLANS = null;/);
@@ -57,12 +57,12 @@ test('the founding offer has a setting of its own, and says what it is worth onl
 test('in all four, every button on a plan leads somewhere, nothing can be bought, and the words are complete', () => {
   for (const site of [off, prices, offer, both]) {
     const page = site.read('pricing.html');
-    for (const [card] of page.matchAll(/<li class="pc .*?<\/li>\s*<\/ul>/gs)) {
+    for (const [card] of page.matchAll(/<li class="px-c .*?<!--c-->/gs)) {
       const [, to] = card.match(/<a class="btn[^"]*" href="([^"]+)"/);
       assert.ok(to.startsWith('https://app.example.test/sign-in') || (to[0] === '#' && page.includes(`id="${to.slice(1)}"`)) || site.names.includes(`${to.slice(1)}index.html`), to);
     }
     assert.doesNotMatch(page, /checkout|\{\w*\}|None|undefined/);
-    assert.match(page, /everything (in it )?is free|everything is free/);
+    assert.match(page, /everything (in it )?is free/i);
     assert.match(page, /within 7 days, if nothing from the pass was used/);
     assert.match(page, /Rolish is in private testing\. The free tools are open to everyone\./);
   }
@@ -81,10 +81,11 @@ test('it takes the cheapest: one short pass, then two, then the long one', () =>
   assert.deepEqual(need(4, 8), [[30, 30], false]);
   assert.deepEqual(need(4, 12), [[90], false]);
   assert.deepEqual(need(12, 12), [[90], true]);
+  assert.deepEqual(leastFor(seekers, { pitch: 3 }, 4).starts, [2], 'a pass starts in the week Free runs out');
 });
 test('nothing is counted twice, and a pass never gives more than it holds', () => {
   for (const passes of [[], [seekers.plans[0]], [seekers.plans[1]]]) {
-    const drawn = drawWeeks(seekers.features, { pitch: 12 }, 12, passes).pitch.flat();
+    const drawn = drawWeeks(seekers.features, { pitch: 12 }, 12, passes).drawn.pitch.flat();
     assert.equal(drawn.length, 144);
     assert.equal(drawn.filter((x) => x === 'free').length, 15);
     assert.equal(drawn.filter((x) => x === 'pass').length, passes[0]?.extras.pitch ?? 0);
