@@ -32,6 +32,7 @@ import {
   setStage,
   UNREADABLE_REPLY,
 } from './index';
+import { listEvents } from './queries';
 
 let world: OutreachWorld;
 let threadId: string;
@@ -273,11 +274,19 @@ describe('stages after "replied"', () => {
     expect(await statuses()).toEqual(['sent', 'planned', 'planned']);
     const view = (await getTrackerPitch(world.asha, world.pitchId))!;
     expect(view.backTo).toBeNull();
-    expect(view.timeline.map((event) => event.kind)).toContain('follow_ups_restored');
-    // How it ended is a choice of theirs as well.
+    // Taken back at once it was a slip: the record stays, and the timeline does not tell it.
+    expect((await listEvents(world.pitchId)).map((event) => event.kind)).toContain(
+      'follow_ups_restored',
+    );
+    expect(view.timeline.map((event) => event.kind)).not.toContain('stage_changed');
+    // How it ended is a choice of theirs as well. A change of mind an hour later is told.
     await setStage(world.asha, world.pitchId, 'withdrawn', { now: LATER });
-    await setStage(world.asha, world.pitchId, 'sent', { now: LATER });
+    const anHourLater = new Date(LATER.getTime() + 60 * 60_000);
+    await setStage(world.asha, world.pitchId, 'sent', { now: anHourLater });
     expect(await stage()).toBe('sent');
+    expect(
+      (await getTrackerPitch(world.asha, world.pitchId))!.timeline.map((event) => event.kind),
+    ).toEqual(expect.arrayContaining(['stage_changed', 'follow_ups_restored']));
   });
 
   it('go back to a real reply, never past it', async () => {

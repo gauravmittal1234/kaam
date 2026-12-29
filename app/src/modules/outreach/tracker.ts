@@ -25,6 +25,7 @@ import {
   type OutreachRow,
   type ReplyRow,
 } from './queries';
+import { withoutSlips } from './slips';
 import { staleName } from './bounce';
 import { openReplyDraft } from './drafts';
 import { messageHash } from './hash';
@@ -336,12 +337,14 @@ export async function getTrackerPitch(
     appliedAt: appliedAtOf(team),
     team: teamSide(team),
     selfSent: pitch.selfSent,
-    timeline: events.map((event) => ({
-      id: event.id,
-      kind: event.kind,
-      detail: event.detail === 'Replied' ? STAGE_LABEL.replied : event.detail,
-      occurredAt: event.occurredAt,
-    })),
+    timeline: withoutSlips(
+      events.map((event) => ({
+        id: event.id,
+        kind: event.kind,
+        detail: event.detail === 'Replied' ? STAGE_LABEL.replied : event.detail,
+        occurredAt: event.occurredAt,
+      })),
+    ),
     first: first ? messageView(first, options.now) : null,
     followUps: messages
       .filter((row) => row.kind === 'follow_up')
