@@ -8,7 +8,15 @@ import styles from './plans.module.css';
 const MOST_MARKS = 40;
 
 /** One mark for each: solid while it is there to use, an outline once it is used. */
-function Marks({ left, limit, kind }: { left: number; limit: number; kind: 'free' | 'pass' }) {
+function Marks({
+  left,
+  limit,
+  kind,
+}: {
+  left: number;
+  limit: number;
+  kind: 'free' | 'pass' | 'gift';
+}) {
   if (limit > MOST_MARKS) {
     return (
       <svg className={styles.bar} data-kind={kind} viewBox="0 0 100 8" aria-hidden="true">
@@ -31,7 +39,7 @@ export function Meters({ allowances }: { allowances: Allowance[] }) {
   return (
     <ul className={styles.meters}>
       {allowances.map((allowance) => {
-        const { feature, left, free, passes, freeAgainOn } = allowance;
+        const { feature, left, free, passes, gifts, freeAgainOn } = allowance;
         return (
           <li key={feature.key} data-testid={`meter-${feature.key}`}>
             <p className={styles.left}>
@@ -66,6 +74,17 @@ export function Meters({ allowances }: { allowances: Allowance[] }) {
                     </dd>
                   </div>
                 ))}
+                {gifts.limit > 0 ? (
+                  <div>
+                    <dt>
+                      <Marks left={gifts.left} limit={gifts.limit} kind="gift" />
+                    </dt>
+                    <dd>
+                      {gifts.left} of {gifts.limit} from inviting a friend, or being invited. Use
+                      them at any time.
+                    </dd>
+                  </div>
+                ) : null}
               </dl>
             )}
           </li>

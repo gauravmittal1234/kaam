@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { ButtonLink, Card } from '@/components/ui';
 import { writeDay } from '@/lib/india-time';
-import type { Allowance } from '../allowance';
+import { alsoUsedText, type Allowance } from '../allowance';
 import { countOf } from '../plans';
 import styles from './plans.module.css';
 
@@ -35,7 +35,7 @@ export function LimitNote({
         </h2>
         <p>
           You have used this month’s {free.limit}
-          {passes.length > 0 ? ' and everything in your pass' : ''}. {feature.stays}
+          {alsoUsedText(allowance)}. {feature.stays}
           {also ? ` ${also}` : ''}
         </p>
         <div className={styles.limitActions}>

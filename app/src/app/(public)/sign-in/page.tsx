@@ -4,10 +4,18 @@ import { redirect } from 'next/navigation';
 import { cache } from 'react';
 import { Brand } from '@/components/shell/TopBar';
 import { CompanyMark } from '@/components/ui';
-import { getCurrentUser, homePathFor, sharedJobId, sharedJobPath } from '@/lib/auth';
+import {
+  getCurrentUser,
+  homePathFor,
+  readCameBy,
+  sharedJobId,
+  sharedJobPath,
+} from '@/lib/auth';
+import { forgetInviteAction } from '@/app/actions/auth';
 import { getCurrentStaff } from '@/lib/auth/staff-request';
 import { getConfig } from '@/lib/config';
 import { getCompanyLogos } from '@/modules/companies';
+import { companyOfPitchPage, readInvite } from '@/modules/growth';
 import { getSharedRole } from '@/modules/hiring';
 import { readOpenJobs } from './open-jobs';
 import { CandidateScene, HiringScene } from './Scene';
@@ -52,6 +60,12 @@ export default async function SignInPage({ searchParams }: Props) {
   // Nothing on the page tells a job that cannot be shown from a number with none.
   const shared = await sharedRole(jobId);
   const privately = `${config.appName} is private for now. Codes go only to invited email addresses.`;
+  const came = await readCameBy();
+  const [pitchTo, invite] = await Promise.all([
+    as === 'hiring' ? companyOfPitchPage(came.pitch) : null,
+    readInvite(came.friend),
+  ]);
+  const inviter = invite?.inviterName ?? 'A friend';
   const form = (
     <SignInForm
       jobHeading={
@@ -71,6 +85,31 @@ export default async function SignInPage({ searchParams }: Props) {
       }
       job={jobId ?? undefined}
       startAs={as === 'hiring' ? 'hiring' : 'candidate'}
+      say={{
+        ...(pitchTo && {
+          hiring: {
+            title: `Open the pitch to ${pitchTo}`,
+            text: `Use your work email at ${pitchTo}. The code we send is also the check that you work there.`,
+          },
+        }),
+        ...(invite && {
+          candidate: {
+            title: `${inviter} invited you`,
+            text: 'Pick a job that fits. We write a case study for it from your own work, and you send it.',
+          },
+        }),
+      }}
+      after={
+        invite ? (
+          <form action={forgetInviteAction} className={styles.invited} data-for="candidate">
+            <p>
+              {inviter} will see your first name, that you joined, and when you send a first pitch.
+              Nothing else.
+            </p>
+            <button type="submit">Join without the invite</button>
+          </form>
+        ) : null
+      }
       showDevMailboxLink={config.devToolsEnabled}
     />
   );

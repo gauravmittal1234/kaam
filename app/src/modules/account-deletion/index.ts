@@ -4,7 +4,7 @@
  */
 export { requestDeletionCode } from './confirm';
 export { ACCOUNT_ERASE_JOB, ACCOUNT_UPKEEP_JOB, REGISTRATION_KEPT_DAYS } from './constants';
-export { deleteAccount, isAccountOpen } from './close';
+export { deleteAccount, isAccountOpen, listClosedAddresses } from './close';
 export {
   registerAddressHold,
   registerEraseStep,

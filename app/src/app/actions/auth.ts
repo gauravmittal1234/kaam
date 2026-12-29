@@ -4,15 +4,18 @@ import { redirect } from 'next/navigation';
 import { z } from 'zod';
 import {
   SIGN_IN_PATH,
+  clearCameBy,
   clearSessionCookie,
   clearSharedJob,
   clearSignInToken,
   clientAddress,
   getCurrentUser,
   homePathFor,
+  readCameBy,
   readDeviceToken,
   readSessionToken,
   readSignInToken,
+  setCameBy,
   setDeviceToken,
   setSessionCookie,
   setSharedJob,
@@ -31,6 +34,7 @@ import { connectReturnTo } from '@/lib/auth/return-to';
 import type { AccountKind } from '@/lib/db/schema';
 import { isAppError, toPublicError } from '@/lib/errors';
 import { getLogger } from '@/lib/logger';
+import { settleCameBy } from '@/modules/growth';
 import { getMatchReadiness } from '@/modules/matching';
 
 export interface SignInState {
@@ -126,9 +130,12 @@ export async function signInAction(
       const isNew = jobId !== null && (await isBeforeFirstMatches(id));
       if (jobId !== null && isNew) await setSharedJob(jobId);
       else await clearSharedJob();
+      // The pitch, the shared role or the friend that brought them here.
+      const onwards = await settleCameBy(signedIn.user, await readCameBy(), signedIn.isNew);
+      await clearCameBy();
       destination =
         connectReturnTo(formData.get('returnTo')) ??
-        (jobId === null ? homePathFor(kind) : sharedJobPath(jobId));
+        (jobId === null ? (onwards ?? homePathFor(kind)) : sharedJobPath(jobId));
     }
     await setDeviceToken(signedIn.deviceToken);
     await clearSignInToken();
@@ -138,10 +145,17 @@ export async function signInAction(
   redirect(destination);
 }
 
+/** They would rather join without the friend's invite: nothing is noted and nobody is told. */
+export async function forgetInviteAction(): Promise<void> {
+  await setCameBy('friend', null);
+  redirect(SIGN_IN_PATH);
+}
+
 export async function signOutAction(): Promise<void> {
   const user = await getCurrentUser();
   await signOut(await readSessionToken(), user?.id);
   await clearSessionCookie();
   await clearSharedJob();
+  await clearCameBy();
   redirect(SIGN_IN_PATH);
 }

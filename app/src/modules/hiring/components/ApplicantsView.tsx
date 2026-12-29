@@ -52,6 +52,7 @@ export function ApplicantsView({
   hasRole,
   isReviewed,
   interviews,
+  top = null,
 }: {
   list: ApplicantList;
   place: ApplicantsPlace;
@@ -64,12 +65,15 @@ export function ApplicantsView({
   isReviewed: boolean;
   /** Coming interviews, from their own module. Null when there are none. */
   interviews: ReactNode;
+  /** Above everything: the pitch whose page brought this person here. */
+  top?: ReactNode;
 }) {
   const isCut = isNarrowed(place.narrowing);
   if (list.roles.length === 0 && place.roleId === null && place.stage === null) {
     return (
       <Stack>
         <PageHeader title="Applicants" />
+        {top}
         <StartWith
           data-testid="no-applicants"
           title={hasRole && !isReviewed ? IN_REVIEW.title : 'Nobody has applied yet'}
@@ -106,6 +110,7 @@ export function ApplicantsView({
   }
   const toolbar = (
     <>
+      {top}
       <div className={styles.bar}>
         <h1>Applicants</h1>
         <div className={styles.tools}>

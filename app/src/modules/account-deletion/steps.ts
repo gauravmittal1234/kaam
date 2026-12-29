@@ -34,6 +34,7 @@ export const STEP_ORDER = [
   'practice', // before the preparations it was practice for
   'prep',
   'interview-rows',
+  'growth', // who came by what, before the pitches and applications it points at
   'people', // being found, whom they hid from, and the invitations they got
   'hiring',
   'outreach',

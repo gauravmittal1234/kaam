@@ -5,6 +5,9 @@ import { getConfig } from '@/lib/config';
 import type { AccountKind, User } from '@/lib/db/schema';
 import { clientAddressFrom } from './client-address';
 import {
+  cameByFriendCookie,
+  cameByPitchCookie,
+  cameByShareCookie,
   deviceCookie,
   applicantSearchCookie,
   gmailConnectCookie,
@@ -101,6 +104,25 @@ export const clearGmailConnectToken = () => writeCookie(gmailConnectCookie, null
 export const readSharedJob = async () => sharedJobId(await readCookie(sharedJobCookie));
 export const setSharedJob = (id: number) => writeCookie(sharedJobCookie, String(id));
 export const clearSharedJob = () => writeCookie(sharedJobCookie, null);
+
+/** What brought them here, until they sign in. See `cameByPitchCookie`. */
+export const readCameBy = async () => ({
+  pitch: await readCookie(cameByPitchCookie),
+  share: await readCookie(cameByShareCookie),
+  friend: await readCookie(cameByFriendCookie),
+});
+const CAME_BY = {
+  pitch: cameByPitchCookie,
+  share: cameByShareCookie,
+  friend: cameByFriendCookie,
+};
+export const setCameBy = (what: keyof typeof CAME_BY, value: string | null) =>
+  writeCookie(CAME_BY[what], value);
+export async function clearCameBy(): Promise<void> {
+  await setCameBy('pitch', null);
+  await setCameBy('share', null);
+  await setCameBy('friend', null);
+}
 
 /**
  * The caller's address (or address block), for rate limiting only, or null when it is

@@ -26,6 +26,7 @@ import {
 } from '@/modules/hiring';
 import type { FoundItem } from '@/components/shell/find-places';
 import type { ActionResult } from './as-candidate';
+import { joinFromPitch } from '@/modules/growth';
 import { asHiringUser, asVerifiedHiring } from './as-hiring';
 
 /**
@@ -89,25 +90,40 @@ export async function requestWorkEmailCodeAction(
   );
 }
 
-export async function confirmWorkEmailCodeAction(
-  code: unknown,
-): Promise<ActionResult<{ companyName: string; held: boolean }>> {
+/** Where to go next: the pitch they came with, when it was sent to the company they are now at. */
+interface Confirmed {
+  companyName: string;
+  held: boolean;
+  next: string | null;
+}
+
+export async function confirmWorkEmailCodeAction(code: unknown): Promise<ActionResult<Confirmed>> {
   return asHiringUser('hiring.code_confirm_failed', async (user) => {
     const text = parse(z.string().max(40), code, 'Enter the 8-digit code.');
     const result = await confirmWorkEmailCode(user, text);
     refresh(['/hiring/verify']);
-    return { companyName: result.companyName, held: 'held' in result };
+    return confirmed(user.id, result);
   });
 }
 
+async function confirmed(
+  userId: number,
+  result: { companyName: string } | { companyName: string; held: true },
+): Promise<Confirmed> {
+  const held = 'held' in result;
+  return {
+    companyName: result.companyName,
+    held,
+    next: held ? null : await joinFromPitch(userId),
+  };
+}
+
 /** For somebody who signed in with a code to their work address: only the rest is asked. */
-export async function confirmBySignInAction(
-  input: unknown,
-): Promise<ActionResult<{ companyName: string; held: boolean }>> {
+export async function confirmBySignInAction(input: unknown): Promise<ActionResult<Confirmed>> {
   return asHiringUser('hiring.sign_in_confirm_failed', async (user) => {
     const result = await confirmBySignIn(user, parse(joinInput, input, 'Check the form.'));
     refresh(['/hiring/verify']);
-    return { companyName: result.companyName, held: 'held' in result };
+    return confirmed(user.id, result);
   });
 }
 
