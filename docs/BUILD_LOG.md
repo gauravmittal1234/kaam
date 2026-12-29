@@ -1120,3 +1120,4 @@ maestro -p web test --headless --screen-size 1440x900 -e APP=http://localhost:31
 - Five migrations over both rounds: who gets the first email (`20261229_1801`), interviews that overlap on purpose (`20261229_2010`), what a candidate shares (`20261230_0200`), a line with a no (`20261230_0210`), a company's own words (`20261230_0220`).
 - Decisions 661 to 709.
 - Not done: Safari and Firefox, real voices, a real assistant, the edited Maestro flow, the wording of the same-person follow-up with the real AI.
+- Checked on the joined version: 4,881 unit tests; browser tests, 110 on a computer size and 109 on a phone size, one skipped; 6 Gmail, 11 on the production build, 3 for the extension, 80 for the website.

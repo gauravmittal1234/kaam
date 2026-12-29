@@ -24,3 +24,11 @@ Other people judged, so part of the rise may be their taste.
 
 ## Website: what costs most
 1. No way to leave an address (waits for the founder). 2. Old pictures of the list. 3. The salary bar shows one offer of two. 4. Little for hiring teams. 5. Narrow comparison tables. 6. "Who is behind Rolish" (waits for the founder).
+
+## What was done
+
+- Candidate: all fifteen points were worked on and joined (decisions 695 to 698 and 705 to 709).
+- Hiring: all twelve points were worked on and joined (decisions 699 to 704). Searching keeps what was typed out of the address.
+- Website: points 2, 3, 4 and 5. Points 1 and 6 wait for the founder.
+- Found while joining: a pasted offer from another company went onto the only application there was; a conversation on a phone opened with the newest message behind the writing box; reading the company list in again undid a team's own corrections. All three are fixed.
+- Checked on the joined version: 4,881 unit tests; browser tests, 110 on a computer size and 109 on a phone size, where one is skipped; 6 Gmail, 11 on the production build, 3 for the extension, 80 for the website. The conversation fix came after the full unit run and the computer-size run; the unit tests of the parts it touches, the phone run, Gmail, production and extension include it.
