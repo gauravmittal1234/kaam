@@ -287,6 +287,11 @@ export function LinkedInMakeover({ facts, initial }: { facts: LinkedInFacts; ini
                 onChange={(text) => change({ aboutText: text })}
               />
               <Reasons reasons={judgeAbout(about, wanted, demand)} />
+              {jobs.every((job) => job.lines.length === 0) ? (
+                <p className={styles.gap}>
+                  Your profile says little yet. <Link href="/profile">Add what you did</Link>
+                </p>
+              ) : null}
               <Use
                 id="about"
                 what="About text"

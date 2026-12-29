@@ -19,7 +19,7 @@ not by colour, and says which we built and which we left out.
    (a number, a licence, a project, a client). [J]
 2. **By date is what recruiters are used to.** [S] UC Davis. A resume by skill suits a change of field or
    little experience, and takes longer to prepare. [V] JMU. So ours keeps a short table of jobs with dates.
-3. **Only six of the thirty are marked safe for online forms.** They run in one column with ordinary
+3. **Only five of the thirty are marked safe for online forms.** They run in one column with ordinary
    headings. The rest say "Best sent to a person". This is a rule of ours, tested by reading our own files
    back as text. It is not a promise about any one company's system. [J]
 4. **A required form always wins.** A college placement cell, a government notice or Europass has its own
@@ -31,38 +31,38 @@ not by colour, and says which we built and which we left out.
 
 "Forms" means marked safe for an online form.
 
-| Type | What stands first | Suits | Do not use when | Asks for | Forms |
-|---|---|---|---|---|---|
-| Classic | Newest job | A steady run of jobs | Best work was long ago | | Yes |
-| Campus classic | Study, centred headings | Consulting, finance, early years | The degree says little about the job | Positions held | Yes |
-| Side column | Coloured side with contact and skills | A page opened from an email | A form will read it | | No |
-| Timeline | Years down the left | Growth without gaps | There is a gap to explain | | No |
-| Results, then jobs | A panel of strongest lines | Proof from more than one job | Only one job to draw from | | No |
-| Made for one job | Table: they ask, I have done | One job you really want | Sending it to many | The job | No |
-| By skill | Work told under skills | A new field | Last job is close to the one wanted | | No |
-| Coming back | "Ready to start again", then the break as a dated entry | After care, study, health | The gap was a few months | What next, the break | No |
-| Leaving the services | Each service role in company words | Officers and soldiers | Applying inside the services | Service roles | No |
-| First steps | Study and skills at the left, projects before jobs | Students, first year | Three years of work or more | Projects, marks | No |
-| Placement | Marks in a table | Campus placements | The college has its own form | Schooling, marks | No |
-| Business school grid | One ruled grid | MBA placements | Room to explain is needed | Schooling, marks | No |
-| Big numbers | Three large figures | Product, growth, operations | Fewer than two lines have a number | | No |
-| Targets and results | Target, result, share met | Sales and collections | Targets are confidential | Targets | No |
-| Drawn | Years as bars, changes as charts | Analysts | A form will read it | | No |
-| Three or four stories | Problem, what I did, what came of it | How you think matters most | A full history is asked for | Stories | No |
-| Project list | Numbered pieces of work | Civil, site, IT services | One steady job | Projects | No |
-| For hire | What I am hired for, and by whom | Freelancers, contractors | Wanting a permanent job only | Clients | No |
-| Engineer | Tools sorted by kind | Software, data, hardware | Tools are not the point | Projects | Yes |
-| Two columns | Narrow facts at the left | Many small facts | A form will read it | Projects, languages | No |
-| Portfolio cover | A very large name and links | Designers, writers, film | No link to show | Projects | No |
-| For a board | Posts held, then results | Heads, directors, founders | Leading no one yet | Positions held | No |
-| Biography | Sentences, third person | Speakers, board seats | A job asks for a resume | Publications | No |
-| Academic CV | Every post, paper and course | Research, teaching | A company job | Research, papers, teaching | No |
-| Licence first | Registrations with numbers and dates | Nurses, pharmacists, pilots, electricians | No licence is needed | Licences | No |
-| Government bio-data | Numbered fields, oldest job first | Deputation, public sector | The notice has its own form | Personal, schooling | No |
-| European CV | Labels in a left margin, language levels | Jobs and study in Europe | The official Europass file is asked for | Languages | No |
-| Gulf CV | Nationality, visa, languages | The Gulf | Told to leave personal details out | Personal, languages | Yes |
-| One-page flyer | Three results and how to reach me | Job fairs, a friend passing it on | A job asks for a resume | What next | No |
-| Letter and resume | A short letter | A named person | The form has a box for the letter | The letter | Yes |
+| Type                  | What stands first                                       | Suits                                     | Do not use when                         | Asks for                   | Forms |
+| --------------------- | ------------------------------------------------------- | ----------------------------------------- | --------------------------------------- | -------------------------- | ----- |
+| Classic               | Newest job                                              | A steady run of jobs                      | Best work was long ago                  |                            | Yes   |
+| Campus classic        | Study, centred headings                                 | Consulting, finance, early years          | The degree says little about the job    | Positions held             | Yes   |
+| Side column           | Coloured side with contact and skills                   | A page opened from an email               | A form will read it                     |                            | No    |
+| Timeline              | Years down the left                                     | Growth without gaps                       | There is a gap to explain               |                            | No    |
+| Results, then jobs    | A panel of strongest lines                              | Proof from more than one job              | Only one job to draw from               |                            | No    |
+| Made for one job      | Table: they ask, I have done                            | One job you really want                   | Sending it to many                      | The job                    | No    |
+| By skill              | Work told under skills                                  | A new field                               | Last job is close to the one wanted     |                            | No    |
+| Coming back           | "Ready to start again", then the break as a dated entry | After care, study, health                 | The gap was a few months                | What next, the break       | No    |
+| Leaving the services  | Each service role in company words                      | Officers and soldiers                     | Applying inside the services            | Service roles              | No    |
+| First steps           | Study and skills at the left, projects before jobs      | Students, first year                      | Three years of work or more             | Projects, marks            | No    |
+| Placement             | Marks in a table                                        | Campus placements                         | The college has its own form            | Schooling, marks           | No    |
+| Business school grid  | One ruled grid                                          | MBA placements                            | Room to explain is needed               | Schooling, marks           | No    |
+| Big numbers           | Three large figures                                     | Product, growth, operations               | Fewer than two lines have a number      |                            | No    |
+| Targets and results   | Target, result, share met                               | Sales and collections                     | Targets are confidential                | Targets                    | No    |
+| Drawn                 | Years as bars, changes as charts                        | Analysts                                  | A form will read it                     |                            | No    |
+| Three or four stories | Problem, what I did, what came of it                    | How you think matters most                | A full history is asked for             | Stories                    | No    |
+| Project list          | Numbered pieces of work                                 | Civil, site, IT services                  | One steady job                          | Projects                   | No    |
+| For hire              | What I am hired for, and by whom                        | Freelancers, contractors                  | Wanting a permanent job only            | Clients                    | No    |
+| Engineer              | Tools sorted by kind                                    | Software, data, hardware                  | Tools are not the point                 | Projects                   | Yes   |
+| Two columns           | Narrow facts at the left                                | Many small facts                          | A form will read it                     | Projects, languages        | No    |
+| Portfolio cover       | A very large name and links                             | Designers, writers, film                  | No link to show                         | Projects                   | No    |
+| For a board           | Posts held, then results                                | Heads, directors, founders                | Leading no one yet                      | Positions held             | No    |
+| Biography             | Sentences, third person                                 | Speakers, board seats                     | A job asks for a resume                 | Publications               | No    |
+| Academic CV           | Every post, paper and course                            | Research, teaching                        | A company job                           | Research, papers, teaching | No    |
+| Licence first         | Registrations with numbers and dates                    | Nurses, pharmacists, pilots, electricians | No licence is needed                    | Licences                   | No    |
+| Government bio-data   | Numbered fields, oldest job first                       | Deputation, public sector                 | The notice has its own form             | Personal, schooling        | No    |
+| European CV           | Labels in a left margin, language levels                | Jobs and study in Europe                  | The official Europass file is asked for | Languages                  | No    |
+| Gulf CV               | Nationality, visa, languages                            | The Gulf                                  | Told to leave personal details out      | Personal, languages        | Yes   |
+| One-page flyer        | Three results and how to reach me                       | Job fairs, a friend passing it on         | A job asks for a resume                 | What next                  | No    |
+| Letter and resume     | A short letter                                          | A named person                            | The form has a box for the letter       | The letter                 | Yes   |
 
 What a type asks for can be typed beside the page. What is left empty stays off it.
 
@@ -99,14 +99,14 @@ What a type asks for can be typed beside the page. What is left empty stays off 
 
 ## Left out, and why
 
-| Type | Why |
-|---|---|
-| Japanese rirekisho | A fixed form, and in Japanese. Few of our people need it. [J] |
-| German Lebenslauf | The European CV covers its shape. [J] |
-| By skill with no dates at all | It hides what recruiters look for. Ours keeps the dates. [J] |
-| US federal long form | [S] Federal resumes were limited to two pages from 27 September 2025. The long one is out of date. |
-| Pocket card | Folded into the one-page flyer. [J] |
-| Video | A page cannot hold it. The web resume can link to one. [J] |
+| Type                          | Why                                                                                                |
+| ----------------------------- | -------------------------------------------------------------------------------------------------- |
+| Japanese rirekisho            | A fixed form, and in Japanese. Few of our people need it. [J]                                      |
+| German Lebenslauf             | The European CV covers its shape. [J]                                                              |
+| By skill with no dates at all | It hides what recruiters look for. Ours keeps the dates. [J]                                       |
+| US federal long form          | [S] Federal resumes were limited to two pages from 27 September 2025. The long one is out of date. |
+| Pocket card                   | Folded into the one-page flyer. [J]                                                                |
+| Video                         | A page cannot hold it. The web resume can link to one. [J]                                         |
 
 ---
 

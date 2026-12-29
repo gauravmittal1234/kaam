@@ -47,6 +47,13 @@ describe('the words made by rules', () => {
     expect(offers.find(({ name }) => name === 'What you want next')?.care).toBeTruthy();
   });
 
+  it('never picks for them the headline that says they are looking', () => {
+    const thin = { ...ASHA, skills: [], experience: [{ ...ASHA.experience[0]!, highlights: [] }] };
+    const [first, second] = plainHeadlines(thin, WANTED, NOTHING);
+    expect(first!.care).toBeUndefined();
+    expect(second!.care).toBeTruthy();
+  });
+
   it('puts a result in what shows before "see more", and stays within the room', () => {
     const about = plainAbout(ASHA, DEMAND);
     expect(about.slice(0, ABOUT_OPENING)).toContain('31% to 22%');

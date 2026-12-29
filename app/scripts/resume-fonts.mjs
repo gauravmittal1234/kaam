@@ -24,7 +24,8 @@ const FACES = [
   ['Rubik-Bold', 'ResumeRound', 'Bold'],
 ];
 const COPYRIGHT = {
-  ResumeTimes: 'Made from Liberation Serif. Digitized data copyright (c) 2010 Google Corporation. Copyright (c) 2012 Red Hat, Inc.',
+  ResumeTimes:
+    'Made from Liberation Serif. Digitized data copyright (c) 2010 Google Corporation. Copyright (c) 2012 Red Hat, Inc.',
   ResumeBook: 'Made from Linux Libertine by Philipp H. Poll, 2003 to 2012.',
   ResumeOffice: 'Made from Carlito. Copyright (c) 2010-2013 by tyPoland Lukasz Dziedzic.',
   ResumeRound: 'Made from Rubik. Copyright (c) 2015 by Hubert & Fischer.',
@@ -39,13 +40,29 @@ span(0x20, 0x7e);
 span(0xa0, 0x17f);
 span(0x2010, 0x2015);
 span(0x2018, 0x201e);
-wanted.push(0x218, 0x219, 0x21a, 0x21b, 0x2020, 0x2022, 0x2026, 0x2030, 0x20ac, 0x20b9, 0x2122, 0x2212);
+wanted.push(
+  0x218,
+  0x219,
+  0x21a,
+  0x21b,
+  0x2020,
+  0x2022,
+  0x2026,
+  0x2030,
+  0x20ac,
+  0x20b9,
+  0x2122,
+  0x2212,
+);
 
 function readTables(file) {
   const tables = new Map();
   for (let at = 12, left = file.readUInt16BE(4); left > 0; left -= 1, at += 16) {
     const from = file.readUInt32BE(at + 8);
-    tables.set(file.toString('latin1', at, at + 4), file.subarray(from, from + file.readUInt32BE(at + 12)));
+    tables.set(
+      file.toString('latin1', at, at + 4),
+      file.subarray(from, from + file.readUInt32BE(at + 12)),
+    );
   }
   return tables;
 }
@@ -58,7 +75,11 @@ function outline(glyph) {
     const at = 10 + contours * 2;
     const length = glyph.readUInt16BE(at);
     return {
-      bytes: Buffer.concat([glyph.subarray(0, at), Buffer.alloc(2), glyph.subarray(at + 2 + length)]),
+      bytes: Buffer.concat([
+        glyph.subarray(0, at),
+        Buffer.alloc(2),
+        glyph.subarray(at + 2 + length),
+      ]),
       parts: [],
     };
   }
@@ -161,7 +182,9 @@ function toTtf(tables) {
 function toWoff2(ttf) {
   const tables = readTables(ttf);
   // WOFF2 wants loca straight after glyf.
-  const tags = [...tables.keys()].filter((tag) => tag !== 'loca').flatMap((tag) => (tag === 'glyf' ? ['glyf', 'loca'] : [tag]));
+  const tags = [...tables.keys()]
+    .filter((tag) => tag !== 'loca')
+    .flatMap((tag) => (tag === 'glyf' ? ['glyf', 'loca'] : [tag]));
   const base128 = (value) => {
     const out = [value & 127];
     for (let rest = value >>> 7; rest > 0; rest >>>= 7) out.unshift((rest & 127) | 128);
@@ -176,7 +199,10 @@ function toWoff2(ttf) {
     ]),
   );
   const data = brotliCompressSync(Buffer.concat(tags.map((tag) => tables.get(tag))), {
-    params: { [constants.BROTLI_PARAM_MODE]: constants.BROTLI_MODE_FONT, [constants.BROTLI_PARAM_QUALITY]: 11 },
+    params: {
+      [constants.BROTLI_PARAM_MODE]: constants.BROTLI_MODE_FONT,
+      [constants.BROTLI_PARAM_QUALITY]: 11,
+    },
   });
   const body = padded(Buffer.concat([directory, data]));
   const head = Buffer.alloc(48);
@@ -197,7 +223,8 @@ for (const [name, family, style] of FACES) {
   const font = fontkit.create(file);
   const old = readTables(file);
   const isLong = old.get('head').readInt16BE(50) === 1;
-  const place = (gid) => (isLong ? old.get('loca').readUInt32BE(gid * 4) : old.get('loca').readUInt16BE(gid * 2) * 2);
+  const place = (gid) =>
+    isLong ? old.get('loca').readUInt32BE(gid * 4) : old.get('loca').readUInt16BE(gid * 2) * 2;
   const pairs = [...new Set(wanted)]
     .sort((a, b) => a - b)
     .filter((code) => font.hasGlyphForCodePoint(code))

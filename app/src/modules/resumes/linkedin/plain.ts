@@ -125,10 +125,14 @@ export function plainHeadlines(source: ResumeSource, wanted: Wanted, demand: Dem
       ? { name: 'As on your profile', text: cut(source.headline, HEADLINE_MAX) }
       : null,
   ];
-  return offers
-    .filter((offer) => offer !== null)
-    .filter(({ text }, index, all) => all.findIndex((other) => other.text === text) === index)
-    .slice(0, 3);
+  return (
+    offers
+      .filter((offer) => offer !== null)
+      .filter(({ text }, index, all) => all.findIndex((other) => other.text === text) === index)
+      // The first one is picked for them, so it never tells an employer that they are looking.
+      .slice(0, 3)
+      .sort((one, other) => Number(Boolean(one.care)) - Number(Boolean(other.care)))
+  );
 }
 
 export function plainAbout(source: ResumeSource, demand: Demand): string {
