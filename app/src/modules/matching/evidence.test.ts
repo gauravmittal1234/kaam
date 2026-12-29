@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { evidencePairs, postingSections } from './evidence';
+import { evidencePairs, postingSections, workLine } from './evidence';
 
 const POSTING = `Own the checkout that small businesses use.
 What you will do:
@@ -85,4 +85,10 @@ Experience: 5 to 9 years`;
     { title: null, text: '- Own these:\n- Pricing' },
     { title: 'More about us', text: '- Small team' },
   ]);
+});
+
+it('quotes one line about the work, from the part that says so, or how it opens', () => {
+  expect(workLine(POSTING)).toBe('Run pricing for new payment methods');
+  expect(workLine('Own the checkout. Then more.')).toContain('Own the checkout.');
+  expect(workLine('')).toBeNull();
 });

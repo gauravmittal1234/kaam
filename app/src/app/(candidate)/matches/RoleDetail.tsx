@@ -28,6 +28,7 @@ import {
   evidencePairs,
   getMatchForRole,
   postingSections,
+  workLine,
   type EvidencePair,
   type MatchReason,
 } from '@/modules/matching';
@@ -158,7 +159,9 @@ export async function RoleDetail({
   const pairs = profile ? evidencePairs(role.descriptionText, profile) : [];
   // What a hiring user typed in fields of their own stands beside the text, once.
   const typed = role.provider === 'kaam' ? splitPosted(role.descriptionText) : null;
-  const sections = postingSections(typed?.description ?? role.descriptionText);
+  const words = typed?.description ?? role.descriptionText;
+  const sections = postingSections(words);
+  const work = workLine(words);
   const asked = [
     { label: 'Experience', value: typed?.experience },
     { label: 'Skills', value: typed?.skills.join(', ') },
@@ -425,6 +428,12 @@ export async function RoleDetail({
         </div>
         {actions}
       </div>
+      {/* A phone shows the head alone at first: one line of what the job is goes with it. */}
+      {work && !inPane ? (
+        <p className={own.work} data-testid="work-line">
+          <b>The work</b> {work}
+        </p>
+      ) : null}
       {pitchButton ? <TipSlot id="job-pitch" /> : null}
       {scale && !inPane ? (
         <div className={own.scale}>

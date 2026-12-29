@@ -37,6 +37,9 @@
   margin-block: -8px;
   vertical-align: middle;
 }
+.work {
+  display: none;
+}
 /* The button, and under it how a pitch goes out. */
 .do {
   display: grid;
@@ -366,18 +369,57 @@
   }
 }
 @media (max-width: 640px) {
-  .hero {
-    padding: 18px 16px;
-    gap: 14px;
+  /* The verdict shares the line with the pay, so that the work itself is on the first screen. */
+  .hero:not([data-pane]) {
+    grid-template-columns: 48px minmax(0, 1fr) auto;
+    gap: 12px;
+    padding: 16px;
   }
-  .top {
-    flex-wrap: wrap;
+  .hero:not([data-pane]) > * {
+    grid-column: 1 / -1;
   }
-  .who {
-    flex: 1 0 calc(100% - 100px);
+  .hero:not([data-pane]) > :is(.top, .pay) {
+    display: contents;
+  }
+  .top > :first-child {
+    width: 48px;
+    height: 48px;
+    font-size: 24px;
+  }
+  .top > .who {
+    grid-column: 2 / -1;
   }
   .top > :last-child:not(.who) {
-    margin-left: 0;
+    grid-area: 2 / 3;
+    align-self: start;
+    margin: 4px 0 0;
+  }
+  .amount {
+    grid-area: 2 / 1 / auto / 3;
+  }
+  .amount > p {
+    font: 600 20px/32px var(--disp);
+  }
+  .payMore {
+    margin-block: -4px -8px;
+  }
+  .pay > .do {
+    grid-column: 1 / -1;
+  }
+  .work {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 4;
+    overflow: hidden;
+    padding-top: 12px;
+    border-top: 1px solid var(--line);
+    color: var(--ink2);
+    overflow-wrap: anywhere;
+  }
+  .work b {
+    display: block;
+    font: var(--t-label);
+    color: var(--ink);
   }
   .line {
     gap: 10px 28px;

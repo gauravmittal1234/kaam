@@ -334,6 +334,61 @@ test('an approved pitch is sent, a reply arrives, the tracker shows it and follo
   await strangerContext.close();
 });
 
+test('heard back by phone: the candidate says so, takes it back, and adds the interview time', async ({
+  page,
+  browser,
+  baseURL,
+}) => {
+  test.setTimeout(300_000);
+  const { pitchId } = await sendAPitch(page, browser, baseURL as string, 'by-phone');
+  const row = page.getByTestId('tracker-row');
+  const followUps = page.getByTestId('follow-up');
+
+  // From the board, with the keyboard alone.
+  await page.goto('/tracker?view=board');
+  const menu = page.getByRole('button', { name: `Move ${ROLE}, Tidewater Pay (fictional)` });
+  await menu.focus();
+  await page.keyboard.press('Enter');
+  const sheet = page.getByRole('dialog', { name: 'Move it to' });
+  await expect(sheet).toBeVisible();
+  await expectNoSidewaysScroll(page);
+  await sheet.getByRole('button', { name: 'Heard back' }).focus();
+  await page.keyboard.press('Enter');
+  await expect(page.getByText('Moved to Heard back.')).toBeVisible();
+  await expect(sheet).toHaveCount(0);
+
+  // It says who set it, claims no reply, and no follow-up goes out any more.
+  await page.goto(`/tracker/${pitchId}`);
+  await expect(page.getByTestId('tracker-stage')).toHaveText('Heard back');
+  await expect(page.getByTestId('timeline')).toContainText('Heard back, away from Rolish');
+  await expect(page.getByTestId('timeline')).not.toContainText('Reply received');
+  await expect(followUps).toHaveCount(2);
+  await expect(followUps.first()).toHaveAttribute('data-status', 'cancelled');
+
+  // A slip is taken back, and the follow-ups with it.
+  await page.getByRole('button', { name: 'Move back to Sent' }).click();
+  await expect(page.getByTestId('tracker-stage')).toHaveText('Sent');
+  await page.reload();
+  await expect(followUps.first()).toHaveAttribute('data-status', 'planned');
+  await page.goto('/tracker');
+  await expect(row).toContainText('Waiting for a reply');
+
+  // The card that asks for the time has the button for it, and says what was saved.
+  await page.goto(`/tracker/${pitchId}`);
+  await page.getByRole('button', { name: 'Move to Interview' }).click();
+  await expect(page.getByText('Moved to Interview.')).toBeVisible();
+  await page.getByTestId('next-step').getByRole('button', { name: 'Add the time' }).click();
+  await page.getByRole('button', { name: 'Fill it in by hand' }).click();
+  await page
+    .getByLabel('Starts, India time')
+    .fill(`${new Date(Date.now() + 10 * 86_400_000).toISOString().slice(0, 10)}T16:00`);
+  await page.getByRole('button', { name: 'Save interview' }).click();
+  await expect(page.getByText(/^Interview saved: .* 4:00 pm\.$/)).toBeVisible();
+  await expect(page.getByText('Moved to Interview.')).toHaveCount(0);
+  await expect(page.getByTestId('next-step')).toContainText('4:00 pm');
+  await expectNoSidewaysScroll(page);
+});
+
 test('a follow-up comes due, is drafted for approval, and goes only after approval and Send', async ({
   page,
   browser,
@@ -385,6 +440,11 @@ test('a follow-up comes due, is drafted for approval, and goes only after approv
   await farah.getByTestId('edit-draft').click();
   const box = farah.getByLabel('Message');
   await box.fill(`${await box.inputValue()}\n\nP.S. I can share more detail on a call.`);
+  // Left without saving: the words are still there on the way back.
+  await page.goto('/tracker');
+  await page.goto(`/tracker/${pitchId}`);
+  await expect(farah.getByTestId('unsaved-back')).toBeVisible();
+  await expect(box).toHaveValue(/P\.S\. I can share more detail on a call\.$/);
   await farah.getByRole('button', { name: 'Save text' }).click();
   await expect(farah).toHaveAttribute('data-status', 'needs_approval');
   await expect(farah.getByTestId('edited-note')).toContainText('not checked');

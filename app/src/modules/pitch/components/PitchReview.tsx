@@ -771,7 +771,7 @@ function FilesPanel({
 // Who it goes to
 // ---------------------------------------------------------------------------
 
-const SLOT_LABEL = { to: 'First email · To', cc: 'First email · CC' };
+const SLOT_LABEL = { to: 'First email · To', cc: 'First email · Copy' };
 
 function slotText(
   step: PlanStep | undefined,

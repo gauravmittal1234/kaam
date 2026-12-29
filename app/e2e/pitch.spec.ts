@@ -238,7 +238,7 @@ test('a candidate drafts a pitch from a match, checks its claims, edits, picks r
   await expect(page.getByTestId('send-to')).toHaveText('Send to Priya Example');
   await expect(manager.getByTestId('recipient-slot')).toHaveText('First email · To');
   await expect(manager.getByTestId('recipient-sources')).toContainText('Address: given by you');
-  await expect(inbox.getByTestId('recipient-slot')).toHaveText('First email · CC');
+  await expect(inbox.getByTestId('recipient-slot')).toHaveText('First email · Copy');
   await expect(approval(page)).toContainText(/Nothing goes until you confirm it/);
   await expectNoSidewaysScroll(page);
 

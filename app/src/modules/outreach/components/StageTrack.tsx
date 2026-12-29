@@ -5,12 +5,11 @@ import { useState, useTransition } from 'react';
 import { setStageAction } from '@/app/actions/outreach';
 import { isUnreached, reach } from '@/components/forms';
 import { Button, Dialog, Icon, TipSlot } from '@/components/ui';
-import { MANUAL_STAGES, OUTREACH_STAGES } from '../constants';
+import { canMoveBack, ENDINGS, settableStages } from '../stage-moves';
 import {
   isEnded as hasEnded,
   STAGE_LABEL,
   stageNames,
-  TRACKER_STAGES,
   type Standing,
   type TrackerStage,
 } from '../types';
@@ -50,13 +49,6 @@ export function StageTrack({ stage, replyCount, team }: Standing) {
     </ol>
   );
 }
-
-/** The ways it can end, each with what it means. */
-const ENDINGS: { stage: TrackerStage; label: string; about: string }[] = [
-  { stage: 'not_a_fit', label: 'They said no', about: 'Moves it to Not a fit' },
-  { stage: 'withdrawn', label: 'I stepped back', about: 'Moves it to Withdrawn' },
-  { stage: 'closed', label: 'It closed', about: 'The job is gone, or nobody answered' },
-];
 
 /**
  * Where one application stands, as steps across the top. The later ones are buttons: a press
@@ -104,20 +96,8 @@ export function StageSteps({
     kept: number;
   } | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const isPast = (stage: TrackerStage) =>
-    reached !== null &&
-    !hasEnded(stage) &&
-    TRACKER_STAGES.indexOf(stage) < TRACKER_STAGES.indexOf(reached);
-  const settable: readonly TrackerStage[] = canSet
-    ? OUTREACH_STAGES.filter(
-        (stage) =>
-          stage === backTo ||
-          // They called, or wrote on WhatsApp: Rolish cannot see that, so the candidate says it.
-          (stage === 'replied' && current === 'sent') ||
-          ((isSelfSent || (MANUAL_STAGES as readonly TrackerStage[]).includes(stage)) &&
-            !isPast(stage)),
-      )
-    : [];
+  const from = { current, isSelfSent, reached, backTo };
+  const settable = canSet ? settableStages(from) : [];
   const at = stages.indexOf(current);
   const isOver = ENDINGS.some(({ stage }) => stage === current);
   const endings = ENDINGS.filter(({ stage }) => stage !== current && settable.includes(stage));
@@ -137,12 +117,8 @@ export function StageSteps({
     });
   };
   const press = (to: TrackerStage) => {
-    // What Rolish or the hiring team set can be gone back to, unless they are further on.
-    const isOwnToUndo =
-      (current === 'sent' || current === 'replied') &&
-      (reached === null || TRACKER_STAGES.indexOf(reached) <= TRACKER_STAGES.indexOf('replied'));
     if (to === backTo) move(to, false);
-    else if (settable.includes(current) || isOwnToUndo) move(to, true);
+    else if (canMoveBack(from)) move(to, true);
     else setAsking(to);
   };
 

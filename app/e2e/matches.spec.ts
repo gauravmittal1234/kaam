@@ -90,6 +90,9 @@ test('a candidate sees ranked matches with reasons, filters, saves, dismisses wi
   await expect(best).toContainText('₹45 to 60 lakh a year');
   // The same role posted for two cities is one row with both places.
   await expect(row(page, RANKED[2] as string)).toContainText('Bengaluru, Pune');
+  // No pay stated and one skill in common: the number stands, but it is not called a strong fit.
+  await expect(row(page, RANKED[2] as string)).toContainText('Likely fit');
+  await expect(row(page, RANKED[2] as string)).not.toContainText('Strong fit');
   await expect(
     page.getByText('These are sample roles: no company job board has been read yet.'),
   ).toBeVisible();

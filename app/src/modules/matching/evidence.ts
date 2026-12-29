@@ -77,6 +77,21 @@ export function evidencePairs(description: string, person: Person, most = 3): Ev
   );
 }
 
+const ABOUT_WORK =
+  /what you.{0,12}(do|own|work on)|responsib|the (role|job|work)\b|about (this|the) (role|job)|your (role|work)|day to day/i;
+
+/**
+ * One line of the posting about the work itself, quoted as it stands: from the part whose
+ * heading says so, or else how the posting opens. Null: it has no words.
+ */
+export function workLine(description: string): string | null {
+  const sections = postingSections(description).filter(({ text }) => text);
+  const about = sections.find(({ title }) => title && ABOUT_WORK.test(title)) ?? sections[0];
+  const [first] = about ? descriptionBlocks(about.text) : [];
+  if (!first) return null;
+  return (first.kind === 'list' ? first.items[0] : sentences(first.text)[0]) ?? null;
+}
+
 export interface PostingSection {
   title: string | null;
   text: string;
