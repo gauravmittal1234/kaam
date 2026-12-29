@@ -15,6 +15,7 @@ import {
   moveStage,
   postRole,
   requestWorkEmailCode,
+  saveCompanyFacts,
   saveHiringProfile,
   sendHiringMessage,
   setRoleOpen,
@@ -113,6 +114,14 @@ export async function confirmBySignInAction(
 export async function addCompanyWebsiteAction(): Promise<ActionResult> {
   return asVerifiedHiring('hiring.website_failed', async (actor) => {
     await addCompanyWebsite(actor);
+    refresh(['/hiring/verify']);
+    return {};
+  });
+}
+
+export async function saveCompanyFactsAction(input: unknown): Promise<ActionResult> {
+  return asVerifiedHiring('hiring.company_facts_failed', async (actor) => {
+    await saveCompanyFacts(actor, input);
     refresh(['/hiring/verify']);
     return {};
   });

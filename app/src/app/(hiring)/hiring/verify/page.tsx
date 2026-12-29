@@ -29,6 +29,16 @@ export default async function VerifyPage() {
     <CompanyView
       account={account}
       facts={facts}
+      own={
+        actor && !isOnHold && company
+          ? {
+              about: company.about,
+              industry: company.facts.industry.value,
+              fundingStage: company.facts.fundingStage.value,
+              sizeBand: company.facts.sizeBand.value,
+            }
+          : null
+      }
       logo={id ? logos.get(id) : null}
       website={company?.websiteDomain ?? null}
       answers={

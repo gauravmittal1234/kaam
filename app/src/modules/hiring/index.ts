@@ -151,4 +151,4 @@ export {
 } from './together';
 export { COMPANY_ON_HOLD } from './standing';
 export * from './types';
-export { addCompanyWebsite } from './website';
+export { addCompanyWebsite, saveCompanyFacts } from './website';

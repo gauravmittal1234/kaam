@@ -3,6 +3,7 @@ import { getDb } from '@/lib/db';
 import { companies } from '@/lib/db/schema';
 import { enqueueIn } from '@/lib/jobs/queue';
 import { COMPANY_LOGO_JOB } from './logos';
+import { OWN_TEAM_SOURCE } from './own-words';
 import { companyFactSources, type FactField } from './schema';
 import type {
   BoardCompany,
@@ -147,7 +148,7 @@ export async function writeCheckedDomainAsWebsite(id: number): Promise<string | 
       )
       .returning({ domain: companies.websiteDomain });
     if (!row?.domain) return null;
-    const source = { sourceText: 'Added by the company’s own hiring team', sourceUrl: null };
+    const source = { sourceText: OWN_TEAM_SOURCE, sourceUrl: null };
     await tx
       .insert(companyFactSources)
       .values({ companyId: id, field: 'website_domain', ...source })
@@ -170,6 +171,7 @@ export async function loadCompany(id: number): Promise<CompanyRecord | null> {
       sizeBand: companies.sizeBand,
       hqLocation: companies.hqLocation,
       hasIndiaPresence: companies.hasIndiaPresence,
+      about: companies.about,
       boardProvider: companies.boardProvider,
       boardToken: companies.boardToken,
     })
@@ -199,6 +201,7 @@ export async function loadCompany(id: number): Promise<CompanyRecord | null> {
     id: row.id,
     name: row.name,
     websiteDomain: row.websiteDomain,
+    about: row.about,
     board:
       row.boardProvider && row.boardToken
         ? { provider: row.boardProvider, token: row.boardToken }

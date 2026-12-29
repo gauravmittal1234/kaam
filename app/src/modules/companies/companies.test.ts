@@ -4,6 +4,7 @@ import { resetDatabase } from '@/test/db';
 import {
   addCheckedWebsite,
   getCompany,
+  saveOwnFacts,
   listBoardCompanies,
   upsertBoardCompany,
   upsertSampleCompany,
@@ -197,5 +198,39 @@ describe('a website added by the company’s own people', () => {
     const none = await add({ email: null, site: null });
     expect(await addCheckedWebsite(none)).toBe(false);
     expect(await looks()).toBe(0);
+  });
+});
+
+describe('what the company’s own people say about it', () => {
+  const OURS = { text: 'Added by the company’s own hiring team', url: null, checkedOn: null };
+  const theirs = { about: '', industry: 'Fintech', fundingStage: '', sizeBand: '' };
+
+  it('names them as the source of what they changed, and leaves the other sources alone', async () => {
+    const { id } = await upsertBoardCompany(INPUT);
+    await saveOwnFacts(id, { ...theirs, about: ' We make\n lanterns. ', sizeBand: '11-50' });
+    const company = await getCompany(id);
+    expect(company?.about).toBe('We make lanterns.');
+    expect(company?.facts.sizeBand).toEqual({ value: '11-50', source: OURS });
+    expect(company?.facts.industry.source?.text).toBe('Company website, About page');
+    expect(company?.facts.hqLocation.source?.text).toBe('Company website');
+  });
+
+  it('takes a fact they clear away together with its source', async () => {
+    const { id } = await upsertBoardCompany(INPUT);
+    await saveOwnFacts(id, { ...theirs, industry: '' });
+    await saveOwnFacts(id, { ...theirs, industry: 'Health' });
+    expect((await getCompany(id))?.facts.industry).toEqual({ value: 'Health', source: OURS });
+    await saveOwnFacts(id, { ...theirs, industry: '' });
+    expect((await getCompany(id))?.facts.industry).toEqual({ value: null, source: null });
+  });
+
+  it('refuses a value that is not on the list, and words that are too long', async () => {
+    const { id } = await upsertBoardCompany(INPUT);
+    for (const wrong of [{ industry: 'Magic' }, { about: 'a'.repeat(301) }]) {
+      await expect(saveOwnFacts(id, { ...theirs, ...wrong })).rejects.toMatchObject({
+        code: 'validation',
+      });
+    }
+    expect((await getCompany(id))?.facts.industry.value).toBe('Fintech');
   });
 });

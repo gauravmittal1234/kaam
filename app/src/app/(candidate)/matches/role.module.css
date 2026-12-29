@@ -272,6 +272,15 @@
   padding-top: 16px;
   border-top: 1px solid var(--line);
 }
+.theirWords {
+  flex: 1 1 100%;
+  max-width: 68ch;
+  overflow-wrap: anywhere;
+}
+.theirWords span {
+  font: var(--t-meta);
+  color: var(--mute);
+}
 .paneBody > .about {
   padding-top: 0;
   border: 0;

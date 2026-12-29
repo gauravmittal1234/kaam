@@ -148,6 +148,16 @@ test('a hiring user checks their work email, posts a role, and a candidate finds
   await expect(hiring.page.getByRole('heading', { level: 1, name: COMPANY })).toBeVisible();
   await expectNoSidewaysScroll(hiring.page);
 
+  // What the company does, in its own words.
+  const about = `We help small shops take payments. ${unique()}`;
+  await hiring.page.goto('/hiring/verify');
+  await hiring.page.getByTestId('company-about').getByRole('button', { name: 'Edit' }).click();
+  await hiring.page.getByRole('textbox', { name: 'What you do' }).fill(about);
+  await hiring.page.getByRole('button', { name: 'Save' }).click();
+  await expect(hiring.page.getByTestId('company-about')).toContainText(about);
+  await expectNoSidewaysScroll(hiring.page);
+  await hiring.page.goto('/hiring');
+
   // Post a role.
   const title = `Senior Product Manager, Ledger ${unique()}`;
   await hiring.page.getByRole('link', { name: 'Post a role' }).first().click();
@@ -196,6 +206,8 @@ test('a hiring user checks their work email, posts a role, and a candidate finds
   await expect(page.getByTestId('role-meta')).toContainText('Posted on Rolish');
   await expect(page.getByTestId('role-meta')).toContainText('On site');
   await expect(page.getByTestId('role-description')).toContainText('<script>');
+  await expect(page.getByTestId('company-about')).toContainText(about);
+  await expect(page.getByTestId('company-about')).toContainText('Written by Tidewater Pay');
   expect(await page.evaluate(() => '__posted' in window)).toBe(false);
   await expectNoSidewaysScroll(page);
 

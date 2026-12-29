@@ -16,7 +16,15 @@ import {
 import { formatDay, plural } from '../format';
 import { IN_REVIEW } from '../types';
 import type { HiringAccount, TeamMember } from '../verify';
-import { AddWebsite, EditName, Invite, LeaveButton, VerifyForm } from './CompanyControls';
+import {
+  AddWebsite,
+  EditCompany,
+  EditName,
+  Invite,
+  LeaveButton,
+  VerifyForm,
+  type OwnFacts,
+} from './CompanyControls';
 import styles from './settings.module.css';
 
 const PAGES = [
@@ -194,6 +202,7 @@ function StandingBadge({ isDeclined, isOnHold, isReviewed }: Standing) {
 export function CompanyView({
   account,
   facts,
+  own,
   logo,
   website,
   answers,
@@ -202,6 +211,8 @@ export function CompanyView({
   account: HiringAccount;
   /** What Rolish has on file about the company, as candidates read it. */
   facts: { label: string; value: string }[];
+  /** What the team may write and correct. Null while it may not act. */
+  own: OwnFacts | null;
   logo?: string | null;
   /** The domain of its website, from which the logo is read. */
   website: string | null;
@@ -263,6 +274,21 @@ export function CompanyView({
                 </div>
               ))}
             </dl>
+          ) : null}
+          {own ? (
+            <div className={styles.site} data-testid="company-about">
+              <div>
+                <h2>What you do</h2>
+                <p>
+                  {own.about ??
+                    'Nothing written yet. Two or three sentences tell a candidate who they would work for.'}
+                  {own.about && !company.isReviewed
+                    ? ' Candidates see this once your company is checked.'
+                    : null}
+                </p>
+              </div>
+              <EditCompany facts={own} />
+            </div>
           ) : null}
           {company.isOnHold ? null : (
             <CompanySite

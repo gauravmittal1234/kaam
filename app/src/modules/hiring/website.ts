@@ -1,4 +1,4 @@
-import { addCheckedWebsite } from '@/modules/companies';
+import { addCheckedWebsite, saveOwnFacts } from '@/modules/companies';
 import type { HiringActor } from './access';
 import { inTransaction } from './queries';
 import { assertNotOnHold, lockActorCompany } from './standing';
@@ -10,4 +10,10 @@ import { assertNotOnHold, lockActorCompany } from './standing';
 export async function addCompanyWebsite(actor: HiringActor): Promise<boolean> {
   await inTransaction(async (tx) => assertNotOnHold(await lockActorCompany(tx, actor)));
   return addCheckedWebsite(actor.companyId);
+}
+
+/** What the company says about itself, and the facts it corrects. Not while it is on hold. */
+export async function saveCompanyFacts(actor: HiringActor, input: unknown): Promise<void> {
+  await inTransaction(async (tx) => assertNotOnHold(await lockActorCompany(tx, actor)));
+  await saveOwnFacts(actor.companyId, input);
 }
