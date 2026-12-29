@@ -2,6 +2,8 @@ ResumeTimes, made from Liberation Serif. Digitized data copyright (c) 2010 Googl
 ResumeBook, made from Linux Libertine by Philipp H. Poll, 2003 to 2012.
 ResumeOffice, made from Carlito. Copyright (c) 2010-2013 by tyPoland Lukasz Dziedzic with Reserved Font Name "Carlito".
 ResumeRound, made from Rubik. Copyright (c) 2015 by Hubert & Fischer.
+The rupee sign in ResumeTimes and ResumeBook is drawn from Source Serif 4, and in ResumeRound from
+Inter. Their licences and copyright lines are beside this file.
 Each holds Latin letters only, without hinting, under a name of our own: see scripts/resume-fonts.mjs.
 
 This Font Software is licensed under the SIL Open Font License, Version 1.1.

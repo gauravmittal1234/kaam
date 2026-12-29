@@ -4,6 +4,7 @@
  * own, because the SIL Open Font License keeps the first names for the unchanged fonts.
  *
  *   node scripts/resume-fonts.mjs <folder of the whole TTF files>
+ *   node scripts/resume-fonts.mjs --rupee     only puts the rupee sign in the files we have
  */
 import { readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
@@ -216,8 +217,105 @@ function toWoff2(ttf) {
   return Buffer.concat([head, body]);
 }
 
+/**
+ * A font without a rupee sign borrows one from another font, and the PDF maker breaks the line there:
+ * "₹-60,000". So a missing sign is drawn into a free place of the font, as tall as its figures.
+ */
+const RUPEE = 0x20b9;
+const RUPEE_FROM = {
+  ResumeTimes: 'SourceSerif4',
+  ResumeBook: 'SourceSerif4',
+  ResumeRound: 'Inter',
+};
+function withRupee(ttf, donorFile) {
+  const font = fontkit.create(ttf);
+  if (font.hasGlyphForCodePoint(RUPEE)) return ttf;
+  const donor = fontkit.create(donorFile);
+  const tall = (one) => one.glyphForCodePoint(0x31).bbox.maxY;
+  const scale = tall(font) / tall(donor);
+  const sign = donor.glyphForCodePoint(RUPEE);
+  const contours = [];
+  const at = ([x, y], on) => ({ x: Math.round(x * scale), y: Math.round(y * scale), on });
+  for (const { command, args } of sign.path.commands) {
+    if (command === 'moveTo') contours.push([at(args, 1)]);
+    else if (command === 'lineTo') contours.at(-1).push(at(args, 1));
+    else if (command === 'quadraticCurveTo')
+      contours.at(-1).push(at(args.slice(0, 2), 0), at(args.slice(2), 1));
+    else if (command !== 'closePath') throw new Error(`An outline we cannot copy: ${command}`);
+  }
+  for (const contour of contours) {
+    const [first, last] = [contour[0], contour.at(-1)];
+    if (contour.length > 1 && first.x === last.x && first.y === last.y) contour.pop();
+  }
+  const points = contours.flat();
+  const words = (list) => {
+    const bytes = Buffer.alloc(list.length * 2);
+    list.forEach((value, i) => bytes.writeInt16BE(value, i * 2));
+    return bytes;
+  };
+  const steps = (axis) => words(points.map((one, i) => one[axis] - (points[i - 1]?.[axis] ?? 0)));
+  const xs = points.map((one) => one.x);
+  const ys = points.map((one) => one.y);
+  let end = -1;
+  const drawn = Buffer.concat([
+    words([contours.length, Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)]),
+    words(contours.map((contour) => (end += contour.length))),
+    words([0]),
+    Buffer.from(points.map((one) => one.on)),
+    steps('x'),
+    steps('y'),
+  ]);
+
+  const tables = readTables(ttf);
+  const [glyf, loca] = [tables.get('glyf'), Buffer.from(tables.get('loca'))];
+  const measured = tables.get('hhea').readUInt16BE(34);
+  const mapped = new Set(font.characterSet.map((code) => font.glyphForCodePoint(code).id));
+  let gid = 1;
+  while (mapped.has(gid) || loca.readUInt32BE(gid * 4) !== loca.readUInt32BE(gid * 4 + 4)) gid += 1;
+  if (gid >= measured) throw new Error('No free place with a width of its own.');
+  const start = loca.readUInt32BE(gid * 4);
+  const bytes = padded(drawn);
+  for (let i = gid + 1; i <= font.numGlyphs; i += 1)
+    loca.writeUInt32BE(loca.readUInt32BE(i * 4) + bytes.length, i * 4);
+  const hmtx = Buffer.from(tables.get('hmtx'));
+  hmtx.writeUInt16BE(Math.round(sign.advanceWidth * scale), gid * 4);
+  hmtx.writeInt16BE(Math.min(...xs), gid * 4 + 2);
+  const maxp = Buffer.from(tables.get('maxp'));
+  maxp.writeUInt16BE(Math.max(maxp.readUInt16BE(6), points.length), 6);
+  maxp.writeUInt16BE(Math.max(maxp.readUInt16BE(8), contours.length), 8);
+  const head = Buffer.from(tables.get('head'));
+  head.writeUInt32BE(0, 8);
+  const pairs = [...font.characterSet, RUPEE]
+    .filter((code) => code < 0xffff)
+    .sort((a, b) => a - b)
+    .map((code) => [code, code === RUPEE ? gid : font.glyphForCodePoint(code).id]);
+  tables
+    .set('glyf', Buffer.concat([glyf.subarray(0, start), bytes, glyf.subarray(start)]))
+    .set('loca', loca)
+    .set('hmtx', hmtx)
+    .set('maxp', maxp)
+    .set('head', head)
+    .set('cmap', cmapOf(pairs));
+  return toTtf(tables);
+}
+const donorOf = (family, style) =>
+  readFileSync(path.join(to, `${RUPEE_FROM[family]}-${style === 'Bold' ? 'Bold' : 'Regular'}.ttf`));
+function save(family, style, made) {
+  const ttf = RUPEE_FROM[family] ? withRupee(made, donorOf(family, style)) : made;
+  const woff2 = toWoff2(ttf);
+  writeFileSync(path.join(to, `${family}-${style}.ttf`), ttf);
+  writeFileSync(path.join(to, `${family}-${style}.woff2`), woff2);
+  console.log(family, style, ttf.length, woff2.length);
+}
+
 const from = process.argv[2];
 const to = path.resolve('src/modules/resumes/fonts');
+if (from === '--rupee') {
+  for (const [, family, style] of FACES)
+    if (RUPEE_FROM[family])
+      save(family, style, readFileSync(path.join(to, `${family}-${style}.ttf`)));
+  process.exit();
+}
 for (const [name, family, style] of FACES) {
   const file = readFileSync(path.join(from, `${name}.ttf`));
   const font = fontkit.create(file);
@@ -263,9 +361,5 @@ for (const [name, family, style] of FACES) {
       .filter((tag) => old.has(tag))
       .map((tag) => [tag, old.get(tag)]),
   ]);
-  const ttf = toTtf(tables);
-  writeFileSync(path.join(to, `${family}-${style}.ttf`), ttf);
-  const woff2 = toWoff2(ttf);
-  writeFileSync(path.join(to, `${family}-${style}.woff2`), woff2);
-  console.log(family, style, pairs.length, 'letters', ttf.length, woff2.length);
+  save(family, style, toTtf(tables));
 }

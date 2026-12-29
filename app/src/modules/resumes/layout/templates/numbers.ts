@@ -672,7 +672,7 @@ export function projects(f: Facts, scale: number): Layout {
         ],
         { gap: 2 },
       ),
-      from: 'Own project',
+      from: 'Project',
       when: one.dates ?? '',
     })),
     ...work.map((line) => ({
