@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { SelectField } from '@/components/ui';
 import {
   applicationInText,
+  atCompanyInText,
   nextInTurn,
   sameApplication,
   type ApplicationChoice,
@@ -22,8 +23,11 @@ export interface Which {
   applications: ApplicationChoice[];
   value: string;
   choose: (value: string) => void;
-  /** What was pasted can say which one it is, until they have chosen themself. */
-  readText: (text: string) => void;
+  /**
+   * What was pasted can say which one it is, until they have chosen themself. A company it gives
+   * that none of them is at makes it none of these. Says whether it is none of these now.
+   */
+  readText: (text: string, company?: string) => boolean;
   reset: () => void;
 }
 
@@ -64,9 +68,12 @@ export function useWhichApplication({
       setTheirs(true);
       setValue(next);
     },
-    readText: (text) => {
+    readText: (text, company) => {
       const found = isTheirs ? null : applicationInText(all, text);
-      if (found) setValue(String(found.pitchId));
+      const isElsewhere = !isTheirs && !!company && atCompanyInText(all, text).length === 0;
+      const next = found ? String(found.pitchId) : isElsewhere ? NONE : value;
+      setValue(next);
+      return !hasChoice || next === NONE;
     },
     reset: () => {
       setTheirs(false);

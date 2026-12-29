@@ -235,6 +235,17 @@ test('an interview and an offer go from the hiring team to the candidate and bac
   await expect(booked.getByTestId('own-interview')).toContainText('Added by you');
   await page.keyboard.press('Escape');
   await expect(booked).toBeHidden();
+  // A letter from a company they never wrote to is not put on the application they have.
+  await page.getByRole('button', { name: 'Add an offer' }).click();
+  await expect(drawer.getByLabel('Which application?')).not.toHaveValue('none');
+  await drawer
+    .getByLabel('Paste the offer')
+    .fill('Company: Orchard Labs (fictional)\nRole: Group Product Manager\nCTC: Rs 48,00,000');
+  await expect(drawer.getByLabel('Which application?')).toHaveValue('none');
+  await expect(drawer.getByLabel('Company')).toHaveValue('Orchard Labs (fictional)');
+  await expect(drawer.getByLabel('Role', { exact: true })).toHaveValue('Group Product Manager');
+  await page.keyboard.press('Escape');
+  await expect(drawer).toBeHidden();
   await expectNoSidewaysScroll(page);
   await shot(page, 'offers-list');
 

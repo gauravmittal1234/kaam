@@ -47,13 +47,19 @@ export function likelyApplication<T extends Names>(choices: T[], names: Names): 
   );
 }
 
-/** The one a pasted invite or letter is about: it names the company, and the role if need be. */
-export function applicationInText<T extends Names>(choices: T[], text: string): T | null {
+/** Every application at a company the text names. */
+export function atCompanyInText<T extends Names>(choices: T[], text: string): T[] {
   const said = ` ${wordsOf(text)} `;
-  const named = choices.filter((choice) => {
+  return choices.filter((choice) => {
     const company = companyOf(choice.companyName);
     return company.length > 1 && said.includes(` ${company} `);
   });
+}
+
+/** The one a pasted invite or letter is about: it names the company, and the role if need be. */
+export function applicationInText<T extends Names>(choices: T[], text: string): T | null {
+  const said = ` ${wordsOf(text)} `;
+  const named = atCompanyInText(choices, text);
   return (
     only(named) ?? only(named.filter((choice) => said.includes(` ${wordsOf(choice.roleTitle)} `)))
   );

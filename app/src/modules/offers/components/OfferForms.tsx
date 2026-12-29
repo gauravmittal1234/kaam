@@ -649,7 +649,7 @@ export function AddOutsideOffer({
             isNamed={isAsked ? !which.isNone : pitch !== null}
             isOpened={hasFields}
             onOpen={() => setOpened(true)}
-            onText={which.readText}
+            onText={(text, company) => (isAsked ? !which.readText(text, company) : pitch !== null)}
           />
           <p className={styles.private}>
             <Icon name="lock" size="sm" />
@@ -687,7 +687,8 @@ function OutsideFields({
   isNamed: boolean;
   isOpened: boolean;
   onOpen: () => void;
-  onText: (text: string) => void;
+  /** Says whether the company and role are known from an application, with this text read. */
+  onText: (text: string, company?: string) => boolean;
 }) {
   /** What the paste filled in. The fields start again from it. */
   const [read, setRead] = useState<{
@@ -697,8 +698,8 @@ function OutsideFields({
   }>({ times: 0, facts: {}, values: {} });
   const [said, setSaid] = useState<string[]>([]);
   const paste = (text: string, form: HTMLFormElement | null) => {
-    onText(text);
     const facts = readLetter(text, indiaDate(new Date()));
+    const isKnown = onText(text, facts.company);
     // What was typed by hand stays; what an earlier paste filled in gives way.
     const values: Record<string, unknown> = {};
     if (isOpened && form) {
@@ -714,7 +715,7 @@ function OutsideFields({
     const filled: LetterFact[] = [];
     let hasChanged = false;
     for (const fact of FILLS) {
-      if (isNamed && (fact === 'company' || fact === 'role')) continue;
+      if (isKnown && (fact === 'company' || fact === 'role')) continue;
       if (!isYearly && typeof facts[fact] === 'number') continue;
       const was = values[fact] || null;
       if (was && was !== read.facts[fact]) continue;
