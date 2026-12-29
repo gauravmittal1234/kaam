@@ -1,9 +1,10 @@
+import { companyKey } from '@/lib/company-name';
 import { getConfig } from '@/lib/config';
 import { closeDb } from '@/lib/db';
 import { sqlPool } from '@/lib/db/tx';
 import { getLogger } from '@/lib/logger';
 import { upsertSampleCompany } from '@/modules/companies';
-import { readNewPostings } from '@/modules/job-search';
+import { followCompany, listSearches, readNewPostings, saveSearch } from '@/modules/job-search';
 import { recomputeMatchesForUser } from '@/modules/matching';
 import { importManualRoles } from '@/modules/roles';
 import type { FeedRole } from '@/ports/job-feed';
@@ -454,6 +455,46 @@ async function many(count: number): Promise<void> {
   );
 }
 
+/** What a candidate has here after some days: companies they follow, a search, people they know. */
+async function ownThings(userId: number): Promise<void> {
+  const before = new Date(Date.now() - 3 * 86_400_000);
+  const ids = async (names: string[]) =>
+    (
+      await sqlPool().query<{ id: number; name: string }>(
+        'SELECT id, name FROM companies WHERE name = ANY($1)',
+        [names],
+      )
+    ).rows;
+  for (const { id } of await ids(['Lanternfish (fictional)', 'Halfway House Software (fictional)']))
+    await followCompany(userId, id, true, { now: before });
+  const kept = await listSearches(userId);
+  if (kept.length === 0) {
+    await saveSearch(
+      userId,
+      { name: 'Remote product jobs', query: '?remote=1&kind=product', email: 'off' },
+      { now: before },
+    );
+    await saveSearch(
+      userId,
+      { name: 'Pune, pay stated', query: '?pay=stated&city=Pune', email: 'off' },
+      { now: before },
+    );
+  }
+  const people = [
+    ['Meher', 'Sample', 'Lanternfish (fictional)', 'Engineering Manager'],
+    ['Tara', 'Sample', 'Lanternfish (fictional)', 'Recruiter'],
+    ['Joel', 'Sample', 'Basil Grocer (fictional)', 'Product Manager'],
+  ];
+  for (const [first, last, company, position] of people)
+    await sqlPool().query(
+      `INSERT INTO connections (user_id, match_key, first_name, last_name, connected_on, company_name,
+         company_key, company_source, position, role_group)
+       VALUES ($1, $2, $3, $4, '2024-03-04', $5, $6, 'file', $7, $8) ON CONFLICT DO NOTHING`,
+      [userId, `look-${first}`, first, last, company, companyKey(company!), position,
+        position === 'Recruiter' ? 'recruiting' : 'other'],
+    );
+}
+
 async function main(): Promise<void> {
   if (getConfig().isProduction) throw new Error('Refusing to add sample data in production.');
   const now = new Date();
@@ -495,7 +536,10 @@ async function main(): Promise<void> {
     const { rows } = await sqlPool().query<{ user_id: number }>(
       'SELECT user_id FROM candidate_profiles',
     );
-    for (const { user_id } of rows) await recomputeMatchesForUser(user_id, { explain: false });
+    for (const { user_id } of rows) {
+      await recomputeMatchesForUser(user_id, { explain: false });
+      await ownThings(user_id);
+    }
     getLogger().info('look_jobs.done', { companies: COMPANIES.length, jobs });
   } finally {
     await closeDb();

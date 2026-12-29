@@ -1,0 +1,131 @@
+/* Kept searches: a row of them, and the drawer that looks after them. */
+.kept {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+.kept h2 {
+  flex: none;
+  font: 600 13px/20px var(--body);
+  color: var(--ink2);
+}
+.kept > ul {
+  flex: 0 1 auto;
+  list-style: none;
+  margin: 0;
+  padding: 2px;
+  display: flex;
+  gap: 8px;
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.kept li {
+  flex: none;
+}
+.kept li a {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  max-width: 300px;
+  min-height: 36px;
+  padding: 0 6px 0 14px;
+  border: 1px solid var(--line2);
+  border-radius: var(--r-md);
+  background: var(--surface);
+  font: var(--t-label);
+  transition: border-color var(--fast);
+}
+.kept li a > span {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.kept li a:hover {
+  border-color: var(--ink2);
+}
+.kept li a[aria-current] {
+  border-color: var(--ind);
+  background: var(--ind-soft);
+  color: var(--ind-press);
+}
+.kept li :is(b, small) {
+  flex: none;
+  padding: 0 8px;
+  border-radius: var(--r-sm);
+  font: 600 12px/24px var(--body);
+  font-variant-numeric: tabular-nums;
+}
+.kept li b {
+  background: var(--mar);
+  color: var(--ink);
+}
+.kept li small {
+  color: var(--mute);
+}
+.form,
+.manage {
+  display: grid;
+  gap: 20px;
+}
+.choice {
+  display: grid;
+  gap: 8px;
+}
+.choice p {
+  font: var(--t-label);
+}
+.choice small {
+  font: var(--t-meta);
+  color: var(--mute);
+}
+.one {
+  display: grid;
+  gap: 16px;
+  padding-bottom: 20px;
+  border-bottom: 1px solid var(--line);
+}
+.one:last-child {
+  border-bottom: 0;
+}
+.one h3 {
+  font: var(--t-row);
+}
+.one > form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  gap: 8px;
+}
+.one > p {
+  color: var(--ink2);
+}
+.one > div:has(> a) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.one > div > a {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 32px;
+  margin-right: auto;
+  color: var(--ind);
+  font: 600 13px/20px var(--body);
+}
+@media (max-width: 640px) {
+  .kept {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 4px 8px;
+  }
+  .kept > ul {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    margin-inline: calc(-1 * var(--gutter));
+    padding-inline: var(--gutter);
+  }
+}

@@ -336,12 +336,12 @@ describe('saving and dismissing', () => {
     await recompute(asha);
     const blr = await roleId('pm-blr');
 
-    // Ravi has no match rows yet: nothing of Asha's is reachable through him.
-    await expect(setMatchState(ravi, blr, 'dismissed')).rejects.toMatchObject({
-      code: 'not_found',
-    });
+    // Ravi has no match rows yet: putting the same job aside makes one of their own, and leaves
+    // Asha's as it is.
     expect(await getMatchForRole(ravi, blr)).toBeNull();
     expect((await listMatches(ravi, {})).items).toEqual([]);
+    await setMatchState(ravi, blr, 'dismissed');
+    expect((await getMatchForRole(asha, blr))?.state).toBe('new');
 
     await recompute(ravi);
     await setMatchState(ravi, blr, 'dismissed');

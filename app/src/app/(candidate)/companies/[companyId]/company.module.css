@@ -1,0 +1,522 @@
+/* The page of one company: who it is and how it hires on top, its jobs, and what they add up to. */
+.hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 380px;
+  grid-template-rows: auto auto 1fr;
+  gap: 20px 40px;
+  padding: 28px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: linear-gradient(110deg, var(--surface) 40%, var(--ind-soft));
+}
+.id {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  min-width: 0;
+}
+.id > div {
+  min-width: 0;
+}
+.id h1 {
+  font: 600 28px/36px var(--disp);
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+.facts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  margin-top: 4px;
+  color: var(--ink2);
+  font: var(--t-body);
+}
+/* Every part brings its own dot; the one that starts a line is cut off. */
+.facts {
+  margin-left: -20px;
+  clip-path: inset(0 -40px -40px 20px);
+}
+.facts > :is([data-fact], a) {
+  position: relative;
+  padding-left: 20px;
+}
+.facts > :is([data-fact], a)::before {
+  content: '·';
+  position: absolute;
+  left: 8px;
+  color: var(--mute);
+}
+.facts > a {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--ind);
+  font-weight: 500;
+}
+.sources {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+}
+.sources dt {
+  font: var(--t-label);
+}
+.sources dt:not(:first-child) {
+  margin-top: 10px;
+}
+.sources dd {
+  margin: 0;
+}
+.does {
+  grid-column: 1;
+  margin: 0;
+  max-width: 60ch;
+}
+.does p {
+  font: 400 18px/28px var(--body);
+  letter-spacing: -0.01em;
+  text-wrap: pretty;
+}
+.does footer {
+  margin-top: 6px;
+  font: var(--t-meta);
+  color: var(--mute);
+}
+.does footer a {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.does footer a:hover {
+  color: var(--ind);
+}
+.acts {
+  grid-column: 1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  align-self: end;
+  gap: 8px;
+}
+.hiring {
+  grid-column: 2;
+  grid-row: 1 / 4;
+  display: grid;
+  align-content: space-between;
+  gap: 20px;
+  min-width: 0;
+}
+.hiring dl {
+  display: flex;
+  gap: 36px;
+  margin: 0;
+}
+.hiring dl > div {
+  display: flex;
+  flex-direction: column-reverse;
+}
+.hiring dt {
+  font: var(--t-meta);
+  color: var(--ink2);
+}
+.hiring dd {
+  margin: 0;
+  font: 600 36px/40px var(--disp);
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+}
+.hiring [data-fits] dd {
+  color: var(--green);
+}
+.hiring figure {
+  margin: 0;
+  min-width: 0;
+}
+.hiring figcaption {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-bottom: 4px;
+  font: var(--t-meta);
+  color: var(--ink2);
+}
+
+.two {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 380px;
+  align-items: start;
+  gap: 16px;
+}
+.main,
+.side {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+}
+.more {
+  color: var(--ind);
+  font: 600 13px/20px var(--body);
+}
+
+/* ---- its jobs ---- */
+.none {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin: 0 var(--pad) 16px;
+  padding: 14px 16px;
+  border-radius: var(--r-md);
+  background: var(--ind-soft);
+  color: var(--ink2);
+}
+.none p {
+  flex: 1;
+  text-wrap: pretty;
+}
+.none b {
+  color: var(--ink);
+}
+.none > a {
+  flex: none;
+}
+.team {
+  border-top: 1px solid var(--line);
+}
+.team summary {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 52px;
+  padding: 0 var(--pad);
+  list-style: none;
+  cursor: pointer;
+  background: var(--tint);
+  transition: background-color var(--fast);
+}
+.team summary::-webkit-details-marker {
+  display: none;
+}
+.team summary:hover {
+  background: var(--sunken);
+}
+.team summary svg {
+  flex: none;
+  color: var(--mute);
+  transform: rotate(-90deg);
+  transition: transform var(--menu);
+}
+.team[open] summary svg {
+  transform: none;
+}
+.team h3 {
+  font: var(--t-label);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.team summary > span {
+  color: var(--mute);
+  font: 500 13px/20px var(--body);
+}
+.team summary > b {
+  margin-left: auto;
+  flex: none;
+  padding: 0 8px;
+  border-radius: var(--r-sm);
+  background: var(--green-soft);
+  color: var(--green);
+  font: 600 12px/22px var(--body);
+}
+.team ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.job {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 2px 16px;
+  padding: 14px var(--pad);
+  border-top: 1px solid var(--line);
+  transition: background-color var(--fast);
+}
+.job:hover {
+  background: var(--tint);
+}
+.job h4 {
+  font: var(--t-row);
+  letter-spacing: -0.01em;
+  overflow-wrap: anywhere;
+}
+.job h4 a {
+  color: inherit;
+}
+.job h4 a::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+.job h4 a:focus-visible {
+  outline: 0;
+}
+.job h4 a:focus-visible::after {
+  outline: 2px solid var(--ind);
+  outline-offset: -2px;
+}
+.job:hover h4 a {
+  color: var(--ind);
+}
+.job p {
+  color: var(--ink2);
+}
+.job p,
+.job small {
+  font: var(--t-meta);
+}
+.job small {
+  color: var(--mute);
+}
+.job > b {
+  font: var(--t-label);
+  text-align: right;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.job > b[data-none] {
+  color: var(--mute);
+  font: var(--t-meta);
+}
+.job > div {
+  justify-self: end;
+}
+.rest {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 48px;
+  padding: 0 var(--pad);
+  border-top: 1px solid var(--line);
+  color: var(--ind);
+  font: 600 14px/20px var(--body);
+}
+.rest:hover {
+  background: var(--ind-soft);
+}
+.away {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 52px;
+  padding: 0 var(--pad);
+  border-top: 1px solid var(--line);
+  color: var(--ink2);
+}
+.away a,
+.body a {
+  color: var(--ind);
+  font-weight: 600;
+}
+
+/* ---- beside them ---- */
+.body {
+  display: grid;
+  gap: 12px;
+  justify-items: start;
+  padding: 0 var(--pad) 20px;
+}
+.body > small {
+  font: var(--t-meta);
+  color: var(--mute);
+}
+.quiet {
+  color: var(--ink2);
+  text-wrap: pretty;
+}
+.said {
+  font: var(--t-label);
+}
+.how {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding-left: 16px;
+}
+.range {
+  font: 600 24px/32px var(--disp);
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+.range span {
+  font: var(--t-meta);
+  letter-spacing: 0;
+  color: var(--ink2);
+}
+.pays {
+  list-style: none;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 12px;
+}
+.pays li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 4px 12px;
+}
+.pays a {
+  overflow: hidden;
+  color: var(--ink);
+  font: 500 13px/20px var(--body);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.pays a:hover {
+  color: var(--ind);
+}
+.pays span {
+  font: var(--t-meta);
+  line-height: 20px;
+  color: var(--ink2);
+  font-variant-numeric: tabular-nums;
+}
+.pays svg {
+  grid-column: 1 / -1;
+}
+.pays rect {
+  fill: var(--ind);
+}
+.pays rect[data-track] {
+  fill: var(--sunken);
+}
+.skills {
+  list-style: none;
+  margin: 0;
+  padding: 0 var(--pad) 20px;
+  display: grid;
+  gap: 4px;
+}
+.skills li {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 32px;
+  padding: 0 10px;
+}
+.skills li > svg {
+  position: absolute;
+  inset: 0;
+}
+.skills rect {
+  fill: var(--sunken);
+}
+.skills [data-own] rect {
+  fill: var(--green-soft);
+}
+.skills li > :is(span, b) {
+  position: relative;
+}
+.skills li > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font: 500 13px/20px var(--body);
+}
+.skills span svg {
+  color: var(--green);
+}
+.skills b {
+  color: var(--ink2);
+  font: 500 13px/20px var(--body);
+  font-variant-numeric: tabular-nums;
+}
+.dots {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+.dots i {
+  width: 14px;
+  height: 14px;
+  border: 1.5px solid var(--line2);
+  border-radius: 50%;
+}
+.dots i[data-on] {
+  border-color: var(--green);
+  background: var(--green);
+}
+.history {
+  list-style: none;
+  margin: 0;
+  padding: 0 var(--pad) 16px;
+  display: grid;
+  gap: 14px;
+}
+.history li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 2px 12px;
+}
+.history a {
+  font: var(--t-label);
+  color: var(--ink);
+}
+.history a:hover {
+  color: var(--ind);
+}
+.history small {
+  grid-column: 1 / -1;
+  font: var(--t-meta);
+  color: var(--mute);
+}
+.nobody {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 16px var(--pad);
+  border: 1px dashed var(--line2);
+  border-radius: var(--r-lg);
+  color: var(--ink2);
+}
+.nobody p {
+  flex: 1;
+}
+.nobody b {
+  display: block;
+  color: var(--ink);
+}
+
+@media (max-width: 1100px) {
+  .hero,
+  .two {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .hiring {
+    grid-column: 1;
+    grid-row: auto;
+  }
+}
+@media (max-width: 640px) {
+  .hero {
+    padding: 20px 16px;
+  }
+  .id {
+    align-items: flex-start;
+    gap: 14px;
+  }
+  .id h1 {
+    font: 600 24px/30px var(--disp);
+  }
+  .does p {
+    font: 400 16px/26px var(--body);
+  }
+  .none {
+    display: grid;
+    justify-items: start;
+    margin-inline: 16px;
+  }
+}

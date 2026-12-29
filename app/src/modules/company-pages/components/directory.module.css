@@ -1,0 +1,405 @@
+/* The directory of companies: a skyline of who is hiring, then the companies row by row. */
+.directory {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+}
+
+/* ---- the skyline ---- */
+.sky {
+  display: grid;
+  gap: 20px;
+  padding: 24px 24px 16px;
+  border-radius: 16px;
+  background: var(--ink);
+  color: #fff;
+  min-width: 0;
+}
+.skyWords {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px 24px;
+}
+.skyWords h2 {
+  font: 600 20px/28px var(--body);
+  letter-spacing: -0.01em;
+  text-wrap: balance;
+}
+.skyWords p {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 20px;
+  font: var(--t-meta);
+  color: #d5d7e6;
+}
+.skyWords span {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.skyWords i {
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+  background: #6d70c9;
+}
+.skyWords i[data-kind='fits'] {
+  background: var(--mar);
+}
+.sky ol {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 8px;
+}
+.sky li {
+  min-width: 0;
+  transition: opacity var(--move) var(--ease);
+}
+.sky li[data-out] {
+  opacity: 0.25;
+}
+.sky a {
+  position: relative;
+  display: grid;
+  grid-template-rows: 20px 132px 32px;
+  justify-items: center;
+  gap: 6px;
+  color: inherit;
+}
+.sky a > svg {
+  grid-row: 2;
+  max-width: 48px;
+  overflow: hidden;
+  border-radius: 0 0 4px 4px;
+  transform-origin: bottom;
+  animation: rise 520ms var(--ease) backwards;
+}
+.sky li:nth-child(3n + 2) a > svg {
+  animation-delay: 60ms;
+}
+.sky li:nth-child(3n) a > svg {
+  animation-delay: 120ms;
+}
+@keyframes rise {
+  from {
+    transform: scaleY(0);
+  }
+}
+.sky rect {
+  fill: #6d70c9;
+  transition: fill var(--fast);
+}
+.sky rect[data-kind='fits'] {
+  fill: var(--mar);
+}
+.sky a:hover rect:not([data-kind]) {
+  fill: #9092e2;
+}
+.sky a > b {
+  grid-row: 1;
+  font: 600 13px/20px var(--body);
+  font-variant-numeric: tabular-nums;
+}
+.sky a > :last-child {
+  grid-row: 3;
+}
+.sky a:focus-visible {
+  outline-color: var(--mar);
+  outline-offset: 4px;
+  border-radius: 4px;
+}
+.tip {
+  position: absolute;
+  z-index: 2;
+  bottom: calc(100% + 2px);
+  left: 50%;
+  display: grid;
+  width: max-content;
+  max-width: 220px;
+  padding: 8px 12px;
+  border-radius: var(--r-md);
+  background: var(--surface);
+  color: var(--ink2);
+  box-shadow: var(--shadow-pop);
+  font: var(--t-meta);
+  opacity: 0;
+  pointer-events: none;
+  transform: translate(-50%, 4px);
+  transition:
+    opacity var(--menu) var(--ease),
+    transform var(--menu) var(--ease);
+}
+.tip b {
+  font: var(--t-label);
+  color: var(--ink);
+}
+.sky li:first-child .tip {
+  left: 0;
+  transform: translate(0, 4px);
+}
+.sky li:last-child .tip {
+  left: auto;
+  right: 0;
+  transform: translate(0, 4px);
+}
+.sky a:is(:hover, :focus-visible) .tip {
+  opacity: 1;
+}
+
+/* ---- finding one ---- */
+.tools {
+  display: grid;
+  gap: 12px;
+}
+.search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 48px;
+  padding: 0 16px;
+  border: 1px solid var(--control);
+  border-radius: var(--r-lg);
+  background: var(--surface);
+  color: var(--mute);
+}
+.search:focus-within {
+  border-color: var(--ind);
+  box-shadow: 0 0 0 3px var(--ind-soft);
+}
+.search input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font: 400 16px/24px var(--body);
+}
+.search input:focus-visible {
+  outline: 0;
+}
+.groups {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.groups button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 36px;
+  padding: 0 14px;
+  border: 1px solid var(--line2);
+  border-radius: var(--r-full);
+  background: var(--surface);
+  font: 500 14px/20px var(--body);
+  white-space: nowrap;
+  transition:
+    background-color var(--fast),
+    border-color var(--fast);
+}
+.groups button:hover {
+  border-color: var(--ink2);
+}
+.groups b {
+  color: var(--mute);
+  font: 500 13px/20px var(--body);
+  font-variant-numeric: tabular-nums;
+}
+.groups button[aria-pressed='true'] {
+  border-color: var(--ink);
+  background: var(--ink);
+  color: #fff;
+}
+.groups button[aria-pressed='true'] b {
+  color: inherit;
+}
+
+/* ---- the companies ---- */
+.list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  background: var(--surface);
+}
+.row {
+  position: relative;
+  display: grid;
+  grid-template-columns: 48px minmax(0, 1fr) 176px 104px 116px;
+  align-items: center;
+  gap: 4px 20px;
+  padding: 18px 20px;
+  background: var(--surface);
+  transition: background-color var(--fast);
+}
+.row + .row {
+  border-top: 1px solid var(--line);
+}
+.row:first-child {
+  border-radius: var(--r-lg) var(--r-lg) 0 0;
+}
+.row:last-child {
+  border-radius: 0 0 var(--r-lg) var(--r-lg);
+}
+.row:hover {
+  background: var(--tint);
+}
+.who {
+  min-width: 0;
+}
+.who h2 {
+  font: var(--t-row);
+  letter-spacing: -0.01em;
+  overflow-wrap: anywhere;
+}
+.who h2 a {
+  color: inherit;
+}
+.who h2 a::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+.who h2 a:focus-visible {
+  outline: 0;
+}
+.who h2 a:focus-visible::after {
+  outline: 2px solid var(--ind);
+  outline-offset: -2px;
+}
+.row:hover .who h2 a {
+  color: var(--ind);
+}
+.who p {
+  font: var(--t-meta);
+  color: var(--mute);
+}
+.who .signs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 16px;
+  margin-top: 4px;
+  color: var(--ink2);
+}
+.signs span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.signs svg {
+  flex: none;
+  color: var(--ind);
+}
+.jobs p {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  font: var(--t-meta);
+  color: var(--ink2);
+}
+.jobs b {
+  font: 600 20px/24px var(--body);
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+.jobs strong {
+  padding: 0 8px;
+  border-radius: var(--r-sm);
+  background: var(--green-soft);
+  color: var(--green);
+  font: 600 12px/20px var(--body);
+}
+.jobs small,
+.trend small {
+  display: block;
+  font: var(--t-meta);
+  color: var(--mute);
+}
+.trend svg {
+  display: block;
+}
+.follow {
+  position: relative;
+  z-index: 1;
+  justify-self: end;
+}
+.nobody {
+  max-width: 60ch;
+  margin: 0;
+  padding: 40px 24px;
+  color: var(--ink2);
+  font: var(--t-read);
+  text-wrap: pretty;
+}
+
+@media (max-width: 960px) {
+  .row {
+    grid-template-columns: 48px minmax(0, 1fr) auto;
+  }
+  .trend {
+    display: none;
+  }
+  .jobs {
+    grid-column: 2;
+    grid-row: 2;
+  }
+  .follow {
+    grid-column: 3;
+    grid-row: 1 / 3;
+  }
+  .groups button {
+    min-height: 40px;
+  }
+}
+@media (max-width: 640px) {
+  .sky {
+    margin-inline: calc(-1 * var(--gutter));
+    padding: 20px var(--gutter) 16px;
+    border-radius: 0;
+  }
+  .sky ol {
+    grid-auto-columns: 44px;
+    margin-inline: calc(-1 * var(--gutter));
+    padding-inline: var(--gutter);
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .sky a {
+    grid-template-rows: 20px 108px 32px;
+  }
+  .tip {
+    display: none;
+  }
+  .groups {
+    flex-wrap: nowrap;
+    margin-inline: calc(-1 * var(--gutter));
+    padding-inline: var(--gutter);
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .row {
+    grid-template-columns: 48px minmax(0, 1fr);
+    gap: 6px 12px;
+    padding: 16px;
+    align-items: start;
+  }
+  .follow {
+    grid-column: 2;
+    grid-row: auto;
+    justify-self: start;
+    margin-top: 6px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sky a > svg {
+    animation: none;
+  }
+}

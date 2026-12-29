@@ -17,11 +17,18 @@ const SIZES = [
 ] as const;
 
 /** A company and the work they would do there: enough to start a pitch that answers no post. */
-export function WriteToCompany({ wanted }: { wanted: string[] }) {
+export function WriteToCompany({
+  wanted,
+  company = null,
+}: {
+  wanted: string[];
+  /** Chosen already, on the page of the company. */
+  company?: CompanyChoice | null;
+}) {
   const router = useRouter();
   const [name, setName] = useState('');
   const [choices, setChoices] = useState<CompanyChoice[]>([]);
-  const [chosen, setChosen] = useState<CompanyChoice | null>(null);
+  const [chosen, setChosen] = useState<CompanyChoice | null>(company);
   const [website, setWebsite] = useState('');
   const [work, setWork] = useState(wanted[0] ?? '');
   const [size, setSize] = useState('');

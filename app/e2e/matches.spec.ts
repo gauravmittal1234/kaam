@@ -122,7 +122,7 @@ test('a candidate sees ranked matches with reasons, filters, saves, dismisses wi
   // The count on the tab is of the list as it is now.
   await expect(
     page.getByRole('navigation', { name: 'Which matches to show' }).locator('a[aria-current]'),
-  ).toHaveText(/^For you\s*2$/);
+  ).toHaveText(/^Fits\s*2$/);
   // The keyboard is still on the filter, though the list was made anew.
   await expect(sheet.getByRole('radio', { name: /^Pune/ })).toBeFocused();
   await expectNoSidewaysScroll(page);
@@ -219,7 +219,7 @@ test('a candidate sees ranked matches with reasons, filters, saves, dismisses wi
   await expectNoSidewaysScroll(page);
 
   // Open the best role.
-  await views.getByRole('link', { name: /^For you/ }).click();
+  await views.getByRole('link', { name: /^Fits/ }).click();
   await openRole(page, CHECKOUT);
   // The company's line beside the candidate's own.
   await expect(page.getByTestId('evidence')).toContainText('They need');

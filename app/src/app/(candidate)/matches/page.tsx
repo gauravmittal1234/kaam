@@ -2,14 +2,11 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { Suspense, type ReactNode } from 'react';
 import {
-  Badge,
   ButtonLink,
   Card,
   EmptyState,
   Icon,
-  PageHeader,
   Popover,
-  Skeleton,
   Stack,
   TipSlot,
 } from '@/components/ui';
@@ -44,9 +41,9 @@ import {
   WidenButton,
 } from '@/modules/matching/components';
 import { filtersToQuery, formatDay } from '@/modules/matching/format';
-import { listAppliedRoleIds, listTracker, stageName, type TrackerItem } from '@/modules/outreach';
-import { STAGE_TONE } from '@/modules/outreach/format';
+import { listAppliedRoleIds, listTracker, type TrackerItem } from '@/modules/outreach';
 import { hasTipAt } from '@/modules/guide';
+import { JobsHead } from '@/modules/job-search/components';
 import { getPicksChoice, getTodaysPicks } from '@/modules/picks';
 import { MorningAsk } from '@/modules/picks/components';
 import { getPitchIdsForRoles, isPitchDraftingOn } from '@/modules/pitch';
@@ -61,6 +58,7 @@ import {
 } from '@/modules/profile';
 import { INDIA_CITIES } from '@/modules/roles';
 import { CloseJobs } from '../CloseJobs';
+import { PaneLoading, pitchFlag } from './beside';
 import { RoleDetail } from './RoleDetail';
 import { widenAction } from './widen';
 import { SetUpLink } from '../SetUpLink';
@@ -89,7 +87,10 @@ export default async function MatchesPage({
   if (readiness.status !== 'ready') {
     return (
       <Stack>
-        <PageHeader title="Jobs" actions={readiness.status === 'no_sync' ? null : waysIn} />
+        <JobsHead
+          current="for-you"
+          actions={readiness.status === 'no_sync' ? null : waysIn}
+        />
         <Card>
           {readiness.status === 'no_profile' ? (
             <EmptyState
@@ -247,8 +248,8 @@ export default async function MatchesPage({
   return (
     <MatchActionsProvider>
       <Stack>
-        <PageHeader
-          title="Jobs"
+        <JobsHead
+          current="for-you"
           subtitle={
             <span className={styles.wants}>
               <span>
@@ -525,24 +526,6 @@ function Widen({ miss, items }: { miss: Miss; items: MatchListItem[] }) {
 }
 
 /** How far their own pitch for a job has got, so that nobody pitches twice by mistake. */
-function pitchFlag(item: TrackerItem | undefined) {
-  if (!item) return null;
-  const { stage } = item;
-  if (stage === 'drafted') return <Badge tone="indigo">Pitch drafted</Badge>;
-  if (stage === 'approved') return <Badge tone="indigo">Ready to send</Badge>;
-  if (stage === 'sent') return <Badge tone="indigo">{item.team ? 'Applied' : 'Pitch sent'}</Badge>;
-  return <Badge tone={STAGE_TONE[stage]}>{stageName(item)}</Badge>;
-}
-
-function PaneLoading() {
-  return (
-    <div className={styles.paneLoading} role="status">
-      <span className="visually-hidden">Loading the job</span>
-      <Skeleton />
-    </div>
-  );
-}
-
 const SEARCHED: Record<MatchFilters['view'], string> = {
   fits: 'that fit your preferences',
   outside: 'outside your preferences',

@@ -2,7 +2,8 @@ import type { Metadata } from 'next';
 import { BackLink, ButtonLink, Stack, StatusPage } from '@/components/ui';
 import { requirePageUser } from '@/lib/auth';
 import { getSharedRole } from '@/modules/hiring';
-import { getMatchForRole } from '@/modules/matching';
+import { getMatchOrScore } from '@/modules/matching';
+import { getCatalogue } from '@/modules/job-search';
 import { MatchActionsProvider } from '@/modules/matching/components';
 import { getRole } from '@/modules/roles';
 import { RoleDetail } from '../RoleDetail';
@@ -22,7 +23,9 @@ async function idFrom(params: Props['params']): Promise<number | null> {
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const user = await requirePageUser('candidate');
   const roleId = await idFrom(params);
-  const isTheirs = roleId !== null && (await getMatchForRole(user.id, roleId)) !== null;
+  const isTheirs =
+    roleId !== null &&
+    ((await getCatalogue()).byId.has(roleId) || (await getMatchOrScore(user.id, roleId)) !== null);
   const role = isTheirs
     ? await getRole(roleId, user.id)
     : roleId

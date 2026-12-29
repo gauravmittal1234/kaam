@@ -62,6 +62,8 @@ export type JobFilters = Record<ManyKey, string[]> & {
   payFrom: number | null;
   posted: number | null;
   isFollowed: boolean;
+  /** The kept search these filters were opened from. */
+  saved: number | null;
   sort: JobSort;
   page: number;
 };
@@ -75,6 +77,7 @@ export const NO_FILTERS: JobFilters = {
   payFrom: null,
   posted: null,
   isFollowed: false,
+  saved: null,
   sort: 'best',
   page: 1,
   city: [],
@@ -107,6 +110,7 @@ export function toQuery(filters: JobFilters, change: Partial<JobFilters> = {}): 
   if (all.payFrom !== null) query.set('from', String(all.payFrom));
   if (all.posted !== null) query.set('posted', String(all.posted));
   if (all.sort !== 'best') query.set('sort', all.sort);
+  if (all.saved !== null) query.set('saved', String(all.saved));
   if (all.page > 1) query.set('page', String(all.page));
   const text = query.toString();
   return text ? `?${text}` : '';
@@ -131,6 +135,7 @@ export function readFilters(raw: Record<string, string | string[] | undefined>):
   const known = (key: ManyKey, choices: readonly string[]) =>
     many(key).filter((each) => choices.includes(each));
   const page = Number(one('page'));
+  const saved = Number(one('saved'));
   return {
     q: (Array.isArray(raw.q) ? (raw.q[0] ?? '') : (raw.q ?? '')).trim().slice(0, LONGEST),
     isDeep: one('in') === 'post',
@@ -140,6 +145,7 @@ export function readFilters(raw: Record<string, string | string[] | undefined>):
     isFollowed: one('followed') === '1',
     payFrom: numberIn(one('from'), PAY_FLOORS),
     posted: numberIn(one('posted'), POSTED_DAYS),
+    saved: Number.isInteger(saved) && saved > 0 && saved < 2 ** 31 ? saved : null,
     sort: JOB_SORTS.find((sort) => sort === one('sort')) ?? 'best',
     page: Number.isInteger(page) && page > 0 && page <= 10_000 ? page : 1,
     city: many('city'),
@@ -166,7 +172,7 @@ export const fromQuery = (query: string): JobFilters => {
 
 /** What a search is about: everything but the order and the page. */
 export const searchOf = (filters: JobFilters): string =>
-  toQuery(filters, { sort: 'best', page: 1 });
+  toQuery(filters, { sort: 'best', page: 1, saved: null });
 
 export interface OnFilter {
   key: string;

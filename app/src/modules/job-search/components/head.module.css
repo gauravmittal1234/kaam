@@ -1,0 +1,80 @@
+/* The head of the Jobs area. Its four places are the first level; what a page chooses from is
+   under it, in another shape, so that the two are never taken for one. */
+.head {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+.places {
+  display: flex;
+  gap: 28px;
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+  border-bottom: 1px solid var(--line2);
+}
+.places::-webkit-scrollbar {
+  display: none;
+}
+.places a {
+  position: relative;
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 48px;
+  color: var(--ink2);
+  font: 600 14px/20px var(--body);
+  white-space: nowrap;
+  transition: color var(--fast);
+}
+.places a svg {
+  color: var(--mute);
+  transition: color var(--fast);
+}
+.places a::after {
+  content: '';
+  position: absolute;
+  inset: auto 0 0;
+  height: 3px;
+  border-radius: 3px 3px 0 0;
+  background: var(--ind);
+  transform: scaleX(0);
+  transition: transform var(--enter) var(--ease);
+}
+.places a:hover {
+  color: var(--ink);
+}
+.places a:hover::after {
+  transform: scaleX(0.4);
+}
+.places a[aria-current] {
+  color: var(--ink);
+}
+.places a[aria-current] svg {
+  color: var(--ind);
+}
+.places a[aria-current]::after {
+  transform: none;
+}
+.places a:focus-visible {
+  outline-offset: -2px;
+}
+@media (max-width: 640px) {
+  .places {
+    gap: 0;
+    justify-content: space-between;
+  }
+  .places a {
+    gap: 6px;
+    font-size: 13px;
+  }
+  .places a svg {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .places a::after {
+    transition: none;
+  }
+}

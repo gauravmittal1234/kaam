@@ -17,7 +17,7 @@ import {
 import styles from './jobs.module.css';
 
 const VIEW_LABEL: Record<MatchView, string> = {
-  fits: 'For you',
+  fits: 'Fits',
   outside: 'Outside',
   saved: 'Saved',
   dismissed: 'Not for me',

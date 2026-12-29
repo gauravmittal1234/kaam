@@ -26,10 +26,11 @@ import {
 } from '@/modules/hiring';
 import {
   evidencePairs,
-  getMatchForRole,
+  getMatchOrScore,
   postingSections,
   workLine,
   type EvidencePair,
+  type MatchDetail,
   type MatchReason,
 } from '@/modules/matching';
 import {
@@ -42,6 +43,8 @@ import {
 } from '@/modules/matching/components';
 import { descriptionBlocks } from '@/lib/description-blocks';
 import { fewDetails, formatDay, isOldPosting, postedWhen } from '@/modules/matching/format';
+import { CompanyLink } from '@/modules/company-pages/components/CompanyLink';
+import { getCatalogue } from '@/modules/job-search';
 import { listConnectionsAtCompany } from '@/modules/network';
 import { getPayView } from '@/modules/pay';
 import { PayCard } from '@/modules/pay/components';
@@ -74,11 +77,22 @@ const ROLISH: PitchRoute = {
   reason: null,
   applyUrl: null,
 };
+/** No profile to compare with: nothing is said about the fit. */
+const UNSCORED: MatchDetail = {
+  score: 0,
+  isOutsidePreferences: false,
+  reasons: [],
+  aiAdjustment: 0,
+  aiNote: null,
+  state: 'new',
+  computedAt: new Date(0),
+};
 const BOARD_NAME = { greenhouse: 'Greenhouse', lever: 'Lever', ashby: 'Ashby' } as const;
 
 /**
  * One job beside what the candidate asked for: the page of its own, and the pane next to the
- * list of jobs on a wide screen. Null when it is not among the caller's own matches.
+ * list of jobs on a wide screen. Null when it is neither among the caller's own matches nor an
+ * open job that everybody can see.
  */
 export async function RoleDetail({
   userId,
@@ -89,10 +103,14 @@ export async function RoleDetail({
   roleId: number;
   inPane?: boolean;
 }) {
-  // A role is shown only alongside the caller's own match for it.
-  const match = await getMatchForRole(userId, roleId);
+  const compared = await getMatchOrScore(userId, roleId);
+  // Before the profile is confirmed there is nothing to compare: the job itself is still shown.
+  const isScored = compared !== null;
+  const match = compared ?? ((await getCatalogue()).byId.has(roleId) ? UNSCORED : null);
   const role = match ? await getRole(roleId, userId) : null;
   if (!role || !match) return null;
+  // A job somebody was sent the link of has a page of its own until it is compared.
+  if (!isScored && role.provider === 'kaam' && !inPane) return null;
   // Found by the candidate and seen by nobody else: there is no board to speak of.
   const isAdded = role.isPrivate;
   const seen = isAdded ? lookOver(role.descriptionText) : null;
@@ -126,7 +144,7 @@ export async function RoleDetail({
       ])
     : [];
   const canPitch =
-    pitchId !== null || (role.isOpen && Boolean(standing?.mayBeWrittenTo) && isPitchDraftingOn());
+    pitchId !== null || (isScored && role.isOpen && Boolean(standing?.mayBeWrittenTo) && isPitchDraftingOn());
   // How a pitch can go out, before one is started. The pitch itself says it afterwards.
   const route =
     canPitch && pitchId === null ? await getPitchRoute(userId, role.id, { now: new Date() }) : null;
@@ -300,7 +318,9 @@ export async function RoleDetail({
             {pitchButton}
           </div>
         ) : null}
-        <SaveButton roleId={role.id} title={role.title} state={match.state} />
+        {isScored ? (
+          <SaveButton roleId={role.id} title={role.title} state={match.state} />
+        ) : null}
         <MoreMenu about={role.title}>
           {canPitch ? applyLink : null}
           {prepId !== null || isPrepOn() ? (
@@ -320,7 +340,7 @@ export async function RoleDetail({
           {isAdded && role.isOpen && pitchId === null ? (
             <RemoveJobButton roleId={role.id} title={role.title} />
           ) : null}
-          {match.state === 'dismissed' ? null : (
+          {!isScored || match.state === 'dismissed' ? null : (
             <NotForMeButton roleId={role.id} title={role.title} />
           )}
         </MoreMenu>
@@ -413,14 +433,16 @@ export async function RoleDetail({
         <CompanyMark name={role.companyName} size={inPane ? 'lg' : 'xl'} logo={logo} />
         <div className={own.who}>
           <Title>{role.title}</Title>
-          <p>{role.companyName}</p>
+          <p>
+            <CompanyLink id={role.companyId} name={role.companyName} />
+          </p>
           <div className={own.meta} data-testid="role-meta">
             <span>{[where, kindOfWork, when, null].filter(Boolean).join(' · ')}</span>
             {sources}
           </div>
           {inPane ? null : knownLink}
         </div>
-        {match.isOutsidePreferences ? (
+        {!isScored ? null : match.isOutsidePreferences ? (
           <Badge tone="amber">Outside your preferences</Badge>
         ) : (
           <Fit score={match.score} isThin={few !== null} />
@@ -515,7 +537,20 @@ export async function RoleDetail({
       ) : null}
     </>
   );
-  const whyYou = (
+  const whyYou = !isScored ? (
+    <Card>
+      <CardHeader title="How it fits you" />
+      <div className={own.words}>
+        <p>
+          Confirm your profile, and this job is held against your own work: what you have of what
+          they ask, what is missing, and a pitch for it.
+        </p>
+        <ButtonLink href="/profile" variant="primary">
+          Confirm your profile
+        </ButtonLink>
+      </div>
+    </Card>
+  ) : (
     <Card>
       <CardHeader
         title="Why you"
