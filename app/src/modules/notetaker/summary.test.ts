@@ -9,7 +9,7 @@ import {
   type AiNotes,
   type RecordingMode,
 } from './summary';
-import { thankYouBody } from './thank-you';
+import { thankYouBody } from '@/lib/thank-you';
 
 let nextId = 1;
 const said = (track: 'tab' | 'mic', startMs: number, text: string): SegmentRow => ({

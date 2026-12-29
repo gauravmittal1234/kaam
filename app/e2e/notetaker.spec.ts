@@ -74,12 +74,12 @@ test('an interview is recorded, written up, read, and its thank-you note waits f
   test.setTimeout(300_000);
   const { pitchId, to } = await sendPitch(page, browser, baseURL as string);
 
-  // Nobody can add the recorder yet: the menu does not name it, and the page says so.
+  // Nobody can add the recorder yet, and the page says so. Their own notes are open to all.
   const menuLink = page.getByRole('link', { name: 'Interview notes' });
   await page.goto('/tracker');
   await page.getByRole('button', { name: /Your menu/ }).click();
   await expect(page.getByRole('link', { name: 'Interview prep' })).toBeVisible();
-  await expect(menuLink).toHaveCount(0);
+  await expect(menuLink).toBeVisible();
   await page.goto('/notetaker');
   await expect(page.getByRole('heading', { level: 1, name: 'Interview notes' })).toBeVisible();
   await expect(page.getByTestId('notes-closed')).toContainText('not open yet');

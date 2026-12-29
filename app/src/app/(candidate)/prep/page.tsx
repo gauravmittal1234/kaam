@@ -1,8 +1,10 @@
 import type { Metadata } from 'next';
+import Link from 'next/link';
 import { panelStyles as styles } from '@/components/forms';
-import { ButtonLink, Card, EmptyState, Icon, PageHeader, Stack } from '@/components/ui';
+import { ButtonLink, Icon, PageHeader, Stack } from '@/components/ui';
 import { requirePageUser } from '@/lib/auth';
 import { getCompanyLogos } from '@/modules/companies';
+import { ROLE_TYPE_LABEL } from '@/modules/funnel/rates';
 import { listOwnInterviews, type OwnInterview } from '@/modules/interviews';
 import { listPitches } from '@/modules/pitch';
 import {
@@ -13,7 +15,10 @@ import {
   listPreps,
   type PrepListItem,
 } from '@/modules/prep';
-import { ComingList, PitchedJobs } from '@/modules/prep/components';
+import { ComingList, inOrder, NextUp, PitchedJobs } from '@/modules/prep/components';
+import { canHearAnswers, getBank, listPractice } from '@/modules/practice';
+import { Bank, History, PractiseFirst } from '@/modules/practice/components';
+import place from './prep-page.module.css';
 
 export const metadata: Metadata = { title: 'Interview prep' };
 export const dynamic = 'force-dynamic';
@@ -23,7 +28,12 @@ const PITCHED_SHOWN = 4;
 export default async function PrepListPage() {
   const user = await requirePageUser('candidate');
   // Only the caller's own are ever read.
-  const [preps, interviews] = await Promise.all([listPreps(user.id), listOwnInterviews(user.id)]);
+  const [preps, interviews, sessions, bank] = await Promise.all([
+    listPreps(user.id),
+    listOwnInterviews(user.id),
+    listPractice(user.id),
+    getBank(user.id),
+  ]);
   const isOn = isPrepOn();
   const coming = isOn ? await stillToPrepare(user.id, interviews) : [];
   // An interview is the nearer thing to prepare for, so jobs only stand in where none is coming.
@@ -32,10 +42,21 @@ export default async function PrepListPage() {
     getCompanyLogos([...preps, ...coming, ...pitched].map((item) => item.companyId)),
     withoutJob(user.id, preps),
   ]);
-  const items = [
-    ...coming.map((interview) => ({ kind: 'interview' as const, interview })),
-    ...preps.map((prep) => ({ kind: 'prep' as const, prep })),
-  ];
+  const now = new Date();
+  const items = inOrder(
+    [
+      ...coming.map((interview) => ({ kind: 'interview' as const, interview })),
+      ...preps.map((prep) => ({ kind: 'prep' as const, prep })),
+    ],
+    now,
+  );
+  // What has a time ahead leads the page; else an interview whose time is not fixed yet.
+  const next = items.find((item) => {
+    const it = item.kind === 'prep' ? item.prep : item.interview;
+    return it.startsAt ? it.startsAt >= now : item.kind === 'interview';
+  });
+  const others = items.filter((item) => item !== next);
+  const nextPrepId = next?.kind === 'prep' ? next.prep.id : null;
   return (
     <Stack>
       <PageHeader
@@ -55,28 +76,53 @@ export default async function PrepListPage() {
           Interview preparation is switched off right now.
         </p>
       )}
-      {items.length > 0 ? (
-        <ComingList items={items} logos={logos} now={new Date()} needsJob={needsJob} />
+      {next ? (
+        <NextUp
+          item={next}
+          logos={logos}
+          now={now}
+          practised={
+            sessions.filter(
+              (session) =>
+                nextPrepId !== null && session.prepId === nextPrepId && session.status !== 'open',
+            ).length
+          }
+        />
       ) : (
-        <Card>
-          <EmptyState
-            art="interview"
-            title="Nothing prepared yet"
-            icon="idea"
-            action={
-              isOn ? (
-                <ButtonLink href="/prep/new" variant="primary">
-                  Prepare for an interview
-                </ButtonLink>
-              ) : undefined
-            }
-          >
-            Start from an interview, a job that fits you, or any company you are meeting. It takes
-            about three minutes to write.
-          </EmptyState>
-        </Card>
+        <PractiseFirst canPrepare={isOn} />
       )}
-      {pitched.length > 0 ? <PitchedJobs pitches={pitched} logos={logos} /> : null}
+      <div className={place.two}>
+        <div className={place.main}>
+          {others.length > 0 ? (
+            <section>
+              <h2>{next ? 'Also prepared' : 'Your preparations'}</h2>
+              <ComingList items={others} logos={logos} now={now} needsJob={needsJob} />
+            </section>
+          ) : null}
+          {pitched.length > 0 ? <PitchedJobs pitches={pitched} logos={logos} /> : null}
+          <Bank
+            questions={bank.questions}
+            asked={Object.fromEntries(bank.asked)}
+            canSpeak={canHearAnswers()}
+            forWork={bank.roleType ? `${ROLE_TYPE_LABEL[bank.roleType].toLowerCase()} jobs` : null}
+          />
+        </div>
+        <aside className={place.side}>
+          <History sessions={sessions} />
+          {next ? (
+            <ButtonLink href="/prep/practice" block>
+              General practice
+            </ButtonLink>
+          ) : null}
+          <Link href="/notetaker" className={place.after}>
+            <Icon name="text" />
+            <span>
+              <b>After an interview</b>
+              Write down what they asked, and get your thank-you mail.
+            </span>
+          </Link>
+        </aside>
+      </div>
     </Stack>
   );
 }

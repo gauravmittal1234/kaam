@@ -19,6 +19,7 @@ import { MORNING_PICKS_JOB } from '@/modules/picks';
 import { PEOPLE_UPKEEP_JOB } from '@/modules/pitch';
 import { PLANS_UPKEEP_JOB } from '@/modules/plans';
 import { PREP_RESEARCH_JOB, PREP_WRITE_JOB } from '@/modules/prep';
+import { DEBRIEF_REMIND_JOB } from '@/modules/debrief';
 import { REMINDERS_JOB } from '@/modules/reminders';
 import { ensureSyncScheduled } from '@/modules/roles/jobs';
 import { SPOKEN_UPKEEP_JOB, SPOKEN_WRITE_JOB, UPKEEP_EVERY_MS } from '@/modules/spoken';
@@ -194,6 +195,10 @@ async function main(): Promise<void> {
   const reminders = () => {
     enqueueUnique(REMINDERS_JOB, {}, { maxAttempts: 1 }).catch((error: unknown) =>
       logger.warn('reminders.upkeep_not_queued', { err: error }),
+    );
+    // What was promised for today in an interview, from the candidate's own notes.
+    enqueueUnique(DEBRIEF_REMIND_JOB, {}, { maxAttempts: 1 }).catch((error: unknown) =>
+      logger.warn('debrief.remind_not_queued', { err: error }),
     );
   };
   const remindersTimer = setInterval(reminders, REMINDERS_EVERY_MS);

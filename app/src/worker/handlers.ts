@@ -3,6 +3,7 @@
  */
 import '@/modules/account-deletion/jobs';
 import '@/modules/companies/jobs';
+import '@/modules/debrief/jobs';
 import '@/modules/groups/jobs';
 import '@/modules/hiring/jobs';
 import '@/modules/insiders/jobs';
@@ -13,6 +14,7 @@ import '@/modules/outreach/jobs';
 import '@/modules/panel/jobs';
 import '@/modules/picks/jobs';
 import '@/modules/pitch/jobs';
+import '@/modules/practice/jobs';
 import '@/modules/prep/jobs';
 import '@/modules/profile/jobs';
 import '@/modules/roles/jobs';
@@ -22,6 +24,8 @@ import '@/modules/waitlist/jobs';
 
 // What each module erases when somebody deletes their account.
 import '@/modules/assistant/account';
+import '@/modules/debrief/account';
+import '@/modules/doors/account';
 import '@/modules/funnel/account';
 import '@/modules/groups/account';
 import '@/modules/guide/account';
@@ -44,6 +48,7 @@ import '@/modules/reminders/jobs';
 import '@/modules/pitch/account';
 import '@/modules/plans/account';
 import '@/modules/plans/jobs';
+import '@/modules/practice/account';
 import '@/modules/prep/account';
 import '@/modules/profile/account';
 import '@/modules/resumes/account';

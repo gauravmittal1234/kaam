@@ -25,9 +25,12 @@ export type EraseStep = (person: ClosedPerson) => Promise<void>;
 export const STEP_ORDER = [
   'assistant',
   'reminders',
+  'debrief',
+  'doors', // before the pitches they are made from
   'interviews', // tells the hiring team that a coming interview is off
   'notetaker',
   'offers',
+  'practice', // before the preparations it was practice for
   'prep',
   'interview-rows',
   'hiring',

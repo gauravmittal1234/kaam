@@ -25,7 +25,7 @@ import {
   type SessionStatus,
   type SummaryStatus,
 } from './queries';
-import { thankYouEmail } from './thank-you';
+import { thankYouEmail } from '@/lib/thank-you';
 import { buildTranscript, type TranscriptEntry } from './transcript';
 
 /** What the candidate sees of their own recordings. */

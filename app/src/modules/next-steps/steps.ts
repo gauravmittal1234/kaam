@@ -1,5 +1,6 @@
 import type { IconName } from '@/components/ui';
 import { daysAway, indiaDate, writeDay, writeMoment } from '@/lib/india-time';
+import type { DuePromise } from '@/modules/debrief';
 import type { OwnApplication } from '@/modules/hiring';
 import type { OwnInterview } from '@/modules/interviews';
 import type { OwnOffer } from '@/modules/offers';
@@ -46,6 +47,8 @@ export interface Facts {
   preps: PrepSummary[];
   /** Those whose day has come. */
   reminders: Reminder[];
+  /** What was promised in an interview, from their own notes, whose day has come. */
+  promises?: DuePromise[];
   canPrepare: boolean;
   /** Google ended the connection to their Gmail. */
   isGmailLost: boolean;
@@ -256,6 +259,24 @@ export function nextSteps(facts: Facts, now: Date): NextStep[] {
       isUrgent: false,
       action: 'Open',
       href: `/tracker/${item.pitchId}`,
+    });
+  }
+
+  for (const promise of facts.promises ?? []) {
+    const today = indiaDate(now);
+    steps.push({
+      key: `promise-${promise.id}`,
+      section: 'account',
+      pitchId: promise.pitchId,
+      icon: 'check',
+      title: promise.isMine
+        ? `You promised ${promise.companyName}`
+        : `${promise.companyName} promised you`,
+      about: promise.what,
+      when: promise.dueOn && promise.dueOn < today ? `Since ${writeDay(promise.dueOn)}` : 'Today',
+      isUrgent: promise.isMine,
+      action: 'See your notes',
+      href: `/notetaker/notes/${promise.debriefId}`,
     });
   }
 

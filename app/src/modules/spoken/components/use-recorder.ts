@@ -49,7 +49,11 @@ function inSteps(levels: number[]): number[] {
  * One recording at a time, kept in this page. When the microphone is unplugged or a call
  * comes in, what was said so far is kept.
  */
-export function useRecorder(onDone: (recording: Recording) => void) {
+export function useRecorder(
+  onDone: (recording: Recording) => void,
+  /** Stops by itself here. */
+  maxSeconds: number = MAX_SECONDS,
+) {
   /** '' : this browser cannot record. null: not known yet. */
   const format = useSyncExternalStore(noSubscription, detectFormat, () => null);
   const [live, setLive] = useState<{ seconds: number; levels: number[] } | null>(null);
@@ -112,7 +116,7 @@ export function useRecorder(onDone: (recording: Recording) => void) {
     recorder.current = active;
     const ticker = setInterval(() => {
       const seconds = (Date.now() - startedAt) / 1000;
-      if (seconds >= MAX_SECONDS) {
+      if (seconds >= maxSeconds) {
         if (active.state === 'recording') active.stop();
         return;
       }
@@ -137,7 +141,7 @@ export function useRecorder(onDone: (recording: Recording) => void) {
     };
     active.onerror = () => setProblem('stopped');
     active.onstop = () => {
-      const seconds = Math.min((Date.now() - startedAt) / 1000, MAX_SECONDS);
+      const seconds = Math.min((Date.now() - startedAt) / 1000, maxSeconds);
       release.current();
       setLive(null);
       if (seconds < MIN_SECONDS) return setProblem('short');

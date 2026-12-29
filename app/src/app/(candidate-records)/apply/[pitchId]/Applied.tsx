@@ -1,6 +1,7 @@
 import { sharedText } from '@/lib/shared-facts';
 import { BackLink, Icon, Stack } from '@/components/ui';
 import type { ApplyPreview } from '@/modules/hiring';
+import { DoorsLink } from '@/modules/doors/components/DoorsLink';
 import { GonePanel } from '@/modules/outreach/components';
 import {
   CaseStudySheet,
@@ -37,6 +38,9 @@ export function Applied({
           {preview.includesVoiceIntro ? 'They can play your voice intro. ' : ''}You see here when
           they answer.
         </GonePanel>
+        <div>
+          <DoorsLink pitchId={preview.pitchId} />
+        </div>
         <details className={styles.sent}>
           <summary>
             What you sent

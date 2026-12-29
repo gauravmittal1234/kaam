@@ -219,44 +219,42 @@
   color: var(--ind);
 }
 .get {
-  padding: 24px;
+  padding: 28px;
   border-radius: 16px;
-  background: var(--ind-deep);
+  background:
+    radial-gradient(90% 60% at 100% 0%, rgba(59, 63, 216, 0.75), transparent 70%), var(--ink);
+  color: #fff;
 }
 .get h2 {
-  margin-bottom: 16px;
-  font: var(--t-section);
-  color: #fff;
+  margin-bottom: 8px;
+  font: 600 24px/32px var(--disp);
 }
 .get ul {
   list-style: none;
-  display: grid;
-  gap: 8px;
   margin: 0;
   padding: 0;
 }
 .get li {
   display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 12px 16px;
-  border-radius: var(--r-md);
-  background: var(--surface);
-  font: var(--t-meta);
-  color: var(--mute);
+  gap: 16px;
+  padding: 14px 0;
+  color: var(--ind-band);
+}
+.get li + li {
+  border-top: 1px solid rgba(255, 255, 255, 0.14);
 }
 .get svg {
   flex: none;
-  color: var(--ind);
+  color: var(--mar);
 }
 .get small {
   display: block;
-  font: var(--t-meta);
+  font: var(--t-body);
 }
 .get strong {
   display: block;
-  font: var(--t-label);
-  color: var(--ink);
+  font: var(--t-row);
+  color: #fff;
 }
 @media (max-width: 960px) {
   /* Under the form, it is enough to name the parts. */
@@ -267,9 +265,11 @@
     display: flex;
     flex-wrap: wrap;
   }
-  .get li {
+  .get li,
+  .get li + li {
     gap: 8px;
-    padding: 8px 12px;
+    padding: 6px 12px 6px 0;
+    border: 0;
   }
   .get small {
     display: none;

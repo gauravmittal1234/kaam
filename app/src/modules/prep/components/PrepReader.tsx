@@ -2,6 +2,7 @@ import Link from 'next/link';
 import {
   Avatar,
   Badge,
+  ButtonLink,
   Card,
   CompanyMark,
   Icon,
@@ -114,6 +115,16 @@ export function PrepReader({
             </p>
           </div>
           {off && off !== 'Done' ? <strong className={styles.off}>{off}</strong> : null}
+          {ready ? (
+            <ButtonLink
+              href={`/prep/${prep.id}/practice`}
+              variant="primary"
+              className={styles.practise}
+            >
+              <Icon name="mic" size="sm" />
+              Practice interview
+            </ButtonLink>
+          ) : null}
         </div>
       </header>
       {isWorking ? (

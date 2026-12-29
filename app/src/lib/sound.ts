@@ -29,7 +29,7 @@ export interface Listened {
   speech: Span[];
 }
 
-/** No honest recording sent in one piece holds more sound than this. */
+/** No honest recording sent in one piece holds more sound than this, unless the caller says so. */
 const MOST_SECONDS = 120;
 /** A computer that slept can leave a hole in a piece's times. Longer than this is no hole. */
 const MOST_SPAN_SECONDS = 3600;
@@ -153,14 +153,17 @@ function pitchOf(samples: Float32Array): number {
 }
 
 /** Listen to one piece, or null when it is not a recording this can read and decode. */
-export async function listen(bytes: Uint8Array): Promise<Listened | null> {
+export async function listen(
+  bytes: Uint8Array,
+  { mostSeconds = MOST_SECONDS }: { mostSeconds?: number } = {},
+): Promise<Listened | null> {
   const all = packets(bytes);
   if (!all?.length) return null;
   // Counted before anything is decoded: a changed client could pack hours into five megabytes.
   const playedSeconds = all.reduce((total, packet) => total + packetSeconds(packet.data), 0);
   // Both counts, whichever is longer: a changed client could write either one wrong.
   const seconds = Math.max(playedSeconds, ...all.map((p) => p.at + packetSeconds(p.data)));
-  if (playedSeconds > MOST_SECONDS || seconds > MOST_SPAN_SECONDS) return null;
+  if (playedSeconds > mostSeconds || seconds > MOST_SPAN_SECONDS) return null;
   const decoder = new OpusDecoder({
     sampleRate: RATE,
     channels: 1,

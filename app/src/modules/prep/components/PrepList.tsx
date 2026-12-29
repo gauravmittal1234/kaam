@@ -210,9 +210,10 @@ const GET: { icon: IconName; title: string; text: string }[] = [
   { icon: 'chat', title: 'Questions to expect', text: 'Say them aloud, then see a plan' },
   { icon: 'eye', title: 'Questions to ask', text: 'And what a good answer sounds like' },
   { icon: 'idea', title: 'Estimates and cases', text: 'Worked out, step by step' },
+  { icon: 'mic', title: 'A practice interview', text: 'With these questions, out loud' },
 ];
 
-/** Beside the form: the five parts a preparation holds. */
+/** Beside the form: the parts a preparation holds. */
 export function WhatYouGet() {
   return (
     <section className={styles.get}>

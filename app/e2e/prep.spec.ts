@@ -154,7 +154,7 @@ test('a candidate prepares for an interview from a role, reads every part, and n
   await page.getByRole('button', { name: 'Delete this preparation' }).click();
   await page.getByRole('button', { name: 'Yes, delete it' }).click();
   await expect(page).toHaveURL(/\/prep$/);
-  await expect(page.getByText('Nothing prepared yet')).toBeVisible();
+  await expect(page.getByTestId('practise-first')).toBeVisible();
 });
 
 test('a candidate prepares for a company typed in by hand', async ({ page, browser, baseURL }) => {
