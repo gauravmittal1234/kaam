@@ -50,7 +50,19 @@
   text-decoration-thickness: 1px;
   text-underline-offset: 0.22em;
 }
-.wr a:focus-visible {
+.wr button {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.wr [data-to] {
+  cursor: pointer;
+}
+.wr :is(a, button, summary, input, [tabindex]):focus-visible {
   outline: 3px solid currentcolor;
   outline-offset: 3px;
 }
@@ -61,6 +73,9 @@
   min-height: 48px;
   text-decoration: none;
   white-space: nowrap;
+}
+.wr-contact {
+  align-items: center;
 }
 .wr-contact a {
   display: inline-block;
@@ -78,8 +93,90 @@
   padding: 12px 0;
 }
 
+
+/* How many letters a line has, so that it is set as large as its column takes and never cut. */
+.wr-n8 {
+  --n: 8;
+}
+.wr-n10 {
+  --n: 10;
+}
+.wr-n12 {
+  --n: 12;
+}
+.wr-n14 {
+  --n: 14;
+}
+.wr-n16 {
+  --n: 16;
+}
+.wr-n18 {
+  --n: 18;
+}
+.wr-n20 {
+  --n: 20;
+}
+.wr-n22 {
+  --n: 22;
+}
+.wr-n24 {
+  --n: 24;
+}
+.wr-n26 {
+  --n: 26;
+}
+.wr-n28 {
+  --n: 28;
+}
+.wr-n30 {
+  --n: 30;
+}
+.wr-n32 {
+  --n: 32;
+}
+.wr-n34 {
+  --n: 34;
+}
+.wr-n36 {
+  --n: 36;
+}
+.wr-n38 {
+  --n: 38;
+}
+.wr-n40 {
+  --n: 40;
+}
+.wr-n42 {
+  --n: 42;
+}
+.wr-n44 {
+  --n: 44;
+}
+
+/* What only works with the script is not drawn without it. */
+.wr:not(.is-live) :is(.wr-copy, .wr-live) {
+  display: none;
+}
+/* Below the screen and not yet seen. The script alone sets this, so without it nothing is hidden. */
+.wr [data-in] {
+  transition:
+    opacity 0.7s cubic-bezier(0.16, 1, 0.3, 1),
+    transform 0.9s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.wr .wr-wait {
+  opacity: 0;
+  transform: translateY(28px);
+}
+@media (prefers-reduced-motion: reduce) {
+  .wr.wr *,
+  .wr.wr *::before,
+  .wr.wr *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
 /* On paper: black on white, in one column, with nothing that only makes sense on a screen. */
-/* On paper: one plain column in the design's own letters. */
 @media print {
   .wr.wr,
   .wr.wr * {
@@ -127,7 +224,14 @@
     padding: 0 !important;
     border: 0 !important;
   }
-  .wr.wr :is([class*='skills'], .ed-json) li {
+  .wr.wr .wr-wait {
+    opacity: 1 !important;
+  }
+  .wr.wr details::details-content {
+    block-size: auto !important;
+    content-visibility: visible !important;
+  }
+  .wr.wr [class*='skills'] li {
     display: inline-block !important;
     margin: 0 14pt 0 0 !important;
   }
@@ -149,7 +253,7 @@
   .wr.wr h3 {
     font-weight: 700 !important;
   }
-  .wr.wr :is(svg, nav, .wr-button, .wr-foot, [aria-hidden='true']) {
+  .wr.wr :is(svg, nav, canvas, button, input, .wr-button, .wr-live, .wr-end, .wr-foot, [aria-hidden='true']) {
     display: none !important;
   }
   .wr.wr article {

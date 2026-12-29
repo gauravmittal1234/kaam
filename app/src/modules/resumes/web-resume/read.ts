@@ -25,6 +25,8 @@ export interface WebJob {
   isNow: boolean;
   /** "2 yrs 9 mos". Only when both ends name a month, so it is never a guess. */
   length: string | null;
+  /** Where it can be seen, when they gave an address. */
+  link: { text: string; href: string } | null;
   lead: Figure | null;
   points: string[];
 }
@@ -32,6 +34,8 @@ export interface WebStudy {
   title: string;
   place: string | null;
   dates: string | null;
+  start: number | null;
+  end: number | null;
   marks: string | null;
 }
 /** A stretch of time to be drawn: a job, or a course of study. */
@@ -46,6 +50,8 @@ export interface WebList {
   isList: boolean;
   lines: { text: string; from: string | null }[];
 }
+/** The parts between the opening of a page and its end, in the order they are to stand in. */
+export type WebPart = 'opening' | 'jobs' | 'projects' | 'skills' | 'studies' | `list${number}`;
 export interface WebDoc {
   name: string;
   words: string[];
@@ -57,7 +63,12 @@ export interface WebDoc {
   /** In a script the page's own fonts do not have. */
   isOtherScript: boolean;
   headline: string | null;
+  /** What they typed themselves about what they look for. Never worked out. */
+  note: string | null;
+  /** The job they are in, when their dates say so. */
+  now: WebJob | null;
   contact: ContactItem[];
+  order: WebPart[];
   /** The summary: its first sentence, and what follows as paragraphs. */
   opening: { title: string; first: string; rest: string[] } | null;
   figures: Figure[];
@@ -166,7 +177,10 @@ export function readDocument(document: ResumeDocument, pull: Pull, today = new D
   const doc: WebDoc = {
     ...nameOf(document.name),
     headline: document.headline,
+    note: document.note ?? null,
+    now: null,
     contact: document.contact,
+    order: [],
     opening: null,
     figures: [],
     jobs: null,
@@ -175,6 +189,10 @@ export function readDocument(document: ResumeDocument, pull: Pull, today = new D
     skills: null,
     lists: [],
     times: { jobs: [], studies: [] },
+  };
+  const addList = (list: WebList) => {
+    doc.order.push(`list${doc.lists.length}`);
+    doc.lists.push(list);
   };
   for (const section of document.sections) {
     switch (section.kind) {
@@ -187,8 +205,9 @@ export function readDocument(document: ResumeDocument, pull: Pull, today = new D
             first: opening,
             rest: [more, ...rest].filter(Boolean),
           };
+          doc.order.push('opening');
         } else {
-          doc.lists.push(asList(section.title, section.paragraphs, false));
+          addList(asList(section.title, section.paragraphs, false));
         }
         break;
       }
@@ -197,28 +216,44 @@ export function readDocument(document: ResumeDocument, pull: Pull, today = new D
           ...job,
           points: [...job.points],
           ...readDates(job.dates, now),
+          link: job.link ?? null,
           lead: null,
         }));
         const part = /project/i.test(section.title) ? 'projects' : 'jobs';
         const known = doc[part];
         if (known) known.items.push(...items);
-        else doc[part] = { title: section.title, items };
+        else {
+          doc[part] = { title: section.title, items };
+          doc.order.push(part);
+        }
         break;
       }
       case 'education': {
-        const items = section.entries.map((entry) => ({
-          title: entry.title,
-          place: entry.place,
-          dates: entry.dates,
-          marks: (entry as { marks?: string | null }).marks || null,
-        }));
+        const items = section.entries.map((entry) => {
+          const { start, end } = readDates(entry.dates, now);
+          return {
+            title: entry.title,
+            place: entry.place,
+            dates: entry.dates,
+            // A course can end in the future, and the page shows no year that has not come.
+            start: start === null ? null : Math.min(start, now),
+            end: end === null ? null : Math.min(end, now),
+            marks: entry.marks || null,
+          };
+        });
         if (doc.studies) doc.studies.items.push(...items);
-        else doc.studies = { title: section.title, items };
+        else {
+          doc.studies = { title: section.title, items };
+          doc.order.push('studies');
+        }
         break;
       }
       case 'skills':
         if (doc.skills) doc.skills.names.push(...section.skills);
-        else doc.skills = { title: section.title, names: [...section.skills] };
+        else {
+          doc.skills = { title: section.title, names: [...section.skills] };
+          doc.order.push('skills');
+        }
         break;
       case 'results': {
         const plain: WebList = { title: section.title, isList: true, lines: [] };
@@ -229,21 +264,24 @@ export function readDocument(document: ResumeDocument, pull: Pull, today = new D
             doc.figures.push({ figure, text: item.text, from: item.from });
           else plain.lines.push({ text: item.text, from: item.from });
         }
-        if (plain.lines.length > 0) doc.lists.push(plain);
+        if (plain.lines.length > 0) addList(plain);
         break;
       }
       case 'text':
-        doc.lists.push(
+        addList(
           asList(section.title, section.lines, (section as { isList?: boolean }).isList === true),
         );
     }
   }
   const jobs = doc.jobs?.items ?? [];
+  doc.now = jobs.find((job) => job.isNow) ?? null;
   if (pull === 'top') pullTop(doc, jobs);
   if (pull === 'each') [...jobs, ...(doc.projects?.items ?? [])].forEach(leadWithBest);
   const timeOf = (label: string, dates: string | null): WebTime[] => {
     const { start, end, isNow } = readDates(dates, now);
-    return start === null ? [] : [{ label, start, end: end ?? Math.min(now, start + 1), isNow }];
+    return start === null
+      ? []
+      : [{ label, start: Math.min(start, now), end: Math.min(end ?? start + 1, now), isNow }];
   };
   doc.times = {
     jobs: jobs.flatMap((job) => timeOf(job.company ?? job.title, job.dates)),
@@ -252,18 +290,6 @@ export function readDocument(document: ResumeDocument, pull: Pull, today = new D
     ),
   };
   return doc;
-}
-
-/** What to draw when time is the picture. One job alone is no picture, so its studies join it. */
-export const drawnTimes = ({ times }: WebDoc): WebTime[] => {
-  const drawn = times.jobs.length > 1 ? times.jobs : [...times.jobs, ...times.studies];
-  return drawn.length > 1 ? drawn.slice(0, 12) : [];
-};
-/** "2016 to now" */
-export function spanOf(times: WebTime[]): { from: string; to: string | null } {
-  const from = String(Math.floor(Math.min(...times.map((time) => time.start))));
-  const last = String(Math.floor(Math.max(...times.map((time) => time.end))));
-  return { from, to: times.some((time) => time.isNow) ? 'now' : last === from ? null : last };
 }
 
 const asList = (title: string, lines: string[], isList: boolean): WebList => ({
@@ -312,4 +338,102 @@ function leadWithBest(job: WebJob) {
   const text = job.points[best.point] as string;
   job.lead = { figure: cutFigure(text) as string, text, from: null };
   job.points = job.points.filter((_, point) => point !== best.point);
+}
+
+/** What a figure says, for a picture of it. Read from the words around it, and null when unsure. */
+export type Chart =
+  /** "from 31% to 22%" */
+  | { kind: 'change'; from: number; to: number; unit: string }
+  /** "down by 38%": against the same thing before, set to a hundred. */
+  | { kind: 'grew' | 'fell'; by: number }
+  /** "99.9% uptime": a part of a whole. */
+  | { kind: 'share'; of: number }
+  /** "10x", "doubled", "halved" */
+  | { kind: 'times'; by: number }
+  /** "14,000 merchants": one dot for every so many. */
+  | { kind: 'count'; value: number; each: number };
+
+const amountOf = (text: string) => {
+  const found = /\d+(?:,\d+)*(?:\.\d+)?/.exec(text)?.[0];
+  return found ? Number(found.replaceAll(',', '')) : Number.NaN;
+};
+const SCALE: [RegExp, number][] = [
+  [/lakh crores?/i, 1e12],
+  [/\bcr(?:ores?)?\b/i, 1e7],
+  [/\blakhs?\b/i, 1e5],
+  [/\d\s?(?:m|mn|million)\b/i, 1e6],
+  [/\d\s?(?:bn|billion)\b/i, 1e9],
+  [/\d\s?k\b/i, 1e3],
+];
+const scaled = (text: string) => amountOf(text) * (SCALE.find(([unit]) => unit.test(text))?.[1] ?? 1);
+const WORD_TIMES: Record<string, number> = {
+  doubled: 2,
+  twofold: 2,
+  tripled: 3,
+  trebled: 3,
+  threefold: 3,
+  quadrupled: 4,
+  tenfold: 10,
+  halved: 0.5,
+};
+const UP = /\b(?:grew|grow|grown|raised|increased|increase|lifted|improved|boosted|up|higher|added|gained|expanded)\b/i;
+const DOWN =
+  /\b(?:cut|reduced|reduce|lowered|down|decreased|dropped|brought down|shrank|saved|fewer|less|slashed|trimmed)\b/i;
+
+export function chartOf({ figure, text }: Pick<Figure, 'figure' | 'text'>): Chart | null {
+  const [from, to] = figure.split(/\sto\s/i);
+  if (from && to) {
+    const unitOf = (part: string) => part.replace(/[\d.,\s]/g, '').toLowerCase();
+    // "4 lakh to 40 lakh" is one unit, "3 days to 4 hours" is not, and "4 to 9 days" names it once.
+    if (unitOf(from) && unitOf(to) && unitOf(from).replace(/s$/, '') !== unitOf(to).replace(/s$/, ''))
+      return null;
+    const [before, after] = [amountOf(from), amountOf(to)];
+    return before > 0 && after >= 0
+      ? { kind: 'change', from: before, to: after, unit: unitOf(to) || unitOf(from) }
+      : null;
+  }
+  const word = WORD_TIMES[figure.toLowerCase().replace('-', '')];
+  if (word) return { kind: 'times', by: word };
+  if (/\dx$/i.test(figure)) {
+    const by = amountOf(figure);
+    return by > 1 && by <= 100 ? { kind: 'times', by } : null;
+  }
+  if (/%|per ?cent/i.test(figure)) {
+    const value = amountOf(figure);
+    const before = text.slice(0, text.indexOf(figure));
+    const isBy = /\bby\s*(?:about|over|nearly|almost|around)?\s*$/i.test(before);
+    if (isBy && DOWN.test(before) && !UP.test(before) && value <= 100)
+      return { kind: 'fell', by: value };
+    if (isBy && UP.test(before) && !DOWN.test(before) && value <= 900)
+      return { kind: 'grew', by: value };
+    // "to 98%", "kept 99.98% uptime": a level. Anything else might be either, so it is not drawn.
+    return value <= 100 && /\b(?:to|at|kept|with|of|achieved|maintained|held|above)\s*(?:over|about|nearly)?\s*$/i.test(before)
+      ? { kind: 'share', of: value }
+      : null;
+  }
+  // Money is a sum and not a crowd: it stands as a number.
+  if (/₹|\$|€|£|\brs|\binr|\busd/i.test(figure)) return null;
+  const value = scaled(figure);
+  if (!Number.isInteger(value) || value < 3) return null;
+  // A round number for each dot, so that there are never more dots than the eye takes in.
+  const least = 10 ** Math.max(0, Math.floor(Math.log10(value / 150)));
+  const each = [1, 2, 5, 10].map((unit) => unit * least).find((size) => value / size <= 150) ?? 1;
+  return { kind: 'count', value, each };
+}
+
+/** A number from a text, the same for the same text: for drawings that are a person's own. */
+export function seedOf(text: string): number {
+  let seed = 2166136261;
+  for (const letter of text) seed = Math.imul(seed ^ (letter.codePointAt(0) ?? 0), 16777619);
+  return seed >>> 0;
+}
+/** Numbers from 0 to 1 that follow from a seed. */
+export function randomFrom(seed: number): () => number {
+  let at = seed;
+  return () => {
+    at = (at + 0x6d2b79f5) >>> 0;
+    let mixed = Math.imul(at ^ (at >>> 15), 1 | at);
+    mixed = (mixed + Math.imul(mixed ^ (mixed >>> 7), 61 | mixed)) ^ mixed;
+    return ((mixed ^ (mixed >>> 14)) >>> 0) / 4294967296;
+  };
 }

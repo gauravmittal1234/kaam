@@ -1,31 +1,25 @@
 import type { ComponentType, ReactNode } from 'react';
 import type { ResumeDocument } from '../types';
 import type { WebDesign, WebLook } from './designs';
-import { Editor } from './Editor';
-import { Frontpage } from './Frontpage';
-import { Grid } from './Grid';
-import { Letterhead } from './Letterhead';
-import { Metro } from './Metro';
+import { Feature } from './Feature';
+import { Index } from './Index';
+import { Launch } from './Launch';
 import type { DesignProps } from './parts';
-import { Poster } from './Poster';
-import { Print } from './Print';
+import { Studio } from './Studio';
+import { Timeline } from './Timeline';
 import { readDocument, type Pull } from './read';
-import { Tiles } from './Tiles';
 
 const DRAWN: Record<WebDesign, { Design: ComponentType<DesignProps>; pull: Pull }> = {
-  tiles: { Design: Tiles, pull: 'top' },
-  editor: { Design: Editor, pull: 'none' },
-  metro: { Design: Metro, pull: 'each' },
-  poster: { Design: Poster, pull: 'each' },
-  frontpage: { Design: Frontpage, pull: 'top' },
-  grid: { Design: Grid, pull: 'each' },
-  print: { Design: Print, pull: 'each' },
-  letterhead: { Design: Letterhead, pull: 'none' },
-};
+  feature: { Design: Feature, pull: 'each' },
+  launch: { Design: Launch, pull: 'top' },
+  index: { Design: Index, pull: 'each' },
+  timeline: { Design: Timeline, pull: 'each' },
+  studio: { Design: Studio, pull: 'each' },
+} as never;
 
 /**
- * A resume as a page on the web, in one of its designs. No script, no state and plain class names:
- * the public page is made of this alone, and the editor shows the very same thing.
+ * A resume as a page on the web, in one of its designs. No state and plain class names: the public
+ * page is made of this alone, and the editor shows the very same thing. `enhance.js` makes it move.
  */
 export function WebResume({
   document,

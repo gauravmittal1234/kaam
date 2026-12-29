@@ -1,0 +1,295 @@
+/**
+ * What moves on a web resume. The page is whole without this file: it is put into the page as it
+ * stands (with the page's own nonce) and the editor's preview runs the very same code. It reads
+ * data attributes and never adds words. No library, nothing fetched, nothing counted or sent.
+ *
+ * `scroller`: the box the page scrolls in. Null when it is the window.
+ */
+export function enhance(root, { scroller = null } = {}) {
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const stop = new AbortController();
+  const on = (target, type, act, more) =>
+    target.addEventListener(type, act, { signal: stop.signal, ...more });
+  const all = (selector, from = root) => [...from.querySelectorAll(selector)];
+  const clamp = (value) => Math.min(1, Math.max(0, value));
+  const timers = new Set();
+  const later = (act, wait) => timers.add(setTimeout(act, wait));
+
+  root.classList.add('is-live');
+  if (still) root.classList.add('is-still');
+
+  /** The height of what is seen, and where a part stands in it. The preview is drawn smaller. */
+  const seen = () => (scroller ? scroller.clientHeight : innerHeight);
+  const boxOf = (element) => {
+    const box = element.getBoundingClientRect();
+    if (!scroller) return { top: box.top, height: box.height };
+    const frame = scroller.getBoundingClientRect();
+    const scale = frame.height / scroller.offsetHeight || 1;
+    return { top: (box.top - frame.top) / scale, height: box.height / scale };
+  };
+  const scrolled = () => (scroller ? scroller.scrollTop : scrollY);
+  const scrollTo = (top, isSmooth = true) =>
+    (scroller ?? window).scrollTo({ top, behavior: isSmooth && !still ? 'smooth' : 'instant' });
+
+  // --- arriving, and counting up -----------------------------------------------------
+  const texts = (element) => {
+    const walk = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
+    const found = [];
+    while (walk.nextNode()) if (/\d/.test(walk.currentNode.nodeValue)) found.push(walk.currentNode);
+    return found;
+  };
+  const written = new Map();
+  const count = (element) => {
+    for (const node of texts(element)) {
+      const whole = node.nodeValue;
+      written.set(node, whole);
+      const start = performance.now();
+      const step = (now) => {
+        if (stop.signal.aborted) return;
+        const at = 1 - (1 - clamp((now - start) / 1500)) ** 4;
+        node.nodeValue =
+          at >= 1
+            ? whole
+            : whole.replace(/\d[\d,]*(?:\.\d+)?/, (found) => {
+                const digits = (found.split('.')[1] ?? '').length;
+                const value = (Number(found.replaceAll(',', '')) * at).toFixed(digits);
+                return found.includes(',') ? Number(value).toLocaleString('en-IN') : value;
+              });
+        if (at < 1) requestAnimationFrame(step);
+      };
+      requestAnimationFrame(step);
+    }
+  };
+  const arrive = new IntersectionObserver(
+    (entries) => {
+      let order = 0;
+      for (const { isIntersecting, target, boundingClientRect, rootBounds } of entries) {
+        // Jumped over: it has been passed, so it is there when they come back.
+        const isPassed = rootBounds && boundingClientRect.bottom < rootBounds.top;
+        if (!isIntersecting && !isPassed) continue;
+        arrive.unobserve(target);
+        later(() => target.classList.remove('wr-wait'), isPassed ? 0 : Math.min(order, 6) * 70);
+        target.classList.add('is-in');
+        order += 1;
+        if (target.hasAttribute('data-count') && !still && isIntersecting) count(target);
+      }
+    },
+    { root: scroller, rootMargin: '0px 0px -8% 0px' },
+  );
+  for (const element of all('[data-in], [data-count], [data-draw]')) {
+    if (!still && element.hasAttribute('data-in') && boxOf(element).top > seen() * 0.92)
+      element.classList.add('wr-wait');
+    arrive.observe(element);
+  }
+
+  // --- what follows the scroll -------------------------------------------------------
+  const tracks = all('[data-track]');
+  const passes = all('[data-pass]');
+  const parts = all('[data-part]');
+  const ways = all('[data-to]');
+  const ticks = [];
+  let current = null;
+  let frame = 0;
+  const set = (element, name, value) => element.style.setProperty(name, value.toFixed(4));
+  const tick = () => {
+    frame = 0;
+    const height = seen();
+    const whole = (scroller ?? document.documentElement).scrollHeight - height;
+    set(root, '--p', whole > 0 ? clamp(scrolled() / whole) : 0);
+    for (const track of tracks) {
+      const box = boxOf(track);
+      set(track, '--t', clamp(-box.top / Math.max(1, box.height - height)));
+    }
+    for (const pass of passes) {
+      const box = boxOf(pass);
+      set(pass, '--v', clamp((height - box.top) / (height + box.height)));
+    }
+    let now = parts[0];
+    for (const element of parts) if (boxOf(element).top < height * 0.42) now = element;
+    if (whole > 0 && scrolled() >= whole - 2) now = parts.at(-1);
+    if (now && now !== current) {
+      current = now;
+      root.dataset.at = now.dataset.part;
+      for (const way of ways) {
+        if (way.dataset.to === now.dataset.part) way.setAttribute('aria-current', 'true');
+        else way.removeAttribute('aria-current');
+      }
+    }
+    for (const act of ticks) act();
+  };
+  const ask = () => {
+    frame ||= requestAnimationFrame(tick);
+  };
+  on(scroller ?? window, 'scroll', ask, { passive: true });
+  const resized = new ResizeObserver(ask);
+  resized.observe(root);
+
+  // --- ways to a part, and copying an address ----------------------------------------
+  const goTo = (name) => {
+    const target = parts.find((element) => element.dataset.part === name);
+    if (!target) return false;
+    const gap = Number.parseFloat(getComputedStyle(target).scrollMarginTop) || 0;
+    scrollTo(scrolled() + boxOf(target).top - gap);
+    return true;
+  };
+  on(root, 'click', (event) => {
+    const way = event.target.closest('[data-to]');
+    if (way && goTo(way.dataset.to)) {
+      event.preventDefault();
+      if (!scroller) history.replaceState(null, '', `#${way.dataset.to}`);
+    }
+    const copy = event.target.closest('[data-copy]');
+    if (copy && navigator.clipboard) {
+      const label = copy.textContent;
+      navigator.clipboard.writeText(copy.dataset.copy).then(
+        () => {
+          copy.textContent = 'Copied';
+          later(() => (copy.textContent = label), 1600);
+        },
+        () => {},
+      );
+    }
+  });
+
+  // On paper everything is open.
+  on(window, 'beforeprint', () => {
+    for (const details of all('details:not([open])')) details.open = true;
+  });
+
+  const tools = { root, scroller, still, on, all, boxOf, seen, scrolled, scrollTo, goTo, clamp, set };
+  const design = DESIGNS[/\bwr-(\w+)/.exec(root.className)?.[1] ?? ''];
+  const act = design?.({ ...tools, later });
+  if (act) ticks.push(act);
+  tick();
+
+  return () => {
+    stop.abort();
+    arrive.disconnect();
+    resized.disconnect();
+    cancelAnimationFrame(frame);
+    timers.forEach(clearTimeout);
+    for (const [node, whole] of written) node.nodeValue = whole;
+    root.classList.remove('is-live', 'is-still');
+    for (const element of all('.wr-wait')) element.classList.remove('wr-wait');
+  };
+}
+
+/** What one design does that the others do not. Each may give back what to do on every scroll. */
+const DESIGNS = {
+  /** A keynote: the opening lights up word by word, and the results take turns on one stage. */
+  launch({ all, boxOf, seen, still, clamp, set }) {
+    if (still) return null;
+    const words = all('.la-w');
+    const opening = all('.la-first')[0];
+    const stage = all('.la-stage')[0];
+    const panels = stage ? all('.la-panel', stage) : [];
+    if (panels.length > 1) stage.classList.add('is-pinned');
+    let shown = -1;
+    return () => {
+      if (opening) {
+        const box = boxOf(opening);
+        const at = clamp((seen() * 0.9 - box.top) / (box.height + seen() * 0.35));
+        words.forEach((word, index) =>
+          word.classList.toggle('is-lit', at * words.length > index + 0.2),
+        );
+      }
+      if (panels.length < 2) return;
+      const box = boxOf(stage);
+      const at = clamp(-box.top / Math.max(1, box.height - seen()));
+      set(stage, '--t', at);
+      const now = Math.min(panels.length - 1, Math.floor(at * panels.length));
+      if (now === shown) return;
+      shown = now;
+      panels.forEach((panel, index) => {
+        panel.classList.toggle('is-now', index === now);
+        panel.classList.toggle('is-gone', index < now);
+      });
+    };
+  },
+  /** The table: one kind at a time, and the arrows go from row to row. */
+  index({ root, on, all }) {
+    const choices = all('.ix-choice');
+    const groups = all('.ix-group');
+    on(root, 'click', (event) => {
+      const choice = event.target.closest('.ix-choice');
+      if (!choice) return;
+      for (const other of choices) other.setAttribute('aria-pressed', String(other === choice));
+      for (const group of groups)
+        group.hidden = choice.value !== '' && group.dataset.kind !== choice.value;
+    });
+    on(root, 'keydown', (event) => {
+      const step = { ArrowDown: 1, ArrowUp: -1 }[event.key];
+      if (!step || !event.target.closest('.ix-row > summary')) return;
+      const rows = all('.ix-group:not([hidden]) .ix-row > summary');
+      const next = rows[rows.indexOf(event.target) + step];
+      if (!next) return;
+      event.preventDefault();
+      next.focus();
+    });
+  },
+  /** The dial: the year follows the page, and pulling the dial moves the page to that year. */
+  timeline({ root, on, all, boxOf, seen, scrolled, scrollTo, clamp, set }) {
+    const [run] = all('.ti-run');
+    const [dial] = all('.ti-dial');
+    const [year] = all('.ti-year');
+    if (!run || !dial || !year) return null;
+    const [input] = all('input', dial);
+    const eras = all('[data-start]').map((element) => ({
+      element,
+      start: Number(element.dataset.start),
+      end: Number(element.dataset.end),
+      tone: element.dataset.tone,
+    }));
+    const [from, to] = [Number(input.min), Number(input.max)];
+    const shares = () => {
+      const line = seen() * 0.42;
+      return eras.map((era) => {
+        const box = boxOf(era.element);
+        return { ...era, top: box.top - line, height: box.height };
+      });
+    };
+    on(input, 'input', () => {
+      const wanted = Number(input.value);
+      const found = shares();
+      const near = (era) => Math.max(era.start - wanted, wanted - era.end, 0);
+      const era = found.reduce((best, next) => (near(next) < near(best) ? next : best));
+      const part = clamp((era.end - wanted) / Math.max(0.05, era.end - era.start));
+      scrollTo(scrolled() + era.top + 2 + part * (era.height - 4), false);
+    });
+    return () => {
+      const found = shares();
+      const era = found.findLast((each) => each.top <= 0) ?? found[0];
+      const part = clamp(-era.top / era.height);
+      const at = era.end - part * (era.end - era.start);
+      year.textContent = String(Math.floor(at + 0.0001));
+      set(dial, '--at', clamp((at - from) / (to - from)));
+      if (document.activeElement !== input) input.value = String(at);
+      input.setAttribute('aria-valuetext', year.textContent);
+      root.dataset.tone = era.tone;
+      for (const each of found) each.element.classList.toggle('is-now', each.element === era.element);
+    };
+  },
+  /** Sheets of paper that come to lie on one another, and cut-outs that lean to the pointer. */
+  studio({ root, still, on, all, seen, set }) {
+    const sheets = all('.st-sheet');
+    const [art] = all('.st-art');
+    if (art && !still) {
+      on(root, 'pointermove', (event) => {
+        const box = art.getBoundingClientRect();
+        set(art, '--x', (event.clientX - box.left) / box.width - 0.5);
+        set(art, '--y', (event.clientY - box.top) / box.height - 0.5);
+      });
+    }
+    // One press turns a cut-out, as one would on a table.
+    on(root, 'click', (event) => {
+      const piece = event.target.closest('.st-piece');
+      if (!piece) return;
+      piece.dataset.turn = String((Number(piece.dataset.turn ?? 0) + 1) % 4);
+    });
+    return () => {
+      // A sheet taller than the screen is read to its end before the next one covers it.
+      for (const sheet of sheets)
+        sheet.style.setProperty('--stick', `${Math.min(0, seen() - sheet.offsetHeight)}px`);
+    };
+  },
+};

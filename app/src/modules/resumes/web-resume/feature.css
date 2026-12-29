@@ -1,0 +1,536 @@
+@font-face {
+  font-family: 'WR Caslon';
+  font-style: normal;
+  font-weight: 400 700;
+  font-display: swap;
+  src: url('/web-fonts/libre-caslon-condensed.1.woff2') format('woff2');
+  unicode-range: U+0020-00FF, U+2013-2026, U+20AC, U+20B9, U+2190-2212;
+}
+@font-face {
+  font-family: 'WR Caslon';
+  font-style: normal;
+  font-weight: 400 700;
+  font-display: swap;
+  src: url('/web-fonts/libre-caslon-condensed-ext.1.woff2') format('woff2');
+  unicode-range: U+0100-024F;
+}
+@font-face {
+  font-family: 'WR Caslon';
+  font-style: italic;
+  font-weight: 400 700;
+  font-display: swap;
+  src: url('/web-fonts/libre-caslon-condensed-italic.1.woff2') format('woff2');
+  unicode-range: U+0020-00FF, U+2013-2026, U+20AC, U+20B9, U+2190-2212;
+}
+@font-face {
+  font-family: 'WR Caslon';
+  font-style: italic;
+  font-weight: 400 700;
+  font-display: swap;
+  src: url('/web-fonts/libre-caslon-condensed-italic-ext.1.woff2') format('woff2');
+  unicode-range: U+0100-024F;
+}
+@font-face {
+  font-family: 'WR Source';
+  font-style: normal;
+  font-weight: 400 600;
+  font-display: swap;
+  src: url('/web-fonts/source-serif-4.1.woff2') format('woff2');
+  unicode-range: U+0020-00FF, U+2013-2026, U+20AC, U+20B9, U+2190-2212;
+}
+@font-face {
+  font-family: 'WR Source';
+  font-style: normal;
+  font-weight: 400 600;
+  font-display: swap;
+  src: url('/web-fonts/source-serif-4-ext.1.woff2') format('woff2');
+  unicode-range: U+0100-024F;
+}
+.wr-feature {
+  --field: #123a2f;
+  --on: #d6f0c2;
+  --paper: #fff;
+  --ink: #14211c;
+  --soft: #55645d;
+  --line: #d5ddd8;
+  --mark: #1f6b52;
+  --wash: #e6f3dc;
+  --display: 'WR Caslon', 'Noto Serif Devanagari', 'Kohinoor Devanagari', 'Nirmala UI', Georgia, serif;
+  background: var(--paper);
+  color: var(--ink);
+  font:
+    400 20px/1.6 'WR Source',
+    'Noto Serif Devanagari',
+    'Kohinoor Devanagari',
+    'Nirmala UI',
+    Georgia,
+    serif;
+}
+.wr-feature-ink {
+  --field: #1b2559;
+  --on: #ffd9c7;
+  --ink: #171b33;
+  --soft: #585e7c;
+  --line: #dadcea;
+  --mark: #3a49a8;
+  --wash: #ffe9df;
+}
+.wr-feature-plum {
+  --field: #4a1238;
+  --on: #ffd0e4;
+  --ink: #2a1322;
+  --soft: #725868;
+  --line: #ead9e2;
+  --mark: #97296f;
+  --wash: #ffe6f0;
+}
+.wr-feature-sky {
+  --field: #bfe0f5;
+  --on: #10324a;
+  --ink: #10222f;
+  --soft: #50636f;
+  --line: #d3dfe7;
+  --mark: #1c638f;
+  --wash: #e3f2fb;
+}
+.wr-feature ::selection {
+  background: var(--on);
+  color: var(--field);
+}
+.fe-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+/* The cover stays where it is while the story slides over it. */
+.fe-cover {
+  position: sticky;
+  top: 0;
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  min-height: var(--wr-screen);
+  overflow: clip;
+  padding: 32px 48px 40px;
+  background: var(--field);
+  color: var(--on);
+}
+.fe-letter {
+  position: absolute;
+  right: -3cqw;
+  bottom: -0.27em;
+  color: color-mix(in oklab, var(--on) 13%, var(--field));
+  font: italic 400 min(92cqw, calc(var(--wr-screen) * 1.42)) / 1 var(--display);
+  user-select: none;
+}
+.fe-top {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px 40px;
+}
+.fe-contact {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 28px;
+  font-size: 17px;
+}
+.fe-button {
+  padding: 0 24px;
+  border-radius: 99px;
+  background: var(--on);
+  color: var(--field);
+  font-size: 17px;
+  font-weight: 600;
+}
+.fe-title {
+  position: relative;
+  align-self: end;
+  padding: 80px 0 40px;
+}
+.fe-name {
+  max-width: 11ch;
+  font: 400 176px/0.86 var(--display);
+  letter-spacing: -0.035em;
+  text-wrap: balance;
+}
+.fe-name.is-m {
+  font-size: 152px;
+}
+.fe-name.is-l {
+  font-size: 116px;
+}
+.fe-name.is-xl {
+  max-width: 16ch;
+  font-size: 84px;
+}
+.fe-headline {
+  max-width: 24ch;
+  margin-top: 28px !important;
+  font: italic 400 44px/1.08 var(--display);
+  letter-spacing: -0.01em;
+  text-wrap: balance;
+}
+.fe-under {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 40px;
+  font-size: 18px;
+}
+
+@supports (animation-timeline: scroll()) {
+  .is-live .fe-letter {
+    animation: fe-drift linear both;
+    animation-timeline: scroll(nearest);
+    animation-range: 0 1000px;
+  }
+  .is-live .fe-title {
+    animation: fe-rise linear both;
+    animation-timeline: scroll(nearest);
+    animation-range: 0 900px;
+  }
+}
+@keyframes fe-drift {
+  to {
+    transform: translate(-22cqw, 6cqw);
+  }
+}
+@keyframes fe-rise {
+  to {
+    transform: translateY(-120px);
+  }
+}
+
+/* The story */
+.fe-sheet {
+  position: relative;
+  display: grid;
+  grid-template-columns: 220px minmax(0, 640px) 1fr;
+  gap: 0 72px;
+  padding: 136px 48px 120px;
+  background: var(--paper);
+}
+.fe-rail {
+  position: sticky;
+  top: 48px;
+  align-self: start;
+  padding-left: 18px;
+  font-size: 16px;
+  line-height: 1.35;
+  color: var(--soft);
+}
+.is-live .fe-rail::before {
+  content: '';
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 2px;
+  background: var(--mark);
+  transform: scaleY(var(--p, 0));
+  transform-origin: 0 0;
+}
+.fe-rail::after {
+  content: '';
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 1px;
+  background: var(--line);
+}
+.fe-rail [data-to] {
+  display: inline-block;
+  padding: 6px 0;
+  text-decoration: none;
+  transition: color 0.3s;
+}
+.fe-rail [data-to]:hover,
+.fe-rail [aria-current] {
+  color: var(--ink);
+}
+.fe-rail [aria-current] {
+  font-weight: 600;
+}
+.fe-rail ol ol {
+  padding: 0 0 6px 14px;
+}
+.fe-rail ol ol [data-to] {
+  padding: 3px 0;
+}
+.fe-story {
+  grid-column: 2;
+}
+.fe-story {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 112px 40px;
+}
+.fe-story > section {
+  grid-column: 1 / -1;
+}
+/* Certificates, languages and the like are short: two stand side by side. */
+.fe-story > .fe-short {
+  grid-column: auto;
+}
+.fe-first {
+  color: var(--ink);
+  font: 400 56px/1.06 var(--display) !important;
+  letter-spacing: -0.018em;
+  text-wrap: pretty;
+}
+.fe-first.is-long {
+  font-size: 40px !important;
+  line-height: 1.14 !important;
+}
+.fe-body {
+  margin-top: 20px !important;
+  text-wrap: pretty;
+}
+.fe-opening .fe-body {
+  margin-top: 28px !important;
+  font-size: 22px;
+}
+.fe-part {
+  padding-bottom: 14px !important;
+  border-bottom: 1px solid var(--ink);
+  font: italic 400 30px/1.1 var(--display) !important;
+}
+.fe-chapter {
+  position: relative;
+  padding-top: 56px;
+  scroll-margin-top: 0;
+}
+.fe-chapter + .fe-chapter {
+  margin-top: 40px;
+}
+.fe-company {
+  font: 400 54px/1 var(--display) !important;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+.fe-role {
+  margin-top: 14px !important;
+  font-weight: 600;
+}
+.fe-when,
+.fe-link {
+  color: var(--soft);
+  font-size: 17px;
+}
+.fe-length::before {
+  content: '(';
+  margin-left: 0.4em;
+}
+.fe-length::after {
+  content: ')';
+}
+.fe-lead {
+  margin-top: 28px !important;
+  font-size: 27px;
+  line-height: 1.42;
+  text-wrap: pretty;
+}
+.fe-lead .wr-fig {
+  background: linear-gradient(var(--wash), var(--wash)) 0 0.1em / 100% 0.95em no-repeat;
+}
+.fe-margin {
+  position: absolute;
+  left: calc(100% + 72px);
+  width: max-content;
+  max-width: calc(100cqw - 1100px);
+  margin-top: 12px !important;
+  color: var(--mark);
+  font: italic 400 104px/0.88 var(--display) !important;
+  letter-spacing: -0.03em;
+}
+.fe-margin.is-mid {
+  font-size: 84px !important;
+}
+.fe-margin.is-long {
+  font-size: 64px !important;
+}
+.fe-margin small {
+  font-size: 0.5em;
+  letter-spacing: 0;
+}
+.fe-skills {
+  padding-top: 28px !important;
+  font: 400 42px/1.2 var(--display) !important;
+  letter-spacing: -0.012em;
+}
+.fe-skills.is-many {
+  font-size: 34px !important;
+}
+.fe-skills li {
+  display: inline;
+}
+.fe-skills li:not(:last-child)::after {
+  content: ', ';
+  color: var(--soft);
+}
+.fe-skills li:nth-child(3n + 2) {
+  font-style: italic;
+}
+.fe-study {
+  padding-top: 28px;
+}
+.fe-strong {
+  font: 400 32px/1.15 var(--display) !important;
+}
+.fe-lines {
+  padding-top: 20px !important;
+}
+.fe-lines > * + * {
+  margin-top: 10px !important;
+}
+
+/* The last page is the cover again, and asks for a letter. */
+.fe-close {
+  position: relative;
+  display: grid;
+  gap: 88px;
+  padding: 120px 48px 24px;
+  background: var(--field);
+  color: var(--on);
+}
+.fe-ask {
+  font: italic 400 34px/1.1 var(--display) !important;
+}
+.fe-write {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 12px 32px;
+  margin-top: 12px !important;
+  font: 400 min(116px, 88cqw / (var(--n) * 0.43)) / 1 var(--display) !important;
+  letter-spacing: -0.03em;
+}
+.fe-write a {
+  text-decoration-thickness: 2px;
+  text-underline-offset: 0.12em;
+}
+.fe-write a:hover {
+  text-decoration-color: transparent;
+}
+.wr .fe-copy {
+  min-height: 44px;
+  padding: 0 20px;
+  border: 1px solid currentcolor;
+  border-radius: 99px;
+  font: 600 17px/1 'WR Source', Georgia, serif;
+  letter-spacing: 0;
+}
+.wr .fe-copy:hover {
+  background: var(--on);
+  color: var(--field);
+}
+
+@container wr (max-width: 1180px) {
+  .fe-sheet {
+    grid-template-columns: 180px minmax(0, 640px);
+    gap: 0 56px;
+  }
+  .fe-margin {
+    position: static;
+    max-width: none;
+    margin-top: 32px !important;
+  }
+  .fe-lead {
+    margin-top: 14px !important;
+  }
+  .fe-name {
+    font-size: 132px;
+  }
+}
+@container wr (max-width: 760px) {
+  .fe-cover {
+    padding: 20px 20px 28px;
+  }
+  .fe-letter {
+    right: -8cqw;
+    font-size: 150cqw;
+  }
+  .fe-top {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  .fe-contact {
+    gap: 0 20px;
+    font-size: 16px;
+  }
+  .fe-contact a {
+    padding: 6px 0;
+  }
+  .fe-button {
+    flex: none;
+    padding: 0 18px;
+    font-size: 16px;
+  }
+  .fe-title {
+    padding: 48px 0 28px;
+  }
+  .fe-name {
+    font-size: 25cqw;
+  }
+  .fe-name.is-m {
+    font-size: 21cqw;
+  }
+  .fe-name.is-l {
+    font-size: 17cqw;
+  }
+  .fe-name.is-xl {
+    font-size: 11.5cqw;
+  }
+  .fe-headline {
+    margin-top: 18px !important;
+    font-size: 30px;
+  }
+  .fe-under {
+    font-size: 17px;
+  }
+  .fe-sheet {
+    display: block;
+    padding: 72px 20px 80px;
+  }
+  .fe-rail {
+    display: none;
+  }
+  .fe-first {
+    font-size: 38px !important;
+  }
+  .fe-first.is-long {
+    font-size: 31px !important;
+  }
+  .fe-body {
+    font-size: 18px !important;
+  }
+  .fe-story {
+    display: block;
+  }
+  .fe-story > section + section {
+    margin-top: 72px;
+  }
+  .fe-company {
+    font-size: 42px !important;
+  }
+  .fe-lead {
+    font-size: 23px;
+  }
+  .fe-margin {
+    font-size: 88px !important;
+  }
+  .fe-margin.is-mid {
+    font-size: 72px !important;
+  }
+  .fe-margin.is-long {
+    font-size: 54px !important;
+  }
+  .fe-skills.fe-skills {
+    font-size: 32px !important;
+  }
+  .fe-close {
+    gap: 56px;
+    padding: 72px 20px 16px;
+  }
+}

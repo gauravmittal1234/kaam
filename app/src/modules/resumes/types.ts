@@ -268,6 +268,8 @@ export const resumeDocumentSchema = z.object({
   name: line,
   headline: line.nullable(),
   contact: z.array(contactItem),
+  /** The page on the web only: what the person says they look for, in their own words. */
+  note: line.optional(),
   sections: z.array(section),
 });
 export type ResumeDocument = z.infer<typeof resumeDocumentSchema>;
