@@ -85,7 +85,7 @@ test('who can put in a word: one person added by hand gives the job a note to pa
   await expectNoSidewaysScroll(page);
 });
 
-test('a search party: join by link, a number shown only by choice, a page shared and stopped', async ({
+test('a friends group: join by link, a number shown only by choice, a page shared and stopped', async ({
   page,
   browser,
   baseURL,
@@ -96,10 +96,10 @@ test('a search party: join by link, a number shown only by choice, a page shared
   script('e2e-seed-funnel', email, '3', '0', '0', '0');
 
   await page.goto('/groups');
-  await page.getByRole('link', { name: 'Start a search party' }).click();
+  await page.getByRole('link', { name: 'Start a friends group' }).click();
   await page.getByLabel('Give it a name').fill('Sunday search');
   await expectNoSidewaysScroll(page);
-  await page.getByRole('button', { name: 'Start the party' }).click();
+  await page.getByRole('button', { name: 'Start the group' }).click();
   await expect(page).toHaveURL(/\/groups\/\d+$/);
   const party = new URL(page.url()).pathname;
   // One member: no week, no pages and no box to write in yet.
@@ -141,7 +141,7 @@ test('a search party: join by link, a number shown only by choice, a page shared
     });
   }).toPass({ timeout: 60_000 });
   await page.getByRole('button', { name: new RegExp(`^Share ${JOB}`) }).click();
-  await expect(page.getByTestId('party-page')).toContainText('The party can read it');
+  await expect(page.getByTestId('party-page')).toContainText('The group can read it');
   await friend.reload();
   await friend.getByTestId('party-page').getByRole('link').click();
   await expect(friend.getByTestId('shared-page')).toContainText('What I noticed');

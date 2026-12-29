@@ -67,7 +67,7 @@ export function StartParty() {
         busy={pending}
         disabled={name.trim().length < GROUP_NAME_MIN}
       >
-        Start the party
+        Start the group
       </Button>
     </form>
   );
@@ -118,7 +118,7 @@ export function PartyInvite({
     setLink(null);
     router.refresh();
   };
-  const message = `Join my search party “${name}” on Rolish, so we keep each other going: ${link}`;
+  const message = `Join my friends group “${name}” on Rolish, so we keep each other going: ${link}`;
   return (
     <>
       <Button
@@ -233,7 +233,7 @@ export function PartyWeek({ groupId, members }: { groupId: number; members: Part
       </ul>
       <label className={styles.switch}>
         <span>
-          <strong>Show my number to this party</strong>
+          <strong>Show my number to this group</strong>
           <small>Only the number. Never the companies or the jobs.</small>
         </span>
         <input
@@ -308,7 +308,7 @@ export function PartyPages({
                 </Link>
                 <p>
                   {page.isYours
-                    ? 'Yours. The party can read it.'
+                    ? 'Yours. The group can read it.'
                     : `${page.ownerName} asks you to read it`}
                 </p>
               </div>
@@ -347,7 +347,7 @@ export function PartyPages({
         ) : (
           <>
             <p className={styles.note}>
-              The party reads the page only, with the company’s name. Not your email, your Resume or
+              The group reads the page only, with the company’s name. Not your email, your Resume or
               your pay. You can stop at any time.
             </p>
             <ul className={styles.choose}>
@@ -363,7 +363,7 @@ export function PartyPages({
                     onClick={() =>
                       act(
                         () => askToReadAction(groupId, page.pitchId),
-                        'The party can read it now.',
+                        'The group can read it now.',
                       )
                     }
                   >

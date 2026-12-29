@@ -48,7 +48,7 @@ export default async function JoinGroupPage({ params }: { params: Promise<{ toke
           <h1>{preview.name}</h1>
           <p className={styles.small}>
             {[
-              preview.isParty ? 'Search party' : 'Invite only',
+              preview.isParty ? 'Friends group' : 'Invite only',
               sizeOf(preview.memberCount),
               ...preview.topics.map((topic) => TOPIC_LABEL[topic] ?? topic),
             ].join(' · ')}

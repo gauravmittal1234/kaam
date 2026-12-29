@@ -161,7 +161,7 @@ export function GroupForm({
   return (
     <div className={styles.manage}>
       <Card>
-        <CardHeader title={isParty ? 'Search party details' : 'Group details'} />
+        <CardHeader title={isParty ? 'Friends group details' : 'Group details'} />
         <CardBody>
           <form
             className={styles.form}

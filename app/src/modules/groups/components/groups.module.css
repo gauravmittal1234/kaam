@@ -290,53 +290,39 @@
 }
 /* Starting one: the dark panel of the page. */
 .begin {
-  display: grid;
-  grid-template-columns: minmax(0, 260px) minmax(0, 1fr);
-  gap: 24px 40px;
-  align-items: center;
-  padding: 28px 32px;
-  border-radius: 16px;
-  background: var(--ink);
-  color: var(--surface);
-}
-.begin > div {
-  display: grid;
-  justify-items: start;
-  gap: 4px;
+  padding: 24px 32px 20px;
 }
 .begin h2 {
-  font: 600 20px/28px var(--disp);
+  font: var(--t-section);
 }
-.begin p {
-  color: var(--ind-band);
-}
-.begin > div > a {
-  margin-top: 12px;
+.begin > p {
+  margin-top: 4px;
+  color: var(--ink2);
 }
 .begin ul {
   list-style: none;
-  margin: 0;
+  margin: 12px -12px 0;
   padding: 0;
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 12px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 16px;
 }
 .begin li {
   position: relative;
   display: grid;
-  align-content: start;
-  gap: 4px;
-  padding: 16px;
+  grid-template-columns: 20px minmax(0, 1fr);
+  gap: 0 16px;
+  padding: 12px;
   border-radius: var(--r-lg);
-  background: rgb(255 255 255 / 0.08);
   transition: background-color var(--fast);
 }
 .begin li:hover {
-  background: rgb(255 255 255 / 0.16);
+  background: var(--tint);
 }
 .begin li svg {
-  margin-bottom: 8px;
-  color: var(--mar);
+  grid-row: span 2;
+  align-self: center;
+  color: var(--ind);
 }
 .begin li a {
   font: var(--t-row);
@@ -351,11 +337,11 @@
   outline: 0;
 }
 .begin li a:focus-visible::after {
-  outline: 2px solid var(--mar);
-  outline-offset: 2px;
+  outline: 2px solid var(--ind);
 }
 .begin li p {
   font: var(--t-meta);
+  color: var(--mute);
 }
 .startCard {
   position: relative;
@@ -1651,9 +1637,6 @@
   .manage,
   .finds,
   .shareBody,
-  .begin {
-    grid-template-columns: minmax(0, 1fr);
-  }
   .manageSide {
     position: static;
   }
@@ -1726,22 +1709,10 @@
     display: grid;
   }
   .begin {
-    padding: 20px var(--pad);
+    padding: 20px var(--pad) 12px;
   }
   .begin ul {
     grid-template-columns: minmax(0, 1fr);
-    gap: 8px;
-  }
-  .begin li {
-    grid-template-columns: 24px minmax(0, 1fr);
-    column-gap: 12px;
-    padding: 12px 16px;
-  }
-  .begin li p {
-    grid-column: 2;
-  }
-  .begin li svg {
-    margin: 0;
   }
   .band {
     grid-template-columns: minmax(0, 1fr);

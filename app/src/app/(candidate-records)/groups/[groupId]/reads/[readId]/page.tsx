@@ -52,7 +52,7 @@ export default async function ReadPage({
       </Card>
       {page.isYours ? null : (
         <Card>
-          <CardHeader title="Tell them what you think" subtitle="The whole party sees it" />
+          <CardHeader title="Tell them what you think" subtitle="Everyone in the group sees it" />
           <CardBody>
             <Composer target={{ kind: 'post', groupId: group.groupId }} name={displayName} />
           </CardBody>

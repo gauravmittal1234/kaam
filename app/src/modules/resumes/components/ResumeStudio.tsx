@@ -89,9 +89,10 @@ export function ResumeStudio({
 }) {
   const { settings, change, flush, status, error } = useResumeSettings(initial);
   const [part, setPart] = useState<Part | null>(null);
-  // Beside the page there is room for one thing at a time. On a phone both are under each other.
+  // One thing at a time: beside the page, and under it on a phone.
   const [side, setSide] = useState<'look' | 'content'>('look');
   const list = useRef<HTMLUListElement>(null);
+  const controls = useRef<HTMLDivElement>(null);
   const [isLarge, setIsLarge] = useState(false);
   const [isFetching, setIsFetching] = useState<string | null>(null);
   const document = useMemo(() => buildResume(source, settings), [source, settings]);
@@ -192,9 +193,13 @@ export function ResumeStudio({
           </div>
         }
       />
-      <ReviewEntry open={toImprove} />
+      {toImprove.length > 0 ? (
+        <div className={styles.review}>
+          <ReviewEntry open={toImprove} />
+        </div>
+      ) : null}
       <div className={styles.studio} data-side={side}>
-        <div className={styles.sides}>
+        <div ref={controls} className={styles.sides}>
           <Segmented
             label="Change"
             isBlock
@@ -247,6 +252,17 @@ export function ResumeStudio({
               <Icon name="search" size="sm" />
               {isLarge ? 'Fit to screen' : 'Zoom in'}
             </button>
+            <Button
+              size="sm"
+              className={styles.toChange}
+              onClick={() => {
+                controls.current?.scrollIntoView({ block: 'start' });
+                controls.current?.querySelector('button')?.focus({ preventScroll: true });
+              }}
+            >
+              <Icon name="edit" size="sm" />
+              Change it
+            </Button>
           </div>
           <div
             className={styles.paper}

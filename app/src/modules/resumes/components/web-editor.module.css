@@ -42,6 +42,11 @@
   min-width: 0;
 }
 
+/* Both are beside the page where there is room. */
+.sides {
+  display: none;
+}
+
 /* The designs */
 .gallery {
   grid-area: gallery;
@@ -372,13 +377,30 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
-/* A row to swipe through, then the page, then publishing. */
+/* The page itself, and under it either its designs or what it says. */
 @media (max-width: 900px) {
   .desk {
     grid-template-columns: minmax(0, 1fr);
-    grid-template-areas: 'gallery' 'stage' 'publish';
+    grid-template-areas: 'stage' 'sides' 'gallery' 'publish';
     grid-template-rows: none;
     gap: 16px;
+  }
+  .sides {
+    grid-area: sides;
+    display: block;
+  }
+  .desk[data-side='settings'] .gallery,
+  .desk[data-side='design'] .setup > :not(.send),
+  .desk[data-side='design'] .send[data-idle] {
+    display: none;
+  }
+  .desk[data-side='design']:has(.sides) .publish {
+    border: 0;
+    background: none;
+    box-shadow: none;
+  }
+  .desk[data-side='design']:has(.sides) .setup {
+    padding: 0;
   }
   .gallery {
     gap: 8px;
@@ -437,6 +459,10 @@
   }
   .device[data-on='laptop'] {
     border-width: 6px;
+  }
+  /* Part of the page, so that what changes it is on the same screen. It scrolls. */
+  .device[data-on='phone'] .screen {
+    aspect-ratio: 390 / 560;
   }
   .setup {
     padding: 16px;

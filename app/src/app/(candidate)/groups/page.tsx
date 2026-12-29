@@ -132,15 +132,11 @@ export default async function GroupsPage() {
             ) : null}
           </div>
         ) : null}
-        <PartyCard />
-        <section className={styles.begin}>
-          <div>
-            <h2>{first ? 'Or start your own' : 'Start a group for more people'}</h2>
-            <p>Open to all, or only for people you invite.</p>
-            <ButtonLink href="/groups/new" variant={first ? 'outline' : 'primary'}>
-              {first ? 'Create a group' : 'Create the first group'}
-            </ButtonLink>
-          </div>
+        <PartyCard isQuiet={first !== undefined} />
+        {/* One button on the page. These are links to the same form, each with its topic ticked. */}
+        <Card className={styles.begin}>
+          <h2>Or a group for more people</h2>
+          <p>Open to all, or only for people you invite.</p>
           <ul>
             {STARTERS.map(({ topic, idea }) => (
               <li key={topic}>
@@ -149,8 +145,13 @@ export default async function GroupsPage() {
                 <p>{idea}</p>
               </li>
             ))}
+            <li>
+              <Icon name="plus" />
+              <Link href="/groups/new">Something else</Link>
+              <p>Choose what it is about</p>
+            </li>
           </ul>
-        </section>
+        </Card>
         <div className={styles.foot}>
           <p className={styles.small}>Someone sent you an invite link? Open it to join.</p>
           <GrievanceNote />
