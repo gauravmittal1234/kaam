@@ -42,7 +42,10 @@ import {
   assertMaySend,
   assertSameMailbox,
   linkLine,
+  mailState,
   OUTREACH_SEND_JOB,
+  SEND_MESSAGES,
+  type SeenBeforeSend,
 } from './send';
 import {
   DRAFT_MAX_TRIES,
@@ -559,6 +562,9 @@ export async function saveReplyDraft(
   });
 }
 
+const MESSAGE_CHANGED =
+  'This message changed after you opened the page. Check who it goes to and the text shown now, then approve it.';
+
 /**
  * Approve one follow-up or reply exactly as it was shown. Nothing is sent by this. `seen`
  * is the fingerprint of what the screen showed: who it goes to, the CC, the subject and the
@@ -578,9 +584,7 @@ export async function approveDraft(
     if (!(await mayPitchTo(tx, message.pitchId))) throw errors.conflict(PITCH_ON_HOLD);
     const hash = messageHash(message);
     if (options.seen !== hash) {
-      throw errors.conflict(
-        'This message changed after you opened the page. Check who it goes to and the text shown now, then approve it.',
-      );
+      throw errors.conflict(MESSAGE_CHANGED);
     }
     if (await isDoNotContact(message.toEmail)) {
       throw errors.conflict(
@@ -609,6 +613,34 @@ export async function approveDraft(
       tx,
     );
   });
+}
+
+/**
+ * One deliberate press for a reply: the candidate has read who it goes to, from where, and every
+ * word of it. That is approved, recorded as it always is, and sent. If anything on their screen
+ * differs from what is here now, nothing is approved and nothing goes. If the send is refused, the
+ * approval stands and nothing has gone. Only a screen that showed all of it may call this.
+ */
+export async function approveAndSendReply(
+  userId: number,
+  messageId: number,
+  options: { now?: Date; seen: SeenBeforeSend },
+): Promise<void> {
+  const { now, seen } = options;
+  const message = await inTransaction((tx) => ownPending(tx, userId, messageId));
+  if (message.kind !== 'reply') throw errors.conflict('This one is approved first, then sent.');
+  // A second press while the first is under way does nothing new.
+  if (message.status === 'queued' || message.status === 'sending') return;
+  // Nothing is approved that could not go anyway.
+  await assertMailReady(userId);
+  if ((await mailState(userId)).address !== seen.from) {
+    throw errors.conflict(SEND_MESSAGES.otherAddress);
+  }
+  if (messageHash(message) !== seen.fingerprint) throw errors.conflict(MESSAGE_CHANGED);
+  if (message.status === 'needs_approval') {
+    await approveDraft(userId, messageId, { now, seen: seen.fingerprint });
+  }
+  await sendDraft(userId, messageId, { now });
 }
 
 /** The candidate presses Send on an approved follow-up or reply. Queues the send job. */

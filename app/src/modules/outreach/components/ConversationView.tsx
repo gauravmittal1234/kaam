@@ -3,6 +3,7 @@ import { Avatar, Badge, CompanyMark, Icon, InboxReply, InboxThread } from '@/com
 import { BrokenRules } from '@/modules/email-rules/components';
 import { CATEGORY_SOURCE_TEXT, formatDayTime, STAGE_TONE } from '../format';
 import {
+  HEARD_TEXT,
   REPLY_CATEGORY_LABEL,
   STAGE_LABEL,
   type Conversation,
@@ -15,13 +16,15 @@ import {
   CategoryForm,
   DraftEditor,
   NewestInView,
-  ReplyBox,
   SeenMarker,
 } from './OutreachControls';
+import { ReplyWindow, ReviewReply, WriteReply } from './ReplyWindow';
 import { AssistantNote, Letter, MailNotice, SettleCard, who } from './parts';
 import { splitPageLinks } from './page-links';
 import styles from './outreach.module.css';
 import own from './messages.module.css';
+
+const REVIEWED: MessageView['status'][] = ['needs_approval', 'approved', 'failed'];
 
 /** What was sent for one pitch and what came back, with the reply at the bottom. */
 export function ConversationView({
@@ -30,7 +33,12 @@ export function ConversationView({
   canUseAi,
   assistantDrafts = {},
   logo,
+  isDevMailbox = false,
+  proposals = {},
 }: {
+  isDevMailbox?: boolean;
+  /** Reply id to one line about the time it proposes, from the interviews. */
+  proposals?: Record<number, ReactNode>;
   conversation: Conversation;
   logo?: string | null;
   mail: MailStatus;
@@ -38,7 +46,7 @@ export function ConversationView({
   /** Message id to app name, for drafts a connected assistant wrote. */
   assistantDrafts?: Record<number, string>;
 }) {
-  const { draft, replyTo } = conversation;
+  const { draft, replyTo, heard } = conversation;
   // The heading names the person the letter below it goes to. Before there is a letter,
   // that is the latest person who wrote back.
   const isWritten = draft !== null && !(draft.status === 'planned' && !draft.body);
@@ -52,6 +60,16 @@ export function ConversationView({
   const isDeleted = conversation.entries.some(
     (entry) => entry.type === 'reply' && entry.reply.isDeleted,
   );
+  const canSend = isWritten && !draft.isInDoubt && REVIEWED.includes(draft.status);
+  // What to know before it goes: here, and in the window it is sent from.
+  const notes = canSend ? (
+    <>
+      <BrokenRules broken={draft.brokenRules} />
+      {assistantDrafts[draft.id] ? (
+        <AssistantNote appName={assistantDrafts[draft.id] as string} />
+      ) : null}
+    </>
+  ) : null;
   const newest = conversation.entries.length > 1 ? conversation.entries.length - 1 : -1;
   return (
     <InboxThread
@@ -67,120 +85,109 @@ export function ConversationView({
       open={{ href: `/tracker/${conversation.pitchId}`, label: 'Application' }}
       reply={
         <InboxReply data-testid="reply-card">
-          {!replyTo ? (
-            <>
-              <h2>
-                {isDeleted ? 'Answer this one from your own mailbox' : 'Nobody has replied yet'}
-              </h2>
-              <p className={styles.small}>
-                {isDeleted
-                  ? 'Rolish deleted what it had read when you disconnected your Gmail. A new reply shows here if you connect the same address again.'
-                  : 'You can answer here as soon as someone does.'}
-              </p>
-            </>
-          ) : (
-            <>
-              <h2 data-testid="reply-to">{`To ${addressee}, on the same thread.`}</h2>
-              {conversation.needsAnswer && !isWritten ? (
-                <div>
-                  <ActionButton
-                    action="dismissAnswer"
-                    id={conversation.pitchId}
-                    variant="ghost"
-                    testId="dismiss-answer"
-                  >
-                    No answer needed
-                  </ActionButton>
-                </div>
-              ) : null}
-              <MailNotice mail={mail} returnTo={`/messages/${conversation.pitchId}`} />
-              {hasNewerReply ? (
-                <p className={`${styles.notice} ${styles.info}`} data-testid="newer-reply">
-                  <Icon name="info" size="sm" />
-                  <span>
-                    {`${latest} wrote after this was started. This one still goes to ${addressee}.`}
-                  </span>
+          <ReplyWindow
+            pitchId={conversation.pitchId}
+            draft={canSend ? draft : null}
+            mail={mail}
+            isDevMailbox={isDevMailbox}
+            notes={notes}
+          >
+            {!replyTo ? (
+              <>
+                <h2>
+                  {isDeleted
+                    ? 'Answer this one from your own mailbox'
+                    : heard
+                      ? HEARD_TEXT[heard]
+                      : 'Nobody has replied yet'}
+                </h2>
+                <p className={styles.small}>
+                  {isDeleted
+                    ? 'Rolish deleted what it had read when you disconnected your Gmail. A new reply shows here if you connect the same address again.'
+                    : heard === 'outside'
+                      ? 'You set this yourself. Rolish cannot see what they wrote, so answer them where they wrote to you. A reply to your email still shows here.'
+                      : heard === 'team'
+                        ? 'Where it stands is on the application. A reply to your email shows here too.'
+                        : 'You can answer here as soon as someone does.'}
                 </p>
-              ) : null}
-              {!draft || (draft.status === 'planned' && !draft.body) ? (
-                <>
-                  {draft?.draftFailure ? (
-                    <p className={styles.notice} data-testid="draft-failure">
-                      <Icon name="alert" size="sm" />
-                      <span>{draft.draftFailure}</span>
-                    </p>
-                  ) : null}
-                  <ReplyBox pitchId={conversation.pitchId} canUseAi={canUseAi} />
-                </>
-              ) : draft.status === 'drafting' ? (
-                <p className={`${styles.notice} ${styles.info}`} role="status">
-                  <Icon name="info" size="sm" />
-                  <span>Being drafted and checked against your profile.</span>
-                  <AutoRefresh seconds={3} />
-                </p>
-              ) : draft.isInDoubt ? (
-                <SettleCard message={draft} />
-              ) : draft.status === 'queued' ? (
-                <p className={`${styles.notice} ${styles.info}`} role="status">
-                  <Icon name="info" size="sm" />
-                  <span>{draft.failure ?? 'Sending.'}</span>
-                  <AutoRefresh />
-                </p>
-              ) : (
-                <>
-                  <BrokenRules broken={draft.brokenRules} />
-                  <Letter message={draft} testId="reply-draft-body" />
-                  {assistantDrafts[draft.id] ? (
-                    <AssistantNote appName={assistantDrafts[draft.id] as string} />
-                  ) : null}
-                  {draft.status === 'failed' && draft.failure ? (
-                    <p className={`${styles.notice} ${styles.bad}`} role="alert">
-                      <Icon name="alert" size="sm" />
-                      <span>{draft.failure}</span>
-                    </p>
-                  ) : null}
-                  {draft.status === 'approved' ? (
-                    <p className={`${styles.notice} ${styles.good}`} role="status">
-                      <Icon name="check" size="sm" />
-                      <span>Approved. Not sent yet: press Send when you are ready.</span>
-                    </p>
-                  ) : null}
-                  <div className={styles.row}>
-                    {draft.status === 'needs_approval' ? (
-                      <ActionButton
-                        action="approveDraft"
-                        id={draft.id}
-                        seen={draft.fingerprint}
-                        variant="primary"
-                        testId="approve-reply"
-                      >
-                        Approve this exact text
-                      </ActionButton>
-                    ) : mail.state === 'ready' ? (
-                      <ActionButton
-                        key="send"
-                        action="sendDraft"
-                        id={draft.id}
-                        variant="primary"
-                        testId="send-reply"
-                      >
-                        {draft.status === 'failed' ? 'Send again' : 'Send now'}
-                      </ActionButton>
-                    ) : null}
-                    <ActionButton action="discardDraft" id={draft.id} variant="ghost">
-                      Discard
+              </>
+            ) : (
+              <>
+                <div className={own.to}>
+                  <h2 data-testid="reply-to">{`To ${addressee}, on the same thread.`}</h2>
+                  {conversation.needsAnswer && !isWritten ? (
+                    <ActionButton
+                      action="dismissAnswer"
+                      id={conversation.pitchId}
+                      variant="ghost"
+                      testId="dismiss-answer"
+                    >
+                      No answer needed
                     </ActionButton>
-                  </div>
-                  <DraftEditor
-                    messageId={draft.id}
-                    subject={draft.subject ?? ''}
-                    body={draft.body ?? ''}
-                    label="Edit the text"
-                  />
-                </>
-              )}
-            </>
-          )}
+                  ) : null}
+                </div>
+                <MailNotice mail={mail} returnTo={`/messages/${conversation.pitchId}`} />
+                {hasNewerReply ? (
+                  <p className={`${styles.notice} ${styles.info}`} data-testid="newer-reply">
+                    <Icon name="info" size="sm" />
+                    <span>
+                      {`${latest} wrote after this was started. This one still goes to ${addressee}.`}
+                    </span>
+                  </p>
+                ) : null}
+                {!draft || (draft.status === 'planned' && !draft.body) ? (
+                  <>
+                    {draft?.draftFailure ? (
+                      <p className={styles.notice} data-testid="draft-failure">
+                        <Icon name="alert" size="sm" />
+                        <span>{draft.draftFailure}</span>
+                      </p>
+                    ) : null}
+                    <WriteReply pitchId={conversation.pitchId} canUseAi={canUseAi} />
+                  </>
+                ) : draft.status === 'drafting' ? (
+                  <p className={`${styles.notice} ${styles.info}`} role="status">
+                    <Icon name="info" size="sm" />
+                    <span>Being drafted and checked against your profile.</span>
+                    <AutoRefresh seconds={3} />
+                  </p>
+                ) : draft.isInDoubt ? (
+                  <SettleCard message={draft} />
+                ) : draft.status === 'queued' ? (
+                  <p className={`${styles.notice} ${styles.info}`} role="status">
+                    <Icon name="info" size="sm" />
+                    <span>{draft.failure ?? 'Sending.'}</span>
+                    <AutoRefresh />
+                  </p>
+                ) : (
+                  <>
+                    <div className={own.waiting}>
+                      <Letter message={draft} testId="reply-draft-body" />
+                    </div>
+                    {notes}
+                    {draft.status === 'failed' && draft.failure ? (
+                      <p className={`${styles.notice} ${styles.bad}`} role="alert">
+                        <Icon name="alert" size="sm" />
+                        <span>{draft.failure}</span>
+                      </p>
+                    ) : null}
+                    <div className={styles.row}>
+                      <ReviewReply isAgain={draft.status === 'failed'} />
+                      <ActionButton action="discardDraft" id={draft.id} variant="ghost">
+                        Discard
+                      </ActionButton>
+                    </div>
+                    <DraftEditor
+                      messageId={draft.id}
+                      subject={draft.subject ?? ''}
+                      body={draft.body ?? ''}
+                      label="Edit the text"
+                    />
+                  </>
+                )}
+              </>
+            )}
+          </ReplyWindow>
         </InboxReply>
       }
     >
@@ -211,6 +218,7 @@ export function ConversationView({
               <div className={own.bubble} data-testid="reply-body">
                 {entry.reply.body}
               </div>
+              {proposals[entry.reply.id]}
               <details className={own.sorted}>
                 <summary>
                   <Badge>

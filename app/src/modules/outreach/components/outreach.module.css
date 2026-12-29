@@ -437,6 +437,20 @@
 .someone > span > span {
   color: var(--ink2);
 }
+/* Every word of a reply, as it goes. */
+.replyText {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.replyText h3 {
+  margin: 0 0 8px;
+  font: var(--t-label);
+}
+.replyText p {
+  margin: 0;
+  font: 400 16px/24px var(--body);
+  white-space: pre-wrap;
+}
 .sheetNote {
   display: flex;
   gap: 8px;

@@ -263,6 +263,15 @@ describe('stages after "replied"', () => {
     expect(await stage()).toBe('offer');
   });
 
+  it('is told in Messages as an answer that came another way, until a reply is read', async () => {
+    expect((await getConversation(world.asha, world.pitchId))!.heard).toBeNull();
+    await setStage(world.asha, world.pitchId, 'replied', { now: LATER });
+    expect((await getConversation(world.asha, world.pitchId))!.heard).toBe('outside');
+    expect((await listConversations(world.asha))[0]!.heard).toBe('outside');
+    await receive('Thanks Asha. Could we talk on Tuesday?', 'wants_call');
+    expect((await getConversation(world.asha, world.pitchId))!.heard).toBeNull();
+  });
+
   it('can be taken back to what truly happened, and the follow-ups wait again', async () => {
     await setStage(world.asha, world.pitchId, 'interview', { now: LATER });
     expect((await getTrackerPitch(world.asha, world.pitchId))!.backTo).toBe('sent');

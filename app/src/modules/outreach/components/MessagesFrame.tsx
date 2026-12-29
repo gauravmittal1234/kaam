@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { CompanyMark, Inbox, InboxList, InboxRow, Popover } from '@/components/ui';
 import type { CompanyLogos } from '@/modules/companies';
-import type { ConversationSummary } from '../types';
+import { HEARD_TEXT, type ConversationSummary } from '../types';
 
 export type ConversationItem = ConversationSummary;
 /** A thread with a hiring team on Rolish. Those are read from the hiring module by the page. */
@@ -91,7 +91,9 @@ export function MessagesFrame({
                   about={item.roleTitle}
                   isAboutShown={isTwice(item.companyName)}
                   at={item.lastAt}
-                  last={item.lastReplyPreview ?? 'No reply yet'}
+                  last={
+                    item.lastReplyPreview ?? (item.heard ? HEARD_TEXT[item.heard] : 'No reply yet')
+                  }
                   unread={item.unreadCount}
                   needsAnswer={item.needsAnswer}
                   isCurrent={current === `/messages/${item.pitchId}`}

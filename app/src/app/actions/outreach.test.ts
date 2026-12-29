@@ -86,6 +86,7 @@ const everyAction = (ids: { followUpId: number; replyId: number }) =>
     ['saveReplyDraftAction', () => actions.saveReplyDraftAction(world.pitchId, { body: 'b' })],
     ['approveDraftAction', () => actions.approveDraftAction(ids.followUpId, 'f'.repeat(64))],
     ['sendDraftAction', () => actions.sendDraftAction(ids.followUpId)],
+    ['sendReplyAction', () => actions.sendReplyAction(ids.followUpId, SHOWN)],
     ['settleSendAction', () => actions.settleSendAction(ids.followUpId, 'not_sent')],
     ['discardDraftAction', () => actions.discardDraftAction(ids.followUpId)],
     ['cancelFollowUpsAction', () => actions.cancelFollowUpsAction(world.pitchId)],
@@ -194,6 +195,43 @@ describe('outreach actions', () => {
     const view = (await getTrackerPitch(world.asha, world.pitchId))!;
     expect(view.stage).toBe('interview');
     expect(view.page!.isEnabled).toBe(false);
+  });
+
+  it('approve and send a reply exactly as its window showed it, in one press', async () => {
+    const { followUpId, replyId } = await sentWithReply();
+    await actions.setReplyCategoryAction(replyId, 'interested');
+    await actions.saveReplyDraftAction(world.pitchId, { body: 'Tuesday works.' });
+    const { draft } = (await getConversation(world.asha, world.pitchId))!;
+    const id = draft!.id;
+    const status = async () =>
+      (await messagesOf(world.pitchId)).find((row) => row.id === id)!.status;
+    const seen = { fingerprint: draft!.fingerprint, from: null };
+    for (const bad of [undefined, {}, { ...seen, fingerprint: 'x' }, { ...seen, from: 7 }]) {
+      expect(await actions.sendReplyAction(id, bad)).toMatchObject({ ok: false });
+    }
+    // Other words, another mailbox: nothing is approved and nothing goes.
+    expect(await actions.sendReplyAction(id, SHOWN)).toMatchObject({
+      ok: false,
+      error: expect.stringMatching(/changed after you opened/),
+    });
+    expect(
+      await actions.sendReplyAction(id, { ...seen, from: 'old.address@gmail.example' }),
+    ).toMatchObject({ ok: false, error: expect.stringMatching(/mailbox/) });
+    await actions.saveDraftAction(id, { subject: 'Re: x', body: 'Any day works.' });
+    expect(await actions.sendReplyAction(id, seen)).toMatchObject({ ok: false });
+    expect(await status()).toBe('needs_approval');
+
+    const now = (await getConversation(world.asha, world.pitchId))!.draft!;
+    const pressed = { fingerprint: now.fingerprint, from: null };
+    expect(await actions.sendReplyAction(id, pressed)).toEqual({ ok: true });
+    // A second press does nothing new.
+    expect(await actions.sendReplyAction(id, pressed)).toEqual({ ok: true });
+    expect(await status()).toBe('queued');
+    await runSend(id);
+    expect(world.mail.sent).toHaveLength(2);
+    expect(world.mail.sent[1]).toMatchObject({ bodyText: expect.stringContaining('Any day') });
+    // A follow-up keeps its own two steps.
+    expect(await actions.sendReplyAction(followUpId, seen)).toMatchObject({ ok: false });
   });
 
   it('reject malformed input without touching anything', async () => {

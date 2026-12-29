@@ -366,6 +366,10 @@
   width: 1px;
   background: var(--line2);
 }
+/* What is on now is a list of things, not a line through time. */
+.now > li:not(:last-child)::before {
+  content: none;
+}
 .eventMark {
   width: 32px;
   height: 32px;

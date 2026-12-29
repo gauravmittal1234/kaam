@@ -17,6 +17,7 @@ export {
   whenEachCanGo,
 } from './send';
 export {
+  approveAndSendReply,
   approveDraft,
   cancelFollowUps,
   discardDraft,

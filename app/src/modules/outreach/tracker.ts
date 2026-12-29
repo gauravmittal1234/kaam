@@ -45,6 +45,7 @@ import {
   type Conversation,
   type ConversationEntry,
   type ConversationSummary,
+  type HeardBy,
   type Funnel,
   type MessageView,
   type ReplyView,
@@ -179,6 +180,16 @@ const replyView = (row: ReplyRow): ReplyView => ({
   isUnread: row.seenAt === null && isRealReply(row.category),
   isDeleted: row.bodyDeletedAt !== null,
 });
+
+/** Who says it was answered, when no reply to the email does. */
+function heardBy(
+  stage: TrackerStage,
+  replyCount: number,
+  team: OwnApplication | null | undefined,
+): HeardBy {
+  if (replyCount > 0 || !['replied', 'interview', 'offer'].includes(stage)) return null;
+  return teamStageOf(team) === stage ? 'team' : 'outside';
+}
 
 /** Who wrote last on a pitch somebody replied to, and whether that waits for the candidate. */
 function turnOf(
@@ -408,6 +419,7 @@ export async function listConversations(
       stage,
       stageName: stageName({ stage, replyCount: real.length, team: teamSide(team) }),
       lastAt: latest(pitch.sentAt, last?.receivedAt, sent.at(-1)?.sentAt),
+      heard: heardBy(stage, real.length, team),
       lastReplyPreview: last ? clean(readable(last)).replace(/\s+/g, ' ').slice(0, 140) : null,
       unreadCount: real.filter((row) => row.seenAt === null).length,
       replyCount: real.length,
@@ -461,6 +473,7 @@ export async function getConversation(
     companyName: pitch.companyName,
     stage,
     stageName: stageName({ stage, replyCount: real.length, team: teamSide(team) }),
+    heard: heardBy(stage, real.length, team),
     entries,
     draft: draft ? messageView(draft, undefined, rules) : null,
     needsAnswer: turnOf(stage, messages, replies).needsAnswer,

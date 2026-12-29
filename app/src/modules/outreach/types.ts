@@ -338,6 +338,13 @@ export interface TrackerPitch {
   channelText: string | null;
 }
 
+/** `outside`: the candidate said so. `team`: the hiring team did it on Rolish. */
+export type HeardBy = 'outside' | 'team' | null;
+export const HEARD_TEXT = {
+  outside: 'Heard back outside Rolish',
+  team: 'The hiring team answered on Rolish',
+} as const;
+
 export interface ConversationSummary {
   pitchId: number;
   roleTitle: string;
@@ -347,6 +354,8 @@ export interface ConversationSummary {
   /** The stage in words, as every other screen has it. */
   stageName?: string;
   lastAt: Date;
+  /** They were answered, and not by a reply Rolish has read. */
+  heard: HeardBy;
   /** The newest reply from a person, cut short. Untrusted text: render as text only. */
   lastReplyPreview: string | null;
   unreadCount: number;
@@ -366,6 +375,8 @@ export interface Conversation {
   stage: TrackerStage;
   /** The stage in words, as every other screen has it. */
   stageName?: string;
+  /** They were answered, and not by a reply Rolish has read. */
+  heard: HeardBy;
   entries: ConversationEntry[];
   /** The reply the candidate is writing, if any. */
   draft: MessageView | null;

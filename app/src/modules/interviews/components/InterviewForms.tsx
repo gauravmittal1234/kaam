@@ -176,7 +176,10 @@ export function AddOutsideInterview({
   variant = current ? 'ghost' : 'outline',
   label = 'Add an interview',
   size = 'sm',
+  facts,
 }: {
+  /** What is known of it already, to check and save. */
+  facts?: InviteFacts;
   /** The pitch it came from. The names are then known. */
   pitchId?: number;
   /** Where the pitch is not known: the current ones, to say which it belongs to. */
@@ -190,7 +193,7 @@ export function AddOutsideInterview({
   const sheet = useSheet();
   /** The paste comes first; the fields open from it, or for filling in by hand. */
   const [isOpened, setOpened] = useState(false);
-  const hasFields = current !== undefined || isOpened;
+  const hasFields = current !== undefined || facts !== undefined || isOpened;
   const which = useWhichApplication({ applications, kind: 'interview', current });
   const isAsked = pitchId === undefined && applications !== undefined;
   const close = () => {
@@ -254,6 +257,7 @@ export function AddOutsideInterview({
           {isAsked ? <WhichApplicationField which={which} /> : null}
           <OutsideFields
             current={current}
+            known={facts}
             isNamed={isAsked ? !which.isNone : pitch !== null}
             isOpened={hasFields}
             onOpen={() => setOpened(true)}
@@ -272,19 +276,24 @@ export function AddOutsideInterview({
 
 function OutsideFields({
   current,
+  known = {},
   isNamed,
   isOpened,
   onOpen,
   onText,
 }: {
   current?: OutsideValues;
+  known?: InviteFacts;
   isNamed: boolean;
   isOpened: boolean;
   onOpen: () => void;
   onText: (text: string) => void;
 }) {
   /** What the paste filled in. The fields start again from it. */
-  const [read, setRead] = useState<{ times: number; facts: InviteFacts }>({ times: 0, facts: {} });
+  const [read, setRead] = useState<{ times: number; facts: InviteFacts }>({
+    times: 0,
+    facts: known,
+  });
   const { startsAt, ...details } = read.facts;
   return (
     <>

@@ -165,6 +165,10 @@ const hasReached = (view: TrackerPitch) =>
 const personOf = (view: TrackerPitch): string | null =>
   [view.first, ...view.followUps].find((message) => message?.toName)?.toName ?? null;
 
+/** Somebody there is talking to them, or it is over: writing to a stranger there is behind them. */
+const hasHeard = (view: TrackerPitch): boolean =>
+  view.stage !== 'sent' || view.replyCount > 0 || view.team?.hasWritten === true;
+
 /** What happens next when nothing waits for the candidate, or the pitch has not gone. */
 function standing(
   view: TrackerPitch,
@@ -492,7 +496,7 @@ const TURNING_POINTS: EventKind[] = [
 /** How much of what happened is in view before "Earlier". */
 const RECENT = 6;
 
-/** One thing on the line: what it is, and all there is to do about it. */
+/** One thing that is on now: what it is, and all there is to do about it. */
 export function TimelineItem({
   icon,
   needsYou,
@@ -650,9 +654,7 @@ function People({ view, first }: { view: TrackerPitch; first: MessageView }) {
         ))}
       </ul>
       {view.followUps.length === 0 ? (
-        <p className={own.railNote}>
-          Everyone you chose was on the first email, so no follow-ups are planned.
-        </p>
+        <p className={own.railNote}>No follow-ups are planned.</p>
       ) : null}
     </section>
   );
@@ -725,8 +727,8 @@ function Files({ view }: { view: TrackerPitch }) {
 }
 
 /**
- * One application: where it stands and the next move, then one line of everything there is,
- * what is coming before what has happened. People and files are a drawer away. Interviews,
+ * One application: where it stands and the next move, then what is on now, then what has
+ * happened. People and files are a drawer away. Interviews,
  * offers, preparation, notes and pay belong to other modules and are handed in.
  */
 export function TrackerDetail({
@@ -786,7 +788,7 @@ export function TrackerDetail({
   const person = personOf(view);
   // Offered once: at the top when it is the next move, and here when something else is.
   const channels =
-    view.channelText && !next.isWriting ? (
+    view.channelText && !next.isWriting && !hasHeard({ ...view, stage }) ? (
       <TimelineItem icon="external">
         <div className={own.write}>
           <h2>{person ? `Write to ${person} yourself` : 'Find the recruiter on LinkedIn'}</h2>
@@ -799,11 +801,8 @@ export function TrackerDetail({
         </div>
       </TimelineItem>
     ) : null;
-  const isEmpty =
-    Children.toArray(children).length === 0 &&
-    !(sent && view.followUps.length > 0) &&
-    !channels &&
-    events.length === 0;
+  const hasNow =
+    Children.toArray(children).length > 0 || (sent && view.followUps.length > 0) || channels;
   // The drawer is called what is in it: "People, files and pay", or only "Pay".
   const inDrawer = [
     sent && view.first ? 'people' : null,
@@ -893,28 +892,35 @@ export function TrackerDetail({
         />
         {foot}
       </section>
+      {hasNow ? (
+        <Card data-testid="now-and-next">
+          <CardHeader title="Now and next" />
+          <ul className={`${own.timeline} ${own.now}`}>
+            {children}
+            {sent && view.followUps.length > 0 ? (
+              <TimelineItem icon="clock" needsYou={needsApproval}>
+                <FollowUps
+                  view={view}
+                  mail={mail}
+                  assistantDrafts={assistantDrafts}
+                  open={openFollowUps}
+                />
+              </TimelineItem>
+            ) : null}
+            {channels}
+          </ul>
+        </Card>
+      ) : null}
       <Card data-testid="timeline">
         <CardHeader title="Timeline" />
-        {isEmpty ? (
+        {events.length === 0 ? (
           <CardBody>
             <p className={styles.small}>
               Nothing yet. What you send, and what comes back, is kept here.
             </p>
           </CardBody>
         ) : null}
-        <ol className={own.timeline} hidden={isEmpty}>
-          {children}
-          {sent && view.followUps.length > 0 ? (
-            <TimelineItem icon="clock" needsYou={needsApproval}>
-              <FollowUps
-                view={view}
-                mail={mail}
-                assistantDrafts={assistantDrafts}
-                open={openFollowUps}
-              />
-            </TimelineItem>
-          ) : null}
-          {channels}
+        <ol className={own.timeline} hidden={events.length === 0}>
           {recent.map((event) => (
             <Event key={event.id} event={event} />
           ))}
