@@ -963,3 +963,34 @@ describe('approval', () => {
     expect((await row()).status).toBe('needs_review');
   });
 });
+
+describe('editing a structured case study', () => {
+  const study = async () => (await view()).documents!.caseStudy;
+
+  it('marks only the changed line, and drops its source when the fact changes', async () => {
+    const before = (await study()).body;
+    expect(before).toContain('Read at: tidewater.example');
+    const step = 'I would start by listening to ten shop owners.';
+    await saveDocument(world.asha, pitchId, 'case_study', {
+      title: S.title,
+      body: before.replace(S.plan1, step).replace('12,000', '13,000'),
+    });
+    const after = await study();
+    expect(after.body).not.toContain('Read at:');
+    expect(after.blocks.flat().filter((unit) => unit.state === 'not_checked')).toHaveLength(2);
+    expect(after.notCheckedCount).toBe(2);
+  });
+
+  it('writes its own lines again whatever was typed over them', async () => {
+    const before = (await study()).body;
+    const { changed } = await saveDocument(world.asha, pitchId, 'case_study', {
+      title: S.title,
+      body: before
+        .replace(/^For: .*$/m, 'For: Another Company · Chief of Everything')
+        .replace(/^Read at: .*$/m, 'Read at: a-paper.example')
+        .replace(/^Starting points and targets: .*$/m, 'Starting points and targets: Up by 40%.'),
+    });
+    expect(changed).toBe(false);
+    expect((await study()).body).toBe(before);
+  });
+});

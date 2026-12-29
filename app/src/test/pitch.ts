@@ -11,8 +11,10 @@ import type { PitchDraft } from '@/modules/pitch/generate';
 import { getConfirmedProfile, savePreferences, saveProfile } from '@/modules/profile';
 import { importManualRoles } from '@/modules/roles';
 import { overridePorts } from '@/ports/registry';
+import fixtures from '../../e2e/fixtures/llm.json';
 import { resetDatabase } from './db';
 import { useTestPorts as testPorts } from './ports';
+import { PRODUCT_STUDY } from './studies';
 import { createTestUser } from './users';
 
 /** A fictional candidate, company, role and website for pitch tests. Nothing here is real. */
@@ -80,10 +82,11 @@ export const S = {
   who: 'I am a senior product manager working on payments and checkout.',
   result: 'At Lantern Labs I cut checkout drop-off from 31% to 22% in two quarters.',
   role: 'Your post says the role owns the checkout that small businesses use to take payments.',
-  attached: 'I wrote a one-page case study with one idea for it, attached.',
+  attached: 'I wrote a case study with one idea for it, attached.',
   ask: 'Could we speak for 20 minutes next week?',
   title: 'A first 90 days for checkout',
   merchants: 'Tidewater Pay helps 12,000 small merchants take payments.',
+  reading: 'A shop owner could lose an order and never learn at which step.',
   plan1: 'I would start by measuring where merchants drop off.',
   plan2: 'I would then run one pricing test.',
   plan3: 'I would share what I found with the team every two weeks.',
@@ -171,21 +174,49 @@ export async function setUpPitchWorld(
 
   const draft: PitchWorld['draft'] = (change) => {
     const value: PitchDraft = {
+      topics: structuredClone(fixtures['pitch.write'].topics) as PitchDraft['topics'],
       idea: 'Measure where merchants drop off, then run one pricing test.',
       email: {
         subject: S.subject,
         paragraphs: [`${S.who} ${S.result}`, `${S.role} ${S.attached}`, S.ask],
       },
       caseStudy: {
+        ...structuredClone(PRODUCT_STUDY),
         title: S.title,
-        sections: [
-          { heading: 'What I noticed', paragraphs: [S.merchants] },
-          {
-            heading: 'What I would do in the first 90 days',
-            paragraphs: [`${S.plan1} ${S.plan2}`, S.plan3],
-          },
-          { heading: 'What I have done before', paragraphs: [S.before] },
-        ],
+        problem: {
+          ...structuredClone(PRODUCT_STUDY.problem),
+          paragraphs: [S.reading],
+          facts: [S.merchants],
+        },
+        whyMe: {
+          headline: 'I have done this before',
+          proofs: [
+            {
+              did: S.before,
+              figure: '18% to 27%',
+              helpsHere: 'I would run this test the same way.',
+            },
+          ],
+        },
+        plan: {
+          headline: 'Find the step, then change it',
+          phases: [
+            {
+              fromWeek: 1,
+              toWeek: 3,
+              name: 'Measure',
+              actions: [S.plan1],
+              byThen: 'A list of steps.',
+            },
+            {
+              fromWeek: 4,
+              toWeek: 8,
+              name: 'Test',
+              actions: [S.plan2, S.plan3],
+              byThen: 'An answer the team trusts.',
+            },
+          ],
+        },
       },
       resume: {
         headline: 'Senior Product Manager',

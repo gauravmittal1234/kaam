@@ -3,6 +3,7 @@ import { loadCompanyStanding } from '@/modules/companies';
 import { brokenRules, getEmailRules } from '@/modules/email-rules';
 import { creditsLeft } from '@/modules/finder-credits';
 import { getVoiceIntro } from '@/modules/profile';
+import { parseStudy, storedTopicsSchema } from '@/modules/study';
 import { approvalHash, type ApprovalContent, type ApprovalRecipient } from './approval';
 import { resumeContactOf } from './contact';
 import { NO_POSTING_BLOCKER, saysNoPosting } from './direct';
@@ -28,7 +29,7 @@ import {
 import { guardResumeText, resumeCheckLines } from './resume';
 import { DOC_KINDS, type DocKind } from './schema';
 import { selfSentOf } from './self-sent';
-import { paragraphsOf, resumeLines, sentencesOf } from './text';
+import { documentUnits, paragraphsOf, resumeLines, sentencesOf } from './text';
 import {
   PITCH_ON_HOLD,
   type ClaimView,
@@ -99,7 +100,9 @@ function documentView(
   const blocks =
     kind === 'resume'
       ? resumeLines(version.body).map((line) => [unit(line)])
-      : paragraphsOf(version.body).map((paragraph) => sentencesOf(paragraph).map(unit));
+      : kind === 'case_study' && parseStudy(version.body)
+        ? documentUnits(kind, { title: null, body: version.body }).map((text) => [unit(text)])
+        : paragraphsOf(version.body).map((paragraph) => sentencesOf(paragraph).map(unit));
   const titleUnit = version.title ? unit(version.title) : null;
   return {
     kind,
@@ -312,6 +315,7 @@ export async function buildPitchView(loaded: Loaded, context: PitchContext): Pro
     failure: pitch.failure,
     checkStatus: pitch.checkStatus,
     createdAt: pitch.createdAt,
+    topics: storedTopicsSchema.parse(pitch.studyTopics),
     draftingSince: (await lastDraftAskedAt(pitch.id)) ?? pitch.createdAt,
     sentAt: pitch.sentAt,
     selfSent: selfSentOf(pitch),

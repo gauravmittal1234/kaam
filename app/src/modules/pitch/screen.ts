@@ -22,6 +22,16 @@ const PROPOSAL = /\bI(\s+would|\s+will|['\u2019]d|['\u2019]ll)\b/;
 const SPELLED =
   'one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety|several|dozens?|many';
 
+/**
+ * A small count as a plan has it: "ten merchants", "2 stores", "weeks 1 to 4". Not after a word
+ * that says whose they are or that they are there ("your 40 engineers"), and never a share, an
+ * amount or a growth, which the patterns below still see.
+ */
+const PLANNED_COUNT = new RegExp(
+  `(?<!\\b(?:your|our|the|its|their|my|has|have|had|are|is|were|was)\\s)\\b(?:(?:weeks?|days?|months?)\\s+\\d{1,3}(?:\\s*(?:to|and|-|\u2013)\\s*\\d{1,3})?|\\d{1,2}|${SPELLED})\\b(?![.,:]?\\d|\\s*(?:%|percent|per cent|x\\b|times\\b|lakhs?|crores?|hundreds?|thousands?|millions?|billions?))`,
+  'gi',
+);
+
 const PATTERNS: RegExp[] = [
   // Growth and size said in words.
   /\b(doubled|tripled|trebled|quadrupled|halved|two-?fold|three-?fold|ten-?fold)\b/i,
@@ -50,9 +60,11 @@ const bareName = (name: string) => fold(name.replace(/\([^)]*\)/g, ' '));
 /**
  * Whether the sentence states something that needs evidence, by rule. `entities` are the
  * names of the candidate's employers and schools: a sentence that names one is about the
- * candidate's record.
+ * candidate's record. `isPlan`: a line of a plan, where "sit with ten merchants" is a step and
+ * not a count of anything that is there.
  */
-export function statesFactByRule(text: string, entities: string[] = []): boolean {
+export function statesFactByRule(text: string, entities: string[] = [], isPlan = false): boolean {
+  if (isPlan) return statesFactByRule(text.replace(PLANNED_COUNT, ' '), entities);
   const counted = PROPOSAL.test(text) ? text.replace(PLAN_SPAN, '$1') : text;
   for (const match of counted.matchAll(NUMBER)) {
     const digits = match[0].replace(/[.,:]+$/, '');

@@ -1,5 +1,5 @@
 /**
- * Pitches: an email, a one-page case study and a tailored resume for one role, in which
+ * Pitches: an email, a case study and a tailored resume for one role, in which
  * every factual statement is tied to quoted evidence; the people it would go to; and the
  * candidate's approval of the exact content. Nothing here sends anything.
  * Other modules import from here only.
@@ -15,6 +15,7 @@ import { lockCompanyStanding } from '@/modules/companies';
 import { getMatchForRole } from '@/modules/matching';
 import { getConfirmedProfile, getVoiceIntro } from '@/modules/profile';
 import { getRole } from '@/modules/roles';
+import { storedTopicsSchema } from '@/modules/study';
 import { approvalHash, type ApprovalContent } from './approval';
 import { loadContext } from './context';
 import { APPLIED_LOCKED, lockEditablePitch, SELF_SENT_LOCKED, voidApproval } from './documents';
@@ -283,6 +284,38 @@ export async function retryPitch(
     if (!(await mayPitchTo(tx, pitchId))) throw errors.conflict(PITCH_ON_HOLD);
     await assertUnderDailyLimit(tx, userId, 'generate', now);
     await updatePitch(tx, pitchId, { status: 'drafting', stage: 'queued', failure: null });
+    return insertRun(tx, { pitchId, userId, kind: 'generate', createdAt: now });
+  });
+  await enqueue(PITCH_GENERATE_JOB, { pitchId, runId }, { maxAttempts: 2 });
+}
+
+/**
+ * Write the pitch again about another of the topics that were weighed. One normal draft: it
+ * counts towards the same daily limit. The old words stay as earlier versions.
+ */
+export async function rewriteAboutTopic(
+  userId: number,
+  pitchId: number,
+  title: unknown,
+  options: { now?: Date } = {},
+): Promise<void> {
+  if (!isPitchDraftingOn()) throw errors.conflict('Drafting pitches is switched off right now.');
+  const now = options.now ?? new Date();
+  const runId = await inTransaction(async (tx) => {
+    const pitch = await lockEditablePitch(tx, userId, pitchId);
+    const topics = storedTopicsSchema.parse(pitch.studyTopics);
+    const at = topics?.weighed.findIndex((topic) => topic.title === title) ?? -1;
+    if (!topics || at < 0) throw errors.notFound('That topic was not found.');
+    if (at === topics.picked) throw errors.conflict('The case study is already about this topic.');
+    if (!(await mayPitchTo(tx, pitchId))) throw errors.conflict(PITCH_ON_HOLD);
+    await assertUnderDailyLimit(tx, userId, 'generate', now);
+    await voidApproval(tx, pitch, now);
+    await updatePitch(tx, pitchId, {
+      status: 'drafting',
+      stage: 'queued',
+      failure: null,
+      wantedTopic: topics.weighed[at]?.title ?? null,
+    });
     return insertRun(tx, { pitchId, userId, kind: 'generate', createdAt: now });
   });
   await enqueue(PITCH_GENERATE_JOB, { pitchId, runId }, { maxAttempts: 2 });

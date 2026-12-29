@@ -7,8 +7,8 @@ import { runPitchGeneration, runPitchRecheck } from './pipeline';
 /** Background work for pitches. Imported once by the worker. */
 
 /** Research (up to a minute), one drafting call and up to three check passes. */
-const GENERATE_TIMEOUT_MS = 8 * 60 * 1000;
-const RECHECK_TIMEOUT_MS = 4 * 60 * 1000;
+const GENERATE_TIMEOUT_MS = 14 * 60 * 1000;
+const RECHECK_TIMEOUT_MS = 6 * 60 * 1000;
 
 const payloadSchema = z.object({
   pitchId: z.number().int().positive(),

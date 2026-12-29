@@ -87,35 +87,232 @@
     "adjustment": 0
   },
   "pitch.write": {
-    "idea": "Measure where merchants drop off, then run one pricing test.",
+    "topics": {
+      "weighed": [
+        {
+          "title": "Let a returning customer pay in one tap",
+          "because": "Your checkout serves small shops, and cutting drop-off at Lantern Labs came from the same kind of step.",
+          "company": "strong",
+          "role": "strong",
+          "candidate": "strong"
+        },
+        {
+          "title": "Find the right price for a new payment method",
+          "because": "The job asks for pricing and experiment design, and a pricing test moved annual plans at Lantern Labs.",
+          "company": "fair",
+          "role": "strong",
+          "candidate": "strong"
+        },
+        {
+          "title": "Tell each shop why its payments failed",
+          "because": "Many small merchants use the checkout, and a weekly merchant report was built at Paperboat Systems.",
+          "company": "strong",
+          "role": "fair",
+          "candidate": "fair"
+        }
+      ],
+      "picked": 0
+    },
+    "idea": "Offer returning customers the way of paying they used last time, starting with their second order.",
     "email": {
       "subject": "An idea for your checkout team",
       "paragraphs": [
         "I am a senior product manager working on payments and checkout. At Lantern Labs I cut checkout drop-off from 31% to 22% in two quarters.",
-        "Your post says this role owns the checkout that small businesses use to take payments. I wrote a one-page case study with one idea for it, attached.",
+        "Your post says this role owns the checkout that small businesses use to take payments. I wrote a case study with one idea for it, attached.",
         "Could we speak for 20 minutes next week?"
       ]
     },
     "caseStudy": {
-      "title": "A first 90 days for your checkout",
-      "sections": [
+      "title": "Let a returning customer pay in one tap",
+      "inShort": {
+        "problem": "Someone who buys from the same small shop every week may have to enter everything again each time, and some of them could give up.",
+        "proposal": "I would let a shop offer the way of paying that a customer used last time, starting with customers on their second order.",
+        "firstResult": "By week 9, a fair test that says whether returning customers finish paying more often when their last choice comes first."
+      },
+      "problem": {
+        "headline": "The second order may be as much work as the first",
+        "paragraphs": [
+          "Think of a home baker who sells to the same families every weekend. A family that ordered last Saturday opens the link again, picks a payment method again and types the same details again. Every one of those steps is a place to stop, and the baker would only see an order that never arrived.",
+          "I can see this only from outside, so I hold it as a strong guess and would test it in the first week."
+        ],
+        "facts": [
+          "More than 12,000 merchants use Tidewater checkout.",
+          "Tidewater Pay helps small businesses in India take payments online and in person.",
+          "Your post says this role owns the checkout that small businesses use to take payments."
+        ],
+        "whoFeelsIt": "The returning customer at the moment of paying, and the shop owner who then has to ask for the money again.",
+        "mayCost": "Orders that are lost without a trace, shop owners who chase payments by message, and a reason for a shop to try another checkout."
+      },
+      "whyThis": {
+        "headline": "It is the smallest change that touches a shop’s income",
+        "text": "Whoever runs a checkout has to choose one thing to build first. Returning customers are the people a small shop can least afford to lose, and a change for them can be tried on one screen, without waiting for another team. What it teaches about habit would help every new payment method after it."
+      },
+      "whyMe": {
+        "headline": "I have done each half of this before",
+        "proofs": [
+          {
+            "did": "At Lantern Labs, I cut checkout drop-off from 31% to 22% in two quarters.",
+            "figure": "31% to 22%",
+            "helpsHere": "I would start the same way here: find the one step where people stop, and change that step before anything else."
+          },
+          {
+            "did": "At Lantern Labs, I ran the pricing test that moved annual plans from 18% to 27% of new sign-ups.",
+            "figure": "18% to 27%",
+            "helpsHere": "I would run this test with the same care: one question, one change, and a rule for stopping agreed before it starts."
+          },
+          {
+            "did": "At Paperboat Systems, I built the weekly merchant health report used by 40 account managers.",
+            "figure": "40 account managers",
+            "helpsHere": "I would give the team one weekly page about shops, not only payments, so that everyone sees who is helped and who is not."
+          }
+        ]
+      },
+      "options": {
+        "headline": "Offer the last choice first, save details later",
+        "items": [
+          {
+            "name": "Offer the last way of paying first",
+            "what": "From the second order on, the checkout opens on the method this customer used last time, with the others one tap away.",
+            "gives": "Fewer steps for the people most likely to come back.",
+            "costs": "Work on one screen, and a clear way to say no.",
+            "why": "It is small enough to test within weeks, and it helps whatever method people use.",
+            "isPicked": true
+          },
+          {
+            "name": "Save payment details across shops",
+            "what": "A customer would agree once and pay with saved details at any shop on the checkout.",
+            "gives": "The shortest path of the three.",
+            "costs": "A long road through consent, security and card rules.",
+            "why": "Worth doing once the small change has shown that speed is what people miss.",
+            "isPicked": false
+          },
+          {
+            "name": "Give shops a reminder button",
+            "what": "The shop owner would press one button to ask a customer to finish an order.",
+            "gives": "Quick relief for shops that chase payments by hand.",
+            "costs": "It treats the lost order and leaves the cause where it is.",
+            "why": "A good second step if the test says that people stop for other reasons.",
+            "isPicked": false
+          }
+        ]
+      },
+      "plan": {
+        "headline": "Twelve weeks from a guess to a decision",
+        "phases": [
+          {
+            "fromWeek": 1,
+            "toWeek": 2,
+            "name": "Watch and measure",
+            "actions": [
+              "Sit with ten shop owners and watch their returning customers pay.",
+              "Count where people stop, step by step, with the data team.",
+              "Agree with the team on the one number that decides."
+            ],
+            "byThen": "A shared picture of where returning customers stop, and a go or no-go on the idea."
+          },
+          {
+            "fromWeek": 3,
+            "toWeek": 5,
+            "name": "Build the small version",
+            "actions": [
+              "Design the screen with last time’s payment method on top.",
+              "Try a rough version with five customers and fix what confuses them.",
+              "Build it behind a switch that can be turned off for one shop at a time."
+            ],
+            "byThen": "A version that a few friendly shops use with real orders."
+          },
+          {
+            "fromWeek": 6,
+            "toWeek": 9,
+            "name": "Test it fairly",
+            "actions": [
+              "Show it to half of the returning customers and leave the other half as they are.",
+              "Read the numbers with the team every week and write down what was learnt.",
+              "Call the shop owners whose numbers moved the wrong way."
+            ],
+            "byThen": "A clear answer on whether more returning customers finish paying."
+          },
+          {
+            "fromWeek": 10,
+            "toWeek": 12,
+            "name": "Decide and widen",
+            "actions": [
+              "Give it to every shop if the guard measure held, or stop and say why.",
+              "Hand support and sales one page on how it works.",
+              "Bring the team a next step for new payment methods."
+            ],
+            "byThen": "A change that is live for every shop, or a written reason why it is not."
+          }
+        ]
+      },
+      "firstWeek": [
+        "Place ten test orders as a returning customer and write down every step.",
+        "Call three shop owners and ask how their regular customers pay.",
+        "Go through the checkout events with the data team and list what is not counted.",
+        "Read the support messages about paying again.",
+        "Share one page on Friday: what I saw, and what I still do not know."
+      ],
+      "measures": {
+        "headline": "One number decides, and one can stop it",
+        "items": [
+          {
+            "kind": "main",
+            "name": "Returning customers who finish paying",
+            "counts": "Returning customers who finish an order, out of those who open the checkout.",
+            "where": "Checkout event log",
+            "often": "Every Monday"
+          },
+          {
+            "kind": "supporting",
+            "name": "Time to pay",
+            "counts": "The time from opening the checkout to a finished payment, for returning customers.",
+            "where": "Checkout event log",
+            "often": "Every Monday"
+          },
+          {
+            "kind": "supporting",
+            "name": "Shops with a repeat order",
+            "counts": "Shops with at least one customer who ordered again that month.",
+            "where": "Orders database",
+            "often": "Once a month"
+          },
+          {
+            "kind": "guard",
+            "name": "Payments people dispute",
+            "counts": "Disputes and refunds on orders where the last method was offered.",
+            "where": "Refund and dispute records",
+            "often": "Every Monday"
+          }
+        ]
+      },
+      "risks": [
         {
-          "heading": "What I noticed",
-          "paragraphs": ["More than 12,000 merchants use Tidewater checkout."]
+          "risk": "People who share a phone could be shown a way of paying that is not theirs.",
+          "answer": "I would put a plain “Not you?” link beside it and leave shared numbers out of the first test."
         },
         {
-          "heading": "What I would do in the first 90 days",
-          "paragraphs": [
-            "I would start by measuring where merchants drop off. I would then run one pricing test on a new payment method.",
-            "I would share what I found with the team every two weeks."
-          ]
+          "risk": "Some shops could have too few returning customers to say anything.",
+          "answer": "I would group shops by size, run the test for longer and never call a result early."
         },
         {
-          "heading": "What I have done before",
-          "paragraphs": [
-            "I ran the pricing test that moved annual plans from 18% to 27% of new sign-ups."
-          ]
+          "risk": "People might stop because the payment fails, and not because of the steps.",
+          "answer": "I would separate failed payments from abandoned ones in week 1, and change the plan if failures turn out to be the larger part."
         }
+      ],
+      "needs": [
+        "An engineer and a designer for most of weeks 3 to 9.",
+        "Read access to the checkout event log.",
+        "An introduction to ten shops that like to talk.",
+        "One hour a week with someone who knows payment risk."
+      ],
+      "impact": {
+        "headline": "A shop keeps the customers it has already won",
+        "text": "A regular customer would pay for this week’s order as easily as they send a message. A shop owner would chase fewer payments and see more orders arrive. The team would gain a way to test changes for returning customers that it can use for every payment method after this one."
+      },
+      "questions": [
+        "How do you tell a returning customer from a new one today?",
+        "Has the team tried to remember a customer’s last choice before, and what came of it?",
+        "Which shops would you least like to see in a first test?"
       ]
     },
     "resume": {
@@ -140,7 +337,11 @@
       "• Cut checkout drop-off from 31% to 22% in two quarters.": "Cut checkout drop-off from 31% to 22% in two quarters.",
       "• Led a team of 6 across design and engineering.": "Led a team of 6 across design and engineering.",
       "• Ran the pricing test that moved annual plans from 18% to 27% of new sign-ups.": "Ran the pricing test that moved annual plans from 18% to 27% of new sign-ups.",
-      "• Built the weekly merchant health report used by 40 account managers.": "Built the weekly merchant health report used by 40 account managers."
+      "• Built the weekly merchant health report used by 40 account managers.": "Built the weekly merchant health report used by 40 account managers.",
+      "Tidewater Pay helps small businesses in India take payments online and in person.": "Tidewater Pay helps small businesses in India take payments online and in person.",
+      "At Lantern Labs, I cut checkout drop-off from 31% to 22% in two quarters.": "Cut checkout drop-off from 31% to 22% in two quarters.",
+      "At Lantern Labs, I ran the pricing test that moved annual plans from 18% to 27% of new sign-ups.": "Ran the pricing test that moved annual plans from 18% to 27% of new sign-ups.",
+      "At Paperboat Systems, I built the weekly merchant health report used by 40 account managers.": "Built the weekly merchant health report used by 40 account managers."
     }
   },
   "pitch.screen": {

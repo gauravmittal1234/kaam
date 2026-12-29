@@ -1,4 +1,14 @@
+import {
+  paragraphsOf,
+  parseStudy,
+  printStudy,
+  sentencesOf,
+  studyUnits,
+  withoutSentences,
+} from '@/modules/study';
 import type { DocKind } from './schema';
+
+export { paragraphsOf, sentencesOf };
 
 /**
  * How a document's text is cut into the units that are checked one by one. The same
@@ -6,24 +16,8 @@ import type { DocKind } from './schema';
  * so it must be exact and repeatable. No AI is involved.
  */
 
-/** Blank-line or single-line breaks both start a new paragraph. */
-export function paragraphsOf(body: string): string[] {
-  return body
-    .split(/\r?\n+/)
-    .map((line) => line.replace(/[ \t\u00a0]+/g, ' ').trim())
-    .filter((line) => line !== '');
-}
-
 export function joinParagraphs(paragraphs: string[]): string {
   return paragraphs.join('\n\n');
-}
-
-/** Sentences of one paragraph. A break needs end punctuation, a space, then a capital or digit. */
-export function sentencesOf(paragraph: string): string[] {
-  return paragraph
-    .split(/(?<=[.!?])\s+(?=["“‘'(]?[A-Z0-9])/)
-    .map((sentence) => sentence.trim())
-    .filter((sentence) => sentence !== '');
 }
 
 /** A resume is checked line by line; its layout (single line breaks) is kept as written. */
@@ -42,6 +36,8 @@ export function documentUnits(
   const title = document.title?.trim();
   const head = title ? [title] : [];
   if (kind === 'resume') return [...head, ...resumeLines(document.body)];
+  const study = kind === 'case_study' ? parseStudy(document.body) : null;
+  if (study) return [...head, ...studyUnits(study).map((unit) => unit.text)];
   return [...head, ...paragraphsOf(document.body).flatMap(sentencesOf)];
 }
 
@@ -63,6 +59,8 @@ export function removeSentences(kind: DocKind, body: string, remove: string[]): 
       .replace(/\n{3,}/g, '\n\n')
       .trim();
   }
+  const study = kind === 'case_study' ? parseStudy(body) : null;
+  if (study) return printStudy(withoutSentences(study, remove));
   const before = paragraphsOf(body);
   const after = before.map((paragraph) =>
     sentencesOf(paragraph)

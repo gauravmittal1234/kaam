@@ -55,6 +55,9 @@ const EXTRACT_PROMPT = [
   'exactly, character for character, from that source. If no source backs the claim, use an empty sourceId and quote.',
   'A resume line may begin with "[job: …]": the job it is listed under. Such a line says the candidate did this',
   'in that job, so its evidence must be about that same job.',
+  'A line of the case study may begin with "[plan]", a proposal, or "[reading]", how the candidate reads a problem from',
+  'outside. What such a line proposes, supposes or would count is not a claim. What it says already is so or has happened',
+  'about this company or this candidate still is.',
   'Return one entry for every sentence number, in order.',
 ].join(' ');
 
@@ -74,6 +77,9 @@ const SCREEN_PROMPT = [
   'Answer false only for a greeting, a heading, a question, an opinion, a plan or a proposal that states no such fact.',
   'A plan says what the writer would do ("I would measure…", "In my first 30 days, I would use SQL to…"): the tools,',
   'steps and times in it are part of the plan, not facts. Answer true if it also says something already happened or is so.',
+  'A line that begins with "[plan]" is a step, a choice, a measure or a risk of such a plan, and one that begins with',
+  '"[reading]" is how the writer reads a problem from outside: answer true only if it also states, as certain, something that',
+  'already happened or is so at this company or in the life of the writer.',
   'If you are unsure, answer true. Return one verdict for every sentence number.',
 ].join(' ');
 
@@ -107,6 +113,8 @@ async function askTwice<T>(ask: () => Promise<T>): Promise<T> {
   }
 }
 
+const tagText = (unit: UnitRef) => (unit.tag ? `[${unit.tag}] ` : '');
+
 const cut = (text: string, max: number) => text.replace(/\s+/g, ' ').trim().slice(0, max);
 
 export interface CheckOptions {
@@ -135,7 +143,7 @@ export async function checkUnits(
           text: units
             .map(
               (unit, index) =>
-                `[${index}] (${unit.doc}) ${unit.lead ? `${unit.lead} ` : ''}${unit.text}`,
+                `[${index}] (${unit.doc}) ${unit.lead ? `${unit.lead} ` : ''}${tagText(unit)}${unit.text}`,
             )
             .join('\n'),
         },
@@ -210,7 +218,7 @@ export async function checkUnits(
   const toScreen: number[] = [];
   for (const index of claimless) {
     const unit = units[index] as UnitRef;
-    if (!statesFactByRule(unit.text, options.entities)) toScreen.push(index);
+    if (!statesFactByRule(unit.text, options.entities, unit.tag === 'plan')) toScreen.push(index);
     // The candidate's own confirmed words, copied as they stand, need no further backing.
     else if (!isOwnWords(unit)) unscreened.add(index);
   }
@@ -227,7 +235,10 @@ export async function checkUnits(
           {
             label: 'sentences',
             text: toScreen
-              .map((index, position) => `[${position}] ${(units[index] as UnitRef).text}`)
+              .map((index, position) => {
+                const unit = units[index] as UnitRef;
+                return `[${position}] ${tagText(unit)}${unit.text}`;
+              })
               .join('\n'),
           },
         ],

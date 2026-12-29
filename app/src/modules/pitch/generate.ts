@@ -3,6 +3,14 @@ import { rulesPrompt } from '@/modules/email-rules';
 import type { ConfirmedProfile } from '@/modules/profile';
 import { getPorts } from '@/ports/registry';
 import { whyNowSchema } from './direct';
+import {
+  lensOf,
+  studyBrief,
+  studyDraftSchema,
+  TOPICS_BRIEF,
+  topicsDraftSchema,
+} from '@/modules/study';
+import type { StudyTopic } from '@/modules/study';
 import { tailoredResumeSchema } from './resume';
 import type { EvidenceSource } from './types';
 
@@ -14,31 +22,28 @@ import type { EvidenceSource } from './types';
  * data section. Never the resume file, never pay, never a recipient.
  */
 
-/** Three documents in one answer: the real model takes 30 to 70 seconds, sometimes more. */
-const WRITE_TIMEOUT_MS = 180_000;
+/** Three documents in one answer, one of them long: the real model takes one to two minutes. */
+const WRITE_TIMEOUT_MS = 300_000;
 
 const line = (max: number) => z.string().trim().min(1).max(max);
 
 export const pitchDraftSchema = z.object({
+  /** Weighed first: the one that is picked is what all the rest is about. */
+  topics: topicsDraftSchema,
   /** Thought of first, so that everything after it is written around one idea. Not shown. */
   idea: line(600),
   email: z.object({
     subject: line(150),
     paragraphs: z.array(line(1200)).min(1).max(6),
   }),
-  caseStudy: z.object({
-    title: line(150),
-    sections: z
-      .array(z.object({ heading: line(80), paragraphs: z.array(line(1500)).min(1).max(5) }))
-      .min(2)
-      .max(6),
-  }),
+  caseStudy: studyDraftSchema,
   resume: tailoredResumeSchema,
 });
 /** To a company with no posting: also why now, when one of its own pages gives a dated fact. */
 export const directDraftSchema = pitchDraftSchema.extend({ whyNow: whyNowSchema });
-export type PitchDraft = z.infer<typeof pitchDraftSchema> &
-  Partial<Pick<z.infer<typeof directDraftSchema>, 'whyNow'>>;
+/** `topics` is not asked for again when the candidate chose the topic themselves. */
+export type PitchDraft = Omit<z.infer<typeof pitchDraftSchema>, 'topics'> &
+  Partial<Pick<z.infer<typeof directDraftSchema>, 'whyNow' | 'topics'>>;
 
 /** The writing rules every AI-written message is held to. */
 export const WRITING_RULES = [
@@ -64,62 +69,57 @@ const EMAIL_RULES = [
   'Never bring up bad news about the company as a reproach, and leave out share prices, lawsuits and layoffs.',
   'Do not mention attachments: that line is added afterwards.',
 ].join(' ');
-const CASE_STUDY_RULES = [
-  'The plan says what would be made or changed, in what order, for which users.',
-  'Ground what the candidate has done before in the profile.',
-  'Plans and proposals must read as proposals ("I would"), never as things already done, and must hold no percentages',
-  'or amounts. Give the plan and what could go wrong at least two sentences each, and do not mix a plan and a fact',
-  'about the past in one sentence. Each sentence must make sense if the one before it is taken out: name the thing',
-  'again instead of "this" or "those". Say what could go wrong as "could" or "might", never as something that is so.',
-].join(' ');
 const RESUME_RULES = [
-  '4. "resume": a tailored resume as structure only. "experience" lists the jobs by their id from',
+  '"resume": a tailored resume as structure only. "experience" lists the jobs by their id from',
   '"candidate_experience_ids", most relevant first, each with its highlights re-worded for this ROLE',
   '(same facts and numbers, no new ones). "skills" lists skills from the profile, most relevant first.',
   '"headline" is the profile headline or one of the profile job titles. "summary" re-words the profile summary.',
 ].join(' ');
 
-const PROMPT = [
-  'Write four things for the candidate described in "candidate_profile", for the role in "source job_post".',
-  '1. "idea": the one thing this candidate would do first in this role, in one or two sentences. It names what they',
-  'would build, change, test or stop, for whom, and which line of the sources makes it worth doing.',
-  IDEA,
-  'If the sources say little, take the hardest concrete task in the job post and say how the candidate would start on it.',
-  '2. "email": a subject of at most 9 words that says the idea itself, not the candidate or the role title,',
-  'and 3 or 4 short paragraphs (under 130 words in all): first, the thing about this company the idea rests on and the',
-  'idea, with one sentence that starts "I would" and holds only what the candidate would do: no "because", no "since",',
-  'no fact about the company, which belongs in the sentence before it; then why the candidate can do it, with the one result from the',
-  'profile that shows it best; last, a clear ask for a 20-minute call.',
-  EMAIL_RULES,
-  '3. "caseStudy": one page about the same idea, titled with it, with 3 or 4 sections such as',
-  '"What I noticed", "What I would do in the first 90 days", "How I would know it worked", "What could go wrong".',
-  'What you noticed is at least two particular facts from the sources that lead to the idea, not the job post said again.',
-  CASE_STUDY_RULES,
-  RESUME_RULES.replace('ROLE', 'role'),
+/** Before everything else, unless the candidate has chosen what it is to be about. */
+const CHOSEN = [
+  'The candidate has chosen what the case study is about: "chosen_topic". The idea, the email and the case study are all',
+  'about that topic and no other.',
 ].join(' ');
 
-/** The company has posted no job. Nothing here may suggest that it has. */
-const DIRECT_PROMPT = [
-  'The candidate described in "candidate_profile" writes to a company that has not posted a job, about the kind of work in',
-  '"work_the_candidate_would_do". Write five things.',
-  'Never say or suggest that a job, role, opening or vacancy exists, that the company is hiring, or that the candidate is',
-  'applying for one. Do not write that there is no job either: that line is added afterwards.',
-  '1. "idea": the one thing this candidate would do first for this company, in one or two sentences. It names what they',
-  'would build, change, test or stop, for whom, and which line of the sources makes it worth doing.',
-  IDEA,
-  '2. "email": a subject of at most 9 words that says the idea itself, not the candidate or a job title, and 3 short',
-  'paragraphs (under 120 words in all): first, the thing about this company the idea rests on and the idea, with one',
-  'sentence that starts "I would" and holds only what the candidate would do: no "because", no "since", no fact about the',
-  'company, which belongs in the sentence before it; then what the candidate has done before that shows they can, with the',
-  'one result from the profile that shows it best; last, a clear ask for a 20-minute call.',
-  'Do not call anything recent or new: that belongs in "whyNow" alone.',
-  EMAIL_RULES,
-  '3. "caseStudy": one page about the same idea, titled with it, with these 3 sections:',
-  '"What I noticed", "What I would do first", "What I have done before".',
-  'What you noticed is at least two particular facts from the sources that lead to the idea.',
-  CASE_STUDY_RULES,
-  RESUME_RULES.replace('ROLE', 'work'),
-  '5. "whyNow": why this is a good moment to write, only if a source whose id starts with "page-" states something the',
+function prompt(isDirect: boolean, title: string, chosen: StudyTopic | null): string {
+  const work = isDirect ? 'for this company' : 'in this role';
+  return [
+    isDirect
+      ? [
+          'The candidate described in "candidate_profile" writes to a company that has not posted a job, about the kind of work in',
+          '"work_the_candidate_would_do". Write each of the things below.',
+          'Never say or suggest that a job, role, opening or vacancy exists, that the company is hiring, or that the candidate is',
+          'applying for one. Do not write that there is no job either: that line is added afterwards.',
+        ].join(' ')
+      : 'Write each of the things below for the candidate described in "candidate_profile", for the role in "source job_post".',
+    chosen ? CHOSEN : TOPICS_BRIEF,
+    `"idea": the picked topic as the one thing this candidate would do first ${work}, in one or two sentences. It names what`,
+    'they would build, change, test or stop, for whom, and which line of the sources makes it worth doing.',
+    IDEA,
+    isDirect
+      ? ''
+      : 'If the sources say little, take the hardest concrete task in the job post and say how the candidate would start on it.',
+    '"email": a subject of at most 9 words that says the idea itself, not the candidate or a job title, and',
+    isDirect
+      ? '3 short paragraphs (under 120 words in all):'
+      : '3 or 4 short paragraphs (under 130 words in all):',
+    'first, the thing about this company the idea rests on and the idea, with one sentence that starts "I would" and holds',
+    'only what the candidate would do: no "because", no "since", no fact about the company, which belongs in the sentence',
+    'before it; then why the candidate can do it, with the one result from the profile that shows it best; last, a clear ask',
+    'for a 20-minute call.',
+    isDirect ? 'Do not call anything recent or new: that belongs in "whyNow" alone.' : '',
+    EMAIL_RULES,
+    studyBrief(lensOf(title)),
+    RESUME_RULES.replace('ROLE', isDirect ? 'work' : 'role'),
+    isDirect ? WHY_NOW : '',
+  ]
+    .filter(Boolean)
+    .join(' ');
+}
+
+const WHY_NOW = [
+  '"whyNow": why this is a good moment to write, only if a source whose id starts with "page-" states something the',
   'company did or announced together with its date. "sentence" says it in one plain sentence with that date in it.',
   '"quote" is the passage copied exactly, character for character, with the date inside it. "sourceId" is that source.',
   'If no such page states a fact with a date, "whyNow" is null. Never guess a date.',
@@ -128,17 +128,24 @@ const DIRECT_PROMPT = [
 export async function writeDraft(
   profile: ConfirmedProfile,
   sources: EvidenceSource[],
-  /** The work the candidate would do, when they write to a company with no posting. */
-  directWork: string | null = null,
-  /** The candidate's own standing rules for their emails. */
-  rules: string[] = [],
+  options: {
+    /** The role, or the work the candidate would do at a company with no posting. */
+    title: string;
+    isDirect?: boolean;
+    /** The candidate's own standing rules for their emails. */
+    rules?: string[];
+    /** What the candidate wants the case study to be about. Left out: the AI weighs three. */
+    topic?: StudyTopic | null;
+  },
 ): Promise<PitchDraft> {
+  const { title, isDirect = false, rules = [], topic = null } = options;
+  const whole = isDirect ? directDraftSchema : pitchDraftSchema;
   const profileSource = sources.find((source) => source.id === 'profile');
   return getPorts().llm.generateStructured({
     task: 'pitch.write',
     quality: 'quality',
     system: WRITING_RULES,
-    prompt: (directWork === null ? PROMPT : DIRECT_PROMPT) + rulesPrompt(rules),
+    prompt: prompt(isDirect, title, topic) + rulesPrompt(rules),
     data: [
       { label: 'candidate_profile', text: profileSource?.text ?? '' },
       {
@@ -147,13 +154,14 @@ export async function writeDraft(
           .map((entry) => `id ${entry.id}: ${entry.title} at ${entry.company}`)
           .join('\n'),
       },
-      ...(directWork === null ? [] : [{ label: 'work_the_candidate_would_do', text: directWork }]),
+      ...(isDirect ? [{ label: 'work_the_candidate_would_do', text: title }] : []),
+      ...(topic ? [{ label: 'chosen_topic', text: `${topic.title}\n${topic.because}` }] : []),
       ...sources
         .filter((source) => source.id !== 'profile')
         .map((source) => ({ label: `source ${source.id}`, text: source.text })),
     ],
-    schema: directWork === null ? pitchDraftSchema : directDraftSchema,
-    maxOutputTokens: 6000,
+    schema: topic ? whole.omit({ topics: true }) : whole,
+    maxOutputTokens: 12_000,
     timeoutMs: WRITE_TIMEOUT_MS,
   });
 }

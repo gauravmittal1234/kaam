@@ -1,5 +1,7 @@
 import { z } from 'zod';
 import type { BrokenRule } from '@/modules/email-rules/rules';
+import type { StudyTopics } from '@/modules/study/draft';
+import type { UnitTag } from '@/modules/study/grammar';
 import type { AddressProvenance } from '@/ports/email-finder';
 import type {
   CheckStatus,
@@ -34,7 +36,7 @@ export const MIN_CASE_STUDY_SENTENCES = 3;
 export const DOC_LIMITS = {
   title: 150,
   email: 4000,
-  case_study: 8000,
+  case_study: 14_000,
   resume: 12_000,
 } as const;
 
@@ -63,6 +65,8 @@ export interface UnitRef {
   lead?: string;
   /** When set, the only part of the profile that may back this line. */
   within?: string;
+  /** What a sentence of the case study is, told to the check beside it. */
+  tag?: UnitTag;
 }
 
 export interface CheckedClaim {
@@ -264,6 +268,8 @@ export interface PitchView {
   createdAt: Date;
   /** When the present draft was asked for: a pitch written again starts its wait again. */
   draftingSince: Date;
+  /** The topics weighed for the case study. Null: written before they were kept. */
+  topics: StudyTopics | null;
   /** When the first email went out. A sent pitch can no longer be changed. */
   sentAt: Date | null;
   selfSent: SelfSent | null;

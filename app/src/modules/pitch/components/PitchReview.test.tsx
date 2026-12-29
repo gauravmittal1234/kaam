@@ -52,6 +52,7 @@ const pitchOf = (over: Partial<PitchView> = {}): PitchView => ({
   status: 'needs_review',
   stage: 'done',
   failure: null,
+  topics: null,
   checkStatus: 'idle',
   createdAt: at,
   draftingSince: at,

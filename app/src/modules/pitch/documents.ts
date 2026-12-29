@@ -20,6 +20,7 @@ import {
 import { guardResumeText } from './resume';
 import { isPlainAsk } from './screen';
 import { DOC_KINDS, type DocKind } from './schema';
+import { savedStudy } from './study';
 import { DOC_LIMITS } from './types';
 
 /**
@@ -138,9 +139,13 @@ async function addVersion(
   /** The version whose check results carry over to unchanged sentences. */
   basis: VersionRow,
   now: Date,
-): Promise<void> {
+): Promise<boolean> {
   const context = await loadContext(pitch);
   if (!context) throw errors.conflict('This role or your profile is no longer available.');
+  const basisClaims = await loadClaims([basis.id], tx);
+  const isStudy = kind === 'case_study' && next.restoredFromVersion === null;
+  const body = isStudy ? savedStudy(next.body, context.role, basisClaims) : next.body;
+  if (body === previous.body && next.title === previous.title) return false;
   if (kind === 'resume') {
     const [problem] = guardResumeText(next.body, context.profile);
     if (problem) {
@@ -151,7 +156,7 @@ async function addVersion(
   }
   const before = trackedUnits(kind, basis, context.profile);
   const checked = new Set(before.filter((unit) => !basis.uncheckedSentences.includes(unit)));
-  const after = trackedUnits(kind, next, context.profile);
+  const after = trackedUnits(kind, { title: next.title, body }, context.profile);
   const names = recordNames(context.profile);
   // "Could we speak?" states nothing, so there is nothing in it to check.
   const isOpen = (unit: string) =>
@@ -163,17 +168,18 @@ async function addVersion(
     author: 'candidate',
     restoredFromVersion: next.restoredFromVersion,
     title: next.title,
-    body: next.body,
+    body,
     uncheckedSentences: [...new Set(after.filter(isOpen))],
     checkedAt: basis.checkedAt,
     createdAt: now,
   });
-  const kept = (await loadClaims([basis.id], tx)).filter(
+  const kept = basisClaims.filter(
     (claim) => checked.has(claim.sentence) && after.includes(claim.sentence),
   );
   await insertClaims(tx, pitch.id, versionId, kept, now);
   await voidApproval(tx, pitch, now);
-  await updatePitch(tx, pitch.id, {});
+  await updatePitch(tx, pitch.id, { failure: null });
+  return true;
 }
 
 /** Save the candidate's edit of one document as a new version. */
@@ -207,7 +213,7 @@ export async function saveDocument(
     if (fromVersion !== undefined && fromVersion !== current.versionNo) {
       return { changed: false, isBehind: true };
     }
-    await addVersion(
+    const changed = await addVersion(
       tx,
       pitch,
       parsedKind.data,
@@ -216,7 +222,7 @@ export async function saveDocument(
       current,
       now,
     );
-    return { changed: true };
+    return { changed };
   });
 }
 
