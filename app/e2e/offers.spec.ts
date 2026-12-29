@@ -342,10 +342,15 @@ test('an interview and an offer go from the hiring team to the candidate and bac
   // Closing the application cancels the booked interview, and the candidate can clear their calendar.
   await hiring.getByText('Change stage', { exact: true }).click();
   await hiring.getByRole('button', { name: 'Not moving forward' }).click();
+  // With a line of their own, read first as the candidate will read it.
+  const line = 'We enjoyed reading your idea.';
+  await hiring.getByRole('dialog').getByRole('button', { name: line }).click();
+  await expect(hiring.getByTestId('decline-preview')).toContainText(line);
   await hiring.getByRole('dialog').getByRole('button', { name: 'Decline', exact: true }).click();
   await expect(team).toContainText('Cancelled');
   await page.goto(`/tracker/${pitchId}`);
   await expect(mine).toContainText('The hiring team cancelled this');
+  await expect(page.getByTestId('hiring-timeline')).toContainText(line);
   await expect(mine.getByRole('link', { name: 'Get the calendar cancellation' })).toBeVisible();
   await expect(mine.getByRole('link', { name: 'Add to calendar' })).toHaveCount(0);
   await expectNoSidewaysScroll(page);
