@@ -188,7 +188,7 @@ export async function loadMyGroups(userId: number): Promise<MyGroupRow[]> {
 /** Open, live groups, most recently active first. One more than `limit` is asked for, to know if there are more. */
 export async function loadOpenGroups(
   userId: number,
-  topic: GroupTopic | null,
+  { topic, words }: { topic: GroupTopic | null; words: string },
   limit: number,
   offset: number,
 ): Promise<(GroupRow & { isMember: boolean })[]> {
@@ -198,9 +198,10 @@ export async function loadOpenGroups(
                     WHERE m.group_id = g.id AND m.user_id = $1 AND ${ACTIVE_MEMBER}) AS "isMember"
      FROM groups g
      WHERE g.join_mode = 'open' AND ${LIVE_GROUP} AND ($2::varchar IS NULL OR $2 = ANY(g.topics))
+       AND ($5 = '' OR position(lower($5) IN lower(g.name || ' ' || g.description)) > 0)
      ORDER BY g.last_activity_at DESC, g.id
      LIMIT $3 OFFSET $4`,
-    [userId, topic, limit, offset],
+    [userId, topic, limit, offset, words],
   );
   return rows;
 }

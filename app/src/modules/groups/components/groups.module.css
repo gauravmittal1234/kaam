@@ -129,8 +129,8 @@
 /* ---- the groups home: your groups beside the feed, groups first on a phone ---- */
 .home {
   display: grid;
-  grid-template-columns: 280px minmax(0, 1fr);
-  gap: 16px 32px;
+  grid-template-columns: 232px minmax(0, 1fr) 292px;
+  gap: 16px 28px;
   align-items: start;
 }
 .homeGroups {
@@ -146,6 +146,29 @@
   font: var(--t-label);
   color: var(--ink2);
 }
+/* Jobs only when there are some: without them the words take the room. */
+.homeSide {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+  min-width: 0;
+}
+.home[data-alone] {
+  grid-template-columns: 232px minmax(0, 1fr);
+}
+.home[data-alone] .homeSide {
+  grid-column: 2;
+}
+.listTop {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 12px 20px 4px;
+}
+.listTop h2 {
+  font: var(--t-section);
+}
 .homeFeed {
   min-width: 0;
 }
@@ -155,140 +178,7 @@
 .safety {
   padding: 0 12px;
 }
-.welcome {
-  display: flex;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: 32px;
-  padding: 8px 32px 0 0;
-}
-.welcome > div {
-  padding: 8px 0 20px;
-}
-.welcome h2 {
-  font: 600 28px/36px var(--disp);
-  letter-spacing: -0.02em;
-  text-wrap: balance;
-}
-.welcome p {
-  max-width: 56ch;
-  margin-top: 8px;
-  font: var(--t-read);
-  color: var(--ink2);
-}
-/* One group shown large, the others beside it. */
-.finds {
-  display: grid;
-  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
-  gap: 16px;
-}
-.finds[data-one] {
-  grid-template-columns: minmax(0, 1fr);
-}
-.firstFind,
-.moreFinds {
-  border: 1px solid var(--line);
-  border-radius: var(--r-lg);
-  background: var(--surface);
-  overflow: hidden;
-  min-width: 0;
-}
-.firstFind {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  grid-template-rows: 1fr auto;
-}
-.firstFind .band {
-  align-content: end;
-  min-height: 200px;
-}
-.firstFind > :last-child {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px 24px;
-  padding: 20px var(--pad);
-}
-.firstFind button {
-  flex: none;
-}
-.moreFinds > header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  padding: 16px var(--pad) 8px;
-}
-.moreFinds h2 {
-  font: var(--t-section);
-}
-.moreFinds > header a {
-  display: inline-flex;
-  align-items: center;
-  min-height: var(--ctl);
-  font: var(--t-label);
-  color: var(--ind);
-}
-.moreFinds > header a:hover {
-  text-decoration: underline;
-}
-.moreFinds ul {
-  list-style: none;
-  margin: 0;
-  padding: 0 0 8px;
-}
-.moreFinds li {
-  position: relative;
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 12px var(--pad);
-  transition: background-color var(--fast);
-}
-.moreFinds li:hover {
-  background: var(--tint);
-}
-.moreFinds li + li::before {
-  content: '';
-  position: absolute;
-  inset: 0 var(--pad) auto;
-  border-top: 1px solid var(--line);
-}
-.moreFinds li > div {
-  flex: 1;
-  min-width: 0;
-}
-.moreFinds li a {
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  overflow: hidden;
-  overflow-wrap: anywhere;
-  font: var(--t-label);
-}
-.moreFinds li a::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-}
-.moreFinds li a:focus-visible {
-  outline: 0;
-}
-.moreFinds li a:focus-visible::after {
-  outline: 2px solid var(--ind);
-  outline-offset: -2px;
-  border-radius: var(--r-md);
-}
-.moreFinds li p {
-  font: var(--t-meta);
-  color: var(--mute);
-}
-.moreFinds li button,
-.moreFinds li p[role='alert'] {
-  position: relative;
-  z-index: 1;
-}
-/* Starting one: the dark panel of the page. */
+/* Starting one. */
 .begin {
   padding: 24px 32px 20px;
 }
@@ -342,52 +232,6 @@
 .begin li p {
   font: var(--t-meta);
   color: var(--mute);
-}
-.startCard {
-  position: relative;
-  display: grid;
-  gap: 4px;
-  padding: 20px;
-  border: 1px solid var(--line);
-  border-radius: var(--r-lg);
-  transition:
-    border-color var(--fast),
-    background-color var(--fast);
-}
-.startCard:hover {
-  border-color: var(--ind);
-  background: var(--ind-soft);
-}
-.startCard svg {
-  margin-bottom: 12px;
-  color: var(--ind);
-}
-.startCard a {
-  font: var(--t-row);
-}
-.startCard a::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  border-radius: var(--r-lg);
-}
-.startCard a:focus-visible {
-  outline: 0;
-}
-.startCard a:focus-visible::after {
-  outline: 2px solid var(--ind);
-  outline-offset: 2px;
-}
-.startCard p {
-  color: var(--ink2);
-}
-.startCard {
-  align-content: center;
-  justify-items: center;
-  text-align: center;
-  border-style: dashed;
-  border-color: var(--control);
-  background: transparent;
 }
 .foot {
   display: flex;
@@ -667,11 +511,6 @@
   flex: none;
   width: 14px;
   height: 14px;
-}
-.outside {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 16px;
 }
 .membersPart + .membersPart {
   border-top: 1px solid var(--line);
@@ -957,18 +796,15 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.mine a::after,
-.group :is(h2, h3) a::after {
+.mine a::after {
   content: '';
   position: absolute;
   inset: 0;
 }
-.mine a:focus-visible,
-.group :is(h2, h3) a:focus-visible {
+.mine a:focus-visible {
   outline: 0;
 }
-.mine a:focus-visible::after,
-.group :is(h2, h3) a:focus-visible::after {
+.mine a:focus-visible::after {
   outline: 2px solid var(--ind);
   outline-offset: -2px;
   border-radius: var(--r-md);
@@ -987,15 +823,21 @@
   list-style: none;
   margin: 0;
   padding: 0;
-  display: grid;
-  gap: 16px;
-}
-.feed > li {
-  min-width: 0;
-  padding: 20px var(--pad) 8px;
   background: var(--surface);
   border: 1px solid var(--line);
   border-radius: var(--r-lg);
+  overflow: clip;
+}
+.feed > li {
+  min-width: 0;
+  padding: 20px var(--pad) 12px;
+}
+.feed > li + li {
+  border-top: 1px solid var(--line);
+}
+.feed > li[data-waiting] {
+  padding-bottom: 20px;
+  background: var(--ind-soft);
 }
 .older {
   margin-top: 16px;
@@ -1063,22 +905,28 @@
   color: var(--mute);
 }
 .postFoot {
-  border-top: 1px solid var(--line);
-  padding-top: 8px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
 }
-.postFoot a {
+.postFoot :is(a, button) {
   display: inline-flex;
   align-items: center;
   gap: 8px;
   min-height: var(--ctl);
   padding: 0 12px;
-  margin-left: -12px;
   border-radius: var(--r-md);
   font: var(--t-label);
   font-size: 13px;
   color: var(--ink2);
 }
-.postFoot a:hover {
+.postFoot > :first-child {
+  margin-left: -12px;
+}
+.postFoot button {
+  color: var(--ind);
+}
+.postFoot :is(a, button):hover {
   background: var(--tint);
   color: var(--ink);
 }
@@ -1268,105 +1116,6 @@
   max-width: 320px;
 }
 
-/* ---- finding groups ---- */
-.topicTiles {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(168px, 1fr));
-  gap: 12px;
-}
-.topicTiles a {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
-  align-items: center;
-  gap: 10px;
-  min-height: 52px;
-  padding: 0 14px;
-  border: 1px solid var(--line);
-  border-radius: var(--r-md);
-  background: var(--surface);
-  font: var(--t-label);
-}
-.topicTiles svg {
-  color: var(--mute);
-}
-.topicTiles b {
-  font: var(--t-meta);
-  color: var(--mute);
-}
-.topicTiles a:hover {
-  border-color: var(--control);
-}
-.topicTiles a[aria-current] {
-  border-color: var(--ind);
-  background: var(--ind-soft);
-  color: var(--ind-press);
-}
-.topicTiles a[aria-current] :is(svg, b) {
-  color: var(--ind-press);
-}
-.groups {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr));
-  gap: 16px;
-}
-.group {
-  position: relative;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  grid-template-rows: auto 1fr auto;
-  background: var(--surface);
-  overflow: hidden;
-  border: 1px solid var(--line);
-  border-radius: var(--r-lg);
-  min-width: 0;
-  transition: border-color var(--fast);
-}
-.group:hover {
-  border-color: var(--control);
-}
-.groupIn {
-  display: grid;
-  align-content: start;
-  gap: 4px;
-  padding: 16px 20px 8px;
-  min-width: 0;
-}
-.group :is(h2, h3) {
-  font: var(--t-row);
-  overflow-wrap: anywhere;
-}
-.group:hover :is(h2, h3) a {
-  color: var(--ind);
-}
-.groupAbout {
-  color: var(--ink2);
-  overflow-wrap: anywhere;
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 3;
-  overflow: hidden;
-}
-.groupFoot {
-  display: flex;
-  gap: 12px;
-  align-items: center;
-  justify-content: space-between;
-  min-height: 56px;
-  padding: 8px 20px 16px;
-}
-.groupFoot > span:first-child {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
-.groupFoot > button,
-.groupFoot > p[role='alert'] {
-  position: relative;
-  z-index: 1;
-}
 .pager {
   display: flex;
   gap: 12px;
@@ -1631,11 +1380,23 @@
     border-top: 0;
   }
 }
+@media (max-width: 1160px) {
+  .home {
+    grid-template-columns: 232px minmax(0, 1fr);
+  }
+  .homeSide {
+    grid-column: 2;
+  }
+}
 @media (max-width: 960px) {
+  .homeSide,
+  .home[data-alone] .homeSide {
+    grid-column: auto;
+  }
   .home,
+  .home[data-alone],
   .start,
   .manage,
-  .finds,
   .shareBody {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -1677,6 +1438,9 @@
   }
 }
 @media (max-width: 640px) {
+  .listTop {
+    padding: 12px 16px 4px;
+  }
   .composerFoot {
     display: grid;
   }
@@ -1685,30 +1449,6 @@
   }
   .postTo > :last-child {
     margin-left: 0;
-  }
-  .welcome {
-    gap: 8px;
-    padding: 0;
-  }
-  .welcome > div {
-    padding: 0 0 4px;
-  }
-  .welcome h2 {
-    font: 600 20px/28px var(--disp);
-  }
-  .welcome p {
-    font: var(--t-body);
-  }
-  .welcome > :last-child {
-    flex: none;
-    width: 104px;
-    height: auto;
-  }
-  .firstFind .band {
-    min-height: 0;
-  }
-  .firstFind > :last-child {
-    display: grid;
   }
   .begin {
     padding: 20px var(--pad) 12px;
@@ -1744,20 +1484,6 @@
   }
   .sharePost {
     padding: 16px;
-  }
-  .topicTiles {
-    display: flex;
-    margin: 0 calc(-1 * var(--gutter));
-    padding: 2px var(--gutter);
-    overflow-x: auto;
-    scrollbar-width: none;
-  }
-  .topicTiles::-webkit-scrollbar {
-    display: none;
-  }
-  .topicTiles a {
-    flex: none;
-    min-height: 40px;
   }
   .startMain {
     padding: 24px var(--pad);

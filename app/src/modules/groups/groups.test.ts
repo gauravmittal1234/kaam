@@ -178,6 +178,12 @@ describe('open groups', () => {
     expect(listed.items[0]).toMatchObject({ name: INPUT.name, memberCount: 1, isMember: false });
     expect((await listOpenGroups(ben, { topic: 'design' })).items).toEqual([]);
     expect((await listOpenGroups(ben, { topic: 'product' })).items).toHaveLength(1);
+    // By a word of its name or of what it is for; a wildcard is only a character.
+    const [found] = listed.items;
+    const word = found!.name.slice(1, 5).toUpperCase();
+    expect((await listOpenGroups(ben, { words: word })).items).toHaveLength(1);
+    expect((await listOpenGroups(ben, { words: '%' })).items).toEqual([]);
+    expect((await listOpenGroups(ben, { words: 'zebra' })).items).toEqual([]);
     // A non-member sees what an open group is, and nothing of an invite-only one.
     expect(await getGroup(ben, open)).toMatchObject({
       isMember: false,

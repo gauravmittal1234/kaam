@@ -1,5 +1,7 @@
 export { Composer, PostingReminder } from './Composer';
+export { ExampleRoom } from './ExampleRoom';
 export { Feed } from './Feed';
+export { FindGroups } from './FindGroups';
 export { GrievanceNote } from './GrievanceNote';
 export { GroupForm, StartGroup } from './GroupForm';
 export {
@@ -12,7 +14,6 @@ export {
 } from './GroupControls';
 export {
   GroupBand,
-  GroupCard,
   GroupCover,
   GroupHead,
   GroupMark,
@@ -21,6 +22,9 @@ export {
   sizeOf,
   TOPIC_ICON,
 } from './Look';
+export { AsOthersSee, OnlyYou } from './OnlyYou';
+export { OpenGroupRows } from './OpenGroupRows';
+export { default as roomStyles } from './room.module.css';
 export { PostToGroup, ShareRole } from './ShareRole';
 export { CommentItem, PostCard } from './PostCard';
 export { PostText } from './PostText';
