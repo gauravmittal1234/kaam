@@ -50,6 +50,7 @@ import {
 } from './applications';
 import {
   getHiringAttention,
+  getLastShared,
   getOwnApplicationForPitch,
   getOwnThread,
   listOwnApplications,
@@ -64,7 +65,7 @@ import {
   getApplyPreview,
   runIntakeSweep,
 } from './intake';
-import { getHiringHome } from './inbox';
+import { getHiringHome, listApplicants } from './inbox';
 import { postRole } from './roles';
 import { STAGE_NOTICES_PER_DAY, UNDO_SECONDS } from './types';
 import {
@@ -676,6 +677,58 @@ describe('apply through Rolish', () => {
   });
 });
 
+describe('what the candidate ticks to share', () => {
+  const shared = { noticeDays: 30, city: 'Pune', isOpenToMove: true };
+
+  it('goes with an application as it was ticked, and is where the ticks start the next time', async () => {
+    expect(await getLastShared(world.asha)).toBeNull();
+    const { pitchId } = await rolishRoleWithPitch();
+    const preview = await getApplyPreview(world.asha, pitchId);
+    expect(preview?.shared).toEqual({ noticeDays: null, city: null, isOpenToMove: false });
+    const { applicationId } = await applyThroughRolish(
+      world.asha,
+      pitchId,
+      preview?.fingerprint as string,
+      { now: NOW, shared },
+    );
+    expect((await getApplication(priya.actor, applicationId))?.shared).toEqual(shared);
+    expect((await listApplicants(priya.actor)).items[0]?.shared).toEqual(shared);
+    expect((await getApplyPreview(world.asha, pitchId))?.shared).toEqual(shared);
+    expect(await getLastShared(world.asha)).toEqual(shared);
+    // Asked again with other ticks, it stays what was sent.
+    await applyThroughRolish(world.asha, pitchId, preview?.fingerprint as string);
+    expect((await getApplication(priya.actor, applicationId))?.shared).toEqual(shared);
+  });
+
+  it('is nothing when nothing was ticked, whatever their preferences say', async () => {
+    await getPool().query('UPDATE candidate_preferences SET notice_period_days = 60');
+    const id = await sentApplication();
+    expect((await getApplication(priya.actor, id))?.shared).toEqual({
+      noticeDays: null,
+      city: null,
+      isOpenToMove: false,
+    });
+  });
+
+  it('goes with a pitch sent by email only when the screen said the team sees it here', async () => {
+    const send = async (rolishNoticeShown: boolean) => {
+      await requestSend(world.asha, world.pitchId, { now: NOW, rolishNoticeShown, shared });
+      const { rows } = await getPool().query(
+        'SELECT shared_notice_days AS days, shared_city AS city FROM pitches WHERE id = $1',
+        [world.pitchId],
+      );
+      return rows[0];
+    };
+    await approvePitch(world.asha, world.pitchId, { now: NOW });
+    expect(await send(false)).toEqual({ days: null, city: null });
+    expect(await send(true)).toEqual({ days: 30, city: 'Pune' });
+    const { rows } = await getPool().query<{ id: number }>('SELECT id FROM outreach_messages');
+    await runSend(rows[0]!.id, { now: NOW });
+    const id = await createApplicationForSentPitch(world.asha, world.pitchId, { now: NOW });
+    expect((await getApplication(priya.actor, id as number))?.shared).toEqual(shared);
+  });
+});
+
 describe('what the hiring side sees', () => {
   it('is only what the candidate sent: no pay, no address, no other applications', async () => {
     const id = await sentApplication();
@@ -690,6 +743,7 @@ describe('what the hiring side sees', () => {
         'candidateName',
         'caseStudyBody',
         'caseStudyTitle',
+        'declineNotes',
         'emailBody',
         'emailSubject',
         // Only whether there are older notes and messages, and which page this is.
@@ -704,6 +758,7 @@ describe('what the hiring side sees', () => {
         'roleId',
         'roleIsOpen',
         'roleTitle',
+        'shared',
         'source',
         'stage',
         'stageChangedAt',
@@ -814,6 +869,59 @@ describe('the pipeline', () => {
       'The hiring team is not moving forward with your application.',
     );
     expect(JSON.stringify([own, notices])).not.toContain('budget');
+  });
+
+  it('carries a line of the team with a decline, to the app and the email, as it was typed', async () => {
+    const id = await sentApplication();
+    const line = 'Thank you.\n  <b>We enjoyed</b> your idea.';
+    const read = 'Thank you. <b>We enjoyed</b> your idea.';
+    await moveStage(priya.actor, id, 'not_moving_forward', { note: line });
+    const own = await getOwnApplicationForPitch(world.asha, world.pitchId);
+    expect(own?.timeline.at(-1)).toMatchObject({
+      text: 'The hiring team is not moving forward with your application.',
+      teamLine: read,
+    });
+    expect(notices.at(-1)?.body).toContain(
+      `The hiring team is not moving forward with your application.\n\nThey wrote: “${read}”`,
+    );
+    // The team can look up what was said.
+    expect((await getApplication(ravi.actor, id))?.declineNotes).toMatchObject([{ text: read }]);
+  });
+
+  it('takes a line only with a decline, and only so long', async () => {
+    const id = await sentApplication();
+    for (const [stage, note] of [
+      ['shortlisted', 'Hello'],
+      ['not_moving_forward', 'x'.repeat(401)],
+      ['not_moving_forward', { text: 'no' }],
+    ] as const) {
+      await expect(moveStage(priya.actor, id, stage, { note })).rejects.toMatchObject({
+        code: 'validation',
+      });
+    }
+    await moveStage(priya.actor, id, 'not_moving_forward', { note: '  \n ' });
+    const own = await getOwnApplicationForPitch(world.asha, world.pitchId);
+    expect(own?.timeline.at(-1)?.teamLine).toBeNull();
+    expect(notices.at(-1)?.body).not.toContain('They wrote');
+  });
+
+  it('sends the line of a held decline with its email, and drops it when taken back', async () => {
+    const id = await sentApplication();
+    const event = async () =>
+      (
+        await getPool().query<{ payload: { eventId: number } }>(
+          `SELECT payload FROM jobs WHERE kind = 'hiring.stage_notice' ORDER BY id DESC LIMIT 1`,
+        )
+      ).rows[0]?.payload.eventId as number;
+    await moveStage(priya.actor, id, 'not_moving_forward', { isUndoable: true, note: 'First.' });
+    const first = await event();
+    await undoStageMove(priya.actor, id, { from: 'new', to: 'not_moving_forward' });
+    await sendHeldStageNotice(first);
+    expect(notices).toEqual([]);
+    expect((await getApplication(priya.actor, id))?.declineNotes).toEqual([]);
+    await moveStage(priya.actor, id, 'not_moving_forward', { isUndoable: true, note: 'Second.' });
+    await sendHeldStageNotice(await event());
+    expect(notices.at(-1)?.body).toContain('“Second.”');
   });
 
   describe('a move that can be taken back', () => {

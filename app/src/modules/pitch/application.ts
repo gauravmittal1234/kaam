@@ -1,4 +1,5 @@
 import { createHash } from 'node:crypto';
+import type { SharedFacts } from '@/lib/shared-facts';
 import { getVoiceIntro } from '@/modules/profile';
 import type { ContactItem } from '@/modules/resumes';
 import { resumeContactOf } from './contact';
@@ -28,6 +29,8 @@ export interface PitchDocuments {
    * it would also appear for the company's hiring team on Rolish. Only then may it.
    */
   isRolishCopyAgreed: boolean;
+  /** What they ticked to share when they pressed Send. Nothing before that. */
+  shared: SharedFacts;
   /** For a job the candidate added, or for none: never an application on Rolish. */
   isPrivateRole: boolean;
   subject: string;
@@ -95,6 +98,11 @@ export async function getPitchDocuments(
     sentAt: pitch.sentAt,
     isRolishCopyAgreed:
       pitch.sentAt !== null && pitch.isRolishNoticeShown && pitch.approvedCandidateName !== null,
+    shared: {
+      noticeDays: pitch.sharedNoticeDays,
+      city: pitch.sharedCity,
+      isOpenToMove: pitch.isOpenToMove,
+    },
     ...content,
     resumeContact: await resumeContactOf(pitch),
     fingerprint: sha256(

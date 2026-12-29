@@ -116,6 +116,8 @@ export interface CompanyRecord {
   id: number;
   name: string;
   websiteDomain: string | null;
+  /** A few words by its own hiring team. Null: nothing was written. */
+  about: string | null;
   board: { provider: BoardProvider; token: string } | null;
   boardSource: FactSource | null;
   facts: {

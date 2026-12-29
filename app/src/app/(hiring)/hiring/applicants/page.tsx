@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { readApplicantSearch } from '@/lib/auth';
 import {
   APPLICATION_STAGES,
   getApplication,
@@ -6,6 +7,7 @@ import {
   getHiringPageActor,
   listApplicants,
   listCompanyRoles,
+  narrowingFrom,
   type ApplicationStage,
 } from '@/modules/hiring';
 import {
@@ -40,6 +42,10 @@ export default async function ApplicantsPage({
       ? (rawStage as ApplicationStage)
       : null,
     view: one(query.view) === 'board' ? 'board' : 'list',
+    narrowing: narrowingFrom(
+      Object.fromEntries(Object.entries(query).map(([name, value]) => [name, one(value)])),
+      await readApplicantSearch(),
+    ),
   };
   // Only people who applied to the caller's own company, whatever the address says.
   const [account, list, interviews] = await Promise.all([
@@ -48,6 +54,7 @@ export default async function ApplicantsPage({
       roleId: place.roleId ?? undefined,
       // The board is every stage.
       stage: place.view === 'list' ? (place.stage ?? undefined) : undefined,
+      narrowing: place.narrowing,
     }),
     listUpcomingForCompany(actor),
   ]);

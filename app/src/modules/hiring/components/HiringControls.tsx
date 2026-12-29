@@ -32,12 +32,16 @@ import {
 import { APPLICATION_STAGES, type ApplicationStage } from '../constants';
 import {
   CLOSED_STAGES,
+  DECLINE_NOTE_LIMIT,
+  DECLINE_STARTS,
   MESSAGE_LIMIT,
   NOTE_LIMIT,
   STAGE_LABEL,
+  STAGE_NOTICE,
   told,
   UNDO_SECONDS,
 } from '../types';
+import { applicantsHref, type ApplicantsPlace } from './applicants-place';
 import company from './company.module.css';
 import controls from './controls.module.css';
 import styles from './hiring.module.css';
@@ -161,8 +165,8 @@ const DONE: Record<ApplicationStage, string> = {
 function useMove(applicationId: number) {
   const router = useRouter();
   const toast = useToast();
-  return async (to: ApplicationStage): Promise<Result> => {
-    const result = await moveStageAction(applicationId, to);
+  return async (to: ApplicationStage, note?: string): Promise<Result> => {
+    const result = await moveStageAction(applicationId, to, note);
     if (!result.ok) return result;
     const { from, isUndoable } = result.move;
     if (from === to) return result;
@@ -218,6 +222,7 @@ export function StageMover({
   const [isOpen, setOpen] = useState(false);
   const [chosen, setChosen] = useState<ApplicationStage | null>(null);
   const [isAll, setAll] = useState(false);
+  const [line, setLine] = useState('');
   const usual = USUAL_NEXT[current];
   const close = () => {
     setOpen(false);
@@ -262,7 +267,7 @@ export function StageMover({
               busy={pending}
               disabled={chosen === null}
               onClick={() => {
-                if (chosen) run(() => move(chosen), close);
+                if (chosen) run(() => move(chosen, isEnd ? line : undefined), close);
               }}
             >
               {isEnd ? 'Decline' : chosen ? `Move to ${STAGE_LABEL[chosen]}` : 'Move'}
@@ -296,11 +301,13 @@ export function StageMover({
               Another stage
             </button>
           )}
-          <p aria-live="polite" className={controls.told}>
-            {chosen ? told(chosen) : 'Choose a stage to see what they will read.'}
-            {isEnd ? ' No reason is given.' : null}
-            {endsInterviews ? ' Any interview still to come is cancelled.' : null}
-          </p>
+          {isEnd ? <DeclineLine line={line} setLine={setLine} isBusy={pending} /> : null}
+          {isEnd ? null : (
+            <p aria-live="polite" className={controls.told}>
+              {chosen ? told(chosen) : 'Choose a stage to see what they will read.'}
+              {endsInterviews ? ' Any interview still to come is cancelled.' : null}
+            </p>
+          )}
           <Problem error={error} />
         </div>
       </Dialog>
@@ -335,18 +342,69 @@ export function PassButton({
   candidateName: string;
 }) {
   const move = useMove(applicationId);
+  const [line, setLine] = useState('');
   return (
     <ConfirmButton
       label="Decline"
       size="md"
       variant="ghost"
       title={`Decline ${candidateName}?`}
-      question={`${told('not_moving_forward')} No reason is given. Any interview still to come is cancelled.`}
+      question={<DeclineLine line={line} setLine={setLine} />}
       confirmLabel="Decline"
       keepLabel="Cancel"
       isDestructive
-      action={() => move('not_moving_forward')}
+      action={() => move('not_moving_forward', line)}
     />
+  );
+}
+
+/** The team's own line with a decline, and everything the candidate will read, as they will. */
+function DeclineLine({
+  line,
+  setLine,
+  isBusy,
+}: {
+  line: string;
+  setLine: (line: string) => void;
+  isBusy?: boolean;
+}) {
+  const typed = line.replace(/\s+/g, ' ').trim();
+  return (
+    <div className={controls.decline} data-testid="decline-line">
+      <TextAreaField
+        label="Add a line of your own (optional)"
+        name="line"
+        rows={2}
+        maxLength={DECLINE_NOTE_LIMIT}
+        value={line}
+        disabled={isBusy}
+        onChange={(event) => setLine(event.target.value)}
+        hint="Keep it kind and about the role. Nothing about age, gender, family, health, religion or where they are from."
+      />
+      <div role="group" aria-label="Start with" className={controls.starts}>
+        {DECLINE_STARTS.map((start) => (
+          <button
+            key={start}
+            type="button"
+            disabled={
+              isBusy || line.includes(start) || typed.length + start.length + 1 > DECLINE_NOTE_LIMIT
+            }
+            onClick={() => setLine(typed ? `${typed} ${start}` : start)}
+          >
+            <Icon name="plus" size="sm" />
+            {start}
+          </button>
+        ))}
+      </div>
+      <figure className={controls.reads}>
+        <figcaption>They will read</figcaption>
+        <p data-testid="decline-preview">
+          {STAGE_NOTICE.not_moving_forward}
+          {typed ? <q>{typed}</q> : null}
+        </p>
+      </figure>
+      <p className={controls.after}>Any interview still to come is cancelled.</p>
+    </div>
   );
 }
 
@@ -375,16 +433,13 @@ export function MoveButton({
 /** Which role's applicants to show. Choosing one goes there at once. */
 export function RoleFilter({
   roles,
-  roleId,
-  stage,
-  view,
+  place,
 }: {
   roles: { roleId: number; title: string; isOpen: boolean; total: number }[];
-  roleId: number | null;
-  stage: ApplicationStage | null;
-  view: 'list' | 'board';
+  place: ApplicantsPlace;
 }) {
   const router = useRouter();
+  const { roleId } = place;
   const isListed = roleId === null || roles.some((role) => role.roleId === roleId);
   return (
     <SelectField
@@ -393,13 +448,14 @@ export function RoleFilter({
       hideLabel
       className={company.roleFilter}
       value={roleId ?? ''}
-      onChange={(event) => {
-        const query = new URLSearchParams();
-        if (event.target.value) query.set('role', event.target.value);
-        if (stage && view === 'list') query.set('stage', stage);
-        if (view === 'board') query.set('view', view);
-        router.push(query.size > 0 ? `/hiring/applicants?${query}` : '/hiring/applicants');
-      }}
+      onChange={(event) =>
+        router.push(
+          applicantsHref({
+            ...place,
+            roleId: event.target.value ? Number(event.target.value) : null,
+          }),
+        )
+      }
     >
       <option value="">All roles</option>
       {isListed ? null : <option value={roleId ?? ''}>This role</option>}

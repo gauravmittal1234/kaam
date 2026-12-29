@@ -73,7 +73,14 @@ function Paper({ title, isTitleSaid, body, kind }: Omit<SentDocument, 'key' | 'l
 }
 
 /** What the candidate sent, one document at a time. All of them are on the page. */
-export function Documents({ applicationId, sent }: { applicationId: number; sent: Sent }) {
+export function Documents({
+  applicationId,
+  sent,
+}: {
+  /** None for the sample: there is no file to download. */
+  applicationId?: number;
+  sent: Sent;
+}) {
   const documents = documentsOf(sent);
   const id = useId();
   const [open, setOpen] = useState(documents[0]?.key);
@@ -127,7 +134,7 @@ export function Documents({ applicationId, sent }: { applicationId: number; sent
             <div className={resumeStyles.desk}>
               <div className={resumeStyles.bar}>
                 <span>The resume they sent</span>
-                <ResumeDownload applicationId={applicationId} />
+                {applicationId ? <ResumeDownload applicationId={applicationId} /> : null}
               </div>
               <Clamp isLong={paper.body.length > LONG}>
                 <ResumePaper body={paper.body} />

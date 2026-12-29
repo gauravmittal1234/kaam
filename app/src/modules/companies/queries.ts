@@ -3,6 +3,7 @@ import { getDb } from '@/lib/db';
 import { companies } from '@/lib/db/schema';
 import { enqueueIn } from '@/lib/jobs/queue';
 import { COMPANY_LOGO_JOB } from './logos';
+import { OWN_TEAM_SOURCE } from './own-words';
 import { companyFactSources, type FactField } from './schema';
 import type {
   BoardCompany,
@@ -64,7 +65,13 @@ async function writeCompany(
   return getDb().transaction(async (tx) => {
     await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtextextended(${lockKey}, 0))`);
     const [existing] = await tx
-      .select({ id: companies.id, websiteDomain: companies.websiteDomain })
+      .select({
+        id: companies.id,
+        websiteDomain: companies.websiteDomain,
+        industry: companies.industry,
+        fundingStage: companies.fundingStage,
+        sizeBand: companies.sizeBand,
+      })
       .from(companies)
       .where(and(same, isNull(companies.deletedAt)))
       .limit(1);
@@ -80,8 +87,28 @@ async function writeCompany(
       boardToken: input.board?.token ?? null,
     };
     let id: number;
+    const sources = { ...input.sources };
     if (existing) {
       id = existing.id;
+      // What the company's own people corrected stays: they know it better than our list.
+      const own = await tx
+        .select({ field: companyFactSources.field })
+        .from(companyFactSources)
+        .where(
+          and(
+            eq(companyFactSources.companyId, id),
+            eq(companyFactSources.sourceText, OWN_TEAM_SOURCE),
+          ),
+        );
+      for (const { field } of own) {
+        if (field === 'industry') values.industry = existing.industry as typeof values.industry;
+        else if (field === 'funding_stage')
+          values.fundingStage = existing.fundingStage as typeof values.fundingStage;
+        else if (field === 'size_band')
+          values.sizeBand = existing.sizeBand as typeof values.sizeBand;
+        else continue;
+        sources[field] = { text: OWN_TEAM_SOURCE, url: null, checkedOn: null };
+      }
       await tx
         .update(companies)
         .set({ ...values, updatedAt: new Date() })
@@ -92,7 +119,7 @@ async function writeCompany(
       id = row.id;
     }
 
-    const kept = Object.entries(input.sources).filter(
+    const kept = Object.entries(sources).filter(
       (entry): entry is [FactField, FactSource] => entry[1] !== undefined,
     );
     // A source belongs to a known fact. This is a lookup table with no history, so a
@@ -147,7 +174,7 @@ export async function writeCheckedDomainAsWebsite(id: number): Promise<string | 
       )
       .returning({ domain: companies.websiteDomain });
     if (!row?.domain) return null;
-    const source = { sourceText: 'Added by the company’s own hiring team', sourceUrl: null };
+    const source = { sourceText: OWN_TEAM_SOURCE, sourceUrl: null };
     await tx
       .insert(companyFactSources)
       .values({ companyId: id, field: 'website_domain', ...source })
@@ -170,6 +197,7 @@ export async function loadCompany(id: number): Promise<CompanyRecord | null> {
       sizeBand: companies.sizeBand,
       hqLocation: companies.hqLocation,
       hasIndiaPresence: companies.hasIndiaPresence,
+      about: companies.about,
       boardProvider: companies.boardProvider,
       boardToken: companies.boardToken,
     })
@@ -199,6 +227,7 @@ export async function loadCompany(id: number): Promise<CompanyRecord | null> {
     id: row.id,
     name: row.name,
     websiteDomain: row.websiteDomain,
+    about: row.about,
     board:
       row.boardProvider && row.boardToken
         ? { provider: row.boardProvider, token: row.boardToken }

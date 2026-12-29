@@ -25,7 +25,7 @@ export const formatDayTime = (date: Date) => dayTime.format(date);
 export const STAGE_TONE: Record<ApplicationStage, BadgeTone> = {
   new: 'amber',
   shortlisted: 'indigo',
-  interview: 'indigo',
+  interview: 'deep',
   offer: 'green',
   hired: 'green',
   not_moving_forward: 'neutral',

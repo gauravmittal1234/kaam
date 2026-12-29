@@ -53,3 +53,7 @@
     --pad: 20px;
   }
 }
+.shared {
+  margin: 4px 0 16px;
+  color: var(--ink2);
+}

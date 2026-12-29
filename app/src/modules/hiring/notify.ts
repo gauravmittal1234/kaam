@@ -14,7 +14,8 @@ interface Notice {
 /**
  * Tell a candidate that something on one of their applications is waiting for them. The
  * notice names no company, role or person and carries no message text and no hiring
- * note: it only says where to look. A notice that cannot be delivered never undoes the
+ * note: it only says where to look. The one exception is the line a team adds when it
+ * declines: it is written to be read with the news. A notice that cannot be delivered never undoes the
  * work that caused it.
  */
 export async function notifyCandidateOfApplication(

@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { recordAudit } from '@/lib/audit';
 import type { DbOrTx } from '@/lib/db';
 import { errors } from '@/lib/errors';
+import type { SharedFacts } from '@/lib/shared-facts';
 import { enqueueIn } from '@/lib/jobs/queue';
 import { readVoiceIntro } from '@/modules/profile';
 import type { HiringActor } from './access';
@@ -16,6 +17,7 @@ import {
   insertMessage,
   insertNote,
   insertStageEvent,
+  loadDeclineNotes,
   loadCompanyApplication,
   loadMessages,
   loadNotes,
@@ -41,6 +43,8 @@ import {
   MESSAGE_LIMIT,
   NOTES_PER_DAY,
   NOTE_LIMIT,
+  DECLINE_NOTE_LIMIT,
+  STAGE_NOTICE,
   STAGE_NOTICES_PER_DAY,
   THREAD_MESSAGES_PER_DAY,
   UNDO_SECONDS,
@@ -133,8 +137,12 @@ export interface ApplicationDetail {
   caseStudyBody: string;
   resumeBody: string;
   hasVoiceIntro: boolean;
+  /** What they ticked to share when they applied. */
+  shared: SharedFacts;
   notes: NoteView[];
   hasOlderNotes: boolean;
+  /** What the team wrote to them with a decline, whoever pressed it. */
+  declineNotes: { id: number; text: string; at: Date }[];
   messages: ThreadMessage[];
   hasOlderMessages: boolean;
   /** Set when older ones than the newest are shown. */
@@ -188,7 +196,8 @@ export async function getApplication(
   );
   if (!found) return null;
   const { isUnanswered, interview, offer, ...row } = found;
-  const [notes, messages] = await Promise.all([
+  const [declineNotes, notes, messages] = await Promise.all([
+    loadDeclineNotes(applicationId),
     loadNotes(applicationId, paged.notesBefore),
     loadMessages(applicationId, paged.messagesBefore),
   ]);
@@ -203,6 +212,7 @@ export async function getApplication(
       createdAt: note.createdAt,
     })),
     hasOlderNotes: notes.hasOlder,
+    declineNotes,
     messages: threadFor(messages.rows, 'hiring', row.candidateName),
     hasOlderMessages: messages.hasOlder,
     paged,
@@ -240,12 +250,13 @@ export async function moveStage(
   actor: HiringActor,
   applicationId: number,
   stage: unknown,
-  options: { now?: Date; isUndoable?: boolean } = {},
+  options: { now?: Date; isUndoable?: boolean; note?: unknown } = {},
 ): Promise<StageMove> {
   const now = options.now ?? new Date();
   const parsed = z.enum(APPLICATION_STAGES).safeParse(stage);
   if (!parsed.success) throw errors.validation('Choose one of the stages.');
   const to = parsed.data;
+  const note = declineNoteFor(to, options.note);
   const { tell, move } = await inTransaction(async (tx) => {
     const row = await locked(tx, actor, applicationId, {
       isClosing: to === 'not_moving_forward',
@@ -275,7 +286,7 @@ export async function moveStage(
     const at = isHeld ? new Date(now.getTime() + UNDO_SECONDS * 1000) : now;
     // Back to New before they were told is the same as never having moved.
     if (!visible) await deleteUntoldEvent(tx, applicationId, row.stage, now);
-    const eventId = visible ? await insertStageEvent(tx, applicationId, to, at) : null;
+    const eventId = visible ? await insertStageEvent(tx, applicationId, to, at, note) : null;
     const move = { from: row.stage, isUndoable: isHeld };
     if (isHeld) {
       if (eventId !== null && told < STAGE_NOTICES_PER_DAY) {
@@ -286,10 +297,20 @@ export async function moveStage(
     // An interview that is off is always news, however many emails went today.
     if (!off?.notice && !(visible && told < STAGE_NOTICES_PER_DAY)) return { tell: null, move };
     const { candidateUserId, pitchId } = row;
-    return { tell: { candidateUserId, pitchId, interview: off?.notice ?? '' }, move };
+    return { tell: { candidateUserId, pitchId, note, interview: off?.notice ?? '' }, move };
   });
   if (tell) await sendStageNotice(tell);
   return move;
+}
+
+/** The team's own line for the candidate. Only a decline carries one, and it can be left out. */
+function declineNoteFor(to: ApplicationStage, value: unknown): string | null {
+  if (value === undefined || value === null || value === '') return null;
+  if (to !== 'not_moving_forward') {
+    throw errors.validation('Only a decline carries a line of your own.');
+  }
+  if (typeof value === 'string' && value.trim() === '') return null;
+  return parseText(value, DECLINE_NOTE_LIMIT, 'your line').replace(/\s+/g, ' ');
 }
 
 /** What a move of an application came to. */
@@ -302,10 +323,20 @@ export interface StageMove {
 /** Job kind. The handler is registered in ./jobs.ts. */
 export const STAGE_NOTICE_JOB = 'hiring.stage_notice';
 
-const sendStageNotice = (tell: { candidateUserId: number; pitchId: number; interview?: string }) =>
+const sendStageNotice = (tell: {
+  candidateUserId: number;
+  pitchId: number;
+  note: string | null;
+  interview?: string;
+}) =>
   notifyCandidateOfApplication(tell.candidateUserId, {
     subject: 'an update on one of your applications',
-    body: `A hiring team has updated one of your applications. ${tell.interview ?? ''}Open your tracker to see where it stands.`,
+    body: [
+      `A hiring team has updated one of your applications. ${tell.interview ?? ''}`.trim(),
+      // Their own words only with the news they belong to, exactly as the team saw them.
+      ...(tell.note ? [`${STAGE_NOTICE.not_moving_forward}\n\nThey wrote: “${tell.note}”`] : []),
+      'Open your tracker to see where it stands.',
+    ].join(tell.note ? '\n\n' : ' '),
     path: `/tracker/${tell.pitchId}`,
   });
 

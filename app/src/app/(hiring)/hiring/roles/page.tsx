@@ -25,6 +25,7 @@ export default async function HiringRolesPage() {
       roles={roles}
       arrivals={arrivals}
       now={now}
+      person={user.id}
       isInReview={!account.company?.isReviewed}
     />
   );

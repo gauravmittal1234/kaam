@@ -2,6 +2,7 @@ import { recordAudit } from '@/lib/audit';
 import { errors } from '@/lib/errors';
 import { getLogger } from '@/lib/logger';
 import type { DbOrTx } from '@/lib/db';
+import { NOTHING_SHARED, type SharedFacts } from '@/lib/shared-facts';
 import { lockCompanyStanding } from '@/modules/companies';
 import { getPitchDocuments, type PitchDocuments } from '@/modules/pitch';
 import { lockCompanyRoles } from '@/modules/roles';
@@ -24,14 +25,19 @@ import type { ApplicationSource } from './schema';
  * How an application reaches a company on Rolish. Both ways run for the candidate, on the
  * candidate's own pitch, and copy only what the candidate chose to send: their name, the
  * email text, the case study, the tailored resume and (if they included it) the voice
- * intro. A company nobody at Rolish has reviewed is given nothing. Nothing about their preferences, pay, other pitches, matches or groups is read.
+ * intro, with the few facts they ticked to share. A company nobody at Rolish has reviewed is given nothing. Nothing about their preferences, pay, other pitches, matches or groups is read.
  */
 
 const NOT_FOUND = 'That pitch was not found.';
 const CHANGED =
   'This pitch has changed since you last looked at it. Read it again, then apply with what it says now.';
 
-function valuesFrom(docs: PitchDocuments, userId: number, source: ApplicationSource) {
+function valuesFrom(
+  docs: PitchDocuments,
+  userId: number,
+  source: ApplicationSource,
+  shared: SharedFacts,
+) {
   return {
     roleId: docs.roleId,
     companyId: docs.companyId,
@@ -46,6 +52,9 @@ function valuesFrom(docs: PitchDocuments, userId: number, source: ApplicationSou
     resumeBody: docs.resumeBody,
     voiceIntroId: docs.voiceIntroId,
     contentHash: docs.fingerprint,
+    sharedNoticeDays: shared.noticeDays,
+    sharedCity: shared.city,
+    isOpenToMove: shared.isOpenToMove,
   };
 }
 
@@ -69,7 +78,7 @@ export async function createApplicationForSentPitch(
     if (!(await lockCompanyStanding(tx, docs.companyId))?.isReviewed) return null;
     return insertApplication(
       tx,
-      valuesFrom(docs, userId, 'pitch_email'),
+      valuesFrom(docs, userId, 'pitch_email', docs.shared),
       options.now ?? new Date(),
     );
   });
@@ -125,6 +134,8 @@ export interface ApplyPreview {
   caseStudyBody: string;
   resumeBody: string;
   includesVoiceIntro: boolean;
+  /** What they ticked to share, once it has gone. Nothing before. */
+  shared: SharedFacts;
   /** Stands for exactly the content above, until it has gone. Applying needs it back unchanged. */
   fingerprint: string;
   /** Why applying is not possible right now, in plain words. */
@@ -149,7 +160,10 @@ async function gatherPreview(userId: number, pitchId: number): Promise<ApplyPrev
   if (!docs) return null;
   const [existing] = await loadOwnApplications(userId, { pitchId });
   // Once it has gone, what went is shown, whatever the pitch says now.
-  const content = (existing && (await loadOwnSentContent(userId, existing.applicationId))) ?? docs;
+  const content = (existing && (await loadOwnSentContent(userId, existing.applicationId))) ?? {
+    ...docs,
+    shared: NOTHING_SHARED,
+  };
   const [posted, company] = await Promise.all([
     loadApplyMethod(docs.roleId),
     loadCompanyIdentity(docs.companyId),
@@ -177,6 +191,7 @@ async function gatherPreview(userId: number, pitchId: number): Promise<ApplyPrev
     caseStudyBody: content.caseStudyBody,
     resumeBody: content.resumeBody,
     includesVoiceIntro: content.voiceIntroId !== null,
+    shared: content.shared,
     fingerprint: docs.fingerprint,
     blockers,
     canApply: blockers.length === 0 && !existing,
@@ -211,7 +226,7 @@ export async function applyThroughRolish(
   userId: number,
   pitchId: number,
   fingerprint: string,
-  options: { now?: Date } = {},
+  options: { now?: Date; /** What they ticked, on the same screen. */ shared?: SharedFacts } = {},
 ): Promise<{ applicationId: number; created: boolean }> {
   const docs = await getPitchDocuments(userId, pitchId);
   const preview = docs ? await gatherPreview(userId, pitchId) : null;
@@ -225,7 +240,11 @@ export async function applyThroughRolish(
   }
   const { id, created } = await inTransaction(async (tx) => {
     await assertStillTaking(tx, docs);
-    return insertApplication(tx, valuesFrom(docs, userId, 'kaam_apply'), options.now ?? new Date());
+    return insertApplication(
+      tx,
+      valuesFrom(docs, userId, 'kaam_apply', options.shared ?? NOTHING_SHARED),
+      options.now ?? new Date(),
+    );
   });
   if (created) {
     await recordAudit({

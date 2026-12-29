@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { readTypedRole, startFrom, valuesFromListed } from './role-draft';
+import {
+  isRoleDraft,
+  readTypedRole,
+  roleDraftHref,
+  roleDraftName,
+  startFrom,
+  valuesFromListed,
+  wrongAsTyped,
+} from './role-draft';
 
 const LISTED = {
   title: 'Data Engineer',
@@ -14,6 +22,25 @@ describe('a role form kept in the browser', () => {
   it('comes back as it was typed, also half done', () => {
     const typed = { ...startFrom(undefined), title: 'Half a ro', skills: ['SQL'], lakhFrom: '12' };
     expect(readTypedRole(JSON.parse(JSON.stringify(typed)))).toEqual(typed);
+  });
+  it('keeps its marks on what was typed wrong, and none on what is still empty', () => {
+    const blank = startFrom(undefined);
+    expect(wrongAsTyped(blank)).toEqual([]);
+    expect(wrongAsTyped({ ...blank, title: 'He', description: 'You will' })).toEqual([]);
+    expect(wrongAsTyped({ ...blank, yearsFrom: '9', yearsTo: '4' })).toEqual(['yearsTo']);
+    expect(wrongAsTyped({ ...blank, lakhFrom: '45', lakhTo: '3000000' })).toEqual(['payTo']);
+    expect(wrongAsTyped({ ...blank, applyMethod: 'link', applyLink: 'jobs' })).toEqual([
+      'applyLink',
+    ]);
+  });
+  it('is found again by its name', () => {
+    expect(roleDraftHref(roleDraftName())).toBe('/hiring/roles/new');
+    expect(roleDraftHref(roleDraftName(9))).toBe('/hiring/roles/new?from=9');
+    expect([roleDraftName(), roleDraftName(9), 'pitch-9'].map(isRoleDraft)).toEqual([
+      true,
+      true,
+      false,
+    ]);
   });
   it('is left when it is not a role form, or one of another day', () => {
     const typed = startFrom(undefined);

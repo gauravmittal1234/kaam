@@ -11,6 +11,8 @@ import { backedClaims, figureOf, headlineOf, ideaOf, openingOf } from '../sent-t
 import { IN_REVIEW, STAGE_LABEL } from '../types';
 import type { HiringAccount } from '../verify';
 import styles from './home.module.css';
+import { SampleCard } from './SampleApplication';
+import { RoleDrafts } from './RoleDrafts';
 import { busiestFirst, RolesTable } from './RoleViews';
 import { Triage, type ToRead } from './Triage';
 
@@ -40,6 +42,7 @@ function toRead(application: ApplicationDetail): ToRead {
 
 export function HiringHomeView({
   account,
+  person,
   home,
   applications,
   arrivals,
@@ -48,6 +51,8 @@ export function HiringHomeView({
   guide,
 }: {
   account: HiringAccount;
+  /** Whose drafts this browser may show. */
+  person: number;
   home: HiringHome;
   /** The new applications at the front of the line, in full. */
   applications: ApplicationDetail[];
@@ -62,7 +67,9 @@ export function HiringHomeView({
   guide?: { content: ReactNode; place: 'open' | 'line' | 'done' };
 }) {
   const { company, recheck } = account;
-  if (home.roles.length === 0) return <FirstRole account={account} guide={guide?.content} />;
+  if (home.roles.length === 0) {
+    return <FirstRole account={account} person={person} guide={guide?.content} />;
+  }
   const open = home.roles.filter((role) => role.isOpen);
   const isWaiting = company !== null && !company.isReviewed;
   const header = (
@@ -90,12 +97,13 @@ export function HiringHomeView({
           </ButtonLink>
         </div>
       ) : null}
-      {isWaiting ? <InReview /> : null}
+      {isWaiting && guide?.place !== 'open' ? <InReview /> : null}
       {/* A company in review has no applicants yet: the strip above says why. */}
       {home.attention.length > 0 || (!isWaiting && guide?.place !== 'open') ? (
         <Triage waiting={home.attention} reads={applications.map(toRead)} />
       ) : null}
       {guide?.place === 'line' ? guide.content : null}
+      <RoleDrafts person={person} />
       <section className={styles.roles} data-testid="home-roles">
         <header>
           <h2>Open roles</h2>
@@ -125,6 +133,7 @@ export function HiringHomeView({
     return (
       <Stack>
         {header}
+        {isWaiting ? <InReview /> : null}
         {guide.content}
         {aside}
         {content}
@@ -149,32 +158,44 @@ export function HiringHomeView({
 }
 
 /** Rolish has not looked at the company yet: what that means, and nothing to do. */
-function InReview() {
+function InReview({ hasNoRole }: { hasNoRole?: boolean }) {
   return (
     <div className={styles.strip} data-review data-testid="waiting-for-review">
       <Icon name="clock" />
       <p>
         <b>{IN_REVIEW.title}.</b> {IN_REVIEW.text}
+        {hasNoRole ? ` ${IN_REVIEW.meanwhile}` : null}
       </p>
     </div>
   );
 }
 
 /** Verified, and nothing posted yet: one sentence to fill in is all that is left. */
-function FirstRole({ account, guide }: { account: HiringAccount; guide?: ReactNode }) {
+function FirstRole({
+  account,
+  person,
+  guide,
+}: {
+  account: HiringAccount;
+  person: number;
+  guide?: ReactNode;
+}) {
   const { company } = account;
   if (guide) {
     return (
       <Stack>
         <PageHeader title={company?.name ?? 'Hiring'} />
+        {company && !company.isReviewed ? <InReview hasNoRole /> : null}
+        <RoleDrafts person={person} />
         {guide}
-        {company && !company.isReviewed ? <InReview /> : null}
       </Stack>
     );
   }
   return (
     <Frame kind="single">
       <PageHeader title={company?.name ?? 'Hiring'} />
+      {company && !company.isReviewed ? <InReview hasNoRole /> : null}
+      <RoleDrafts person={person} />
       <Card data-testid="home-roles">
         <div className={styles.first}>
           <p className={styles.done}>
@@ -191,7 +212,7 @@ function FirstRole({ account, guide }: { account: HiringAccount; guide?: ReactNo
           </ButtonLink>
         </div>
       </Card>
-      {company && !company.isReviewed ? <InReview /> : null}
+      <SampleCard />
     </Frame>
   );
 }

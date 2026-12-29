@@ -120,6 +120,7 @@ const NOT_ABOUT_APPLICANTS = [
   'leaveCompany',
   'listTeam',
   'postRole',
+  'saveCompanyFacts',
   'setRoleOpen',
   'updatePostedRole',
 ];
@@ -128,6 +129,12 @@ describe('a company on hold', () => {
   it('cannot put a website on record', async () => {
     await hold();
     await expect(hiring.addCompanyWebsite(world.priya.actor)).rejects.toMatchObject(refused);
+  });
+
+  it('cannot change what candidates read about it', async () => {
+    await hold();
+    const facts = { about: 'New words', industry: '', fundingStage: '', sizeBand: '' };
+    await expect(hiring.saveCompanyFacts(world.priya.actor, facts)).rejects.toMatchObject(refused);
   });
 
   it('is tested for every function that takes a hiring user', () => {

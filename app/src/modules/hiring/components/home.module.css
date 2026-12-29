@@ -222,6 +222,7 @@
   display: block;
   width: 100%;
   min-height: 44px;
+  text-align: center;
   font: var(--t-label);
   color: var(--ind);
 }
@@ -299,6 +300,9 @@
 }
 .pipeline rect {
   fill: var(--ind-soft);
+}
+.pipeline [data-stage='interview'] rect {
+  fill: var(--ind-band);
 }
 .pipeline [data-stage='new'] rect {
   fill: var(--mar-soft);
@@ -435,7 +439,7 @@
   }
 }
 
-/* The open step of the path above says it already. */
-:has([data-says-review]) ~ .strip[data-review] {
+/* The open step of the path below says it already. */
+.strip[data-review]:has(~ * [data-says-review]) {
   display: none;
 }

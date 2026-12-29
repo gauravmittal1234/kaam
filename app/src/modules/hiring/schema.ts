@@ -1,4 +1,13 @@
-import { char, integer, pgTable, smallint, text, timestamp, varchar } from 'drizzle-orm/pg-core';
+import {
+  boolean,
+  char,
+  integer,
+  pgTable,
+  smallint,
+  text,
+  timestamp,
+  varchar,
+} from 'drizzle-orm/pg-core';
 
 /**
  * Drizzle definitions for the hiring side. The SQL in `drizzle/` is the source of truth.
@@ -128,6 +137,10 @@ export const applications = pgTable('applications', {
   resumeBody: text('resume_body').notNull(),
   voiceIntroId: integer('voice_intro_id'),
   contentHash: char('content_hash', { length: 64 }).notNull(),
+  // What the candidate ticked to share, as it was then. Null or false: not shared.
+  sharedNoticeDays: smallint('shared_notice_days'),
+  sharedCity: varchar('shared_city', { length: 80 }),
+  isOpenToMove: boolean('is_open_to_move').notNull().default(false),
   // Set when the team proposed an interview or made an offer: the candidate can then write.
   repliesOpenedAt: ts('replies_opened_at'),
   // The newest event the candidate has been shown: a later stage is news to them.
@@ -141,6 +154,8 @@ export const applicationEvents = pgTable('application_events', {
   applicationId: integer('application_id').notNull(),
   kind: varchar('kind', { length: 16 }).$type<'received' | 'stage_changed'>().notNull(),
   stage: varchar('stage', { length: 20 }).$type<ApplicationStage>(),
+  /** What the team added for the candidate when it declined. */
+  note: varchar('note', { length: 400 }),
   occurredAt: ts('occurred_at').notNull().defaultNow(),
   createdAt: createdAt(),
 });

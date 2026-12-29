@@ -11,7 +11,7 @@ import {
   type ApplicationStage,
   type MessageSide,
 } from './schema';
-import { hasWordStarting } from './word-start';
+import { hasWordStarting, hasWordStartingInText } from './word-start';
 import { ALL_STATES, needsOf, stateKey, type ApplicationState } from './next-move';
 import { MESSAGES_SHOWN, NOTES_SHOWN, ROLE_APPLICATIONS_SHOWN } from './types';
 
@@ -29,6 +29,13 @@ import { MESSAGES_SHOWN, NOTES_SHOWN, ROLE_APPLICATIONS_SHOWN } from './types';
 /** The resume they sent without its bullet points: the jobs, the employers and the dates. */
 const RESUME_OUTLINE = sql<string>`regexp_replace(${applications.resumeBody}, '\\n\\s*[•*-]\\s[^\\n]*', '', 'g')`;
 
+/** What the candidate ticked to share with this application, and nothing newer. */
+const SHARED = {
+  noticeDays: applications.sharedNoticeDays,
+  city: applications.sharedCity,
+  isOpenToMove: applications.isOpenToMove,
+};
+
 // --- taking an application in ------------------------------------------------
 
 export interface NewApplication {
@@ -45,6 +52,9 @@ export interface NewApplication {
   resumeBody: string;
   voiceIntroId: number | null;
   contentHash: string;
+  sharedNoticeDays: number | null;
+  sharedCity: string | null;
+  isOpenToMove: boolean;
 }
 
 /** Insert once per pitch (and per candidate and role). Returns the id and whether it is new. */
@@ -133,6 +143,7 @@ const hiringColumns = {
   caseStudyTitle: applications.caseStudyTitle,
   caseStudyBody: applications.caseStudyBody,
   resumeBody: applications.resumeBody,
+  shared: SHARED,
   // Only while the recording is still there: the candidate can delete it.
   hasVoiceIntro: sql<boolean>`EXISTS (SELECT 1 FROM voice_intros v
     WHERE v.id = "applications"."voice_intro_id" AND v.deleted_at IS NULL)`,
@@ -255,6 +266,8 @@ export async function insertStageEvent(
   stage: ApplicationStage,
   /** From when the candidate is shown it. A little ahead while the team can take it back. */
   at: Date,
+  /** The team's own line with a decline. */
+  note: string | null = null,
 ): Promise<number> {
   // One still held is behind this one: it is shown now, so they are always read in order.
   const now = new Date(Math.min(at.getTime(), Date.now()));
@@ -269,7 +282,7 @@ export async function insertStageEvent(
     );
   const [row] = await tx
     .insert(applicationEvents)
-    .values({ applicationId, kind: 'stage_changed', stage, occurredAt: at })
+    .values({ applicationId, kind: 'stage_changed', stage, note, occurredAt: at })
     .returning({ id: applicationEvents.id });
   if (!row) throw new Error('Event row was not created.');
   return row.id;
@@ -312,10 +325,30 @@ export async function hasStageEvent(
   return row !== undefined;
 }
 
+/** What the team wrote with a decline, newest last. Call only after the company check: this takes no company id. */
+export async function loadDeclineNotes(applicationId: number) {
+  return getDb()
+    .select({
+      id: applicationEvents.id,
+      text: sql<string>`${applicationEvents.note}`,
+      at: applicationEvents.occurredAt,
+    })
+    .from(applicationEvents)
+    .where(
+      and(eq(applicationEvents.applicationId, applicationId), isNotNull(applicationEvents.note)),
+    )
+    .orderBy(asc(applicationEvents.id))
+    .limit(20);
+}
+
 /** Whom to tell about a stage move that was held for a moment. Null when it was taken back. */
 export async function loadHeldNotice(eventId: number) {
   const [row] = await getDb()
-    .select({ candidateUserId: applications.candidateUserId, pitchId: applications.pitchId })
+    .select({
+      candidateUserId: applications.candidateUserId,
+      pitchId: applications.pitchId,
+      note: applicationEvents.note,
+    })
     .from(applicationEvents)
     .innerJoin(applications, eq(applications.id, applicationEvents.applicationId))
     .where(eq(applicationEvents.id, eventId))
@@ -574,6 +607,8 @@ export async function loadApplicants(
     roleId?: number;
     stage?: ApplicationStage;
     isWaiting?: boolean;
+    /** Each has to begin a word somewhere in what they sent: `isFound` says whether all do. */
+    words?: string[];
     limit: number;
     now: Date;
   },
@@ -592,11 +627,26 @@ export async function loadApplicants(
       emailSubject: applications.emailSubject,
       caseStudyTitle: applications.caseStudyTitle,
       resumeOutline: RESUME_OUTLINE,
+      shared: SHARED,
       unansweredAt: UNANSWERED_AT,
       timesAskedAt: sql<Date | null>`${askedForTimes('updated_at')}`.mapWith(interviews.updatedAt),
       timesAskedNote: sql<string | null>`${askedForTimes('change_note')}`,
       interviewEndedAt: sql<Date | null>`(SELECT max(i.ends_at) ${ITS_INTERVIEWS}
         AND i.status = 'booked')`.mapWith(interviews.endsAt),
+      isFound: sql<boolean>`${
+        and(
+          ...(filter.words ?? []).map((word) =>
+            or(
+              ...[
+                applications.candidateName,
+                applications.caseStudyTitle,
+                applications.emailSubject,
+                applications.resumeBody,
+              ].map((column) => hasWordStartingInText(column, word)),
+            ),
+          ),
+        ) ?? sql`true`
+      }`,
       offerAnsweredAt: sql<Date | null>`${itsOffer(sql`o.answered_at`)}`.mapWith(offers.answeredAt),
     })
     .from(applications)
@@ -615,7 +665,6 @@ export async function loadApplicants(
     .limit(filter.limit);
 }
 
-/** Applicants of one company whose name has a word starting with each of these. */
 /**
  * Applicants with every word in their name or somewhere in the resume they sent, those found by
  * name alone first. A match in the resume is only a guess: the caller reads which words count.
@@ -712,6 +761,7 @@ const ownColumns = {
   candidateName: applications.candidateName,
   repliesOpenedAt: applications.repliesOpenedAt,
   stageSeenEventId: applications.stageSeenEventId,
+  shared: SHARED,
   isOnHold: sql<boolean>`${companies.heldAt} IS NOT NULL`,
 };
 
@@ -746,9 +796,21 @@ export async function loadOwnSentContent(userId: number, applicationId: number) 
       caseStudyBody: applications.caseStudyBody,
       resumeBody: applications.resumeBody,
       voiceIntroId: applications.voiceIntroId,
+      shared: SHARED,
     })
     .from(applications)
     .where(and(eq(applications.id, applicationId), eq(applications.candidateUserId, userId)))
+    .limit(1);
+  return row ?? null;
+}
+
+/** What the caller ticked to share the last time. Null: they have never been asked. */
+export async function loadLastShared(userId: number) {
+  const [row] = await getDb()
+    .select(SHARED)
+    .from(applications)
+    .where(eq(applications.candidateUserId, userId))
+    .orderBy(desc(applications.createdAt), desc(applications.id))
     .limit(1);
   return row ?? null;
 }
@@ -797,6 +859,7 @@ export async function loadOwnEvents(userId: number, applicationIds: number[]) {
       id: applicationEvents.id,
       kind: applicationEvents.kind,
       stage: applicationEvents.stage,
+      note: applicationEvents.note,
       occurredAt: applicationEvents.occurredAt,
     })
     .from(applicationEvents)

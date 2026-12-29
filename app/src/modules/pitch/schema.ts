@@ -90,6 +90,10 @@ export const pitches = pgTable('pitches', {
   approvalVoidedAt: ts('approval_voided_at'),
   /** The candidate was told, on the screen they pressed Send on, that it also goes to Rolish. */
   isRolishNoticeShown: boolean('is_kaam_notice_shown').notNull().default(false),
+  /** What they ticked to share with that team when they pressed Send. See `lib/shared-facts`. */
+  sharedNoticeDays: smallint('shared_notice_days'),
+  sharedCity: varchar('shared_city', { length: 80 }),
+  isOpenToMove: boolean('is_open_to_move').notNull().default(false),
   sentAt: ts('sent_at'),
   /** The candidate's word that they sent it themself. Rolish sent nothing: `sentAt` stays null. */
   selfSentOn: date('self_sent_on', { mode: 'string' }),

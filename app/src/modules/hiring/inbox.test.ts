@@ -14,6 +14,7 @@ import { expectNoCandidatePay } from '@/test/hiring';
 import { getApplication, markHiringThreadSeen, moveStage, sendHiringMessage } from './applications';
 import { sendCandidateMessage } from './candidate';
 import { countHiringWaiting, getHiringHome, listApplicants, listConversations } from './inbox';
+import { NOT_NARROWED, type Narrowing } from './narrow';
 import { needsOf, nextMove } from './next-move';
 import { listArrivals } from './roles';
 
@@ -215,6 +216,7 @@ describe('applicants across roles', () => {
       'receivedAt',
       'roleId',
       'roleTitle',
+      'shared',
       'source',
       'stage',
     ]);
@@ -234,6 +236,36 @@ describe('applicants across roles', () => {
       items: [],
       total: 0,
     });
+  });
+
+  it('searches what they sent, by the start of each word, and counts only who is found', async () => {
+    const { actor } = world.priya;
+    await getPool().query(`UPDATE applications SET resume_body = $1, shared_city = 'Pune'`, [
+      'Asha Sample\nProduct Manager\n\nSkills\n(Kubernetes), C++ and R_lang',
+    ]);
+    const find = async (words: string, change: Partial<Narrowing> = {}) => {
+      const list = await listApplicants(actor, {
+        narrowing: { ...NOT_NARROWED, words, ...change },
+      });
+      expect(list.everyone).toBe(1);
+      expect(list.counts.new).toBe(list.items.length);
+      return list.total;
+    };
+    // A word after a bracket or a new line, and several words in any order.
+    for (const words of ['kuber', 'manager prod', 'C++', 'R_l', 'checkout days']) {
+      expect(await find(words), words).toBe(1);
+    }
+    for (const words of ['bernetes', 'kuber nobody', '.*', '%', '\\', "'"]) {
+      expect(await find(words), words).toBe(0);
+    }
+    expect(await find('kuber', { city: 'pune' })).toBe(1);
+    expect(await find('kuber', { city: 'delhi' })).toBe(0);
+    // Never what is not sent, such as the address they sign in with.
+    expect(await find('example.test')).toBe(0);
+    expect(
+      (await listApplicants(world.zed.actor, { narrowing: { ...NOT_NARROWED, words: 'kuber' } }))
+        .items,
+    ).toEqual([]);
   });
 
   it('puts whoever needs something before whoever came later', async () => {

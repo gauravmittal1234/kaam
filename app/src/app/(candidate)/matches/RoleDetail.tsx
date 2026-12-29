@@ -232,10 +232,17 @@ export async function RoleDetail({
     </Popover>
   );
   const knownFacts = companyFacts.filter((fact) => fact.value !== null);
+  // Its own team's words, and only once Rolish has looked at the company.
+  const inTheirWords = standing?.isReviewed ? (company?.about ?? null) : null;
   // One line under the job: the company in a few facts. Nothing known: no line.
   const facts =
-    knownFacts.length === 0 && !company?.board ? null : (
+    knownFacts.length === 0 && !company?.board && !inTheirWords ? null : (
       <div className={own.about} data-testid="role-facts" data-rest>
+        {inTheirWords ? (
+          <p className={own.theirWords} data-testid="company-about">
+            {inTheirWords} <span>Written by {role.companyName}.</span>
+          </p>
+        ) : null}
         <dl className={own.line}>
           {knownFacts.map((fact) => (
             <div key={fact.label}>

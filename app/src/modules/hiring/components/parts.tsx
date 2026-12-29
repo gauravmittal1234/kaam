@@ -13,6 +13,8 @@ export interface ThreadEvent {
   id: string;
   text: string;
   at: Date;
+  /** What a person added to it, in their own words. */
+  note?: string | null;
   /** It is a card with a way to it, not only a line. */
   open?: { href: string; label: string; icon: 'calendar' | 'star' };
 }
@@ -95,6 +97,7 @@ function EventLine({ event }: { event: ThreadEvent }) {
     return (
       <li className={styles.event} data-testid="thread-event">
         {event.text} {when}
+        {event.note ? <q>{event.note}</q> : null}
       </li>
     );
   }

@@ -116,10 +116,12 @@ export {
   type HiringHome,
   type Need,
 } from './inbox';
+export { narrowingFrom, searchWords } from './narrow';
 export { nextMove } from './next-move';
 export {
   dismissHiringAnswer,
   getHiringAttention,
+  getLastShared,
   getOwnApplicationForPitch,
   getOwnThread,
   listOwnApplications,
@@ -149,4 +151,4 @@ export {
 } from './together';
 export { COMPANY_ON_HOLD } from './standing';
 export * from './types';
-export { addCompanyWebsite } from './website';
+export { addCompanyWebsite, saveCompanyFacts } from './website';

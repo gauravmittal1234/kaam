@@ -4,6 +4,7 @@ import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { z } from 'zod';
 import { errors } from '@/lib/errors';
+import { sharedFactsSchema } from '@/lib/shared-facts';
 import {
   approveAndSend,
   approveDraft,
@@ -73,6 +74,8 @@ const sendInput = z.object({
   from: z.string().max(255).nullable(),
   /** True only from a screen that said the pitch also goes to the hiring team on Rolish. */
   isRolishNoticeShown: z.boolean(),
+  /** What they ticked to share with that team. */
+  shared: sharedFactsSchema.optional(),
   /** The same, for the notes on the page that say where its facts were read. */
   isSourcesNoticeShown: z.boolean(),
 });
@@ -85,7 +88,7 @@ const sendInput = z.object({
 export async function sendPitchAction(pitchId: unknown, shown: unknown): Promise<ActionResult> {
   return asCandidate('outreach.send_failed', async (user) => {
     const id = pitchIdOf(pitchId);
-    const { fingerprint, from, isRolishNoticeShown, isSourcesNoticeShown } = parse(
+    const { fingerprint, from, isRolishNoticeShown, shared, isSourcesNoticeShown } = parse(
       sendInput,
       shown,
       'Read the pitch again, then send it.',
@@ -93,6 +96,7 @@ export async function sendPitchAction(pitchId: unknown, shown: unknown): Promise
     await approveAndSend(user.id, id, {
       seen: { fingerprint, from },
       rolishNoticeShown: isRolishNoticeShown,
+      shared,
       sourcesNoticeShown: isSourcesNoticeShown,
     });
     refresh(id);

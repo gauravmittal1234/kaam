@@ -21,36 +21,24 @@ import {
   TipSlot,
   shortWhen,
 } from '@/components/ui';
+import { sharedText, sharedTextInFull } from '@/lib/shared-facts';
 import type { ApplicationDetail } from '../applications';
 import { APPLICATION_STAGES, type ApplicationStage } from '../constants';
 import { formatDay, SOURCE_TEXT } from '../format';
 import { backgroundOf, backgroundText } from '../background';
 import type { Applicant, ApplicantList } from '../inbox';
+import { isNarrowed, NARROW_FROM } from '../narrow';
 import { nextMove, type NextMove } from '../next-move';
 import { headlineOf, ideaOf } from '../sent-text';
 import { APPLICANTS_SHOWN, IN_REVIEW, STAGE_LABEL, toldBy } from '../types';
+import { ApplicantFilters, ShowEveryone } from './ApplicantFilters';
+import { applicantsHref, type ApplicantsPlace } from './applicants-place';
 import styles from './applicants.module.css';
 import { BackgroundLine } from './BackgroundLine';
 import { Documents } from './Documents';
 import { MoveButton, PassButton, RoleFilter, StageFilter, StageMover } from './HiringControls';
 import { NEED } from './needs';
 import { OnlyNewest } from './parts';
-
-export interface ApplicantsPlace {
-  roleId: number | null;
-  stage: ApplicationStage | null;
-  view: 'list' | 'board';
-}
-
-/** The address of the list, with one person open beside it. */
-function hrefOf({ roleId, stage, view }: ApplicantsPlace, open?: number): string {
-  const query = new URLSearchParams();
-  if (roleId) query.set('role', String(roleId));
-  if (stage && view === 'list') query.set('stage', stage);
-  if (view === 'board') query.set('view', view);
-  if (open) query.set('open', String(open));
-  return query.size > 0 ? `/hiring/applicants?${query}` : '/hiring/applicants';
-}
 
 /** Everyone who applied: a list with the chosen person beside it, or a board by stage. */
 export function ApplicantsView({
@@ -74,6 +62,7 @@ export function ApplicantsView({
   /** Coming interviews, from their own module. Null when there are none. */
   interviews: ReactNode;
 }) {
+  const isCut = isNarrowed(place.narrowing);
   if (list.roles.length === 0 && place.roleId === null && place.stage === null) {
     return (
       <Stack>
@@ -106,11 +95,11 @@ export function ApplicantsView({
         <h1>Applicants</h1>
         <div className={styles.tools}>
           {list.roles.length > 1 || place.roleId !== null ? (
-            <RoleFilter roles={list.roles} {...place} />
+            <RoleFilter roles={list.roles} place={place} />
           ) : null}
           {place.view === 'list' ? (
             <StageFilter
-              value={hrefOf(place)}
+              value={applicantsHref(place)}
               options={stageOptions(list, place).map(({ label, href, count }) => ({
                 href,
                 label: `${label} (${count})`,
@@ -128,14 +117,26 @@ export function ApplicantsView({
               label="Show as"
               current={place.view}
               options={[
-                { value: 'list', label: 'List', href: hrefOf({ ...place, view: 'list' }) },
-                { value: 'board', label: 'Board', href: hrefOf({ ...place, view: 'board' }) },
+                { value: 'list', label: 'List', href: applicantsHref({ ...place, view: 'list' }) },
+                {
+                  value: 'board',
+                  label: 'Board',
+                  href: applicantsHref({ ...place, view: 'board' }),
+                },
               ]}
             />
           </div>
         </div>
       </div>
       {place.view === 'list' ? <StageTabs list={list} place={place} /> : null}
+      {list.everyone >= NARROW_FROM || isCut || place.narrowing.sort !== 'waiting' ? (
+        <ApplicantFilters
+          place={place}
+          choices={list.choices}
+          shown={list.items.length}
+          everyone={list.everyone}
+        />
+      ) : null}
     </>
   );
   if (place.view === 'board') {
@@ -163,10 +164,10 @@ export function ApplicantsView({
       }
     >
       {open ? (
-        <ApplicantPane application={open} backHref={hrefOf(place)} />
+        <ApplicantPane application={open} backHref={applicantsHref(place)} />
       ) : (
         <EmptyState art="hiring" title="Nobody to show" tall headingLevel={2}>
-          Choose another stage or role.
+          {isCut ? 'Change the search or the filters.' : 'Choose another stage or role.'}
         </EmptyState>
       )}
     </SplitView>
@@ -180,13 +181,13 @@ function stageOptions(list: ApplicantList, place: ApplicantsPlace) {
     {
       value: 'all' as ApplicationStage | 'all',
       label: 'All',
-      href: hrefOf({ ...place, stage: null }),
+      href: applicantsHref({ ...place, stage: null }),
       count: list.total,
     },
     ...stages.map((item) => ({
       value: item,
       label: STAGE_LABEL[item],
-      href: hrefOf({ ...place, stage: item }),
+      href: applicantsHref({ ...place, stage: item }),
       count: list.counts[item],
     })),
   ];
@@ -215,6 +216,29 @@ function ApplicantRows({
   place: ApplicantsPlace;
   openId: number | null;
 }) {
+  if (list.items.length === 0 && isNarrowed(place.narrowing)) {
+    const isElsewhere = place.stage !== null && list.total > 0;
+    return (
+      <EmptyState
+        icon="search"
+        title="Nobody fits"
+        headingLevel={3}
+        action={
+          isElsewhere ? (
+            <ButtonLink href={applicantsHref({ ...place, stage: null })}>
+              Look in every stage
+            </ButtonLink>
+          ) : (
+            <ShowEveryone place={place} />
+          )
+        }
+      >
+        {isElsewhere
+          ? `Nobody at “${STAGE_LABEL[place.stage!]}”, and ${list.total} in other stages.`
+          : 'Nobody has all of this in what they sent.'}
+      </EmptyState>
+    );
+  }
   if (list.items.length === 0) {
     return (
       <EmptyState
@@ -231,12 +255,17 @@ function ApplicantRows({
   }
   const row = (applicant: Applicant) => {
     const [need] = applicant.needs;
+    const foot = [
+      // Whether they would move stands on their application: here there is room for two facts.
+      ...sharedText({ ...applicant.shared, isOpenToMove: false }),
+      ...(place.roleId || list.roles.length < 2 ? [] : [applicant.roleTitle]),
+    ];
     return (
       <RecordRow
         key={applicant.applicationId}
         data-testid="applicant-row"
         data-stage={applicant.stage}
-        href={hrefOf(place, applicant.applicationId)}
+        href={applicantsHref(place, applicant.applicationId)}
         picture={<Avatar name={applicant.candidateName} />}
         title={applicant.candidateName}
         // In a list of one role its name is over the list already: only heard, not seen again.
@@ -245,9 +274,11 @@ function ApplicantRows({
           <>
             <BackgroundLine background={applicant.background} />
             <span className={styles.about}>{applicant.idea}</span>
-            {place.roleId || list.roles.length < 2 ? null : (
-              <span className={styles.forRole}>{applicant.roleTitle}</span>
-            )}
+            {foot.length > 0 ? (
+              <span className={styles.forRole} data-testid="row-foot">
+                {foot.join(' · ')}
+              </span>
+            ) : null}
           </>
         }
         value={need ? NEED[need.kind].short : STAGE_LABEL[applicant.stage]}
@@ -257,6 +288,13 @@ function ApplicantRows({
       />
     );
   };
+  if (place.narrowing.sort !== 'waiting') {
+    return (
+      <div data-testid="applicants-list">
+        <RecordList label="Everyone who applied">{list.items.map(row)}</RecordList>
+      </div>
+    );
+  }
   const waiting = list.items.filter((item) => item.needs.length > 0);
   const others = list.items.filter((item) => item.needs.length === 0);
   return (
@@ -356,6 +394,7 @@ function ApplicantPane({
             <p>
               {background.length > 0 ? background.join(' · ') : (headline ?? application.roleTitle)}
             </p>
+            <p data-testid="shared-facts">{sharedTextInFull(application.shared).join(' · ')}</p>
           </div>
           <ButtonLink href={full} size="sm" variant="ghost">
             <span className={styles.wide}>Full application</span>

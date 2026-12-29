@@ -27,6 +27,7 @@ import { Clamp } from './Clamp';
 import { BackgroundLine } from './BackgroundLine';
 import { CopyLink, RoleOpenButton, StageMover } from './HiringControls';
 import { NEED } from './needs';
+import { RoleDrafts } from './RoleDrafts';
 import { OnlyNewest } from './parts';
 import styles from './roles.module.css';
 
@@ -245,11 +246,14 @@ export function RolesView({
   arrivals,
   now,
   isInReview,
+  person,
 }: {
   roles: CompanyRoleSummary[];
   arrivals: Map<number, number[]>;
   now: Date;
   isInReview: boolean;
+  /** Whose drafts this browser may show. */
+  person: number;
 }) {
   const open = roles.filter((role) => role.isOpen);
   const closed = roles.filter((role) => !role.isOpen);
@@ -257,6 +261,7 @@ export function RolesView({
     return (
       <Stack>
         <PageHeader title="Roles" />
+        <RoleDrafts person={person} />
         <Card>
           <EmptyState art="hiring" icon="briefcase" title="No roles yet" tall action={postRole}>
             Say what you need. Candidates it fits see it in their jobs.
@@ -290,6 +295,7 @@ export function RolesView({
       <PageHeader title="Roles" actions={postRole} />
       {isInReview ? <ReviewNote /> : null}
       <div className={styles.parts} data-testid="roles-list">
+        <RoleDrafts person={person} />
         {part(
           'Open',
           busiestFirst(open),
@@ -313,21 +319,6 @@ function ReviewNote() {
   );
 }
 
-/** Applications of one role by stage, each the way to its people. */
-function StageCounts({ role }: { role: CompanyRoleSummary }) {
-  return (
-    <ul className={styles.counts} aria-label={`Applications for ${role.title} by stage`}>
-      {APPLICATION_STAGES.filter((stage) => role.counts[stage] > 0).map((stage) => (
-        <li key={stage} data-stage={stage} data-testid={`count-${stage}`}>
-          <Link href={`/hiring/applicants?role=${role.roleId}&stage=${stage}`}>
-            <strong>{role.counts[stage].toLocaleString('en-IN')}</strong> {STAGE_LABEL[stage]}
-          </Link>
-        </li>
-      ))}
-    </ul>
-  );
-}
-
 const experienceText = (min: number | null, max: number | null): string | null => {
   if (min !== null && max !== null)
     return min === max ? plural(min, 'year') : `${min} to ${max} years`;
@@ -335,38 +326,10 @@ const experienceText = (min: number | null, max: number | null): string | null =
   return max !== null ? `Up to ${plural(max, 'year')}` : null;
 };
 
-/** The ideas that wait for an answer, each the way to its application. */
-const IDEAS_SHOWN = 3;
-/** With fewer people than this the board alone says it. */
-const FEW = 4;
+/** In one column. The rest are one press away, so that the page does not end far below them. */
+const CARDS_SHOWN = 6;
 
-function WaitingIdeas({ applicants }: { applicants: Applicant[] }) {
-  const waiting = applicants.filter((item) => item.needs.length > 0).slice(0, IDEAS_SHOWN);
-  if (applicants.length < FEW || waiting.length === 0) return null;
-  return (
-    <section className={styles.ideas} aria-label="Waiting for you" data-testid="role-ideas">
-      <h2>Waiting for you</h2>
-      <ul>
-        {waiting.map((item) => {
-          const [need] = item.needs;
-          return (
-            <li key={item.applicationId}>
-              <p>
-                <Link href={`/hiring/applications/${item.applicationId}`}>{item.idea}</Link>
-              </p>
-              <span>
-                <Avatar name={item.candidateName} size="sm" />
-                <b>{item.candidateName}</b>
-                <em>{need ? NEED[need.kind].short : null}</em>
-              </span>
-            </li>
-          );
-        })}
-      </ul>
-    </section>
-  );
-}
-
+/** Everybody for the role once: by stage, whoever waits first, with what they wait for. */
 function RoleBoard({ role, applicants }: { role: CompanyRoleDetail; applicants: Applicant[] }) {
   return (
     <Board
@@ -378,29 +341,48 @@ function RoleBoard({ role, applicants }: { role: CompanyRoleDetail; applicants: 
           title: STAGE_LABEL[stage],
           count: role.counts[stage],
           isYours: people.some((item) => item.needs.length > 0),
-          children: people.map((item) => (
-            <BoardCard
-              key={item.applicationId}
-              data-testid="application-row"
-              picture={<Avatar name={item.candidateName} size="sm" />}
-              title={
-                <Link href={`/hiring/applications/${item.applicationId}`}>
-                  {item.candidateName}
-                </Link>
-              }
-              lead={<BackgroundLine isCard background={item.background} />}
-              detail={item.idea}
-              foot={
-                <>
-                  <span>
-                    <span className="visually-hidden">{CAME_BY[item.source]}, </span>
-                    {formatDay(item.receivedAt)}
-                  </span>
-                  <StageMover isIcon {...item} current={item.stage} />
-                </>
-              }
-            />
-          )),
+          children: (
+            <>
+              {people.slice(0, CARDS_SHOWN).map((item) => {
+                const [need] = item.needs;
+                return (
+                  <BoardCard
+                    key={item.applicationId}
+                    data-testid="application-row"
+                    picture={<Avatar name={item.candidateName} size="sm" />}
+                    title={
+                      <Link href={`/hiring/applications/${item.applicationId}`}>
+                        {item.candidateName}
+                      </Link>
+                    }
+                    lead={<BackgroundLine isCard background={item.background} />}
+                    detail={item.idea}
+                    foot={
+                      <>
+                        <span>
+                          <span className="visually-hidden">{CAME_BY[item.source]}, </span>
+                          {need && need.kind !== 'new_application' ? (
+                            <strong>{NEED[need.kind].short}</strong>
+                          ) : (
+                            formatDay(item.receivedAt)
+                          )}
+                        </span>
+                        <StageMover isIcon {...item} current={item.stage} />
+                      </>
+                    }
+                  />
+                );
+              })}
+              {role.counts[stage] > CARDS_SHOWN ? (
+                <li className={styles.allOf}>
+                  <Link href={`/hiring/applicants?role=${role.roleId}&stage=${stage}`}>
+                    All {role.counts[stage].toLocaleString('en-IN')}
+                    <span className="visually-hidden">: {STAGE_LABEL[stage]}</span>
+                  </Link>
+                </li>
+              ) : null}
+            </>
+          ),
         };
       })}
     />
@@ -526,13 +508,16 @@ export function RoleDetailView({
         />
       ) : null}
       {role.isEditable && role.isOpen && !isJustPosted ? <TipSlot id="role-found" /> : null}
-      <WaitingIdeas applicants={applicants} />
       <section className={styles.part} data-testid="role-applications">
         <header className={styles.partHead}>
           <h2>
             Applicants <span>{role.total.toLocaleString('en-IN')}</span>
           </h2>
-          <StageCounts role={role} />
+          {role.total > 0 ? (
+            <ButtonLink href={`/hiring/applicants?role=${role.roleId}`} variant="ghost" size="sm">
+              Read them as a list
+            </ButtonLink>
+          ) : null}
         </header>
         {applicants.length === 0 ? (
           <Card>

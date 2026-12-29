@@ -1,6 +1,6 @@
 import { ButtonLink, Card, EmptyState, Frame, Icon, PageHeader, Stack } from '@/components/ui';
 import { PAY_PERIODS_FOR, type PostedPayPeriod } from '@/lib/engagement';
-import { valuesFromListed } from '../role-draft';
+import { roleDraftName, valuesFromListed } from '../role-draft';
 import type { CompanyRoleDetail } from '../roles';
 import { IN_REVIEW } from '../types';
 import styles from './company.module.css';
@@ -78,9 +78,7 @@ export function RoleFormView({
         company={company}
         logo={logo}
         roleId={role?.roleId}
-        draft={
-          person && !role ? { person, name: from ? `role-from-${from.roleId}` : 'role' } : undefined
-        }
+        draft={person && !role ? { person, name: roleDraftName(from?.roleId) } : undefined}
         initial={
           role && posted
             ? {

@@ -148,6 +148,16 @@ test('a hiring user checks their work email, posts a role, and a candidate finds
   await expect(hiring.page.getByRole('heading', { level: 1, name: COMPANY })).toBeVisible();
   await expectNoSidewaysScroll(hiring.page);
 
+  // What the company does, in its own words.
+  const about = `We help small shops take payments. ${unique()}`;
+  await hiring.page.goto('/hiring/verify');
+  await hiring.page.getByTestId('company-about').getByRole('button', { name: 'Edit' }).click();
+  await hiring.page.getByRole('textbox', { name: 'What you do' }).fill(about);
+  await hiring.page.getByRole('button', { name: 'Save' }).click();
+  await expect(hiring.page.getByTestId('company-about')).toContainText(about);
+  await expectNoSidewaysScroll(hiring.page);
+  await hiring.page.goto('/hiring');
+
   // Post a role.
   const title = `Senior Product Manager, Ledger ${unique()}`;
   await hiring.page.getByRole('link', { name: 'Post a role' }).first().click();
@@ -196,6 +206,8 @@ test('a hiring user checks their work email, posts a role, and a candidate finds
   await expect(page.getByTestId('role-meta')).toContainText('Posted on Rolish');
   await expect(page.getByTestId('role-meta')).toContainText('On site');
   await expect(page.getByTestId('role-description')).toContainText('<script>');
+  await expect(page.getByTestId('company-about')).toContainText(about);
+  await expect(page.getByTestId('company-about')).toContainText('Written by Tidewater Pay');
   expect(await page.evaluate(() => '__posted' in window)).toBe(false);
   await expectNoSidewaysScroll(page);
 
@@ -223,6 +235,15 @@ test('a hiring user checks their work email, posts a role, and a candidate finds
   await page.getByTestId('apply-open').click();
   const apply = page.getByRole('dialog', { name: /^Apply to / });
   await expect(apply).toContainText('No email is sent');
+  // Nothing more goes with it unless it is ticked, and what they will read stands there.
+  const share = apply.getByTestId('share-facts');
+  await expect(share.getByRole('checkbox', { checked: true })).toHaveCount(0);
+  await expect(share.getByTestId('share-shown')).toContainText('Notice period: not shared');
+  await share.getByLabel('Notice period', { exact: true }).check();
+  await share.getByLabel('Your notice period').selectOption('30');
+  await share.getByLabel('City you live in').check();
+  await share.getByLabel('Your city').fill('Pune');
+  await expect(share.getByTestId('share-shown')).toContainText('30 days’ notice · Pune');
   await expectNoSidewaysScroll(page);
   await apply.getByTestId('apply-through-rolish').click();
   await expect(page.getByTestId('applied-notice')).toBeVisible();
@@ -254,13 +275,14 @@ test('a hiring user checks their work email, posts a role, and a candidate finds
   await expect(row).toHaveCount(1);
   await expect(row).toContainText('Asha Sample');
   await expect(row).toContainText('Applied through Rolish');
-  await expect(hiring.page.getByTestId('count-new')).toContainText('1');
+  await expect(hiring.page.getByRole('region', { name: 'New', exact: true })).toContainText('1');
   // And among everyone who applied, by role and by stage, with a badge in the navigation.
   await hiring.page.goto(`/hiring/applicants?role=${roleId}&stage=new`);
   const applicant = hiring.page.getByTestId('applicant-row');
   await expect(applicant).toHaveCount(1);
   await expect(applicant).toContainText('Asha Sample');
   await expect(applicant).toContainText(title);
+  await expect(applicant).toContainText('30 days’ notice · Pune');
   await expect(hiring.page.getByTestId('nav-badge-applicants')).toBeVisible();
   await expectNoSidewaysScroll(hiring.page);
   await hiring.page.goto(`/hiring/applicants?role=${roleId}&stage=offer`);
@@ -325,6 +347,7 @@ test('a sent pitch reaches the hiring team without any pay, and a stage change s
   const sheet = await openSend(page);
   // Before Send, the candidate is told the company's hiring team on Rolish will see it too.
   await expect(sheet.getByTestId('also-on-rolish')).toContainText('also see it on Rolish');
+  await expect(sheet.getByTestId('share-facts')).toBeVisible();
   await sheet.getByTestId('send-pitch').click();
   await expect(page.getByTestId('sent')).toContainText(to, { timeout: 60_000 });
 
@@ -369,6 +392,8 @@ test('a sent pitch reaches the hiring team without any pay, and a stage change s
 
   // What the candidate sent is there. Their pay is not, on the screen or in the page's data.
   await expect(hiring.page.getByTestId('candidate-name')).toHaveText('Asha Sample');
+  // They ticked nothing, and the page says so plainly.
+  await expect(hiring.page.getByTestId('shared-facts')).toContainText('Notice period: not shared');
   // Their idea leads, in their own words.
   await expect(hiring.page.getByTestId('their-idea')).toHaveText(
     'A first 90 days for your checkout',
@@ -647,7 +672,24 @@ test('a company its own hiring user added takes no applications until Rolish rev
   await owner.page.goto('/hiring');
   await expect(owner.page.getByTestId('waiting-for-review')).toBeVisible();
   await expectNoSidewaysScroll(owner.page);
+  // What will arrive can be read before anybody applies, and says that it is made up.
+  await owner.page.getByRole('link', { name: 'Open the sample' }).click();
+  await expect(owner.page.getByTestId('sample-notice')).toContainText('Nobody has applied');
+  await expectNoSidewaysScroll(owner.page);
   const title = `Senior Product Manager, Lamps ${run}`;
+  // A role left half written is a row on Roles, and comes back with what is wrong marked.
+  await owner.page.goto('/hiring/roles/new');
+  const half = owner.page.getByTestId('role-form');
+  await half.getByLabel('Role title').fill('Half a role');
+  await half.getByLabel('Experience from').fill('9');
+  await half.getByLabel('Experience to').fill('4');
+  await expect(half).toContainText('Draft kept in this browser');
+  await owner.page.goto('/hiring/roles');
+  await owner.page.getByRole('link', { name: 'Continue: Half a role' }).click();
+  await expect(half).toContainText('The second number of years is less than the first.');
+  await owner.page.goto('/hiring/roles');
+  await owner.page.getByRole('button', { name: 'Delete draft: Half a role' }).click();
+  await expect(owner.page.getByTestId('role-drafts')).toHaveCount(0);
   await owner.page.goto('/hiring/roles/new');
   const form = owner.page.getByTestId('role-form');
   await form.getByLabel('Role title').fill(title);

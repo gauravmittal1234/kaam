@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 
 /**
  * What somebody is writing, kept in this browser until it is sent: closing the page by mistake
@@ -67,6 +67,81 @@ export function forgetKeptDrafts(): void {
   } catch {
     // Nothing could be kept either.
   }
+}
+
+/** One of the drafts in this browser, for a list of them. */
+export interface ListedDraft<T> {
+  name: string;
+  /** When it was last changed. */
+  at: Date;
+  value: T;
+  /** Takes it away. What it gives back puts it there again. */
+  remove: () => () => void;
+}
+
+/** One person's drafts whose name `isOne` knows, out of everything stored. The newest is first. */
+export function draftsIn<T>(
+  entries: (readonly [key: string, raw: string])[],
+  person: number,
+  isOne: (name: string) => boolean,
+  read: (value: unknown) => T | null,
+  now: number,
+): Omit<ListedDraft<T>, 'remove'>[] {
+  const start = draftKey('', person);
+  return entries
+    .flatMap(([key, raw]) => {
+      const name = key.slice(start.length);
+      if (!key.startsWith(start) || !isOne(name)) return [];
+      const value = readDraft(raw, read, now);
+      return value === null
+        ? []
+        : [{ name, value, at: new Date((JSON.parse(raw) as { at: number }).at) }];
+    })
+    .sort((a, b) => b.at.getTime() - a.at.getTime());
+}
+
+const NONE = '{"today":0,"entries":[]}';
+/**
+ * All of a person's drafts as one text, so that React can tell whether anything changed. The time
+ * is in it by the day: that is as closely as their age is looked at.
+ */
+function storedFor(person: number): string {
+  const today = Math.floor(Date.now() / DAY_MS) * DAY_MS;
+  try {
+    const mine = draftKey('', person);
+    const entries = Object.keys(window.localStorage)
+      .filter((key) => key.startsWith(mine))
+      .sort()
+      .map((key) => [key, window.localStorage.getItem(key) ?? '']);
+    return JSON.stringify({ today, entries });
+  } catch {
+    return NONE;
+  }
+}
+
+/** The drafts of one kind in this browser. `isOne` and `read` have to stay the same functions. */
+export function useListedDrafts<T>(
+  person: number,
+  isOne: (name: string) => boolean,
+  read: (value: unknown) => T | null,
+): ListedDraft<T>[] {
+  const all = useSyncExternalStore(
+    subscribe,
+    () => storedFor(person),
+    () => NONE,
+  );
+  return useMemo(() => {
+    const { today, entries } = JSON.parse(all) as { today: number; entries: [string, string][] };
+    return draftsIn(entries, person, isOne, read, today).map((draft) => ({
+      ...draft,
+      remove: () => {
+        const key = draftKey(draft.name, person);
+        const raw = stored(key);
+        store(key, null);
+        return () => store(key, raw);
+      },
+    }));
+  }, [all, person, isOne, read]);
 }
 
 export interface KeptDraftOptions<T> {

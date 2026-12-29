@@ -6,6 +6,7 @@ import type { AccountKind, User } from '@/lib/db/schema';
 import { clientAddressFrom } from './client-address';
 import {
   deviceCookie,
+  applicantSearchCookie,
   gmailConnectCookie,
   sessionCookie,
   sharedJobCookie,
@@ -63,6 +64,8 @@ export async function setSessionCookie(token: string): Promise<void> {
 export async function clearSessionCookie(): Promise<void> {
   const { name, options } = sessionCookie(getConfig());
   (await cookies()).set(name, '', { ...options, maxAge: 0 });
+  // The next person on this device does not see who was looked for.
+  await setApplicantSearch('');
 }
 
 type CookieKind = (config: ReturnType<typeof getConfig>) => SessionCookie;
@@ -83,6 +86,11 @@ export const clearSignInToken = () => writeCookie(signInCookie, null);
 /** The known-device token, if this browser has signed in before. */
 export const readDeviceToken = () => readCookie(deviceCookie);
 export const setDeviceToken = (token: string) => writeCookie(deviceCookie, token);
+
+/** What the applicants are searched for. See `applicantSearchCookie`. */
+export const readApplicantSearch = () => readCookie(applicantSearchCookie);
+export const setApplicantSearch = (words: string) =>
+  writeCookie(applicantSearchCookie, words || null);
 
 /** The secret half of a trip to Google. See `@/modules/mailbox/connect`. */
 export const readGmailConnectToken = () => readCookie(gmailConnectCookie);

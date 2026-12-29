@@ -91,6 +91,18 @@
   display: none;
 }
 
+/* A line of the team's own under the news it came with. */
+.timeline q,
+.event q {
+  overflow-wrap: anywhere;
+  color: var(--ink);
+}
+.event q {
+  display: block;
+  margin-top: 4px;
+  font: var(--t-body);
+}
+
 /* ---- text a person wrote, shown as text ---- */
 .letter {
   border: 1px solid var(--line);
