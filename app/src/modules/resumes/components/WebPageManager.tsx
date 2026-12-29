@@ -42,8 +42,8 @@ import styles from './web-editor.module.css';
 
 const LINES: { key: keyof PageContact; label: string }[] = [
   { key: 'email', label: 'Email' },
-  { key: 'phone', label: 'Phone' },
   { key: 'links', label: 'Links' },
+  { key: 'phone', label: 'Phone' },
   { key: 'city', label: 'City' },
 ];
 
@@ -134,7 +134,10 @@ export function WebPageManager({
   const publish = () => {
     if (mustAsk) {
       setAsked(true);
-      reach.current?.querySelector<HTMLElement>('input:not(:disabled)')?.focus();
+      reach.current
+        ?.querySelector<HTMLElement>('input:not(:disabled)')
+        ?.focus({ preventScroll: true });
+      reach.current?.scrollIntoView({ block: 'center' });
       return;
     }
     run(
@@ -215,7 +218,7 @@ export function WebPageManager({
           const isOwn = key === 'email' && values.email === '' && ownEmail !== '';
           const value = isOwn ? ownEmail : values[key];
           return (
-            <label key={key} className={styles.check}>
+            <label key={key} className={styles.check} data-key={key}>
               <input
                 type="checkbox"
                 checked={contact[key] && values[key] !== ''}
@@ -228,8 +231,10 @@ export function WebPageManager({
               />
               <span>
                 {label}
-                <small>{value || 'Not on your resume'}</small>
-                {isOwn ? <small>Goes on your resume too</small> : null}
+                <small>
+                  {value || 'Not on your resume'}
+                  {isOwn ? '. Goes on your resume too.' : null}
+                </small>
               </span>
             </label>
           );

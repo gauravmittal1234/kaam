@@ -153,6 +153,7 @@ describe('toResumeDraft', () => {
     const draft = toResumeDraft(
       ai({
         headline: { value: 'Product Manager', source: wrong },
+        // Only the city of a school further down.
         location: { value: 'Pune', source: wrong },
         skills: [
           { name: 'SQL', source: wrong },
@@ -161,7 +162,7 @@ describe('toResumeDraft', () => {
           { name: 'Go', source: wrong },
         ],
       }),
-      RESUME,
+      `${RESUME}\nExample School, Pune`,
     );
     expect(draft?.headline?.source).toBe('Product Manager · Bengaluru');
     expect(draft?.location?.source).toBeNull();

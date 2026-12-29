@@ -1,19 +1,20 @@
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { expect, test, type Page } from '@playwright/test';
+import { writeZip } from '../src/lib/zip';
 import { expectNoSidewaysScroll, signInAsNew } from './helpers';
 
 const RESUME_TEXT = readFileSync(path.join(__dirname, 'fixtures/resume.txt'), 'utf8');
 
 /** Paste the fictional resume and wait, without reloading, until it has been read. */
-async function pasteResumeAndWait(page: Page): Promise<void> {
+async function pasteResumeAndWait(page: Page, text = RESUME_TEXT): Promise<void> {
   await page.goto('/onboarding');
   await expect(
     page.getByRole('heading', { level: 1, name: 'Start with your resume' }),
   ).toBeVisible();
   await expectNoSidewaysScroll(page);
   await page.getByText('Paste the text instead').click();
-  await page.getByLabel('Resume text').fill(RESUME_TEXT);
+  await page.getByLabel('Resume text').fill(text);
   await page.getByRole('button', { name: 'Read this text' }).click();
   // The page moves on by itself when the background job finishes.
   await expect(page.getByRole('heading', { level: 1, name: 'Check your profile' })).toBeVisible({
@@ -41,26 +42,17 @@ test('a candidate pastes a resume, checks what was read, confirms, and sets pref
   await pasteResumeAndWait(page);
   expect(new URL(page.url()).search).toBe('');
 
-  // Every section is there to check, each with the resume line it came from.
-  // What was read well is a finished card, with nothing to fill in.
+  // Every line was found in the resume, so nothing is asked; what was read is a calm summary.
+  await expect(page.getByTestId('profile-check')).toHaveCount(0);
   await expect(page.getByRole('heading', { name: 'Asha Sample' })).toBeVisible();
   await expect(page.getByLabel('Full name')).toHaveCount(0);
   const job = page.getByRole('group', { name: 'Job 1' });
   await expect(job.getByRole('heading', { name: 'Senior Product Manager' })).toBeVisible();
   await expect(job.getByText('Lantern Labs (fictional)', { exact: true })).toBeVisible();
-  await expect(
-    job.getByText('Led a team of 6 across design and engineering.', { exact: true }),
-  ).toBeVisible();
-  await job.getByText('From your resume').click();
-  await expect(
-    job.getByText(
-      '“Lantern Labs (fictional) - Senior Product Manager, Jan 2022 to now, Bengaluru”',
-    ),
-  ).toBeVisible();
-  const skillSource = page.getByText('“Skills: SQL, Experiment design, Pricing”');
-  await expect(skillSource).toBeHidden();
-  await page.getByText('From your resume').last().click();
-  await expect(skillSource).toBeVisible();
+  const line = job.getByText('Led a team of 6 across design and engineering.', { exact: true });
+  await expect(line).toBeHidden();
+  await job.getByText('2 lines').click();
+  await expect(line).toBeVisible();
   // Edit turns what a job or a school says into fields.
   const done = page.getByRole('button', { name: 'Done', exact: true });
   await page.getByRole('button', { name: 'Edit job 1' }).click();
@@ -284,6 +276,137 @@ test('a candidate edits their preferences and profile, and the changes stay', as
   await expectNoSidewaysScroll(page);
 });
 
+/** The sample reading says more than this resume does, so six things in it are in doubt. */
+const DIFFERENT = `Asha Sample
+Product person - Pune
+asha.sample@candidates.example
+
+Summary
+Product manager with 6 years in payments and checkout for small businesses.
+
+Experience
+Lantern Labs (fictional) - Senior Product Manager, Jan 2022 to now, Bengaluru
+- Reduced checkout drop-off to 22% from 31% within two quarters, with design.
+- Led a team of 6 across design and engineering.
+Paperboat Systems - Analyst, 2018 to 2021
+- Made a weekly report.
+
+Education
+B.Tech, Computer Science, Example Institute of Technology, 2014 to 2018`;
+
+test('only what was not found is asked, one at a time, and what is left out stays out', async ({
+  page,
+  browser,
+  baseURL,
+}) => {
+  await signInAsNew(page, browser, baseURL as string, 'doubt');
+  await pasteResumeAndWait(page, DIFFERENT);
+  const check = page.getByTestId('profile-check');
+  const press = (name: string) => check.getByRole('button', { name, exact: true }).click();
+  const kept = page.waitForResponse(
+    (response) => response.request().method() === 'POST' && response.url().includes('/onboarding'),
+  );
+  await expect(check).toContainText('We read your headline as');
+  await expect(check).toContainText('1 of 6');
+  await press('Right');
+  await expect(check).toContainText('2 of 6');
+  await expect(check.getByRole('heading')).toBeFocused();
+  await kept;
+
+  // Confirming early goes nowhere: it brings back the first line that is left.
+  await check.getByRole('button', { name: /next/i }).click();
+  await expect(check).toContainText('3 of 6');
+  await page.getByRole('button', { name: 'Confirm profile' }).click();
+  await expect(check).toContainText('2 of 6');
+  await expect(page).toHaveURL(/\/onboarding$/);
+
+  // Said better in place.
+  await press('Fix');
+  await check.getByLabel('What it should say').fill('Pune');
+  await press('Save');
+  await expect(check).toContainText('3 of 6');
+  await expect(check).toContainText('Cut checkout drop-off from 31% to 22% in two quarters.');
+  await press('Leave out');
+  await expect(check).toContainText('4 of 6');
+  await expectNoSidewaysScroll(page);
+
+  // Leaving halfway keeps the answers.
+  await expect(async () => {
+    await page.goto('/profile');
+    await page.goto('/onboarding');
+    await expect(check).toContainText('4 of 6', { timeout: 2_000 });
+  }).toPass({ timeout: 20_000 });
+  await expect(page.getByText('3 lines left to check')).toBeVisible();
+
+  // The rest can be left out, and is named before it is.
+  await page.getByRole('button', { name: 'Leave out the 3 I did not check' }).click();
+  const question = page.getByRole('dialog', { name: 'Leave out 3 lines?' });
+  await expect(question).toContainText('Product Analyst at Paperboat Systems (fictional)');
+  await question.getByRole('button', { name: 'Leave out and confirm' }).click();
+  await expect(page).toHaveURL(/\/preferences$/);
+
+  await page.goto('/profile');
+  await expect(page.getByText('Pune', { exact: true })).toBeVisible();
+  await expect(
+    page.getByText('Led a team of 6 across design and engineering.').first(),
+  ).toBeVisible();
+  for (const path of ['/profile', '/resume']) {
+    await page.goto(path);
+    await expect(page.getByRole('heading', { level: 1, name: 'Resume' })).toBeVisible();
+    for (const out of ['Cut checkout drop-off', 'Paperboat Systems', 'Experiment design'])
+      await expect(page.locator('main')).not.toContainText(out);
+  }
+});
+
+test('a Word resume is read, and an old Word file says what to do', async ({
+  page,
+  browser,
+  baseURL,
+}) => {
+  await signInAsNew(page, browser, baseURL as string, 'word');
+  await page.goto('/onboarding');
+  const file = page.getByLabel('Resume file');
+  await file.setInputFiles({
+    name: 'resume.doc',
+    mimeType: 'application/msword',
+    buffer: Buffer.concat([
+      Buffer.from([0xd0, 0xcf, 0x11, 0xe0, 0xa1, 0xb1, 0x1a, 0xe1]),
+      Buffer.alloc(2000),
+    ]),
+  });
+  await expect(page.getByRole('alert').filter({ hasText: 'Save As' })).toBeVisible();
+
+  const body = RESUME_TEXT.split('\n')
+    .map((line) => line.replace(/&/g, '&amp;').replace(/</g, '&lt;'))
+    .map((line) => `<w:p><w:r><w:t xml:space="preserve">${line}</w:t></w:r></w:p>`)
+    .join('');
+  const document = `<?xml version="1.0"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>${body}</w:body></w:document>`;
+  await file.setInputFiles({
+    name: 'resume.docx',
+    mimeType: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+    buffer: Buffer.from(writeZip([{ name: 'word/document.xml', content: document }])),
+  });
+  await page.getByRole('button', { name: 'Read my resume' }).click();
+  await expect(page.getByRole('heading', { level: 1, name: 'Check your profile' })).toBeVisible({
+    timeout: 30_000,
+  });
+  await page.getByRole('button', { name: 'Confirm profile' }).click();
+  await expect(page).toHaveURL(/\/preferences$/);
+
+  // What they gave comes back as it was, and the resume made here is one press away.
+  await page.goto('/profile');
+  await expect(page.getByRole('link', { name: /Your resume on Rolish/ })).toHaveAttribute(
+    'href',
+    '/resume',
+  );
+  const href = await page
+    .getByRole('link', { name: /The resume you gave us/ })
+    .getAttribute('href');
+  const given = await page.request.get(href!);
+  expect(given.headers()['content-type']).toContain('wordprocessingml');
+  expect((await given.body()).subarray(0, 2).toString()).toBe('PK');
+});
+
 test('a resume that cannot be read says so and offers typing the profile in', async ({
   page,
   browser,
@@ -295,7 +418,7 @@ test('a resume that cannot be read says so and offers typing the profile in', as
   const pdf = Buffer.from(
     '%PDF-1.4\n1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj\n2 0 obj<</Type/Pages/Kids[3 0 R]/Count 1>>endobj\n3 0 obj<</Type/Page/Parent 2 0 R/MediaBox[0 0 612 792]>>endobj\ntrailer<</Root 1 0 R>>\n%%EOF\n',
   );
-  await page.getByLabel('Resume PDF').setInputFiles({
+  await page.getByLabel('Resume file').setInputFiles({
     name: 'resume.pdf',
     mimeType: 'application/pdf',
     buffer: pdf,
@@ -307,15 +430,15 @@ test('a resume that cannot be read says so and offers typing the profile in', as
   await expect(page.getByRole('link', { name: 'Fill it in myself' })).toBeVisible();
   await expectNoSidewaysScroll(page);
 
-  // A file that is not a PDF is refused in the browser.
+  // A file of another kind is refused in the browser.
   await page.getByRole('button', { name: 'Try again' }).click();
   await expect(
     page.getByRole('heading', { level: 1, name: 'Start with your resume' }),
   ).toBeVisible();
-  await page.getByLabel('Resume PDF').setInputFiles({
+  await page.getByLabel('Resume file').setInputFiles({
     name: 'notes.txt',
     mimeType: 'text/plain',
     buffer: Buffer.from('hello'),
   });
-  await expect(page.getByRole('alert').filter({ hasText: 'as a PDF file' })).toBeVisible();
+  await expect(page.getByRole('alert').filter({ hasText: 'Word' })).toBeVisible();
 });

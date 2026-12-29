@@ -1,7 +1,10 @@
 import { execFileSync } from 'node:child_process';
 import path from 'node:path';
 import { expect, test, type Page } from '@playwright/test';
+import { TEMPLATE } from '../src/modules/resumes/templates';
 import { expectNoSidewaysScroll, signInAsNew } from './helpers';
+
+const TEMPLATES = Object.values(TEMPLATE).map(({ label }) => label);
 
 function giveWeakResume(email: string): void {
   execFileSync('npx', ['tsx', 'scripts/e2e-weak-resume.ts', email], {
@@ -97,4 +100,44 @@ test('a resume is improved one line at a time', async ({ page, browser, baseURL 
   await page.goto('/profile');
   await expect(page.getByRole('listitem').filter({ hasText: line }).last()).toBeVisible();
   await expect(page.getByText('Oversaw the refunds roadmap').first()).toBeVisible();
+});
+
+test('the tabs stay where they are with the same count, and marks keep a dark band readable', async ({
+  page,
+  browser,
+  baseURL,
+}) => {
+  test.setTimeout(120_000);
+  const email = await signInAsNew(page, browser, baseURL!, 'marks');
+  giveWeakResume(email);
+
+  const seen: string[] = [];
+  for (const path of ['/resume', '/resume/review', '/resume/web', '/profile']) {
+    await page.goto(path);
+    const tab = page.getByRole('link', { name: /^Review/ }).first();
+    await expect(tab).toContainText(/\d/);
+    const box = await tab.boundingBox();
+    seen.push(`${await tab.innerText()} at ${Math.round(box!.x)}, ${Math.round(box!.y)}`);
+  }
+  expect(new Set(seen).size, seen.join(' | ')).toBe(1);
+
+  // Advice about email and phone marks the contact details on every template, and never the
+  // headline. White letters get a line round them and nothing behind them.
+  for (const name of TEMPLATES) {
+    await page.goto('/resume');
+    await page.getByLabel('Templates for').selectOption('all');
+    await page.getByText(name, { exact: true }).first().click();
+    await expect(page.getByRole('radio', { name, exact: true })).toBeChecked();
+    await expect(page.getByTestId('resume-status')).toHaveText('Saved');
+    await page.goto('/resume/review');
+    await expect(finding(page)).toContainText('Add your email and phone');
+    const mark = page.getByTestId('review-sheet').first().locator('[data-mark="now"]');
+    await expect(mark, name).toHaveAttribute('data-spot', 'contact');
+    const { isDark, fill } = await mark.evaluate((element) => ({
+      isDark: element.closest('[data-dark]') !== null,
+      fill: getComputedStyle(element).backgroundColor,
+    }));
+    expect(isDark, name).toBe(name === 'Studio');
+    expect(fill === 'rgba(0, 0, 0, 0)', name).toBe(isDark);
+  }
 });

@@ -1,5 +1,7 @@
 import { LIMITS, type AiResume, type ResumeDraft } from './types';
 
+const TOP_LINES = 5;
+
 /**
  * Turn the AI's reading of a resume into the draft a candidate checks.
  *
@@ -48,7 +50,7 @@ export function toResumeDraft(ai: AiResume, resumeText: string): ResumeDraft | n
   };
   const lines = resumeText.split('\n').map((line) => ({ line, folded: foldForMatch(line) }));
   /** The resume's own line that says exactly this, as whole words. Then it is not in doubt. */
-  const lineSaying = (value: string | null): string | null => {
+  const lineSaying = (value: string | null, among = lines): string | null => {
     const wanted = foldForMatch(value ?? '');
     if (!wanted) return null;
     const isLetter = (letter: string | undefined) => /[\p{L}\p{N}+#]/u.test(letter ?? '');
@@ -57,15 +59,18 @@ export function toResumeDraft(ai: AiResume, resumeText: string): ResumeDraft | n
         if (!isLetter(folded[at - 1]) && !isLetter(folded[at + wanted.length])) return true;
       return false;
     };
-    return cleanBlock(lines.find(({ folded }) => has(folded))?.line, LIMITS.quote);
+    return cleanBlock(among.find(({ folded }) => has(folded))?.line, LIMITS.quote);
   };
+  // A fact about the person counts only where a resume says it: at the top. The city of an old
+  // job further down is not where they live.
+  const top = lines.filter(({ folded }) => folded !== '').slice(0, TOP_LINES);
   const field = (
     input: { value: string; source: string } | null,
     max: number,
     block = false,
   ): { value: string; source: string | null } | null => {
     const value = block ? cleanBlock(input?.value, max) : clean(input?.value, max);
-    return value && input ? { value, source: quote(input.source) ?? lineSaying(value) } : null;
+    return value && input ? { value, source: quote(input.source) ?? lineSaying(value, top) } : null;
   };
 
   const experience: ResumeDraft['experience'] = [];

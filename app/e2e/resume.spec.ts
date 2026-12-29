@@ -211,6 +211,11 @@ test('staff take a page down, and its owner is told and cannot put it back', asy
   await page.goto('/resume/web');
   const address = `asha-s${Date.now()}`;
   await page.getByLabel('Address').fill(address);
+  // Nothing goes live until it is said how people can reach them, or that nobody can.
+  await page.getByRole('button', { name: 'Publish' }).click();
+  await expect(page.getByRole('alert').filter({ hasText: 'how people can reach' })).toBeVisible();
+  await expect(page.getByTestId('web-link')).toHaveCount(0);
+  await page.getByRole('checkbox', { name: 'Nobody can contact me from this page' }).check();
   await page.getByRole('button', { name: 'Publish' }).click();
   await expect(page.getByTestId('web-link')).toBeVisible();
 

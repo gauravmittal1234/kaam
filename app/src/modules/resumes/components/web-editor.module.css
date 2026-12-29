@@ -337,10 +337,13 @@
   font: var(--t-meta);
   color: var(--mute);
 }
+/* What becomes public is read in full. */
 .choices small {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
+}
+.choices [data-key='email'],
+.choices [data-key='links'] {
+  grid-column: 1 / -1;
 }
 .send {
   align-self: end;
@@ -439,7 +442,7 @@
     padding: 16px;
   }
   .check {
-    min-height: 40px;
+    min-height: 44px;
     padding: 10px 0;
   }
   .send > button {

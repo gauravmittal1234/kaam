@@ -46,7 +46,9 @@ test('a candidate records a voice intro; nobody else can fetch it or their resum
   await expectNoSidewaysScroll(page);
 
   const voicePath = await player.getAttribute('src');
-  const resumePath = await page.getByRole('link', { name: /Your resume/ }).getAttribute('href');
+  const resumePath = await page
+    .getByRole('link', { name: /The resume you gave us/ })
+    .getAttribute('href');
   expect(voicePath).toMatch(/^\/api\/profile\/voice-intro\/\d+$/);
   expect(resumePath).toMatch(/^\/api\/profile\/resume\/\d+$/);
 
