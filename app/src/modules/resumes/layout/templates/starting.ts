@@ -252,32 +252,37 @@ export function returner(f: Facts, scale: number): Layout {
             ],
             { gap: 3, part: 'contact' },
           ),
-          k.stack(
-            [
-              k.t(
-                'Ready to start again',
-                { size: 14, weight: 700, ink: 'white' },
-                { role: 'heading' },
-              ),
-              next ? k.t(next, { size: 11.2, ink: 'white', leading: 1.45 }) : null,
-              ...f.summary.map((text) =>
-                k.t(text, { ink: 'white', size: next ? 9.6 : 11.2, leading: 1.45 }),
-              ),
-              fresh.length > 0
-                ? k.t([{ text: 'Kept up to date: ', weight: 700 }, { text: fresh.join('; ') }], {
-                    ink: 'white',
-                  })
-                : null,
-            ],
-            {
-              gap: 5,
-              fill: 'accent',
-              pad: [14, 18, 14, 18],
-              isWhole: true,
-              part: 'summary',
-              kind: 'summary',
-            },
-          ),
+          next || f.summary.length > 0 || fresh.length > 0
+            ? k.stack(
+                [
+                  k.t(
+                    'Ready to start again',
+                    { size: 14, weight: 700, ink: 'white' },
+                    { role: 'heading' },
+                  ),
+                  next ? k.t(next, { size: 11.2, ink: 'white', leading: 1.45 }) : null,
+                  ...f.summary.map((text) =>
+                    k.t(text, { ink: 'white', size: next ? 9.6 : 11.2, leading: 1.45 }),
+                  ),
+                  fresh.length > 0
+                    ? k.t(
+                        [{ text: 'Kept up to date: ', weight: 700 }, { text: fresh.join('; ') }],
+                        {
+                          ink: 'white',
+                        },
+                      )
+                    : null,
+                ],
+                {
+                  gap: 5,
+                  fill: 'accent',
+                  pad: [14, 18, 14, 18],
+                  isWhole: true,
+                  part: 'summary',
+                  kind: 'summary',
+                },
+              )
+            : null,
           section(
             skin,
             'Work',

@@ -49,7 +49,13 @@ export function engineer(f: Facts, scale: number): Layout {
                 [
                   { text: f.name },
                   ...(f.headline
-                    ? [{ text: `  ${f.headline}`, weight: 400 as const, size: k.sized(11.6) }]
+                    ? [
+                        {
+                          text: `\u00a0\u00a0 ${f.headline}`,
+                          weight: 400 as const,
+                          size: k.sized(11.6),
+                        },
+                      ]
                     : []),
                 ],
                 { size: 25, weight: 700, leading: 1.1 },

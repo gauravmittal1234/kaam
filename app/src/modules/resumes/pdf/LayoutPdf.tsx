@@ -39,7 +39,14 @@ export function washOf(hex: string): string {
   return `#${part(1)}${part(3)}${part(5)}`;
 }
 
-const isWhole = (node: Node) => (node.t === 'stack' || node.t === 'cols') && node.isWhole === true;
+/** Under this a row of columns moves to the next page as one: the library folds a row cut near its top. */
+const SHORT_ROW = 300;
+const isWhole = (node: Node, width: number): boolean => {
+  if (node.t !== 'stack' && node.t !== 'cols') return false;
+  if (node.isWhole) return true;
+  const hasCols = node.t === 'cols' || node.children.some((child) => child.t === 'cols');
+  return hasCols && heightOf(node, width) < SHORT_ROW;
+};
 
 /**
  * The children of a stack with the space before each. A stack that only groups is taken apart: the
@@ -154,7 +161,7 @@ function painter(accent: string, photo: Uint8Array | null) {
     const inner =
       width + (node.isBleed ? page[1] + page[3] : 0) - left - right - (node.line?.left?.w ?? 0);
     return (
-      <View key={key} style={style} wrap={!node.isWhole}>
+      <View key={key} style={style} wrap={!isWhole(node, width)}>
         {node.hasDot ? (
           <View
             style={{
@@ -170,7 +177,11 @@ function painter(accent: string, photo: Uint8Array | null) {
         ) : null}
         {flat(node).map(({ node: child, gap }, index) =>
           gap > 0 ? (
-            <View key={index} style={{ marginTop: gap, flexShrink: 0 }} wrap={!isWhole(child)}>
+            <View
+              key={index}
+              style={{ marginTop: gap, flexShrink: 0 }}
+              wrap={!isWhole(child, inner)}
+            >
               {draw(child, page, inner)}
             </View>
           ) : (
@@ -180,9 +191,6 @@ function painter(accent: string, photo: Uint8Array | null) {
       </View>
     );
   }
-  const isWhole = (node: Node) =>
-    (node.t === 'stack' || node.t === 'cols') && node.isWhole === true;
-
   function table(node: TableNode, page: Layout['pad'], width: number, key?: number): ReactNode {
     const widths = columnWidths(node.widths, width);
     const isBox = node.grid === 'box';
@@ -258,7 +266,7 @@ function painter(accent: string, photo: Uint8Array | null) {
         return (
           <View
             key={key}
-            wrap={!node.isWhole}
+            wrap={!isWhole(node, width)}
             style={{ flexDirection: 'row', alignItems: align[node.align], flexShrink: 0 }}
           >
             {node.cols.map((col, index) => {
@@ -369,7 +377,7 @@ export function LayoutPdf({ layout, look }: { layout: Layout; look: LayoutLook }
             />
           ) : null}
           {flat(sheet).map(({ node: child, gap }, at) => (
-            <View key={at} style={{ flexShrink: 0, marginTop: gap }} wrap={!isWhole(child)}>
+            <View key={at} style={{ flexShrink: 0, marginTop: gap }} wrap={!isWhole(child, width)}>
               {draw(child, layout.pad, width)}
             </View>
           ))}

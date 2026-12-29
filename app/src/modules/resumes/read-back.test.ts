@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import { describe, expect, it, onTestFinished } from 'vitest';
 import { listZip } from '@/lib/zip';
 import { educationKey } from './build';
-import { ASHA } from './fixtures';
+import { ASHA_FULL, ASHA_LONG, ASHA } from './fixtures';
 import { layoutOf } from './layout';
 import { toDocx } from './layout/to-docx';
 import { layoutPdf } from './pdf';
@@ -102,6 +102,48 @@ describe('a machine reads the file back', () => {
       expect(read.status).toBe(0);
       if (mode.length === 0) expectWhole(format, read.stdout);
       else expect(read.stdout).not.toMatch(/[^\s/.@]{30,}/);
+    }
+  });
+
+  // The PDF library can fold a row that is cut near its top, and lay its lines over each other.
+  it.skipIf(!hasReader).each(RESUME_FORMATS)('no word lies on another, in %s', async (format) => {
+    const folder = mkdtempSync(join(tmpdir(), 'rolish-read-back-'));
+    onTestFinished(() => rmSync(folder, { recursive: true, force: true }));
+    for (const [name, source] of Object.entries({ ASHA, ASHA_LONG })) {
+      const file = join(folder, `${name}.pdf`);
+      writeFileSync(
+        file,
+        await layoutPdf(layoutOf(source, { ...ASHA_FULL, format }, { now: NOW }), ASHA_FULL),
+      );
+      const { stdout } = spawnSync('pdftotext', ['-bbox', file, '-'], {
+        encoding: 'utf8',
+        timeout: 10_000,
+      });
+      const pages = stdout.split('<page ').slice(1);
+      expect(pages.length).toBeGreaterThan(0);
+      for (const page of pages) {
+        const words = [
+          ...page.matchAll(
+            /xMin="([\d.-]+)" yMin="([\d.-]+)" xMax="([\d.-]+)" yMax="([\d.-]+)">(.*?)</g,
+          ),
+        ].map(([, left, top, right, foot, text]) => ({
+          left: Number(left),
+          top: Number(top),
+          right: Number(right),
+          foot: Number(foot),
+          text,
+        }));
+        words.forEach((one, at) => {
+          expect(one.right, one.text).toBeLessThan(596);
+          expect(one.foot, one.text).toBeLessThan(842);
+          for (const two of words.slice(at + 1)) {
+            const wide = Math.min(one.right, two.right) - Math.max(one.left, two.left);
+            const tall = Math.min(one.foot, two.foot) - Math.max(one.top, two.top);
+            const small = Math.min(one.foot - one.top, two.foot - two.top);
+            if (wide > 1.5 && tall > small * 0.45) expect(`${one.text} on ${two.text}`).toBe('');
+          }
+        });
+      }
     }
   });
 });
