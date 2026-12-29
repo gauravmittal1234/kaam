@@ -2,13 +2,20 @@
 
 import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useId, useState } from 'react';
-import { Icon, type IconName } from '@/components/ui';
+import { Icon } from '@/components/ui';
 import { Overlay } from '@/components/ui/Overlay';
 import { reach } from '@/components/forms';
-import { findPlaces, type FindItems, type FoundItem, type Place } from './find-places';
+import {
+  findPlaces,
+  orderResults,
+  type FindItems,
+  type FoundItem,
+  type Place,
+} from './find-places';
 import styles from './QuickSearch.module.css';
 
 const PAUSE_MS = 180;
+type ResultRow = Place & { hint?: string; isFirst?: boolean };
 
 /**
  * One box to go anywhere: a page by its name and, before those, what the person searches for:
@@ -55,19 +62,18 @@ export function QuickSearch({
     };
   }, [find, isLooking, words]);
 
-  const results: { href: string; label: string; icon: IconName; hint?: string }[] = [
-    ...(words && wordsHref
-      ? [
-          {
+  const results = orderResults<ResultRow>(words, {
+    search:
+      words && wordsHref
+        ? {
             href: `${wordsHref}${encodeURIComponent(words)}`,
             label: `Search ${wordsLabel} for “${words}”`,
-            icon: 'search' as const,
-          },
-        ]
-      : []),
-    ...(words ? (own?.found ?? []) : []),
-    ...findPlaces(places, words).filter((place) => words || place.href !== pathname),
-  ];
+            icon: 'search',
+          }
+        : null,
+    found: words ? (own?.found ?? []) : [],
+    pages: findPlaces(places, words).filter((place) => words || place.href !== pathname),
+  });
 
   const isFailed = Boolean(words) && own?.found === null;
   const said = isFailed
