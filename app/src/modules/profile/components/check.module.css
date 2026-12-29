@@ -35,6 +35,11 @@
   color: var(--red);
 }
 
+/* Both are beside each other where there is room. */
+.switch {
+  display: none;
+}
+
 /* ---- the resume ---- */
 .paper {
   position: sticky;
@@ -311,17 +316,14 @@
   font: var(--t-meta);
   color: var(--mute);
 }
-.lines summary {
-  width: fit-content;
-  color: var(--ind);
-  font: 600 13px/24px var(--body);
-  cursor: pointer;
-}
-.lines ul {
+.lines {
   display: grid;
-  gap: 6px;
+  gap: 4px;
   margin: 4px 0 0;
   padding-left: 18px;
+}
+.lines li {
+  padding: 2px 0;
 }
 .lines li::marker {
   color: var(--mute);
@@ -349,16 +351,33 @@
     grid-template-columns: minmax(0, 1fr);
     gap: 16px;
   }
-  /* One press away instead, in a drawer. */
-  .paper {
+  /* One of the two at a time, and the way to the other always in sight. */
+  .switch {
+    display: block;
+    position: sticky;
+    top: var(--nav-h);
+    z-index: 4;
+    margin-inline: calc(var(--gutter) * -1);
+    padding: 8px var(--gutter);
+    background: var(--ground);
+  }
+  .page[data-side='read'] .paper {
     display: none;
+  }
+  .page[data-side='resume'] .facts {
+    display: none;
+  }
+  .paper {
+    position: static;
+  }
+  .paper .sheet {
+    max-height: none;
+    padding: 24px 20px;
+    box-shadow: 0 0 0 1px var(--line);
   }
   .onPhone {
     display: inline-flex;
     margin-left: -12px;
-  }
-  .lines summary {
-    line-height: 44px;
   }
   .pick label {
     min-height: 44px;

@@ -140,7 +140,7 @@ const STEPS = [
   { title: 'Where do you want to work?', help: undefined },
   {
     title: 'What is the least pay you would accept?',
-    help: 'Jobs that pay less are left out. You can add it later.',
+    help: 'Jobs that pay less are left out. Leave it empty to see every job.',
   },
   { title: 'Anything else that matters?', help: 'All of it is optional.' },
 ] as const;
@@ -284,14 +284,6 @@ export function PreferencesForm({
     else submit();
   }
 
-  /** Roles and places are enough for a first list of jobs. Nothing is put in place of the pay. */
-  function skipPay() {
-    setMinimumPay('');
-    setCurrentPay('');
-    setWrong({});
-    save({ minimumPayInr: null, currentPayInr: null }, 'Saved. Add your least pay any time.');
-  }
-
   function submit() {
     const { minimum, current, found } = check();
     setError(null);
@@ -372,7 +364,7 @@ export function PreferencesForm({
       value={notice}
       onChange={(event) => setNotice(event.target.value)}
     >
-      <option value="">Not said</option>
+      <option value="">Prefer not to say</option>
       {NOTICE_PERIOD_DAYS.map((days) => (
         <option key={days} value={days}>
           {days === 0 ? 'Can join immediately' : `${days} days`}
@@ -518,16 +510,9 @@ export function PreferencesForm({
             ) : null
           }
           next={
-            <>
-              {step === STEP_OF.minimum ? (
-                <Button variant="ghost" disabled={pending} onClick={skipPay}>
-                  Skip for now
-                </Button>
-              ) : null}
-              <Button type="submit" variant="primary" busy={pending}>
-                {isLast ? 'See my jobs' : 'Next'}
-              </Button>
-            </>
+            <Button type="submit" variant="primary" busy={pending}>
+              {isLast ? 'See my jobs' : 'Next'}
+            </Button>
           }
         >
           <HeadingFocus at={step} />
@@ -561,7 +546,7 @@ export function PreferencesForm({
                 {
                   icon: 'rupee' as const,
                   name: 'Least pay',
-                  says: minimumPay.trim() ? `₹${minimumPay.trim()} lakh a year` : 'Not said',
+                  says: minimumPay.trim() ? `₹${minimumPay.trim()} lakh a year` : 'Any pay',
                 },
               ].slice(0, step)}
               onChange={setStep}

@@ -50,9 +50,19 @@ test('a candidate pastes a resume, checks what was read, confirms, and sets pref
   await expect(job.getByRole('heading', { name: 'Senior Product Manager' })).toBeVisible();
   await expect(job.getByText('Lantern Labs (fictional)', { exact: true })).toBeVisible();
   const line = job.getByText('Led a team of 6 across design and engineering.', { exact: true });
-  await expect(line).toBeHidden();
-  await job.getByText('2 lines').click();
+  // What they did there is what has to be checked: nothing of it is folded away.
   await expect(line).toBeVisible();
+  // On a phone the resume itself is one press away, and the way back too.
+  if ((page.viewportSize()?.width ?? 0) <= 960) {
+    const resume = page.getByRole('region', { name: 'Your resume' });
+    await expect(resume).toBeHidden();
+    await page.getByRole('button', { name: 'Your resume', exact: true }).click();
+    await expect(resume).toContainText('Lantern Labs (fictional)');
+    await expect(line).toBeHidden();
+    await expectNoSidewaysScroll(page);
+    await page.getByRole('button', { name: 'What we read' }).click();
+    await expect(line).toBeVisible();
+  }
   // Edit turns what a job or a school says into fields.
   const done = page.getByRole('button', { name: 'Done', exact: true });
   await page.getByRole('button', { name: 'Edit job 1' }).click();
@@ -105,7 +115,12 @@ test('a candidate pastes a resume, checks what was read, confirms, and sets pref
   // The least pay can wait, and is asked for with a plain reason.
   await expect(page.getByText('Hiring teams never see these numbers.')).toBeVisible();
   await expectNoSidewaysScroll(page);
-  await expect(page.getByRole('button', { name: 'Skip for now' })).toBeVisible();
+  // Not needed to go on: one button, whether it is filled in or not.
+  await expect(page.getByRole('button', { name: /skip/i })).toHaveCount(0);
+  await next.click();
+  await expect(page.getByRole('heading', { level: 1, name: /Anything else/ })).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Your answers so far' })).toContainText('Any pay');
+  await page.getByRole('button', { name: 'Back', exact: true }).click();
   await page.getByLabel(/Minimum fixed pay/).fill('a lot');
   await next.click();
   await expect(page.getByLabel(/Minimum fixed pay/)).toBeFocused();
