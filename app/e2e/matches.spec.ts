@@ -283,7 +283,7 @@ test('a candidate sees ranked matches with reasons, filters, saves, dismisses wi
   await expectNoSidewaysScroll(page);
 
   // A role whose posting states no pay says so plainly, and shows its second posting.
-  await page.getByRole('link', { name: 'All jobs' }).click();
+  await page.getByRole('link', { name: 'Jobs for you' }).click();
   await openRole(page, RANKED[2] as string);
   await page.getByRole('button', { name: 'More about the pay' }).click();
   await expect(page.getByTestId('pay-card').getByText('Not stated')).toBeVisible();

@@ -13,6 +13,8 @@ import { InThree, PathFinished, PathLine, PathView } from '@/modules/guide/compo
 import { listOwnInterviews, type OwnInterview } from '@/modules/interviews';
 import { WeekAhead } from '@/modules/interviews/components';
 import { daysFrom } from '@/modules/interviews/week';
+import { listNewAtFollowed } from '@/modules/job-search';
+import { FollowedNews } from '@/modules/job-search/components';
 import { getMatchReadiness, type MatchList } from '@/modules/matching';
 import {
   JobsRail,
@@ -68,7 +70,7 @@ export default async function CandidateHomePage() {
 
   const now = new Date();
   const readiness = await getMatchReadiness(user.id);
-  const [matches, steps, tracker, interviews, offers, funnel, mail] = await Promise.all([
+  const [matches, steps, tracker, interviews, offers, funnel, mail, followed] = await Promise.all([
     readiness.status === 'ready' ? freshMatches(user.id, now) : null,
     listNextSteps(user.id, { now, withStanding: true }),
     listTracker(user.id),
@@ -76,12 +78,14 @@ export default async function CandidateHomePage() {
     listOwnOffers(user.id, { now }),
     getFunnelView(user.id, { now }),
     mailState(user.id),
+    listNewAtFollowed(user.id, { now }),
   ]);
   const prepare = isPrepOn() ? await toPrepare(user.id, tracker.items, steps) : null;
   const best = matches?.best ?? null;
   const logos = await getCompanyLogos([
     ...(matches?.fresh.map((item) => item.companyId) ?? []),
     ...tracker.items.map((item) => item.companyId),
+    ...followed.map((job) => job.companyId),
   ]);
   const isNoneFitting = matches !== null && matches.counts.fits === 0 && matches.counts.outside > 0;
   const suggested = suggestion({
@@ -190,6 +194,7 @@ export default async function CandidateHomePage() {
             : null
         }
       />
+      <FollowedNews jobs={followed} logos={logos} />
       <MatchActionsProvider>
         {readiness.status === 'ready' && readiness.isUpdating ? <JobsUpdating /> : null}
         {readiness.status === 'computing' ? (

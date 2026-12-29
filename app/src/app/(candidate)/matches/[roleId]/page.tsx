@@ -59,7 +59,7 @@ export default async function RolePage({ params }: Props) {
   return (
     <MatchActionsProvider>
       <Stack>
-        <BackLink href="/matches" label="All jobs" />
+        <BackLink href="/matches" label="Jobs for you" />
         {detail}
       </Stack>
     </MatchActionsProvider>

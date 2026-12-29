@@ -16,7 +16,7 @@ export default async function AddJobPage() {
       <PageHeader
         title="Add a job"
         subtitle="Found one somewhere else? Bring it here to see how it fits and to pitch for it."
-        back={{ href: '/matches', label: 'All jobs' }}
+        back={{ href: '/matches', label: 'Jobs for you' }}
       />
       {status === 'no_profile' ? (
         <Card>

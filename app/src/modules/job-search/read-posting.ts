@@ -14,7 +14,7 @@ export interface PostingReading {
 }
 
 const YEARS =
-  /(\d{1,2})\s*(?:\+|plus\b)?\s*(?:(?:-|–|—|to)\s*(\d{1,2})\s*\+?)?\s*(?:years?|yrs?)\b/gi;
+  /(?<!\d)(\d{1,2})\s*(?:\+|plus\b)?\s*(?:(?:-|–|—|to)\s*(\d{1,2})\s*\+?)?\s*(?:years?|yrs?)\b/gi;
 /** Said close by, or it is the age of the company. */
 const ABOUT_THE_PERSON =
   /\b(?:experience|experienced|hands-on|working (?:in|with|on)|track record)\b/i;

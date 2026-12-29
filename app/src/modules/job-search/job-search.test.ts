@@ -1,0 +1,215 @@
+import { afterAll, afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { closeDb, getPool } from '@/lib/db';
+import { getCompanyPage, listCompanies } from '@/modules/company-pages';
+import { NoticeInDoubt, type Notice } from '@/ports/notify';
+import { overridePorts, resetPorts } from '@/ports/registry';
+import { resetDatabase } from '@/test/db';
+import { addCompany, addOpenRole } from '@/test/roles';
+import { createTestUser } from '@/test/users';
+import { readNewPostings } from './facts';
+import { fromQuery } from './filters';
+import {
+  changeSearch,
+  followCompany,
+  getCatalogue,
+  getViewer,
+  listNewAtFollowed,
+  listSearches,
+  lookedAtSearch,
+  removeSearch,
+  saveSearch,
+  sawFollowed,
+  searchAll,
+  setFollowEmail,
+  suggestJobs,
+} from './index';
+import { runJobMail } from './mail';
+
+/** Monday 28 December 2026, at a time on a clock in India. */
+const at = (time: string, day = 28) => new Date(`2026-12-${day}T${time}:00+05:30`);
+const EVENING = at('20:00', 27);
+const MORNING = at('08:30');
+
+let asha: number;
+let ravi: number;
+let lantern: number;
+let tide: number;
+let sent: Notice[];
+
+async function open(
+  companyId: number,
+  title: string,
+  {
+    seen = at('02:00'),
+    text = '',
+    ...more
+  }: { seen?: Date; text?: string; city?: string } & Partial<
+    Parameters<typeof addOpenRole>[0]
+  > = {},
+) {
+  const id = await addOpenRole({ companyId, title, ...more });
+  await getPool().query(
+    `UPDATE roles SET first_seen_at = $2, description_text = $3, updated_at = now() WHERE id = $1`,
+    [id, seen, text],
+  );
+  return id;
+}
+const find = async (query: string, now = MORNING) =>
+  searchAll(await getCatalogue(now), fromQuery(query), await getViewer(asha), now);
+const titles = async (query: string) => (await find(query)).jobs.map((job) => job.title);
+
+beforeEach(async () => {
+  await resetDatabase();
+  sent = [];
+  overridePorts({ notify: { send: async (notice) => void sent.push(notice) } });
+  asha = await createTestUser('asha');
+  ravi = await createTestUser('ravi');
+  lantern = await addCompany('Lantern Freight (fictional)');
+  tide = await addCompany('Tidewater Pay (fictional)');
+});
+afterEach(() => resetPorts());
+afterAll(() => closeDb());
+
+describe('all jobs', () => {
+  beforeEach(async () => {
+    await open(lantern, 'Product Manager, Billing', {
+      city: 'Pune',
+      pay: { min: 2_000_000, max: 3_000_000 },
+      text: '4+ years of experience. SQL.',
+    });
+    await open(lantern, 'Data Analyst', { city: 'Mumbai', text: 'Python and SQL' });
+    await open(tide, 'Senior Product Manager', { city: 'Pune' });
+    await open(tide, 'Product Designer', { city: 'Pune', isClosed: true });
+    await readNewPostings();
+  });
+
+  it('finds by the start of a word in a title or a company, in any order', async () => {
+    expect(await titles('?q=manager+prod')).toHaveLength(2);
+    expect(await titles('?q=tidewater')).toEqual(['Senior Product Manager']);
+    expect(await titles('?q=nothing+like+it')).toEqual([]);
+  });
+
+  it('counts each choice with the other filters as they are', async () => {
+    const { counts, total } = await find('?city=Pune');
+    expect(total).toBe(2);
+    expect(counts.city).toMatchObject({ Pune: 2, Mumbai: 1 });
+    expect(counts.kind).toEqual({ product: 2 });
+    expect((await find('?city=Pune&pay=stated')).total).toBe(1);
+  });
+
+  it('filters by what the posting says of years and skills', async () => {
+    expect(await titles('?skill=SQL')).toHaveLength(2);
+    expect(await titles('?years=3-5')).toEqual(['Product Manager, Billing']);
+  });
+
+  it('suggests titles, companies and skills there are jobs for', async () => {
+    expect((await suggestJobs('prod')).map((one) => one.label)).toContain('Product Manager');
+    expect((await suggestJobs('lant')).find((one) => one.kind === 'company')).toMatchObject({
+      companyId: lantern,
+      count: 2,
+    });
+    expect(await suggestJobs({ not: 'words' })).toEqual([]);
+  });
+
+  it('never shows a job somebody added for themselves', async () => {
+    const id = await open(lantern, 'Product Secret', { city: 'Pune' });
+    await getPool().query(
+      "UPDATE roles SET owner_user_id = $2, india_fit = 'elsewhere', provider = 'added' WHERE id = $1",
+      [id, ravi],
+    );
+    expect((await getCatalogue(MORNING)).byId.has(id)).toBe(false);
+  });
+});
+
+describe('kept searches', () => {
+  it('say how many are new since they were last opened, and belong to one person', async () => {
+    const { id } = await saveSearch(
+      asha,
+      { name: 'Pune', query: '?city=Pune&page=3&evil=1', email: 'off' },
+      { now: EVENING },
+    );
+    await open(lantern, 'Product Manager', { city: 'Pune' });
+    const [kept] = await listSearches(asha, { now: MORNING });
+    expect(kept).toMatchObject({ query: '?city=Pune', newCount: 1, total: 1 });
+    await lookedAtSearch(asha, id, { now: MORNING });
+    expect((await listSearches(asha, { now: MORNING }))[0]!.newCount).toBe(0);
+
+    await expect(changeSearch(ravi, id, { name: 'Mine' })).rejects.toThrow('not there');
+    await expect(removeSearch(ravi, id)).rejects.toThrow('not there');
+    await removeSearch(asha, id);
+    expect(await listSearches(asha)).toEqual([]);
+  });
+
+  it('cannot be kept empty', async () => {
+    await expect(saveSearch(asha, { name: 'All', query: '?page=2', email: 'off' })).rejects.toThrow(
+      'choose a filter',
+    );
+  });
+});
+
+describe('the email about new jobs', () => {
+  const keep = (email: string) =>
+    saveSearch(asha, { name: 'Pune', query: '?city=Pune', email }, { now: EVENING });
+
+  it('goes out once a day, only when ticked and only with something new', async () => {
+    await keep('off');
+    await keep('daily');
+    expect(await runJobMail({ now: MORNING })).toBe(0);
+    await open(lantern, 'Product Manager', { city: 'Pune', seen: at('10:00') });
+    // Tuesday: what came on Monday is new.
+    expect(await runJobMail({ now: at('08:40', 29) })).toBe(1);
+    expect(await runJobMail({ now: at('09:10', 29) })).toBe(0);
+    expect(sent).toHaveLength(1);
+    expect(sent[0]!.body).toContain('Product Manager, Lantern Freight (fictional)');
+    expect(sent[0]!.body).toMatch(/\/stop-job-emails\/\S{20,}/);
+    expect(sent[0]!.body).not.toMatch(/asha/i);
+  });
+
+  it('is silent for a paused search', async () => {
+    const { id } = await keep('daily');
+    await changeSearch(asha, id, { isPaused: true }, { now: EVENING });
+    await open(lantern, 'Product Manager', { city: 'Pune' });
+    expect(await runJobMail({ now: MORNING })).toBe(0);
+  });
+
+  it('tells a job once that a search and a followed company both have', async () => {
+    await keep('daily');
+    await followCompany(asha, lantern, true, { now: EVENING });
+    await setFollowEmail(asha, 'daily', { now: EVENING });
+    await open(lantern, 'Product Manager', { city: 'Pune' });
+    expect(await runJobMail({ now: MORNING })).toBe(1);
+    expect(sent[0]!.body.match(/\/matches\/\d+/g)).toHaveLength(1);
+  });
+
+  it('is tried again when it did not go, and not when that is in doubt', async () => {
+    await keep('daily');
+    await open(lantern, 'Product Manager', { city: 'Pune' });
+    let error: Error = new Error('down');
+    overridePorts({ notify: { send: () => Promise.reject(error) } });
+    expect(await runJobMail({ now: MORNING })).toBe(0);
+    error = new NoticeInDoubt('timeout');
+    expect(await runJobMail({ now: at('08:45') })).toBe(1);
+    expect(await runJobMail({ now: at('09:00') })).toBe(0);
+  });
+});
+
+describe('companies', () => {
+  it('a followed one brings its new jobs to Home until they were seen', async () => {
+    await followCompany(asha, lantern, true, { now: EVENING });
+    await open(lantern, 'Product Manager');
+    await open(tide, 'Product Manager');
+    expect(await listNewAtFollowed(asha, { now: MORNING })).toHaveLength(1);
+    expect(await listNewAtFollowed(ravi, { now: MORNING })).toEqual([]);
+    await sawFollowed(asha, lantern, { now: MORNING });
+    expect(await listNewAtFollowed(asha, { now: MORNING })).toEqual([]);
+  });
+
+  it('one somebody added for themselves is in no directory and has no page', async () => {
+    const own = await addCompany('Private Place (fictional)', { createdBy: ravi });
+    const viewer = await getViewer(asha);
+    const names = (await listCompanies(viewer)).map((company) => company.name);
+    expect(names).not.toContain('Private Place (fictional)');
+    expect(await getCompanyPage(own)).toBeNull();
+    await expect(followCompany(asha, own, true)).rejects.toThrow();
+  });
+});

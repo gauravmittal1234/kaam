@@ -1,3 +1,4 @@
+import { companyIsReviewedSql } from '@/modules/companies';
 import { first, inSqlTransaction, lockKey, sqlPool } from '@/lib/db/tx';
 
 /** All database access for kept searches, followed companies and their email. */
@@ -128,6 +129,7 @@ export async function insertFollow(userId: number, companyId: number, now: Date)
       `INSERT INTO company_follows (user_id, company_id, seen_at, created_at, updated_at)
        SELECT $1, c.id, $3, $3, $3 FROM companies c
        WHERE c.id = $2 AND c.deleted_at IS NULL AND NOT c.is_private
+         AND ${companyIsReviewedSql('c')}
          AND (SELECT count(*) FROM company_follows WHERE user_id = $1) < ${MOST_FOLLOWS}
        ON CONFLICT (user_id, company_id) DO NOTHING`,
       [userId, companyId, now],

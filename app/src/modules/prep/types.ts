@@ -254,6 +254,7 @@ export interface PrepListItem extends PrepSummary {
 
 export interface PrepView extends PrepSummary {
   roleId: number | null;
+  companyId: number | null;
   failure: string | null;
   aboutInterview: string;
   hasJobText: boolean;

@@ -48,7 +48,9 @@ export function JobRow({
   const postedAt = job.postedAt === null ? null : new Date(job.postedAt);
   const isOld = isOldPosting(postedAt, now);
   const reasons = verdict ? topReasons(verdict.reasons, verdict.isOutside).slice(0, 1) : [];
-  const about = [job.fundingStage, job.sizeBand && `${job.sizeBand} people`].filter(Boolean).join(' · ');
+  const about = [job.fundingStage, job.sizeBand && `${job.sizeBand} people`]
+    .filter(Boolean)
+    .join(' · ');
   return (
     <JobCard
       look={look}
@@ -70,7 +72,7 @@ export function JobRow({
       }
       place={placeOf(job)}
       kind={workNote(job)}
-      detail={`${isNew ? 'New, posted ' : ''}${postedShort(postedAt, now) ?? 'No date given'}${isOld ? ', may be filled' : ''}`}
+      detail={`${isNew ? 'New, posted ' : ''}${isNew ? postedShort(postedAt, now)?.toLowerCase() : (postedShort(postedAt, now) ?? 'No date given')}${isOld ? ', may be filled' : ''}`}
       hasLongDetail={isOld || Boolean(isNew)}
       pay={job.pay}
       fit={

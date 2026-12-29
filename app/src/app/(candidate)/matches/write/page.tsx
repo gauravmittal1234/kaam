@@ -29,7 +29,7 @@ export default async function WriteToCompanyPage({
       <PageHeader
         title="Write to a company"
         subtitle="Like a company that has no job posted for you? Write to it with an idea."
-        back={{ href: '/matches', label: 'All jobs' }}
+        back={{ href: '/matches', label: 'Jobs for you' }}
       />
       {!profile ? (
         <Card>

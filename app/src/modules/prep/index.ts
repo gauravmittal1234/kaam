@@ -370,6 +370,7 @@ export async function getPrep(
   return {
     ...summaryOf(prep, starts.get(prep.id) ?? null, now),
     roleId: prep.roleId,
+    companyId: (await loadPrepCompanies(userId, [prep])).get(prep.id) ?? null,
     failure: isLost(prep, now) ? LOST_MESSAGE : prep.failure,
     aboutInterview: prep.aboutInterview,
     hasJobText: prep.jobText !== '',

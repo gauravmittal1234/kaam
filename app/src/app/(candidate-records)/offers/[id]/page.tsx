@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { CompanyLink } from '@/modules/company-pages/components/CompanyLink';
 import { notFound } from 'next/navigation';
 import { cache } from 'react';
 import {
@@ -89,7 +90,9 @@ export default async function OfferPage({ params }: { params: Promise<{ id: stri
           <CompanyMark name={offer.companyName} size="lg" logo={logos.get(offer.companyId ?? 0)} />
           <div>
             <h1>{offer.roleTitle}</h1>
-            <p>{offer.companyName}</p>
+            <p>
+              <CompanyLink id={offer.companyId} name={offer.companyName} />
+            </p>
           </div>
           {isOutside ? (
             <div className={styles.own}>

@@ -1,0 +1,51 @@
+.jobs {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.jobs li {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px var(--pad);
+  border-top: 1px solid var(--line);
+  transition: background-color var(--fast);
+}
+.jobs li:hover {
+  background: var(--tint);
+}
+.jobs li:last-child {
+  border-radius: 0 0 var(--r-lg) var(--r-lg);
+}
+.jobs div {
+  flex: 1;
+  min-width: 0;
+}
+.jobs a {
+  color: var(--ink);
+  font: var(--t-row);
+  overflow-wrap: anywhere;
+}
+.jobs a::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+.jobs li:hover a {
+  color: var(--ind);
+}
+.jobs p {
+  color: var(--ink2);
+  font: var(--t-meta);
+}
+.jobs b {
+  flex: none;
+  font: var(--t-label);
+  font-variant-numeric: tabular-nums;
+}
+@media (max-width: 640px) {
+  .jobs b {
+    display: none;
+  }
+}

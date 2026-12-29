@@ -12,6 +12,7 @@ import {
   suggestJobs,
   type Suggestion,
 } from '@/modules/job-search';
+import { addOwnSkill } from '@/modules/market';
 import { asCandidate, type ActionResult } from './as-candidate';
 
 /**
@@ -92,6 +93,15 @@ export async function setFollowEmailAction(every: unknown): Promise<ActionResult
     await setFollowEmail(user.id, every);
     revalidatePath('/jobs');
     revalidatePath('/companies');
+    return {};
+  });
+}
+
+/** "I have this": one skill more in their own profile, and their matches worked out again. */
+export async function addSkillAction(skill: unknown): Promise<ActionResult> {
+  return asCandidate('market.add_skill_failed', async (user) => {
+    await addOwnSkill(user.id, skill);
+    revalidatePath('/', 'layout');
     return {};
   });
 }
