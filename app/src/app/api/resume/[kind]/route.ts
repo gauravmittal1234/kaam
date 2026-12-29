@@ -2,7 +2,14 @@ import { z } from 'zod';
 import { requireRole } from '@/lib/auth';
 import { errors } from '@/lib/errors';
 import { errorResponse } from '@/lib/http/api';
-import { downloadOf, FILE_KINDS, makeResumeFile } from '@/modules/resumes';
+import {
+  downloadOf,
+  FILE_KINDS,
+  getResumeSettings,
+  getResumeSource,
+  makeResumeFile,
+} from '@/modules/resumes';
+import { getAimedJob } from '@/app/(candidate)/resume/review/aim-jobs';
 
 const kindSchema = z.enum(FILE_KINDS);
 
@@ -14,7 +21,15 @@ export async function GET(
   try {
     const user = await requireRole('candidate');
     const kind = kindSchema.safeParse((await context.params).kind);
-    const file = kind.success ? await makeResumeFile(user.id, kind.data) : null;
+    const source = kind.success ? await getResumeSource(user.id) : null;
+    const file =
+      kind.success && source
+        ? await makeResumeFile(
+            user.id,
+            kind.data,
+            await getAimedJob(user.id, source.skills, await getResumeSettings(user.id)),
+          )
+        : null;
     if (!file) throw errors.notFound('That file was not found.');
     return downloadOf(file);
   } catch (error) {

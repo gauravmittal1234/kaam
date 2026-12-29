@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { addressFromName, addressProblem } from './address';
 import { buildResume, jobKeys, orderedSkills } from './build';
-import { estimatePages } from './estimate';
 import { figureStrength, strongestLines } from './figures';
 import { dispositionFor, fileNameFor } from './files';
 import { ASHA } from './fixtures';
@@ -9,7 +8,6 @@ import { caseStudyFromPitch, resumeFromPitch } from './pitch-document';
 import { toPlainText } from './plain-text';
 import {
   DEFAULT_SETTINGS,
-  RESUME_FORMATS,
   resumeSettingsSchema,
   safeLink,
   type ResumeDocument,
@@ -92,26 +90,6 @@ describe('a resume made from a profile', () => {
     ]);
   });
 
-  it('puts the strongest results first in Impact, and says each line once', () => {
-    const document = buildResume(ASHA, settings({ format: 'impact' }));
-    const [first] = document.sections;
-    expect(first?.kind).toBe('results');
-    const results = first?.kind === 'results' ? first.items : [];
-    expect(results.map((item) => item.from)).toEqual([
-      'Lantern Labs',
-      'Lantern Labs',
-      'Tidewater Example',
-      'Tidewater Example',
-    ]);
-    const text = toPlainText(document);
-    for (const line of ASHA.experience.flatMap((job) => job.highlights)) {
-      expect(text.split(line).length - 1, line).toBe(1);
-    }
-    // Somebody with no figures gets no empty box.
-    const plain = { ...ASHA, experience: [{ ...ASHA.experience[0]!, highlights: ['Led design'] }] };
-    expect(kinds(buildResume(plain, settings({ format: 'impact' })))[0]).toBe('summary');
-  });
-
   it('shows contact lines as typed, and only real links', () => {
     const { contact } = buildResume(
       ASHA,
@@ -140,9 +118,7 @@ describe('a resume made from a profile', () => {
   });
 
   it('keeps an em dash out of the words we add', () => {
-    for (const format of RESUME_FORMATS) {
-      expect(toPlainText(buildResume(ASHA, settings({ format })))).not.toContain('—');
-    }
+    expect(toPlainText(buildResume(ASHA, DEFAULT_SETTINGS))).not.toContain('—');
   });
 });
 
@@ -171,16 +147,6 @@ describe('a line with a figure', () => {
       { job: 0, point: 1 },
       { job: 1, point: 0 },
     ]);
-  });
-});
-
-describe('the length of a resume', () => {
-  it('is less in Compact than in Classic', () => {
-    const long = { ...ASHA, experience: Array.from({ length: 6 }, () => ASHA.experience).flat() };
-    const pages = (format: ResumeSettings['format']) =>
-      estimatePages(buildResume(long, settings({ format })), format);
-    expect(pages('compact')).toBeLessThan(pages('classic'));
-    expect(estimatePages(buildResume(ASHA, DEFAULT_SETTINGS), 'classic')).toBe(1);
   });
 });
 

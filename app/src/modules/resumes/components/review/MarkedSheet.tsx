@@ -1,11 +1,11 @@
 'use client';
 
 import { useLayoutEffect, useMemo, useRef } from 'react';
-import { buildResume } from '../../build';
+import { layoutOf, type Month } from '../../layout';
 import { spotOf } from '../../review/spot';
-import type { Finding, Place } from '../../review/types';
+import type { AimJob, Finding, Place } from '../../review/types';
 import type { ResumeSettings, ResumeSource } from '../../types';
-import { ResumeSheet } from '../ResumeSheet';
+import { Sheet } from '../Sheet';
 import styles from './review.module.css';
 
 /**
@@ -15,6 +15,8 @@ import styles from './review.module.css';
 export function MarkedSheet({
   source,
   settings,
+  aim,
+  now,
   open,
   current,
   onPick,
@@ -22,12 +24,17 @@ export function MarkedSheet({
   /** As it would be with what is picked now. */
   source: ResumeSource;
   settings: ResumeSettings;
+  aim: AimJob | null;
+  now: Month;
   open: Finding[];
   current: Finding | null;
   onPick: (id: string) => void;
 }) {
   const box = useRef<HTMLDivElement>(null);
-  const document = useMemo(() => buildResume(source, settings), [source, settings]);
+  const layout = useMemo(
+    () => layoutOf(source, settings, { aim, now }),
+    [source, settings, aim, now],
+  );
   const currentId = current?.id ?? null;
 
   useLayoutEffect(() => {
@@ -60,7 +67,7 @@ export function MarkedSheet({
       now.setAttribute('data-mark', 'now');
       now.setAttribute('data-finding', current.id);
     }
-  }, [document, source, settings, open, current, currentId]);
+  }, [layout, source, settings, open, current, currentId]);
 
   // The marked line is brought into view inside the sheet's own space, never by moving the page.
   useLayoutEffect(() => {
@@ -93,7 +100,7 @@ export function MarkedSheet({
         if (id) onPick(id);
       }}
     >
-      <ResumeSheet document={document} look={settings} contactNote="Your email and phone go here" />
+      <Sheet layout={layout} accent={settings.accent} contactNote="Your email and phone go here" />
     </div>
   );
 }

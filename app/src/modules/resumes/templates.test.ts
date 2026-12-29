@@ -4,8 +4,8 @@ import { figureOf } from './figures';
 import { ASHA } from './fixtures';
 import { toPlainText } from './plain-text';
 import { groupSkills } from './skill-groups';
-import { FOR_ROLE, RESUME_ROLES, roleOf, TEMPLATE } from './templates';
-import { DEFAULT_SETTINGS, RESUME_FORMATS, resumeSettingsSchema } from './types';
+import { roleOf } from './templates';
+import { DEFAULT_SETTINGS, resumeSettingsSchema } from './types';
 
 const titles = (document: ReturnType<typeof buildResume>) =>
   document.sections.map((section) => section.title);
@@ -46,14 +46,6 @@ describe('the role of a person', () => {
   it('looks at the latest title when the headline says nothing', () => {
     expect(roleOf('Curious and kind', 'Data Scientist')).toBe('tech');
   });
-
-  it('has five templates to offer, one of them the safest, and leaves none out', () => {
-    for (const role of RESUME_ROLES) {
-      expect(new Set(FOR_ROLE[role]).size).toBe(5);
-      expect(FOR_ROLE[role]).toContain('classic');
-    }
-    expect(new Set(Object.values(FOR_ROLE).flat()).size).toBe(RESUME_FORMATS.length);
-  });
 });
 
 describe('skills in groups', () => {
@@ -69,62 +61,6 @@ describe('skills in groups', () => {
   });
   it('stays one list when few are known', () => {
     expect(groupSkills(['SQL', 'Negotiation', 'Hiring', 'Budgets', 'Excel'])).toBeNull();
-  });
-});
-
-describe('a template', () => {
-  const every = (format: (typeof RESUME_FORMATS)[number], source = ASHA) =>
-    buildResume(source, { ...DEFAULT_SETTINGS, format });
-
-  it.each(RESUME_FORMATS)('%s says every line of work once', (format) => {
-    const text = toPlainText(every(format));
-    for (const line of ASHA.experience.flatMap((job) => job.highlights)) {
-      expect(text.split(line)).toHaveLength(2);
-    }
-  });
-
-  it('draws large figures only when it has two or more', () => {
-    const results = every('metrics').sections.find((section) => section.kind === 'results');
-    expect(results?.kind === 'results' && results.items.map((item) => item.figure)).toEqual([
-      '31% to 22%',
-      '₹4.2 crore',
-      '14,000 merchants',
-    ]);
-    const one = {
-      ...ASHA,
-      experience: [{ ...ASHA.experience[0]!, highlights: ['Cut costs by 12%', 'Wrote a guide'] }],
-    };
-    const few = every('metrics', one).sections.find((section) => section.kind === 'results');
-    expect(few?.kind === 'results' && few.items[0]?.figure).toBeUndefined();
-  });
-
-  it('proves skills with the lines that name them', () => {
-    const source = {
-      ...ASHA,
-      skills: ['Figma', 'SQL', 'C++'],
-      experience: [
-        {
-          ...ASHA.experience[0]!,
-          highlights: ['Wrote SQL reports', 'Ported it to C++', 'Hired 2'],
-        },
-      ],
-    };
-    const document = every('skills', source);
-    const proof = document.sections.find((section) => section.kind === 'proof');
-    expect(proof?.kind === 'proof' && proof.skills.map((skill) => skill.name)).toEqual([
-      'SQL',
-      'C++',
-    ]);
-    const work = document.sections.find((section) => section.kind === 'experience');
-    expect(work?.kind === 'experience' && work.jobs[0]?.points).toEqual(['Hired 2']);
-  });
-
-  it('keeps every part of the profile in each order', () => {
-    for (const format of RESUME_FORMATS) {
-      expect(TEMPLATE[format].order).toEqual(
-        expect.arrayContaining(['summary', 'experience', 'education', 'skills', 'projects']),
-      );
-    }
   });
 });
 

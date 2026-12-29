@@ -1,9 +1,7 @@
 import type { Facts, FactJob, FactStudy } from '../facts';
 import { proofOf, strongest, without } from '../facts';
 import {
-  bullet,
   bullets,
-  comma,
   contactRuns,
   employerFirst,
   item,
@@ -12,13 +10,12 @@ import {
   part,
   section,
   spokenLine,
-  studyItem,
   titleFirst,
   where,
   type Item,
   type Skin,
 } from '../blocks';
-import { edge, kitOf, type Kit } from '../kit';
+import { edge, kitOf } from '../kit';
 import type { Layout, Node } from '../types';
 import { isListed, speaksOf } from '../../review/skills';
 
@@ -116,11 +113,13 @@ export function harvard(f: Facts, scale: number): Layout {
               ),
               k.stack(
                 [
-                  k.t(
-                    contactRuns(f.contact, '  •  '),
-                    { size: 10.4, align: 'centre' },
-                    { spot: 'contact' },
-                  ),
+                  f.contact.length > 0
+                    ? k.t(
+                        contactRuns(f.contact, '  •  '),
+                        { size: 10.4, align: 'centre' },
+                        { spot: 'contact' },
+                      )
+                    : null,
                 ],
                 {
                   pad: [3, 0, 0, 0],

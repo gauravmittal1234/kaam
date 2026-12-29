@@ -2,13 +2,17 @@ import { recordAudit } from '@/lib/audit';
 import { getDb } from '@/lib/db';
 import { errors } from '@/lib/errors';
 import { getConfirmedProfile } from '@/modules/profile';
-import { buildResume, contactItems, toResumeSource } from './build';
-import { toDocx } from './docx';
+import { contactItems, toResumeSource } from './build';
 import { DOCX_TYPE, fileNameFor, PDF_TYPE, TEXT_TYPE } from './files';
-import { resumePdf } from './pdf';
-import { toPlainText } from './plain-text';
+import { layoutOf, thisMonth } from './layout';
+import { toDocx } from './layout/to-docx';
+import { toText } from './layout/to-text';
+import { layoutPdf } from './pdf';
+import { makePhoto, readPhoto, savePhoto } from './photo';
 import { loadSettings, loadSignInEmail, storeSettings } from './queries';
+import type { AimJob } from './review/types';
 import {
+  BEFORE_TYPES,
   DEFAULT_SETTINGS,
   resumeSettingsSchema,
   type ContactItem,
@@ -20,7 +24,7 @@ import {
 
 export async function getResumeSettings(userId: number): Promise<ResumeSettings> {
   // Settings from before a change of shape fall back to the defaults: nothing is lost but a choice.
-  const stored = resumeSettingsSchema.safeParse(await loadSettings(userId));
+  const stored = resumeSettingsSchema.safeParse(fromStore(await loadSettings(userId)));
   const settings = stored.success ? stored.data : DEFAULT_SETTINGS;
   const { contact } = settings;
   if (contact.email || contact.isEmailOff) return settings;
@@ -29,11 +33,24 @@ export async function getResumeSettings(userId: number): Promise<ResumeSettings>
   return { ...settings, contact: { ...contact, email: (await loadSignInEmail(userId)) ?? '' } };
 }
 
-/** As they are kept. A screen always shows the email that counts, so an empty one was taken off. */
-export const toStore = (settings: ResumeSettings): ResumeSettings => ({
+/**
+ * As they are kept. A screen always shows the email that counts, so an empty one was taken off. The
+ * template is kept twice: the version of the app before the 30 types refuses a name it does not
+ * know, and a person would lose every choice if it had to come back.
+ */
+export const toStore = (settings: ResumeSettings) => ({
   ...settings,
+  format: (BEFORE_TYPES as readonly string[]).includes(settings.format)
+    ? settings.format
+    : ('classic' as const),
+  template: settings.format,
   contact: { ...settings.contact, isEmailOff: settings.contact.email === '' },
 });
+
+const fromStore = (stored: unknown): unknown =>
+  typeof stored === 'object' && stored !== null && 'template' in stored
+    ? { ...stored, format: stored.template }
+    : stored;
 
 /**
  * How a company reaches the person from the resume that goes with a pitch: the same lines as on
@@ -75,6 +92,13 @@ export async function saveResumeSettings(userId: number, input: unknown): Promis
   });
 }
 
+export async function saveResumePhoto(userId: number, picture: Uint8Array): Promise<void> {
+  await savePhoto(userId, await makePhoto(picture), toStore(await getResumeSettings(userId)));
+}
+export async function removeResumePhoto(userId: number): Promise<void> {
+  await savePhoto(userId, null, toStore(await getResumeSettings(userId)));
+}
+
 /** What the resume is made from, or null while there is no confirmed profile. */
 export async function getResumeSource(userId: number): Promise<ResumeSource | null> {
   const profile = await getConfirmedProfile(userId);
@@ -90,12 +114,19 @@ export interface MadeFile {
 }
 
 /** The person's resume as a file, as they last set it up. Null without a confirmed profile. */
-export async function makeResumeFile(userId: number, kind: FileKind): Promise<MadeFile | null> {
+export async function makeResumeFile(
+  userId: number,
+  kind: FileKind,
+  /** The job it is aimed at, for the templates that name it. */
+  aim: AimJob | null = null,
+): Promise<MadeFile | null> {
   const source = await getResumeSource(userId);
   if (!source) return null;
   const settings = await getResumeSettings(userId);
-  const document = buildResume(source, settings);
-  const name = fileNameFor(document.name, 'Resume', kind);
+  const photo = await readPhoto(userId);
+  const look = { accent: settings.accent, photo };
+  const layout = layoutOf(source, settings, { aim, now: thisMonth(), hasPhoto: photo !== null });
+  const name = fileNameFor(layout.name, 'Resume', kind);
   await recordAudit({
     actorUserId: userId,
     action: 'resume.downloaded',
@@ -105,10 +136,10 @@ export async function makeResumeFile(userId: number, kind: FileKind): Promise<Ma
   });
   switch (kind) {
     case 'pdf':
-      return { name, type: PDF_TYPE, bytes: await resumePdf(document, settings) };
+      return { name, type: PDF_TYPE, bytes: await layoutPdf(layout, look) };
     case 'docx':
-      return { name, type: DOCX_TYPE, bytes: new Uint8Array(toDocx(document, settings)) };
+      return { name, type: DOCX_TYPE, bytes: new Uint8Array(toDocx(layout, look)) };
     case 'txt':
-      return { name, type: TEXT_TYPE, bytes: new TextEncoder().encode(toPlainText(document)) };
+      return { name, type: TEXT_TYPE, bytes: new TextEncoder().encode(toText(layout)) };
   }
 }

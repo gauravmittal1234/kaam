@@ -1,7 +1,7 @@
-import { buildResume, jobKeys, shortHash } from '../build';
-import { estimatePages } from '../estimate';
+import { jobKeys, shortHash } from '../build';
 import { figureStrength, hasFigure } from '../figures';
-import { safeLink, type ResumeSettings, type ResumeSource } from '../types';
+import { layoutOf, pagesOf, thisMonth } from '../layout';
+import { safeLink, type ResumeFormat, type ResumeSettings, type ResumeSource } from '../types';
 import { familyOf, linkWanted } from './family';
 import { longestGap } from './gap';
 import { firstLines, missingBase, missingNumber, withoutNumber } from './measures';
@@ -1226,12 +1226,22 @@ export function reviewResume({ source, settings, job: aim, today }: ReviewInput)
 
   // --- length ----------------------------------------------------------------------------------------
 
-  const pages = estimatePages(buildResume(source, settings), settings.format);
+  const pagesIn = (format: ResumeFormat) =>
+    pagesOf(
+      layoutOf(
+        source,
+        settings,
+        {
+          aim: aim ? { roleId: 0, company: '', because: 'fits', ...aim } : null,
+          now: thisMonth(today),
+        },
+        format,
+      ),
+    );
+  const pages = pagesIn(settings.format);
   const most = years < 3 ? 1 : 2;
   if (pages > most) {
-    const fits =
-      settings.format !== 'compact' &&
-      estimatePages(buildResume(source, settings, 'compact'), 'compact') <= most;
+    const fits = settings.format !== 'harvard' && pagesIn('harvard') <= most;
     add(
       'too-long',
       `${most}.${pages}`,
@@ -1244,9 +1254,9 @@ export function reviewResume({ source, settings, job: aim, today }: ReviewInput)
         options: fits
           ? [
               {
-                id: 'compact',
-                label: 'Use the Compact design',
-                edits: [{ kind: 'format', to: 'compact' }],
+                id: 'harvard',
+                label: 'Use the tighter Campus classic',
+                edits: [{ kind: 'format', to: 'harvard' }],
               },
             ]
           : [],

@@ -1,5 +1,6 @@
 .next
 node_modules
+src/modules/resumes/layout/layout.css
 storage
 playwright-report
 test-results

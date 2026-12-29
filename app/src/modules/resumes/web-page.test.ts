@@ -71,8 +71,8 @@ afterAll(() => closeDb());
 
 describe('a person’s own settings', () => {
   it('are kept for them alone, and shape their files', async () => {
-    await saveResumeSettings(asha, { ...DEFAULT_SETTINGS, format: 'compact', contact: CONTACT });
-    expect((await getResumeSettings(asha)).format).toBe('compact');
+    await saveResumeSettings(asha, { ...DEFAULT_SETTINGS, format: 'gulf', contact: CONTACT });
+    expect((await getResumeSettings(asha)).format).toBe('gulf');
     // Nothing chosen yet: as we would set it, with the address they sign in with.
     expect(await getResumeSettings(ben)).toEqual({
       ...DEFAULT_SETTINGS,

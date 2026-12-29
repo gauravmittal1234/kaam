@@ -49,6 +49,18 @@ export const RETIRED_FORMATS = {
   consulting: 'harvard',
 } as const satisfies Record<string, ResumeFormat>;
 
+/** The names a version of the app from before the 30 types can read. */
+export const BEFORE_TYPES = [
+  'classic',
+  'engineer',
+  'metrics',
+  'leader',
+  'timeline',
+  'skills',
+  'starter',
+  'campus',
+] as const satisfies ResumeFormat[];
+
 /** A template by its name, an old name included. */
 const formatSchema = z.preprocess(
   (value) =>

@@ -13,6 +13,8 @@ export const resumeSettings = pgTable('resume_settings', {
   userId: integer('user_id').notNull(),
   /** Always read through `resumeSettingsSchema`. */
   settings: jsonb('settings').$type<unknown>().notNull(),
+  /** The photo for the types that carry one. */
+  photoKey: varchar('photo_key', { length: 200 }),
   createdAt: createdAt(),
   updatedAt: updatedAt(),
 });

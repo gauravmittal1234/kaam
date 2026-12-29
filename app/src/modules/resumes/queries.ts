@@ -199,10 +199,40 @@ export async function listBlockedPages(limit: number) {
     .limit(limit);
 }
 
+/** Point at another photo, or none. The answer is the one before. */
+export async function storePhotoKey(
+  tx: DbOrTx,
+  userId: number,
+  photoKey: string | null,
+  settings: unknown,
+): Promise<string | null> {
+  const [before] = await tx
+    .select({ key: resumeSettings.photoKey })
+    .from(resumeSettings)
+    .where(eq(resumeSettings.userId, userId))
+    .for('update');
+  await tx
+    .insert(resumeSettings)
+    .values({ userId, settings, photoKey })
+    .onConflictDoUpdate({
+      target: resumeSettings.userId,
+      set: { photoKey, updatedAt: new Date() },
+    });
+  return before?.key ?? null;
+}
+
+/** Every stored file of a person's resume: the public PDF and the photo. */
 export async function listFileKeys(userId: number): Promise<string[]> {
-  const rows = await getDb()
-    .select({ key: resumePages.fileKey })
-    .from(resumePages)
-    .where(eq(resumePages.userId, userId));
+  const db = getDb();
+  const rows = [
+    ...(await db
+      .select({ key: resumePages.fileKey })
+      .from(resumePages)
+      .where(eq(resumePages.userId, userId))),
+    ...(await db
+      .select({ key: resumeSettings.photoKey })
+      .from(resumeSettings)
+      .where(eq(resumeSettings.userId, userId))),
+  ];
   return rows.map((row) => row.key).filter((key) => key !== null);
 }

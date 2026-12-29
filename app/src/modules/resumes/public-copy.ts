@@ -1,15 +1,24 @@
 import { buildResume } from './build';
-import type { PageContact, ResumeDocument, ResumeSettings, ResumeSource } from './types';
+import {
+  NO_SPECIAL,
+  type PageContact,
+  type ResumeDocument,
+  type ResumeSettings,
+  type ResumeSource,
+} from './types';
 
 /** What a public page is made of. Pure, so the preview and the page itself cannot differ. */
 
-/** The contact lines a page may show, and no other. */
+/**
+ * The contact lines a page may show, and no other. What only a form or an employer abroad asks for
+ * stays out, and so do licence numbers, which can be used to pass for someone.
+ */
 export function publicSettings(
   settings: ResumeSettings,
   chosen: PageContact,
   location: string | null,
 ): ResumeSettings {
-  const { contact } = settings;
+  const { contact, special } = settings;
   return {
     ...settings,
     contact: {
@@ -19,6 +28,12 @@ export function publicSettings(
       city: chosen.city ? (contact.city ?? location ?? '') : '',
       links: chosen.links ? contact.links : [],
     },
+    special: {
+      ...special,
+      personal: NO_SPECIAL.personal,
+      letter: NO_SPECIAL.letter,
+      licences: special.licences.map((one) => ({ ...one, number: '' })),
+    },
   };
 }
 
@@ -27,8 +42,7 @@ export const publicDocument = (
   source: ResumeSource,
   settings: ResumeSettings,
   chosen: PageContact,
-): ResumeDocument =>
-  buildResume(source, publicSettings(settings, chosen, source.location), 'classic');
+): ResumeDocument => buildResume(source, publicSettings(settings, chosen, source.location));
 
 /** Whether someone who reads the page can write or call. A city alone is no way to do that. */
 export const canBeReached = ({ contact }: Pick<ResumeDocument, 'contact'>): boolean =>

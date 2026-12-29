@@ -1,7 +1,7 @@
 import type { AimJob } from '../review/types';
 import type { ResumeFormat, ResumeSettings, ResumeSource } from '../types';
 import { factsOf, type Facts, type Month } from './facts';
-import { fullness, pagesOf, tame } from './measure';
+import { fullness, tame } from './measure';
 import { A4 } from './scale';
 import { DRAW } from './templates';
 import type { Layout, StackNode } from './types';
@@ -63,6 +63,6 @@ export const layoutOf = (
 ): Layout => draw(factsOf(source, settings, options), format);
 
 export const thisMonth = (at = new Date()): Month => ({
-  year: at.getFullYear(),
-  month: at.getMonth() + 1,
+  year: at.getUTCFullYear(),
+  month: at.getUTCMonth() + 1,
 });

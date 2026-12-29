@@ -22,6 +22,7 @@ export {
   pitchFileNames,
   pitchResumeFile,
 } from './pitch-files';
+export { hasPhoto as hasResumePhoto, MAX_PHOTO_BYTES, readPhoto as readResumePhoto } from './photo';
 export { reviewResume } from './review/engine';
 export { applyReviewEdits, type Reviewed } from './review/service';
 export { askedSkills } from './review/skills';
@@ -32,6 +33,8 @@ export {
   getResumeSettings,
   getResumeSource,
   makeResumeFile,
+  removeResumePhoto,
+  saveResumePhoto,
   saveResumeSettings,
   type FileKind,
   type MadeFile,

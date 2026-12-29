@@ -33,7 +33,7 @@ export interface Run {
   size?: Size;
   href?: string;
   /** Where the review puts its marks. */
-  spot?: 'job' | 'line';
+  spot?: 'job' | 'line' | 'contact';
 }
 
 export interface TextNode {

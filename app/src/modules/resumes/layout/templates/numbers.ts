@@ -1,15 +1,11 @@
 import {
   bullets,
-  comma,
   contactRuns,
   item,
   lineRun,
   others,
-  part,
-  projectItem,
   section,
   titleFirst,
-  where,
   type Skin,
 } from '../blocks';
 import { linesOf, strongest, without, type FactLine, type Facts } from '../facts';
@@ -77,7 +73,7 @@ export function metrics(f: Facts, scale: number): Layout {
                           k.stack(
                             [
                               k.t(line.figure ?? '', {
-                                size: (line.figure ?? '').length > 13 ? 19.5 : 27,
+                                size: (line.figure ?? '').length > 8 ? 19.5 : 27,
                                 weight: 700,
                                 ink: 'white',
                                 leading: 1.05,
@@ -829,7 +825,10 @@ export function freelance(f: Facts, scale: number): Layout {
                 {
                   role: 'title',
                   spot: 'name',
-                  end: f.contact.find((one) => one.kind !== 'city')?.text ?? null,
+                  end: f.contact
+                    .filter((one) => one.kind !== 'city')
+                    .slice(0, 1)
+                    .map((one) => ({ text: one.text, spot: 'contact' as const })),
                 },
               ),
               f.headline

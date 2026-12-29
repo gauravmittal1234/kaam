@@ -8,7 +8,6 @@ import {
   part,
   projectItem,
   section,
-  spokenLine,
   titleFirst,
   where,
   type Skin,
@@ -43,43 +42,24 @@ export function engineer(f: Facts, scale: number): Layout {
     sheets: [
       k.stack(
         [
-          k.cols(
+          // Under the name, not beside it: a machine reads what is beside it first.
+          k.stack(
             [
-              [
-                'fill',
-                k.stack(
-                  [
-                    k.t(
-                      f.name,
-                      { size: 25, weight: 700, leading: 1.05 },
-                      { role: 'title', spot: 'name' },
-                    ),
-                    f.headline
-                      ? k.t(
-                          f.headline,
-                          { size: 11.6, isItalic: true },
-                          { role: 'subtitle', spot: 'headline' },
-                        )
-                      : null,
-                  ],
-                  { part: 'contact' },
-                ),
-              ],
-              [
-                200,
-                k.stack(
-                  f.contact.map((one) =>
-                    k.t(
-                      [{ text: one.text, ...(one.href ? { href: one.href } : {}) }],
-                      { align: 'right', size: 9.6 },
-                      { spot: 'contact' },
-                    ),
-                  ),
-                  { part: 'contact' },
-                ),
-              ],
+              k.t(
+                [
+                  { text: f.name },
+                  ...(f.headline
+                    ? [{ text: `  ${f.headline}`, weight: 400 as const, size: k.sized(11.6) }]
+                    : []),
+                ],
+                { size: 25, weight: 700, leading: 1.1 },
+                { role: 'title', spot: 'name' },
+              ),
+              f.contact.length > 0
+                ? k.t(contactRuns(f.contact, '|'), { size: 9.6 }, { spot: 'contact' })
+                : null,
             ],
-            { gap: 14, align: 'bottom' },
+            { gap: 2, part: 'contact' },
           ),
           groups.length > 0
             ? k.table({

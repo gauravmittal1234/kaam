@@ -4,11 +4,15 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it, onTestFinished } from 'vitest';
 import { listZip } from '@/lib/zip';
-import { buildResume, educationKey } from './build';
-import { toDocx } from './docx';
+import { educationKey } from './build';
 import { ASHA } from './fixtures';
-import { resumePdf } from './pdf';
+import { layoutOf } from './layout';
+import { toDocx } from './layout/to-docx';
+import { layoutPdf } from './pdf';
+import { TEMPLATE } from './templates';
 import { DEFAULT_SETTINGS, RESUME_FORMATS, type ResumeFormat } from './types';
+
+const NOW = { year: 2026, month: 12 };
 
 /** What an application system keeps of a resume: the words alone, in the order of the file. */
 const settingsFor = (format: ResumeFormat) => ({
@@ -40,12 +44,23 @@ const NEEDED = [
   ...['github.com/asha/refunds', 'Smart India Hackathon', 'SQL Advanced', 'Hindi, native'],
   ...ASHA.experience.flatMap((job) => [job.title, job.company]),
 ];
+/** What these leave out or say in a table of their own, by their nature. */
+const LEAVES_OUT: Partial<Record<ResumeFormat, string[]>> = {
+  european: ['Hindi, native'],
+  biography: ['8.4 CGPA', 'github.com/asha/refunds'],
+};
 const squeezed = (text: string) => text.replace(/\s+/g, ' ').toLowerCase();
 
-function expectWhole(text: string) {
+function expectWhole(format: ResumeFormat, text: string) {
   const words = squeezed(text);
-  for (const needed of NEEDED) expect(words).toContain(squeezed(needed));
-  // The name comes first, and the jobs keep their order.
+  // A flyer picks a few things out.
+  if (format === 'handbill') return;
+  for (const needed of NEEDED) {
+    if (LEAVES_OUT[format]?.includes(needed)) continue;
+    expect(words).toContain(squeezed(needed));
+  }
+  // Where a form can read it safely the name comes first, and the jobs keep their order.
+  if (!TEMPLATE[format].isPlain) return;
   expect(words.trim().startsWith('asha')).toBe(true);
   const places = ASHA.experience.map((job) => words.indexOf(squeezed(job.company)));
   expect(places).toEqual([...places].sort((a, b) => a - b));
@@ -56,10 +71,11 @@ const hasReader = spawnSync('pdftotext', ['-v'], { timeout: 10_000 }).error === 
 describe('a machine reads the file back', () => {
   it.each(RESUME_FORMATS)('Word, in %s', (format) => {
     const settings = settingsFor(format);
-    const body = listZip(toDocx(buildResume(ASHA, settings), settings))
+    const body = listZip(toDocx(layoutOf(ASHA, settings, { now: NOW }), settings))
       ?.find((entry) => entry.name === 'word/document.xml')
       ?.read(1_000_000);
     expectWhole(
+      format,
       new TextDecoder()
         .decode(body ?? new Uint8Array())
         .replaceAll('</w:p>', ' ')
@@ -75,7 +91,7 @@ describe('a machine reads the file back', () => {
     const folder = mkdtempSync(join(tmpdir(), 'rolish-read-back-'));
     onTestFinished(() => rmSync(folder, { recursive: true, force: true }));
     const file = join(folder, 'resume.pdf');
-    writeFileSync(file, await resumePdf(buildResume(ASHA, settings), settings));
+    writeFileSync(file, await layoutPdf(layoutOf(ASHA, settings, { now: NOW }), settings));
     for (const mode of [[], ['-layout']]) {
       const read = spawnSync('pdftotext', [...mode, file, '-'], {
         stdio: ['ignore', 'pipe', 'pipe'],
@@ -84,7 +100,7 @@ describe('a machine reads the file back', () => {
         timeout: 10_000,
       });
       expect(read.status).toBe(0);
-      if (mode.length === 0) expectWhole(read.stdout);
+      if (mode.length === 0) expectWhole(format, read.stdout);
       else expect(read.stdout).not.toMatch(/[^\s/.@]{30,}/);
     }
   });

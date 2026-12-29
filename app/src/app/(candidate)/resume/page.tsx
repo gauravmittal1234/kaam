@@ -2,7 +2,13 @@ import type { Metadata } from 'next';
 import { ButtonLink, Card, EmptyState, Icon, PageHeader, Stack } from '@/components/ui';
 import { requirePageUser } from '@/lib/auth';
 import { getOnboardingState } from '@/modules/profile';
-import { getResumeSettings, getResumeSource, getWebPage, pageAddressUrl } from '@/modules/resumes';
+import {
+  getResumeSettings,
+  getResumeSource,
+  getWebPage,
+  hasResumePhoto,
+  pageAddressUrl,
+} from '@/modules/resumes';
 import { ResumeStudio } from '@/modules/resumes/components';
 import { isSpokenOn } from '@/modules/spoken';
 import { SetUpLink } from '../SetUpLink';
@@ -37,13 +43,17 @@ export default async function ResumePage() {
             }
           >
             A PDF or Word file, pasted text or your LinkedIn export. Once you have checked it, you
-            can pick from 14 templates, download it and put it on the web.
+            can choose from 30 types of resume, download it and put it on the web.
           </EmptyState>
         </Card>
       </Stack>
     );
   }
-  const [settings, web] = await Promise.all([getResumeSettings(user.id), getWebPage(user.id)]);
+  const [settings, web, hasPhoto] = await Promise.all([
+    getResumeSettings(user.id),
+    getWebPage(user.id),
+    hasResumePhoto(user.id),
+  ]);
   return (
     <ResumeStudio
       source={source}
@@ -51,6 +61,7 @@ export default async function ResumePage() {
       ownEmail={user.email}
       today={new Date().getTime()}
       aim={await getAimedJob(user.id, source.skills, settings)}
+      hasPhoto={hasPhoto}
       web={{
         isLive: web.isLive,
         hasChanged: web.hasChanged,
