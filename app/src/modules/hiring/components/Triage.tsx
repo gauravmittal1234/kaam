@@ -188,21 +188,26 @@ export function Triage({ waiting, reads }: { waiting: AttentionItem[]; reads: To
                   title={item.candidateName}
                   hiddenTitle={need.title}
                   detail={
-                    item.kind === 'times_asked' && item.note
-                      ? `“${item.note}”`
-                      : `${item.roleTitle} · ${item.idea}`
+                    <>
+                      <span className={styles.said}>
+                        {item.kind === 'times_asked' && item.note ? `“${item.note}”` : item.idea}
+                      </span>
+                      <span className={styles.forRole}>{item.roleTitle}</span>
+                    </>
                   }
                   value={need.short}
                   valueTone={isNew ? 'quiet' : 'needs'}
-                  data-plain={isNew || undefined}
                   action={
                     // A new applicant is read in the card above, in turn: no second button for it.
-                    isNew ? null : (
-                      <ButtonLink size="sm" href={need.href(item.applicationId)}>
-                        {need.action}
-                        <span className="visually-hidden">: {item.candidateName}</span>
-                      </ButtonLink>
-                    )
+                    // Its place stays, so that the words before the buttons line up.
+                    <div className={styles.act}>
+                      {isNew ? null : (
+                        <ButtonLink size="sm" block href={need.href(item.applicationId)}>
+                          {need.action}
+                          <span className="visually-hidden">: {item.candidateName}</span>
+                        </ButtonLink>
+                      )}
+                    </div>
                   }
                 />
               );

@@ -317,7 +317,7 @@ describe('times under concurrency', () => {
     for (const actor of [world.priya.actor, world.ravi.actor]) {
       await expect(offer(['2026-12-28T11:00'], false, actor)).rejects.toMatchObject({
         code: 'conflict',
-        message: expect.stringMatching(/on offer to Asha/),
+        message: expect.stringMatching(/offered to Asha/),
       });
     }
     expect(await listOwnInterviews(bela, now)).toEqual([]);

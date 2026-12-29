@@ -14,7 +14,7 @@ import { listNotes } from '@/modules/notetaker';
 import { TrackerNotesCard } from '@/modules/notetaker/components';
 import { listOwnOffers } from '@/modules/offers';
 import { AddOutsideOffer, OwnOfferList } from '@/modules/offers/components';
-import { getTrackerPitch, mailState, reachedStage } from '@/modules/outreach';
+import { getConversation, getTrackerPitch, mailState, reachedStage } from '@/modules/outreach';
 import { AddElsewhere, TrackerDetail, type ApplicationStep } from '@/modules/outreach/components';
 import { MoreMenu } from '@/modules/matching/components';
 import { TimelineItem } from '@/modules/outreach/components/ApplicationView';
@@ -28,6 +28,7 @@ import { AddPerson } from '@/modules/network/components';
 import { getConfirmedProfile } from '@/modules/profile';
 import { getReminder } from '@/modules/reminders';
 import { ApplicationReminder, RemindInAWeek } from '@/modules/reminders/components';
+import { proposedTimes } from '../../proposed-times';
 import { WordIn } from '../../../(candidate)/matches/WordIn';
 
 export const dynamic = 'force-dynamic';
@@ -94,6 +95,10 @@ export default async function ApplicationPage({
   const isOver = ['closed', 'not_a_fit', 'withdrawn'].includes(view.stage);
   const stage = reachedStage(view.stage, { interviews, offers });
 
+  // The time their last reply suggests, to keep from here too. One kept is on this page already.
+  const conversation = view.replyCount > 0 ? await getConversation(user.id, pitchId) : null;
+  const suggested = conversation && proposedTimes(conversation, allInterviews, new Date()).at(-1);
+
   // A shared inbox is nobody: the ways on are people there, and coming back to it.
   const isAlone =
     view.sentAt !== null &&
@@ -124,6 +129,7 @@ export default async function ApplicationPage({
           <AddOutsideOffer pitchId={pitchId} label="Add the offer" size="md" variant="primary" />
         ),
       }}
+      time={suggested && !suggested.isKept ? suggested.line : null}
       add={
         <MoreMenu label="Add" about={view.roleTitle}>
           <AddElsewhere>

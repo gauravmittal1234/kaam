@@ -209,7 +209,7 @@ export function VerifyForm({
             autoComplete="organization"
             maxLength={200}
             required
-            hint={`The first from ${known.domain} adds the company. Rolish checks every new one before candidates can apply. You can post roles meanwhile.`}
+            hint={`Nobody from ${known.domain} is here yet, so you add the company. Rolish checks every new one before candidates can apply. You can post roles meanwhile.`}
           />
         )}
         <Problem error={error} />
@@ -266,7 +266,9 @@ export function LeaveButton({ companyName }: { companyName: string }) {
   const router = useRouter();
   return (
     <ConfirmButton
-      label="Leave this company"
+      label="Leave"
+      variant="outline"
+      size="md"
       question={`Leave ${companyName}? You will stop seeing its roles and applications until you check a work email again.`}
       confirmLabel="Yes, leave"
       keepLabel="Stay"
@@ -330,7 +332,7 @@ export function EditCompany({ facts }: { facts: OwnFacts }) {
     <>
       <Button size="sm" aria-haspopup="dialog" onClick={() => setOpen(true)}>
         <Icon name="edit" size="sm" />
-        Edit
+        Edit company
       </Button>
       <Dialog
         title="About your company"

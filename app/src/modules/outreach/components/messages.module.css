@@ -133,7 +133,7 @@
   .waiting > div > div:last-child {
     display: -webkit-box;
     -webkit-box-orient: vertical;
-    -webkit-line-clamp: 2;
+    -webkit-line-clamp: 6;
     overflow: hidden;
     padding-bottom: 0;
     border-bottom: 12px solid transparent;

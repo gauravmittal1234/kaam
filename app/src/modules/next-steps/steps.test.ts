@@ -93,6 +93,18 @@ describe('nextSteps', () => {
     ]);
   });
 
+  it('goes by the day among offers and interviews, whichever they are', () => {
+    const booked = { ...interview, status: 'booked', startsAt: inDays(2) };
+    const later = { ...offer, id: 4, answerBy: '2026-12-31' };
+    const undated = { ...offer, id: 5, answerBy: null };
+    expect(keys({ offers: [offer, later, undated], interviews: [booked] })).toEqual([
+      'offer-5',
+      'offer-1',
+      'interview-2',
+      'offer-4',
+    ]);
+  });
+
   it('puts a lost Gmail connection before everything, counted on no section', () => {
     const steps = nextSteps(facts({ isGmailLost: true, offers: [offer] }), NOW);
     expect(steps.map((step) => step.key)).toEqual(['reconnect-gmail', 'offer-1']);
@@ -308,7 +320,7 @@ describe('nextSteps', () => {
       href: '/prep/4',
     });
     expect(first({ canPrepare: false })).toMatchObject({
-      title: 'You have an interview',
+      title: 'Interview with Lantern (fictional)',
       href: '/tracker/9',
     });
   });

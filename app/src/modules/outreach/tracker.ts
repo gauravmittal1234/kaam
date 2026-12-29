@@ -1,4 +1,5 @@
 import { errors } from '@/lib/errors';
+import { knownName } from './names';
 import { brokenRules, getEmailRules } from '@/modules/email-rules';
 import {
   getOwnApplicationForPitch,
@@ -169,10 +170,10 @@ function messageView(
 const readable = (row: ReplyRow) =>
   row.bodyDeletedAt ? DELETED_REPLY : row.body.trim() === '' ? UNREADABLE_REPLY : row.body;
 
-const replyView = (row: ReplyRow): ReplyView => ({
+const replyView = (row: ReplyRow, emails: MessageRow[]): ReplyView => ({
   id: row.id,
   fromAddress: row.fromAddress,
-  fromName: row.fromName,
+  fromName: knownName(row.fromAddress, row.fromName, emails),
   receivedAt: row.receivedAt,
   body: readable(row),
   category: row.category,
@@ -409,6 +410,8 @@ export async function listConversations(
     const real = (all.replies.get(pitch.id) ?? []).filter((row) => isRealReply(row.category));
     const sent = (all.messages.get(pitch.id) ?? []).filter((row) => row.status === 'sent');
     const last = real.at(-1);
+    const answer = sent.findLast((row) => row.kind === 'reply');
+    const isMine = Boolean(last && answer?.sentAt && answer.sentAt > last.receivedAt);
     const team = all.teams.get(pitch.id);
     const stage = stageOf(pitch, outreach, team);
     list.push({
@@ -421,6 +424,7 @@ export async function listConversations(
       lastAt: latest(pitch.sentAt, last?.receivedAt, sent.at(-1)?.sentAt),
       heard: heardBy(stage, real.length, team),
       lastReplyPreview: last ? clean(readable(last)).replace(/\s+/g, ' ').slice(0, 140) : null,
+      ownLastPreview: isMine ? (answer?.body ?? '').replace(/\s+/g, ' ').slice(0, 140) : null,
       unreadCount: real.filter((row) => row.seenAt === null).length,
       replyCount: real.length,
       needsAnswer: turnOf(stage, all.messages.get(pitch.id) ?? [], real).needsAnswer,
@@ -449,11 +453,15 @@ export async function getConversation(
   const entries: ConversationEntry[] = [
     ...messages
       .filter((row) => row.status === 'sent' && row.sentAt)
-      .map((row) => ({ type: 'sent' as const, at: row.sentAt as Date, message: messageView(row) })),
+      .map((row) => ({
+        type: 'sent' as const,
+        at: row.sentAt as Date,
+        message: { ...messageView(row), toName: knownName(row.toEmail, row.toName, messages) },
+      })),
     ...replies.map((row) => ({
       type: 'reply' as const,
       at: row.receivedAt,
-      reply: replyView(row),
+      reply: replyView(row, messages),
     })),
   ].sort((a, b) => a.at.getTime() - b.at.getTime());
   // The reply being written; or, once Send is pressed, the one on its way or that failed.
@@ -475,12 +483,21 @@ export async function getConversation(
     stageName: stageName({ stage, replyCount: real.length, team: teamSide(team) }),
     heard: heardBy(stage, real.length, team),
     entries,
-    draft: draft ? messageView(draft, undefined, rules) : null,
+    draft: draft
+      ? {
+          ...messageView(draft, undefined, rules),
+          toName: knownName(draft.toEmail, draft.toName, messages),
+        }
+      : null,
     needsAnswer: turnOf(stage, messages, replies).needsAnswer,
     // The address of a deleted reply is gone too, so there is nobody to write to.
     replyTo:
       target && !target.bodyDeletedAt
-        ? { replyId: target.id, address: target.fromAddress, name: target.fromName }
+        ? {
+            replyId: target.id,
+            address: target.fromAddress,
+            name: knownName(target.fromAddress, target.fromName, messages),
+          }
         : null,
   };
 }

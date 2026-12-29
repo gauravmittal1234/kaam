@@ -99,7 +99,7 @@ test('a candidate sees ranked matches with reasons, filters, saves, dismisses wi
   await expect(row(page, RANKED[2] as string).getByTestId('match-score')).toContainText(
     /85.*Strong fit/,
   );
-  await expect(row(page, RANKED[2] as string)).toContainText('Few details in the post');
+  await expect(row(page, RANKED[2] as string)).toContainText('Few details');
   await expect(best).not.toContainText('Few details');
   await expect(
     page.getByText('These are sample roles: no company job board has been read yet.'),

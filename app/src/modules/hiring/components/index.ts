@@ -9,6 +9,7 @@ export {
 export { SampleApplicationView, SampleCard } from './SampleApplication';
 export { ApplicantsView } from './ApplicantsView';
 export type { ApplicantsPlace } from './applicants-place';
+export { PostFirstRole } from './RoleDrafts';
 export { MessagesView } from './ApplicantViews';
 export { ApplicationView } from './ApplicationView';
 export { AlsoOnRolishNotice, OwnApplicationCard, OwnThreadView } from './CandidateViews';

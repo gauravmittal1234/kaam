@@ -51,7 +51,7 @@ const documentsOf = (sent: Sent): SentDocument[] => [
 /** Text a person wrote, laid out for reading. Rendered as text, never as markup. */
 function Paper({ title, isTitleSaid, body, kind }: Omit<SentDocument, 'key' | 'label'>) {
   return (
-    <div className={styles.paper}>
+    <div className={styles.paper} data-page>
       {title ? (
         <h3 className={isTitleSaid ? 'visually-hidden' : styles.paperTitle}>{title}</h3>
       ) : null}
@@ -131,7 +131,7 @@ export function Documents({
           hidden={key !== open}
         >
           {paper.kind === 'resume' ? (
-            <div className={resumeStyles.desk}>
+            <div className={resumeStyles.desk} data-page>
               <div className={resumeStyles.bar}>
                 <span>The resume they sent</span>
                 {applicationId ? <ResumeDownload applicationId={applicationId} /> : null}

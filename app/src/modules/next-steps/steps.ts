@@ -70,6 +70,8 @@ export const isStanding = (step: Pick<NextStep, 'key'>): boolean =>
   step.key.startsWith('shortlist-');
 
 const DAY_MS = 24 * 60 * 60 * 1000;
+/** The last moment of a day in India, "2026-12-28". */
+const endOfDay = (day: string) => Date.parse(`${day}T23:59:59+05:30`);
 /** How long before an interview Rolish says "prepare". */
 const PREPARE_WITHIN_MS = 14 * DAY_MS;
 
@@ -79,12 +81,14 @@ const aboutOf = (item: { roleTitle: string; companyName: string }) =>
 /**
  * What waits for the candidate, most pressing first: a lost mailbox, since nothing goes out
  * and no reply shows without it, an offer to answer, a time to choose,
- * news from a hiring team, an interview to prepare for, a shortlist to prepare for, someone who
+ * an interview to prepare for, news from a hiring team, a shortlist to prepare for, someone who
  * wrote back, and then their own drafts. Facts
  * only: nothing is on the list because it would be good for them.
  */
 export function nextSteps(facts: Facts, now: Date): NextStep[] {
   const steps: NextStep[] = [];
+  /** What has a day of its own: whichever comes first is first, an interview or an offer. */
+  const dated: { at: number; step: NextStep }[] = [];
 
   if (facts.isGmailLost) {
     steps.push({
@@ -105,19 +109,23 @@ export function nextSteps(facts: Facts, now: Date): NextStep[] {
     .filter((offer) => offer.status === 'open' && !offer.isPastDue && !offer.isOnHold)
     .sort((a, b) => (a.answerBy ?? '9999').localeCompare(b.answerBy ?? '9999'));
   for (const offer of open) {
-    steps.push({
-      key: `offer-${offer.id}`,
-      section: 'applications',
-      pitchId: offer.pitchId,
-      icon: 'star',
-      title: 'You have an offer to answer',
-      about: aboutOf(offer),
-      when: offer.answerBy ? `Answer by ${writeDay(offer.answerBy)}` : null,
-      isUrgent:
-        offer.answerBy !== null &&
-        offer.answerBy <= indiaDate(new Date(now.getTime() + 2 * DAY_MS)),
-      action: 'See the offer',
-      href: `/offers/${offer.id}`,
+    dated.push({
+      // With no day to answer by, it is the most pressing there is.
+      at: offer.answerBy ? endOfDay(offer.answerBy) : 0,
+      step: {
+        key: `offer-${offer.id}`,
+        section: 'applications',
+        pitchId: offer.pitchId,
+        icon: 'star',
+        title: `Answer the offer from ${offer.companyName}`,
+        about: aboutOf(offer),
+        when: offer.answerBy ? `Answer by ${writeDay(offer.answerBy)}` : null,
+        isUrgent:
+          offer.answerBy !== null &&
+          offer.answerBy <= indiaDate(new Date(now.getTime() + 2 * DAY_MS)),
+        action: 'See the offer',
+        href: `/offers/${offer.id}`,
+      },
     });
   }
 
@@ -126,19 +134,61 @@ export function nextSteps(facts: Facts, now: Date): NextStep[] {
   for (const interview of facts.interviews) {
     const slots = interview.slots.filter((slot) => !slot.isPast);
     if (interview.status !== 'proposed' || interview.isOnHold || slots.length === 0) continue;
-    steps.push({
-      key: `times-${interview.id}`,
-      section: 'applications',
-      pitchId: interview.pitchId,
-      icon: 'calendar',
-      title: 'Choose a time for your interview',
-      about: aboutOf(interview),
-      when: `${slots.length} ${slots.length === 1 ? 'time' : 'times'} offered, the first ${writeMoment(slots[0]?.startsAt as Date)}`,
-      isUrgent: (slots[0]?.startsAt.getTime() ?? 0) - now.getTime() < 2 * DAY_MS,
-      action: 'Choose a time',
-      href: own(interview),
+    dated.push({
+      at: slots[0]?.startsAt.getTime() ?? 0,
+      step: {
+        key: `times-${interview.id}`,
+        section: 'applications',
+        pitchId: interview.pitchId,
+        icon: 'calendar',
+        title: 'Choose a time for your interview',
+        about: aboutOf(interview),
+        when: `${slots.length} ${slots.length === 1 ? 'time' : 'times'} offered, the first ${writeMoment(slots[0]?.startsAt as Date)}`,
+        isUrgent: (slots[0]?.startsAt.getTime() ?? 0) - now.getTime() < 2 * DAY_MS,
+        action: 'Choose a time',
+        href: own(interview),
+      },
     });
   }
+
+  const booked = facts.interviews
+    .filter(
+      (interview) =>
+        interview.status === 'booked' &&
+        interview.startsAt !== null &&
+        interview.startsAt > now &&
+        interview.startsAt.getTime() - now.getTime() < PREPARE_WITHIN_MS,
+    )
+    .sort((a, b) => (a.startsAt as Date).getTime() - (b.startsAt as Date).getTime());
+  for (const interview of booked) {
+    const prep = facts.preps.find(
+      (item) => item.startsAt?.getTime() === interview.startsAt?.getTime(),
+    );
+    const canStart = prep === undefined && facts.canPrepare;
+    dated.push({
+      at: (interview.startsAt as Date).getTime(),
+      step: {
+        key: `interview-${interview.id}`,
+        section: 'applications',
+        pitchId: interview.pitchId,
+        icon: 'calendar',
+        title: canStart
+          ? `Prepare for your interview with ${interview.companyName}`
+          : `Interview with ${interview.companyName}`,
+        about: aboutOf(interview),
+        when: `${writeMoment(interview.startsAt as Date)}, ${daysAway(interview.startsAt as Date, now)}`,
+        isUrgent: (interview.startsAt as Date).getTime() - now.getTime() < 2 * DAY_MS,
+        action: prep ? 'Open your preparation' : canStart ? 'Prepare' : 'See the details',
+        href: prep
+          ? `/prep/${prep.id}`
+          : canStart
+            ? `/prep/new?interview=${interview.id}`
+            : own(interview),
+      },
+    });
+  }
+
+  steps.push(...dated.sort((a, b) => a.at - b.at).map(({ step }) => step));
 
   const prepared = (item: OwnApplication): Pick<NextStep, 'action' | 'href'> =>
     facts.canPrepare
@@ -167,38 +217,6 @@ export function nextSteps(facts: Facts, now: Date): NextStep[] {
       ...(stage === 'shortlisted'
         ? prepared(item)
         : { action: 'See your application', href: `/tracker/${item.pitchId}` }),
-    });
-  }
-
-  const booked = facts.interviews
-    .filter(
-      (interview) =>
-        interview.status === 'booked' &&
-        interview.startsAt !== null &&
-        interview.startsAt > now &&
-        interview.startsAt.getTime() - now.getTime() < PREPARE_WITHIN_MS,
-    )
-    .sort((a, b) => (a.startsAt as Date).getTime() - (b.startsAt as Date).getTime());
-  for (const interview of booked) {
-    const prep = facts.preps.find(
-      (item) => item.startsAt?.getTime() === interview.startsAt?.getTime(),
-    );
-    const canStart = prep === undefined && facts.canPrepare;
-    steps.push({
-      key: `interview-${interview.id}`,
-      section: 'applications',
-      pitchId: interview.pitchId,
-      icon: 'calendar',
-      title: canStart ? 'Prepare for your interview' : 'You have an interview',
-      about: aboutOf(interview),
-      when: `${writeMoment(interview.startsAt as Date)}, ${daysAway(interview.startsAt as Date, now)}`,
-      isUrgent: (interview.startsAt as Date).getTime() - now.getTime() < 2 * DAY_MS,
-      action: prep ? 'Open your preparation' : canStart ? 'Prepare' : 'See the details',
-      href: prep
-        ? `/prep/${prep.id}`
-        : canStart
-          ? `/prep/new?interview=${interview.id}`
-          : own(interview),
     });
   }
 

@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { knownName } from './names';
 import { recordAudit } from '@/lib/audit';
 import type { DbOrTx } from '@/lib/db';
 import { errors } from '@/lib/errors';
@@ -276,7 +277,7 @@ async function replyTarget(tx: DbOrTx, userId: number, pitchId: number) {
     pitchId,
     replyId: latest.id,
     toEmail: latest.fromAddress,
-    toName: latest.fromName,
+    toName: knownName(latest.fromAddress, latest.fromName, await listMessages(pitchId, tx)),
     subject: inThread(first?.subject ?? ''),
   };
 }

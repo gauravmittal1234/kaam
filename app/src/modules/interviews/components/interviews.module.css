@@ -148,3 +148,27 @@
 .none + * {
   border-top: 0;
 }
+
+/* ---- every interview of a company, in a drawer ---- */
+.when,
+.about {
+  display: block;
+}
+.when {
+  color: var(--ink);
+}
+.join {
+  display: inline-flex;
+  align-items: center;
+  min-height: 40px;
+  padding: 0 16px;
+  border: 1px solid var(--line2);
+  border-radius: var(--r-md);
+  background: var(--surface);
+  color: var(--ink);
+  font: var(--t-label);
+}
+.join:hover {
+  background: var(--tint);
+  text-decoration: none;
+}

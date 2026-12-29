@@ -4,7 +4,7 @@ import { ButtonLink, Card, Frame, Icon, PageHeader, Stack } from '@/components/u
 import type { ApplicationDetail } from '../applications';
 import { backgroundOf, backgroundText } from '../background';
 import { APPLICATION_STAGES } from '../constants';
-import { formatDay, plural } from '../format';
+import { formatDay } from '../format';
 import type { HiringHome } from '../inbox';
 import type { CompanyRoleSummary } from '../roles';
 import { backedClaims, figureOf, headlineOf, ideaOf, openingOf } from '../sent-text';
@@ -12,7 +12,7 @@ import { IN_REVIEW, STAGE_LABEL } from '../types';
 import type { HiringAccount } from '../verify';
 import styles from './home.module.css';
 import { SampleCard } from './SampleApplication';
-import { RoleDrafts } from './RoleDrafts';
+import { PostFirstRole, RoleDrafts } from './RoleDrafts';
 import { busiestFirst, RolesTable } from './RoleViews';
 import { Triage, type ToRead } from './Triage';
 
@@ -108,7 +108,7 @@ export function HiringHomeView({
         <header>
           <h2>Open roles</h2>
           <ButtonLink href="/hiring/roles" variant="ghost" size="sm">
-            All {plural(home.roles.length, 'role')}
+            {home.roles.length === 1 ? 'See your role' : `All ${home.roles.length} roles`}
           </ButtonLink>
         </header>
         <Card>
@@ -186,7 +186,7 @@ function FirstRole({
       <Stack>
         <PageHeader title={company?.name ?? 'Hiring'} />
         {company && !company.isReviewed ? <InReview hasNoRole /> : null}
-        <RoleDrafts person={person} />
+        <RoleDrafts person={person} isMain />
         {guide}
       </Stack>
     );
@@ -195,7 +195,7 @@ function FirstRole({
     <Frame kind="single">
       <PageHeader title={company?.name ?? 'Hiring'} />
       {company && !company.isReviewed ? <InReview hasNoRole /> : null}
-      <RoleDrafts person={person} />
+      <RoleDrafts person={person} isMain />
       <Card data-testid="home-roles">
         <div className={styles.first}>
           <p className={styles.done}>
@@ -207,9 +207,7 @@ function FirstRole({
             I need a <span>role</span>, working from <span>place</span>, with <span>years</span>{' '}
             behind them.
           </p>
-          <ButtonLink href="/hiring/roles/new" variant="primary">
-            Post a role
-          </ButtonLink>
+          <PostFirstRole person={person} />
         </div>
       </Card>
       <SampleCard />

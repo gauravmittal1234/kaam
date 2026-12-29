@@ -199,15 +199,16 @@ const WORD = {
   strong: 'Strong fit',
   good: 'Good fit',
   part: 'Partial fit',
+  thin: 'Few details',
 } as const;
 
 /**
  * How much of what could be compared lines up, out of 100, and what it means. The number alone
- * picks the word, so that two jobs beside each other never contradict it. That a posting says
- * little is said apart from it (`note` on the card).
+ * picks the word, so that two jobs beside each other never contradict it. Where the posting says
+ * too little to compare much, that is said in place of the word: no strong fit on thin evidence.
  */
-export function Fit({ score }: { score: number }) {
-  const band = bandOf(score);
+export function Fit({ score, isThin = false }: { score: number; isThin?: boolean }) {
+  const band = isThin ? 'thin' : bandOf(score);
   return (
     <p className={styles.fit} data-band={band} data-testid="match-score">
       <span className="visually-hidden">Fit score </span>

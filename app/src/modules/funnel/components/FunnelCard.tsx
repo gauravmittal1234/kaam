@@ -28,8 +28,8 @@ export function FunnelCard({ view }: { view: FunnelView }) {
         </p>
       </div>
       <div className={styles.all}>
-        <p>Since you started</p>
-        <ol className={styles.steps} aria-label="Your funnel since you started">
+        <p>From your pitches</p>
+        <ol className={styles.steps} aria-label="How your pitches went, since you started">
           {STEPS.map((step) => (
             <li
               key={step}

@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { IN_REVIEW } from '@/modules/hiring/components';
+import { IN_REVIEW, PostFirstRole } from '@/modules/hiring/components';
 import { ButtonLink } from '@/components/ui';
 import type { GuidePath, HiringFacts } from '@/modules/guide';
 import {
@@ -15,20 +15,18 @@ export function hiringPanels({
   facts,
   name,
   roleHref,
+  person,
 }: {
   facts: HiringFacts;
   name: string;
   roleHref: string;
+  person: number;
 }): Partial<Record<string, ReactNode>> {
   return {
     role: (
       <PathPanel
         title={facts.foundRoles > 0 ? 'Post your first role here' : 'Who do you need?'}
-        actions={
-          <ButtonLink href="/hiring/roles/new" variant="primary">
-            Post a role
-          </ButtonLink>
-        }
+        actions={<PostFirstRole person={person} />}
         picture={<WantedPicture />}
       >
         {facts.foundRoles > 0

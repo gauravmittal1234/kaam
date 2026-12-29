@@ -586,3 +586,7 @@
     transform: none;
   }
 }
+
+.nextTime {
+  margin-top: 8px;
+}

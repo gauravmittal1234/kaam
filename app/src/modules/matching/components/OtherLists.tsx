@@ -4,14 +4,7 @@ import { Fit } from '@/components/job-card';
 import { Badge, CompanyMark, Money } from '@/components/ui';
 import type { CompanyLogos } from '@/modules/companies';
 import { workText } from '@/lib/engagement';
-import {
-  FEW_DETAILS,
-  fewDetails,
-  formatDay,
-  isOldPosting,
-  postedShort,
-  whereText,
-} from '../format';
+import { fewDetails, formatDay, isOldPosting, postedShort, whereText } from '../format';
 import type { MatchListItem } from '../types';
 import { SaveButton } from './MatchActions';
 import { ReasonList } from './Reasons';
@@ -95,10 +88,12 @@ export function ComparedJobs({
                         <Badge tone="amber">Outside your preferences</Badge>
                       ) : (
                         <>
-                          <Fit score={item.score} />
-                          {fewDetails({ pay: item.pay, reasons: item.topReasons }) ? (
-                            <small className={styles.quiet}>{FEW_DETAILS}</small>
-                          ) : null}
+                          <Fit
+                            score={item.score}
+                            isThin={
+                              fewDetails({ pay: item.pay, reasons: item.topReasons }) !== null
+                            }
+                          />
                         </>
                       )}
                     </dd>

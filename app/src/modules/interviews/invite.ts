@@ -12,6 +12,8 @@ export interface InviteFacts {
   durationMinutes?: number;
   format?: InterviewFormat;
   place?: string;
+  /** Who they will meet. Never read out of a paste: it comes from who wrote. */
+  attendees?: string;
 }
 
 const MONTHS = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'];

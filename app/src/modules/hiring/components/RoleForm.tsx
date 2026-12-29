@@ -279,6 +279,17 @@ export function RoleForm({
     asked.flatMap((place) => (now[place] ? [[place, now[place]]] : [])),
   ) as typeof now;
 
+  /** A figure that cannot be right is said as soon as the field is left, not on posting. */
+  const checkFigures = () => {
+    const figures = { yearsFrom: typed.yearsFrom, yearsTo: typed.yearsTo };
+    const pay = { payFrom: typed[payFromKey], payTo: typed[payToKey] };
+    const typedNow = Object.entries({ ...figures, ...pay }).filter(([, text]) => text.trim());
+    const isWrong = typedNow.map(([place]) => place as RolePlace).filter((place) => now[place]);
+    if (isWrong.some((place) => !asked.includes(place))) {
+      setAsked([...new Set([...asked, ...isWrong])]);
+    }
+  };
+
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     // A skill that was typed and not added yet counts too.
@@ -352,7 +363,13 @@ export function RoleForm({
   };
 
   return (
-    <form className={styles.form} onSubmit={submit} noValidate data-testid="role-form">
+    <form
+      className={styles.form}
+      onSubmit={submit}
+      onBlur={checkFigures}
+      noValidate
+      data-testid="role-form"
+    >
       <Card className={styles.fields}>
         {kept.isFound ? (
           <p className={styles.found} role="status">

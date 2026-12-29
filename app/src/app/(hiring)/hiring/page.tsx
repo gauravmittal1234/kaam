@@ -83,12 +83,13 @@ export default async function HiringHomePage() {
                     panels={hiringPanels({
                       facts: guide.facts,
                       name: account.displayName ?? user.email,
+                      person: user.id,
                       roleHref: openRole ? `/hiring/roles/${openRole.roleId}` : '/hiring/roles',
                     })}
                     canHide
                   />
-                  {/* With no role there is nothing else here yet: what one leads to, to open and read. */}
-                  {home.roles.length === 0 ? <SampleCard /> : null}
+                  {/* Until somebody applies: what an application is, to open and read meanwhile. */}
+                  {home.roles.every((role) => role.total === 0) ? <SampleCard /> : null}
                 </Stack>
               ),
             }

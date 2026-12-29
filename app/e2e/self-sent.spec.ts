@@ -123,7 +123,7 @@ test('with no address there, the pitch says so before it is written and goes by 
   // On the card, on the job, and on the step before the writing.
   await page.goto('/matches');
   const card = page.getByTestId('match-row').filter({ hasText: title });
-  await expect(card.getByTestId('pitch-route')).toHaveText('Apply on their site');
+  await expect(card.getByTestId('pitch-route')).toHaveText('We look for an address');
   await openRole(page, title);
   await expect(page.getByTestId('pitch-route').first()).toContainText(
     'If there is none, use your pitch on their page.',

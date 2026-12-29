@@ -107,7 +107,7 @@ export function ApplicantsView({
             />
           ) : null}
           {interviews ? (
-            <DrawerButton size="sm" variant="ghost" title="Upcoming interviews" label="Interviews">
+            <DrawerButton size="sm" title="Interviews" label="Interviews">
               {interviews}
             </DrawerButton>
           ) : null}
@@ -339,7 +339,16 @@ function ApplicantsBoard({ list, place }: { list: ApplicantList; place: Applican
                   </Link>
                 }
                 lead={<BackgroundLine isCard background={item.background} />}
-                detail={place.roleId ? item.idea : item.roleTitle}
+                detail={
+                  <>
+                    <span className={styles.about} data-card>
+                      {item.idea}
+                    </span>
+                    {place.roleId || list.roles.length < 2 ? null : (
+                      <span className={styles.forRole}>{item.roleTitle}</span>
+                    )}
+                  </>
+                }
                 foot={
                   <>
                     {need ? (

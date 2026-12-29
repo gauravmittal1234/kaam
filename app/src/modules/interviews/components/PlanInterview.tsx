@@ -62,7 +62,11 @@ export function ProposeTimes({
       </Button>
       <Dialog
         size="wide"
-        title={label}
+        title={
+          'applicationId' in target
+            ? `Plan an interview with ${candidateName}`
+            : `Offer other times to ${candidateName}`
+        }
         isOpen={isOpen}
         onClose={close}
         isLocked={pending}
@@ -319,7 +323,7 @@ function Overlaps({ overlaps }: { overlaps: { time: string; with: TeamBusy[] }[]
               {others
                 .map(
                   (each) =>
-                    `is ${each.kind === 'booked' ? 'booked with' : 'on offer to'} ${each.candidateName}${
+                    `is ${each.kind === 'booked' ? 'booked with' : 'offered to'} ${each.candidateName}${
                       each.isYours || !each.organiserName ? '' : ` by ${each.organiserName}`
                     } from ${clockWords(each.from.slice(11))} to ${clockWords(each.to.slice(11))}`,
                 )

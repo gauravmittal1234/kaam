@@ -256,7 +256,7 @@ export function StageMover({
         </Button>
       )}
       <Dialog
-        title={`Where is ${candidateName} now?`}
+        title={`Move ${candidateName} to another stage`}
         isOpen={isOpen}
         isLocked={pending}
         onClose={close}

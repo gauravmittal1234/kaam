@@ -264,6 +264,7 @@ export function CompanyView({
                 {plural(team.length, 'person', 'people')}
               </Link>
             ) : null}
+            {own ? <EditCompany facts={own} /> : null}
           </div>
           {facts.length > 0 ? (
             <dl className={styles.facts}>
@@ -287,7 +288,6 @@ export function CompanyView({
                     : null}
                 </p>
               </div>
-              <EditCompany facts={own} />
             </div>
           ) : null}
           {company.isOnHold ? null : (

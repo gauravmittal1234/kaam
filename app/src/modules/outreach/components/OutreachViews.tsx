@@ -3,7 +3,7 @@ import { Avatar, ButtonLink, Icon } from '@/components/ui';
 import { formatDay, formatDayTime, plural } from '../format';
 import { CONNECTION_ENDED, type MailStatus, type MessageView, type TrackerPitch } from '../types';
 import { AutoRefresh } from './OutreachControls';
-import { MailNotice, RECIPIENT_LABEL, SettleCard, SETTLED_TEXT, who } from './parts';
+import { MailNotice, SettleCard, SETTLED_TEXT, who } from './parts';
 import styles from './outreach.module.css';
 
 export { TrackerDetail } from './ApplicationView';
@@ -169,7 +169,9 @@ function stepOf(message: MessageView): { text: string; look: 'done' | 'yours' | 
       return { text: 'Cancelled', look: 'off' };
     case 'planned':
       return {
-        text: message.dueAt ? `Drafted for you ${formatDay(message.dueAt)}` : 'Planned',
+        text: message.dueAt
+          ? `Rolish drafts it on ${formatDay(message.dueAt)}, and you approve it`
+          : 'Planned',
         look: 'next',
       };
     default:
@@ -230,11 +232,8 @@ function Story({
             <i aria-hidden="true">
               {look === 'done' ? <Icon name="check" size="sm" /> : <Avatar name={name} size="sm" />}
             </i>
-            <b>{name}</b>
-            <span>
-              {message.recipientType ? `${RECIPIENT_LABEL[message.recipientType]}. ` : ''}
-              {text}
-            </span>
+            <b>Follow-up to {name}</b>
+            <span>{text}</span>
           </li>
         );
       })}

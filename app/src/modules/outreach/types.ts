@@ -358,6 +358,8 @@ export interface ConversationSummary {
   heard: HeardBy;
   /** The newest reply from a person, cut short. Untrusted text: render as text only. */
   lastReplyPreview: string | null;
+  /** What the candidate answered after it, cut short. Null: the last word is not theirs. */
+  ownLastPreview: string | null;
   unreadCount: number;
   replyCount: number;
   /** The company wrote last, and the candidate has neither answered nor said it needs none. */

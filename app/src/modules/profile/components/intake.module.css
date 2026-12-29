@@ -41,9 +41,6 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: 24px;
-  width: 100%;
-  max-width: 760px;
-  margin: 0 auto;
 }
 /* Something is held over the page: all of it is the place to drop. */
 .page[data-over]::before {
@@ -181,9 +178,6 @@
 }
 
 /* ---- the words, pasted on a sheet ---- */
-.page[data-pasting] {
-  max-width: 1080px;
-}
 .pasted {
   display: grid;
   grid-template: auto auto / minmax(0, 1.2fr) minmax(0, 1fr);
@@ -290,7 +284,7 @@
 /* ---- the other ways in ---- */
 .others {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
   gap: 12px;
 }
 .way {
@@ -340,18 +334,16 @@
 .reading {
   display: grid;
   grid-template-columns: 320px minmax(0, 420px);
-  justify-content: center;
-  align-items: center;
-  gap: 80px;
-  min-height: calc(100dvh - var(--nav-h) - 160px);
+  align-items: start;
+  gap: 24px 80px;
+}
+/* The step and the title stand where they stood on the page before, and will on the next. */
+.reading > .readingTop {
+  grid-column: 1 / -1;
 }
 .readingWords {
   display: grid;
   gap: 16px;
-}
-.readingWords h1 {
-  font: 600 28px/36px var(--disp);
-  letter-spacing: -0.02em;
 }
 .readingWords > p {
   color: var(--mute);

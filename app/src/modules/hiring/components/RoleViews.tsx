@@ -27,8 +27,9 @@ import { Clamp } from './Clamp';
 import { BackgroundLine } from './BackgroundLine';
 import { CopyLink, RoleOpenButton, StageMover } from './HiringControls';
 import { NEED } from './needs';
-import { RoleDrafts } from './RoleDrafts';
+import { NoRoles, RoleDrafts } from './RoleDrafts';
 import { OnlyNewest } from './parts';
+import home from './home.module.css';
 import styles from './roles.module.css';
 
 const SOURCE_TEXT = {
@@ -89,8 +90,8 @@ function stepFor(role: CompanyRoleSummary, now: Date, isInReview: boolean) {
   if (!role.isEditable) {
     return {
       href: `/hiring/roles/new?from=${role.roleId}`,
-      label: 'Post it here to take applications',
-      short: 'Post it here',
+      label: 'Post it on Rolish to take applications',
+      short: 'Post on Rolish',
     };
   }
   const days = role.listedAt ? (now.getTime() - role.listedAt.getTime()) / DAY_MS : 0;
@@ -261,12 +262,7 @@ export function RolesView({
     return (
       <Stack>
         <PageHeader title="Roles" />
-        <RoleDrafts person={person} />
-        <Card>
-          <EmptyState art="hiring" icon="briefcase" title="No roles yet" tall action={postRole}>
-            Say what you need. Candidates it fits see it in their jobs.
-          </EmptyState>
-        </Card>
+        <NoRoles person={person} />
       </Stack>
     );
   }
@@ -310,12 +306,12 @@ export function RolesView({
 /** Why nobody can apply yet, in the words used everywhere. */
 function ReviewNote() {
   return (
-    <p className={styles.notice} data-testid="waiting-for-review">
-      <Icon name="clock" size="sm" />
-      <span>
+    <div className={home.strip} data-review data-testid="waiting-for-review">
+      <Icon name="clock" />
+      <p>
         <b>{IN_REVIEW.title}.</b> {IN_REVIEW.text}
-      </span>
-    </p>
+      </p>
+    </div>
   );
 }
 

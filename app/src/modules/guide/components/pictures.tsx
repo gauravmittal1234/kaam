@@ -3,7 +3,7 @@ import { Fit, JobCard } from '@/components/job-card';
 import { Avatar, Badge, Icon } from '@/components/ui';
 import type { MatchList } from '@/modules/matching';
 import { ReasonList } from '@/modules/matching/components';
-import { FEW_DETAILS, fewDetails } from '@/modules/matching/format';
+import { fewDetails } from '@/modules/matching/format';
 import styles from './pictures.module.css';
 
 /** What each step of the path leads to, drawn. Made-up things say that they are an example. */
@@ -54,8 +54,12 @@ export function PitchPicture({
         title={match.title}
         place={match.cities.join(', ') || null}
         pay={match.pay}
-        fit={<Fit score={match.score} />}
-        note={fewDetails({ pay: match.pay, reasons: match.topReasons }) ? FEW_DETAILS : null}
+        fit={
+          <Fit
+            score={match.score}
+            isThin={fewDetails({ pay: match.pay, reasons: match.topReasons }) !== null}
+          />
+        }
       />
       <ul className={styles.papers} aria-label="What we draft for it">
         <Paper icon="send" name="Email">

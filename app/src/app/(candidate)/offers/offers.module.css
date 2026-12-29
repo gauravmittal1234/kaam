@@ -8,7 +8,9 @@
 .asked:not(:has([data-testid='own-interview'])) {
   display: none;
 }
-.cols:not(:has([data-testid='own-interview'], [data-testid='own-offer'])) {
+.cols:not(
+  :has([data-testid='own-interview'], [data-testid='own-offer'], [data-testid='compare-offers'])
+) {
   display: none;
 }
 /* In the drawer: its own space is enough. */

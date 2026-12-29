@@ -260,6 +260,7 @@ export function RecipientFold({
   openTitle,
   isNeeded = false,
   aside,
+  hint,
   testId,
   children,
 }: {
@@ -273,6 +274,8 @@ export function RecipientFold({
   isNeeded?: boolean;
   /** One thing to do beside the line, while it is folded. */
   aside?: ReactNode;
+  /** What would make it better, said while it is folded. */
+  hint?: ReactNode;
   testId?: string;
   children: ReactNode;
 }) {
@@ -296,6 +299,12 @@ export function RecipientFold({
           </Button>
         )}
       </div>
+      {!isOpen && hint ? (
+        <p className={styles.toHint} data-testid="recipient-hint">
+          <Icon name="idea" size="sm" />
+          <span>{hint}</span>
+        </p>
+      ) : null}
       <div id={CHOICES_ID} data-testid={testId} hidden={!isOpen}>
         {children}
       </div>

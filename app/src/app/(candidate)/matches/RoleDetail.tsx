@@ -41,13 +41,7 @@ import {
   SaveButton,
 } from '@/modules/matching/components';
 import { descriptionBlocks } from '@/lib/description-blocks';
-import {
-  FEW_DETAILS,
-  fewDetails,
-  formatDay,
-  isOldPosting,
-  postedWhen,
-} from '@/modules/matching/format';
+import { fewDetails, formatDay, isOldPosting, postedWhen } from '@/modules/matching/format';
 import { listConnectionsAtCompany } from '@/modules/network';
 import { getPayView } from '@/modules/pay';
 import { PayCard } from '@/modules/pay/components';
@@ -421,9 +415,7 @@ export async function RoleDetail({
           <Title>{role.title}</Title>
           <p>{role.companyName}</p>
           <div className={own.meta} data-testid="role-meta">
-            <span>
-              {[where, kindOfWork, when, few ? FEW_DETAILS : null].filter(Boolean).join(' · ')}
-            </span>
+            <span>{[where, kindOfWork, when, null].filter(Boolean).join(' · ')}</span>
             {sources}
           </div>
           {inPane ? null : knownLink}
@@ -431,7 +423,7 @@ export async function RoleDetail({
         {match.isOutsidePreferences ? (
           <Badge tone="amber">Outside your preferences</Badge>
         ) : (
-          <Fit score={match.score} />
+          <Fit score={match.score} isThin={few !== null} />
         )}
       </div>
       <div className={own.pay}>

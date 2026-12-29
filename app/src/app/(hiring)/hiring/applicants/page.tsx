@@ -16,8 +16,8 @@ import {
   VerifyFirst,
   type ApplicantsPlace,
 } from '@/modules/hiring/components';
-import { listUpcomingForCompany } from '@/modules/interviews';
-import { UpcomingInterviewsList } from '@/modules/interviews/components';
+import { listPlannedForCompany } from '@/modules/interviews';
+import { PlannedInterviews } from '@/modules/interviews/components';
 
 export const metadata: Metadata = { title: 'Applicants' };
 export const dynamic = 'force-dynamic';
@@ -56,7 +56,7 @@ export default async function ApplicantsPage({
       stage: place.view === 'list' ? (place.stage ?? undefined) : undefined,
       narrowing: place.narrowing,
     }),
-    listUpcomingForCompany(actor),
+    listPlannedForCompany(actor),
   ]);
   const hasRole = list.roles.length > 0 || (await listCompanyRoles(actor)).length > 0;
   const asked = idOf(one(query.open));
@@ -72,7 +72,7 @@ export default async function ApplicantsPage({
       isOpen={isListed}
       hasRole={hasRole}
       isReviewed={account.company?.isReviewed ?? false}
-      interviews={interviews.length > 0 ? <UpcomingInterviewsList interviews={interviews} /> : null}
+      interviews={interviews.length > 0 ? <PlannedInterviews interviews={interviews} /> : null}
     />
   );
 }
