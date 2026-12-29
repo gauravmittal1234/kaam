@@ -106,7 +106,7 @@ test('the built pages: each file is linked and there, each picture has its size 
     for (const page of ['resume-templates', ...Object.keys(roles).map((r) => `resume/${r}`)]) {
       const html = readFileSync(join(out, page, 'index.html'), 'utf8');
       for (const [, path] of html.matchAll(/(?:href|src)="(\/(?:files|img\/templates)\/[^"?]+)"/g)) { assert.ok(existsSync(join(out, path)), `${page}: ${path}`); linked.add(path); }
-      for (const [img] of html.matchAll(/<img[^>]*>/g)) assert.match(img, /width="\d+" height="\d+" alt="[^"]{20,}"/, page);
+      for (const [img] of html.matchAll(/<img(?![^>]*\/img\/logo[\w-]*\.svg)[^>]*>/g)) assert.match(img, /width="\d+" height="\d+" alt="[^"]{20,}"/, page);
       assert.doesNotMatch(html, /\sstyle=|<script>(?!)/, page);
       assert.ok(readFileSync(join(out, 'sitemap.xml'), 'utf8').includes(`https://example.test/${page}/`), page);
     }

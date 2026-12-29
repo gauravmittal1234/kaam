@@ -1,5 +1,5 @@
 // A class that hides small extras on a phone once hid a whole page, because another page used the same name.
-// This builds the site, takes every rule in site.css that hides something on a phone, and reads each page as a phone shows it.
+// This builds the site, takes every rule in site.css, and in the page's own styles, that hides something on a phone, and reads each page as a phone shows it.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
@@ -22,7 +22,7 @@ export function hidden(css, width = 390) {
       if (head.startsWith('@media')) {
         const max = head.match(/max-width:(\d+)px/), min = head.match(/min-width:(\d+)px/);
         if (!/print|prefers/.test(head) && (!max || width <= +max[1]) && (!min || width >= +min[1])) read(body);
-      } else if (!head.startsWith('@') && /(display:none|visibility:hidden)/.test(body)) out.push(...head.split(/,(?![^(]*\))/).map((s) => s.trim()));
+      } else if (!head.startsWith('@') && /(display:none|(?<!backface-)visibility:hidden)/.test(body)) out.push(...head.split(/,(?![^(]*\))/).map((s) => s.trim()));
     }
   };
   read(text);
@@ -67,7 +67,8 @@ test('every page keeps its headings, its tables and its words on a phone', () =>
     const pages = readdirSync(out, { recursive: true }).filter((f) => f.endsWith('.html'));
     assert.ok(pages.length > 30, `only ${pages.length} pages were built`);
     for (const f of pages) {
-      const { all, seen, lost } = read(readFileSync(join(out, f), 'utf8'), rules);
+      const html = readFileSync(join(out, f), 'utf8'), own = [...html.matchAll(/href="\/(parts\/[\w-]+\.css)/g)].flatMap(([, at]) => hidden(readFileSync(join(out, at), 'utf8')));
+      const { all, seen, lost } = read(html, [...rules, ...own]);
       assert.deepEqual(lost, [], `${f} hides a heading or a table on a phone`);
       assert.ok(seen >= all * 0.8, `${f} shows ${seen} of its ${all} words on a phone`);
     }
