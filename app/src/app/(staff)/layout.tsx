@@ -4,6 +4,7 @@ import { Shell } from '@/components/shell/Shell';
 import { TopBar } from '@/components/shell/TopBar';
 import { requireStaff } from '@/lib/auth/staff-request';
 import { getConfig } from '@/lib/config';
+import { arePlansOn } from '@/modules/plans';
 import { staffSignOutAction } from './actions';
 import { loadQueueSummaries } from './queues';
 import styles from './staff.module.css';
@@ -30,6 +31,9 @@ export default async function StaffLayout({ children }: { children: ReactNode })
           { ...link('/staff/groups'), label: 'Groups', icon: 'flag' },
           { ...link('/staff/companies'), label: 'Companies', icon: 'briefcase' },
           { ...link('/staff/insiders'), label: 'Insiders', icon: 'people' },
+          ...(arePlansOn()
+            ? [{ ...link('/staff/plans'), label: 'Passes', icon: 'rupee' as const }]
+            : []),
           { href: '/staff/pages', label: 'Web pages', icon: 'link' },
           { href: '/staff/waitlist', label: 'Waitlist', icon: 'user' },
           { href: '/staff/answers', label: 'Answers', icon: 'chat' },

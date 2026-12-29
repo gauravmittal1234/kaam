@@ -4,6 +4,8 @@ import { requirePageUser } from '@/lib/auth';
 import { getMatchForRole } from '@/modules/matching';
 import { listConnectionsAtCompany } from '@/modules/network';
 import { getPitchIdsForRoles, isFinderOn, isPitchDraftingOn } from '@/modules/pitch';
+import { getAllowance } from '@/modules/plans';
+import { LeftLine, LimitNote } from '@/modules/plans/components';
 import { getPitchRoute } from '@/modules/pitch-routes';
 import { StartStep } from '@/modules/pitch-routes/components';
 import { getRole } from '@/modules/roles';
@@ -29,7 +31,10 @@ export default async function NewPitchPage({
     getPitchRoute(user.id, roleId),
   ]);
   if (!match || !role || !route) notFound();
-  const known = await listConnectionsAtCompany(user.id, role.companyId);
+  const [known, allowance] = await Promise.all([
+    listConnectionsAtCompany(user.id, role.companyId),
+    getAllowance({ userId: user.id }, 'pitch'),
+  ]);
   return (
     <StartStep
       role={{ id: role.id, title: role.title, companyName: role.companyName }}
@@ -37,6 +42,8 @@ export default async function NewPitchPage({
       knownCount={known.total}
       canDraft={isPitchDraftingOn()}
       looksForPeople={isFinderOn()}
+      left={<LeftLine allowance={allowance} />}
+      usedUp={allowance.isAllowed ? null : <LimitNote allowance={allowance} />}
     />
   );
 }

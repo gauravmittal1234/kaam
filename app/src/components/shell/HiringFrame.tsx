@@ -4,6 +4,7 @@ import { getConfig } from '@/lib/config';
 import { hiringFactsOf, listTips } from '@/modules/guide';
 import { TipHost } from '@/modules/guide/components';
 import { countHiringWaiting, getHiringPageActor } from '@/modules/hiring';
+import { arePlansOn } from '@/modules/plans';
 import { Shell } from './Shell';
 import { TopBar } from './TopBar';
 
@@ -53,6 +54,9 @@ export async function HiringFrame({ children }: { children: ReactNode }) {
               icon: 'people',
               words: 'invite colleague settings',
             },
+            ...(arePlansOn() && actor && !isOnHold
+              ? [{ href: '/hiring/plans', label: 'Plans and passes', icon: 'rupee' as const }]
+              : []),
             {
               href: '/hiring/account',
               label: 'Account',

@@ -329,6 +329,7 @@ export function HiringAccountView({
   signInEmail,
   signOut,
   deletion,
+  plan = null,
 }: {
   account: HiringAccount;
   /** Where their sign-in codes go. */
@@ -336,6 +337,8 @@ export function HiringAccountView({
   signOut: ReactNode;
   /** The way to delete their account. */
   deletion: ReactNode;
+  /** What the company has and what is left. Null while there are no plans. */
+  plan?: { text: string } | null;
 }) {
   const { company, recheck } = account;
   return (
@@ -360,6 +363,15 @@ export function HiringAccountView({
         </p>
       </Card>
       <Card>
+        {plan ? (
+          <div className={styles.leave}>
+            <div>
+              <h2>Your team’s plan</h2>
+              <p>{plan.text}</p>
+            </div>
+            <ButtonLink href="/hiring/plans">See it</ButtonLink>
+          </div>
+        ) : null}
         <div className={styles.leave}>
           <div>
             <h2>Signing in</h2>

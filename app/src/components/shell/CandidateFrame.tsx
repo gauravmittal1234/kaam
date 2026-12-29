@@ -7,6 +7,7 @@ import { candidateFactsOf, listTips } from '@/modules/guide';
 import { TipHost } from '@/modules/guide/components';
 import { countSteps, listNextSteps } from '@/modules/next-steps';
 import { getOpenings } from '@/modules/openings';
+import { arePlansOn } from '@/modules/plans';
 import { Shell } from './Shell';
 import { TopBar } from './TopBar';
 
@@ -79,6 +80,9 @@ export async function CandidateFrame({ children }: { children: ReactNode }) {
             { href: '/profile', label: 'Profile', icon: 'user' },
             { href: '/preferences', label: 'Preferences', icon: 'sliders' },
             { href: '/connect-ai', label: 'Connect your AI', icon: 'plug' },
+            ...(arePlansOn()
+              ? [{ href: '/plans', label: 'Plans and passes', icon: 'rupee' as const }]
+              : []),
             { href: '/account', label: 'Account', icon: 'gear' },
             { href: '/how-it-works', label: 'How Rolish works', icon: 'info' },
           ],

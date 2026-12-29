@@ -1,6 +1,7 @@
 import { groupReportsQueue } from '@/modules/groups';
 import { companiesQueue, heldCompaniesQueue } from '@/modules/hiring';
 import { insiderReportsQueue, waitingSessionsQueue } from '@/modules/insiders';
+import { arePlansOn, passRefundsQueue } from '@/modules/plans';
 import type { StaffQueue, StaffQueueItem } from '@/modules/staff';
 import { waitlistQueue } from '@/modules/waitlist';
 
@@ -11,6 +12,7 @@ const QUEUES: { queue: StaffQueue; href: string; one?: (id: number) => string }[
   { queue: heldCompaniesQueue, href: '/staff/companies' },
   { queue: insiderReportsQueue, href: '/staff/insiders' },
   { queue: waitingSessionsQueue, href: '/staff/insiders' },
+  { queue: passRefundsQueue, href: '/staff/plans' },
   { queue: waitlistQueue, href: '/staff/waitlist' },
 ];
 
@@ -33,7 +35,7 @@ const CLOCK_LABEL: Record<string, string> = { acknowledge: 'Acknowledge', decisi
 const isLate = (item: StaffQueueItem, now: Date) => item.clocks.some(({ dueAt }) => dueAt < now);
 
 export async function loadQueueSummaries(now: Date): Promise<QueueSummary[]> {
-  return Promise.all(
+  const all = await Promise.all(
     QUEUES.map(async ({ queue, href, one }) => {
       const items = await queue.load(now);
       const ahead = items
@@ -65,5 +67,9 @@ export async function loadQueueSummaries(now: Date): Promise<QueueSummary[]> {
         oldest: since.length > 0 ? new Date(Math.min(...since)) : null,
       };
     }),
+  );
+  // Nothing about passes is on the desk before there are any.
+  return all.filter(
+    ({ key, waiting }) => key !== passRefundsQueue.key || waiting > 0 || arePlansOn(now),
   );
 }
