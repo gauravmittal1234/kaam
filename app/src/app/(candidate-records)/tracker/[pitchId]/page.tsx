@@ -164,7 +164,7 @@ export default async function ApplicationPage({
       ) : null}
       {interviews.length === 0 && prep && isAnswered ? (
         <TimelineItem icon="idea">
-          <Card>
+          <Card id="prep">
             <CardHeader title="Interview prep" actions={prep} />
           </Card>
         </TimelineItem>

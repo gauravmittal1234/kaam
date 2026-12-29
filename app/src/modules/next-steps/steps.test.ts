@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { countSteps } from './index';
-import { isNews, nextSteps, type Facts } from './steps';
+import { isNews, isStanding, nextSteps, type Facts } from './steps';
 
 const NOW = new Date('2026-12-27T06:00:00Z');
 const inDays = (days: number) => new Date(NOW.getTime() + days * 86_400_000);
@@ -132,6 +132,7 @@ describe('nextSteps', () => {
       ...JOB,
       unreadMessages: 0,
       isOnHold: false,
+      stage,
       unseenStage: { eventId: 40, stage },
       ...some,
     });
@@ -146,8 +147,8 @@ describe('nextSteps', () => {
         section: 'applications',
         pitchId: 9,
         title: 'You are shortlisted',
-        action: 'See your application',
-        href: '/tracker/9',
+        action: 'Prepare',
+        href: '/tracker/9#prep',
       });
       expect(isNews(steps[0]!)).toBe(true);
       expect(countSteps(nextSteps(facts({ applications: [moved('shortlisted')] }), NOW))).toEqual({
@@ -156,9 +157,49 @@ describe('nextSteps', () => {
       });
     });
 
-    it('is gone once seen, and while the company is on hold', () => {
-      expect(keys({ applications: [moved('shortlisted', { unseenStage: null })] })).toEqual([]);
+    it('keeps a shortlist that was seen until its stage changes, and counts it on no badge', () => {
+      const seen = { unseenStage: null };
+      const steps = nextSteps(facts({ applications: [moved('shortlisted', seen)] }), NOW);
+      expect(steps).toMatchObject([
+        { key: 'shortlist-5', pitchId: 9, title: 'You are shortlisted', action: 'Prepare' },
+      ]);
+      expect(isStanding(steps[0]!)).toBe(true);
+      expect(isNews(steps[0]!)).toBe(false);
+      expect(countSteps(steps)).toEqual({ applications: 0, messages: 0 });
+      for (const stage of ['interview', 'offer', 'hired', 'not_moving_forward']) {
+        expect(keys({ applications: [moved(stage, seen)] })).toEqual([]);
+      }
+    });
+
+    it('says nothing of a shortlist while the company is on hold, or once times are offered', () => {
+      const seen = { unseenStage: null };
       expect(keys({ applications: [moved('shortlisted', { isOnHold: true })] })).toEqual([]);
+      expect(keys({ applications: [moved('shortlisted', { ...seen, isOnHold: true })] })).toEqual(
+        [],
+      );
+      const booked = { ...interview, status: 'booked', startsAt: inDays(3) };
+      expect(keys({ applications: [moved('shortlisted', seen)], interviews: [booked] })).toEqual([
+        'interview-2',
+      ]);
+    });
+
+    it('puts a shortlist that was seen after what is dated and before drafts', () => {
+      const booked = { ...interview, pitchId: 7, status: 'booked', startsAt: inDays(3) };
+      expect(
+        keys({
+          applications: [moved('shortlisted', { unseenStage: null })],
+          interviews: [booked],
+          pitches: [{ ...pitch, id: 11 }],
+        }),
+      ).toEqual(['interview-2', 'shortlist-5', 'review-11']);
+    });
+
+    it('offers no preparing where it is switched off', () => {
+      const [step] = nextSteps(
+        facts({ applications: [moved('shortlisted')], canPrepare: false }),
+        NOW,
+      );
+      expect(step).toMatchObject({ action: 'See your application', href: '/tracker/9' });
     });
 
     it('never announces that a team is not moving forward', () => {

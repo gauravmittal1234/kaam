@@ -240,9 +240,7 @@ export function Plan(props: PlanProps) {
                   title={<Link href={`/tracker/${item.pitchId}`}>{item.roleTitle}</Link>}
                   detail={`Sent ${writeDay(item.day)}`}
                   status={
-                    item.steps.length > 1 ? (
-                      <p className={styles.reached}>{nameOf(item)}</p>
-                    ) : null
+                    item.steps.length > 1 ? <p className={styles.reached}>{nameOf(item)}</p> : null
                   }
                 />
               ))}

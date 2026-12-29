@@ -31,20 +31,23 @@ test('the funnel starts empty, fills with what was sent, and moves with the pace
 
   await page.goto('/home');
   const card = page.getByTestId('home-funnel');
-  await expect(card.getByTestId('funnel-headline')).toContainText('Send your first');
+  await expect(card.getByTestId('funnel-week')).toContainText('0 of 10 sent');
   await expect(card.getByRole('link', { name: 'See your plan' })).toBeVisible();
-  await expect(card.getByTestId('funnel-action')).toHaveCount(0);
   await expectNoSidewaysScroll(page);
 
   run('e2e-seed-funnel.ts', email, '24', '3', '1', '0');
   await page.goto('/home');
+  // Home has one line of it: this week, and the way to the plan. The rest is on Applications.
+  await expect(card.getByTestId('funnel-week')).toContainText(/[1-9]\d* of 10 sent/);
+  await expect(card.getByTestId('next-interview')).toHaveCount(0);
+  await expectNoSidewaysScroll(page);
+  await page.goto('/tracker');
   await expect(card.getByTestId('funnel-headline')).toHaveText(
     '4 more applications to your next likely interview',
   );
-  // Home has one line of it: the counts, and the way to the plan.
   await expect(card.getByTestId('funnel-step-applied')).toContainText('24');
   await expect(card.getByTestId('funnel-step-interview')).toContainText('1');
-  await expectNoSidewaysScroll(page);
+  await page.goto('/home');
   await card.getByRole('link', { name: 'See your plan' }).click();
   await expect(page).toHaveURL(/\/progress$/);
 

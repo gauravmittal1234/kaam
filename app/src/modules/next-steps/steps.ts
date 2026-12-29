@@ -57,6 +57,13 @@ const NEWS: Partial<Record<NonNullable<OwnApplication['stage']>, string>> = {
 /** News is to be seen, not done: it is gone once the application has been opened. */
 export const isNews = (step: Pick<NextStep, 'key'>): boolean => step.key.startsWith('news-');
 
+/**
+ * A shortlist that has been seen. Home keeps it until the stage changes; it is no news any
+ * more and nothing waits on it, so no badge counts it.
+ */
+export const isStanding = (step: Pick<NextStep, 'key'>): boolean =>
+  step.key.startsWith('shortlist-');
+
 const DAY_MS = 24 * 60 * 60 * 1000;
 /** How long before an interview Rolish says "prepare". */
 const PREPARE_WITHIN_MS = 14 * DAY_MS;
@@ -67,7 +74,8 @@ const aboutOf = (item: { roleTitle: string; companyName: string }) =>
 /**
  * What waits for the candidate, most pressing first: a lost mailbox, since nothing goes out
  * and no reply shows without it, an offer to answer, a time to choose,
- * news from a hiring team, an interview to prepare for, someone who wrote back, and then their own drafts. Facts
+ * news from a hiring team, an interview to prepare for, a shortlist to prepare for, someone who
+ * wrote back, and then their own drafts. Facts
  * only: nothing is on the list because it would be good for them.
  */
 export function nextSteps(facts: Facts, now: Date): NextStep[] {
@@ -127,6 +135,10 @@ export function nextSteps(facts: Facts, now: Date): NextStep[] {
     });
   }
 
+  const prepared = (item: OwnApplication): Pick<NextStep, 'action' | 'href'> =>
+    facts.canPrepare
+      ? { action: 'Prepare', href: `/tracker/${item.pitchId}#prep` }
+      : { action: 'See your application', href: `/tracker/${item.pitchId}` };
   for (const item of facts.applications) {
     const stage = item.unseenStage?.stage;
     const title = stage && NEWS[stage];
@@ -147,8 +159,9 @@ export function nextSteps(facts: Facts, now: Date): NextStep[] {
       about: aboutOf(item),
       when: null,
       isUrgent: false,
-      action: 'See your application',
-      href: `/tracker/${item.pitchId}`,
+      ...(stage === 'shortlisted'
+        ? prepared(item)
+        : { action: 'See your application', href: `/tracker/${item.pitchId}` }),
     });
   }
 
@@ -181,6 +194,28 @@ export function nextSteps(facts: Facts, now: Date): NextStep[] {
         : canStart
           ? `/prep/new?interview=${interview.id}`
           : own(interview),
+    });
+  }
+
+  for (const item of facts.applications) {
+    const isOver = facts.tracked.some(
+      (each) => each.pitchId === item.pitchId && isEnded(each.stage),
+    );
+    const isMeeting = facts.interviews.some(
+      (each) => each.pitchId === item.pitchId && each.status !== 'cancelled',
+    );
+    if (item.stage !== 'shortlisted' || item.unseenStage || item.isOnHold) continue;
+    if (isOver || isMeeting) continue;
+    steps.push({
+      key: `shortlist-${item.applicationId}`,
+      section: 'applications',
+      pitchId: item.pitchId,
+      icon: 'star',
+      title: 'You are shortlisted',
+      about: aboutOf(item),
+      when: null,
+      isUrgent: false,
+      ...prepared(item),
     });
   }
 

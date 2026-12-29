@@ -4,7 +4,7 @@ import type { FunnelView } from '../index';
 import { currentStep, headline, homeHeadline, STEP_LABEL, STEPS, targetFor } from '../targets';
 import styles from './strip.module.css';
 
-/** The funnel on Home: one line of it, and the way to the plan. */
+/** The funnel beside the applications: one line of it, and the way to the plan. */
 export function FunnelCard({ view }: { view: FunnelView }) {
   const { counts, weeklyGoal } = view;
   const target = targetFor(view.roleType, counts);

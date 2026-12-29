@@ -297,7 +297,7 @@ test('an approved pitch is sent, a reply arrives, the tracker shows it and follo
   // “Heard back” sets itself, so it asks before leaving it.
   await page.getByRole('button', { name: 'Move it' }).click();
   await expect(page.getByTestId('tracker-stage')).toHaveText('Interview');
-  await page.goto('/home');
+  await page.goto('/tracker');
   await expect(page.getByTestId('home-funnel').getByTestId('funnel-step-interview')).toContainText(
     '1',
   );
