@@ -30,6 +30,8 @@ export async function generateMetadata({ searchParams }: Props): Promise<Metadat
   return {
     title,
     description,
+    // A door to one job, not a page to find by searching. It closes with the job.
+    robots: { index: false },
     openGraph: { type: 'website', siteName: appName, title, description, url },
     twitter: { card: 'summary', title, description },
   };

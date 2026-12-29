@@ -316,9 +316,14 @@ test('a candidate without a confirmed profile is told why there are no matches',
 });
 
 test('the matches screens send a signed-out visitor to sign-in', async ({ request }) => {
-  for (const address of ['/matches', '/matches/100']) {
+  // The address of one job is remembered by its number, whether or not there is such a job.
+  for (const [address, leadsTo] of [
+    ['/matches', '/sign-in'],
+    ['/matches/100', '/sign-in?job=100'],
+  ] as const) {
     const response = await request.get(address, { maxRedirects: 0 });
     expect(response.status()).toBe(307);
-    expect(response.headers()['location']).toMatch(/\/sign-in$/);
+    const { pathname, search } = new URL(response.headers()['location']!, 'http://rolish.test');
+    expect(`${pathname}${search}`).toBe(leadsTo);
   }
 });
