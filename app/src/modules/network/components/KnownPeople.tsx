@@ -4,7 +4,7 @@ import { useState, type ReactNode } from 'react';
 import { Avatar, Button, ButtonLink, Card, CardHeader } from '@/components/ui';
 import type { KnownFrom, RoleGroup } from '../constants';
 import { knownText } from '../message';
-import { ConnectionNote, type NoteRole } from './ConnectionNote';
+import { ConnectionNote, showNote, type NoteRole } from './ConnectionNote';
 import styles from './network.module.css';
 
 export interface KnownPerson {
@@ -17,14 +17,6 @@ export interface KnownPerson {
   roleGroup?: RoleGroup;
   knownFrom?: KnownFrom | null;
   knownAt?: string | null;
-}
-
-/** A note that has just opened: on screen as a whole where it fits, ready to type in. */
-function showNote(note: HTMLDivElement | null) {
-  if (!note) return;
-  const isStill = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  note.querySelector('textarea')?.focus({ preventScroll: true });
-  note.closest('li')?.scrollIntoView({ block: 'nearest', behavior: isStill ? 'auto' : 'smooth' });
 }
 
 /** Not worth a press for one more. */
