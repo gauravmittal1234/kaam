@@ -6,7 +6,8 @@ cd /srv/rolish/next/app
 /usr/bin/node --import tsx scripts/migrate.ts
 [ -n "${SITE_URL:-}" ] || exit 0
 fresh=$(mktemp -d /srv/rolish/site/new.XXXXXX)
-ROLISH_APP_URL="$APP_URL" ROLISH_SITE_OUT="$fresh" python3 ../site/build.py
+# Private testing: the privacy page is public, the pages that need a legal name are not (decision 737).
+ROLISH_POLICIES="${ROLISH_POLICIES:-private}" ROLISH_APP_URL="$APP_URL" ROLISH_SITE_OUT="$fresh" python3 ../site/build.py
 chmod 755 "$fresh"
 ln -sfn "$fresh" /srv/rolish/site/live.new
 mv -T /srv/rolish/site/live.new /srv/rolish/site/live
