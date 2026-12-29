@@ -187,7 +187,11 @@ export function ResumeIntake({
             label="Resume text"
             name="resumeText"
             value={text}
-            onChange={(event) => setText(event.target.value)}
+            onChange={(event) => {
+              setText(event.target.value);
+              // It was about the words that stood here before.
+              setTextError(null);
+            }}
             placeholder="Paste the whole resume here. The layout does not matter."
             rows={16}
             maxLength={LIMITS.resumeTextMaxChars}

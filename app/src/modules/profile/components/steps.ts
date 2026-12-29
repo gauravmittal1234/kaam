@@ -104,7 +104,9 @@ export function listSteps(
 
 /** The lines of the resume that these quotes were read from. */
 export function linesWith(lines: string[], quotes: string[]): Set<number> {
-  const wanted = quotes.map(foldForMatch).filter(Boolean);
+  const wanted = quotes
+    .map((quote) => foldForMatch(quote).replace(/[\s.,;:!?]+$/, ''))
+    .filter(Boolean);
   const found = new Set<number>();
   lines.forEach((line, at) => {
     const folded = foldForMatch(line);

@@ -62,6 +62,9 @@
 .under:not(:has(p:not([hidden]))) {
   display: none;
 }
+.cut {
+  color: var(--mar-text);
+}
 .error {
   color: var(--red);
 }

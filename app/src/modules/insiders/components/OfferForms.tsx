@@ -247,6 +247,7 @@ export function WorkEmailForm({
     return (
       <form
         className={styles.form}
+        onInput={() => confirm.setError(null)}
         onSubmit={(event) => {
           event.preventDefault();
           const code = new FormData(event.currentTarget).get('code');
@@ -283,6 +284,7 @@ export function WorkEmailForm({
   return (
     <form
       className={styles.form}
+      onInput={() => ask.setError(null)}
       onSubmit={(event) => {
         event.preventDefault();
         const email = new FormData(event.currentTarget).get('email');

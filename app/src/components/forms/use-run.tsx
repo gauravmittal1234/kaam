@@ -32,15 +32,34 @@ export function useRun() {
   return { pending, error, run, setError };
 }
 
-/** Comes into view when it appears, clear of the bars at the bottom of a phone. */
+/**
+ * Comes into view when it appears, clear of the bars at the bottom of a phone. Inside a form it
+ * goes as soon as an answer there is changed: it was about what was sent, not about what is being
+ * typed now. Sending again shows whatever is wrong then.
+ */
 export function Problem({ error }: { error: string | null }) {
   const line = useRef<HTMLParagraphElement>(null);
+  const [outdated, setOutdated] = useState<string | null>(null);
+  if (!error && outdated) setOutdated(null);
+  const shown = error === outdated ? null : error;
   useEffect(() => {
-    if (error) line.current?.scrollIntoView({ block: 'nearest' });
+    if (shown) line.current?.scrollIntoView({ block: 'nearest' });
+  }, [shown]);
+  useEffect(() => {
+    const form = error ? line.current?.closest('form') : null;
+    if (!form) return;
+    const change = () => setOutdated(error);
+    const send = () => setOutdated(null);
+    form.addEventListener('input', change);
+    form.addEventListener('submit', send);
+    return () => {
+      form.removeEventListener('input', change);
+      form.removeEventListener('submit', send);
+    };
   }, [error]);
   return (
-    <p ref={line} role="alert" className={styles.problem} hidden={!error}>
-      {error}
+    <p ref={line} role="alert" className={styles.problem} hidden={!shown}>
+      {shown}
     </p>
   );
 }

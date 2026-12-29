@@ -270,11 +270,14 @@ export function MovePanel({
 
 export function LinkForm({ sessionId, link }: { sessionId: number; link: string | null }) {
   const [isSaved, setSaved] = useState(false);
-  const { pending, error, run } = useRun();
+  const { pending, error, run, setError } = useRun();
   return (
     <form
       className={styles.form}
-      onChange={() => setSaved(false)}
+      onChange={() => {
+        setSaved(false);
+        setError(null);
+      }}
       onSubmit={(event) => {
         event.preventDefault();
         const value = new FormData(event.currentTarget).get('link');

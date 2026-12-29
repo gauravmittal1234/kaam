@@ -10,6 +10,8 @@ import {
   useState,
   type ReactNode,
 } from 'react';
+import { Button } from './Button';
+import { Icon } from './Icon';
 import styles from './Toast.module.css';
 
 /**
@@ -35,7 +37,7 @@ function heightOfPinned(toast: HTMLElement): number {
 export interface ToastOptions {
   /** Milliseconds before it goes away. Default 4000. */
   duration?: number;
-  /** One thing to do about it, such as Undo. It takes the place of "Dismiss". */
+  /** One thing to do about it, such as Undo. It stands before the button that closes it. */
   action?: { label: string; onPress: () => void };
 }
 
@@ -92,16 +94,29 @@ export function ToastProvider({ children }: { children: ReactNode }) {
         aria-live="polite"
       >
         <span>{message}</span>
-        <button
-          type="button"
+        {action ? (
+          <Button
+            size="sm"
+            variant="quiet"
+            tabIndex={visible ? 0 : -1}
+            onClick={() => {
+              dismiss();
+              action.onPress();
+            }}
+          >
+            {action.label}
+          </Button>
+        ) : null}
+        <Button
+          size="sm"
+          variant="quiet"
+          iconOnly
+          aria-label="Close"
           tabIndex={visible ? 0 : -1}
-          onClick={() => {
-            dismiss();
-            action?.onPress();
-          }}
+          onClick={dismiss}
         >
-          {action?.label ?? 'Dismiss'}
-        </button>
+          <Icon name="x" size="sm" />
+        </Button>
       </div>
     </ToastContext.Provider>
   );

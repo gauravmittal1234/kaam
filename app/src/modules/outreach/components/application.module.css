@@ -224,24 +224,7 @@
   transform: rotate(180deg);
 }
 .undo {
-  position: fixed;
-  left: 50%;
-  bottom: calc(20px + var(--foot-h, 0px));
-  z-index: 40;
-  transform: translateX(-50%);
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  width: max-content;
-  max-width: calc(100vw - 24px);
-  padding: 8px 8px 8px 16px;
-  border-radius: var(--r-lg);
-  background: var(--ink);
-  color: #fff;
-  box-shadow: var(--shadow-pop);
-}
-.undo span {
-  margin-right: 12px;
+  composes: bar from '../../../components/ui/Toast.module.css';
 }
 
 /* ---- on the board: where it can be moved ---- */

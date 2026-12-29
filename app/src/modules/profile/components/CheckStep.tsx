@@ -220,6 +220,7 @@ function Rewrite({
     <form
       noValidate
       className={styles.fix}
+      onInput={() => setError(undefined)}
       onSubmit={(event) => {
         event.preventDefault();
         if (!text.trim() && !canBeEmpty) setError('Your name is needed.');
