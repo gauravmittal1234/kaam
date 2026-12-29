@@ -599,3 +599,10 @@
 | 613 | A group or search party of one shows only "Invite friends" | Nobody would read a post there | Yes |
 | 614 | Pages in the "Me" menu mark that button in the top bar; they get no tab of their own | The smallest honest change | Yes |
 | 615 | On phones the status word on a row of the hiring Home is left out and the button stays | The name needs the room | Yes |
+| 616 | A plain reply says "Heard back" and a team's shortlist says "Shortlisted". A board column that holds both says "Heard back" | "Shortlisted" would be untrue for a plain reply | Yes |
+| 617 | Home is one ranked list for today, at most five rows, one button each. "Later" and swiping rows away are gone | A row leaves when the thing is really done | Yes |
+| 618 | "Prepare" on a shortlist opens the preparation card of that application | It does not start paid AI work by itself | Yes |
+| 619 | A job with an application leaves the job lists, their counts and the morning email, but not search or Saved | It has its place on Applications | Yes |
+| 620 | The morning's picks come first in the job list even when another job scores higher | They are that morning's news | Yes |
+| 621 | The long forecast on Your plan is closed on every visit | An average over months says nothing about today | Yes |
+| 622 | The interview calendar shows no example at all | Made-up interviews on real dates mislead | Yes |
