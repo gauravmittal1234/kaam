@@ -260,7 +260,7 @@ function SharePart({
         </div>
       </div>
       <div className={styles.inHand} aria-hidden="true" inert>
-        <PageScreen document={document} look={look} on="phone" isMoving={false} />
+        <PageScreen document={document} look={look} on="phone" />
       </div>
       {live ? (
         <>

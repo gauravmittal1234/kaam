@@ -424,6 +424,8 @@ export const resumeDocumentSchema = z.object({
   contact: z.array(contactItem),
   /** The page on the web only: what the person says they look for, in their own words. */
   note: line.optional(),
+  /** The page on the web only, in the design that tells results as cases: `special.stories`. */
+  stories: z.array(z.object({ title: line, problem: line, action: line, result: line })).optional(),
   sections: z.array(section),
 });
 export type ResumeDocument = z.infer<typeof resumeDocumentSchema>;

@@ -93,78 +93,411 @@
   padding: 12px 0;
 }
 
-/* How many letters a line has, so that it is set as large as its column takes and never cut. */
-.wr-n8 {
-  --n: 8;
+/* A name with a very long word, or in a script our letters do not have, needs no tight setting. */
+.wr-other :is(h1, h2, h3, h4) {
+  letter-spacing: 0;
 }
-.wr-n10 {
-  --n: 10;
+
+/* --- the pieces every layout is made of. A layout sets --ink, --soft, --line, --tint, --accent. */
+.wr-button {
+  padding: 0 20px;
+  border-radius: 8px;
+  box-shadow: inset 0 0 0 1px var(--line);
+  font-size: 15px;
+  font-weight: 600;
 }
-.wr-n12 {
-  --n: 12;
+.wr-button:hover {
+  background: var(--tint);
 }
-.wr-n14 {
-  --n: 14;
+.wr-main,
+.wr-main:hover {
+  background: var(--accent);
+  color: var(--on-accent, #fff);
+  box-shadow: none;
 }
-.wr-n16 {
-  --n: 16;
+.wr-main:hover {
+  filter: brightness(0.92);
 }
-.wr-n18 {
-  --n: 18;
+.wr-contact {
+  font-size: 15px;
+  line-height: 24px;
 }
-.wr-n20 {
-  --n: 20;
+.wr-contact li {
+  display: flex;
+  gap: 12px;
+  align-items: center;
 }
-.wr-n22 {
-  --n: 22;
+.wr-contact a {
+  padding: 8px 0;
+  text-decoration-color: var(--line);
 }
-.wr-n24 {
-  --n: 24;
+.wr-contact a:hover {
+  text-decoration-color: currentcolor;
 }
-.wr-n26 {
-  --n: 26;
+.wr .wr-copy {
+  min-width: 40px;
+  min-height: 40px;
+  color: var(--accent);
+  font-size: 13px;
+  font-weight: 600;
 }
-.wr-n28 {
-  --n: 28;
+.wr-lines {
+  display: grid;
+  gap: 14px;
 }
-.wr-n30 {
-  --n: 30;
+.wr-lines > li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 168px;
+  gap: 6px 40px;
+  align-items: start;
 }
-.wr-n32 {
-  --n: 32;
+.wr-lines > li > p {
+  text-wrap: pretty;
 }
-.wr-n34 {
-  --n: 34;
+.wr .wr-fig {
+  font-weight: 650;
 }
-.wr-n36 {
-  --n: 36;
+/* Before and after: two bars in the measure of the figures themselves. */
+.wr-change {
+  display: grid;
+  gap: 4px;
+  padding-top: 5px;
+  font-size: 13px;
+  line-height: 16px;
 }
-.wr-n38 {
-  --n: 38;
+.wr-change > span {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 68px;
+  gap: 10px;
+  align-items: center;
 }
-.wr-n40 {
-  --n: 40;
+.wr-change i {
+  height: 10px;
+  width: calc((var(--wt, 0) + var(--wu, 0)) * 1%);
+  border-radius: 2px;
+  background: var(--before);
 }
-.wr-n42 {
-  --n: 42;
+.wr-change > span + span i {
+  background: var(--accent);
 }
-.wr-n44 {
-  --n: 44;
+.wr-change small {
+  color: var(--soft);
+  white-space: nowrap;
+}
+.wr-change > span + span small {
+  color: var(--ink);
+  font-weight: 600;
+}
+/* The app draws an arrow here, and the page is shown inside the app as well. */
+.wr summary::before {
+  width: auto;
+  height: auto;
+  margin: 0;
+  border: 0;
+  transform: none;
+}
+.wr :not(.br-job) > summary::before {
+  content: none;
+}
+.wr-when {
+  color: var(--soft);
+  font-variant-numeric: tabular-nums;
+}
+.wr-when > * {
+  display: inline-block;
+}
+.wr-when > span:not(:last-child)::after {
+  content: '\00b7';
+  margin: 0 7px;
+}
+.wr-used {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 6px;
+  align-items: center;
+  color: var(--soft);
+  font-size: 14px;
+}
+.wr-used > span {
+  margin-right: 6px;
+}
+.wr a.wr-skill,
+.wr button.wr-skill {
+  display: inline-flex;
+  align-items: center;
+  min-height: 40px;
+  padding: 0;
+  color: var(--ink);
+  font-weight: 600;
+  text-align: left;
+  text-decoration: underline;
+  text-decoration-color: var(--before);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 5px;
+}
+.wr-used .wr-skill + .wr-skill {
+  margin-left: 10px;
+}
+.wr .wr-skill:hover,
+.wr .wr-skill[aria-current] {
+  color: var(--accent);
+  text-decoration-color: var(--accent);
+}
+.wr-seen {
+  display: inline-block;
+  padding: 8px 0;
+  color: var(--accent);
+}
+.wr a.wr-result,
+.wr button.wr-result {
+  display: grid;
+  gap: 6px;
+  align-content: start;
+  padding: 0;
+  text-align: left;
+  text-decoration: none;
+}
+.wr-result > span:not(.wr-change) {
+  text-wrap: pretty;
+}
+.wr-result small {
+  color: var(--soft);
+  font-size: 14px;
+}
+.wr-result:hover small {
+  color: var(--accent);
+  text-decoration: underline;
+}
+.wr-proof li {
+  display: grid;
+  grid-template-columns: minmax(96px, 0.28fr) minmax(0, 1fr) minmax(88px, 0.25fr);
+  gap: 0 24px;
+  align-items: baseline;
+  padding: 6px 0;
+  border-top: 1px solid var(--line);
+}
+.wr-proof li small {
+  color: var(--soft);
+  font-size: 14px;
+}
+.wr-proof li p {
+  padding: 8px 0;
+}
+.wr-others {
+  color: var(--soft);
+}
+.wr-proof ul + .wr-others {
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+}
+.wr-others > span {
+  color: var(--ink);
+  font-weight: 600;
+}
+.wr-list {
+  display: grid;
+  gap: 8px;
+}
+.wr-list small {
+  color: var(--soft);
+}
+
+/* One skill is being looked for: what shows it stays, and everything else steps back. */
+.wr [data-line],
+.wr [data-term] {
+  transition:
+    opacity 0.2s,
+    background-color 0.2s;
+}
+.wr.is-lens .wr-lines [data-line]:not(.is-lit) {
+  opacity: 0.38;
+}
+.wr .is-lit > [data-term].is-term,
+.wr .is-lit [data-term].is-term {
+  border-radius: 2px;
+  background: var(--mark);
+  box-shadow: 0 0 0 3px var(--mark);
+}
+.wr [data-line] {
+  scroll-margin-top: 96px;
+}
+.wr-lens {
+  position: sticky;
+  bottom: 20px;
+  z-index: 5;
+  display: flex;
+  gap: 4px;
+  align-items: center;
+  width: max-content;
+  max-width: calc(100cqw - 32px);
+  margin: 0 auto;
+  padding: 4px 8px 4px 20px;
+  border-radius: 12px;
+  background: var(--ink);
+  color: var(--paper);
+  font-size: 15px;
+  line-height: 24px;
+}
+.wr-lens p {
+  margin-right: 12px;
+}
+.wr-lens b {
+  font-weight: 650;
+}
+.wr .wr-lens button {
+  min-height: 44px;
+  padding: 0 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.wr .wr-lens button:hover {
+  text-decoration: underline;
+}
+/* A heading for those who listen to the page: the eye has no need of it. */
+.wr .wr-unseen {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.wr [hidden] {
+  display: none !important;
+}
+
+/* A place from 0 to 100, in tens and ones: the page allows no `style` on a thing. */
+.wr-f00 {
+  --ft: 0;
+}
+.wr-f10 {
+  --ft: 10;
+}
+.wr-f20 {
+  --ft: 20;
+}
+.wr-f30 {
+  --ft: 30;
+}
+.wr-f40 {
+  --ft: 40;
+}
+.wr-f50 {
+  --ft: 50;
+}
+.wr-f60 {
+  --ft: 60;
+}
+.wr-f70 {
+  --ft: 70;
+}
+.wr-f80 {
+  --ft: 80;
+}
+.wr-f90 {
+  --ft: 90;
+}
+.wr-f100 {
+  --ft: 100;
+}
+.wr-f0 {
+  --fu: 0;
+}
+.wr-f1 {
+  --fu: 1;
+}
+.wr-f2 {
+  --fu: 2;
+}
+.wr-f3 {
+  --fu: 3;
+}
+.wr-f4 {
+  --fu: 4;
+}
+.wr-f5 {
+  --fu: 5;
+}
+.wr-f6 {
+  --fu: 6;
+}
+.wr-f7 {
+  --fu: 7;
+}
+.wr-f8 {
+  --fu: 8;
+}
+.wr-f9 {
+  --fu: 9;
+}
+.wr-w00 {
+  --wt: 0;
+}
+.wr-w10 {
+  --wt: 10;
+}
+.wr-w20 {
+  --wt: 20;
+}
+.wr-w30 {
+  --wt: 30;
+}
+.wr-w40 {
+  --wt: 40;
+}
+.wr-w50 {
+  --wt: 50;
+}
+.wr-w60 {
+  --wt: 60;
+}
+.wr-w70 {
+  --wt: 70;
+}
+.wr-w80 {
+  --wt: 80;
+}
+.wr-w90 {
+  --wt: 90;
+}
+.wr-w100 {
+  --wt: 100;
+}
+.wr-w0 {
+  --wu: 0;
+}
+.wr-w1 {
+  --wu: 1;
+}
+.wr-w2 {
+  --wu: 2;
+}
+.wr-w3 {
+  --wu: 3;
+}
+.wr-w4 {
+  --wu: 4;
+}
+.wr-w5 {
+  --wu: 5;
+}
+.wr-w6 {
+  --wu: 6;
+}
+.wr-w7 {
+  --wu: 7;
+}
+.wr-w8 {
+  --wu: 8;
+}
+.wr-w9 {
+  --wu: 9;
 }
 
 /* What only works with the script is not drawn without it. */
 .wr:not(.is-live) :is(.wr-copy, .wr-live) {
   display: none;
-}
-/* Below the screen and not yet seen. The script alone sets this, so without it nothing is hidden. */
-.wr [data-in] {
-  transition:
-    opacity 0.7s cubic-bezier(0.16, 1, 0.3, 1),
-    transform 0.9s cubic-bezier(0.16, 1, 0.3, 1);
-}
-.wr .wr-wait {
-  opacity: 0;
-  transform: translateY(28px);
 }
 @media (prefers-reduced-motion: reduce) {
   .wr.wr *,
@@ -174,109 +507,73 @@
     transition: none !important;
   }
 }
+@container wr (max-width: 760px) {
+  .wr-lines > li {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .wr-lines .wr-change {
+    max-width: 260px;
+  }
+  .wr-contact {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 24px;
+  }
+  .wr-proof li {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 0 16px;
+  }
+  .wr-proof li p {
+    grid-row: 2;
+    grid-column: 1 / -1;
+    padding: 0 0 10px;
+  }
+}
 
-/* On paper: black on white, in one column, with nothing that only makes sense on a screen. */
+/* On paper: the same page, smaller, in black, without what can only be pressed. */
 @media print {
+  .wr.wr {
+    zoom: 0.76;
+  }
   .wr.wr,
   .wr.wr * {
-    position: static !important;
-    float: none !important;
-    width: auto !important;
-    min-height: 0 !important;
-    height: auto !important;
-    overflow: visible !important;
-    clip-path: none !important;
-    color: #111 !important;
     background: none !important;
-    border-color: #999 !important;
-    border-radius: 0 !important;
+    color: #111 !important;
     box-shadow: none !important;
-    transform: none !important;
+    opacity: 1 !important;
     animation: none !important;
-    font-size: 11pt !important;
-    text-indent: 0 !important;
-    text-align: left !important;
-    line-height: 1.45 !important;
-    margin-left: 0 !important;
-    margin-right: 0 !important;
-    padding: 0 !important;
+    transition: none !important;
   }
-  .wr.wr {
-    container-type: normal;
+  .wr.wr :is(header, div) {
+    position: static !important;
   }
-  .wr.wr *::before,
-  .wr.wr *::after {
+  /* The paper has its own edges. */
+  .wr.wr > div {
+    max-width: none;
+    padding: 0;
+  }
+  .wr.wr :is(nav, button, .wr-button, .wr-live, .wr-foot, [aria-hidden='true']) {
     display: none !important;
   }
-  .wr.wr *::first-letter {
-    float: none !important;
-    margin: 0 !important;
-    padding: 0 !important;
-    color: #111 !important;
-    font: inherit !important;
+  .wr.wr summary::before,
+  .wr.wr summary::after {
+    content: none !important;
   }
-  .wr.wr :is(div, section, article, header, main, aside, ul, ol) {
-    display: block !important;
-    max-width: none !important;
-    margin-left: 0 !important;
-    margin-right: 0 !important;
-    padding: 0 !important;
-    columns: auto !important;
-  }
-  .wr.wr li {
-    padding: 0 !important;
-    border: 0 !important;
-  }
-  .wr.wr .wr-wait {
-    opacity: 1 !important;
+  /* A skill is a button on the page and a word on paper. */
+  .wr.wr .wr-skill {
+    display: inline-block !important;
+    min-height: 0;
+    border: 0;
+    text-decoration: none;
   }
   .wr.wr details::details-content {
     block-size: auto !important;
     content-visibility: visible !important;
   }
-  .wr.wr [class*='skills'] li {
-    display: inline-block !important;
-    margin: 0 14pt 0 0 !important;
-  }
-  .wr.wr .wr-contact > * {
-    display: inline-block !important;
-    margin: 0 14pt 0 0 !important;
-  }
-  .wr.wr :is(section, article, header, aside) {
-    margin: 0 0 12pt !important;
-    border: 0 !important;
-  }
-  .wr.wr h1,
-  .wr.wr h1 * {
-    font-size: 26pt !important;
-    font-weight: 700 !important;
-    line-height: 1.15 !important;
-  }
-  .wr.wr h2,
-  .wr.wr h2 * {
-    font-size: 14pt !important;
-    line-height: 1.3 !important;
-    margin: 0 0 4pt !important;
-  }
-  .wr.wr h3 {
-    font-weight: 700 !important;
-  }
-  .wr.wr
-    :is(
-      svg,
-      nav,
-      canvas,
-      button,
-      input,
-      .wr-button,
-      .wr-live,
-      .wr-end,
-      .wr-foot,
-      [aria-hidden='true']
-    ) {
-    display: none !important;
-  }
-  .wr.wr article {
+  .wr.wr :is(article, li, summary) {
     break-inside: avoid;
+  }
+  .wr.wr :is(h2, h3) {
+    break-after: avoid;
   }
 }

@@ -38,8 +38,6 @@ export function WebStage({
   // Colours of the person's own page, so they are no tokens. Set here: the page allows no `style`.
   useEffect(() => {
     if (!colour) return;
-    table.current?.style.setProperty('--page-a', colour[0]);
-    table.current?.style.setProperty('--page-b', colour[1]);
     table.current?.style.setProperty('--page-c', colour[2]);
   }, [colour]);
   return (

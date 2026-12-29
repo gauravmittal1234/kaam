@@ -1,0 +1,280 @@
+@font-face {
+  font-family: 'WR Source';
+  font-style: normal;
+  font-weight: 200 900;
+  font-display: swap;
+  src: url('/web-fonts/source-serif-4.1.woff2') format('woff2');
+  unicode-range: U+0020-00FF, U+2013-2026, U+20AC, U+20B9, U+2190-2212;
+}
+@font-face {
+  font-family: 'WR Source';
+  font-style: normal;
+  font-weight: 200 900;
+  font-display: swap;
+  src: url('/web-fonts/source-serif-4-ext.1.woff2') format('woff2');
+  unicode-range: U+0100-024F;
+}
+.wr-document {
+  --paper: #fff;
+  --ink: #1a1a1a;
+  --soft: #626262;
+  --line: #dcdcdc;
+  --tint: #f5f5f5;
+  --before: #cbcbcb;
+  --accent: #1a1a1a;
+  --mark: #fff0a6;
+  background: var(--paper);
+  color: var(--ink);
+  font:
+    400 19px/30px 'WR Source',
+    Georgia,
+    serif;
+}
+.wr-document-navy {
+  --ink: #17191f;
+  --soft: #5b6270;
+  --line: #dadee6;
+  --before: #c5ccd9;
+  --accent: #1c3f77;
+  --mark: #dce8ff;
+}
+.wr-document-green {
+  --ink: #171c1a;
+  --soft: #59645f;
+  --line: #d9e1dd;
+  --before: #c2cfc9;
+  --accent: #14573f;
+  --mark: #d6f1e5;
+}
+.wr-document-wine {
+  --ink: #1e1719;
+  --soft: #6a5d61;
+  --line: #e4dbde;
+  --before: #d5c7cb;
+  --accent: #7a2340;
+  --mark: #fde0e8;
+}
+.do-page {
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 88px 40px 40px;
+}
+.do-page > * {
+  margin-right: 232px;
+  margin-left: 212px;
+}
+.do-who {
+  position: relative;
+}
+.do-results {
+  position: absolute;
+  top: 10px;
+  left: calc(100% + 40px);
+  display: grid;
+  gap: 18px;
+  width: 200px;
+  font-size: 16px;
+  line-height: 23px;
+}
+.do-results .wr-result {
+  gap: 2px !important;
+}
+.do-results small {
+  font-size: 15px;
+}
+.do-name {
+  color: var(--accent);
+  font-size: 46px;
+  font-weight: 500;
+  line-height: 52px;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+.wr-name-l .do-name,
+.wr-name-xl .do-name {
+  font-size: 38px;
+  line-height: 44px;
+}
+.do-headline {
+  margin-top: 6px;
+  font-size: 22px;
+  line-height: 31px;
+  text-wrap: pretty;
+}
+.do-facts,
+.do-note > span {
+  color: var(--soft);
+}
+.do-facts {
+  margin-top: 4px;
+}
+.do-reach {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 24px;
+}
+.wr-document .wr-button {
+  border-radius: 2px;
+  font-size: 17px;
+}
+.do-who .wr-contact {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 24px;
+  margin-top: 8px;
+  font-size: 17px;
+}
+.do-part {
+  margin-top: 48px;
+  scroll-margin-top: 32px;
+}
+.do-part > :first-child {
+  margin-bottom: 14px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--line);
+  color: var(--accent);
+  font-size: 24px;
+  font-weight: 500;
+  line-height: 32px;
+}
+.do-opening > :first-child {
+  display: none;
+}
+.do-opening {
+  margin-top: 32px;
+}
+.do-opening p + p {
+  margin-top: 10px;
+}
+.do-job {
+  position: relative;
+  scroll-margin-top: 32px;
+}
+.do-job + .do-job {
+  margin-top: 36px;
+}
+.do-job header > :first-child {
+  font-size: 20px;
+  font-weight: 650;
+}
+.do-job header p {
+  color: var(--soft);
+}
+/* In the margins: when it was, and what a line shows. */
+.do-when {
+  position: absolute;
+  top: 0;
+  right: calc(100% + 32px);
+  width: 180px;
+  color: var(--soft);
+  font-size: 16px;
+  line-height: 24px;
+  text-align: right;
+}
+.do-when small {
+  display: block;
+}
+.do-job .wr-lines {
+  gap: 10px;
+  margin-top: 12px;
+}
+.do-job .wr-lines > li {
+  position: relative;
+  display: block;
+}
+.do-job .wr-change {
+  position: absolute;
+  top: 2px;
+  left: calc(100% + 40px);
+  width: 192px;
+  font-size: 15px;
+}
+.do-job .wr-used {
+  margin-top: 6px;
+  font-size: 16px;
+}
+.do-studies .do-job + .do-job {
+  margin-top: 18px;
+}
+.wr-document .wr-proof li {
+  grid-template-columns: 150px minmax(0, 1fr);
+}
+.wr-document .wr-proof li:first-child {
+  border-top: 0;
+}
+.wr-document .wr-proof li small {
+  font-size: 17px;
+}
+.do-page > .wr-foot {
+  margin-top: 72px;
+  color: var(--soft);
+}
+@container wr (max-width: 1080px) {
+  .do-page {
+    max-width: 700px;
+    padding: 56px 32px 32px;
+  }
+  .do-page > * {
+    margin-right: 0;
+    margin-left: 0;
+  }
+  .do-results {
+    position: static;
+    gap: 12px;
+    width: auto;
+    margin-top: 20px;
+    padding-left: 16px;
+    border-left: 1px solid var(--before);
+    font-size: 17px;
+    line-height: 25px;
+  }
+  .do-when,
+  .do-job .wr-change {
+    position: static;
+    width: auto;
+    text-align: left;
+  }
+  .do-job .wr-change {
+    max-width: 260px;
+    margin-top: 2px;
+  }
+  .do-when small {
+    display: inline;
+  }
+  .do-when small::before {
+    content: '\00b7';
+    margin: 0 7px;
+  }
+}
+@container wr (max-width: 760px) {
+  .wr-document {
+    font-size: 18px;
+  }
+  .do-page {
+    padding: 32px 20px 24px;
+    font-size: 18px;
+    line-height: 28px;
+  }
+  .do-name {
+    font-size: 36px;
+    line-height: 40px;
+  }
+  .do-headline {
+    font-size: 19px;
+    line-height: 27px;
+  }
+  .do-part {
+    margin-top: 36px;
+  }
+  .do-opening {
+    margin-top: 24px;
+  }
+}
+/* One word of the name is longer than a phone is wide at the usual size. */
+@container wr (max-width: 760px) {
+  .wr-word .do-name {
+    font-size: 25px;
+    line-height: 31px;
+  }
+}

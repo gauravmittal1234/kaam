@@ -101,10 +101,12 @@ function isAsPublished(
   { page, file, look, web, special, hash }: PublicCopy,
   stored: string | null,
 ) {
+  // Stories came with the design that tells them, so a page from before it was made without them.
+  const { stories: _, ...before } = page;
   return (
     hash === stored ||
     (web !== null &&
-      formerLooks(web).some((old) => hashOf(page, file, look, old, special) === stored))
+      formerLooks(web).some((old) => hashOf(before, file, look, old, special) === stored))
   );
 }
 

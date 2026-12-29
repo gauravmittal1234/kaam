@@ -22,7 +22,7 @@ const render = (element: ReactElement) =>
   `<!DOCTYPE html>${(load('react-dom/server') as typeof ReactDomServer).renderToStaticMarkup(element)}`;
 
 const kept = new Map<WebDesign, string>();
-/** What every design stands on, and the one design. A page never carries the other nine. */
+/** What every design stands on, and the one design. A page never carries the others. */
 function styles(design: WebDesign): string {
   const known = kept.get(design);
   if (known !== undefined && process.env.NODE_ENV === 'production') return known;

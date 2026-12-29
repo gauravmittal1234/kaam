@@ -7,12 +7,9 @@ import {
   DESIGN,
   designsFor,
   lookOf,
-  ROLE_LABEL,
   roleFrom,
-  WEB_ROLES,
   type WebDesign,
   type WebLook,
-  type WebRole,
 } from '../web-resume/designs';
 import { PageScreen } from './PageScreen';
 import styles from './web-editor.module.css';
@@ -22,28 +19,23 @@ import styles from './web-editor.module.css';
  * press puts it on.
  */
 export function DesignGallery({
-  document,
+  documents,
   look,
   onChange,
 }: {
-  document: ResumeDocument;
+  /** The page in a design. They differ: only one of them tells stories. */
+  documents: (design: WebDesign) => ResumeDocument;
   look: WebLook;
   /** `isPressed`: chosen with a finger or a mouse, so the screen may go to where it is shown. */
   onChange: (look: WebLook, isPressed: boolean) => void;
 }) {
-  const own = roleFrom(document.headline);
-  const [role, setRole] = useState<WebRole | 'all'>('all');
+  const own = roleFrom(documents(look.design).headline);
   const [isOpen, setIsOpen] = useState(false);
   // The colour a person picked for a design is still there when they come back to it.
   const [picked, setPicked] = useState<Record<string, string>>({});
-  const shown = useDeferredValue(document);
-  const designs = useMemo(
-    () =>
-      designsFor(role === 'all' ? own : role).filter(
-        (design) => role === 'all' || DESIGN[design].roles.includes(role),
-      ),
-    [role, own],
-  );
+  const shown = useDeferredValue(documents);
+  // Those that suit the person's kind of work come first.
+  const designs = useMemo(() => designsFor(own), [own]);
   const row = useRef<HTMLDivElement>(null);
   const wasPressed = useRef(false);
 
@@ -65,21 +57,6 @@ export function DesignGallery({
     >
       <div className={styles.galleryHead}>
         <h2 id="designs-title">Try another design</h2>
-        <div className={styles.roles} role="group" aria-label="Made for">
-          {(['all', ...WEB_ROLES] as const).map((each) => (
-            <button
-              key={each}
-              type="button"
-              aria-pressed={role === each}
-              onClick={() => {
-                setRole(each);
-                row.current?.scrollTo({ left: 0 });
-              }}
-            >
-              {each === 'all' ? 'All' : ROLE_LABEL[each]}
-            </button>
-          ))}
-        </div>
         <div className={styles.turns}>
           {isOpen ? null : (
             <>
@@ -108,7 +85,7 @@ export function DesignGallery({
           <DesignCard
             key={design}
             design={design}
-            document={shown}
+            document={shown(design)}
             look={look.design === design ? look : lookOf(design, picked[design])}
             isOn={look.design === design}
             onChoose={(next) => {
@@ -137,7 +114,7 @@ function DesignCard({
 }) {
   const info = DESIGN[design];
   const card = useRef<HTMLLabelElement>(null);
-  // A page is drawn when its card comes near, and moves only while it is pointed at.
+  // A page is drawn when its card comes near, and is read through while it is pointed at.
   const [isNear, setIsNear] = useState(false);
   const [isPlaying, setIsPlaying] = useState(false);
   useEffect(() => {
@@ -173,13 +150,7 @@ function DesignCard({
       />
       <span className={styles.mini} aria-hidden="true" inert>
         {isNear ? (
-          <PageScreen
-            document={document}
-            look={look}
-            on="card"
-            isMoving={isPlaying}
-            isPlaying={isPlaying}
-          />
+          <PageScreen document={document} look={look} on="card" isPlaying={isPlaying} />
         ) : (
           <span className={styles.screen} data-on="card" />
         )}

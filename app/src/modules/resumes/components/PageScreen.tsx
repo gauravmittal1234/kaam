@@ -5,16 +5,11 @@ import type { ResumeDocument } from '../types';
 import type { WebLook } from '../web-resume/designs';
 import { enhance } from '../web-resume/enhance.js';
 import { WebResume } from '../web-resume/WebResume';
-import '../web-resume/bento.css';
-import '../web-resume/docs.css';
-import '../web-resume/feature.css';
-import '../web-resume/index.css';
-import '../web-resume/kite.css';
-import '../web-resume/launch.css';
-import '../web-resume/numbers.css';
-import '../web-resume/quiet.css';
-import '../web-resume/studio.css';
-import '../web-resume/timeline.css';
+import '../web-resume/brief.css';
+import '../web-resume/career.css';
+import '../web-resume/cases.css';
+import '../web-resume/document.css';
+import '../web-resume/profile.css';
 import '../web-resume/base.css';
 import { tour } from './tour';
 import styles from './web-editor.module.css';
@@ -28,7 +23,6 @@ export function PageScreen({
   document,
   look,
   on,
-  isMoving = true,
   isPlaying = false,
   onPlayed,
   ...region
@@ -36,8 +30,6 @@ export function PageScreen({
   document: ResumeDocument;
   look: WebLook;
   on: 'laptop' | 'phone' | 'card';
-  /** The page's own script runs, as it does for a visitor. */
-  isMoving?: boolean;
   /** The page is scrolled through from top to end, once. */
   isPlaying?: boolean;
   onPlayed?: () => void;
@@ -71,25 +63,20 @@ export function PageScreen({
     page.current?.scrollTo({ top: 0, behavior: 'instant' });
   }, [look.design]);
 
-  // What moves holds on to the parts it was started with, so new words or a new look start anew.
-  const drawn = `${look.design}.${look.palette}.${on}.${isMoving}.${JSON.stringify(document)}`;
+  // The page's own script runs, as it does for a visitor. It holds on to the parts it was started with, so new words or a new look start anew.
+  const drawn = `${look.design}.${look.palette}.${on}.${JSON.stringify(document)}`;
   useEffect(() => {
     const root = page.current?.firstElementChild;
-    if (!isMoving || !root) return;
+    if (!root) return;
     return enhance(root, { scroller: page.current });
-  }, [drawn, isMoving]);
+  }, [drawn]);
   useEffect(() => {
     if (!isPlaying || !page.current) return;
     return tour(page.current, () => played.current?.());
   }, [isPlaying, look.design]);
 
   return (
-    <div
-      ref={screen}
-      className={styles.screen}
-      data-on={on}
-      data-still={isMoving ? undefined : true}
-    >
+    <div ref={screen} className={styles.screen} data-on={on}>
       <div ref={page} className={styles.page} {...region}>
         <Page key={drawn} document={document} look={look} />
       </div>

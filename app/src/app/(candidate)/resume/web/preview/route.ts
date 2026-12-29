@@ -30,7 +30,9 @@ export async function GET(request: Request): Promise<Response> {
       : (settings.web ?? lookFromAccent(settings.accent));
     const nonce = request.headers.get('x-nonce');
     return new Response(
-      previewResumeHtml(publicDocument(source, settings, contact), look, { nonce }),
+      previewResumeHtml(publicDocument(source, { ...settings, web: look }, contact), look, {
+        nonce,
+      }),
       {
         headers: {
           'Content-Type': 'text/html; charset=utf-8',
