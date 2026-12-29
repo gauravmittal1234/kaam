@@ -740,6 +740,12 @@
   .wr-lines > li.has-chart {
     grid-template-columns: minmax(0, 1fr);
   }
+  .wr-when > * {
+    display: block;
+  }
+  .wr-when > span:not(:last-child)::after {
+    content: none;
+  }
   .wr-kinds {
     gap: 24px;
   }

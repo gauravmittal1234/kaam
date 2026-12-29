@@ -169,11 +169,6 @@ export function enhance(root, { scroller = null } = {}) {
 
 /** What one layout does that the others do not. */
 const DESIGNS = {
-  /** On a phone every result is closed at first, so that the first screen names several. */
-  cases({ root, all }) {
-    if (root.clientWidth <= 760) for (const each of all('.cs-cases details')) each.open = false;
-    return null;
-  },
   /** One minute or five: the page folds to what fits a screen, and each job opens by itself. */
   brief({ root, on, all }) {
     const jobs = all('details');

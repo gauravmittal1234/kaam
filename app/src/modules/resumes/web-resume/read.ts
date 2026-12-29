@@ -525,7 +525,7 @@ function cutAmount(text: string) {
   };
 }
 
-const capital = (text: string) => text.replace(/^\p{Ll}/u, (letter) => letter.toUpperCase());
+export const capital = (text: string) => text.replace(/^\p{Ll}/u, (letter) => letter.toUpperCase());
 
 export function shownOf(line: WebLine): Shown | null {
   const { figure, text } = line;
