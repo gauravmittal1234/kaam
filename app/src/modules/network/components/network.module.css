@@ -635,7 +635,8 @@
 .personSide > button {
   color: var(--ind);
 }
-/* A sign at rest. The words come with the pointer, so that no line repeats them. */
+/* A sign where the line is narrow. In words where there is room, and always: a word that comes
+   with the pointer or with an open note moves everything beside it. */
 .personSide b {
   position: absolute;
   width: 1px;
@@ -650,10 +651,8 @@
   clip-path: none;
   font: inherit;
 }
-@media (hover: hover) and (min-width: 961px) {
-  .list li:hover > .person > .personSide b,
-  .personSide:focus-within b,
-  .personSide[data-open] b {
+@media (min-width: 961px) {
+  .personSide b {
     position: static;
     width: auto;
     height: auto;
