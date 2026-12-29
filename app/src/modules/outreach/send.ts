@@ -52,6 +52,7 @@ import {
   isUnseen,
   inTransaction,
   listMessages,
+  loadBouncedAmong,
   loadMessage,
   loadOutreach,
   loadReplyThread,
@@ -259,6 +260,40 @@ export async function tooSoonFor(
 ): Promise<(NotYet & { text: string }) | null> {
   const wait = await firstWait(getDb(), pitch, emails, now);
   return wait && { ...wait, text: notYetText(wait) };
+}
+
+/**
+ * The same for a whole list of first emails, asked once: which cannot go yet, and which have
+ * an address that sent this person's mail back. By the `key` each was given with.
+ */
+export async function whenEachCanGo(
+  userId: number,
+  first: { key: number; pitchId: number | null; emails: string[] }[],
+  { now = new Date() }: { now?: Date } = {},
+): Promise<{ waits: Map<number, NotYet>; bounced: Set<string> }> {
+  const emails = [...new Set(first.flatMap((item) => item.emails))];
+  const [sent, bounced] = await Promise.all([
+    loadSentTo(getDb(), emails, lookBackFrom(now)),
+    loadBouncedAmong(userId, emails),
+  ]);
+  const waits = new Map<number, NotYet>();
+  for (const item of first) {
+    const wait = item.emails
+      .flatMap((email) => {
+        const lately = sent.get(mailboxOf(email)) ?? [];
+        return (
+          notYet(
+            email,
+            lately.filter((one) => one.pitchId !== item.pitchId),
+            userId,
+            now,
+          ) ?? []
+        );
+      })
+      .sort((a, b) => b.from.getTime() - a.from.getTime())[0];
+    if (wait) waits.set(item.key, wait);
+  }
+  return { waits, bounced };
 }
 
 /**

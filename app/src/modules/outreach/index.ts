@@ -13,6 +13,7 @@ export {
   requestSend,
   runSend,
   tooSoonFor,
+  whenEachCanGo,
 } from './send';
 export {
   approveDraft,

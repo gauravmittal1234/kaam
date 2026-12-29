@@ -86,6 +86,42 @@ export async function loadCompanyPeople(
     .limit(100);
 }
 
+/** For lists: everybody found at these companies after `since` who may be contacted. */
+export async function loadPeopleOfCompanies(
+  companyIds: number[],
+  since: Date,
+): Promise<Map<number, CompanyPerson[]>> {
+  const people = new Map<number, CompanyPerson[]>();
+  if (companyIds.length === 0) return people;
+  const rows = await getDb()
+    .select({
+      companyId: companyPeople.companyId,
+      id: companyPeople.id,
+      department: companyPeople.department,
+      fullName: companyPeople.fullName,
+      position: companyPeople.position,
+      email: companyPeople.email,
+      provenance: companyPeople.provenance,
+      sourceUrl: companyPeople.sourceUrl,
+      isVerified: companyPeople.isVerified,
+      confidence: companyPeople.confidence,
+    })
+    .from(companyPeople)
+    .where(
+      and(
+        inArray(companyPeople.companyId, companyIds),
+        gt(companyPeople.foundAt, since),
+        isNull(companyPeople.deletedAt),
+        mayBeContacted,
+      ),
+    )
+    .orderBy(companyPeople.id);
+  for (const { companyId, ...person } of rows) {
+    people.set(companyId, [...(people.get(companyId) ?? []), person]);
+  }
+  return people;
+}
+
 /** Somebody already found at the company under exactly this name. */
 export async function loadPersonByName(
   companyId: number,

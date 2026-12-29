@@ -18,6 +18,7 @@ import {
   type RecipientType,
   type RunKind,
   type RunStatus,
+  type SizeTier,
 } from './schema';
 import { mailboxOf, type PitchToAddress } from './limits';
 import { uncheckedSchema, type CheckedClaim, type PitchSummary } from './types';
@@ -563,6 +564,65 @@ export async function findDoNotContact(
     .limit(1);
   return row ?? null;
 }
+
+/** For lists: which of these addresses are on the list, by the same rule as `findDoNotContact`. */
+export async function loadUnwantedAmong(emails: string[]): Promise<Set<string>> {
+  if (emails.length === 0) return new Set();
+  const { rows } = await getDb().execute<{ email: string }>(sql`
+    SELECT e.email FROM unnest(${sql.param([...new Set(emails)])}::text[]) AS e(email)
+    WHERE EXISTS (
+      SELECT 1 FROM ${doNotContactEntries} d
+      WHERE d.deleted_at IS NULL AND (
+        (d.kind = 'address' AND regexp_replace(d.value, '\\+[^@]*@', '@')
+          = regexp_replace(lower(e.email), '\\+[^@]*@', '@'))
+        OR (d.kind = 'domain' AND ('.' || split_part(lower(e.email), '@', 2)) LIKE ('%.' || d.value))))`);
+  return new Set(rows.map((row) => row.email));
+}
+
+/** The people on the caller's own pitches for these roles, with the size each was planned for. */
+export async function loadRecipientsByRole(
+  userId: number,
+  roleIds: number[],
+): Promise<Map<number, { pitchId: number; sizeTier: SizeTier | null; people: OwnRecipient[] }>> {
+  if (roleIds.length === 0) return new Map();
+  const rows = await getDb()
+    .select({
+      pitchId: pitches.id,
+      roleId: pitches.roleId,
+      sizeTier: pitches.sizeTier,
+      id: pitchRecipients.id,
+      type: pitchRecipients.type,
+      fullName: pitchRecipients.fullName,
+      email: pitchRecipients.email,
+    })
+    .from(pitches)
+    .leftJoin(
+      pitchRecipients,
+      and(eq(pitchRecipients.pitchId, pitches.id), isNull(pitchRecipients.deletedAt)),
+    )
+    .where(
+      and(
+        eq(pitches.userId, userId),
+        inArray(pitches.roleId, roleIds),
+        isNull(pitches.deletedAt),
+        // Until it is drafted nobody has been looked for.
+        inArray(pitches.status, ['needs_review', 'approved']),
+      ),
+    )
+    .orderBy(pitchRecipients.id);
+  const byRole = new Map<
+    number,
+    { pitchId: number; sizeTier: SizeTier | null; people: OwnRecipient[] }
+  >();
+  for (const { roleId, pitchId, sizeTier, id, type, fullName, email } of rows) {
+    const own = byRole.get(roleId) ?? { pitchId, sizeTier, people: [] };
+    if (id !== null && type !== null) own.people.push({ id, type, fullName, email });
+    byRole.set(roleId, own);
+  }
+  return byRole;
+}
+
+export type OwnRecipient = Pick<RecipientRow, 'id' | 'type' | 'fullName' | 'email'>;
 
 export async function upsertDoNotContact(
   entry: { kind: 'address' | 'domain'; value: string; reason: string },

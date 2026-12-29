@@ -453,6 +453,23 @@ export async function hasBouncedFor(tx: DbOrTx, userId: number, email: string): 
   return row !== undefined;
 }
 
+/** For lists: which of these addresses sent this person's mail back, without their "+tag". */
+export async function loadBouncedAmong(userId: number, emails: string[]): Promise<Set<string>> {
+  if (emails.length === 0) return new Set();
+  const mailbox = sql<string>`regexp_replace(${outreachMessages.toEmail}, '\\+[^@]*@', '@')`;
+  const rows = await getDb()
+    .selectDistinct({ mailbox })
+    .from(outreachMessages)
+    .where(
+      and(
+        eq(outreachMessages.userId, userId),
+        isNotNull(outreachMessages.bouncedAt),
+        sql`${mailbox} = ANY(${sql.param([...new Set(emails.map(mailboxOf))])}::text[])`,
+      ),
+    );
+  return new Set(rows.map((row) => row.mailbox));
+}
+
 /**
  * Whether replies to this message cannot be seen: it counts as sent, but its thread is not
  * known. An answer goes on a thread that is watched already, so it does not count.
