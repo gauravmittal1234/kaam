@@ -1,4 +1,4 @@
-import { Avatar, ButtonLink, Icon } from '@/components/ui';
+import { ButtonLink } from '@/components/ui';
 import { PARTY_MAX_MEMBERS } from '../constants';
 import styles from './party.module.css';
 
@@ -21,31 +21,5 @@ export function PartyCard({
         Start a friends group
       </ButtonLink>
     </section>
-  );
-}
-
-/** What a party looks like once friends are in it. The people are an example, and it says so. */
-export function PartySketch() {
-  return (
-    <figure className={styles.sketch}>
-      <div aria-hidden="true">
-        {[
-          { name: 'You', sent: 4 },
-          { name: 'Friend One', sent: 3 },
-          { name: 'Friend Two', sent: null },
-        ].map(({ name, sent }) => (
-          <p key={name}>
-            <Avatar name={name} size="sm" />
-            <span>{name}</span>
-            {sent === null ? <small>Not shown</small> : <b>{sent}</b>}
-          </p>
-        ))}
-        <p>
-          <Icon name="eye" size="sm" />
-          <span>Friend One asks you to read a page</span>
-        </p>
-      </div>
-      <figcaption>Example</figcaption>
-    </figure>
   );
 }

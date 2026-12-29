@@ -1,0 +1,769 @@
+/* A small working copy: steps on a dark side, the open one on its stage. */
+.try {
+  display: grid;
+  grid-template-columns: 300px minmax(0, 1fr);
+  border-radius: 16px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  overflow: hidden;
+}
+.side {
+  padding: 24px 16px;
+  background: var(--ink);
+  color: var(--surface);
+}
+.steps {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 4px;
+}
+.steps button {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 64px;
+  padding: 8px 12px;
+  border-radius: var(--r-lg);
+  font: var(--t-row);
+  color: rgba(255, 255, 255, 0.72);
+  transition:
+    background-color var(--menu) var(--ease),
+    color var(--menu);
+}
+.steps button:hover {
+  color: var(--surface);
+}
+.steps button[aria-current] {
+  background: rgba(255, 255, 255, 0.12);
+  color: var(--surface);
+}
+.steps button:focus-visible {
+  outline-color: var(--mar);
+}
+.number {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: var(--r-full);
+  box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.32);
+  font: var(--t-label);
+  transition: background-color var(--menu);
+}
+[aria-current] > .number {
+  background: var(--mar);
+  box-shadow: none;
+  color: var(--ink);
+}
+[data-done] .number {
+  background: var(--ind);
+  box-shadow: none;
+  color: var(--surface);
+}
+.main {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.ask {
+  padding: 24px 32px 20px;
+}
+/* Under the bar of the page, and the steps above it. */
+.ask h2 {
+  scroll-margin-top: 140px;
+  font: 600 24px/32px var(--disp);
+  letter-spacing: -0.015em;
+}
+.ask h2:focus {
+  outline: none;
+}
+.ask p {
+  margin-top: 4px;
+  font: var(--t-read);
+  color: var(--ink2);
+}
+.stage {
+  flex: 1;
+  display: grid;
+  min-height: 424px;
+  padding: 32px;
+  background: var(--ind-soft);
+}
+.stage > * {
+  align-self: center;
+}
+.stage[data-moved] {
+  animation: arrive var(--move) var(--ease);
+}
+@keyframes arrive {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+}
+.foot {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 16px 32px;
+}
+.foot > span {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font: var(--t-meta);
+  color: var(--mute);
+}
+.foot svg {
+  flex: none;
+}
+
+/* ---- pick one or some ---- */
+.wants {
+  display: grid;
+  align-content: start;
+  gap: 20px;
+}
+.picks > span {
+  display: block;
+  margin-bottom: 8px;
+  font: var(--t-label);
+}
+.picks > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.picks button {
+  min-height: 36px;
+  padding: 6px 14px;
+  border-radius: 18px;
+  background: var(--surface);
+  box-shadow: inset 0 0 0 1px var(--line2);
+  font: 500 14px/20px var(--body);
+  color: var(--ink2);
+  transition:
+    background-color var(--fast),
+    color var(--fast),
+    transform var(--fast);
+}
+.picks button:hover {
+  box-shadow: inset 0 0 0 1px var(--ind);
+}
+.picks button:active {
+  transform: scale(0.96);
+}
+.picks button[aria-pressed='true'] {
+  background: var(--ind);
+  box-shadow: none;
+  color: var(--surface);
+}
+
+/* ---- 1: jobs that sort themselves, or a posting that writes itself ---- */
+.jobs {
+  display: grid;
+  grid-template-columns: 236px minmax(0, 1fr);
+  gap: 32px;
+  align-items: center;
+}
+.ranked {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+.ranked li {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 16px;
+  border-radius: var(--r-lg);
+  background: var(--surface);
+  transition: box-shadow var(--fast);
+}
+.ranked li:hover {
+  box-shadow: 0 0 0 2px var(--ind);
+}
+.ranked li > div {
+  flex: 1;
+  min-width: 0;
+}
+.ranked button {
+  font: var(--t-label);
+}
+.ranked button::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: var(--r-lg);
+}
+.ranked p {
+  font: var(--t-meta);
+  color: var(--mute);
+}
+.ranked li > p {
+  flex: none;
+}
+p.why {
+  font: var(--t-meta);
+  color: var(--mute);
+}
+p.why[data-good] {
+  color: var(--green);
+}
+
+.sheet {
+  padding: 24px;
+  border-radius: var(--r-lg);
+  background: var(--surface);
+  box-shadow: var(--shadow-pop);
+  font: var(--t-read);
+  color: var(--ink2);
+  animation: arrive var(--enter) var(--ease);
+}
+.sheet h3 {
+  margin-bottom: 8px;
+  font: var(--t-section);
+  color: var(--ink);
+  text-wrap: balance;
+}
+.sheet p + p {
+  margin-top: 8px;
+}
+.pay {
+  font: 600 20px/28px var(--body);
+  color: var(--ink);
+}
+
+/* ---- 2: a page whose lines say where they come from ---- */
+.papers {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 220px;
+  gap: 24px;
+  align-items: center;
+}
+.paper {
+  display: grid;
+  justify-items: start;
+  gap: 12px;
+  min-width: 0;
+}
+.paper .sheet {
+  width: 100%;
+  min-height: 252px;
+}
+.marked {
+  display: inline;
+  padding: 1px 2px;
+  border-radius: 4px;
+  background: linear-gradient(var(--mar-soft), var(--mar-soft));
+  box-shadow: inset 0 -2px 0 var(--mar);
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+  color: var(--ink);
+  transition: background-color var(--fast);
+}
+.marked:hover,
+.marked[aria-pressed='true'] {
+  background: var(--mar);
+}
+.own {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 12px;
+  border-bottom: 2px dashed var(--control);
+}
+.own:focus-within {
+  border-bottom: 2px solid var(--ind);
+}
+.own input {
+  padding: 0;
+  flex: 1;
+  min-width: 0;
+  min-height: 40px;
+  border: 0;
+  background: none;
+  font: var(--t-read);
+  color: var(--ink);
+}
+.own input:focus {
+  outline: none;
+}
+.source {
+  animation: arrive var(--enter) var(--ease);
+}
+.source > svg {
+  color: var(--ind);
+}
+.source h3 {
+  margin-top: 8px;
+  font: var(--t-label);
+}
+.source p {
+  margin-top: 4px;
+  font: var(--t-read);
+  color: var(--ink);
+}
+.source small {
+  display: block;
+  margin-top: 12px;
+  font: var(--t-meta);
+  color: var(--ink2);
+}
+.funnel {
+  list-style: none;
+  margin: 0 0 12px;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+  font: var(--t-meta);
+}
+.funnel li {
+  display: grid;
+  grid-template-columns: 104px minmax(0, 1fr) 32px;
+  align-items: center;
+  gap: 12px;
+}
+.funnel svg {
+  width: 100%;
+  height: 20px;
+  border-radius: 4px;
+  background: var(--sunken);
+}
+.funnel rect {
+  fill: var(--ind);
+}
+.funnel li:nth-child(2) rect {
+  fill: var(--mar);
+}
+.funnel b {
+  text-align: right;
+  color: var(--ink);
+}
+.lines {
+  margin: 0 0 12px;
+  padding-left: 20px;
+  display: grid;
+  gap: 8px;
+}
+
+/* ---- 3: a letter that waits ---- */
+.send {
+  justify-self: center;
+  display: grid;
+  gap: 20px;
+  justify-items: center;
+  width: 100%;
+  max-width: 440px;
+  text-align: center;
+}
+.letter {
+  position: relative;
+  display: grid;
+  gap: 4px;
+  width: 100%;
+  padding: 24px;
+  border-radius: var(--r-lg);
+  background: var(--surface);
+  box-shadow: var(--shadow-pop);
+  text-align: left;
+  color: var(--ink2);
+  transition: box-shadow var(--move);
+}
+.letter p {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  min-height: 40px;
+}
+.letter p > span:first-child {
+  width: 44px;
+  color: var(--mute);
+}
+.letter b {
+  font-weight: 600;
+  color: var(--ink);
+}
+.plane {
+  position: absolute;
+  right: 20px;
+  bottom: 20px;
+  width: 40px;
+  height: 40px;
+  fill: var(--ind-soft);
+  stroke: var(--ind);
+  stroke-width: 2.5;
+  stroke-linejoin: round;
+}
+.send[data-sent] .plane {
+  opacity: 0;
+  animation: fly 720ms var(--ease);
+}
+@keyframes fly {
+  0% {
+    opacity: 1;
+    transform: none;
+  }
+  25% {
+    transform: translate(-16px, 8px) rotate(-6deg);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(200px, -180px) scale(0.6);
+  }
+}
+.sentWord {
+  display: grid;
+  gap: 4px;
+}
+.sentWord strong {
+  font: var(--t-section);
+}
+.sentWord span {
+  color: var(--ink2);
+}
+
+/* ---- 4: the days after ---- */
+.days {
+  display: grid;
+  gap: 28px;
+}
+.dayNow {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  min-height: 128px;
+  padding: 24px;
+  border-radius: var(--r-lg);
+  background: var(--surface);
+  box-shadow: var(--shadow-pop);
+  animation: arrive var(--enter) var(--ease);
+}
+.dayNow > span {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  border-radius: 16px;
+  background: var(--mar);
+  color: var(--ink);
+}
+.dayNow small {
+  font: var(--t-meta);
+  color: var(--mute);
+}
+.dayNow h3 {
+  font: 600 20px/28px var(--disp);
+}
+.dayNow p {
+  font: var(--t-read);
+  color: var(--ink2);
+}
+.scrub {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+.scrub > span {
+  flex: none;
+  width: 56px;
+  font-variant-numeric: tabular-nums;
+}
+.scrub b {
+  font: var(--t-section);
+}
+.scrub input {
+  flex: 1;
+  min-width: 0;
+  height: 40px;
+  accent-color: var(--ind);
+  cursor: grab;
+}
+.marks {
+  list-style: none;
+  margin: -12px 0 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 8px;
+}
+.marks button {
+  width: 100%;
+  min-height: 56px;
+  padding: 8px 12px;
+  border-top: 3px solid var(--ind-band);
+  font: var(--t-label);
+  color: var(--mute);
+  transition:
+    border-color var(--menu),
+    color var(--menu);
+}
+.marks small {
+  display: block;
+  font: var(--t-meta);
+  color: var(--mute);
+}
+.marks li[data-done] button {
+  border-color: var(--ind);
+  color: var(--ink);
+}
+.small {
+  margin-top: -12px;
+  font: var(--t-meta);
+  color: var(--ink2);
+}
+
+/* ---- hiring: people with an idea, and an answer ---- */
+.people {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 24px;
+  align-items: center;
+}
+.people > ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+.people > ul button {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 72px;
+  padding: 12px 16px;
+  border-radius: var(--r-lg);
+  background: rgba(255, 255, 255, 0.56);
+  transition:
+    background-color var(--fast),
+    box-shadow var(--fast);
+}
+.people > ul button:hover {
+  background: var(--surface);
+}
+.people > ul button[aria-pressed='true'] {
+  background: var(--surface);
+  box-shadow: 0 0 0 2px var(--ind);
+}
+.people button > span:not([class*='avatar']) {
+  min-width: 0;
+}
+.people strong {
+  display: block;
+  font: var(--t-label);
+}
+.people small {
+  font: var(--t-meta);
+  color: var(--mute);
+}
+.people em {
+  margin-left: auto;
+  font: var(--t-small);
+  color: var(--green);
+}
+.people .sheet {
+  min-height: 232px;
+}
+.with {
+  list-style: none;
+  margin: 20px 0 0;
+  padding: 16px 0 0;
+  border-top: 1px solid var(--line);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  font: var(--t-meta);
+}
+.with li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.with svg {
+  color: var(--ind);
+}
+.answer {
+  justify-self: center;
+  display: grid;
+  gap: 20px;
+  width: 100%;
+  max-width: 560px;
+}
+.answers {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+.answers button {
+  min-height: 48px;
+  border-radius: var(--r-lg);
+  background: var(--surface);
+  font: var(--t-label);
+  text-align: center;
+  transition: box-shadow var(--fast);
+}
+.answers button:hover {
+  box-shadow: 0 0 0 1px var(--ind);
+}
+.answers button[aria-pressed='true'] {
+  box-shadow: 0 0 0 2px var(--ind);
+  color: var(--ind-press);
+}
+.told {
+  margin: 0;
+  padding: 20px 24px 24px;
+  border-radius: 4px 16px 16px;
+  background: var(--surface);
+  box-shadow: var(--shadow-pop);
+  animation: arrive var(--enter) var(--ease);
+}
+.told figcaption {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 12px;
+  font: var(--t-meta);
+  color: var(--mute);
+}
+.told p {
+  font: 400 18px/28px var(--body);
+  text-wrap: pretty;
+}
+.saying {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  color: var(--ink2);
+}
+
+@media (max-width: 1100px) {
+  .try {
+    grid-template-columns: 220px minmax(0, 1fr);
+  }
+  .jobs,
+  .papers,
+  .people {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 20px;
+  }
+}
+@media (max-width: 760px) {
+  .try {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .side {
+    padding: 12px;
+  }
+  /* The steps become numbers in a row. The open one is named under them. */
+  .steps {
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
+  }
+  .steps button {
+    justify-content: center;
+    min-height: 48px;
+    padding: 4px;
+  }
+  .name {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .ask {
+    padding: 20px 16px 16px;
+  }
+  .ask h2 {
+    font: 600 20px/28px var(--disp);
+  }
+  .stage {
+    min-height: 0;
+    padding: 20px 16px;
+  }
+  .stage > * {
+    align-self: start;
+  }
+  .foot {
+    flex-wrap: wrap;
+    padding: 16px;
+  }
+  .foot > span {
+    flex-basis: 100%;
+  }
+  .foot > :last-child {
+    margin-left: auto;
+  }
+  .picks button {
+    min-height: 40px;
+  }
+  .ranked li {
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: 8px 12px;
+    padding: 12px;
+  }
+  .ranked li > div {
+    flex-basis: calc(100% - 60px);
+  }
+  .ranked li > p {
+    margin-left: 52px;
+  }
+  .sheet,
+  .letter,
+  .dayNow {
+    padding: 16px;
+  }
+  .paper .sheet {
+    min-height: 0;
+  }
+  .paper {
+    justify-items: stretch;
+  }
+  .dayNow {
+    align-items: flex-start;
+    gap: 12px;
+    min-height: 148px;
+  }
+  .dayNow > span {
+    width: 44px;
+    height: 44px;
+  }
+  .marks {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+    margin-top: -16px;
+  }
+  .marks button {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    min-height: 44px;
+    padding: 4px 12px;
+    border-top: 0;
+    border-left: 3px solid var(--ind-band);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .stage[data-moved],
+  .sheet,
+  .source,
+  .dayNow,
+  .told,
+  .send[data-sent] .plane {
+    animation: none;
+  }
+}

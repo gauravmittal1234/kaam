@@ -731,3 +731,11 @@
 | 755 | Contacts start as the person set them for their web resume, and are off when they set none. The file is off until ticked | Sharing is always a choice they made | Yes |
 | 756 | The page stays up when the job closes, until the person takes it down. They are told the job is no longer listed | They gave the link out; it should not break behind their back | Yes |
 | 757 | Views are counted as on a pitch's page: time only, not the owner, not known programs, once a minute | One rule, already explained to people | Yes |
+| 760 | A person can download what they gave Rolish as one JSON file from Account. It holds only their own data. People they wrote to, connections, recordings' words and groups are left out, and the file says so | It is about other people too, or needs its own care | Yes |
+| 761 | Account says what is held and who can read it, in counts. Groups are named but not counted there | Group code may be used only by the group screens | Yes |
+| 762 | Empty screens in Groups and Insiders show a made-up example to press through, always labelled as made up | An icon and a sentence do not say what the place is for | Yes |
+| 763 | In a group, the newest question nobody has answered stands first with its answer box open. From four posts, the posts can be narrowed to questions or jobs | It is the one post where a member can help | Yes |
+| 764 | Open groups are searched by name and description as the person types. The words stand in the address | A list to read through is no way to find a group; the words are about groups, not people | Yes |
+| 765 | Insiders are listed with their first free time on each of three days. A press opens the profile with that time picked. Nothing is kept until "Continue to payment", and a time that has gone is said | The time is what decides a call | Yes |
+| 766 | Questions to start from are written by us for each topic. None asks for a referral, for interview questions or for what an employer keeps to itself. Picked ones go into the note the insider reads | People did not know what a call is for | Yes |
+| 767 | A finished session nobody has given feedback on stands first in My sessions | It read "Booked" in a list of past ones | Yes |

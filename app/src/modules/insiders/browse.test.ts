@@ -49,7 +49,13 @@ describe('what a candidate sees of an insider', () => {
       roleTitle: 'Engineering Manager',
       companyName: 'Tidewater Pay (fictional)',
       nextFree: new Date('2026-12-28T12:30:00Z'),
+      timesMinutes: 20,
     });
+    // One time a day, so that a person can pick a day from the list.
+    const days = insiders[0]!.times.map((time) => time.toISOString().slice(0, 10));
+    expect(insiders[0]!.times[0]).toEqual(insiders[0]!.nextFree);
+    expect(new Set(days).size).toBe(days.length);
+    expect(days.length).toBeLessThanOrEqual(3);
     const all = JSON.stringify([insiders, await getInsider(w.asha, w.insiderId, { now: NOW })]);
     expect(all).not.toMatch(/ira@|ira\.w|userId|hash/i);
   });

@@ -42,7 +42,7 @@ export function SlotPicker({
 }) {
   const name = useId();
   const days = [...new Set(slots.map((slot) => indiaDateOf(new Date(slot))))];
-  const [picked, setPicked] = useState<string | null>(null);
+  const [picked, setPicked] = useState<string | null>(value ? indiaDateOf(new Date(value)) : null);
   const day = picked && days.includes(picked) ? picked : days[0];
   if (!day) {
     return <p className={styles.small}>No free time in the next four weeks for this length.</p>;

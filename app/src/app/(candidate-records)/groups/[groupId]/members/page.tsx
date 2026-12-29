@@ -1,9 +1,15 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
-import { BackLink, Card, Frame, Icon, Stack } from '@/components/ui';
+import { BackLink, Card, DrawerButton, Frame, Icon, Stack } from '@/components/ui';
 import { requirePageUser } from '@/lib/auth';
-import { getGroup, listMembers } from '@/modules/groups';
-import { groupStyles as styles, LeaveButton, MemberRow } from '@/modules/groups/components';
+import { getGroup, getGroupProfile, listMembers } from '@/modules/groups';
+import {
+  AsOthersSee,
+  groupStyles as styles,
+  LeaveButton,
+  MemberRow,
+  ProfileForm,
+} from '@/modules/groups/components';
 import { GroupTop } from '../../GroupTop';
 import { idFrom } from '../../ids';
 
@@ -16,7 +22,10 @@ export default async function MembersPage({ params }: { params: Promise<{ groupI
   const group = groupId ? await getGroup(user.id, groupId) : null;
   // The members list is for members. An open group's non-members get the same 404.
   if (!group?.isMember || !group.role) notFound();
-  const members = await listMembers(user.id, group.groupId);
+  const [members, profile] = await Promise.all([
+    listMembers(user.id, group.groupId),
+    getGroupProfile(user.id),
+  ]);
   const role = group.role;
   const running = members.filter((member) => member.role !== 'member');
   const others = members.filter((member) => member.role === 'member');
@@ -41,7 +50,16 @@ export default async function MembersPage({ params }: { params: Promise<{ groupI
         kind="rail"
         right={
           <Card className={styles.sideCard}>
-            <h2>Who sees what</h2>
+            <h2>How others see you</h2>
+            <AsOthersSee
+              name={profile.displayName}
+              line={role === 'owner' ? 'Runs the group' : 'Member'}
+            />
+            <div>
+              <DrawerButton label="Change it" title="How you appear">
+                <ProfileForm displayName={profile.displayName} isDigestOn={profile.isDigestOn} />
+              </DrawerButton>
+            </div>
             <ul className={styles.facts}>
               <li>
                 <Icon name="eye" size="sm" />

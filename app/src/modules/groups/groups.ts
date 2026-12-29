@@ -220,7 +220,7 @@ export interface OpenGroupList {
 /** Open groups any candidate can join, most recently active first. */
 export async function listOpenGroups(
   userId: number,
-  filter: { topic?: unknown; page?: unknown },
+  filter: { topic?: unknown; page?: unknown; words?: unknown },
 ): Promise<OpenGroupList> {
   await assertCandidate(userId);
   const topic = (GROUP_TOPICS as readonly unknown[]).includes(filter?.topic)
@@ -230,9 +230,10 @@ export async function listOpenGroups(
     Number.isInteger(filter?.page) && (filter.page as number) > 0 && (filter.page as number) <= 500
       ? (filter.page as number)
       : 1;
+  const words = cleanLine(filter?.words, GROUP_NAME_MAX) ?? '';
   const rows = await q.loadOpenGroups(
     userId,
-    topic,
+    { topic, words },
     OPEN_GROUPS_PAGE_SIZE + 1,
     (page - 1) * OPEN_GROUPS_PAGE_SIZE,
   );

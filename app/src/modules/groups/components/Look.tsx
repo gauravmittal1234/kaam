@@ -52,48 +52,6 @@ export function GroupMark({ name, topics }: { name: string; topics: GroupTopic[]
 
 export const sizeOf = (count: number) => `${count} ${count === 1 ? 'member' : 'members'}`;
 
-/** One group to look at or join: cover, name, what it is for, how many are in it. */
-export function GroupCard({
-  group,
-  action,
-  level = 'h2',
-}: {
-  group: {
-    groupId: number;
-    name: string;
-    description: string;
-    topics: GroupTopic[];
-    memberCount: number;
-  };
-  action: ReactNode;
-  level?: 'h2' | 'h3';
-}) {
-  const Title = level;
-  return (
-    <li className={styles.group} data-testid="open-group">
-      <GroupCover name={group.name} topics={group.topics} />
-      <div className={styles.groupIn}>
-        <Title>
-          <Link href={`/groups/${group.groupId}`}>{group.name}</Link>
-        </Title>
-        {group.topics.length > 0 ? (
-          <p className={styles.small}>
-            {group.topics.map((value) => TOPIC_LABEL[value] ?? value).join(', ')}
-          </p>
-        ) : null}
-        <p className={styles.groupAbout}>{group.description}</p>
-      </div>
-      <div className={styles.groupFoot}>
-        <span className={styles.small}>
-          <Icon name="people" size="sm" />
-          {sizeOf(group.memberCount)}
-        </span>
-        {action}
-      </div>
-    </li>
-  );
-}
-
 const FACES = 5;
 
 /** The top of a group in its own colour: its name, who can join, what it is for. */

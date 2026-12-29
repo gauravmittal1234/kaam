@@ -32,44 +32,122 @@ const Problem = ({ error }: { error: string | null }) => (
   </p>
 );
 
-/** One name, one press. The link to send is on the page it opens. */
+const NAMES = ['Friday five', 'Sunday search', 'After-work club'];
+/** Made up, and said to be so. */
+const FRIENDS = [
+  { name: 'Friend One', sent: 3 },
+  { name: 'Friend Two', sent: null },
+];
+const YOUR_SAMPLE = 4;
+
+/**
+ * One name, one press: the link to send is on the page it opens. Beside it is the group as it
+ * will look, under the name being typed, with the one switch that matters to try.
+ */
 export function StartParty() {
   const router = useRouter();
   const [name, setName] = useState('');
+  const [isShown, setShown] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
   return (
-    <form
-      className={styles.start}
-      onSubmit={(event) => {
-        event.preventDefault();
-        startTransition(async () => {
-          const result = await reach(() => createPartyAction(name));
-          if (result.ok) router.push(`/groups/${result.groupId}`);
-          else setError(result.error);
-        });
-      }}
-    >
-      <Field
-        name="party-name"
-        label="Give it a name"
-        value={name}
-        minLength={GROUP_NAME_MIN}
-        maxLength={GROUP_NAME_MAX}
-        autoComplete="off"
-        required
-        onChange={(event) => setName(event.target.value)}
-      />
-      <Problem error={error} />
-      <Button
-        type="submit"
-        variant="primary"
-        busy={pending}
-        disabled={name.trim().length < GROUP_NAME_MIN}
+    <Card className={styles.begin}>
+      <form
+        className={styles.start}
+        onSubmit={(event) => {
+          event.preventDefault();
+          startTransition(async () => {
+            const result = await reach(() => createPartyAction(name));
+            if (result.ok) router.push(`/groups/${result.groupId}`);
+            else setError(result.error);
+          });
+        }}
       >
-        Start the group
-      </Button>
-    </form>
+        <h2>Looking is easier with company</h2>
+        <p>
+          You and up to {PARTY_MAX_MEMBERS - 1} friends. They join with a link you send, and only
+          the people with it get in.
+        </p>
+        <Field
+          name="party-name"
+          label="Give it a name"
+          value={name}
+          minLength={GROUP_NAME_MIN}
+          maxLength={GROUP_NAME_MAX}
+          autoComplete="off"
+          required
+          onChange={(event) => setName(event.target.value)}
+        />
+        <div className={styles.names} role="group" aria-label="Names to start from">
+          {NAMES.map((one) => (
+            <button
+              key={one}
+              type="button"
+              aria-pressed={name === one}
+              onClick={() => setName(one)}
+            >
+              {one}
+            </button>
+          ))}
+        </div>
+        <Problem error={error} />
+        <Button
+          type="submit"
+          variant="primary"
+          busy={pending}
+          disabled={name.trim().length < GROUP_NAME_MIN}
+        >
+          Start the group
+        </Button>
+      </form>
+      <figure className={styles.sketch}>
+        <figcaption>
+          <Icon name="info" size="sm" />
+          Example
+        </figcaption>
+        <div>
+          <h3>{name.trim() || 'Your friends group'}</h3>
+          <small>Pitches sent since Monday</small>
+          <p>
+            <Avatar name="You" size="sm" />
+            <span>
+              You
+              {isShown ? null : <small>Only you see this</small>}
+            </span>
+            <b data-dim={isShown ? undefined : true}>{YOUR_SAMPLE}</b>
+          </p>
+          {FRIENDS.map((friend) => (
+            <p key={friend.name}>
+              <Avatar name={friend.name} size="sm" />
+              <span>{friend.name}</span>
+              {friend.sent === null ? <small>Not shown</small> : <b>{friend.sent}</b>}
+            </p>
+          ))}
+          <label className={styles.switch}>
+            <span>
+              <strong>Show my number</strong>
+              <small aria-live="polite">
+                {isShown
+                  ? `Friends see ${YOUR_SAMPLE}. Never the companies or the jobs.`
+                  : 'Off until you turn it on. Friends see “Not shown”.'}
+              </small>
+            </span>
+            <input
+              type="checkbox"
+              role="switch"
+              checked={isShown}
+              onChange={(event) => setShown(event.target.checked)}
+            />
+          </label>
+        </div>
+        <p>
+          <Icon name="eye" size="sm" />
+          <span>
+            Ask them to read a page before it goes out. They see it only when you share it.
+          </span>
+        </p>
+      </figure>
+    </Card>
   );
 }
 
@@ -187,10 +265,25 @@ export function PartyWeek({ groupId, members }: { groupId: number; members: Part
   const [pending, startTransition] = useTransition();
   const you = members.find((member) => member.isYou);
   const isShown = you?.isCountShown ?? false;
+  const sent = members.reduce((sum, member) => sum + (member.sentThisWeek ?? 0), 0);
   const most = Math.max(1, ...members.map((member) => member.sentThisWeek ?? 0));
   return (
     <Card data-testid="party-week">
-      <CardHeader title="This week" subtitle="Pitches sent since Monday" />
+      <CardHeader
+        title="This week"
+        subtitle={
+          sent === 0
+            ? 'Pitches sent since Monday. None so far that you can see.'
+            : 'Pitches sent since Monday'
+        }
+        actions={
+          you?.sentThisWeek === 0 ? (
+            <ButtonLink href="/matches" size="sm">
+              Find a job to pitch
+            </ButtonLink>
+          ) : undefined
+        }
+      />
       <ul className={styles.week}>
         {members.map((member) => {
           const isHidden = member.sentThisWeek === null;
@@ -256,6 +349,8 @@ export function PartyWeek({ groupId, members }: { groupId: number; members: Part
   );
 }
 
+const OFFERED = 3;
+
 /** Pages somebody asked the party to read, and the way to ask. */
 export function PartyPages({
   groupId,
@@ -271,6 +366,8 @@ export function PartyPages({
   const [isOpen, setOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
+  /** Nothing is shared yet: their own newest pages stand here, one press away. */
+  const offered = pages.length === 0 ? own.slice(0, OFFERED) : [];
   const act = (work: () => ReturnType<typeof stopReadingAction>, done: string) =>
     startTransition(async () => {
       const result = await reach(work);
@@ -280,19 +377,51 @@ export function PartyPages({
       toast(done);
       router.refresh();
     });
+  const shareRow = (page: PageToShare) => (
+    <li key={page.pitchId}>
+      <span>
+        <strong>{page.roleTitle}</strong>
+        <small>{page.companyName}</small>
+      </span>
+      <Button
+        size="sm"
+        busy={pending}
+        onClick={() =>
+          act(() => askToReadAction(groupId, page.pitchId), 'The group can read it now.')
+        }
+      >
+        Share
+        <span className="visually-hidden">
+          {' '}
+          {page.roleTitle} at {page.companyName}
+        </span>
+      </Button>
+    </li>
+  );
   return (
     <Card data-testid="party-pages">
       <CardHeader
         title="Pages to read"
         subtitle="Read each other’s page before it goes out"
         actions={
-          <Button size="sm" aria-haspopup="dialog" onClick={() => setOpen(true)}>
-            Share a page
-          </Button>
+          offered.length > 0 && own.length <= OFFERED ? undefined : (
+            <Button size="sm" aria-haspopup="dialog" onClick={() => setOpen(true)}>
+              Share a page
+            </Button>
+          )
         }
       />
       {pages.length === 0 ? (
-        <p className={styles.none}>No page is shared yet.</p>
+        <>
+          <p className={styles.none}>
+            {offered.length > 0
+              ? 'Nothing to read yet. Ask for a second pair of eyes on one of yours. The group reads the page and the company’s name, nothing else.'
+              : 'Nothing to read yet. When you write a pitch, its page can be read here first.'}
+          </p>
+          {offered.length > 0 ? (
+            <ul className={styles.pages}>{offered.map((page) => shareRow(page))}</ul>
+          ) : null}
+        </>
       ) : (
         <ul className={styles.pages}>
           {pages.map((page) => (
@@ -350,32 +479,7 @@ export function PartyPages({
               The group reads the page only, with the company’s name. Not your email, your Resume or
               your pay. You can stop at any time.
             </p>
-            <ul className={styles.choose}>
-              {own.map((page) => (
-                <li key={page.pitchId}>
-                  <span>
-                    <strong>{page.roleTitle}</strong>
-                    <small>{page.companyName}</small>
-                  </span>
-                  <Button
-                    size="sm"
-                    busy={pending}
-                    onClick={() =>
-                      act(
-                        () => askToReadAction(groupId, page.pitchId),
-                        'The group can read it now.',
-                      )
-                    }
-                  >
-                    Share
-                    <span className="visually-hidden">
-                      {' '}
-                      {page.roleTitle} at {page.companyName}
-                    </span>
-                  </Button>
-                </li>
-              ))}
-            </ul>
+            <ul className={styles.choose}>{own.map((page) => shareRow(page))}</ul>
           </>
         )}
         <Problem error={error} />

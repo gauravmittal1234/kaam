@@ -1,8 +1,10 @@
 import type { Metadata } from 'next';
+import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { BackLink, ButtonLink, Card, Icon, Stack } from '@/components/ui';
 import { requirePageUser } from '@/lib/auth';
 import {
+  getInsider,
   getSession,
   isBookingOn,
   PAYMENT_RESULTS,
@@ -12,6 +14,7 @@ import {
 } from '@/modules/insiders';
 import {
   AbsentButton,
+  AskAbout,
   AskToMoveButton,
   CancelButton,
   DateStub,
@@ -19,6 +22,7 @@ import {
   FeedbackForm,
   insiderStyles as styles,
   LinkForm,
+  meetStyles as meet,
   MovePanel,
   NotOpenYet,
   OtherFace,
@@ -27,10 +31,13 @@ import {
   Rules,
   startsIn,
   StatusBadge,
+  Steps,
+  type Step,
 } from '@/modules/insiders/components';
 import {
   BOOKING_OFF,
   formatPaise,
+  LINK_OPENS_MINUTES,
   testMark,
   type SessionStatus,
 } from '@/modules/insiders/constants';
@@ -137,6 +144,62 @@ function newsOf(asked: string | string[] | undefined, status: SessionStatus): st
   return fits ? AFTER_PAYING[result] : null;
 }
 
+/** The rest of it, with real times: what is behind, what is now, what comes. */
+function stepsOf(session: SessionDetail, now: Date): Step[] {
+  const { startsAt, endsAt, otherName } = session;
+  const isCandidate = session.side === 'candidate';
+  const minutesBefore = (minutes: number) => new Date(startsAt.getTime() - minutes * 60_000);
+  const freeUntil = minutesBefore(FREE_CANCEL_HOURS * 60);
+  const opens = minutesBefore(LINK_OPENS_MINUTES);
+  const parts: { at: Date; when: string; what: string; isPast?: boolean }[] = [
+    ...(session.status === 'held'
+      ? [{ at: startsAt, when: 'Now', what: 'Pay, and the time is yours', isPast: false }]
+      : []),
+    ...(isCandidate
+      ? [
+          {
+            at: freeUntil,
+            when: `Until ${formatWhen(freeUntil)}`,
+            what: 'You can cancel for a full refund',
+          },
+          { at: opens, when: formatWhen(opens), what: 'The meeting link appears on this page' },
+        ]
+      : [
+          {
+            at: startsAt,
+            when: `Before ${formatWhen(opens)}`,
+            what: 'Add where you will meet',
+            isPast: Boolean(session.meetingLink),
+          },
+        ]),
+    {
+      at: endsAt,
+      when: `${formatWhen(startsAt)} to ${formatTime(endsAt)}`,
+      what: `You and ${otherName} talk`,
+    },
+    isCandidate
+      ? {
+          at: endsAt,
+          when: 'After',
+          what: 'You say how it went, and the session is closed',
+          isPast: session.hasFeedback,
+        }
+      : {
+          at: endsAt,
+          when: 'After',
+          what: `${formatPaise(session.payoutPaise ?? 0)} is added to your balance once it is settled`,
+          isPast: false,
+        },
+  ];
+  let hasNow = false;
+  return parts.map(({ at, when, what, isPast = now >= at }) => {
+    if (isPast) return { when, what, state: 'done' };
+    const state = hasNow ? 'ahead' : 'now';
+    hasNow = true;
+    return { when, what, state };
+  });
+}
+
 export default async function SessionPage({
   params,
   searchParams,
@@ -170,6 +233,9 @@ export default async function SessionPage({
     session.canGiveFeedback ||
     session.hasFeedback ||
     hasAbsence;
+  const hasSteps = isOpen || session.status === 'held';
+  // Not found once they stopped, paused, or may not be seen by this person any more.
+  const insider = isCandidate && isOn ? await getInsider(user.id, session.insiderId) : null;
   return (
     <Stack>
       <BackLink href="/insiders/sessions" label="My sessions" />
@@ -385,6 +451,51 @@ export default async function SessionPage({
             </div>
           ) : null}
         </Card>
+      ) : null}
+      {hasSteps || isCandidate ? (
+        <div className={meet.two}>
+          {hasSteps ? <Steps title="What happens when" steps={stepsOf(session, now)} /> : null}
+          {isCandidate && isAhead && insider && hasSteps ? (
+            <AskAbout topics={insider.topics} title="Questions worth bringing" />
+          ) : isCandidate ? (
+            <section className={meet.next} aria-labelledby="next">
+              <h2 id="next">
+                {session.status === 'completed' ? 'While it is fresh' : 'Where to next'}
+              </h2>
+              <ul>
+                <li>
+                  <Link href={`/companies/${session.companyId}`}>
+                    <span>
+                      <b>See {session.companyName}</b>
+                      Open roles and what Rolish knows, now that you know more
+                    </span>
+                    <Icon name="next" size="sm" />
+                  </Link>
+                </li>
+                {insider ? (
+                  <li>
+                    <Link href={`/insiders/${insider.insiderId}`}>
+                      <span>
+                        <b>Talk to {session.otherName} again</b>
+                        See when they are free
+                      </span>
+                      <Icon name="next" size="sm" />
+                    </Link>
+                  </li>
+                ) : null}
+                <li>
+                  <Link href="/insiders">
+                    <span>
+                      <b>Hear a second view</b>
+                      Somebody else, or somewhere else
+                    </span>
+                    <Icon name="next" size="sm" />
+                  </Link>
+                </li>
+              </ul>
+            </section>
+          ) : null}
+        </div>
       ) : null}
       <div className={styles.sessionFoot}>
         <Rules

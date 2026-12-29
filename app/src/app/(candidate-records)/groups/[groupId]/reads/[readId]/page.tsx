@@ -42,17 +42,19 @@ export default async function ReadPage({
           </p>
         </header>
         {/* The writer's words: shown as text only. */}
-        <article data-testid="shared-page">
-          {page.title ? <h1>{page.title}</h1> : null}
-          {(study ? [] : paragraphsOf(page.body)).map((paragraph, index) =>
-            isHeadingLine(paragraph) ? (
-              <h2 key={index}>{paragraph}</h2>
-            ) : (
-              <p key={index}>{paragraph}</p>
-            ),
-          )}
-        </article>
-        {study ? <StudyDocument study={study} id="study" hasContents /> : null}
+        <div data-testid="shared-page">
+          <article>
+            {page.title ? <h1>{page.title}</h1> : null}
+            {(study ? [] : paragraphsOf(page.body)).map((paragraph, index) =>
+              isHeadingLine(paragraph) ? (
+                <h2 key={index}>{paragraph}</h2>
+              ) : (
+                <p key={index}>{paragraph}</p>
+              ),
+            )}
+          </article>
+          {study ? <StudyDocument study={study} id="study" hasContents /> : null}
+        </div>
       </Card>
       {page.isYours ? null : (
         <Card>

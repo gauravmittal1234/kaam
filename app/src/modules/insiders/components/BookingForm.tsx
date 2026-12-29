@@ -15,6 +15,7 @@ import {
 import { FREE_CANCEL_HOURS } from '../policy';
 import { formatWhen } from '../schedule';
 import styles from './insiders.module.css';
+import { useNote } from './Ask';
 import { SlotPicker } from './SlotPicker';
 import { useRun } from './use-run';
 
@@ -23,17 +24,23 @@ export function BookingForm({
   insiderId,
   slots,
   mode,
+  asked,
 }: {
   insiderId: number;
   mode: PaymentsMode;
   slots: Partial<Record<number, string[]>>;
+  /** The time picked on the screen before this one. */
+  asked?: { minutes: number; at: string } | null;
 }) {
   const router = useRouter();
   const name = useId();
   const kinds = SESSION_KINDS.filter((kind) => slots[kind.minutes]);
-  const [minutes, setMinutes] = useState<number>(kinds[0]?.minutes ?? 0);
-  const [slot, setSlot] = useState<string | null>(null);
-  const [note, setNote] = useState('');
+  const wanted = asked && slots[asked.minutes] ? asked : null;
+  const isGone = asked != null && !slots[asked.minutes]?.includes(asked.at);
+  const [minutes, setMinutes] = useState<number>(wanted?.minutes ?? kinds[0]?.minutes ?? 0);
+  const [slot, setSlot] = useState<string | null>(wanted && !isGone ? wanted.at : null);
+  const [ownNote, setOwnNote] = useState('');
+  const { note, setNote } = useNote() ?? { note: ownNote, setNote: setOwnNote };
   const { pending, error, run } = useRun();
   const kind = kinds.find((one) => one.minutes === minutes);
   const freeUntil = slot
@@ -76,12 +83,17 @@ export function BookingForm({
           ))}
         </div>
       </fieldset>
+      {isGone && !slot ? (
+        <p className={styles.small} role="status">
+          That time has gone. Pick another one.
+        </p>
+      ) : null}
       <SlotPicker slots={slots[minutes] ?? []} value={slot} onChange={setSlot} />
-      {slot ? (
+      {slot || note ? (
         <TextAreaField
           label="What do you want to talk about?"
           name="note"
-          rows={2}
+          rows={Math.min(6, Math.max(2, note.split('\n').length))}
           maxLength={NOTE_MAX}
           value={note}
           onChange={(event) => setNote(event.target.value)}

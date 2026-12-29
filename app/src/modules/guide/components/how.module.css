@@ -110,21 +110,6 @@
 .papers .sheet:nth-child(3) {
   transform: translateY(-8px);
 }
-.wanted {
-  padding: 16px 20px;
-  border-radius: var(--r-lg);
-  background: var(--surface);
-  box-shadow: var(--shadow-pop);
-  font: 400 18px/36px var(--body);
-  color: var(--ink2);
-}
-.wanted span {
-  padding: 2px 10px;
-  border-bottom: 2px solid var(--ind);
-  border-radius: 6px 6px 0 0;
-  background: var(--ind-soft);
-  color: var(--ind-press);
-}
 .track {
   list-style: none;
   margin: 0;
@@ -170,23 +155,55 @@
   background: var(--ink);
 }
 
-.again {
+.more {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 324px;
+  gap: 24px;
+  align-items: start;
+}
+.more h2 {
+  font: var(--t-section);
+}
+.more section h2 {
+  margin-bottom: 4px;
+}
+.more details {
+  border-bottom: 1px solid var(--line2);
+}
+.more summary {
   display: flex;
   align-items: center;
+  justify-content: space-between;
   gap: 16px;
-  padding: 16px var(--pad);
+  min-height: 56px;
+  font: var(--t-row);
+  cursor: pointer;
+  list-style: none;
 }
-.again > svg {
+.more summary::-webkit-details-marker {
+  display: none;
+}
+.more summary svg {
   flex: none;
+  color: var(--mute);
+  transition: transform var(--menu) var(--ease);
 }
-.again > div:nth-child(2) {
-  flex: 1;
-  min-width: 0;
+.more details[open] summary svg {
+  transform: rotate(180deg);
 }
-.again h2 {
-  font: var(--t-label);
+.more details p {
+  max-width: 66ch;
+  padding-bottom: 20px;
+  font: var(--t-read);
+  color: var(--ink2);
+}
+.again {
+  padding: 20px;
+  border-radius: var(--r-lg);
+  background: var(--mar-soft);
 }
 .again p {
+  margin: 4px 0 16px;
   color: var(--ink2);
 }
 .buttons {
@@ -196,6 +213,9 @@
 }
 
 @media (max-width: 960px) {
+  .more {
+    grid-template-columns: minmax(0, 1fr);
+  }
   .parts {
     grid-template-columns: minmax(0, 1fr);
     gap: 16px;
@@ -214,15 +234,5 @@
   }
   .words {
     padding: 20px;
-  }
-  .again {
-    flex-wrap: wrap;
-  }
-  .again > div:nth-child(2) {
-    flex-basis: calc(100% - 60px);
-  }
-  .buttons,
-  .buttons > * {
-    width: 100%;
   }
 }

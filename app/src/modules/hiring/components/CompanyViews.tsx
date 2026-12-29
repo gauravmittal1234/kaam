@@ -342,6 +342,7 @@ export function HiringAccountView({
   plan?: { text: string } | null;
 }) {
   const { company, recheck } = account;
+  const name = account.displayName ?? 'Name not given';
   return (
     <CompanyFrame current="/hiring/account">
       <PageHeader title="Your account" />
@@ -349,30 +350,50 @@ export function HiringAccountView({
         <div className={styles.you}>
           <Avatar name={account.displayName ?? account.workEmail ?? '?'} size="lg" />
           <div>
-            <h2>{account.displayName ?? 'Name not given'}</h2>
-            <p className={styles.quiet}>{account.jobTitle ?? 'Job title not given'}</p>
+            <h2>{name}</h2>
+            <p className={styles.quiet}>
+              {account.jobTitle ?? 'Job title not given'}
+              {company ? `, ${company.name}` : null}
+            </p>
           </div>
           <EditName fullName={account.displayName ?? ''} jobTitle={account.jobTitle ?? ''} />
         </div>
-        <p className={styles.email}>
-          <b>{account.workEmail}</b>
-          <Badge tone="green">Checked</Badge>
-          <span>
-            {account.verifiedAt ? `On ${formatDay(account.verifiedAt)}` : null}
-            {recheck ? `. Check again by ${formatDay(recheck.by)}` : null}
-          </span>
-        </p>
-      </Card>
-      <Card>
-        {plan ? (
-          <div className={styles.leave}>
-            <div>
-              <h2>Your team’s plan</h2>
-              <p>{plan.text}</p>
+        <section className={styles.seen} aria-label="How others see you">
+          <div>
+            <h3>When you write to a candidate</h3>
+            <div className={styles.bubble}>
+              <p>
+                <b>{account.displayName ?? 'Hiring team'}</b>
+                {company ? <span>{company.name}</span> : null}
+              </p>
+              <p>Hello, could you talk to us on Thursday?</p>
+              <small>An example. They never see your team’s notes.</small>
             </div>
-            <ButtonLink href="/hiring/plans">See it</ButtonLink>
           </div>
-        ) : null}
+          <div>
+            <h3>On your team’s page</h3>
+            <div className={styles.mate}>
+              <Avatar name={account.displayName ?? account.workEmail ?? '?'} />
+              <p>
+                <b>{name}</b>
+                <span>{account.jobTitle ?? 'Job title not given'}</span>
+              </p>
+            </div>
+            <Link href="/hiring/team">Open your team</Link>
+          </div>
+        </section>
+        <div className={styles.leave}>
+          <div>
+            <h2>
+              Work email <Badge tone="green">Checked</Badge>
+            </h2>
+            <p>
+              <b>{account.workEmail}</b>
+              {account.verifiedAt ? `, on ${formatDay(account.verifiedAt)}` : null}
+              {recheck ? `. Check again by ${formatDay(recheck.by)}` : null}
+            </p>
+          </div>
+        </div>
         <div className={styles.leave}>
           <div>
             <h2>Signing in</h2>
@@ -382,6 +403,17 @@ export function HiringAccountView({
           </div>
           {signOut}
         </div>
+        {plan ? (
+          <div className={styles.leave}>
+            <div>
+              <h2>Your team’s plan</h2>
+              <p>{plan.text}</p>
+            </div>
+            <ButtonLink href="/hiring/plans">See it</ButtonLink>
+          </div>
+        ) : null}
+      </Card>
+      <Card>
         <div className={styles.leave}>
           <div>
             <h2>Leave this company</h2>

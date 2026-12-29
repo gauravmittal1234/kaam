@@ -22,16 +22,20 @@ import {
   TOPIC_LABEL,
 } from '@/modules/groups';
 import {
+  AsOthersSee,
   Composer,
+  ExampleRoom,
   Feed,
   GrievanceNote,
   GroupHead,
   groupStyles as styles,
   JoinButton,
+  OnlyYou,
   PartyPages,
   partyStyles,
   PartyWeek,
   ProfileForm,
+  roomStyles as room,
   SharedJobs,
 } from '@/modules/groups/components';
 import { GroupInvite, GroupTop } from '../GroupTop';
@@ -48,13 +52,12 @@ export default async function GroupPage({ params }: { params: Promise<{ groupId:
   const group = groupId ? await getGroup(user.id, groupId) : null;
   if (!group) notFound();
 
-  const profile = group.isMember ? await getGroupProfile(user.id) : null;
-  const appear =
-    group.isParty && profile ? (
-      <DrawerButton label={`You appear as ${profile.displayName}`} title="How you appear">
-        <ProfileForm displayName={profile.displayName} isDigestOn={profile.isDigestOn} />
-      </DrawerButton>
-    ) : null;
+  const profile = await getGroupProfile(user.id);
+  const appear = group.isParty ? (
+    <DrawerButton label={`You appear as ${profile.displayName}`} title="How you appear">
+      <ProfileForm displayName={profile.displayName} isDigestOn={profile.isDigestOn} />
+    </DrawerButton>
+  ) : null;
 
   const about = (
     <Card className={styles.sideCard}>
@@ -85,17 +88,23 @@ export default async function GroupPage({ params }: { params: Promise<{ groupId:
   if (!group.isMember) {
     // An open group, seen by a candidate who has not joined: what it is, and nothing in it.
     return (
-      <Stack className={styles.narrow}>
+      <Stack>
         <BackLink href="/groups/browse" label="Open groups" />
-        <div className={styles.outside}>
-          <GroupHead group={group} actions={<JoinButton groupId={group.groupId} />} />
-          <Card>
-            <EmptyState icon="lock" title="Join to read and write posts.">
-              Members will see your display name and the date you joined.
-            </EmptyState>
-          </Card>
-        </div>
-        {about}
+        <GroupHead group={group} actions={<JoinButton groupId={group.groupId} />} />
+        <section className={room.pair}>
+          <div>
+            <h2>Join to read and write posts.</h2>
+            <p>This is how members will see you, with the day you joined. Nothing else is shown.</p>
+            <AsOthersSee name={profile.displayName} line="Joined today" />
+            <p className={room.quiet}>
+              <Icon name="shield" size="sm" />
+              Only members can read posts. Hiring teams cannot see groups. You can leave at any
+              time.
+            </p>
+          </div>
+          <ExampleRoom />
+        </section>
+        <GrievanceNote />
       </Stack>
     );
   }
@@ -129,25 +138,20 @@ export default async function GroupPage({ params }: { params: Promise<{ groupId:
         }
       >
         {isAlone ? (
-          <Card data-testid="only-you">
-            <EmptyState
-              art="groups"
-              icon="people"
-              title="Only you are here so far"
-              tall
-              action={<GroupInvite userId={user.id} group={group} isMain />}
-            >
-              {group.isParty
-                ? 'Send your friends one link. When one of them joins, you see each other’s week and read each other’s pages here.'
-                : 'Send your friends one link. When one of them joins, you can write to each other here.'}
-            </EmptyState>
-          </Card>
+          <OnlyYou
+            title="Only you are here so far"
+            action={<GroupInvite userId={user.id} group={group} isMain />}
+          >
+            {group.isParty
+              ? 'Send your friends one link. When one of them joins, you see each other’s week and read each other’s pages here.'
+              : 'Send your friends one link. When one of them joins, you can write to each other here.'}
+          </OnlyYou>
         ) : (
           <Card>
             <CardBody>
               <Composer
                 target={{ kind: 'post', groupId: group.groupId }}
-                name={profile?.displayName}
+                name={profile.displayName}
               />
             </CardBody>
           </Card>
@@ -161,7 +165,12 @@ export default async function GroupPage({ params }: { params: Promise<{ groupId:
             </Card>
           )
         ) : (
-          <Feed groupId={group.groupId} first={feed} canModerate={moderates} />
+          <Feed
+            groupId={group.groupId}
+            first={feed}
+            canModerate={moderates}
+            name={profile.displayName}
+          />
         )}
       </Frame>
     </Stack>
