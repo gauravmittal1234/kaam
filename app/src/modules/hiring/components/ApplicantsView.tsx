@@ -237,7 +237,8 @@ function ApplicantRows({
         href={hrefOf(place, applicant.applicationId)}
         picture={<Avatar name={applicant.candidateName} />}
         title={applicant.candidateName}
-        // In a list of one role its name is over the list already.
+        // In a list of one role its name is over the list already: only heard, not seen again.
+        hiddenTitle={place.roleId ? `for ${applicant.roleTitle}` : undefined}
         detail={place.roleId ? applicant.idea : `${applicant.roleTitle} · ${applicant.idea}`}
         value={need ? NEED[need.kind].short : STAGE_LABEL[applicant.stage]}
         valueTone={need ? 'needs' : 'quiet'}
