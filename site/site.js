@@ -140,3 +140,19 @@ if (larges.length && window.HTMLDialogElement) {
   box.addEventListener('click', e => { if (e.target === box) box.close(); });
   box.addEventListener('close', () => document.documentElement.classList.remove('held'));
 }
+
+/* a tool on a phone: its answer stands at the foot while the form is in view and the answer itself is not */
+const tool = $('.tool'), result = tool && $('.tool-out .out[id]', tool);
+if (result && window.IntersectionObserver) {
+  const bar = document.createElement('a'), label = document.createElement('span'), value = document.createElement('b'), box = result.closest('.tool-out'), form = $('.tool-in', tool);
+  box.id ||= 'answer'; bar.className = 'ans'; bar.href = `#${box.id}`; bar.append(label, value); document.body.append(bar);
+  const say = () => { label.textContent = result.previousElementSibling?.textContent ?? 'Answer'; value.textContent = result.textContent; };
+  new MutationObserver(say).observe(box, { childList: true, characterData: true, subtree: true }); say();
+  const seen = new Map();
+  const look = new IntersectionObserver(all => {
+    all.forEach(e => seen.set(e.target, e));
+    const out = seen.get(result);
+    bar.classList.toggle('on', !!seen.get(form)?.isIntersecting && !out?.isIntersecting && out?.boundingClientRect.top > 0);
+  }, { rootMargin: '0px 0px -72px 0px' });
+  look.observe(form); look.observe(result);
+}
