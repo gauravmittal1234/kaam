@@ -2,7 +2,7 @@ import { z } from 'zod';
 import type { BrokenRule } from '@/modules/email-rules/rules';
 import type { ToldStage } from '@/modules/hiring/candidate';
 import type { RecipientType } from '@/modules/pitch/schema';
-import type { SelfSent } from '@/modules/pitch/types';
+import type { Applied, SelfSent } from '@/modules/pitch/types';
 import {
   OUTREACH_STAGES,
   type CancelReason,
@@ -260,6 +260,10 @@ export interface TrackerItem {
   team?: TeamSide | null;
   /** They sent it themself, away from Rolish. */
   selfSent: SelfSent | null;
+  /** They applied on another site. */
+  applied: Applied | null;
+  /** False: an application on another site for which nothing was written here. */
+  hasPitch: boolean;
   replyCount: number;
   viewCount: number;
   /** Follow-ups not yet sent, skipped or cancelled. */
@@ -312,6 +316,7 @@ export interface TrackerPitch {
   /** An email of this pitch counts as sent but is not found in the mailbox: no reply to it can be seen. */
   areRepliesUnseen: boolean;
   pitchId: number;
+  roleId: number;
   roleTitle: string;
   /** The company has posted no job: `roleTitle` is the work they would do. */
   isDirect: boolean;
@@ -327,6 +332,10 @@ export interface TrackerPitch {
   team?: TeamSide | null;
   /** They sent it themself, away from Rolish: no follow-ups, no page, no replies seen. */
   selfSent: SelfSent | null;
+  /** They applied on another site. */
+  applied: Applied | null;
+  /** False: an application on another site for which nothing was written here. */
+  hasPitch: boolean;
   timeline: TimelineEvent[];
   first: MessageView | null;
   followUps: MessageView[];

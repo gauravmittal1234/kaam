@@ -27,6 +27,7 @@ export const STATUS_LABEL: Record<PitchStatus, string> = {
   needs_review: 'Needs your review',
   approved: 'Approved, not sent',
   failed: 'Did not finish',
+  applied: 'Applied, no pitch written',
 };
 
 export const STATUS_TONE: Record<PitchStatus, 'neutral' | 'green' | 'amber' | 'red' | 'indigo'> = {
@@ -34,6 +35,7 @@ export const STATUS_TONE: Record<PitchStatus, 'neutral' | 'green' | 'amber' | 'r
   needs_review: 'amber',
   approved: 'amber',
   failed: 'red',
+  applied: 'neutral',
 };
 
 /** The steps of drafting, in order, as the progress display names them. */

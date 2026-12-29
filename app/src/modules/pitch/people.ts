@@ -3,6 +3,7 @@ import { getLogger } from '@/lib/logger';
 import type { CompanyRecord } from '@/modules/companies';
 import type { CompanyResearch } from '@/modules/research';
 import type { RoleDetail } from '@/modules/roles';
+import { listPeopleToWriteTo } from '@/modules/saved-jobs';
 import { getPorts } from '@/ports/registry';
 import { domainSchema, emailSchema, personNameSchema } from './address';
 import {
@@ -134,6 +135,36 @@ async function findOpenPlaces(
 }
 
 /**
+ * The people the candidate put on the job, as recipients: one for each place. Somebody who can
+ * put in a word is not one, and an address goes through the same do-not-contact check below.
+ */
+async function peopleOnJob(
+  userId: number,
+  roleId: number,
+  company: CompanyRecord | null,
+): Promise<NewRecipient[]> {
+  const people: NewRecipient[] = [];
+  for (const person of await listPeopleToWriteTo(userId, roleId)) {
+    if (person.relation === 'word_in' || people.some(({ type }) => type === person.relation)) {
+      continue;
+    }
+    const looked = person.email ? null : await findWorkEmail(person.name, company);
+    people.push({
+      type: person.relation,
+      fullName: person.name,
+      nameSource: 'candidate',
+      email: person.email ?? looked?.email ?? null,
+      emailSource: person.email ? person.emailSource : (looked?.emailSource ?? null),
+      emailConfidence: looked?.emailConfidence ?? null,
+      isEmailVerified: looked?.isEmailVerified ?? false,
+      emailProvenance: looked?.emailProvenance ?? null,
+      foundSourceUrl: looked?.foundSourceUrl ?? null,
+    });
+  }
+  return people;
+}
+
+/**
  * Who a pitch could go to. First what the sources themselves give: people the job post
  * labels, and a careers inbox printed in the post or on the company's own pages. The email
  * finder is asked only for the places they leave open. Addresses on the do-not-contact list
@@ -143,10 +174,13 @@ export async function discoverRecipients(
   role: RoleDetail,
   company: CompanyRecord | null,
   research: CompanyResearch | null,
-  options: { tier?: SizeTier | null; signal?: AbortSignal | undefined } = {},
+  options: { userId?: number; tier?: SizeTier | null; signal?: AbortSignal | undefined } = {},
 ): Promise<NewRecipient[]> {
   const domain = company?.websiteDomain ?? null;
-  const found: NewRecipient[] = [];
+  // Whom the candidate put on the job comes first: they know who hires for it.
+  const found: NewRecipient[] = options.userId
+    ? await peopleOnJob(options.userId, role.id, company)
+    : [];
   for (const contact of findContactsInPosting(role.descriptionText, domain)) {
     if (contact.type === 'careers_inbox') {
       found.push({
@@ -158,6 +192,7 @@ export async function discoverRecipients(
       });
       continue;
     }
+    if (found.some(({ type }) => type === contact.type)) continue;
     const looked =
       contact.email === null && contact.fullName
         ? await findWorkEmail(contact.fullName, company)

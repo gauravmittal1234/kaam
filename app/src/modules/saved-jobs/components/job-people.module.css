@@ -1,0 +1,57 @@
+.none {
+  color: var(--ink2);
+}
+.list {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.list li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 12px;
+  padding: 12px 0;
+}
+.list li + li {
+  border-top: 1px solid var(--line);
+}
+.list p {
+  margin: 0;
+  color: var(--ink2);
+  font-size: 13px;
+  line-height: 18px;
+  overflow-wrap: anywhere;
+}
+.list .name {
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 20px;
+}
+.list .note {
+  margin-top: 4px;
+  color: var(--ink);
+}
+.list .remind {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 4px;
+}
+.list .remind[data-due] {
+  color: var(--mar-text);
+  font-weight: 600;
+}
+.acts {
+  display: flex;
+  align-items: start;
+}
+.form {
+  display: grid;
+  gap: 16px;
+}
+.error {
+  margin: 0;
+  color: var(--red);
+}

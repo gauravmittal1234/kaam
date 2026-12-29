@@ -210,6 +210,7 @@ export const SELF_SENT_LABEL: Record<SelfSentWay, string> = {
   whatsapp: 'On WhatsApp',
   own_email: 'From my own email',
   other: 'Another way',
+  job_site: 'On another site',
 };
 /** The same, inside a sentence that starts with "You sent this yourself". */
 export const SELF_SENT_TEXT: Record<SelfSentWay, string> = {
@@ -218,7 +219,16 @@ export const SELF_SENT_TEXT: Record<SelfSentWay, string> = {
   whatsapp: 'on WhatsApp',
   own_email: 'from your own email',
   other: 'another way',
+  job_site: 'on another site',
 };
+
+/** An application they made on another site: the day, and the site as they saved it. */
+export interface Applied {
+  /** The day, written YYYY-MM-DD. */
+  on: string;
+  /** "Naukri". Null: they did not say where. */
+  site: string | null;
+}
 
 export interface PitchSummary {
   /** To a company with no posted job: `roleTitle` is the work they would do. */
@@ -235,6 +245,8 @@ export interface PitchSummary {
   /** When the first email went out. A sent pitch can no longer be changed. */
   sentAt: Date | null;
   selfSent: SelfSent | null;
+  /** They applied on another site, whether or not a pitch is written too. */
+  applied: Applied | null;
 }
 
 /** For a company that is not reviewed or is on hold. The candidate is not told which, or why. */

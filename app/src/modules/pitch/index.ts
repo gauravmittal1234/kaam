@@ -38,6 +38,7 @@ import {
   listOwnSentPitches,
   loadClaims,
   loadOwnPitch,
+  loadAppliedByRole,
   loadOwnPitchIdsByRole,
   loadPitchedJobs,
   loadRecipients,
@@ -50,6 +51,7 @@ import {
   retireRecipient,
   setApprovedSlots,
   updatePitch,
+  type AppliedElsewhere,
   type PitchRow,
 } from './queries';
 import { lookBackFrom, mailboxOf, notYet, notYetText } from './limits';
@@ -87,8 +89,10 @@ export {
 } from './documents';
 export { isAppliedWith } from './queries';
 export {
+  clearApplied,
   clearSelfSent,
   lockSelfSentStage,
+  recordApplied,
   recordSelfSent,
   retirePitch,
   setSelfSentStage,
@@ -162,6 +166,7 @@ export {
   type PitchView,
   type PlanView,
   type RecipientView,
+  type Applied,
   type SelfSent,
   type SelfSentStage,
   type SelfSentWay,
@@ -214,7 +219,7 @@ export async function startPitch(
   options: { now?: Date; sizeTier?: SizeTier | null } = {},
 ): Promise<{ pitchId: number; created: boolean }> {
   const existing = await findPitchForRole(userId, roleId);
-  if (existing) return { pitchId: existing.id, created: false };
+  if (existing && existing.status !== 'applied') return { pitchId: existing.id, created: false };
   const role = await getRole(roleId, userId);
   if (!role || !(role.isDirect || (await getMatchOrScore(userId, roleId))))
     throw errors.notFound('That role is not in your matches.');
@@ -234,14 +239,21 @@ export async function startPitch(
     }
     await assertUnderDailyLimit(tx, userId, 'generate', now);
     const again = await findPitchForRole(userId, roleId, tx);
-    if (again) return { pitchId: again.id, runId: null };
-    const pitch = await insertPitch(tx, {
-      userId,
-      roleId,
-      companyId: role.companyId,
-      isDirect: role.isDirect,
-      ...(options.sizeTier ? { sizeTier: options.sizeTier, sizeTierSource: 'candidate' } : {}),
-    });
+    if (again && again.status !== 'applied') return { pitchId: again.id, runId: null };
+    if (again && again.selfSentStage !== 'sent') {
+      throw errors.conflict(
+        'This application has moved on, so there is no first email to write. Prepare for the interview instead.',
+      );
+    }
+    const pitch = again
+      ? await writeAfterApplying(tx, again, options.sizeTier ?? null)
+      : await insertPitch(tx, {
+          userId,
+          roleId,
+          companyId: role.companyId,
+          isDirect: role.isDirect,
+          ...(options.sizeTier ? { sizeTier: options.sizeTier, sizeTierSource: 'candidate' } : {}),
+        });
     await takeOne(tx, { userId }, 'pitch', `pitch:${pitch.id}`, { now });
     const runId = await insertRun(tx, {
       pitchId: pitch.id,
@@ -262,6 +274,24 @@ export async function startPitch(
     { maxAttempts: 2 },
   );
   return { pitchId: started.pitchId, created: true };
+}
+
+/** They applied on another site first. That stays known, and the pitch starts like any other. */
+async function writeAfterApplying(
+  tx: DbOrTx,
+  pitch: PitchRow,
+  sizeTier: SizeTier | null,
+): Promise<PitchRow> {
+  const start = {
+    status: 'drafting',
+    stage: 'queued',
+    selfSentOn: null,
+    selfSentVia: null,
+    selfSentStage: null,
+    ...(sizeTier ? { sizeTier, sizeTierSource: 'candidate' as const } : {}),
+  } as const;
+  await updatePitch(tx, pitch.id, start);
+  return { ...pitch, ...start };
 }
 
 /**
@@ -386,6 +416,14 @@ export async function getPitchIdsForRoles(
   roleIds: number[],
 ): Promise<Map<number, number>> {
   return loadOwnPitchIdsByRole(userId, roleIds);
+}
+
+/** Which of these jobs the caller applied for on another site, by role. */
+export async function getAppliedForRoles(
+  userId: number,
+  roleIds: number[],
+): Promise<Map<number, AppliedElsewhere>> {
+  return loadAppliedByRole(userId, roleIds);
 }
 
 /** Every job this person has begun a pitch for, also one they discarded. */

@@ -525,9 +525,12 @@ function Row({
       ? `Sent ${formatDay(item.sentAt)}`
       : item.appliedAt
         ? `Applied through Rolish ${formatDay(item.appliedAt)}`
-        : item.selfSent
+        : item.selfSent && item.selfSent.via !== 'job_site'
           ? `Sent by you, ${SELF_SENT_TEXT[item.selfSent.via]}, ${writeDay(item.selfSent.on)}`
           : null,
+    item.applied
+      ? `Applied on ${item.applied.site ?? 'another site'}, ${writeDay(item.applied.on)}`
+      : null,
     item.replyCount > 0 ? plural(item.replyCount, 'reply', 'replies') : null,
     item.viewCount > 0 ? plural(item.viewCount, 'page view') : null,
   ].filter(Boolean);

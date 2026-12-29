@@ -1,0 +1,1 @@
+export { JobPeople } from './JobPeople';

@@ -24,6 +24,7 @@ export {
   lockCompanyRoles,
 } from './queries';
 export { savePrivateRole } from './private';
+export { matchableUnsaved } from './unsaved';
 export { ROLISH_PROVIDER, getPostedRoleRef, savePostedRole, setPostedRoleOpen } from './posted';
 export type { MatchableRole, RoleDetail, SyncResult, SyncRun, SyncSummary } from './types';
 

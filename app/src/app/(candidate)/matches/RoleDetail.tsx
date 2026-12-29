@@ -1,3 +1,4 @@
+import Link from 'next/link';
 import type { ReactNode } from 'react';
 import {
   ActionBar,
@@ -15,6 +16,7 @@ import {
 } from '@/components/ui';
 import { Fit } from '@/components/job-card';
 import { workText } from '@/lib/engagement';
+import { indiaDate, writeDay } from '@/lib/india-time';
 import { shortRupees } from '@/lib/rupees';
 import { hostOfLink } from '@/lib/web-link';
 import { getCompany, getCompanyLogos, type Fact } from '@/modules/companies';
@@ -50,7 +52,7 @@ import { getCatalogue } from '@/modules/job-search';
 import { listConnectionsAtCompany } from '@/modules/network';
 import { getPayView } from '@/modules/pay';
 import { PayCard } from '@/modules/pay/components';
-import { getPitchIdsForRoles, isPitchDraftingOn } from '@/modules/pitch';
+import { getAppliedForRoles, getPitchIdsForRoles, isPitchDraftingOn } from '@/modules/pitch';
 import { StartPitchButton } from '@/modules/pitch/components';
 import { getPitchRoute, routeLine, type PitchRoute } from '@/modules/pitch-routes';
 import { findPrepIdForRole, isPrepOn } from '@/modules/prep';
@@ -59,6 +61,8 @@ import { getConfirmedProfile } from '@/modules/profile';
 import { lookOver } from '@/modules/reach';
 import { Cautions, RemoveJobButton } from '@/modules/reach/components';
 import { getRole } from '@/modules/roles';
+import { getJobSources, listPeopleOnJob, savedFromText } from '@/modules/saved-jobs';
+import { JobPeople } from '@/modules/saved-jobs/components';
 import { PhoneFold } from './PhoneFold';
 import { WhoAnswers } from './WhoAnswers';
 import { WordIn } from './WordIn';
@@ -115,6 +119,12 @@ export async function RoleDetail({
   if (!isScored && role.provider === 'kaam' && !inPane) return null;
   // Found by the candidate and seen by nobody else: there is no board to speak of.
   const isAdded = role.isPrivate;
+  // Where they found it, who is on it and whether they applied: theirs alone.
+  const [source, team, appliedThere] = await Promise.all([
+    getJobSources(userId, [role.id]).then((sources) => sources.get(role.id) ?? null),
+    listPeopleOnJob(userId, role.id),
+    getAppliedForRoles(userId, [role.id]).then((applied) => applied.get(role.id) ?? null),
+  ]);
   const seen = isAdded ? lookOver(role.descriptionText) : null;
   const company = await getCompany(role.companyId);
   const logo = (await getCompanyLogos([role.companyId])).get(role.companyId);
@@ -354,10 +364,12 @@ export async function RoleDetail({
     </div>
   );
   const flags =
-    !role.isOpen || isAdded || match.state === 'dismissed' ? (
+    !role.isOpen || isAdded || source || match.state === 'dismissed' ? (
       <div className={styles.roleBadges}>
         {!role.isOpen ? <Badge tone="red">{isAdded ? 'Removed' : 'No longer listed'}</Badge> : null}
-        {isAdded ? <Badge tone="indigo">Added by you</Badge> : null}
+        {isAdded || source ? (
+          <Badge tone="indigo">{source ? savedFromText(source) : 'Added by you'}</Badge>
+        ) : null}
         {match.state === 'dismissed' ? <Badge>Not for me</Badge> : null}
       </div>
     ) : null;
@@ -381,6 +393,22 @@ export async function RoleDetail({
 
   const notices = (
     <>
+      {appliedThere ? (
+        <p className={styles.notice} data-testid="applied-there">
+          <Icon name="check" size="sm" />
+          <span>
+            You applied {appliedThere.site ? `on ${appliedThere.site}` : 'on another site'} on{' '}
+            {writeDay(appliedThere.on)}.{' '}
+            <Link href={`/tracker/${appliedThere.pitchId}`}>Open the application</Link>
+          </span>
+        </p>
+      ) : null}
+      {source?.howToApply ? (
+        <p className={styles.notice} data-testid="how-to-apply">
+          <Icon name="send" size="sm" />
+          <span>How the post says to apply: “{source.howToApply}”</span>
+        </p>
+      ) : null}
       <WhoAnswers companyId={role.companyId} />
       {standing && !standing.mayBeWrittenTo ? (
         <p className={styles.notice} data-testid="not-reviewed">
@@ -640,6 +668,7 @@ export async function RoleDetail({
   const people = (
     <div id="known-people" className={styles.anchor}>
       <WordIn userId={userId} role={role} known={known} />
+      {isScored ? <JobPeople roleId={role.id} people={team} today={indiaDate(now)} /> : null}
     </div>
   );
   if (inPane) {

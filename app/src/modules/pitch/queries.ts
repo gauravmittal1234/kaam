@@ -147,7 +147,20 @@ export async function findPitchForRole(
 export async function insertPitch(
   tx: DbOrTx,
   values: Pick<typeof pitches.$inferInsert, 'userId' | 'roleId' | 'companyId'> &
-    Partial<Pick<typeof pitches.$inferInsert, 'isDirect' | 'sizeTier' | 'sizeTierSource'>>,
+    Partial<
+      Pick<
+        typeof pitches.$inferInsert,
+        | 'isDirect'
+        | 'sizeTier'
+        | 'sizeTierSource'
+        | 'status'
+        | 'selfSentOn'
+        | 'selfSentVia'
+        | 'selfSentStage'
+        | 'appliedOn'
+        | 'appliedSite'
+      >
+    >,
 ): Promise<PitchRow> {
   const [row] = await tx.insert(pitches).values(values).returning();
   return row as PitchRow;
@@ -186,6 +199,8 @@ export async function listOwnPitches(
       selfSentOn: pitches.selfSentOn,
       selfSentVia: pitches.selfSentVia,
       selfSentStage: pitches.selfSentStage,
+      appliedOn: pitches.appliedOn,
+      appliedSite: pitches.appliedSite,
     })
     .from(pitches)
     .innerJoin(roles, eq(roles.id, pitches.roleId))
@@ -193,10 +208,20 @@ export async function listOwnPitches(
     .where(and(eq(pitches.userId, userId), isNull(pitches.deletedAt), where))
     .orderBy(desc(pitches.updatedAt), desc(pitches.id))
     .limit(limit);
-  return rows.map(({ selfSentOn: on, selfSentVia: via, selfSentStage: stage, ...row }) => ({
-    ...row,
-    selfSent: on && via && stage ? { on, via, stage } : null,
-  }));
+  return rows.map(
+    ({
+      selfSentOn: on,
+      selfSentVia: via,
+      selfSentStage: stage,
+      appliedOn,
+      appliedSite: site,
+      ...row
+    }) => ({
+      ...row,
+      selfSent: on && via && stage ? { on, via, stage } : null,
+      applied: appliedOn ? { on: appliedOn, site } : null,
+    }),
+  );
 }
 
 /** Enough for years of applications, where a list on a screen stops at 200. */
@@ -211,13 +236,17 @@ export async function listOwnSentPitches(
     where: or(
       isNotNull(pitches.sentAt),
       isNotNull(pitches.selfSentOn),
+      isNotNull(pitches.appliedOn),
       alsoIds.length > 0 ? inArray(pitches.id, alsoIds) : undefined,
     ),
     limit: SENT_READ,
   });
 }
 
-/** The caller's pitch for each of these roles, for "Start pitch" or "Open pitch" on a list. */
+/**
+ * The caller's pitch for each of these roles, for "Start pitch" or "Open pitch" on a list. An
+ * application without a pitch is none: there is nothing to open, and one can still be written.
+ */
 export async function loadOwnPitchIdsByRole(
   userId: number,
   roleIds: number[],
@@ -227,9 +256,52 @@ export async function loadOwnPitchIdsByRole(
     .select({ id: pitches.id, roleId: pitches.roleId })
     .from(pitches)
     .where(
-      and(eq(pitches.userId, userId), inArray(pitches.roleId, roleIds), isNull(pitches.deletedAt)),
+      and(
+        eq(pitches.userId, userId),
+        inArray(pitches.roleId, roleIds),
+        ne(pitches.status, 'applied'),
+        isNull(pitches.deletedAt),
+      ),
     );
   return new Map(rows.map((row) => [row.roleId, row.id]));
+}
+
+export interface AppliedElsewhere {
+  pitchId: number;
+  on: string;
+  site: string | null;
+  /** A pitch for the job is written, or being written. */
+  hasPitch: boolean;
+}
+
+/** The caller's applications for these roles that they made on another site. */
+export async function loadAppliedByRole(
+  userId: number,
+  roleIds: number[],
+): Promise<Map<number, AppliedElsewhere>> {
+  if (roleIds.length === 0) return new Map();
+  const rows = await getDb()
+    .select({
+      id: pitches.id,
+      roleId: pitches.roleId,
+      on: pitches.appliedOn,
+      site: pitches.appliedSite,
+      status: pitches.status,
+    })
+    .from(pitches)
+    .where(
+      and(
+        eq(pitches.userId, userId),
+        inArray(pitches.roleId, roleIds),
+        isNotNull(pitches.appliedOn),
+        isNull(pitches.deletedAt),
+      ),
+    );
+  return new Map(
+    rows.flatMap(({ id, roleId, on, site, status }) =>
+      on ? [[roleId, { pitchId: id, on, site, hasPitch: status !== 'applied' }] as const] : [],
+    ),
+  );
 }
 
 // --- runs --------------------------------------------------------------------
