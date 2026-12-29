@@ -140,7 +140,8 @@ test('with no address there, the pitch says so before it is written and goes by 
   await expect(page.getByTestId('pitch-status')).toHaveText('Needs your review');
   await apply.click();
   await page.getByRole('button', { name: 'I have applied' }).click();
-  await expect(page.getByRole('heading', { name: 'You sent this yourself' })).toBeVisible();
+  await expect(page.getByTestId('pitch-status')).toHaveText('Sent by you');
+  await expect(page.getByText(/You sent this yourself on the company’s page/)).toBeVisible();
   await page.goto('/tracker');
   await expect(page.getByTestId('tracker-row').filter({ hasText: title })).toHaveAttribute(
     'data-stage',

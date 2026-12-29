@@ -90,7 +90,7 @@ test('a candidate drafts a pitch from a match, checks its claims, edits, picks r
     'What I would do in the first 90 days',
   );
   await expectNoSidewaysScroll(page);
-  // The evidence follows the open document. A claim about the company names the page it came
+  // A claim about the company names the page it came
   // from, with a link and the day it was read.
   await openPanel(page, 'Proof');
   const aboutThem = claims(page)
@@ -108,7 +108,15 @@ test('a candidate drafts a pitch from a match, checks its claims, edits, picks r
   await fold(page, 'Tailored resume').click();
   await openPanel(page, 'Proof');
   await expect(page.getByTestId('fact-count')).toBeVisible();
-  await expect(aboutThem).toBeHidden();
+  // Each document's facts stand under its own name: the resume says nothing about the company.
+  const inOne = (name: RegExp) => claims(page).getByRole('region', { name });
+  await expect(inOne(/^In the case study$/)).toContainText('More than 12,000 merchants');
+  await expect(
+    inOne(/^In the .*resume$/)
+      .getByTestId('claim')
+      .first(),
+  ).toBeVisible();
+  await expect(inOne(/^In the .*resume$/)).not.toContainText('More than 12,000 merchants');
   await closeSheet(page);
   const resume = page.getByTestId('resume-body');
   await expect(resume).toBeVisible();
@@ -239,7 +247,7 @@ test('a candidate drafts a pitch from a match, checks its claims, edits, picks r
   await expect(manager.getByTestId('recipient-sources')).toContainText('Address: given by you');
   await expect(inbox.getByTestId('recipient-slot')).toHaveText('First email · CC');
   await expect(page.getByTestId('mail-to')).toContainText('Priya Example');
-  await expect(page.getByTestId('plan')).toContainText('Nothing is scheduled or sent yet.');
+  await expect(approval(page)).toContainText(/Nothing is sent/);
   await expectNoSidewaysScroll(page);
 
   // Approve exactly this.
