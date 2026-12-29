@@ -133,11 +133,10 @@ test('the tabs stay where they are with the same count, and marks keep a dark ba
     await expect(finding(page)).toContainText('Add your email and phone');
     const mark = page.getByTestId('review-sheet').first().locator('[data-mark="now"]');
     await expect(mark, name).toHaveAttribute('data-spot', 'contact');
-    const { isDark, fill } = await mark.evaluate((element) => ({
-      isDark: element.closest('[data-dark]') !== null,
-      fill: getComputedStyle(element).backgroundColor,
-    }));
+    const isDark = await mark.evaluate((element) => element.closest('[data-dark]') !== null);
     expect(isDark, name).toBe(name === 'Studio');
-    expect(fill === 'rgba(0, 0, 0, 0)', name).toBe(isDark);
+    const none = 'rgba(0, 0, 0, 0)';
+    if (isDark) await expect(mark, name).toHaveCSS('background-color', none);
+    else await expect(mark, name).not.toHaveCSS('background-color', none);
   }
 });

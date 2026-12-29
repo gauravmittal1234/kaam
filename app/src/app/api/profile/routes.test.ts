@@ -3,7 +3,7 @@ import type { FakeLlm } from '@/adapters/fakes/fake-llm';
 import { closeDb } from '@/lib/db';
 import type { User } from '@/lib/db/schema';
 import { errors } from '@/lib/errors';
-import { parseResumeFile, submitResumeText } from '@/modules/profile/resume';
+import { getOnboardingState, parseResumeFile, submitResumeText } from '@/modules/profile/resume';
 import { saveVoiceIntro } from '@/modules/profile/voice';
 import { resetPorts } from '@/ports/registry';
 import { fakeAudio } from '@/test/audio';
@@ -28,6 +28,7 @@ vi.mock('@/lib/auth', () => ({
 }));
 
 const { GET: getResume } = await import('./resume/[id]/route');
+const { POST: postCheck } = await import('./resume/[id]/check/route');
 const { POST: postResume } = await import('./resume/route');
 const { GET: getStatus } = await import('./resume-status/route');
 const { GET: getVoice } = await import('./voice-intro/[id]/route');
@@ -87,6 +88,36 @@ describe('GET /api/profile/resume/[id]', () => {
     const { resumeFileId } = await submitResumeText(asha, FICTIONAL_RESUME_TEXT);
     signedIn = { id: await createTestUser('meera', 'hiring'), kind: 'hiring' };
     expect((await getResume(get('/x'), params(resumeFileId))).status).toBe(403);
+  });
+});
+
+describe('POST /api/profile/resume/[id]/check', () => {
+  const progress = JSON.stringify({ answers: { headline: 'right' }, input: { fullName: 'Asha' } });
+  const send = (body: string, origin: string | null = ORIGIN) =>
+    new Request(`${ORIGIN}/x`, {
+      method: 'POST',
+      body,
+      headers: { host: 'localhost:3100', ...(origin ? { origin } : {}) },
+    });
+
+  it('keeps the answers of the owner only, from this site only', async () => {
+    llm.script(FICTIONAL_AI_RESUME);
+    const { resumeFileId } = await submitResumeText(asha, FICTIONAL_RESUME_TEXT);
+    await parseResumeFile(resumeFileId);
+    const id = params(resumeFileId);
+    expect((await postCheck(send(progress, 'https://elsewhere.example'), id)).status).toBe(403);
+    expect((await postCheck(send('{'), id)).status).toBe(400);
+    signedIn = { id: ravi, kind: 'candidate' };
+    expect((await postCheck(send(progress), id)).status).toBe(404);
+    signedIn = null;
+    expect((await postCheck(send(progress), id)).status).toBe(401);
+    expect(await getOnboardingState(asha)).toMatchObject({ stage: 'review', progress: null });
+
+    signedIn = { id: asha, kind: 'candidate' };
+    expect((await postCheck(send(progress), id)).status).toBe(200);
+    expect(await getOnboardingState(asha)).toMatchObject({
+      progress: { answers: { headline: 'right' } },
+    });
   });
 });
 

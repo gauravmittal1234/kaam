@@ -543,6 +543,15 @@ function useKeptProgress(
     return () => clearTimeout(timer);
   }, [now]);
   useEffect(() => () => send.current(), []);
+  // Closing the page waits for nothing, so the browser is given what is not kept yet.
+  useEffect(() => {
+    const leave = () => {
+      if (wanted.current === kept.current) return;
+      navigator.sendBeacon(`/api/profile/resume/${resumeFileId}/check`, wanted.current);
+    };
+    window.addEventListener('pagehide', leave);
+    return () => window.removeEventListener('pagehide', leave);
+  }, [resumeFileId]);
 }
 
 function Part({
