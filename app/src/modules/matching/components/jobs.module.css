@@ -565,10 +565,14 @@
   div.waysPhone > div {
     position: relative;
   }
-  div.waysPhone > div > div {
+  div.waysPhone > div > div:last-child {
     left: auto;
     right: 0;
     width: 240px;
+  }
+  div.waysPhone > div > div:last-child a {
+    border-color: transparent;
+    box-shadow: none;
   }
   /* What they asked for on one line, and the way to change it always on it. */
   .wants {

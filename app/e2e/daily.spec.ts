@@ -42,6 +42,10 @@ test('the morning email is asked about once, and is changed in Preferences', asy
   await expect(ask).toBeHidden();
   await page.reload();
   await expect(ask).toContainText('New jobs in your inbox?');
+  // The jobs come first: on a phone the first one starts in the upper half of the screen.
+  const first = await page.getByTestId('match-row').first().boundingBox();
+  expect(first?.y ?? Infinity).toBeLessThan(380);
+  expect((await ask.boundingBox())?.y ?? 0).toBeGreaterThan(first?.y ?? Infinity);
   await expectNoSidewaysScroll(page);
   await ask.getByRole('button', { name: 'Email me' }).click();
   await expect(ask).toBeHidden();

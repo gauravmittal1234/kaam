@@ -59,8 +59,8 @@ Open **http://localhost:3100** and not `127.0.0.1:3100`. Google sends you back t
 ## 6. Reply, then disconnect
 
 1. Reply to the email from the other account.
-2. The reply shows in **Messages**, and the tracker says "Replied". New replies are looked for every few minutes, while the worker runs.
-3. In Preferences press **Disconnect** and agree. The reply's text goes from Messages and the tracker still says "Replied".
+2. The reply shows in **Messages**, and the tracker says "Heard back". New replies are looked for every few minutes, while the worker runs.
+3. In Preferences press **Disconnect** and agree. The reply's text goes from Messages and the tracker still says "Heard back".
 4. At https://myaccount.google.com/connections Rolish should no longer be listed.
 
 ## What else you may see

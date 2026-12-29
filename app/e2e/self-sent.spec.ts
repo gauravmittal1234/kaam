@@ -75,6 +75,15 @@ test('a pitch the candidate sent themself is followed, taken back and discarded'
   await expect(page.getByTestId('tracker-stage')).toHaveText('Sent');
   await expect(page.getByRole('heading', { name: 'You sent this yourself' })).toBeVisible();
   await settled(page, 'application-sent-by-you');
+  // It has its place on Applications: Jobs does not offer it again, and a search still finds it.
+  const onJobs = page.getByTestId('match-row').filter({ hasText: ROLE });
+  await page.goto('/matches');
+  await expect(page.getByTestId('match-row').first()).toBeVisible();
+  await expect(onJobs).toHaveCount(0);
+  await expect(page.getByText('Jobs you applied to are in Applications.')).toBeVisible();
+  await page.goto(`/matches?q=${encodeURIComponent(ROLE)}`);
+  await expect(onJobs).toContainText('Pitch sent');
+  await settled(page, 'jobs-search-applied');
   await page.goto('/dev/mailbox');
   await expect(page.locator('[data-testid="dev-sent-mail"]').filter({ hasText: ROLE })).toHaveCount(
     0,
