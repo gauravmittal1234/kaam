@@ -386,6 +386,7 @@ describe('figures the candidate found', () => {
     [{ ...note, lowInr: 50 * LAKH }, /starts higher/],
     [{ ...note, lowInr: 0 }, /whole rupees/],
     [{ ...note, lowInr: 1.5 }, /whole rupees/],
+    [{ ...note, lowInr: 38, highInr: 44 }, /less than ₹1 lakh a year/],
     [{ ...note, period: 'hour' }, /period/],
     [{ ...note, source: '  ' }, /where you found/i],
     [null, /./],

@@ -125,7 +125,7 @@ describe('the morning email', () => {
     );
   });
 
-  it('puts a job whose pitch can go today before one with no address yet', async () => {
+  it('keeps the best fits first, also when the address of another is already known', async () => {
     await role('Senior Product Manager, Checkout');
     const reachable = await addCompany('Harbourline (fictional)');
     await getPool().query(
@@ -147,8 +147,8 @@ describe('the morning email', () => {
     await setPicksOn(asha, true, { now: EVENING_BEFORE });
     await runMorningPicks({ now: at('08:05') });
     expect(await titles(at('10:00'))).toEqual([
-      'Senior Product Manager, Freight',
       'Senior Product Manager, Checkout',
+      'Senior Product Manager, Freight',
     ]);
   });
 

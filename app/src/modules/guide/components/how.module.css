@@ -23,7 +23,7 @@
   background: var(--ind-soft);
 }
 .parts > li:nth-child(2) .picture {
-  background: var(--ink);
+  background: var(--sunken);
 }
 .parts > li:nth-child(3) .picture {
   background: var(--mar-soft);

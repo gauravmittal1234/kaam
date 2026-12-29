@@ -66,6 +66,9 @@
 .read > header p {
   color: var(--mute);
 }
+.read > header .background {
+  color: var(--ink);
+}
 .read > header b {
   font-weight: 500;
   color: var(--ink2);
@@ -353,8 +356,8 @@
   }
 }
 @media (max-width: 640px) {
-  /* The button says what is waited for: the room goes to the name. */
-  .line [data-tone] {
+  /* Where a button says what is waited for, the room goes to the name. */
+  .line li:not([data-plain]) [data-tone] {
     display: none;
   }
   .strip {

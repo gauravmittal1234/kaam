@@ -14,29 +14,15 @@
   justify-self: center;
   background: var(--surface);
 }
-.after {
-  height: 40px;
-  overflow: hidden;
-  opacity: 0.5;
-}
 
 /* ---- one job, three papers ---- */
 .pitch {
+  display: grid;
+  gap: 12px;
   width: 100%;
 }
 .pitch > :first-child {
   background: var(--surface);
-}
-.fan {
-  display: block;
-  width: 100%;
-  height: 36px;
-}
-.fan path {
-  fill: none;
-  stroke: var(--ind);
-  stroke-width: 1.5;
-  stroke-dasharray: 3 4;
 }
 .papers {
   list-style: none;
@@ -48,31 +34,37 @@
 }
 .papers li {
   display: grid;
-  justify-items: start;
-  gap: 6px;
-  padding: 12px;
-  border-radius: var(--r-md);
-  background: var(--surface);
-  font: var(--t-small);
-  color: var(--ink);
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 2px 6px;
+  min-width: 0;
 }
 .papers svg {
+  width: 18px;
+  height: 18px;
   color: var(--ind);
 }
-.papers li > span,
+.papers b {
+  font: var(--t-label);
+  font-size: 13px;
+  color: var(--ink);
+}
+.papers small {
+  grid-column: 1 / -1;
+  font: 400 12px/16px var(--body);
+  color: var(--mute);
+}
 .lines {
   display: grid;
   gap: 5px;
   width: 100%;
   margin-top: 4px;
 }
-.papers i,
 .lines i {
   height: 4px;
   border-radius: 2px;
   background: var(--sunken);
 }
-.papers i:last-child,
 .lines i:last-child {
   width: 60%;
 }
@@ -83,7 +75,8 @@
   grid-template-columns: minmax(0, 1fr);
   gap: 16px;
   width: 100%;
-  padding: 20px;
+  padding: 16px;
+  border: 1px solid var(--line);
   border-radius: var(--r-lg);
   background: var(--surface);
 }
@@ -142,10 +135,12 @@
   display: flex;
   justify-content: center;
   width: 100%;
-  height: 220px;
-  padding-top: 12px;
+  height: 172px;
+  padding-top: 4px;
 }
 .looks > div {
+  grid-auto-rows: max-content;
+  overflow: hidden;
   position: relative;
   flex: none;
   align-self: flex-start;
@@ -153,11 +148,13 @@
   align-content: start;
   gap: 7px;
   width: 150px;
-  height: 200px;
-  padding: 16px 14px;
+  height: 164px;
+  padding: 14px 14px;
   border-radius: var(--r-sm);
   background: var(--surface);
-  box-shadow: var(--shadow-pop);
+  box-shadow:
+    0 0 0 1px var(--line),
+    0 4px 12px rgba(18, 20, 43, 0.08);
   color: var(--ink);
 }
 .looks > :first-child {
@@ -199,7 +196,7 @@
   width: 70%;
 }
 .looks [data-look='modern'] {
-  border-top: 28px solid var(--ink);
+  border-top: 20px solid var(--ink);
 }
 .looks [data-look='compact'] {
   border-left: 6px solid var(--mar);
@@ -207,7 +204,8 @@
 
 /* ---- a role ---- */
 .wanted {
-  padding: 24px;
+  padding: 16px 20px;
+  border: 1px solid var(--line);
   border-radius: var(--r-lg);
   background: var(--surface);
   font: 400 20px/40px var(--body);
@@ -231,7 +229,8 @@
   display: grid;
   justify-items: start;
   gap: 12px;
-  padding: 20px;
+  padding: 16px;
+  border: 1px solid var(--line);
   border-radius: var(--r-lg);
   background: var(--surface);
 }

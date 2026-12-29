@@ -69,7 +69,7 @@ export default async function DevMailboxPage() {
               />
               {outreach.length === 0 ? (
                 <EmptyState title="No candidate mail yet">
-                  Approve a pitch and press Send. The email will appear here.
+                  Send a pitch. The email will appear here.
                 </EmptyState>
               ) : (
                 <ul className={styles.list}>

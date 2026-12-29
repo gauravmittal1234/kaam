@@ -12,16 +12,11 @@ import {
   type BadgeTone,
 } from '@/components/ui';
 import { requirePageUser } from '@/lib/auth';
-import {
-  getOwnInsider,
-  getPayoutBalance,
-  isBookingOn,
-  paymentsMode,
-  type OwnInsider,
-} from '@/modules/insiders';
+import { getOwnInsider, getPayoutBalance, paymentsMode, type OwnInsider } from '@/modules/insiders';
 import {
   BecomeInsider,
   HoursForm,
+  InsidersClosed,
   insiderStyles as styles,
   NetworkTabs,
   NotOpenYet,
@@ -34,6 +29,7 @@ import {
 import { formatPaise, LANGUAGE_LABEL } from '@/modules/insiders/constants';
 import { PAYOUT_POLICY } from '@/modules/insiders/policy';
 import { formatDate, formatWhen, indiaDateOf } from '@/modules/insiders/schedule';
+import { getOpenings } from '@/modules/openings';
 
 export const metadata: Metadata = {
   title: 'Be an insider',
@@ -68,11 +64,11 @@ const STATE: Record<OwnInsider['state'], [string, BadgeTone, string]> = {
 
 export default async function OfferPage() {
   const user = await requirePageUser('candidate');
+  if (!(await getOpenings(user.id)).insiders) return <InsidersClosed />;
   const now = new Date();
   const own = await getOwnInsider(user.id, { now });
   const balance = await getPayoutBalance(user.id);
   const state = own ? STATE[own.state] : null;
-  const isOn = isBookingOn();
   const privacy = (
     <Popover label="Who can see you" icon="eye">
       <p>
@@ -114,7 +110,7 @@ export default async function OfferPage() {
     return (
       <Stack>
         <PageHeader title="Be an insider" actions={privacy} />
-        <NetworkTabs current="/insiders" isBookingOn={isOn} />
+        <NetworkTabs current="/insiders" hasInsiders />
         <BecomeInsider />
         <NotOpenYet mode={paymentsMode()} />
         {balance.lines.length > 0 ? payouts : null}
@@ -161,7 +157,7 @@ export default async function OfferPage() {
   return (
     <Stack>
       <PageHeader title="Be an insider" subtitle={state[2]} actions={privacy} />
-      <NetworkTabs current="/insiders" isBookingOn={isOn} />
+      <NetworkTabs current="/insiders" hasInsiders />
       <div className={styles.own}>
         <Stack>
           {own.state === 'suspended'

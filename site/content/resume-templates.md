@@ -45,7 +45,7 @@ That is a simple test. It does not show how the software of any one company will
 
 ## Before you type
 
-A template gives you the order. It cannot give you the facts. If a line of yours says what you did but not how much, [the missing line in your resume](/tools/resume-checker/) asks you for the number.
+A template gives you the order. It cannot give you the facts. If a line of yours says what you did but not how much, the [resume checker](/tools/resume-checker/) asks you for the number.
 
 The fourteen are the templates inside Rolish, made with the same code. The people, companies and colleges in them are invented. The advice on who each one suits is our own view. We wrote this page with the help of AI.
 

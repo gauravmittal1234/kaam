@@ -14,14 +14,16 @@ related: /tools/before-you-resign/, /tools/notice-period-calculator/, /tools/in-
 -->
 ## Which mail do you need?
 
-| You want to | Use |
-|---|---|
-| Resign | [Resignation](#resignation) |
-| Get your last date in writing | [Confirm the last day](#confirm-the-last-day) |
-| Leave sooner, by agreement | [Early release](#early-release) |
-| Pay for the days you will not serve | [Buyout](#buyout) |
-| Get your relieving letter | [Relieving letter](#relieving-letter) |
-| Get money still owed to you | [Pending dues](#pending-dues) |
+They stand in the order you are likely to need them.
+
+<ol class="when">
+<li><a href="#resignation"><span>The day you resign</span><b>Resignation</b><small>After you have told your manager</small></a></li>
+<li><a href="#confirm-the-last-day"><span>Two or three days later</span><b>Confirm the last day</b><small>If nobody has written the date down</small></a></li>
+<li><a href="#early-release"><span>During the notice</span><b>Early release</b><small>To leave sooner, by agreement</small></a></li>
+<li><a href="#buyout"><span>During the notice</span><b>Buyout</b><small>To pay for the days you will not serve</small></a></li>
+<li><a href="#relieving-letter"><span>After the last day</span><b>Relieving letter</b><small>If it has not come</small></a></li>
+<li><a href="#pending-dues"><span>After the last day</span><b>Pending dues</b><small>For money still owed to you</small></a></li>
+</ol>
 
 Work out the date first with the [notice period calculator](/tools/notice-period-calculator/). Not resigned yet? See [what to get in writing first](/tools/before-you-resign/).
 

@@ -5,10 +5,12 @@ import { clientAddress } from '@/lib/auth';
 import { isAppError, toPublicError } from '@/lib/errors';
 import { RequestLimiter } from '@/lib/http/limit';
 import { getLogger } from '@/lib/logger';
-import { isPreviewOn, previewRoles, type PreviewRole } from '@/modules/preview';
+import { isPreviewOn, searchRoles, type PreviewRole } from '@/modules/preview';
 
 export interface PreviewState {
   roles: PreviewRole[] | null;
+  /** When none fits: the nearest, each with what is different. */
+  near: PreviewRole[];
   error: string | null;
   /** What was typed, so that the form keeps it. It goes back to the same browser only. */
   typed: { kind: string; years: string; place: string; pay: string };
@@ -33,13 +35,18 @@ export async function previewAction(
     pay: textOf(form, 'pay'),
   };
   if (!limiter.allows(await clientAddress())) {
-    return { roles: null, error: 'That is a lot of searches. Try again in ten minutes.', typed };
+    return {
+      roles: null,
+      near: [],
+      error: 'That is a lot of searches. Try again in ten minutes.',
+      typed,
+    };
   }
   try {
-    return { roles: await previewRoles(typed), error: null, typed };
+    return { ...(await searchRoles(typed)), error: null, typed };
   } catch (error) {
     if (!isAppError(error) || error.code === 'internal')
       getLogger().error('preview.failed', { err: error });
-    return { roles: null, error: toPublicError(error).message, typed };
+    return { roles: null, near: [], error: toPublicError(error).message, typed };
   }
 }

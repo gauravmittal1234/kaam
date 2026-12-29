@@ -1,4 +1,5 @@
 import { normalizeEmail } from '@/lib/auth/codes';
+import { getConfig } from '@/lib/config';
 import { getDb } from '@/lib/db';
 import { errors } from '@/lib/errors';
 import { enqueueIn } from '@/lib/jobs/queue';
@@ -27,6 +28,12 @@ export const waitlistQueue: StaffQueue = {
   load: async () => (await loadConfirmedIds(5000)).map((id) => ({ id, clocks: [] })),
 };
 
+/** While Rolish is private nobody is told it is open for them unless they can sign in. */
+function whoMayEnter(): string[] | null {
+  const { invitedEmails } = getConfig();
+  return invitedEmails && [...invitedEmails];
+}
+
 export async function listWaitlist(options: { limit?: number } = {}): Promise<{
   confirmed: number;
   unconfirmed: number;
@@ -38,7 +45,7 @@ export async function listWaitlist(options: { limit?: number } = {}): Promise<{
   const [counts, entries, toInvite] = await Promise.all([
     countEntries(),
     loadConfirmed(options.limit ?? 200),
-    countToInvite(),
+    countToInvite(whoMayEnter()),
   ]);
   return { ...counts, entries, toInvite };
 }
@@ -52,7 +59,7 @@ export async function inviteFromWaitlist(
   { now = new Date() }: { now?: Date } = {},
 ): Promise<number> {
   return getDb().transaction(async (tx) => {
-    const ids = await markInvited(tx, kind, count, now);
+    const ids = await markInvited(tx, kind, count, now, whoMayEnter());
     for (const entryId of ids) await enqueueIn(tx, WAITLIST_MAIL_JOB, { entryId, about: 'open' });
     return ids.length;
   });

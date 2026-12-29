@@ -12,11 +12,12 @@ import {
   TipSlot,
 } from '@/components/ui';
 import type { ApplicationDetail } from '../applications';
+import { backgroundOf, backgroundText } from '../background';
 import { APPLICATION_STAGES, type ApplicationStage } from '../constants';
 import { formatDayTime, SOURCE_TEXT, STAGE_TONE } from '../format';
 import { nextMove, type NextMove } from '../next-move';
 import { backedClaims, headlineOf, ideaOf } from '../sent-text';
-import { CLOSED_STAGES, STAGE_LABEL } from '../types';
+import { CLOSED_STAGES, STAGE_LABEL, toldBy } from '../types';
 import styles from './application.module.css';
 import { Desk, DeskButton, type DeskKey, type DeskPart } from './Desk';
 import { Documents } from './Documents';
@@ -72,6 +73,7 @@ export function ApplicationView({
   const isUnread = !isOlder && messages.some((message) => message.isUnread);
   const move = nextMove(application.state);
   const headline = headlineOf(application.resumeBody, candidateName);
+  const background = backgroundText(backgroundOf(application.resumeBody));
   const isClosed = CLOSED_STAGES.includes(stage);
   const isReply = move.action && 'href' in move.action && move.action.href === '#messages';
   const parts: DeskPart[] = [
@@ -157,6 +159,9 @@ export function ApplicationView({
       {isClosed ? null : <PassButton applicationId={applicationId} candidateName={candidateName} />}
     </>
   );
+  // What pressing the main button says to them, before it is pressed.
+  const words =
+    move.action && 'stage' in move.action ? toldBy(move.action.label, move.action.stage) : null;
   return (
     <Stack>
       <BackLink href={`/hiring/roles/${application.roleId}`} label={application.roleTitle} />
@@ -167,6 +172,11 @@ export function ApplicationView({
             <h1 data-testid="candidate-name">{candidateName}</h1>
             {headline ? (
               <DotLine className={styles.headline} items={headline.split(' · ')} />
+            ) : null}
+            {background.length > 0 ? (
+              <p className={styles.background} data-testid="background">
+                {background.join(' · ')}
+              </p>
             ) : null}
             <DotLine
               className={styles.quiet}
@@ -179,7 +189,10 @@ export function ApplicationView({
               ]}
             />
           </div>
-          <div className={styles.decide}>{decide}</div>
+          <div className={styles.decision}>
+            <div className={styles.decide}>{decide}</div>
+            {words ? <p className={styles.told}>{words}</p> : null}
+          </div>
         </div>
         <TipSlot id="applicant-stage" isInset />
         <div className={styles.stage}>
@@ -215,6 +228,7 @@ export function ApplicationView({
               ) : null}
             </div>
             <Documents
+              applicationId={applicationId}
               sent={{
                 caseStudyTitle: application.caseStudyTitle,
                 caseStudyBody: application.caseStudyBody,
@@ -233,7 +247,7 @@ export function ApplicationView({
           <Backed application={application} />
         </div>
       </div>
-      <ActionBar isPhoneOnly data-testid="action-bar">
+      <ActionBar isPhoneOnly note={words} data-testid="action-bar">
         {decide}
       </ActionBar>
     </Stack>

@@ -1,0 +1,125 @@
+'use client';
+
+import { useId, useRef, useState, type KeyboardEvent } from 'react';
+import { Field, type FieldProps } from './Field';
+import styles from './SuggestField.module.css';
+
+/** What a list under a field can show without becoming a list to read. */
+const SHOWN = 6;
+
+export interface SuggestFieldProps extends Omit<FieldProps, 'value' | 'onChange' | 'list'> {
+  value: string;
+  onChange: (value: string) => void;
+  /** Offered while typing. Anything else may be typed as well. */
+  suggestions: readonly string[];
+}
+
+/** Those with a word that starts with each typed word; all of them for nothing typed. */
+export function suggestionsFor(suggestions: readonly string[], typed: string): string[] {
+  const wanted = typed.toLowerCase().split(/\s+/).filter(Boolean);
+  return suggestions
+    .filter((one) => {
+      const words = one.toLowerCase().split(/[\s(]+/);
+      return wanted.every((part) => words.some((word) => word.startsWith(part)));
+    })
+    .slice(0, SHOWN);
+}
+
+/**
+ * A text field that offers answers while typing, in the look of our own menus: the browser's
+ * own list (`<datalist>`) has an arrow and a face of its own on every system.
+ */
+export function SuggestField({
+  value,
+  onChange,
+  suggestions,
+  className,
+  ...rest
+}: SuggestFieldProps) {
+  const id = useId();
+  const box = useRef<HTMLDivElement>(null);
+  const [isOpen, setOpen] = useState(false);
+  const [at, setAt] = useState(-1);
+  const found = suggestionsFor(suggestions, value).filter((one) => one !== value);
+  const isShown = isOpen && found.length > 0;
+
+  const choose = (one: string) => {
+    onChange(one);
+    setOpen(false);
+    setAt(-1);
+    box.current?.querySelector('input')?.focus();
+  };
+  const onKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
+    const step = event.key === 'ArrowDown' ? 1 : event.key === 'ArrowUp' ? -1 : 0;
+    if (step) {
+      event.preventDefault();
+      if (!isShown) setOpen(true);
+      if (found.length > 0) {
+        setAt(
+          at < 0 ? (step > 0 ? 0 : found.length - 1) : (at + step + found.length) % found.length,
+        );
+      }
+    } else if (isShown && event.key === 'Enter' && found[at]) {
+      event.preventDefault();
+      choose(found[at]);
+    } else if (isShown && event.key === 'Escape') {
+      // Closes the list only, not the dialog it stands in.
+      event.preventDefault();
+      event.stopPropagation();
+      setOpen(false);
+      setAt(-1);
+    }
+  };
+
+  return (
+    <div
+      ref={box}
+      className={[styles.box, className].filter(Boolean).join(' ')}
+      onBlur={(event) => {
+        if (event.currentTarget.contains(event.relatedTarget)) return;
+        setOpen(false);
+        setAt(-1);
+      }}
+    >
+      <Field
+        {...rest}
+        value={value}
+        role="combobox"
+        aria-autocomplete="list"
+        aria-expanded={isShown}
+        aria-controls={`${id}list`}
+        aria-activedescendant={isShown && found[at] ? `${id}${at}` : undefined}
+        autoComplete="off"
+        onChange={(event) => {
+          onChange(event.target.value);
+          setOpen(true);
+          setAt(-1);
+        }}
+        onClick={() => setOpen(true)}
+        onKeyDown={onKeyDown}
+      />
+      <ul
+        id={`${id}list`}
+        role="listbox"
+        aria-label="Suggestions"
+        className={styles.list}
+        hidden={!isShown}
+      >
+        {found.map((one, index) => (
+          <li
+            key={one}
+            id={`${id}${index}`}
+            role="option"
+            aria-selected={index === at}
+            // Before the field loses the keyboard, which would close the list.
+            onPointerDown={(event) => event.preventDefault()}
+            onPointerMove={() => setAt(index)}
+            onClick={() => choose(one)}
+          >
+            {one}
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}

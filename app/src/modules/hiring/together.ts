@@ -5,7 +5,8 @@ import { companies, roles, users } from '@/lib/db/schema';
 import { errors } from '@/lib/errors';
 import { COMPANY_IS_REVIEWED, lockCompanyStanding } from '@/modules/companies';
 import type { HiringActor } from './access';
-import { insertStageEvent, updateStage } from './application-queries';
+import type { PostedYearly } from '@/lib/pay-figures';
+import { cancelInterviewsOf, insertStageEvent, updateStage } from './application-queries';
 import { inTransaction } from './queries';
 import { applications, type ApplicationStage } from './schema';
 import { assertMayHandleApplicants, lockActorCompany } from './standing';
@@ -24,6 +25,8 @@ export interface SharedApplication {
   roleTitle: string;
   candidateUserId: number;
   pitchId: number;
+  /** What the role's own posting pays for a year, in rupees. Null: not posted that way. */
+  postedYearly: PostedYearly | null;
   /** False while Rolish has not reviewed the company, or has it on hold. */
   isCompanyReviewed: boolean;
 }
@@ -47,6 +50,10 @@ async function lockApplication(
       roleTitle: roles.title,
       candidateUserId: applications.candidateUserId,
       pitchId: applications.pitchId,
+      payMin: roles.payMin,
+      payMax: roles.payMax,
+      payCurrency: roles.payCurrency,
+      payInterval: roles.payInterval,
     })
     .from(applications)
     .innerJoin(companies, eq(companies.id, applications.companyId))
@@ -63,7 +70,14 @@ async function lockApplication(
     .for('update', { of: applications });
   if (!row) throw errors.notFound(NOT_FOUND);
   const standing = await lockCompanyStanding(tx, row.companyId);
-  return { ...row, isCompanyReviewed: standing?.isReviewed ?? false };
+  const { payMin, payMax, payCurrency, payInterval, ...application } = row;
+  const isYearly = payInterval === 'year' && payCurrency === 'INR';
+  return {
+    ...application,
+    postedYearly:
+      isYearly && (payMin !== null || payMax !== null) ? { low: payMin, high: payMax } : null,
+    isCompanyReviewed: standing?.isReviewed ?? false,
+  };
 }
 
 /**
@@ -131,6 +145,43 @@ export async function moveStageForward(
     },
     tx,
   );
+}
+
+/** What was called off when an application's interviews ended with something else. */
+export interface CalledOff {
+  /** A time the candidate had booked is gone. */
+  isBooked: boolean;
+  /** Said to the candidate, in our words. Empty when nothing was called off. */
+  notice: string;
+}
+const INTERVIEW_OFF =
+  'The interview planned with them will not go ahead, so you do not need to prepare for it or join. Thank you for the time you gave it. ';
+const TIMES_OFF =
+  'The interview times they offered no longer stand, so you do not need to choose one. ';
+
+/** End every interview of an application that is still to come. The caller holds its lock. */
+export async function callOffInterviews(
+  tx: DbOrTx,
+  applicationId: number,
+  actorUserId: number,
+  because: 'application_closed' | 'offer_made',
+  now: Date,
+): Promise<CalledOff> {
+  const ended = await cancelInterviewsOf(tx, applicationId, now);
+  for (const { id } of ended) {
+    await recordAudit(
+      {
+        actorUserId,
+        action: 'interview.cancelled',
+        subjectType: 'interview',
+        subjectId: id,
+        detail: { side: 'hiring', because },
+      },
+      tx,
+    );
+  }
+  const isBooked = ended.some((each) => each.startsAt);
+  return { isBooked, notice: isBooked ? INTERVIEW_OFF : ended.length > 0 ? TIMES_OFF : '' };
 }
 
 /** Who on the hiring side should hear: this person while they still act for the company, else a teammate who does. */

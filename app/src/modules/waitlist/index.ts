@@ -12,6 +12,7 @@ export {
   WAITLIST_MAIL_JOB,
   WAITLIST_UPKEEP_JOB,
 } from './constants';
+export { askForInvite, inviteNotice, isInviteRequestOn } from './invite';
 export { askToLeave, joinWaitlist, sendWaitlistMail } from './join';
 export {
   confirmEntry,

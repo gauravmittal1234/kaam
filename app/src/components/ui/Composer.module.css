@@ -39,6 +39,11 @@
   gap: 8px;
   padding: 6px 8px 8px;
 }
+/* With nothing written yet it is still seen to be the button that sends. */
+.foot .send[disabled] {
+  background: var(--ind-soft);
+  color: var(--ind-press);
+}
 .space {
   flex: 1;
 }

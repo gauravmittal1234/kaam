@@ -1,15 +1,12 @@
 'use client';
 
 import { useState } from 'react';
-import { Field } from '@/components/ui';
-import { formatRupees, moneyInWords, parseRupees, shortRupees } from '@/lib/rupees';
+import { LakhField } from '@/components/forms';
+import { outsidePosted, type PostedYearly } from '@/lib/pay-figures';
+import { lakhOf, moneyInWords, parseLakh, shortRupees } from '@/lib/rupees';
 import styles from './pay-bar.module.css';
 
-/** What the role's own posting says it pays, in whole rupees a year. */
-export interface PostedPay {
-  low: number | null;
-  high: number | null;
-}
+export type PostedPay = PostedYearly;
 
 /** Even steps a thumb can land on, with room on both sides of what is known. */
 export function payScale(posted: PostedPay | null, current: number | null) {
@@ -33,22 +30,21 @@ export function PayBar({
   posted: PostedPay | null;
   defaultValue: number | null;
 }) {
-  const [typed, setTyped] = useState(defaultValue ? formatRupees(defaultValue).slice(1) : '');
+  const [typed, setTyped] = useState(defaultValue ? lakhOf(defaultValue) : '');
   const { from, to, step } = payScale(posted, defaultValue);
-  const parsed = parseRupees(typed);
+  const parsed = parseLakh(typed);
   const amount = parsed === null || Number.isNaN(parsed) ? null : parsed;
   const at = (figure: number) =>
     Math.round(Math.min(1, Math.max(0, (figure - from) / (to - from))) * 10_000) / 100;
   const isPosted = posted !== null && (posted.low !== null || posted.high !== null);
   const start = at(posted?.low ?? from);
-  const isOver = amount !== null && posted?.high != null && amount > posted.high;
-  const isUnder = amount !== null && posted?.low != null && amount < posted.low;
+  const side = outsidePosted(amount, posted);
   return (
     <div className={styles.pay}>
       <p className={styles.now} aria-live="polite">
         {amount ? <b>{shortRupees(amount)}</b> : <span>Slide to what you will pay</span>}
-        {isOver || isUnder ? (
-          <span>{isOver ? 'More than you posted' : 'Less than you posted'}</span>
+        {side ? (
+          <span>{side === 'more' ? 'More than you posted' : 'Less than you posted'}</span>
         ) : null}
       </p>
       <div className={styles.slider}>
@@ -65,7 +61,7 @@ export function PayBar({
           max={to}
           step={step}
           value={Math.min(to, Math.max(from, amount ?? from))}
-          onChange={(event) => setTyped(formatRupees(Number(event.target.value)).slice(1))}
+          onChange={(event) => setTyped(lakhOf(Number(event.target.value)))}
         />
       </div>
       {isPosted ? (
@@ -84,18 +80,13 @@ export function PayBar({
           <b>{moneyInWords({ min: posted.low, max: posted.high })}</b>
         </div>
       ) : null}
-      <Field
-        label="Fixed pay for a year (₹)"
+      <LakhField
+        label="Fixed pay for a year"
         name="fixedYearly"
-        inputMode="numeric"
-        autoComplete="off"
-        maxLength={16}
         required
+        missing="Enter the fixed pay for a year, in lakh."
         value={typed}
-        hint={
-          Number.isNaN(parsed) ? 'Enter whole rupees, digits only' : 'Or type it, such as 25,00,000'
-        }
-        onChange={(event) => setTyped(event.target.value)}
+        onTyped={setTyped}
       />
     </div>
   );

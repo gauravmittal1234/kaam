@@ -1,0 +1,35 @@
+/* Applying through Rolish: the button, and who sees what before it is pressed. */
+.act {
+  flex: none;
+  display: grid;
+  gap: 4px;
+}
+.small {
+  font: var(--t-meta);
+  color: var(--mute);
+}
+.sheet {
+  display: grid;
+  gap: 16px;
+}
+.facts {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 12px;
+}
+.facts li {
+  display: grid;
+  grid-template-columns: 20px minmax(0, 1fr);
+  gap: 12px;
+  overflow-wrap: anywhere;
+}
+.facts svg {
+  margin-top: 2px;
+  color: var(--ind);
+}
+.warn {
+  color: var(--mar-text);
+  font-weight: 600;
+}

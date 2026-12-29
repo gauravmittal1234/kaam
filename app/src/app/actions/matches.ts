@@ -2,8 +2,9 @@
 
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
+import type { FoundItem } from '@/components/shell/find-places';
 import { errors } from '@/lib/errors';
-import { setMatchState, type MatchState } from '@/modules/matching';
+import { findJobsByName, setMatchState, type MatchState } from '@/modules/matching';
 import { asCandidate, type ActionResult } from './as-candidate';
 
 /**
@@ -25,5 +26,24 @@ export async function setMatchStateAction(
     revalidatePath('/matches');
     revalidatePath('/home');
     return result;
+  });
+}
+
+/** The search in the bar: open jobs by title or company. What was typed is never logged. */
+export async function findJobsAction(
+  typed: unknown,
+): Promise<ActionResult<{ found: FoundItem[] }>> {
+  return asCandidate('matches.find_failed', async (user) => {
+    const words = z.string().max(100).safeParse(typed);
+    if (!words.success) throw errors.validation('Type a job or a company.');
+    const jobs = await findJobsByName(user.id, words.data);
+    return {
+      found: jobs.map((job) => ({
+        href: `/matches/${job.roleId}`,
+        label: job.title,
+        hint: job.companyName,
+        icon: 'briefcase' as const,
+      })),
+    };
   });
 }

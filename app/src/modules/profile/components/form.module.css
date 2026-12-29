@@ -83,6 +83,7 @@ div > .quotes:not(:first-child) {
 }
 .quotes summary::before {
   content: '';
+  margin: 0 2px;
   width: 6px;
   height: 6px;
   border-right: 1.5px solid currentColor;

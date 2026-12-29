@@ -577,6 +577,11 @@
   color: var(--ink2);
   overflow-wrap: anywhere;
 }
+/* These two are read as links, not as folds. */
+.rest summary::before,
+.leadMore summary::before {
+  content: none;
+}
 .rest summary {
   min-height: var(--ctl);
   font: var(--t-label);

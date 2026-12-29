@@ -22,6 +22,39 @@
 .views {
   min-width: 152px;
 }
+/* What they do and for how long, then the role and their idea: one line each. */
+.about {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.background {
+  display: flex;
+  gap: 12px;
+  color: var(--ink);
+}
+.background > span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.background b {
+  flex: none;
+  font-weight: 600;
+}
+/* On a card there is room for two lines of it, and the years stand under them. */
+.background[data-card] {
+  display: grid;
+  gap: 0;
+}
+.background[data-card] > span {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  white-space: normal;
+}
 .person {
   flex: 1;
   min-width: 0;
@@ -82,6 +115,11 @@
 .next[data-yours] {
   font-weight: 600;
   color: var(--ink);
+}
+.next > span {
+  display: block;
+  font: var(--t-meta);
+  color: var(--mute);
 }
 .actions {
   flex: none;

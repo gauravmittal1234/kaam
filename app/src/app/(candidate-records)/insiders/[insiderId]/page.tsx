@@ -7,6 +7,7 @@ import { getInsider, isBookingOn, paymentsMode } from '@/modules/insiders';
 import {
   BookingForm,
   InsiderFace,
+  InsidersClosed,
   insiderStyles as styles,
   NotOpenYet,
   ReportForm,
@@ -20,6 +21,7 @@ import {
 } from '@/modules/insiders/constants';
 import { REFUND_POLICY } from '@/modules/insiders/policy';
 import { indiaDateOf, WEEKDAY_NAMES, weekdayOf } from '@/modules/insiders/schedule';
+import { getOpenings } from '@/modules/openings';
 import { idFrom } from '../ids';
 
 export const metadata: Metadata = { title: 'Insider', robots: { index: false, follow: false } };
@@ -34,6 +36,7 @@ const INSIDER_LIMITS = [
 
 export default async function InsiderPage({ params }: { params: Promise<{ insiderId: string }> }) {
   const user = await requirePageUser('candidate');
+  if (!(await getOpenings(user.id)).insiders) return <InsidersClosed />;
   const insiderId = idFrom((await params).insiderId);
   const insider = insiderId ? await getInsider(user.id, insiderId) : null;
   if (!insider) notFound();

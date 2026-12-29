@@ -8,7 +8,7 @@ export const dynamic = 'force-dynamic';
 
 export default async function TeamPage() {
   const { user, actor } = await getHiringPageActor();
-  if (!actor) return <VerifyFirst title="Team" />;
+  if (!actor) return <VerifyFirst title="Team" account={await getHiringAccount(user)} />;
   const [account, team] = await Promise.all([getHiringAccount(user), listTeam(actor)]);
   const companyName = account.company?.name ?? 'your company';
   return (

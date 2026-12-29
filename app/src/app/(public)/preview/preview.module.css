@@ -2,6 +2,8 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: 24px;
+  /* Without a width the margins shrink it to its words, and it jumps when the jobs come. */
+  width: 100%;
   max-width: 880px;
   margin: 0 auto;
 }
@@ -47,6 +49,12 @@
   font: 600 20px/28px var(--disp);
   outline: none;
 }
+.close {
+  margin-top: -4px;
+  color: var(--ink2);
+  font: var(--t-body);
+  text-wrap: pretty;
+}
 .example {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -90,6 +98,10 @@
 }
 .why li[data-fits='true'] svg {
   color: var(--green);
+}
+.why li[data-miss] {
+  color: var(--ink);
+  font-weight: 600;
 }
 .next {
   display: flex;

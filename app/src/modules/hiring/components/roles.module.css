@@ -177,9 +177,9 @@
 /* What asks for an answer, large, before the board. */
 .ideas {
   padding: 20px var(--pad) var(--pad);
+  border: 1px solid var(--line);
   border-radius: var(--r-lg);
-  background: var(--ink);
-  color: var(--surface);
+  background: var(--surface);
 }
 .ideas h2 {
   font: var(--t-row);
@@ -198,15 +198,15 @@
   align-content: space-between;
   gap: 16px;
   padding: 16px;
+  border: 1px solid var(--line);
   border-radius: var(--r-md);
-  background: rgba(255, 255, 255, 0.09);
-  transition: background-color var(--fast);
+  transition: border-color var(--fast);
 }
 .ideas li:hover {
-  background: rgba(255, 255, 255, 0.16);
+  border-color: var(--ind);
 }
 .ideas li p {
-  font: 600 18px/26px var(--disp);
+  font: 600 16px/24px var(--disp);
   overflow-wrap: anywhere;
 }
 .ideas a {
@@ -222,7 +222,7 @@
   outline: 0;
 }
 .ideas a:focus-visible::after {
-  outline: 2px solid var(--mar);
+  outline: 2px solid var(--ind);
 }
 .ideas li > span {
   display: flex;
@@ -239,7 +239,7 @@
 .ideas em {
   flex: none;
   font: 600 13px/18px var(--body);
-  color: var(--mar);
+  color: var(--mar-text);
 }
 .posting {
   display: grid;
@@ -360,4 +360,59 @@
   .posting {
     padding: 20px var(--pad) 24px;
   }
+}
+
+/* ---- right after posting ---- */
+.posted {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 24px var(--pad) 20px;
+}
+.posted > span {
+  flex: none;
+  width: 48px;
+  height: 48px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--green-soft);
+  color: var(--green);
+}
+.posted > span[data-waiting] {
+  background: var(--mar-soft);
+  color: var(--mar-text);
+}
+.posted h2 {
+  font: var(--t-section);
+}
+.posted p {
+  color: var(--ink2);
+}
+.share {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  padding: 16px var(--pad);
+  border-top: 1px solid var(--line);
+}
+.share > div {
+  flex: 1 1 240px;
+}
+.share b {
+  font: var(--t-label);
+}
+.share p {
+  font: var(--t-meta);
+  color: var(--mute);
+}
+.share code {
+  min-width: 0;
+  font: var(--t-body);
+  color: var(--ink2);
+  overflow-wrap: anywhere;
+}
+.notice {
+  composes: notice from '../../../components/ui/Notice.module.css';
 }

@@ -133,8 +133,7 @@
   min-width: 0;
 }
 .status strong {
-  font: 600 20px/28px var(--disp);
-  letter-spacing: -0.015em;
+  font: var(--t-label);
 }
 .status strong[data-quiet] {
   color: var(--mute);
@@ -142,7 +141,7 @@
 .status p:first-of-type {
   color: var(--ink2);
 }
-/* The steps under the large word, as four short bars. Their names are still read out. */
+/* The steps under the word, as four short bars. Their names are still read out. */
 .meter {
   width: 160px;
 }
@@ -220,8 +219,9 @@
     align-items: start;
   }
   .status {
-    grid-column: 1 / -1;
+    grid-column: 2;
     grid-row: auto;
+    margin-top: 4px;
   }
   .meter {
     width: 100%;

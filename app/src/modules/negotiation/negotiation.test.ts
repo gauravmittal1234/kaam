@@ -85,7 +85,7 @@ describe('help with an offer', () => {
         fixedYearly: null,
         variableYearly: null,
         rate: 5_000_000,
-        ratePeriod: 'day',
+        ratePeriod: 'month',
         lengthMonths: 3,
         pitchId: world.pitchId,
         companyName: '',

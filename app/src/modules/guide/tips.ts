@@ -45,16 +45,6 @@ export const TIPS: readonly Tip[] = [
     isUsed: (facts) => facts.hasPitch || facts.sent > 0,
   },
   {
-    id: 'pitch-parts',
-    who: 'candidate',
-    path: '/pitches/:id',
-    anchor: '#tab-email',
-    use: '[role="tablist"]:has(#tab-email) [role="tab"]',
-    title: 'Three parts, all yours to edit',
-    text: 'Read each one first. Nothing goes until you approve it and press Send.',
-    isUsed: (facts) => facts.sent > 0,
-  },
-  {
     id: 'application-stage',
     who: 'candidate',
     path: '/tracker/:id',

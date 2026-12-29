@@ -343,6 +343,17 @@ export async function listSessions(
   return rows;
 }
 
+/** A recording that was not deleted, or a browser that may still send one. */
+export async function loadHasPlace(userId: number): Promise<boolean> {
+  const { rows } = await sqlPool().query<{ has: boolean }>(
+    `SELECT EXISTS (SELECT 1 FROM notetaker_sessions WHERE user_id = $1 AND status <> 'deleting')
+         OR EXISTS (SELECT 1 FROM notetaker_tokens
+                    WHERE user_id = $1 AND revoked_at IS NULL AND expires_at > now()) AS has`,
+    [userId],
+  );
+  return rows[0]?.has ?? false;
+}
+
 export async function listSessionIdsOf(userId: number): Promise<number[]> {
   const { rows } = await sqlPool().query<{ id: number }>(
     'SELECT id FROM notetaker_sessions WHERE user_id = $1 ORDER BY id',

@@ -28,10 +28,18 @@ function runScript(...args: string[]): void {
 
 const saved = (page: Page) => expect(page.getByTestId('resume-status')).toHaveText('Saved');
 const preview = (page: Page) => page.getByTestId('resume-preview');
-/** On a wide screen the page has one panel beside it: the template, or what it says. */
-async function showContent(page: Page): Promise<void> {
-  const content = page.getByRole('button', { name: 'Content', exact: true });
-  if (await content.isVisible()) await content.click();
+/** Beside the page, or under it on a phone, is one panel: the template, or what it says. */
+const showContent = (page: Page) =>
+  page.getByRole('button', { name: 'Content', exact: true }).click();
+/** On a phone the web page's designs and its settings take turns. */
+async function showWeb(page: Page, part: 'Design' | 'Address and contact'): Promise<void> {
+  if ((page.viewportSize()?.width ?? 0) > 900) return;
+  const tab = page.getByRole('button', { name: part, exact: true });
+  // A press before the page is ready does nothing.
+  await expect(async () => {
+    await tab.click();
+    await expect(tab).toHaveAttribute('aria-pressed', 'true', { timeout: 500 });
+  }).toPass();
 }
 
 async function downloaded(page: Page, button: Locator): Promise<{ name: string; bytes: Buffer }> {
@@ -135,17 +143,22 @@ test('a resume is set up, downloaded, and put on the web and taken down', async 
   const web = page.getByTestId('web-preview');
   await expect(web).toContainText('Asha Sample');
   await expect(web).not.toContainText('asha.reach@example.test');
+  // The page itself is first, and what changes it is under it.
+  await showWeb(page, 'Address and contact');
   await page.getByLabel('Address').fill('admin');
   await expect(page.getByText('That address is kept for Rolish.')).toBeVisible();
   const address = `asha-${Date.now()}`;
   await page.getByLabel('Address').fill(address);
   await page.getByRole('checkbox', { name: /^Email/ }).check();
   await expect(web).toContainText('asha.reach@example.test');
+  // A phone number is there already, so only what is missing is offered.
+  await expect(page.getByRole('link', { name: 'Add a link to your resume' })).toBeVisible();
   await expectNoSidewaysScroll(page);
   await page.getByText('Phone', { exact: true }).first().click();
   await expect(web).toContainText('Asha Sample');
   await expectNoSidewaysScroll(page);
   // Another design is one press, and it is the one that goes on the web.
+  await showWeb(page, 'Design');
   await page.getByText('Metro line', { exact: true }).click();
   await expect(page.getByRole('radio', { name: 'Metro line', exact: true })).toBeChecked();
   await expect(web.locator('.wr-metro')).toBeVisible();
@@ -184,6 +197,8 @@ test('a resume is set up, downloaded, and put on the web and taken down', async 
   await page.goto('/resume/web');
   await expect(page.getByText('Your resume has changed: update the page.')).toBeVisible();
   await page.getByRole('button', { name: 'Update the page' }).click();
+  await expect(page.getByText('Your resume has changed: update the page.')).toBeHidden();
+  await showWeb(page, 'Address and contact');
   await expect(page.getByRole('button', { name: 'Up to date' })).toBeDisabled();
   await outside.reload();
   await expect(outside.getByRole('heading', { name: 'Summary' })).toHaveCount(0);
@@ -210,6 +225,7 @@ test('staff take a page down, and its owner is told and cannot put it back', asy
   runScript('scripts/e2e-seed-matches.ts', email);
   await page.goto('/resume/web');
   const address = `asha-s${Date.now()}`;
+  await showWeb(page, 'Address and contact');
   await page.getByLabel('Address').fill(address);
   // Nothing goes live until it is said how people can reach them, or that nobody can.
   await page.getByRole('button', { name: 'Publish' }).click();

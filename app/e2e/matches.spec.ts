@@ -131,6 +131,24 @@ test('a candidate sees ranked matches with reasons, filters, saves, dismisses wi
   await page.getByRole('link', { name: 'Clear', exact: true }).click();
   await expect(rows(page)).toHaveCount(7);
 
+  // The search in the bar: jobs while typing, by any words of the title and the company.
+  await page.getByRole('button', { name: /^Search jobs/ }).click();
+  const box = page.getByRole('combobox', { name: /^Search jobs/ });
+  await box.fill('quillstack');
+  const options = page.getByRole('option');
+  // The two that fit come before the one that does not.
+  const found = options.filter({ hasText: 'Quillstack (fictional)' });
+  await expect(found).toHaveCount(3);
+  await expect(found.last()).toContainText('Product Designer');
+  await box.press('Escape');
+  // Words that no job has: said plainly, with no other job in their place.
+  await page.goto('/matches?q=astronaut');
+  await expect(page.getByRole('heading', { name: 'No job for “astronaut”' })).toBeVisible();
+  await expect(rows(page)).toHaveCount(0);
+  await expect(page.getByRole('complementary', { name: 'The job' })).toHaveCount(0);
+  await page.getByRole('link', { name: 'Clear the search' }).click();
+  await expect(rows(page)).toHaveCount(7);
+
   // Save one.
   await best.getByRole('button', { name: `Save ${CHECKOUT}` }).click();
   await expect(best.getByRole('button', { name: `Saved ${CHECKOUT}` })).toHaveAttribute(
@@ -203,13 +221,14 @@ test('a candidate sees ranked matches with reasons, filters, saves, dismisses wi
   const facts = page.getByTestId('role-facts');
   if (isPhone) await page.getByRole('button', { name: 'About the company' }).click();
   await expect(facts).toContainText('Fintech');
-  await facts.getByRole('button', { name: 'Where this comes from' }).click();
-  await expect(facts.getByText('Sample data. This company is made up.')).toHaveCount(1);
+  const meta = page.getByTestId('role-meta');
+  await meta.getByRole('button', { name: 'Where this comes from' }).click();
+  await expect(meta.getByText('Sample data. This company is made up.')).toHaveCount(1);
   await page.keyboard.press('Escape');
-  await expect(page.getByText('Posted', { exact: true })).toBeVisible();
+  await expect(meta).toContainText(/ · Posted /);
   // Said in one line with the facts, each with its own day.
-  await expect(facts).toContainText(/First seen by us \d{1,2} \w{3,4} \d{4}/);
-  await expect(facts).toContainText(/Last checked \d{1,2} \w{3,4} \d{4}/);
+  await expect(meta).toContainText(/First seen by us \d{1,2} \w{3,4} \d{4}/);
+  await expect(meta).toContainText(/Last checked \d{1,2} \w{3,4} \d{4}/);
   // The description, as text.
   await expect(page.getByTestId('role-description').getByRole('listitem').first()).toHaveText(
     'Decide what the checkout team builds next and why',

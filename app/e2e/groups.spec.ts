@@ -35,7 +35,7 @@ test.describe('Groups: candidates share with each other, and hiring teams cannot
     await expect(page.getByRole('heading', { level: 1, name: 'Groups' })).toBeVisible();
     await expect(page.getByTestId('grievance-note')).toContainText('Use Report');
     await expectNoSidewaysScroll(page);
-    await page.getByRole('link', { name: /Create (a|the first) group/ }).click();
+    await page.getByRole('link', { name: 'Something else' }).click();
     await page.getByLabel('Group name').fill(groupName);
     await page.getByLabel('What is it for? (optional)').fill('Roles and interview notes.');
     await page.getByRole('button', { name: 'Next', exact: true }).click();
@@ -219,6 +219,8 @@ test.describe('Groups: candidates share with each other, and hiring teams cannot
     await expect(page).toHaveURL(/\/groups\/\d+$/);
     const groupPath = new URL(page.url()).pathname;
     await page.goto('/groups');
+    await expect(page.getByTestId('only-you')).toBeVisible();
+    await expectNoSidewaysScroll(page);
     await page.getByRole('button', { name: 'How you appear' }).click();
     await page.getByLabel('Your display name in groups').fill('Asha S.');
     await page.getByRole('button', { name: 'Save name' }).click();

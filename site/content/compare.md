@@ -11,8 +11,6 @@ published: 2026-12-29
 checked: 2026-12-29
 cards: no
 -->
-@open
-
 <p class="kin"><a href="#indian-job-sites">Indian job sites</a><a href="#job-sites-used-worldwide">Worldwide</a><a href="#tools-that-fill-in-or-send-applications">Applying</a><a href="#tools-that-write-to-people">Writing to people</a><a href="#resume-and-tracking-tools">Resumes and tracking</a></p>
 
 Press a name for the full page. The order inside a group is not a ranking.
@@ -38,6 +36,8 @@ Press a name for the full page. The order inside a group is not a ranking.
 @hub(resume)
 
 ## And ours
+
+@open
 
 @hub(ours)
 

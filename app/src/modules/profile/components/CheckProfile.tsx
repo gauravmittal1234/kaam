@@ -14,6 +14,7 @@ import {
   Drawer,
   Icon,
   PageHeader,
+  Segmented,
   useToast,
 } from '@/components/ui';
 import {
@@ -76,6 +77,9 @@ export function CheckProfile({
   const [active, setActive] = useState<string[]>([]);
   const [isLeaving, setLeaving] = useState(false);
   const [isResumeShown, setResumeShown] = useState(false);
+  /** On a phone one of the two is on the screen. Each is come back to where it was left. */
+  const [side, setSide] = useState<'read' | 'resume'>('read');
+  const leftAt = useRef({ read: 0, resume: 0 });
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
   const title = useRef<HTMLHeadingElement>(null);
@@ -109,9 +113,18 @@ export function CheckProfile({
     onBlur: () => setActive([]),
   });
 
+  function turnTo(next: 'read' | 'resume') {
+    leftAt.current[side] = window.scrollY;
+    flushSync(() => setSide(next));
+    window.scrollTo({ top: leftAt.current[next], behavior: 'instant' });
+  }
+
   // ---- the steps ----
   function show(key: string | null) {
-    flushSync(() => setChosen(key));
+    flushSync(() => {
+      setChosen(key);
+      setSide('read');
+    });
     const heading = title.current;
     if (!heading) return;
     heading.focus({ preventScroll: true });
@@ -158,6 +171,7 @@ export function CheckProfile({
 
   // ---- confirming ----
   function goTo({ entry: uid, target }: { entry?: string; target: string }) {
+    flushSync(() => setSide('read'));
     if (uid) flushSync(() => setEntry(uid));
     else if (ABOUT_FIELDS.includes(target))
       flushSync(() => setEditing({ ...editing, about: true }));
@@ -210,7 +224,7 @@ export function CheckProfile({
 
   return (
     <>
-      <div className={styles.page} data-paper={text ? '' : undefined}>
+      <div className={styles.page} data-paper={text ? '' : undefined} data-side={side}>
         <div className={styles.top}>
           {isSetup ? <SetupStep step="resume" part={0.75} /> : null}
           <PageHeader
@@ -222,6 +236,21 @@ export function CheckProfile({
             }
           />
         </div>
+
+        {text ? (
+          <div className={styles.switch}>
+            <Segmented
+              label="What to look at"
+              isBlock
+              options={[
+                { value: 'read', label: 'What we read' },
+                { value: 'resume', label: 'Your resume' },
+              ]}
+              current={side}
+              onChange={turnTo}
+            />
+          </div>
+        ) : null}
 
         {text ? (
           <section className={styles.paper} aria-label="Your resume">
@@ -335,14 +364,13 @@ export function CheckProfile({
                     onEdit={() => setEntry(job.uid)}
                   >
                     {kept.length > 0 ? (
-                      <details className={styles.lines}>
-                        <summary>{plural(kept.length, 'line')}</summary>
-                        <ul>
-                          {kept.map((line) => (
-                            <li key={line.uid}>{line.text}</li>
-                          ))}
-                        </ul>
-                      </details>
+                      <ul className={styles.lines} aria-label="What you did there">
+                        {kept.map((line) => (
+                          <li key={line.uid} {...look(line.ref ? [line.ref] : refsOf(job))}>
+                            {line.text}
+                          </li>
+                        ))}
+                      </ul>
                     ) : null}
                   </Entry>
                 );

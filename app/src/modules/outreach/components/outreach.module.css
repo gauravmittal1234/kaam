@@ -262,7 +262,7 @@
   content: '';
   width: 6px;
   height: 6px;
-  margin-right: 2px;
+  margin: 0 2px;
   border-right: 1.5px solid currentColor;
   border-bottom: 1.5px solid currentColor;
   transform: rotate(-45deg);
@@ -380,67 +380,134 @@
   accent-color: var(--ind);
 }
 
-/* ---- before Send: what it does ---- */
+/* ---- "Send to ...", and the sheet it opens ---- */
+.sendAct {
+  flex: none;
+  display: grid;
+  gap: 4px;
+  max-width: 100%;
+}
+.sendAct button > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.sheet {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+}
+.envelope {
+  margin: 0;
+  border: solid var(--line);
+  border-width: 1px 0;
+}
+.envelope > div {
+  display: grid;
+  grid-template-columns: 48px minmax(0, 1fr);
+  align-items: center;
+  gap: 8px;
+  min-height: 56px;
+  padding: 8px 0;
+}
+.envelope > div + div {
+  border-top: 1px solid var(--line);
+}
+.envelope dt {
+  color: var(--mute);
+}
+.envelope dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.someone {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.someone > span {
+  min-width: 0;
+}
+.someone > span > :is(b, span) {
+  display: block;
+}
+.someone b {
+  font: var(--t-row);
+}
+.someone > span > span {
+  color: var(--ink2);
+}
+.sheetNote {
+  display: flex;
+  gap: 8px;
+  color: var(--mar-text);
+}
+.sheetNote svg {
+  flex: none;
+  margin-top: 2px;
+}
+.with summary {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  width: max-content;
+  min-height: 44px;
+  list-style: none;
+  color: var(--ind);
+  font: var(--t-label);
+  cursor: pointer;
+}
+.with summary::-webkit-details-marker {
+  display: none;
+}
+.with[open] summary svg {
+  transform: rotate(180deg);
+}
 .facts {
   list-style: none;
   margin: 0;
-  padding: 0;
+  padding: 4px 0 0;
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 18px 40px;
+  gap: 12px;
 }
 .facts li {
-  display: flex;
+  display: grid;
+  grid-template-columns: 20px minmax(0, 1fr);
   gap: 12px;
-  text-wrap: pretty;
+  color: var(--ink2);
   overflow-wrap: anywhere;
 }
 .facts svg {
-  flex: none;
+  margin-top: 2px;
   color: var(--ind);
 }
-.facts span {
-  min-width: 0;
-}
-.sendNow button {
-  min-width: 200px;
-  min-height: 48px;
-}
 
-/* ---- a pitch that has gone: the one moment worth a picture ---- */
+/* ---- a pitch that has gone: the one moment worth a picture, on the same paper ---- */
 .gone {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 420px);
+  grid-template-columns: minmax(0, 1fr) minmax(0, 200px);
   align-items: center;
-  gap: 32px;
-  padding: 40px 48px;
-  border-radius: 20px;
-  background: var(--ink);
-  color: var(--line);
+  gap: 24px 32px;
+  padding: 28px 40px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: linear-gradient(110deg, var(--surface) 45%, var(--ind-soft));
+  color: var(--ink2);
   overflow: hidden;
   overflow-wrap: anywhere;
 }
 .goneTitle {
   margin-bottom: 8px;
-  font: 600 36px/40px var(--disp);
-  letter-spacing: -0.03em;
-  color: var(--surface);
+  font: 600 28px/34px var(--disp);
+  letter-spacing: -0.025em;
+  color: var(--ink);
   text-wrap: balance;
 }
 .goneActs {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
-  margin-top: 24px;
-}
-.goneActs a {
-  border-color: transparent;
-}
-.goneActs a + a {
-  color: var(--surface);
-}
-.goneActs a + a:hover {
-  background: var(--ink2);
+  margin-top: 20px;
 }
 .onPage {
   display: grid;
@@ -479,8 +546,8 @@
   grid-column: 1 / -1;
   list-style: none;
   margin: 0;
-  padding: 28px 0 0;
-  border-top: 1px solid var(--ink2);
+  padding: 24px 0 0;
+  border-top: 1px solid var(--line);
   display: grid;
   grid-auto-flow: column;
   grid-auto-columns: minmax(0, 1fr);
@@ -499,7 +566,7 @@
   top: 17px;
   right: 100%;
   left: calc(-100% + 36px);
-  border-top: 2px dashed var(--mute);
+  border-top: 2px dashed var(--line2);
 }
 .story li[data-look='done']::before {
   border-top: 2px solid var(--mar);
@@ -512,8 +579,8 @@
   height: 36px;
   margin-bottom: 8px;
   border-radius: 50%;
-  background: var(--ink2);
-  color: var(--surface);
+  background: var(--tint);
+  color: var(--mute);
   font-style: normal;
 }
 .story li[data-look='done'] i {
@@ -525,16 +592,15 @@
 }
 .story b {
   font: var(--t-label);
-  color: var(--surface);
+  color: var(--ink);
 }
 .story li > span {
-  color: var(--line2);
+  color: var(--mute);
 }
 .story li[data-look='off'] {
   opacity: 0.75;
 }
 @media (max-width: 720px) {
-  .facts,
   .gone {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -548,11 +614,8 @@
     max-width: 260px;
   }
   .goneTitle {
-    font-size: 28px;
-    line-height: 32px;
-  }
-  .sendNow button {
-    width: 100%;
+    font-size: 24px;
+    line-height: 30px;
   }
   .story {
     grid-auto-flow: row;

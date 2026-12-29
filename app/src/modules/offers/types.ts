@@ -1,3 +1,4 @@
+import { payProblem } from '@/lib/pay-figures';
 import { monthsText, type Engagement, type RatePeriod } from '@/lib/engagement';
 import { moneyInWords, shortRupees } from '@/lib/rupees';
 
@@ -7,6 +8,28 @@ export type OfferSource = 'rolish' | 'outside';
 export type OfferStatus = 'open' | 'accepted' | 'declined' | 'withdrawn' | 'replaced';
 
 export const MAX_AMOUNT = 1_000_000_000;
+/** A part of a year's pay other than the fixed one: small sums are real, tiny ones are a slip. */
+const PART_LIMITS = { least: 1_000, most: 100_000_000 };
+export function partProblem(what: string, rupees: number | null): string | null {
+  if (rupees === null || rupees === 0) return null;
+  if (!Number.isInteger(rupees)) return `Enter the ${what} in lakh as a number, like 6 or 1.5.`;
+  if (rupees >= PART_LIMITS.least && rupees <= PART_LIMITS.most) return null;
+  return `Check the ${what}: ${shortRupees(rupees)} does not look right. Enter it in lakh: 6 means ₹6,00,000.`;
+}
+
+/** What is wrong with the figures of an offer. The form and the server ask the same question. */
+export function amountsProblem(terms: OfferTerms): string | null {
+  if (terms.engagement !== 'full_time') {
+    if (!terms.rate || !terms.ratePeriod) return 'Enter the rate and what it is for.';
+    return payProblem(terms.ratePeriod, terms.rate);
+  }
+  if (!terms.fixedYearly) return 'Enter the fixed pay for a year, in lakh.';
+  return (
+    payProblem('year', terms.fixedYearly) ??
+    partProblem('variable pay', terms.variableYearly) ??
+    partProblem('joining bonus', terms.joiningBonus)
+  );
+}
 export const ESOP_LIMIT = 1000;
 export const NOTE_LIMIT = 2000;
 export const MAX_OFFERS_PER_APPLICATION = 30;

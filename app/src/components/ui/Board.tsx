@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import styles from './Board.module.css';
+import { BoardStages } from './BoardStages';
 
 export interface BoardColumn {
   key: string;
@@ -15,7 +16,7 @@ export interface BoardColumn {
 /**
  * Stages side by side, for people or applications that move from one to the next. All of them
  * fit a wide screen: a stage with nobody in it is narrow. On a phone one column fills the screen
- * and the edge of the next one shows; a swipe goes to it.
+ * and the edge of the next one shows; a swipe goes to it, and so do the stages named above it.
  */
 export function Board({
   label,
@@ -29,29 +30,36 @@ export function Board({
   empty?: string;
   'data-testid'?: string;
 }) {
+  // The empty ones are left out on a phone, unless all of them are empty.
+  const held = columns.filter(({ count }) => count);
   return (
-    <div
-      className={styles.board}
-      role="region"
-      aria-label={label}
-      tabIndex={0}
-      data-testid={rest['data-testid']}
-    >
-      {columns.map(({ key, title, count, isYours, children }) => (
-        <section
-          key={key}
-          className={styles.column}
-          aria-label={title}
-          data-stage={key}
-          data-empty={count ? undefined : ''}
-        >
-          <h2 data-yours={isYours || undefined}>
-            <b>{title}</b>
-            <span>{(count ?? 0).toLocaleString('en-IN')}</span>
-          </h2>
-          {count ? <ul>{children}</ul> : <p className={styles.empty}>{empty}</p>}
-        </section>
-      ))}
+    <div className={styles.whole}>
+      {held.length > 1 ? (
+        <BoardStages stages={held.map(({ key, title, count = 0 }) => ({ key, title, count }))} />
+      ) : null}
+      <div
+        className={styles.board}
+        role="region"
+        aria-label={label}
+        tabIndex={0}
+        data-testid={rest['data-testid']}
+      >
+        {columns.map(({ key, title, count, isYours, children }) => (
+          <section
+            key={key}
+            className={styles.column}
+            aria-label={title}
+            data-stage={key}
+            data-empty={count ? undefined : ''}
+          >
+            <h2 data-yours={isYours || undefined}>
+              <b>{title}</b>
+              <span>{(count ?? 0).toLocaleString('en-IN')}</span>
+            </h2>
+            {count ? <ul>{children}</ul> : <p className={styles.empty}>{empty}</p>}
+          </section>
+        ))}
+      </div>
     </div>
   );
 }
@@ -60,6 +68,7 @@ export function Board({
 export function BoardCard({
   picture,
   title,
+  lead,
   detail,
   foot,
   ...rest
@@ -67,6 +76,8 @@ export function BoardCard({
   picture?: ReactNode;
   /** A link. The whole card opens it. */
   title: ReactNode;
+  /** Over the detail and never cut: who it is about. */
+  lead?: ReactNode;
   detail?: ReactNode;
   foot?: ReactNode;
   'data-testid'?: string;
@@ -77,6 +88,7 @@ export function BoardCard({
         {picture}
         <h3>{title}</h3>
       </div>
+      {lead ? <div className={styles.lead}>{lead}</div> : null}
       {detail ? <p className={styles.detail}>{detail}</p> : null}
       {foot ? <div className={styles.foot}>{foot}</div> : null}
     </li>

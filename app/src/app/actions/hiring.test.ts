@@ -180,7 +180,12 @@ describe('a verified hiring user', () => {
       await actions.sendHiringMessageAction(applicationId, 'Could you talk on Tuesday?'),
       await actions.markHiringThreadSeenAction(applicationId),
     ];
-    expect(results).toEqual([{ ok: true }, { ok: true }, { ok: true }, { ok: true }]);
+    expect(results).toEqual([
+      { ok: true, move: { from: 'new', isUndoable: true } },
+      { ok: true },
+      { ok: true },
+      { ok: true },
+    ]);
     const detail = await getApplication(priya.actor, applicationId);
     expect(detail).toMatchObject({ stage: 'interview' });
     expect(detail?.notes).toHaveLength(1);

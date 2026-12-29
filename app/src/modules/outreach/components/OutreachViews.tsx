@@ -1,32 +1,19 @@
 import type { ReactNode } from 'react';
-import { Avatar, ButtonLink, Icon, type IconName } from '@/components/ui';
+import { Avatar, ButtonLink, Icon } from '@/components/ui';
 import { formatDay, formatDayTime, plural } from '../format';
-import {
-  CONNECTION_ENDED,
-  OUTREACH_SENDS_PER_DAY,
-  type MailStatus,
-  type MessageView,
-  type TrackerPitch,
-} from '../types';
-import { ActionButton, AutoRefresh } from './OutreachControls';
+import { CONNECTION_ENDED, type MailStatus, type MessageView, type TrackerPitch } from '../types';
+import { AutoRefresh } from './OutreachControls';
 import { MailNotice, RECIPIENT_LABEL, SettleCard, SETTLED_TEXT, who } from './parts';
 import styles from './outreach.module.css';
 
 export { TrackerDetail } from './ApplicationView';
 export { ConversationView } from './ConversationView';
 
-export interface SendCardProps {
+export interface SendStatusProps {
   pitchId: number;
   mail: MailStatus;
-  /** True when mail goes to the development mailbox and not to a person. */
-  isDevMailbox: boolean;
   first: MessageView | null;
   sentAt: Date | null;
-  hasVoiceIntro: boolean;
-  /** The screen says, above this card, that the pitch also goes to the hiring team on Rolish. */
-  rolishNoticeShown?: boolean;
-  /** Why nothing can be sent to this company for now. The button is not shown. */
-  holdText?: string | null;
   /** What has happened since it went, and what comes next. */
   since?: Since | null;
   /** Where the next pitch starts, offered once this one has gone. */
@@ -67,11 +54,11 @@ export function GonePanel({
         <Title className={styles.goneTitle}>{title}</Title>
         <p>{children}</p>
         <div className={styles.goneActs}>
-          <ButtonLink href={href} variant="outline">
+          <ButtonLink href={href} variant="primary">
             {label}
           </ButtonLink>
           {nextHref ? (
-            <ButtonLink href={nextHref} variant="ghost">
+            <ButtonLink href={nextHref} variant="outline">
               Pitch the next one
             </ButtonLink>
           ) : null}
@@ -86,20 +73,16 @@ export function GonePanel({
   );
 }
 
-/** Shown under "Approved": what pressing Send does, and the button. */
-export function SendCard({
+/** What became of sending it: on its way, gone, or why it did not go. Nothing before that. */
+export function SendStatus({
   pitchId,
   mail,
-  isDevMailbox,
   first,
   sentAt,
-  hasVoiceIntro,
-  rolishNoticeShown = false,
-  holdText = null,
   since = null,
   nextHref = null,
   now,
-}: SendCardProps) {
+}: SendStatusProps) {
   // The email can go between two reads of the same screen: the message then says "sent"
   // a moment before the pitch does. Believe the message, and read the screen again.
   const wentAt = sentAt ?? (first?.status === 'sent' ? first.sentAt : null);
@@ -135,9 +118,7 @@ export function SendCard({
         {mail.state === 'needs_reconnect' ? (
           <MailNotice mail={mail} returnTo={`/pitches/${pitchId}`} />
         ) : null}
-        <div id="send" className={styles.anchor}>
-          <SettleCard message={first} />
-        </div>
+        <SettleCard message={first} />
       </>
     );
   }
@@ -150,83 +131,21 @@ export function SendCard({
       </p>
     );
   }
-  if (holdText) {
+  if (first?.status !== 'failed' || !first.failure) return null;
+  // The reason the last try failed no longer holds.
+  if (first.failure === CONNECTION_ENDED && mail.state === 'ready') {
     return (
-      <p className={styles.notice} data-testid="pitch-on-hold">
+      <p className={`${styles.notice} ${styles.info}`} role="status" data-testid="connected-again">
         <Icon name="info" size="sm" />
-        <span>{holdText}</span>
+        <span>Your Gmail is connected again. Nothing was sent before, so send it again.</span>
       </p>
     );
   }
-  // The reason the last try failed no longer holds.
-  const isBack =
-    first?.status === 'failed' && first.failure === CONNECTION_ENDED && mail.state === 'ready';
   return (
-    <>
-      {first?.status === 'failed' && first.failure && !isBack ? (
-        <p className={`${styles.notice} ${styles.bad}`} role="alert" data-testid="send-failure">
-          <Icon name="alert" size="sm" />
-          <span>{first.failure}</span>
-        </p>
-      ) : null}
-      {isBack ? (
-        <p
-          className={`${styles.notice} ${styles.info}`}
-          role="status"
-          data-testid="connected-again"
-        >
-          <Icon name="info" size="sm" />
-          <span>Your Gmail is connected again. Nothing was sent before, so press Send.</span>
-        </p>
-      ) : null}
-      <ul id="send" className={`${styles.facts} ${styles.anchor}`} aria-label="When you press Send">
-        <Fact icon="send">
-          {isDevMailbox
-            ? 'This is a development build: the email goes to the development mailbox, not to a real person.'
-            : mail.address
-              ? `The email goes from ${mail.address} to the recipients you approved.`
-              : 'The email goes from your own mailbox to the recipients you approved.'}
-        </Fact>
-        <Fact icon="file">The case study and the resume are attached as PDF files.</Fact>
-        <Fact icon="link">
-          One line is added under your text: “The case study is also online:” and a link to a page
-          with the case study, where its facts about the company were read
-          {hasVoiceIntro ? ', your voice intro' : ''}, and nothing else about you.
-        </Fact>
-        <Fact icon="eye">
-          No tracking image is added. We count visits to the page link only, never who opened the
-          email.
-        </Fact>
-      </ul>
-      <p className={styles.small}>
-        You can turn the page off at any time. Each follow-up is drafted when it is due and waits
-        for your approval. You can send up to {OUTREACH_SENDS_PER_DAY} messages in 24 hours.
-      </p>
-      <MailNotice mail={mail} returnTo={`/pitches/${pitchId}`} />
-      {mail.state === 'ready' ? (
-        <div className={styles.sendNow}>
-          <ActionButton
-            action={rolishNoticeShown ? 'sendPitchAndRolish' : 'sendPitch'}
-            id={pitchId}
-            variant="primary"
-            size="md"
-            testId="send-pitch"
-          >
-            <Icon name="send" size="sm" />
-            Send now
-          </ActionButton>
-        </div>
-      ) : null}
-    </>
-  );
-}
-
-function Fact({ icon, children }: { icon: IconName; children: ReactNode }) {
-  return (
-    <li>
-      <Icon name={icon} />
-      <span>{children}</span>
-    </li>
+    <p className={`${styles.notice} ${styles.bad}`} role="alert" data-testid="send-failure">
+      <Icon name="alert" size="sm" />
+      <span>{first.failure}</span>
+    </p>
   );
 }
 

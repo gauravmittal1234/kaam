@@ -1,6 +1,6 @@
 import { recordAudit } from '@/lib/audit';
 import { getLogger } from '@/lib/logger';
-import { KEEP_MS, REQUESTS_KEPT_MS } from './constants';
+import { INVITE_NOTICE, KEEP_MS, REQUESTS_KEPT_MS } from './constants';
 import {
   confirm,
   deleteEntry,
@@ -22,8 +22,8 @@ import { hashFromLink } from './tokens';
  * so the details shown are the ones the button confirms.
  */
 export type ConfirmLink =
-  | { state: 'ready'; name: string; kind: WaitlistKind; wanted: string | null }
-  | { state: 'confirmed' }
+  | { state: 'ready'; isInvite: boolean; name: string; kind: WaitlistKind; wanted: string | null }
+  | { state: 'confirmed'; isInvite: boolean }
   | { state: 'dead' };
 
 export async function readConfirmLink(
@@ -32,9 +32,10 @@ export async function readConfirmLink(
 ): Promise<ConfirmLink> {
   const hash = hashFromLink(token);
   const entry = hash ? await loadByConfirmHash(hash) : null;
-  if (entry?.confirmedAt) return { state: 'confirmed' };
+  const isInvite = Boolean(entry?.noticeVersion.startsWith(INVITE_NOTICE));
+  if (entry?.confirmedAt) return { state: 'confirmed', isInvite };
   if (!entry || entry.expiresAt <= now) return { state: 'dead' };
-  return { state: 'ready', name: entry.name, kind: entry.kind, wanted: entry.wanted };
+  return { state: 'ready', isInvite, name: entry.name, kind: entry.kind, wanted: entry.wanted };
 }
 
 /** True when the place is confirmed, by this press or an earlier one. */

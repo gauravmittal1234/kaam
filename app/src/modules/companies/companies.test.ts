@@ -1,7 +1,13 @@
 import { afterAll, beforeEach, describe, expect, it } from 'vitest';
 import { closeDb, getPool } from '@/lib/db';
 import { resetDatabase } from '@/test/db';
-import { getCompany, listBoardCompanies, upsertBoardCompany, upsertSampleCompany } from './index';
+import {
+  addCheckedWebsite,
+  getCompany,
+  listBoardCompanies,
+  upsertBoardCompany,
+  upsertSampleCompany,
+} from './index';
 import { COMPANY_SEED_LIST } from './seed-list';
 import { boardCompanyInputSchema } from './types';
 
@@ -162,5 +168,34 @@ describe('sample companies', () => {
     await expect(upsertSampleCompany({ ...SAMPLE, sources: {} })).rejects.toMatchObject({
       code: 'validation',
     });
+  });
+});
+
+describe('a website added by the company’s own people', () => {
+  const add = async (values: { email: string | null; site: string | null }) => {
+    const { rows } = await getPool().query<{ id: number }>(
+      `INSERT INTO companies (name, email_domain, website_domain, reviewed_at)
+       VALUES ('Paper Kite (fictional)', $1, $2, now()) RETURNING id`,
+      [values.email, values.site],
+    );
+    return rows[0]!.id;
+  };
+  const looks = async () =>
+    (await getPool().query(`SELECT 1 FROM jobs WHERE kind = 'companies.logo'`)).rowCount;
+
+  it('is the domain their work email was checked at, and its logo is looked for', async () => {
+    const id = await add({ email: 'paperkite.example', site: null });
+    expect(await addCheckedWebsite(id)).toBe(true);
+    expect((await getCompany(id))?.websiteDomain).toBe('paperkite.example');
+    expect(await looks()).toBe(1);
+  });
+
+  it('never replaces the one on record, and is nothing without a checked domain', async () => {
+    const known = await add({ email: 'paperkite.example', site: 'kite.example' });
+    expect(await addCheckedWebsite(known)).toBe(false);
+    expect((await getCompany(known))?.websiteDomain).toBe('kite.example');
+    const none = await add({ email: null, site: null });
+    expect(await addCheckedWebsite(none)).toBe(false);
+    expect(await looks()).toBe(0);
   });
 });

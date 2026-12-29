@@ -10,6 +10,7 @@ import {
   removeOutsideOffer,
   updateOutsideOffer,
   withdrawOffer,
+  type OfferChoices,
 } from '@/modules/offers';
 import { asCandidate, type ActionResult } from './as-candidate';
 import { asVerifiedHiring } from './as-hiring';
@@ -32,15 +33,20 @@ function refreshOwn(): void {
   revalidatePath('/offers', 'layout');
 }
 
-/** `replaces` is the open offer these terms take the place of, or null for a first offer. */
+/**
+ * `replaces` is the open offer these terms take the place of, or null for a first offer.
+ * `choices` says what is meant about pay outside the posted range and open interviews.
+ */
 export async function makeOfferAction(
   applicationId: unknown,
   input: unknown,
   replaces: unknown = null,
+  choices: unknown = {},
 ): Promise<ActionResult> {
   return asVerifiedHiring('offers.make_failed', async (actor) => {
     await makeOffer(actor, idOf(applicationId, 'That application was not found.'), input, {
       ...(replaces === null ? {} : { replaces: idOf(replaces) }),
+      choices: choices as OfferChoices,
     });
     refreshTeam();
     return {};

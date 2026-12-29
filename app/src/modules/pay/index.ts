@@ -6,6 +6,7 @@ import { z } from 'zod';
 import { getDb } from '@/lib/db';
 import { workKindOf } from '@/lib/engagement';
 import { errors } from '@/lib/errors';
+import { payProblem } from '@/lib/pay-figures';
 import { LEVEL_NAMES, levelOf, roleFamilyOf } from '@/modules/matching';
 import { getRole } from '@/modules/roles';
 import { getPorts } from '@/ports/registry';
@@ -223,6 +224,10 @@ const noteSchema = z
   )
   .refine((note) => note.lowInr <= note.highInr, {
     message: 'The range starts higher than it ends.',
+  })
+  .superRefine((note, context) => {
+    const wrong = payProblem(note.period, note.lowInr) ?? payProblem(note.period, note.highInr);
+    if (wrong) context.addIssue({ code: 'custom', message: wrong });
   });
 
 /** Keep a figure the candidate found. Only they ever see it. */

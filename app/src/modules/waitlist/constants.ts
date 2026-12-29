@@ -6,6 +6,9 @@ import type { WaitlistKind } from './queries';
 export const WAITLIST_MAIL_JOB = 'waitlist.mail';
 export const WAITLIST_UPKEEP_JOB = 'waitlist.upkeep';
 
+/** How the version of the notice on /invite starts. It tells those entries from the others. */
+export const INVITE_NOTICE = 'invite-';
+
 /** The most people one press can tell. */
 export const MAX_INVITES = 500;
 

@@ -59,8 +59,8 @@ test('a new hiring member lands on the hiring home', async ({ page, browser, bas
   await page.getByLabel('Code').fill(await readSignInCode(browser, baseURL as string, email));
   await page.getByRole('button', { name: 'Sign in' }).click();
   await expect(page).toHaveURL(/\/hiring$/);
-  // Phase 5 replaced the placeholder: an unverified hiring member is told what to do first.
-  await expect(page.getByRole('heading', { name: 'Check your work email first' })).toBeVisible();
+  // Phase 5 replaced the placeholder: a new hiring member is told what to do first.
+  await expect(page.getByRole('heading', { name: 'Set up your hiring account' })).toBeVisible();
   await expectNoSidewaysScroll(page);
 });
 
@@ -84,4 +84,33 @@ test('a code only works in the browser that asked for it', async ({ page, browse
   await page.getByLabel('Code').fill(code);
   await page.getByRole('button', { name: 'Sign in' }).click();
   await expect(page).toHaveURL(/\/home$/);
+});
+
+test('the link for hiring teams chooses Hiring, and the panel follows the choice', async ({
+  page,
+}) => {
+  await page.goto('/sign-in?as=hiring');
+  const panel = page.getByRole('complementary');
+  await expect(page.getByRole('radio', { name: /Hiring/ })).toBeChecked();
+  await expect(panel.getByText('Read the idea before the resume.')).toBeVisible();
+  await expect(panel.getByText('Send one pitch, written for the job.')).toBeHidden();
+  await page.getByText('Looking for work', { exact: true }).click();
+  await expect(panel.getByText('Send one pitch, written for the job.')).toBeVisible();
+  await expect(panel.getByText('Read the idea before the resume.')).toBeHidden();
+  await page.getByText('Hiring', { exact: true }).click();
+  await page.getByLabel('Email').fill(fictionalEmail('panel'));
+  await page.getByRole('button', { name: 'Send code' }).click();
+  await expect(page.getByLabel('Code')).toBeVisible();
+  await expect(panel.getByText('Read the idea before the resume.')).toBeVisible();
+  await expectNoSidewaysScroll(page);
+});
+
+test('the problem with an address goes away once it is typed again', async ({ page }) => {
+  await page.goto('/sign-in');
+  await page.getByLabel('Email').fill('asha@');
+  await page.getByRole('button', { name: 'Send code' }).click();
+  const problem = page.getByRole('main').getByRole('alert');
+  await expect(problem).toBeVisible();
+  await page.getByLabel('Email').fill(fictionalEmail('typed'));
+  await expect(problem).toHaveCount(0);
 });

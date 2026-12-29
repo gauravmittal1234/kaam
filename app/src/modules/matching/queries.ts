@@ -1,4 +1,4 @@
-import type { Engagement } from '@/lib/engagement';
+import type { Engagement, WorkMode } from '@/lib/engagement';
 import { and, eq, ne, sql, type SQL } from 'drizzle-orm';
 import type { AnyPgColumn } from 'drizzle-orm/pg-core';
 import { getDb, type DbOrTx } from '@/lib/db';
@@ -235,6 +235,43 @@ const staleness = (now: Date): SQL => {
 /** `%`, `_` and `\` in what someone typed mean themselves, not "anything". */
 const likePattern = (text: string) => `%${text.replace(/[\\%_]/g, '\\$&')}%`;
 
+/** Every typed word is in the title or in the company's name: "designer quill" finds both. */
+const named = (search: string): SQL =>
+  sql.join(
+    search
+      .split(/\s+/)
+      .filter(Boolean)
+      .slice(0, 8)
+      .map((word) => sql`concat_ws(' ', r.title, c.name) ILIKE ${likePattern(word)} ESCAPE '\\'`),
+    sql` AND `,
+  );
+
+/** The first open jobs with these words, for the search in the bar: what fits before the rest. */
+export async function loadJobsNamed(
+  userId: number,
+  search: string,
+  limit: number,
+  now: Date,
+): Promise<{ roleId: number; title: string; companyName: string; isOutside: boolean }[]> {
+  const { isOutside, rank } = COLUMNS.own;
+  const { rows } = await getDb().execute<{
+    role_id: number;
+    title: string;
+    company_name: string;
+    is_outside: boolean;
+  }>(sql`
+    SELECT r.id AS role_id, r.title, c.name AS company_name, ${isOutside} AS is_outside
+    ${LIVE(userId)} AND ${isOutside} IS NOT NULL AND m.state <> 'dismissed' AND ${named(search)}
+    ORDER BY ${isOutside}, ${rank} - ${staleness(now)} DESC, r.posted_at DESC NULLS LAST, r.id
+    LIMIT ${limit}`);
+  return rows.map((row) => ({
+    roleId: row.role_id,
+    title: row.title,
+    companyName: row.company_name,
+    isOutside: row.is_outside,
+  }));
+}
+
 export async function loadMatchList(
   userId: number,
   filters: MatchFilters,
@@ -257,8 +294,7 @@ export async function loadMatchList(
   // Looked for by name, it is found wherever it stands.
   const where: SQL[] = [(filters.search ? viewsFor(reader) : VIEW)[filters.view]];
   if (filters.search) {
-    const pattern = likePattern(filters.search);
-    where.push(sql`(r.title ILIKE ${pattern} ESCAPE '\\' OR c.name ILIKE ${pattern} ESCAPE '\\')`);
+    where.push(named(filters.search));
   }
   if (filters.city) {
     where.push(sql`EXISTS (
@@ -312,6 +348,7 @@ async function loadItems(reader: Reader, rows: SQL): Promise<MatchListItem[]> {
     company_domain: string | null;
     engagement: Engagement | null;
     contract_months: number | null;
+    work_mode: WorkMode | null;
     funding_stage: string | null;
     industry: string | null;
     posted_at: Date | null;
@@ -333,6 +370,7 @@ async function loadItems(reader: Reader, rows: SQL): Promise<MatchListItem[]> {
            r.posted_at, ${score} AS score, ${isOutside} AS is_outside_preferences, m.state, m.reasons,
            r.pay_min, r.pay_max, r.pay_currency, r.pay_interval,
            r.owner_user_id IS NOT NULL AS is_private,
+           (SELECT p.work_mode FROM posted_roles p WHERE p.role_id = r.id) AS work_mode,
            -- A job the candidate added may be anywhere: its places are shown as they were written.
            (SELECT array_agg(DISTINCT coalesce(l.india_city, l.name) ORDER BY coalesce(l.india_city, l.name))
               FROM role_locations l INNER JOIN roles g ON g.id = l.role_id
@@ -355,6 +393,7 @@ async function loadItems(reader: Reader, rows: SQL): Promise<MatchListItem[]> {
     remote: row.is_remote_india ? 'india' : row.is_remote_unclear ? 'unclear' : null,
     engagement: row.engagement,
     contractMonths: row.contract_months,
+    workMode: row.work_mode,
     fundingStage: row.funding_stage,
     industry: row.industry,
     postedAt: row.posted_at ? new Date(row.posted_at) : null,
@@ -419,7 +458,7 @@ export async function loadFilterFacts(
   leaveOut: number[] = [],
 ): Promise<FilterFacts[]> {
   const views = withoutRoles(viewsFor('own'), filters.search ? [] : leaveOut);
-  const pattern = likePattern(filters.search);
+  const found = filters.search ? sql` AND ${named(filters.search)}` : sql``;
   const result = await getDb().execute<{
     cities: string[] | null;
     is_remote: boolean | null;
@@ -435,8 +474,7 @@ export async function loadFilterFacts(
              WHERE ${GROUP} AND l.deleted_at IS NULL AND l.india_city IS NOT NULL) AS cities,
            (SELECT bool_or(${IS_REMOTE})
               FROM roles g WHERE ${GROUP}) AS is_remote
-    ${LIVE(userId)} AND ${views[filters.view]}
-      AND (r.title ILIKE ${pattern} ESCAPE '\\' OR c.name ILIKE ${pattern} ESCAPE '\\')`);
+    ${LIVE(userId)} AND ${views[filters.view]}${found}`);
   return result.rows.map((row) => ({
     cities: row.cities ?? [],
     isRemote: row.is_remote === true,

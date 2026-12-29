@@ -611,5 +611,36 @@
 | 625 | "Start pitch" opens a step that says who it goes to. Writing starts with "Write my pitch" | The same | Yes |
 | 626 | The review of a pitch is one page: To, Read, Send. Everything else opens as a drawer | Four ways to move around at once before | Yes |
 | 627 | Applying on the company's own page counts as sent only after the person says so | Rolish cannot see it happen | Yes |
-| 628 | Suggestions put jobs whose pitch can go today first, then those with no address yet, then the rest. A job with no address is still offered as a pitch: it can be used on the company's own page | Most outside jobs have no known address until one is looked up; playing them down would leave a new user with nothing to do | Yes |
+| 628 | Suggestions put jobs whose pitch can go today first, then those with no address yet, then the rest. A job with no address is still offered as a pitch: it can be used on the company's own page | Most outside jobs have no known address until one is looked up; playing them down would leave a new user with nothing to do | Changed by 630 |
 | 629 | A note to a friend leaves out the candidate's full name | They send it to somebody who knows them | Yes |
+| 630 | Suggested jobs come best fit first everywhere, as on the Jobs page. Only a job nothing can be started for today (its inbox had its pitches, or the company is on hold) goes last. Replaces the order in 628 | A 77 was offered as "your best match" above a 100, which nobody can trust | Yes |
+| 631 | The website leads each page with the product itself. No pictures of invented people (changes 517 to 519) | A visitor who fears scams does not trust a computer-made face | Yes |
+| 632 | Asking for an invite sits behind `INVITE_REQUESTS_ENABLED`, off. It is a page of the app (`/invite`), not a form on the website | One setting opens it, and the website stays static | Yes |
+| 633 | While Rolish is private, staff can invite only addresses in `INVITED_EMAILS` | Nobody is told it is open and then refused | Yes |
+| 634 | With no exact fit, the open job search shows up to three nearest real jobs and says what differs | More useful than an empty page, and honest | Yes |
+| 635 | Compare pages start with the answer and five rows; the "not open yet" box comes after. That we make Rolish is said near the top | Readers came for the answer | Yes |
+| 636 | Pay for a year is typed in lakh everywhere, and the server refuses amounts that cannot be a year's pay | 48 went out as ₹48 a year | Yes |
+| 637 | An offer outside the posted range needs a tick, and every offer has a last look at what the candidate will read | Stops slips; still allowed | Yes |
+| 638 | An interview or open times must be kept or cancelled when an offer goes out, and the candidate is told | Two open questions at once confuse | Yes |
+| 639 | The candidate hears of a stage move after 12 seconds, so that Undo is real. A move that cancels an interview is told at once and has no Undo | A told decision cannot be untold | Yes, one constant |
+| 640 | A sign-in code from the last 24 hours on an acceptable work address counts as the work email check. The review of new companies stays | It is the same proof; asking twice loses people | Yes |
+| 641 | "Improve the role" shows only after 7 days, and never while the company is under review | It needs a true reason | Yes |
+| 642 | On site, hybrid or remote is shown to candidates for roles posted here | They need it to decide | Yes |
+| 643 | A hiring team sees the current job and years only from the resume that was sent; no years unless every job has dates | Nothing beyond what was shared, no guesses | Yes |
+| 644 | The resume PDF a hiring team downloads has no contact line | Contact details stay with the candidate | Yes |
+| 645 | A company's website can only be the domain of its checked work email | The domain decides the logo and who may join | With care |
+| 646 | `src/modules/openings` alone decides whether Insiders and Interview notes are shown. People who already have something there still see it | One place, and they appear by themselves when they open | Yes |
+| 647 | Interview notes open when `RECORDER_STORE_URL` is set | Nobody can add the recorder before it has a store page | Yes |
+| 648 | One name for each page: Preferences, Connect your AI, Account | Two names read as two things | Yes |
+| 649 | "Search party" is "friends group" in all words; code and tables keep the old name | The words were not understood | Yes |
+| 650 | A question that may be left empty has one button (replaces the skip button behind 593) | Two ways to do one thing | Yes |
+| 651 | The search in the top bar shows up to six open jobs once two letters are typed; each word must be in the title or company | Predictable, and cheap to run | Yes |
+| 652 | "Closest" jobs show only when a filter is on | Without a filter they looked like wrong results | Yes |
+| 653 | Short messages stand at the foot, above any fixed bar | They covered the steps and the header | Yes |
+| 654 | On a phone the resume comes before its controls | People come to see it | Yes |
+| 655 | One press in the confirm sheet records the approval and sends. The approval holds only for the exact words, people and sending address on screen | One deliberate act; nothing leaves without approval, and nothing unseen is approved | Yes |
+| 656 | Follow-ups and replies keep their own approval and their own send | Product rule | No |
+| 657 | Which files were opened is kept in the browser only, for each version. Not having opened one is said once and stops nothing | A reading aid, not a record; a choice, not a nag | Yes |
+| 658 | A stage set by hand can go back, only to Sent or Heard back, and never past an interview, an offer or a stage the team set | Slips happen; real events stay true | Yes |
+| 659 | A stage taken back within 10 minutes is left off the timeline; the records stay | The timeline tells what happened | Yes |
+| 660 | Applying on Rolish is confirmed in a sheet; the second reading page is gone, and the Rolish card is part of the job's header | The same text was read twice | Yes |

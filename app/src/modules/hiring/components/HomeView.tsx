@@ -2,12 +2,13 @@ import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { ButtonLink, Card, Frame, Icon, PageHeader, Stack } from '@/components/ui';
 import type { ApplicationDetail } from '../applications';
+import { backgroundOf, backgroundText } from '../background';
 import { APPLICATION_STAGES } from '../constants';
 import { formatDay, plural } from '../format';
 import type { HiringHome } from '../inbox';
 import type { CompanyRoleSummary } from '../roles';
 import { backedClaims, figureOf, headlineOf, ideaOf, openingOf } from '../sent-text';
-import { STAGE_LABEL } from '../types';
+import { IN_REVIEW, STAGE_LABEL } from '../types';
 import type { HiringAccount } from '../verify';
 import styles from './home.module.css';
 import { busiestFirst, RolesTable } from './RoleViews';
@@ -26,6 +27,7 @@ function toRead(application: ApplicationDetail): ToRead {
     roleTitle,
     hasVoiceIntro,
     headline: headlineOf(application.resumeBody, candidateName),
+    background: backgroundText(backgroundOf(application.resumeBody)),
     idea: ideaOf(application),
     opening: openingOf(application.caseStudyBody),
     figure,
@@ -88,7 +90,7 @@ export function HiringHomeView({
           </ButtonLink>
         </div>
       ) : null}
-      {isWaiting ? <InReview openRoles={open.length} /> : null}
+      {isWaiting ? <InReview /> : null}
       {/* A company in review has no applicants yet: the strip above says why. */}
       {home.attention.length > 0 || (!isWaiting && guide?.place !== 'open') ? (
         <Triage waiting={home.attention} reads={applications.map(toRead)} />
@@ -109,6 +111,7 @@ export function HiringHomeView({
               arrivals={arrivals}
               now={now}
               isPlaceUnder
+              isInReview={isWaiting}
             />
           ) : (
             <p className={styles.none}>No role is open. Post a new one, or reopen a closed one.</p>
@@ -146,21 +149,13 @@ export function HiringHomeView({
 }
 
 /** Rolish has not looked at the company yet: what that means, and nothing to do. */
-function InReview({ openRoles }: { openRoles: number }) {
+function InReview() {
   return (
     <div className={styles.strip} data-review data-testid="waiting-for-review">
       <Icon name="clock" />
       <p>
-        <b>
-          {openRoles > 0
-            ? `${plural(openRoles, 'open role')} waiting for review by Rolish.`
-            : 'Your company is waiting for review by Rolish.'}
-        </b>{' '}
-        Until then nobody can apply here and no pitches arrive. We email you when it is decided.
+        <b>{IN_REVIEW.title}.</b> {IN_REVIEW.text}
       </p>
-      <ButtonLink href="/hiring/verify" size="sm" variant="ghost">
-        See where it is
-      </ButtonLink>
     </div>
   );
 }
@@ -173,7 +168,7 @@ function FirstRole({ account, guide }: { account: HiringAccount; guide?: ReactNo
       <Stack>
         <PageHeader title={company?.name ?? 'Hiring'} />
         {guide}
-        {company && !company.isReviewed ? <InReview openRoles={0} /> : null}
+        {company && !company.isReviewed ? <InReview /> : null}
       </Stack>
     );
   }
@@ -196,7 +191,7 @@ function FirstRole({ account, guide }: { account: HiringAccount; guide?: ReactNo
           </ButtonLink>
         </div>
       </Card>
-      {company && !company.isReviewed ? <InReview openRoles={0} /> : null}
+      {company && !company.isReviewed ? <InReview /> : null}
     </Frame>
   );
 }

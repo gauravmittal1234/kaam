@@ -2,7 +2,7 @@ import { execFileSync } from 'node:child_process';
 import path from 'node:path';
 import { expect, test, type Browser, type Page } from '@playwright/test';
 import { expectNoSidewaysScroll, signInAsNew, startPitchFromJobs } from './helpers';
-import { closeSheet, openPanel } from './pitch-panels';
+import { closeSheet, openPanel, openSend } from './pitch-panels';
 
 const APP_DIR = path.resolve(__dirname, '..');
 const ROLE = 'Senior Product Manager, Checkout';
@@ -26,7 +26,6 @@ function runScript(name: string, email: string): void {
 }
 
 const recipients = (page: Page) => page.getByTestId('recipients');
-const approval = (page: Page) => page.getByTestId('approval');
 const sentMail = (page: Page, to: string) =>
   page.locator(`[data-testid="dev-sent-mail"][data-direction="out"][data-to^="${to}"]`);
 
@@ -83,16 +82,19 @@ async function sendAPitch(
   await recipients(page).getByLabel('About 50 to 500 people').check();
   await closeSheet(page);
 
-  await approval(page).getByRole('button', { name: 'Approve this pitch' }).click();
-  await expect(page.getByTestId('approved')).toContainText('Nothing has been sent');
-  // Approving sent nothing: the development mailbox has no mail for these people.
-  // Before sending, the screen says what Send will do, in words.
-  await expect(approval(page)).toContainText('The case study is also online:');
-  await expect(approval(page)).toContainText('No tracking image is added');
-  await expect(approval(page)).toContainText('development mailbox, not to a real person');
+  const sheet = await openSend(page);
+  // Nothing has gone. The sheet says who gets it, what follows, and what goes with it.
+  await expect(sheet.getByTestId('send-envelope')).toContainText(to.priya);
+  await expect(sheet.getByTestId('send-envelope')).toContainText('No real person gets it');
+  await expect(sheet.getByTestId('send-follow-ups')).toContainText('Farah Example');
+  await expect(sheet.getByTestId('send-follow-ups')).toContainText('only if you approve it');
+  await expect(sheet.getByTestId('unopened')).toContainText('You have not opened the case study');
+  await sheet.getByText('What gets sent with it').click();
+  await expect(sheet.getByTestId('sent-with')).toContainText('The case study is also online:');
+  await expect(sheet.getByTestId('sent-with')).toContainText('No tracking image');
   await expectNoSidewaysScroll(page);
 
-  await page.getByTestId('send-pitch').click();
+  await sheet.getByTestId('send-pitch').click();
   await expect(page.getByTestId('sent')).toContainText(to.priya, { timeout: 60_000 });
   // What comes next: the page, then the two people who are written to later.
   await expect(page.getByTestId('sent-story')).toContainText('Page opened');
@@ -294,8 +296,11 @@ test('an approved pitch is sent, a reply arrives, the tracker shows it and follo
 
   // The candidate sets a later stage by hand.
   await page.getByRole('button', { name: 'Move to Interview' }).click();
-  // “Heard back” sets itself, so it asks before leaving it.
-  await page.getByRole('button', { name: 'Move it' }).click();
+  await expect(page.getByTestId('tracker-stage')).toHaveText('Interview');
+  // A slip is taken back, to the stage the reply had set, and it can be moved again.
+  await page.getByRole('button', { name: 'Undo' }).click();
+  await expect(page.getByTestId('tracker-stage')).toHaveText('Heard back');
+  await page.getByRole('button', { name: 'Move to Interview' }).click();
   await expect(page.getByTestId('tracker-stage')).toHaveText('Interview');
   await page.goto('/tracker');
   await expect(page.getByTestId('home-funnel').getByTestId('funnel-step-interview')).toContainText(

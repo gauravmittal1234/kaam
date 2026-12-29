@@ -235,6 +235,24 @@ export interface PitchSummary {
 export const PITCH_ON_HOLD =
   'Pitches to this company are on hold while Rolish checks the company’s details. You can’t send anything to it for now.';
 
+/** The steps of a pitch, as every screen names them. */
+export const PITCH_STEPS = ['Who gets it', 'Read', 'Send'] as const;
+
+/** What still stands between the words and a checked pitch, in one sentence. Null: nothing. */
+export function uncheckedText(notChecked: number, flagged: number): string | null {
+  const parts = [
+    notChecked > 0
+      ? `${notChecked} ${notChecked === 1 ? 'sentence' : 'sentences'} not checked`
+      : '',
+    flagged > 0 ? `${flagged} ${flagged === 1 ? 'claim' : 'claims'} not backed` : '',
+  ].filter(Boolean);
+  return parts.length > 0 ? `This pitch has ${parts.join(' and ')}.` : null;
+}
+
+/** What was on the screen is not what is stored: nothing is approved and nothing goes. */
+export const PITCH_CHANGED =
+  'This pitch changed after you opened it, so nothing was sent. Read it again, then send it.';
+
 export interface PitchView {
   id: number;
   status: PitchStatus;
@@ -290,5 +308,7 @@ export interface PitchView {
     voidedAt: Date | null;
     /** Why the pitch cannot be approved yet, in plain words. Empty: it can. */
     blockers: string[];
+    /** Names exactly what an approval would cover now. Null while something is missing. */
+    fingerprint: string | null;
   };
 }

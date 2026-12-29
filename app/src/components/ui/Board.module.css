@@ -1,3 +1,9 @@
+.whole {
+  min-width: 0;
+}
+.stages {
+  display: none;
+}
 .board {
   display: flex;
   gap: 12px;
@@ -98,6 +104,13 @@
 .who h3 a:focus-visible::after {
   outline: 2px solid var(--ind);
 }
+.lead {
+  min-width: 0;
+  font: var(--t-body);
+}
+.lead:empty {
+  display: none;
+}
 .detail {
   display: -webkit-box;
   -webkit-box-orient: vertical;
@@ -141,5 +154,36 @@
     scroll-padding-inline: var(--gutter);
     scroll-snap-type: x mandatory;
     scrollbar-width: none;
+  }
+  .stages {
+    position: relative;
+    display: flex;
+    gap: 8px;
+    margin-inline: calc(var(--gutter) * -1);
+    padding: 0 var(--gutter) 12px;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .stages button {
+    flex: none;
+    min-height: 44px;
+    padding: 0 14px;
+    border: 1px solid var(--line2);
+    border-radius: var(--r-full);
+    background: var(--surface);
+    font: var(--t-label);
+    color: var(--ink2);
+    white-space: nowrap;
+  }
+  .stages button span {
+    margin-left: 4px;
+    font-variant-numeric: tabular-nums;
+    color: var(--mute);
+  }
+  .stages button[aria-current],
+  .stages button[aria-current] span {
+    border-color: var(--ind);
+    background: var(--ind-soft);
+    color: var(--ind-press);
   }
 }

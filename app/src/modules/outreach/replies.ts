@@ -10,7 +10,6 @@ import { getOwnApplicationForPitch, mapAppliedPitches } from '@/modules/hiring';
 import { lockSelfSentStage, mayPitchTo, setSelfSentStage } from '@/modules/pitch';
 import { getPorts } from '@/ports/registry';
 import {
-  MANUAL_STAGES,
   OUTREACH_STAGES,
   REPLY_CATEGORIES,
   type OutreachStage,
@@ -33,12 +32,14 @@ import {
   lockOwnOutreach,
   lockOwnReply,
   restoreReplyCancelled,
+  restoreStageCancelled,
   updateMessage,
   updateOutreach,
   updateReply,
   type MessageRow,
 } from './queries';
 import type { CategorySource } from './schema';
+import { stageToGoBackTo } from './stage-back';
 import { teamStageOf } from './tracker';
 import {
   isEnded,
@@ -364,9 +365,44 @@ export async function stopAnsweredFollowUps(limit: number, now: Date): Promise<n
   return answered.length;
 }
 
+/** Take back a stage set by hand: the follow-ups it stopped are waiting again. */
+async function moveBack(
+  tx: DbOrTx,
+  userId: number,
+  pitchId: number,
+  to: 'sent' | 'replied',
+  now: Date,
+): Promise<void> {
+  const isAnswered = (await listReplies(pitchId, tx)).some((row) => isRealReply(row.category));
+  // What a hiring team said is kept with their application, not here.
+  await updateOutreach(tx, pitchId, {
+    stage: isAnswered ? 'replied' : 'sent',
+    stageChangedAt: now,
+  });
+  await insertEvent(tx, {
+    pitchId,
+    userId,
+    kind: 'stage_changed',
+    detail: STAGE_LABEL[to],
+    occurredAt: now,
+  });
+  if (to !== 'sent' || !(await mayPitchTo(tx, pitchId))) return;
+  const restored = await restoreStageCancelled(tx, pitchId, now);
+  if (restored > 0) {
+    await insertEvent(tx, {
+      pitchId,
+      userId,
+      kind: 'follow_ups_restored',
+      detail: `${restored} planned again`,
+      occurredAt: now,
+    });
+  }
+}
+
 /**
- * The candidate says where a sent pitch stands now. Pending follow-ups stop. For one they
- * sent themself they set every stage, "Heard back" too: Rolish cannot see any of it.
+ * The candidate says where a sent pitch stands now. Pending follow-ups stop. A stage they set
+ * by hand they can take back, to what has truly happened. For one they sent themself they set
+ * every stage, "Heard back" too: Rolish cannot see any of it.
  */
 export async function setStage(
   userId: number,
@@ -376,7 +412,7 @@ export async function setStage(
 ): Promise<void> {
   const now = options.now ?? new Date();
   const isByRolish = Boolean((await loadOwnOutreach(userId, pitchId))?.pagePublishedAt);
-  const parsed = z.enum(isByRolish ? MANUAL_STAGES : OUTREACH_STAGES).safeParse(stage);
+  const parsed = z.enum(OUTREACH_STAGES).safeParse(stage);
   if (!parsed.success) throw errors.validation('Choose one of the listed stages.');
   if (!isByRolish) {
     if ((await mapAppliedPitches(userId)).has(pitchId)) {
@@ -406,6 +442,13 @@ export async function setStage(
   await inTransaction(async (tx) => {
     const outreach = await lockOwnOutreach(tx, userId, pitchId);
     if (!outreach?.pagePublishedAt) throw errors.notFound('That pitch was not found.');
+    if (parsed.data === 'sent' || parsed.data === 'replied') {
+      if ((await stageToGoBackTo(pitchId, outreach.stage, theirs, tx)) !== parsed.data) {
+        throw errors.validation('Rolish sets that stage by itself. Choose one of the others.');
+      }
+      await moveBack(tx, userId, pitchId, parsed.data, now);
+      return;
+    }
     if (outreach.stage === parsed.data) return;
     await moveStage(tx, userId, pitchId, parsed.data as ManualStage, 'stage_changed', now);
   });

@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { getConfig } from '@/lib/config';
-import { engagementText } from '@/lib/engagement';
+import { workText } from '@/lib/engagement';
 import { errors } from '@/lib/errors';
 import { moneyInWords } from '@/lib/rupees';
 import { loadCompanyStandings } from '@/modules/companies';
@@ -347,7 +347,7 @@ export const TOOLS: Tool[] = [
         title: line(item.title),
         ...named(item),
         where: whereText(item.cities, item.remote),
-        kind_of_work: item.engagement && engagementText(item.engagement, item.contractMonths),
+        kind_of_work: workText(item) || null,
         posted_at: time(item.postedAt),
         match_score: item.score,
         reasons: reasonsOf(item.topReasons),

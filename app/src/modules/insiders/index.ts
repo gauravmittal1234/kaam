@@ -37,6 +37,7 @@ export {
   cancelSession,
   getSession,
   hasComingBooking,
+  hasInsiderPlace,
   listSessions,
   moveSession,
   objectToAbsence,

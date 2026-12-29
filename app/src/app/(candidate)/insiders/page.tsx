@@ -14,6 +14,7 @@ import { getCompanyLogos } from '@/modules/companies';
 import { getOwnInsider, isBookingOn, listInsiders, paymentsMode } from '@/modules/insiders';
 import {
   InsiderGrid,
+  InsidersClosed,
   insiderStyles as styles,
   NetworkTabs,
   NotOpenYet,
@@ -26,6 +27,7 @@ import {
   TOPIC_LABEL,
   TOPICS,
 } from '@/modules/insiders/constants';
+import { getOpenings } from '@/modules/openings';
 
 export const metadata: Metadata = { title: 'Insiders', robots: { index: false, follow: false } };
 export const dynamic = 'force-dynamic';
@@ -36,13 +38,12 @@ export default async function InsidersPage({
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
   const user = await requirePageUser('candidate');
+  if (!(await getOpenings(user.id)).insiders) return <InsidersClosed />;
   const { insiders, hasMore, filters, companies } = await listInsiders(user.id, await searchParams);
   const own = await getOwnInsider(user.id);
   const isOn = isBookingOn();
   const isFiltered =
     filters.companyId || filters.topic || filters.language || filters.minutes || filters.mine;
-  // Nothing to book and nobody to see: one card says so, not three.
-  const isSoon = !isOn && !isFiltered && insiders.length === 0;
   const pageLink = (page: number) => {
     const query = new URLSearchParams();
     for (const [key, value] of Object.entries({ ...filters, page })) {
@@ -70,27 +71,8 @@ export default async function InsidersPage({
           </ButtonLink>
         }
       />
-      <NetworkTabs current="/insiders" isBookingOn={isOn} />
-      {isSoon ? (
-        <Card data-testid="booking-off">
-          <EmptyState
-            art="interview"
-            icon="people"
-            title="Booking is not open yet"
-            tall
-            action={
-              <ButtonLink href="/matches" variant="primary">
-                See your jobs
-              </ButtonLink>
-            }
-          >
-            Later you can book a call with somebody who works where you want to work. Nobody can be
-            booked or paid yet.
-          </EmptyState>
-        </Card>
-      ) : (
-        <NotOpenYet mode={paymentsMode()} />
-      )}
+      <NetworkTabs current="/insiders" hasInsiders />
+      <NotOpenYet mode={paymentsMode()} />
       {isOn && companies.length > 0 ? (
         <details className={styles.filter} open={Boolean(isFiltered)}>
           <summary>
@@ -154,7 +136,7 @@ export default async function InsidersPage({
           </form>
         </details>
       ) : null}
-      {insiders.length === 0 && !isSoon ? (
+      {insiders.length === 0 ? (
         <Card>
           <EmptyState
             art="groups"

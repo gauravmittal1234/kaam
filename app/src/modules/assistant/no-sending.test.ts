@@ -16,7 +16,7 @@ const file = (name: string) => path.join(ROOT, 'src', name);
 /** Functions and job names that send, approve, pay, book or delete. */
 const FORBIDDEN = new Set([
   ...['requestSend', 'runSend', 'sendDraft', 'OUTREACH_SEND_JOB', 'assertMailReady'],
-  ...['approvePitch', 'approveDraft', 'markPitchSent', 'lockPitchForSend'],
+  ...['approveAndSend', 'approvePitch', 'approveDraft', 'markPitchSent', 'lockPitchForSend'],
   ...['holdSlot', 'payForSession', 'releaseHold', 'cancelSession', 'moveSession'],
   ...['saveProfile', 'savePreferences', 'setOwnPay', 'addRecipient', 'removeRecipient'],
   ...['discardDraft', 'cancelFollowUps', 'saveDocument', 'setPageEnabled', 'getOwnPay'],
@@ -125,7 +125,13 @@ describe('no way to send from a tool', () => {
   it('the same walk does find them from a screen’s own actions', () => {
     const { found } = reachableFrom(file('app/actions/outreach.ts'));
     const text = found.join('\n');
-    for (const name of ['requestSend', 'sendDraft', 'approveDraft', 'OUTREACH_SEND_JOB']) {
+    for (const name of [
+      'approveAndSend',
+      'requestSend',
+      'sendDraft',
+      'approveDraft',
+      'OUTREACH_SEND_JOB',
+    ]) {
       expect(text).toContain(name);
     }
     expect(text).toMatch(/> assertMailReady/);

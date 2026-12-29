@@ -5,7 +5,7 @@ import { PARTY_MAX_MEMBERS } from '@/modules/groups';
 import { PartySketch, partyStyles as styles, StartParty } from '@/modules/groups/components';
 
 export const metadata: Metadata = {
-  title: 'Start a search party',
+  title: 'Start a friends group',
   robots: { index: false, follow: false },
 };
 
@@ -13,7 +13,7 @@ export default async function NewPartyPage() {
   await requirePageUser('candidate');
   return (
     <Stack>
-      <PageHeader back={{ href: '/groups', label: 'Groups' }} title="Start a search party" />
+      <PageHeader back={{ href: '/groups', label: 'Groups' }} title="Start a friends group" />
       <Card className={styles.begin}>
         <div className={styles.beginMain}>
           <ul>

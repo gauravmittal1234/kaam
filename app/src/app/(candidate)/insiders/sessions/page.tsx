@@ -22,6 +22,7 @@ import {
 import {
   DateStub,
   InsiderGrid,
+  InsidersClosed,
   insiderStyles as styles,
   NetworkTabs,
   OtherFace,
@@ -31,6 +32,7 @@ import {
 import { formatPaise, testMark } from '@/modules/insiders/constants';
 import { FREE_CANCEL_HOURS } from '@/modules/insiders/policy';
 import { formatWhen } from '@/modules/insiders/schedule';
+import { getOpenings } from '@/modules/openings';
 
 export const metadata: Metadata = { title: 'My sessions', robots: { index: false, follow: false } };
 export const dynamic = 'force-dynamic';
@@ -139,6 +141,7 @@ function Ahead({ side }: { side: SessionView['side'] }) {
 
 export default async function SessionsPage() {
   const user = await requirePageUser('candidate');
+  if (!(await getOpenings(user.id)).insiders) return <InsidersClosed />;
   const [{ upcoming, past }, { insiders }] = await Promise.all([
     listSessions(user.id),
     listInsiders(user.id, {}),
@@ -155,7 +158,7 @@ export default async function SessionsPage() {
   return (
     <Stack>
       <PageHeader title="My sessions" />
-      <NetworkTabs current="/insiders" isBookingOn={isOn} />
+      <NetworkTabs current="/insiders" hasInsiders />
       {next ? (
         <section className={styles.people} aria-labelledby="coming">
           <h2 id="coming" className="visually-hidden">

@@ -137,14 +137,18 @@ export function TeamOffersCard({
   applicationId,
   offers,
   isClosed,
+  candidateName,
   startWith,
   posted,
+  openInterview,
 }: {
   applicationId: number;
+  candidateName: string;
   offers: TeamOffer[];
   isClosed: boolean;
   startWith?: Engagement;
   posted?: PostedPay | null;
+  openInterview?: string | null;
 }) {
   const live = offers.find((offer) => offer.status === 'open' || offer.status === 'accepted');
   const earlier = offers.filter((offer) => offer !== live);
@@ -176,6 +180,8 @@ export function TeamOffersCard({
           <div className={styles.row}>
             <OfferForm
               applicationId={applicationId}
+              candidateName={candidateName}
+              openInterview={openInterview}
               current={live}
               startWith={startWith}
               posted={posted}

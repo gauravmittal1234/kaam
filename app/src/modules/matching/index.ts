@@ -19,6 +19,7 @@ import {
   loadMatchedCompanyIds,
   loadMatchedRoles,
   loadFilterFacts,
+  loadJobsNamed,
   loadMatchList,
   loadMatchWithoutPay,
   loadNewFits,
@@ -167,6 +168,25 @@ export async function listMatches(
   { now = new Date(), leaveOut }: { now?: Date; leaveOut?: number[] } = {},
 ): Promise<MatchList> {
   return loadMatchList(userId, parseMatchFilters(rawFilters), now, 'own', leaveOut);
+}
+
+/** Of the search in the bar: enough to see the one looked for, not a list to read. */
+const NAMED_SHOWN = 6;
+/** One letter finds half the list and helps nobody. */
+const NAMED_SHORTEST = 2;
+
+/**
+ * Open jobs with these words in the title or the company's name, for the search in the bar.
+ * Only among the caller's own matches; what fits comes before what misses something.
+ */
+export async function findJobsByName(
+  userId: number,
+  typed: string,
+  { now = new Date() }: { now?: Date } = {},
+): Promise<{ roleId: number; title: string; companyName: string; isOutside: boolean }[]> {
+  const search = typed.trim().slice(0, 80);
+  if (search.length < NAMED_SHORTEST) return [];
+  return loadJobsNamed(userId, search, NAMED_SHOWN, now);
 }
 
 /** The candidate's own match for a role; null when that role was never scored for them. */

@@ -51,7 +51,7 @@ export type Facts = CandidateFacts | HiringFacts;
 export const CANDIDATE_STEPS = 6;
 export const SET_UP_STEP = {
   resume: { at: 1, name: 'Your resume' },
-  wants: { at: 2, name: 'What you want' },
+  wants: { at: 2, name: 'Preferences' },
 } as const;
 
 export type StepState =

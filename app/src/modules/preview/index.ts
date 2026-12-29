@@ -4,7 +4,15 @@ import { errors } from '@/lib/errors';
 import { parseLakh } from '@/lib/rupees';
 import { listMatchableRoles } from '@/modules/roles';
 import { KIND_LIST, MAX_YEARS } from './choices';
-import { chooseRoles, isPlace, keep, SHOWN, type OpenRole, type PreviewRole } from './fit';
+import {
+  chooseRoles,
+  nearRoles,
+  isPlace,
+  keep,
+  SHOWN,
+  type OpenRole,
+  type PreviewRole,
+} from './fit';
 import { ideaFor, readingOf, type Idea } from './idea';
 import { loadPublicPostings, loadReviewedCompanies, loadStillOpen } from './queries';
 import type { ResumeLine } from './resume';
@@ -26,6 +34,7 @@ const PAGE = 500;
 const KEEP_MS = 5 * 60_000;
 /** Read past the ones shown, in case one has closed since the list was read. */
 const SPARE = 5;
+const NEAR = 3;
 
 const answersSchema = z.object({
   kind: z.enum(KIND_LIST, { message: 'Choose the kind of work.' }),
@@ -56,19 +65,38 @@ const answersSchema = z.object({
 /** Up to five open roles that fit the answers, best first. */
 export async function previewRoles(
   input: unknown,
-  { now = Date.now() }: { now?: number } = {},
+  options: { now?: number } = {},
 ): Promise<PreviewRole[]> {
+  return (await searchRoles(input, options)).roles;
+}
+
+export interface Found {
+  /** Up to five that fit, best first. */
+  roles: PreviewRole[];
+  /** Only when none fits: the nearest, each with what is different. */
+  near: PreviewRole[];
+}
+
+export async function searchRoles(
+  input: unknown,
+  { now = Date.now() }: { now?: number } = {},
+): Promise<Found> {
   const parsed = answersSchema.safeParse(input);
   if (!parsed.success)
     throw errors.validation(parsed.error.issues[0]?.message ?? 'Check your answers.');
-  const { pay, ...answers } = parsed.data;
-  const chosen = chooseRoles(
-    await openRoles(now),
-    { ...answers, lowestPayInr: pay },
-    SHOWN + SPARE,
-  );
+  const { pay, ...rest } = parsed.data;
+  const answers = { ...rest, lowestPayInr: pay };
+  const all = await openRoles(now);
+  const roles = await stillOpen(chooseRoles(all, answers, SHOWN + SPARE));
+  const near =
+    roles.length > 0 ? [] : await stillOpen(nearRoles(all, answers, SHOWN + SPARE), NEAR);
+  return { roles, near };
+}
+
+async function stillOpen(chosen: PreviewRole[], count = SHOWN): Promise<PreviewRole[]> {
+  if (chosen.length === 0) return [];
   const open = await loadStillOpen(chosen.map((role) => role.roleId));
-  return chosen.filter((role) => open.has(role.roleId)).slice(0, SHOWN);
+  return chosen.filter((role) => open.has(role.roleId)).slice(0, count);
 }
 
 export interface RoleIdea extends Idea {

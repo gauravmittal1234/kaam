@@ -10,6 +10,7 @@ export {
   OUTREACH_SEND_JOB,
   PAGE_LINK_LEAD,
   pageUrl,
+  approveAndSend,
   requestSend,
   runSend,
   tooSoonFor,

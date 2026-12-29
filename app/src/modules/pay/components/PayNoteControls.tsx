@@ -2,10 +2,10 @@
 
 import { useId, useState, type FormEvent } from 'react';
 import { addPayNoteAction, removePayNoteAction } from '@/app/actions/pay';
-import { Problem, RupeeField, useRun } from '@/components/forms';
+import { Problem, useRun } from '@/components/forms';
 import { Button, Field, Icon, SelectField } from '@/components/ui';
-import { parseRupees } from '@/lib/rupees';
-import { PAY_PERIOD_LABEL, PAY_PERIODS } from '../types';
+import { payProblem, payReadBack, readPay } from '@/lib/pay-figures';
+import { PAY_PERIOD_LABEL, PAY_PERIODS, type PayPeriod } from '../types';
 import styles from './pay.module.css';
 
 export interface PayNoteLine {
@@ -74,18 +74,31 @@ export function PayNotes({ roleId, notes }: { roleId: number; notes: PayNoteLine
 }
 
 function AddPayNote({ roleId, onDone }: { roleId: number; onDone: () => void }) {
-  const { pending, error, run } = useRun();
+  const { pending, error, run, setError } = useRun();
+  const [period, setPeriod] = useState<PayPeriod>('year');
+  const [from, setFrom] = useState('');
+  const [to, setTo] = useState('');
+  const isYear = period === 'year';
+  const figure = {
+    before: '₹',
+    after: isYear ? 'lakh' : undefined,
+    inputMode: isYear ? ('decimal' as const) : ('numeric' as const),
+    autoComplete: 'off',
+    maxLength: 16,
+  };
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
-    const low = parseRupees(String(form.get('low')));
-    const high = parseRupees(String(form.get('high')));
+    const low = readPay(period, from);
+    const high = readPay(period, to);
+    const problem = payProblem(period, low) ?? payProblem(period, high);
+    if (problem) return setError(problem);
     run(
       () =>
         addPayNoteAction(roleId, {
           lowInr: low ?? high,
           highInr: high ?? low,
-          period: form.get('period'),
+          period,
           source: form.get('source'),
         }),
       onDone,
@@ -94,10 +107,30 @@ function AddPayNote({ roleId, onDone }: { roleId: number; onDone: () => void }) 
   return (
     <form className={styles.form} onSubmit={submit} aria-label="Add a figure you found">
       <div className={styles.pair}>
-        <RupeeField label="From (₹)" name="low" required />
-        <RupeeField label="To (₹), if a range" name="high" hint="Leave empty for one figure" />
+        <Field
+          {...figure}
+          label="From"
+          name="low"
+          required
+          value={from}
+          onChange={(event) => setFrom(event.target.value)}
+          hint={payReadBack(period, from)}
+        />
+        <Field
+          {...figure}
+          label="To, if a range"
+          name="high"
+          value={to}
+          onChange={(event) => setTo(event.target.value)}
+          hint={to.trim() ? payReadBack(period, to) : 'Leave empty for one figure'}
+        />
       </div>
-      <SelectField label="For" name="period" defaultValue="year">
+      <SelectField
+        label="For"
+        name="period"
+        value={period}
+        onChange={(event) => setPeriod(event.target.value as PayPeriod)}
+      >
         {PAY_PERIODS.map((period) => (
           <option key={period} value={period}>
             {PAY_PERIOD_LABEL[period]}

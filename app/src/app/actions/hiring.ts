@@ -5,7 +5,9 @@ import { z } from 'zod';
 import { clientAddress } from '@/lib/auth';
 import { errors } from '@/lib/errors';
 import {
+  addCompanyWebsite,
   addNote,
+  confirmBySignIn,
   confirmWorkEmailCode,
   findForCompany,
   leaveCompany,
@@ -16,7 +18,9 @@ import {
   saveHiringProfile,
   sendHiringMessage,
   setRoleOpen,
+  undoStageMove,
   updatePostedRole,
+  type StageMove,
 } from '@/modules/hiring';
 import type { FoundItem } from '@/components/shell/find-places';
 import type { ActionResult } from './as-candidate';
@@ -44,6 +48,11 @@ function parse<T>(schema: z.ZodType<T>, value: unknown, message: string): T {
   return parsed.data;
 }
 
+const joinInput = z.object({
+  fullName: z.string().max(200),
+  jobTitle: z.string().max(200),
+  companyName: z.string().max(200).optional(),
+});
 const requestInput = z.object({
   fullName: z.string().max(200),
   jobTitle: z.string().max(200),
@@ -86,6 +95,26 @@ export async function confirmWorkEmailCodeAction(
     const result = await confirmWorkEmailCode(user, text);
     refresh(['/hiring/verify']);
     return { companyName: result.companyName, held: 'held' in result };
+  });
+}
+
+/** For somebody who signed in with a code to their work address: only the rest is asked. */
+export async function confirmBySignInAction(
+  input: unknown,
+): Promise<ActionResult<{ companyName: string; held: boolean }>> {
+  return asHiringUser('hiring.sign_in_confirm_failed', async (user) => {
+    const result = await confirmBySignIn(user, parse(joinInput, input, 'Check the form.'));
+    refresh(['/hiring/verify']);
+    return { companyName: result.companyName, held: 'held' in result };
+  });
+}
+
+/** The website is the domain on record for their company: nothing comes from the browser. */
+export async function addCompanyWebsiteAction(): Promise<ActionResult> {
+  return asVerifiedHiring('hiring.website_failed', async (actor) => {
+    await addCompanyWebsite(actor);
+    refresh(['/hiring/verify']);
+    return {};
   });
 }
 
@@ -158,10 +187,24 @@ export async function setRoleOpenAction(roleId: unknown, isOpen: unknown): Promi
 export async function moveStageAction(
   applicationId: unknown,
   stage: unknown,
-): Promise<ActionResult> {
+): Promise<ActionResult<{ move: StageMove }>> {
   return asVerifiedHiring('hiring.stage_failed', async (actor) => {
     const id = applicationIdOf(applicationId);
-    await moveStage(actor, id, stage);
+    const move = await moveStage(actor, id, stage, { isUndoable: true });
+    refresh([`/hiring/applications/${id}`]);
+    return { move };
+  });
+}
+
+/** Take back a move the candidate has not been told of yet. */
+export async function undoStageMoveAction(
+  applicationId: unknown,
+  from: unknown,
+  to: unknown,
+): Promise<ActionResult> {
+  return asVerifiedHiring('hiring.stage_undo_failed', async (actor) => {
+    const id = applicationIdOf(applicationId);
+    await undoStageMove(actor, id, { from, to });
     refresh([`/hiring/applications/${id}`]);
     return {};
   });

@@ -88,6 +88,7 @@ describe('a hiring account at the insider’s own company', () => {
       getSession: () => insiders.getSession(h, sessionId, at),
       giveFeedback: () => insiders.giveFeedback(h, sessionId, feedback, at),
       hasComingBooking: () => insiders.hasComingBooking(h),
+      hasInsiderPlace: () => insiders.hasInsiderPlace(h),
       holdSlot: () =>
         insiders.holdSlot(
           h,
@@ -136,6 +137,8 @@ describe('who can reach the module', () => {
       'app/api/payments/',
       // A candidate's own connected assistant: candidate accounts only, read only.
       'modules/assistant/',
+      // Whether to show the way in. Candidate accounts only: see openings.test.ts.
+      'modules/openings/',
       'worker/handlers.ts',
       'worker/main.ts',
     ];

@@ -13,6 +13,8 @@ order: 1
 checked: 2026-12-29
 related: /resume-templates/, /tools/resume-checker/, /tools/interview-questions/, /guides/email-hiring-manager/
 -->
+<p class="kin"><a href="#the-sample">Sample</a><a href="#six-lines-before-and-after">Weak lines, made strong</a><a href="#when-the-launch-did-not-work">A failed launch</a><a href="#when-the-number-is-private">Private numbers</a><a href="#what-job-posts-in-india-ask-for">What posts ask for</a><a href="#moving-into-product-from-another-job">Moving into product</a></p>
+
 ## The sample
 
 Asha has six years as a product manager. Metrics puts three results in large type at the top. Classic has the same words in one column, for online forms.
@@ -41,13 +43,11 @@ The question in the middle does the work. Ask it about your own line.
 
 ## When the launch did not work
 
-It happens, and an interviewer knows it. Write what you learned and what you did next. "Stopped a feature after a test showed no change" is a strong line, because it shows a test, a clear answer and a decision.
-
-Do not hide it behind a word like "launched" and hope nobody asks. The next question is always "and what happened?"
+Say so, and say what you did next. "Stopped a feature after a test showed no change" is a strong line: it shows a test, a clear answer and a decision. "Launched" only invites the question "and what happened?"
 
 ## When the number is private
 
-Your company's revenue is not yours to publish. You still have three honest choices:
+You still have three honest choices:
 
 - **Give the change, not the size.** "Up by a third" says nothing about the total.
 - **Give the scale of the work.** Sellers moved, users in the test, weeks it took.
@@ -70,7 +70,7 @@ Fam's post names activation, retention and engagement as the numbers to know @sr
 
 ## Moving into product from another job
 
-You may have done part of this work under another title. Look for a time when you:
+Look for a time when you:
 
 - found a problem in the data, as an analyst, and got it fixed
 - talked a customer's request down to what they really needed, in support or sales
@@ -80,7 +80,7 @@ Put that line first under the job where it happened. Keep your real title. Chang
 
 ## What can go
 
-Tool lists longer than one line. Frameworks by name, unless the post asks. "Passionate about building products users love". The full history of each feature. If a line would be true of any product manager, it is not telling the reader about you.
+Long tool lists, frameworks the post does not ask for, and any line that would be true of every product manager.
 
 Next, see [the questions your resume invites](/tools/interview-questions/), or write to [the person who is hiring](/guides/email-hiring-manager/).
 

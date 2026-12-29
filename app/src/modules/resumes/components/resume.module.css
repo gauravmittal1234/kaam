@@ -215,6 +215,10 @@
 .large {
   width: 230%;
 }
+/* Only where the choices are under the page. */
+.toChange {
+  display: none;
+}
 /* A part of the page is pressed to change it. */
 .paper [data-part] {
   cursor: pointer;
@@ -627,22 +631,37 @@
     gap: 16px;
   }
 }
-@media (min-width: 961px) {
-  .studio[data-side='look'] > .panel,
-  .studio[data-side='content'] > .strip {
-    display: none;
-  }
+.studio[data-side='look'] > .panel,
+.studio[data-side='content'] > .strip {
+  display: none;
 }
 @media (max-width: 960px) {
+  /* The resume first, then what to do with it, and then what can be changed. */
   .studio {
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: none;
+    display: contents;
   }
   .studio > * {
     grid-area: auto;
   }
+  .desk {
+    order: 1;
+  }
+  .review {
+    order: 2;
+  }
+  .sides,
+  .strip,
+  .panel {
+    order: 3;
+  }
   .sides {
-    display: none;
+    scroll-margin-top: calc(var(--nav-h) + 16px);
+  }
+  .webCard {
+    order: 4;
+  }
+  .toChange {
+    display: inline-flex;
   }
   .strip {
     padding: 0;
@@ -751,8 +770,12 @@
     flex-wrap: wrap;
     gap: 4px 12px;
   }
+  /* What it is and the way to change it, and under them what is good to know. */
   .deskBar > div {
-    flex-basis: 100%;
+    flex-basis: calc(100% - 136px);
+  }
+  .deskBar > :not(div, .toChange) {
+    order: 1;
   }
   .zoom {
     display: inline-flex;

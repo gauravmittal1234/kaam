@@ -1,4 +1,4 @@
-import { FOLLOW_UP_GAP_DAYS, RECIPIENT_LABELS } from './recipients';
+import { RECIPIENT_LABELS } from './recipients';
 import type { PitchStage, PitchStatus } from './schema';
 import type { ClaimView, ContactHelp, ContactOption, PlanView, RecipientView } from './types';
 
@@ -25,14 +25,14 @@ export const formatDayTime = (date: Date) => dayTime.format(date);
 export const STATUS_LABEL: Record<PitchStatus, string> = {
   drafting: 'Drafting',
   needs_review: 'Needs your review',
-  approved: 'Approved',
+  approved: 'Approved, not sent',
   failed: 'Did not finish',
 };
 
 export const STATUS_TONE: Record<PitchStatus, 'neutral' | 'green' | 'amber' | 'red' | 'indigo'> = {
   drafting: 'indigo',
   needs_review: 'amber',
-  approved: 'green',
+  approved: 'amber',
   failed: 'red',
 };
 
@@ -144,7 +144,20 @@ export function planSteps(plan: PlanView, from: Date): PlanStep[] {
   return steps;
 }
 
-export const FOLLOW_UP_NOTE = `Follow-ups are planned about ${FOLLOW_UP_GAP_DAYS} days apart. Each one will need your approval before it goes.`;
+/**
+ * What follows if nobody answers, for exactly the people on the pitch: read from the same plan
+ * that the send makes its follow-ups from, so it cannot say one thing before and another after.
+ */
+export function followUpText(plan: PlanView | null, from: Date): string {
+  const steps = plan ? planSteps(plan, from).filter((step) => step.slot === 'follow_up') : [];
+  if (steps.length === 0) return 'No follow-up is planned: everyone on this pitch gets this email.';
+  const each = steps.map(
+    (step) => `${recipientName(step.recipient)} about ${formatDay(step.plannedFor)}`,
+  );
+  return `If nobody answers, a follow-up is drafted for ${each.join(', then ')}. ${
+    steps.length === 1 ? 'It goes' : 'Each goes'
+  } only if you approve it.`;
+}
 
 export const CLAIM_STATUS_LABEL: Record<ClaimView['status'], string> = {
   supported: 'Backed by the source',

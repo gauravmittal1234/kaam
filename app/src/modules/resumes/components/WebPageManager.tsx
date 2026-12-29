@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import { flushSync } from 'react-dom';
 import { useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { publishWebPageAction, takeDownWebPageAction } from '@/app/actions/resume';
 import { ResumeHeader } from '@/components/ResumeHeader';
@@ -95,6 +96,8 @@ export function WebPageManager({
   );
   const [isAsked, setAsked] = useState(false);
   const reach = useRef<HTMLFieldSetElement>(null);
+  // On a phone one of the two is under the page.
+  const [side, setSide] = useState<'design' | 'settings'>('design');
   const document = useMemo(
     () => publicDocument(source, settings, contact),
     [source, settings, contact],
@@ -133,7 +136,10 @@ export function WebPageManager({
   const mustAsk = !isReached && !isUnreachable;
   const publish = () => {
     if (mustAsk) {
-      setAsked(true);
+      flushSync(() => {
+        setAsked(true);
+        setSide('settings');
+      });
       reach.current
         ?.querySelector<HTMLElement>('input:not(:disabled)')
         ?.focus({ preventScroll: true });
@@ -241,7 +247,9 @@ export function WebPageManager({
         })}
         {values.phone === '' || values.links === '' ? (
           <p className={styles.reachNote}>
-            <Link href="/resume">Add a phone number or a link to your resume</Link>
+            <Link href="/resume#contact">
+              Add {missing(values.phone === '', values.links === '')} to your resume
+            </Link>
           </p>
         ) : null}
         {isReached ? null : (
@@ -337,7 +345,21 @@ export function WebPageManager({
           {publishedOn}.
         </p>
       ) : null}
-      <div className={styles.desk}>
+      <div className={styles.desk} data-side={side}>
+        {state.blocked ? null : (
+          <div className={styles.sides}>
+            <Segmented
+              label="Change"
+              isBlock
+              options={[
+                { value: 'design', label: 'Design' },
+                { value: 'settings', label: 'Address and contact' },
+              ]}
+              current={side}
+              onChange={setSide}
+            />
+          </div>
+        )}
         <DesignGallery document={document} look={look} onChange={choose} />
         <section className={styles.stage} aria-label={`Your page in ${DESIGN[look.design].label}`}>
           <div className={styles.tools}>
@@ -373,6 +395,9 @@ export function WebPageManager({
     </Stack>
   );
 }
+
+const missing = (phone: boolean, link: boolean) =>
+  [phone ? 'a phone number' : '', link ? 'a link' : ''].filter(Boolean).join(' or ');
 
 const SMALL = '(max-width: 640px)';
 function watchSmall(changed: () => void): () => void {

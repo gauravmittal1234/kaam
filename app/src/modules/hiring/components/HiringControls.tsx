@@ -3,7 +3,6 @@
 import { useRouter } from 'next/navigation';
 import { useEffect, useState, useTransition } from 'react';
 import {
-  applyThroughRolishAction,
   dismissHiringAnswerAction,
   markApplicationThreadSeenAction,
   markStageSeenAction,
@@ -15,19 +14,28 @@ import {
   moveStageAction,
   sendHiringMessageAction,
   setRoleOpenAction,
+  undoStageMoveAction,
 } from '@/app/actions/hiring';
 import { ConfirmButton, reach } from '@/components/forms';
 import {
   Button,
   Composer,
   Dialog,
+  Icon,
   SelectField,
   TextAreaField,
   useToast,
   type ComposerProps,
 } from '@/components/ui';
 import { APPLICATION_STAGES, type ApplicationStage } from '../constants';
-import { CLOSED_STAGES, MESSAGE_LIMIT, NOTE_LIMIT, STAGE_LABEL, STAGE_NOTICE } from '../types';
+import {
+  CLOSED_STAGES,
+  MESSAGE_LIMIT,
+  NOTE_LIMIT,
+  STAGE_LABEL,
+  told,
+  UNDO_SECONDS,
+} from '../types';
 import company from './company.module.css';
 import controls from './controls.module.css';
 import styles from './hiring.module.css';
@@ -68,11 +76,7 @@ export function RoleOpenButton({ roleId, isOpen }: { roleId: number; isOpen: boo
   const { pending, error, run } = useRun();
   return (
     <>
-      <Button
-        size="sm"
-        busy={pending}
-        onClick={() => run(() => setRoleOpenAction(roleId, !isOpen))}
-      >
+      <Button busy={pending} onClick={() => run(() => setRoleOpenAction(roleId, !isOpen))}>
         {isOpen ? 'Close role' : 'Reopen role'}
       </Button>
       <Problem error={error} />
@@ -82,11 +86,47 @@ export function RoleOpenButton({ roleId, isOpen }: { roleId: number; isOpen: boo
 
 // --- applications ----------------------------------------------------------------
 
-/** What the candidate is told, before it is told. Back to "New" is the one quiet move. */
-function told(stage: ApplicationStage): string {
-  return stage === 'new'
-    ? 'They are not told about this one.'
-    : `They are told at once: “${STAGE_NOTICE[stage]}”`;
+/** What was done, for the note that offers to take it back. */
+const DONE: Record<ApplicationStage, string> = {
+  new: 'Moved back to New.',
+  shortlisted: 'Shortlisted.',
+  interview: 'Moved to Interview.',
+  offer: 'Moved to Offer.',
+  hired: 'Marked as hired.',
+  not_moving_forward: 'Passed.',
+};
+
+/** Moves an application, says so, and offers to take it back while the candidate is not told. */
+function useMove(applicationId: number) {
+  const router = useRouter();
+  const toast = useToast();
+  return async (to: ApplicationStage): Promise<Result> => {
+    const result = await moveStageAction(applicationId, to);
+    if (!result.ok) return result;
+    const { from, isUndoable } = result.move;
+    if (from === to) return result;
+    if (!isUndoable) {
+      toast(`${DONE[to]} They have been told.`);
+      return result;
+    }
+    toast(`${DONE[to]}${to === 'new' ? '' : ' They are told in a few seconds.'}`, {
+      // A little less than the server waits, so that the press still counts.
+      duration: (UNDO_SECONDS - 2) * 1000,
+      action: {
+        label: 'Undo',
+        onPress: () =>
+          void reach(() => undoStageMoveAction(applicationId, from, to)).then((undone) => {
+            toast(
+              undone.ok
+                ? `Undone. Back to ${STAGE_LABEL[from]}${to === 'new' ? '' : ', and they were not told'}.`
+                : undone.error,
+            );
+            router.refresh();
+          }),
+      },
+    });
+    return result;
+  };
 }
 
 /** Where an application goes from each stage. Any other move is one press further. */
@@ -110,6 +150,7 @@ export function StageMover({
   current: ApplicationStage;
 }) {
   const { pending, error, run, setError } = useRun();
+  const move = useMove(applicationId);
   const [isOpen, setOpen] = useState(false);
   const [chosen, setChosen] = useState<ApplicationStage | null>(null);
   const [isAll, setAll] = useState(false);
@@ -144,13 +185,13 @@ export function StageMover({
               busy={pending}
               disabled={chosen === null}
               onClick={() => {
-                if (chosen) run(() => moveStageAction(applicationId, chosen), close);
+                if (chosen) run(() => move(chosen), close);
               }}
             >
-              {isEnd ? 'Yes, close it' : chosen ? `Move to ${STAGE_LABEL[chosen]}` : 'Move'}
+              {isEnd ? 'Pass' : chosen ? `Move to ${STAGE_LABEL[chosen]}` : 'Move'}
             </Button>
             <Button variant="quiet" disabled={pending} onClick={close}>
-              Keep it as it is
+              Cancel
             </Button>
           </>
         }
@@ -179,7 +220,7 @@ export function StageMover({
             </button>
           )}
           <p aria-live="polite" className={controls.told}>
-            {chosen ? told(chosen) : 'You see what they are told before anything happens.'}
+            {chosen ? told(chosen) : 'Choose a stage to see what they will read.'}
             {isEnd ? ' No reason is given.' : null}
             {endsInterviews ? ' Any interview still to come is cancelled.' : null}
           </p>
@@ -190,7 +231,25 @@ export function StageMover({
   );
 }
 
-/** Say no to an applicant from the list. It asks first: they are told, and interviews go. */
+/** Copies an address, and says so. */
+export function CopyLink({ url }: { url: string }) {
+  const toast = useToast();
+  return (
+    <Button
+      onClick={() =>
+        void navigator.clipboard.writeText(url).then(
+          () => toast('Link copied'),
+          () => toast(`Copy it from here: ${url}`),
+        )
+      }
+    >
+      <Icon name="copy" size="sm" />
+      Copy the link
+    </Button>
+  );
+}
+
+/** Say no to an applicant. It asks first: they are told, and interviews go. */
 export function PassButton({
   applicationId,
   candidateName,
@@ -198,51 +257,37 @@ export function PassButton({
   applicationId: number;
   candidateName: string;
 }) {
+  const move = useMove(applicationId);
   return (
     <ConfirmButton
       label="Pass"
       size="md"
       variant="ghost"
       title={`Pass on ${candidateName}?`}
-      question="They are told that you are not moving forward, without a reason. Any interview still to come is cancelled."
-      confirmLabel="Yes, close it"
-      keepLabel="Keep it open"
+      question={`${told('not_moving_forward')} No reason is given. Any interview still to come is cancelled.`}
+      confirmLabel="Pass"
+      keepLabel="Cancel"
       isDestructive
-      action={() => moveStageAction(applicationId, 'not_moving_forward')}
+      action={() => move('not_moving_forward')}
     />
   );
 }
 
-/** The main button of an application, when the next thing is a stage. */
+/** The main button of an application, when the next thing is a stage. What it says is beside it. */
 export function MoveButton({
   applicationId,
   to,
   label,
-  done,
 }: {
   applicationId: number;
   to: ApplicationStage;
   label: string;
-  /** Said once it worked, where the applicant then leaves the screen. */
-  done?: string;
 }) {
   const { pending, error, run } = useRun();
-  const toast = useToast();
+  const move = useMove(applicationId);
   return (
     <>
-      <Button
-        variant="primary"
-        block
-        busy={pending}
-        onClick={() =>
-          run(
-            () => moveStageAction(applicationId, to),
-            () => {
-              if (done) toast(done);
-            },
-          )
-        }
-      >
+      <Button variant="primary" block busy={pending} onClick={() => run(() => move(to))}>
         {label}
       </Button>
       <Problem error={error} />
@@ -493,24 +538,4 @@ export function StageSeenMarker({
     };
   }, [applicationId, eventId, router]);
   return null;
-}
-
-/** The candidate approves exactly what they were shown, named by its fingerprint. */
-export function ApplyButton({ pitchId, fingerprint }: { pitchId: number; fingerprint: string }) {
-  const { pending, error, run } = useRun();
-  return (
-    <div className={styles.stack}>
-      <div className={styles.row}>
-        <Button
-          variant="primary"
-          busy={pending}
-          data-testid="apply-through-rolish"
-          onClick={() => run(() => applyThroughRolishAction(pitchId, fingerprint))}
-        >
-          Approve and apply through Rolish
-        </Button>
-      </div>
-      <Problem error={error} />
-    </div>
-  );
 }

@@ -235,6 +235,7 @@ describe('the link in the email', () => {
     const before = await rows();
     expect(await readConfirmLink(linkIn(notices[0], 'confirm'), { now: at(1) })).toEqual({
       state: 'ready',
+      isInvite: false,
       name: 'Asha Sample',
       kind: 'candidate',
       wanted: 'Product Manager',
@@ -248,7 +249,10 @@ describe('the link in the email', () => {
     const token = linkIn(mail, 'confirm');
     expect(await confirmEntry(token, { now: at(30) })).toBe(true);
     expect((await rows())[0]?.confirmed_at).toEqual(at(1));
-    expect(await readConfirmLink(token, { now: at(30) })).toEqual({ state: 'confirmed' });
+    expect(await readConfirmLink(token, { now: at(30) })).toEqual({
+      state: 'confirmed',
+      isInvite: false,
+    });
   });
 
   it('stops working after two days', async () => {

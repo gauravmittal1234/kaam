@@ -14,7 +14,7 @@ import {
   TipSlot,
 } from '@/components/ui';
 import { Fit } from '@/components/job-card';
-import { ENGAGEMENT_LABEL, engagementText } from '@/lib/engagement';
+import { workText } from '@/lib/engagement';
 import { shortRupees } from '@/lib/rupees';
 import { hostOfLink } from '@/lib/web-link';
 import { getCompany, getCompanyLogos, type Fact } from '@/modules/companies';
@@ -24,7 +24,6 @@ import {
   getPostedRoleInfo,
   splitPosted,
 } from '@/modules/hiring';
-import { ApplyThroughRolishCard } from '@/modules/hiring/components';
 import {
   evidencePairs,
   getMatchForRole,
@@ -47,7 +46,7 @@ import { getPayView } from '@/modules/pay';
 import { PayCard } from '@/modules/pay/components';
 import { getPitchIdsForRoles, isPitchDraftingOn } from '@/modules/pitch';
 import { StartPitchButton } from '@/modules/pitch/components';
-import { getPitchRoute } from '@/modules/pitch-routes';
+import { getPitchRoute, routeLine, type PitchRoute } from '@/modules/pitch-routes';
 import { findPrepIdForRole, isPrepOn } from '@/modules/prep';
 import { PrepareForRoleButton } from '@/modules/prep/components';
 import { getConfirmedProfile } from '@/modules/profile';
@@ -65,6 +64,15 @@ const SHORT_POSTING = 900;
 const PAIRS_SHOWN = 2;
 /** What the job is, and what is done in it. */
 const OPEN_SECTIONS = 2;
+/** A pitch is there already: it goes to the hiring team here. */
+const ROLISH: PitchRoute = {
+  kind: 'rolish',
+  isOpen: true,
+  to: null,
+  opensOn: null,
+  reason: null,
+  applyUrl: null,
+};
 const BOARD_NAME = { greenhouse: 'Greenhouse', lever: 'Lever', ashby: 'Ashby' } as const;
 
 /**
@@ -105,10 +113,7 @@ export async function RoleDetail({
     ...role.otherPostings.flatMap((posting) => posting.locations),
   ];
   const where = [...new Set(places)].join(' · ') || 'Place not stated';
-  const kindOfWork =
-    role.engagement && role.engagement !== 'full_time'
-      ? engagementText(role.engagement, role.contractMonths)
-      : (role.employmentType ?? (role.engagement ? ENGAGEMENT_LABEL[role.engagement] : null));
+  const kindOfWork = workText({ ...role, workMode: posted?.workMode }) || null;
   const by = (kind: MatchReason['kind']) => match.reasons.filter((reason) => reason.kind === kind);
   const [fits, outside, gaps, notes] = [by('fit'), by('outside'), by('gap'), by('note')];
   const factSources = company
@@ -185,53 +190,56 @@ export async function RoleDetail({
       ]
     : [];
   const unknown = companyFacts.filter((fact) => fact.value === null);
-  // One line under the job: the company in a few facts, and where each comes from.
-  const facts = (
-    <div className={own.about} data-testid="role-facts" data-rest>
-      <dl className={own.line}>
-        {companyFacts
-          .filter((fact) => fact.value !== null)
-          .map((fact) => (
+  // Where every fact of the job and the company comes from, one press away.
+  const sources = (
+    <Popover label="Where this comes from" isIconOnly>
+      <ul className={styles.factSources} data-testid="fact-sources">
+        <li>
+          {isAdded
+            ? 'You added this job. Nobody else on Rolish sees it.'
+            : role.provider === 'manual'
+              ? 'A sample role. It is not read from a job board.'
+              : role.provider === 'kaam'
+                ? `Posted on Rolish by someone whose work email at ${standing?.domain ?? 'the company’s domain'} was checked.`
+                : 'Dates: the company’s job board, each time we read it.'}
+        </li>
+        {factSources.map((source) => (
+          <li key={`${source.url} ${source.text} ${source.checkedOn}`}>
+            <Source source={source} />
+          </li>
+        ))}
+        <li>
+          {isAdded
+            ? `Added ${formatDay(role.firstSeenAt)}. We do not check it again.`
+            : `First seen by us ${formatDay(role.firstSeenAt)} · Last checked ${formatDay(role.lastSeenAt)}`}
+        </li>
+        {unknown.length > 0 ? (
+          <li>Not known: {unknown.map((fact) => fact.label.toLowerCase()).join(', ')}.</li>
+        ) : null}
+      </ul>
+    </Popover>
+  );
+  const knownFacts = companyFacts.filter((fact) => fact.value !== null);
+  // One line under the job: the company in a few facts. Nothing known: no line.
+  const facts =
+    knownFacts.length === 0 && !company?.board ? null : (
+      <div className={own.about} data-testid="role-facts" data-rest>
+        <dl className={own.line}>
+          {knownFacts.map((fact) => (
             <div key={fact.label}>
               <dt>{fact.label}</dt>
               <dd>{fact.value}</dd>
             </div>
           ))}
-        {company?.board ? (
-          <div>
-            <dt>Job board</dt>
-            <dd>{BOARD_NAME[company.board.provider]}</dd>
-          </div>
-        ) : null}
-      </dl>
-      <Popover label="Where this comes from" isAtEnd>
-        <ul className={styles.factSources} data-testid="fact-sources">
-          <li>
-            {isAdded
-              ? 'You added this job. Nobody else on Rolish sees it.'
-              : role.provider === 'manual'
-                ? 'A sample role. It is not read from a job board.'
-                : role.provider === 'kaam'
-                  ? `Posted on Rolish by someone whose work email at ${standing?.domain ?? 'the company’s domain'} was checked.`
-                  : 'Dates: the company’s job board, each time we read it.'}
-          </li>
-          {factSources.map((source) => (
-            <li key={`${source.url} ${source.text} ${source.checkedOn}`}>
-              <Source source={source} />
-            </li>
-          ))}
-          <li>
-            {isAdded
-              ? `Added ${formatDay(role.firstSeenAt)}. We do not check it again.`
-              : `First seen by us ${formatDay(role.firstSeenAt)} · Last checked ${formatDay(role.lastSeenAt)}`}
-          </li>
-          {unknown.length > 0 ? (
-            <li>Not known: {unknown.map((fact) => fact.label.toLowerCase()).join(', ')}.</li>
+          {company?.board ? (
+            <div>
+              <dt>Job board</dt>
+              <dd>{BOARD_NAME[company.board.provider]}</dd>
+            </div>
           ) : null}
-        </ul>
-      </Popover>
-    </div>
-  );
+        </dl>
+      </div>
+    );
   // The pay is said once, large. What it can be held against is one press away.
   const payDrawer = pay ? (
     <DrawerButton
@@ -262,56 +270,63 @@ export async function RoleDetail({
       variant="primary"
     />
   ) : null;
+  // How a pitch goes out, right under the button that starts one.
+  const way = route
+    ? { route, text: routeLine(route, role.companyName) }
+    : appliesHere && pitchId !== null && preview?.isRouteOpen && preview.applicationId === null
+      ? {
+          route: ROLISH,
+          text: 'They take applications on Rolish. Read your pitch, then apply with it.',
+        }
+      : null;
   const actions = (
-    <div className={own.actions}>
-      {pitchButton ? (
-        <div className={own.pitch} data-tip="job-pitch">
-          {pitchButton}
-        </div>
-      ) : null}
-      <SaveButton roleId={role.id} title={role.title} state={match.state} />
-      <MoreMenu about={role.title}>
-        {canPitch ? applyLink : null}
-        {prepId !== null || isPrepOn() ? (
-          <PrepareForRoleButton
-            roleId={role.id}
-            roleTitle={role.title}
-            prepId={prepId}
-            variant="ghost"
-            size="md"
-          />
+    <div className={own.do}>
+      <div className={own.actions}>
+        {pitchButton ? (
+          <div className={own.pitch} data-tip="job-pitch">
+            {pitchButton}
+          </div>
         ) : null}
-        {isAdded ? null : (
-          <ButtonLink href={`/groups/share?roleId=${role.id}`} variant="ghost">
-            Share in a group
-          </ButtonLink>
-        )}
-        {isAdded && role.isOpen && pitchId === null ? (
-          <RemoveJobButton roleId={role.id} title={role.title} />
-        ) : null}
-        {match.state === 'dismissed' ? null : (
-          <NotForMeButton roleId={role.id} title={role.title} />
-        )}
-      </MoreMenu>
+        <SaveButton roleId={role.id} title={role.title} state={match.state} />
+        <MoreMenu about={role.title}>
+          {canPitch ? applyLink : null}
+          {prepId !== null || isPrepOn() ? (
+            <PrepareForRoleButton
+              roleId={role.id}
+              roleTitle={role.title}
+              prepId={prepId}
+              variant="ghost"
+              size="md"
+            />
+          ) : null}
+          {isAdded ? null : (
+            <ButtonLink href={`/groups/share?roleId=${role.id}`} variant="ghost">
+              Share in a group
+            </ButtonLink>
+          )}
+          {isAdded && role.isOpen && pitchId === null ? (
+            <RemoveJobButton roleId={role.id} title={role.title} />
+          ) : null}
+          {match.state === 'dismissed' ? null : (
+            <NotForMeButton roleId={role.id} title={role.title} />
+          )}
+        </MoreMenu>
+      </div>
+      {way ? <RouteNote {...way} /> : null}
     </div>
   );
   const flags =
-    !role.isOpen ||
-    isAdded ||
-    role.provider === 'kaam' ||
-    match.isOutsidePreferences ||
-    match.state === 'dismissed' ? (
+    !role.isOpen || isAdded || match.state === 'dismissed' ? (
       <div className={styles.roleBadges}>
         {!role.isOpen ? <Badge tone="red">{isAdded ? 'Removed' : 'No longer listed'}</Badge> : null}
         {isAdded ? <Badge tone="indigo">Added by you</Badge> : null}
-        {role.provider === 'kaam' ? <Badge tone="indigo">Posted on Rolish</Badge> : null}
-        {match.isOutsidePreferences ? <Badge tone="amber">Outside your preferences</Badge> : null}
         {match.state === 'dismissed' ? <Badge>Not for me</Badge> : null}
       </div>
     ) : null;
+  const postedText = `${postedWhen(role.postedAt, now)}${isOldPosting(role.postedAt, now) ? ', may be filled' : ''}`;
   const when = isAdded
-    ? formatDay(role.firstSeenAt)
-    : `${postedWhen(role.postedAt, now)}${isOldPosting(role.postedAt, now) ? ', may be filled' : ''}`;
+    ? `Added ${formatDay(role.firstSeenAt)}`
+    : `${role.provider === 'kaam' ? 'Posted on Rolish' : 'Posted'} ${postedText.charAt(0).toLowerCase()}${postedText.slice(1)}`;
   // On a scale only where there is something to hold it against: similar roles, in the same terms.
   const scale =
     pay?.posted?.currency === 'INR' &&
@@ -386,9 +401,17 @@ export async function RoleDetail({
         <div className={own.who}>
           <Title>{role.title}</Title>
           <p>{role.companyName}</p>
+          <div className={own.meta} data-testid="role-meta">
+            <span>{[where, kindOfWork, when].filter(Boolean).join(' · ')}</span>
+            {sources}
+          </div>
           {inPane ? null : knownLink}
         </div>
-        {match.isOutsidePreferences ? null : <Fit score={match.score} />}
+        {match.isOutsidePreferences ? (
+          <Badge tone="amber">Outside your preferences</Badge>
+        ) : (
+          <Fit score={match.score} />
+        )}
       </div>
       <div className={own.pay}>
         <div className={own.amount}>
@@ -399,7 +422,6 @@ export async function RoleDetail({
         </div>
         {actions}
       </div>
-      {route ? <RouteNote route={route} /> : null}
       {pitchButton ? <TipSlot id="job-pitch" /> : null}
       {scale && !inPane ? (
         <div className={own.scale}>
@@ -414,25 +436,11 @@ export async function RoleDetail({
       ) : null}
       {inPane ? null : (
         <>
-          <dl className={own.line}>
-            <div>
-              <dt>Place</dt>
-              <dd>{where}</dd>
-            </div>
-            {kindOfWork ? (
-              <div>
-                <dt>Kind of work</dt>
-                <dd>{kindOfWork}</dd>
-              </div>
-            ) : null}
-            <div>
-              <dt>{isAdded ? 'Added' : 'Posted'}</dt>
-              <dd>{when}</dd>
-            </div>
-          </dl>
-          <PhoneFold label="About the company" openLabel="Hide the company">
-            {facts}
-          </PhoneFold>
+          {facts ? (
+            <PhoneFold label="About the company" openLabel="Hide the company">
+              {facts}
+            </PhoneFold>
+          ) : null}
           {flags}
           {notices}
         </>
@@ -440,20 +448,6 @@ export async function RoleDetail({
     </header>
   );
 
-  const apply = (
-    <>
-      {appliesHere && role.isOpen ? (
-        <ApplyThroughRolishCard
-          pitchId={pitchId}
-          isDrafted={preview !== null}
-          applied={(preview?.applicationId ?? null) !== null}
-          canPitch={isPitchDraftingOn()}
-          isCompanyReviewed={standing?.isReviewed ?? false}
-          isCompanyOnHold={standing?.isOnHold ?? false}
-        />
-      ) : null}
-    </>
-  );
   // The pairs say it. What else counts is one press away; what is missing or outside never is.
   const hasPairs = pairs.length > 0;
   const isCalm = hasPairs && gaps.length === 0;
@@ -589,23 +583,13 @@ export async function RoleDetail({
       <div className={own.pane}>
         {hero}
         <div className={own.paneBody}>
-          <p className={own.paneLine}>
-            {[
-              where,
-              kindOfWork,
-              `${isAdded ? 'Added' : 'Posted'} ${when.charAt(0).toLowerCase()}${when.slice(1)}`,
-            ]
-              .filter(Boolean)
-              .join(' · ')}
-          </p>
           {knownLink}
           {flags}
           {notices}
         </div>
-        {apply}
         {whyYou}
         {posting}
-        <div className={own.paneBody}>{facts}</div>
+        {facts ? <div className={own.paneBody}>{facts}</div> : null}
         {people}
       </div>
     );
@@ -613,7 +597,6 @@ export async function RoleDetail({
   return (
     <>
       {hero}
-      {apply}
       {/* What the candidate has and what is asked for, side by side; on a phone, one after the other. */}
       <div className={own.two} data-short={isShort || undefined}>
         {whyYou}

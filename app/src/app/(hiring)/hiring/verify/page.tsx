@@ -31,6 +31,7 @@ export default async function VerifyPage() {
       account={account}
       facts={facts}
       logo={id ? logos.get(id) : null}
+      website={company?.websiteDomain ?? null}
       answers={
         actor && !isOnHold && account.company ? (
           <OwnRate rate={rate} companyName={account.company.name} />

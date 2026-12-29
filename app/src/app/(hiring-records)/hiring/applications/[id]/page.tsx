@@ -7,7 +7,7 @@ import {
   requireVerifiedHiringPage,
 } from '@/modules/hiring';
 import { ApplicationView, CompanyOnHold } from '@/modules/hiring/components';
-import { listForApplication } from '@/modules/interviews';
+import { listForApplication, openInterviewText } from '@/modules/interviews';
 import { InterviewDoor, TeamInterviewsCard } from '@/modules/interviews/components';
 import { listOffersForApplication } from '@/modules/offers';
 import { OfferForm, TeamOffersCard } from '@/modules/offers/components';
@@ -51,6 +51,8 @@ export default async function ApplicationPage({
   const pay = role?.pay;
   const terms = {
     applicationId: application.applicationId,
+    candidateName: application.candidateName,
+    openInterview: openInterviewText(interviews),
     startWith: role?.engagement ?? undefined,
     // Only a yearly figure in rupees says anything about fixed pay for a year.
     posted:

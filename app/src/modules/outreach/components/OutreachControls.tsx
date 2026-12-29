@@ -13,7 +13,6 @@ import {
   saveDraftAction,
   saveReplyDraftAction,
   sendDraftAction,
-  sendPitchAction,
   setPageEnabledAction,
   setReplyCategoryAction,
   settleSendAction,
@@ -103,10 +102,6 @@ export function NewestInView() {
 }
 
 const ACTIONS = {
-  // Both from a screen that said the page shows where its facts were read.
-  sendPitch: (id: number) => sendPitchAction(id, false, true),
-  // The same, from a screen that said the pitch also appears on Rolish.
-  sendPitchAndRolish: (id: number) => sendPitchAction(id, true, true),
   requestDraft: requestDraftAction,
   requestReplyDraft: requestReplyDraftAction,
   approveDraft: approveDraftAction,
@@ -121,7 +116,7 @@ const ACTIONS = {
  * the screen it does nothing, so a second click meant for Approve cannot send an email.
  */
 const SEND_WAIT_MS = 700;
-function useSettled(isNeeded: boolean): boolean {
+export function useSettled(isNeeded: boolean): boolean {
   const [isSettled, setSettled] = useState(!isNeeded);
   useEffect(() => {
     if (!isNeeded) return;

@@ -172,7 +172,7 @@ tags:
 - takeScreenshot: c-connect-ai-2
 - openLink: ${APP}/account
 - extendedWaitUntil:
-    visible: 'Your account'
+    visible: 'Account'
     timeout: 45000
 - assertNotVisible: 'Something went wrong.*'
 - assertNotVisible: 'Page not found.*'

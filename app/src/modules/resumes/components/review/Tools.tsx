@@ -145,6 +145,17 @@ export function ContactTool({ tool, input, ownEmail, problem, onDraft }: ToolPro
     const checked = resumeSettingsSchema.shape.contact.shape[field].safeParse(value);
     return checked.success ? null : (checked.error.issues[0]?.message ?? 'Check this.');
   };
+  // Said at the field it is about. What is about none of them stands under the form.
+  const wrongAt = !problem
+    ? null
+    : email.trim() && wrong('email', email.trim())
+      ? 'email'
+      : phone.trim() && wrong('phone', phone.trim())
+        ? 'phone'
+        : link.trim() && !safeLink(link.trim())
+          ? 'link'
+          : null;
+  const errorOf = (field: 'email' | 'phone' | 'link') => (wrongAt === field ? problem : null);
   const update = (next: { email?: string; phone?: string; link?: string }) => {
     const now = { email, phone, link, ...next };
     setEmail(now.email);
@@ -179,6 +190,7 @@ export function ContactTool({ tool, input, ownEmail, problem, onDraft }: ToolPro
             autoComplete="email"
             maxLength={255}
             value={email}
+            error={errorOf('email')}
             onChange={(event) => update({ email: event.target.value })}
           />
           {ownEmail !== contact.email && email !== ownEmail ? (
@@ -197,6 +209,7 @@ export function ContactTool({ tool, input, ownEmail, problem, onDraft }: ToolPro
           autoComplete="tel"
           maxLength={20}
           value={phone}
+          error={errorOf('phone')}
           onChange={(event) => update({ phone: event.target.value })}
         />
       ) : null}
@@ -208,10 +221,11 @@ export function ContactTool({ tool, input, ownEmail, problem, onDraft }: ToolPro
           autoCapitalize="none"
           maxLength={200}
           value={link}
+          error={errorOf('link')}
           onChange={(event) => update({ link: event.target.value })}
         />
       ) : null}
-      <Problem text={problem} />
+      <Problem text={wrongAt ? null : problem} />
     </div>
   );
 }

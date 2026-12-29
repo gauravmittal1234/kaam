@@ -521,6 +521,8 @@ export async function listAnsweredByTeam(
           JOIN application_events AS e ON e.application_id = a.id
           WHERE a.pitch_id = ${outreachMessages.pitchId}
             AND e.kind = 'stage_changed' AND e.stage <> 'new'
+            -- One the team can still take back has not been told yet.
+            AND e.occurred_at <= now()
         )`,
       ),
     )
@@ -603,6 +605,63 @@ export async function restoreReplyCancelled(
     )
     .returning({ id: outreachMessages.id });
   return rows.length;
+}
+
+/**
+ * Put back the follow-ups that a stage set by hand cancelled. A text that was drafted is kept,
+ * and needs approving again: cancelling took its approval away.
+ */
+export async function restoreStageCancelled(
+  tx: DbOrTx,
+  pitchId: number,
+  now: Date,
+): Promise<number> {
+  const rows = await tx
+    .update(outreachMessages)
+    .set({
+      status: sql`CASE WHEN ${outreachMessages.body} IS NULL THEN 'planned' ELSE 'needs_approval' END`,
+      cancelReason: null,
+      dueAt: sql`GREATEST(${outreachMessages.dueAt}, ${now})`,
+      updatedAt: new Date(),
+    })
+    .where(
+      and(
+        eq(outreachMessages.pitchId, pitchId),
+        eq(outreachMessages.kind, 'follow_up'),
+        eq(outreachMessages.status, 'cancelled'),
+        eq(outreachMessages.cancelReason, 'stage'),
+      ),
+    )
+    .returning({ id: outreachMessages.id });
+  return rows.length;
+}
+
+/** Whether the last stage was set by hand (`stage_changed`) or followed something real. */
+export async function lastStageEvent(
+  pitchId: number,
+  tx: DbOrTx = getDb(),
+): Promise<EventKind | null> {
+  const [row] = await tx
+    .select({ kind: outreachEvents.kind })
+    .from(outreachEvents)
+    .where(
+      and(
+        eq(outreachEvents.pitchId, pitchId),
+        inArray(outreachEvents.kind, ['stage_changed', 'stage_followed']),
+      ),
+    )
+    .orderBy(desc(outreachEvents.occurredAt), desc(outreachEvents.id))
+    .limit(1);
+  return row?.kind ?? null;
+}
+
+/** An interview or an offer is kept with this pitch, so its stage is not only somebody's word. */
+export async function hasInterviewOrOffer(pitchId: number, tx: DbOrTx = getDb()): Promise<boolean> {
+  // Asked in SQL: those modules import this one.
+  const { rows } = await tx.execute<{ used: boolean }>(sql`
+    SELECT EXISTS (SELECT 1 FROM interviews WHERE pitch_id = ${pitchId} AND deleted_at IS NULL)
+        OR EXISTS (SELECT 1 FROM offers WHERE pitch_id = ${pitchId} AND deleted_at IS NULL) AS used`);
+  return rows[0]?.used ?? false;
 }
 
 /**

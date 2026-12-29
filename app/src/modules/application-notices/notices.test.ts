@@ -86,11 +86,17 @@ describe('emails about the interviews and offers of one application', () => {
     const id = await propose();
     await proposeNewTimes(world.priya.actor, id, PROPOSAL, now);
     await changeNote(id, 'Bring a laptop.');
-    const { offerId } = await makeOffer(world.priya.actor, world.applicationId, TERMS, now);
+    const { offerId } = await makeOffer(world.priya.actor, world.applicationId, TERMS, {
+      ...now,
+      choices: { interviews: 'keep' },
+    });
     await withdrawOffer(world.priya.actor, offerId, now);
     expect(toCandidate()).toHaveLength(5);
 
-    const again = await makeOffer(world.priya.actor, world.applicationId, TERMS, now);
+    const again = await makeOffer(world.priya.actor, world.applicationId, TERMS, {
+      ...now,
+      choices: { interviews: 'keep' },
+    });
     await changeNote(id, 'No laptop.');
     expect(toCandidate()).toHaveLength(5);
     expect((await getOwnOffer(world.asha, again.offerId, now))?.status).toBe('open');

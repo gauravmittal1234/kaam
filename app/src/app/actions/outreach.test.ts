@@ -4,7 +4,7 @@ import { closeDb, getPool } from '@/lib/db';
 import type { User } from '@/lib/db/schema';
 import { errors } from '@/lib/errors';
 import { getConversation, getTrackerPitch, runSend } from '@/modules/outreach';
-import { approvePitch } from '@/modules/pitch';
+import { addRecipient, approvePitch, getPitch, PITCH_CHANGED } from '@/modules/pitch';
 import { resetPorts } from '@/ports/registry';
 import {
   eventKinds,
@@ -79,7 +79,7 @@ async function sentWithReply() {
 /** Every action, called with harmless arguments against the given ids. */
 const everyAction = (ids: { followUpId: number; replyId: number }) =>
   [
-    ['sendPitchAction', () => actions.sendPitchAction(world.pitchId)],
+    ['sendPitchAction', () => actions.sendPitchAction(world.pitchId, SHOWN)],
     ['requestDraftAction', () => actions.requestDraftAction(ids.followUpId)],
     ['requestReplyDraftAction', () => actions.requestReplyDraftAction(world.pitchId)],
     ['saveDraftAction', () => actions.saveDraftAction(ids.followUpId, { subject: 's', body: 'b' })],
@@ -102,25 +102,69 @@ const everyAction = (ids: { followUpId: number; replyId: number }) =>
     ['markConversationSeenAction', () => actions.markConversationSeenAction(world.pitchId)],
   ] as const;
 
+/** Well formed, and not what is stored. */
+const SHOWN = {
+  fingerprint: '0'.repeat(64),
+  from: null,
+  isRolishNoticeShown: false,
+  isSourcesNoticeShown: false,
+};
+/** What the screen would say now. */
+const shown = async () => ({
+  ...SHOWN,
+  fingerprint: (await getPitch(world.asha, world.pitchId))!.approval.fingerprint!,
+});
+
 describe('outreach actions', () => {
-  it('send an approved pitch for its owner', async () => {
-    expect(await actions.sendPitchAction(world.pitchId)).toMatchObject({
+  it('approve and send exactly what was on the owner’s screen, in one press', async () => {
+    const seen = await shown();
+    // Without saying what was on the screen, nothing is approved and nothing goes.
+    for (const bad of [undefined, {}, { ...seen, fingerprint: 'x' }, { ...seen, from: 7 }]) {
+      expect(await actions.sendPitchAction(world.pitchId, bad)).toMatchObject({ ok: false });
+    }
+    expect(await actions.sendPitchAction(world.pitchId, SHOWN)).toEqual({
       ok: false,
-      error: expect.stringMatching(/Approve/),
+      error: PITCH_CHANGED,
     });
-    await approvePitch(world.asha, world.pitchId);
-    const result = await actions.sendPitchAction(world.pitchId);
-    expect(result).toMatchObject({ ok: true });
+    expect((await getPitch(world.asha, world.pitchId))!.status).toBe('needs_review');
+    expect(await messagesOf(world.pitchId)).toHaveLength(0);
+
+    expect(await actions.sendPitchAction(world.pitchId, seen)).toMatchObject({ ok: true });
+    expect((await getPitch(world.asha, world.pitchId))!.status).toBe('approved');
     await runSend((await messagesOf(world.pitchId))[0]!.id);
     expect(world.mail.sent).toHaveLength(1);
-    // A call that does not say what the screen said, as from an older one, promises no notes.
     expect((await getTrackerPitch(world.asha, world.pitchId))!.page!.areSourcesShown).toBe(false);
   });
 
-  it('show source notes on the page only when the screen said so, in so many words', async () => {
+  it('send nothing when the words or the people changed after the screen was read', async () => {
+    const seen = await shown();
     await approvePitch(world.asha, world.pitchId);
-    await actions.sendPitchAction(world.pitchId, false, 'yes');
-    await actions.sendPitchAction(world.pitchId, false, true);
+    await addRecipient(world.asha, world.pitchId, {
+      type: 'hiring_manager',
+      fullName: 'Someone Example',
+      email: 'someone@tidewater.example',
+    });
+    expect(await actions.sendPitchAction(world.pitchId, seen)).toEqual({
+      ok: false,
+      error: PITCH_CHANGED,
+    });
+    expect(await messagesOf(world.pitchId)).toHaveLength(0);
+  });
+
+  it('send nothing from another address than the one on the screen', async () => {
+    const seen = { ...(await shown()), from: 'old.address@gmail.example' };
+    expect(await actions.sendPitchAction(world.pitchId, seen)).toMatchObject({
+      ok: false,
+      error: expect.stringMatching(/mailbox this goes from changed/),
+    });
+    expect(await messagesOf(world.pitchId)).toHaveLength(0);
+  });
+
+  it('show source notes on the page only when the screen said so', async () => {
+    await actions.sendPitchAction(world.pitchId, {
+      ...(await shown()),
+      isSourcesNoticeShown: true,
+    });
     await runSend((await messagesOf(world.pitchId))[0]!.id);
     expect((await getTrackerPitch(world.asha, world.pitchId))!.page!.areSourcesShown).toBe(true);
   });
@@ -163,7 +207,7 @@ describe('outreach actions', () => {
       await actions.setStageAction(world.pitchId, { $ne: null }),
       await actions.setReplyCategoryAction(replyId, 'hired'),
       await actions.setPageEnabledAction(world.pitchId, 'no'),
-      await actions.sendPitchAction('1 OR 1=1'),
+      await actions.sendPitchAction('1 OR 1=1', SHOWN),
       await actions.approveDraftAction(-1, 'f'.repeat(64)),
       await actions.sendDraftAction(1.5),
     ]) {
@@ -233,8 +277,7 @@ describe('the development reply tool', () => {
     const { overridePorts } = await import('@/ports/registry');
     const { DevMailboxMail } = await import('@/adapters/mail/dev-mailbox');
     overridePorts({ llm: world.llm, mail: new DevMailboxMail() });
-    await approvePitch(world.asha, world.pitchId);
-    await actions.sendPitchAction(world.pitchId);
+    await actions.sendPitchAction(world.pitchId, await shown());
     await runSend((await messagesOf(world.pitchId))[0]!.id);
     const sentId = (
       await getPool().query<{ id: number }>(

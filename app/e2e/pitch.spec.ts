@@ -8,7 +8,7 @@ import {
   startPitchFromJobs,
   startPitchHere,
 } from './helpers';
-import { closeSheet, openPanel } from './pitch-panels';
+import { closeSheet, openPanel, openSend } from './pitch-panels';
 
 const APP_DIR = path.resolve(__dirname, '..');
 const ROLE = 'Senior Product Manager, Checkout';
@@ -76,8 +76,7 @@ test('a candidate drafts a pitch from a match, checks its claims, edits, picks r
   await expect(status(page)).toHaveText('Needs your review', { timeout: 90_000 });
   await expect(page.getByTestId('pitch-progress')).toHaveCount(0);
 
-  // The email as it will read, from the candidate's own address, with the greeting and sign-off.
-  await expect(emailCard(page)).toContainText(email);
+  // The email as it will read, with the greeting and sign-off.
   await expect(emailCard(page)).toContainText('An idea for your checkout team');
   const body = page.getByTestId('email-body');
   await expect(body).toContainText('Hello,');
@@ -197,7 +196,7 @@ test('a candidate drafts a pitch from a match, checks its claims, edits, picks r
   await resumeBox.fill((await resumeBox.inputValue()).replace('31% to 22%', '31% to 9%'));
   await resumeCard.getByRole('button', { name: 'Save tailored resume' }).click();
   await expect(resumeCard.getByRole('alert')).toContainText('not add to it');
-  // Words that are not saved cannot be approved.
+  // Words that are not saved cannot be sent.
   await expect(approval(page)).toContainText('Save or cancel your edit first');
   await resumeCard.getByRole('button', { name: 'Cancel' }).click();
   await expect(resume).toContainText('31% to 22%');
@@ -205,7 +204,7 @@ test('a candidate drafts a pitch from a match, checks its claims, edits, picks r
 
   // Recipients. Only the careers inbox is known, so the company's size changes nothing and is
   // not asked for yet.
-  await expect(approval(page).getByRole('button', { name: 'Approve this pitch' })).toBeEnabled();
+  await expect(page.getByTestId('send-to')).toBeEnabled();
   // The careers inbox came from the company's own website, and says so.
   await openPanel(page, 'People');
   const inbox = recipients(page).getByTestId('recipient').filter({ hasText: 'Careers inbox' });
@@ -239,41 +238,39 @@ test('a candidate drafts a pitch from a match, checks its claims, edits, picks r
   await expect(manager).toContainText('priya.example@tidewater.example');
   await closeSheet(page);
   await expect(approval(page)).toContainText('How many people work at');
-  await expect(approval(page).getByRole('button', { name: 'Approve this pitch' })).toHaveCount(0);
+  await expect(page.getByTestId('send-to')).toHaveCount(0);
   await approval(page).getByRole('button', { name: 'Choose the size' }).click();
   await expect(recipients(page).getByLabel('Under about 50 people')).toBeFocused();
   await recipients(page).getByLabel('About 50 to 500 people').check();
   await expect(manager.getByTestId('recipient-slot')).toHaveText('First email · To');
   await expect(manager.getByTestId('recipient-sources')).toContainText('Address: given by you');
   await expect(inbox.getByTestId('recipient-slot')).toHaveText('First email · CC');
+  await expect(approval(page)).toContainText(/Nothing goes until you confirm it/);
+  await expectNoSidewaysScroll(page);
+
+  // The line says who gets it once the choices are folded again.
+  await page.getByTestId('change-recipient').click();
   await expect(page.getByTestId('mail-to')).toContainText('Priya Example');
-  await expect(approval(page)).toContainText(/Nothing is sent/);
-  await expectNoSidewaysScroll(page);
+  await expect(page.getByTestId('mail-to')).toContainText('priya.example@tidewater.example');
 
-  // Approve exactly this.
-  await closeSheet(page);
-  await expect(approval(page).getByTestId('approval-blockers')).toHaveCount(0);
-  await approval(page).getByRole('button', { name: 'Approve this pitch' }).click();
-  await expect(status(page)).toHaveText('Approved');
-  await expect(page.getByTestId('approved')).toContainText('Nothing has been sent');
+  // Both files were opened as they are now, so there is nothing to point out about them.
+  const sheet = await openSend(page);
+  await expect(sheet.getByTestId('send-envelope')).toContainText('priya.example@tidewater.example');
+  await expect(sheet.getByTestId('send-envelope')).toContainText('careers@tidewater.example');
+  await expect(sheet.getByTestId('unopened')).toHaveCount(0);
   await expectNoSidewaysScroll(page);
+  // Going back approves nothing and sends nothing.
+  await sheet.getByRole('button', { name: 'Go back' }).click();
+  await expect(status(page)).toHaveText('Needs your review');
 
-  // It is listed as approved, and survives a reload.
-  // The old address of the list still works.
+  // The old address of the list still works, and the pitch still waits there.
   await page.goto('/pitches');
   await expect(page).toHaveURL(/\/tracker$/);
   const listed = page.getByTestId('tracker-row').filter({ hasText: ROLE });
-  await expect(listed).toHaveAttribute('data-stage', 'approved');
+  await expect(listed).toHaveAttribute('data-stage', 'drafted');
   await expectNoSidewaysScroll(page);
   await listed.getByRole('link', { name: ROLE, exact: true }).click();
-  await expect(status(page)).toHaveText('Approved');
-
-  // Any edit after approval voids it.
-  await editEmail(page, (text) => text.replace('20 minutes', '25 minutes'));
-  await expect(status(page)).toHaveText('Needs your review');
-  await expect(page.getByTestId('approval-voided')).toContainText('that approval no longer stands');
-  await expect(page.getByTestId('approved')).toHaveCount(0);
-  await expect(approval(page).getByRole('button', { name: 'Approve this pitch' })).toBeEnabled();
+  await expect(page.getByTestId('send-to')).toBeEnabled();
 
   // The role now leads to this pitch instead of starting another.
   await page.goto('/matches');

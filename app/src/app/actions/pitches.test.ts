@@ -2,7 +2,7 @@ import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from 'vites
 import { closeDb } from '@/lib/db';
 import type { User } from '@/lib/db/schema';
 import { errors } from '@/lib/errors';
-import { getPitch } from '@/modules/pitch';
+import { approvePitch, getPitch } from '@/modules/pitch';
 import { resetPorts } from '@/ports/registry';
 import { addCandidate, draftedPitch, S, setUpPitchWorld, type PitchWorld } from '@/test/pitch';
 import { createTestUser } from '@/test/users';
@@ -54,7 +54,6 @@ const onPitch: [string, (id: unknown) => Promise<{ ok: boolean; error?: string }
   ['addPitchRecipientAction', (id) => actions.addPitchRecipientAction(id, person)],
   ['removePitchRecipientAction', (id) => actions.removePitchRecipientAction(id, 100)],
   ['setPitchVoiceIntroAction', (id) => actions.setPitchVoiceIntroAction(id, false)],
-  ['approvePitchAction', (id) => actions.approvePitchAction(id)],
 ];
 
 describe('pitch actions', () => {
@@ -86,7 +85,7 @@ describe('pitch actions', () => {
       ok: true,
       hasEmail: true,
     });
-    expect(await actions.approvePitchAction(pitchId)).toEqual({ ok: true });
+    await approvePitch(world.asha, pitchId);
     expect((await mine()).status).toBe('approved');
     expect(await actions.restorePitchVersionAction(pitchId, 'email', 1)).toEqual({
       ok: true,

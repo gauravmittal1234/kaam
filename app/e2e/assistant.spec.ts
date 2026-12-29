@@ -9,7 +9,7 @@ import {
   startPitchFromJobs,
 } from './helpers';
 import { ScriptedAssistant } from './mcp-client';
-import { closeSheet, openPanel } from './pitch-panels';
+import { closeSheet, openPanel, sendPitchNow } from './pitch-panels';
 
 /**
  * Connect your AI, end to end: the official MCP client against the running server, with a
@@ -172,10 +172,7 @@ test('connect, use every tool, review what it drafted, and remove it', async ({
     // Asked only now that the answer decides who is first.
     await page.getByTestId('recipients').getByLabel('About 50 to 500 people').check();
     await closeSheet(page);
-    const approval = page.getByTestId('approval');
-    await approval.getByRole('button', { name: 'Approve this pitch' }).click();
-    await expect(page.getByTestId('approved')).toContainText('Nothing has been sent');
-    await page.getByTestId('send-pitch').click();
+    await sendPitchNow(page);
     await expect(page.getByTestId('sent')).toContainText(priya, { timeout: 60_000 });
 
     // A follow-up: the assistant rewrites it, the screen says so, and it still waits.

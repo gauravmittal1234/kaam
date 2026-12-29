@@ -3,7 +3,7 @@ import path from 'node:path';
 import { expect, test, type Browser, type Page } from '@playwright/test';
 import { expectNoSidewaysScroll, signInAsNew, startPitchFromJobs } from './helpers';
 import { connectBrowser, sendRecording } from './notetaker-client';
-import { closeSheet, openPanel } from './pitch-panels';
+import { closeSheet, openPanel, sendPitchNow } from './pitch-panels';
 
 const ROLE = 'Senior Product Manager, Checkout';
 /** Set to a folder to keep pictures of the screens. */
@@ -63,9 +63,7 @@ async function sendPitch(page: Page, browser: Browser, baseURL: string) {
   // Asked only now that the answer decides who is first.
   await page.getByTestId('recipients').getByLabel('About 50 to 500 people').check();
   await closeSheet(page);
-  await page.getByTestId('approval').getByRole('button', { name: 'Approve this pitch' }).click();
-  await expect(page.getByTestId('approved')).toContainText('Nothing has been sent');
-  await page.getByTestId('send-pitch').click();
+  await sendPitchNow(page);
   await expect(page.getByTestId('sent')).toContainText(to, { timeout: 60_000 });
   return { pitchId, to };
 }
@@ -78,21 +76,27 @@ test('an interview is recorded, written up, read, and its thank-you note waits f
   test.setTimeout(300_000);
   const { pitchId, to } = await sendPitch(page, browser, baseURL as string);
 
-  // From the menu to interview notes.
+  // Nobody can add the recorder yet: the menu does not name it, and the page says so.
+  const menuLink = page.getByRole('link', { name: 'Interview notes' });
   await page.goto('/tracker');
   await page.getByRole('button', { name: /Your menu/ }).click();
-  await page.getByRole('link', { name: 'Interview notes' }).click();
+  await expect(page.getByRole('link', { name: 'Interview prep' })).toBeVisible();
+  await expect(menuLink).toHaveCount(0);
+  await page.goto('/notetaker');
   await expect(page.getByRole('heading', { level: 1, name: 'Interview notes' })).toBeVisible();
-  await expect(page.getByText('No interviews recorded yet')).toBeVisible();
-  await shot(page, 'empty');
-  // Nobody can install the recorder yet: said here, and no button leads to it.
-  await expect(page.getByText('Not open yet', { exact: true })).toBeVisible();
+  await expect(page.getByTestId('notes-closed')).toContainText('not open yet');
   await expect(page.locator('main a[href^="/notetaker/connect"]')).toHaveCount(0);
+  await shot(page, 'empty');
   await page.goto('/notetaker/connect');
   await expect(page.getByText('It is not in the Chrome Web Store yet')).toBeVisible();
   const api = await connectBrowser(page, baseURL as string);
   await expect(page.getByText('That browser is connected.')).toBeVisible();
   await shot(page, 'connect');
+  // Somebody who has a browser connected finds their way back by the menu.
+  await page.goto('/tracker');
+  await page.getByRole('button', { name: /Your menu/ }).click();
+  await menuLink.click();
+  await expect(page.getByText('No interviews recorded yet')).toBeVisible();
 
   const [interview] = await api.listInterviews();
   expect(interview?.roleTitle).toBe(ROLE);

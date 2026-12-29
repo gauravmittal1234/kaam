@@ -1,5 +1,5 @@
 export { GoalPicker } from './GoalPicker';
-export { HowItWorks } from './HowItWorks';
+export { HowItWorks, InThree } from './HowItWorks';
 export { PathFinished } from './PathFinished';
 export { PathLine } from './PathLine';
 export { PathPanel, PathSteps } from './PathParts';

@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import type { Engagement } from '@/lib/engagement';
+import type { Engagement, WorkMode } from '@/lib/engagement';
 import { MATCH_STATES, type MatchState } from './schema';
 
 /** Shapes for matches. Safe to import from client components. */
@@ -119,6 +119,8 @@ export interface MatchListItem {
   /** Null: the posting does not say. */
   engagement: Engagement | null;
   contractMonths: number | null;
+  /** Said only for a role posted on Rolish. */
+  workMode: WorkMode | null;
   fundingStage: string | null;
   industry: string | null;
   postedAt: Date | null;
