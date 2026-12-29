@@ -1,7 +1,6 @@
 import { Document, Page, Text, View } from '@react-pdf/renderer';
 import type { CaseStudyDocument } from '../pitch-document';
-import { FONTS, printable as T } from './fonts';
-import { NO_DATE } from './ResumePdf';
+import { FONTS, NO_DATE, printable as T } from './fonts';
 
 /** An approved case study as a page to read. */
 export function CaseStudyPdf({ study }: { study: CaseStudyDocument }) {

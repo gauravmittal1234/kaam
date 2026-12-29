@@ -1,5 +1,6 @@
 import path from 'node:path';
 import { Font } from '@react-pdf/renderer';
+import type { Face } from '../layout/scale';
 
 /**
  * The letters in every PDF, kept in the repository and embedded in the file: Inter, Source
@@ -13,6 +14,20 @@ export const FONTS = Object.keys(FAMILIES);
 /** Bookish letters, for two templates. What they lack comes from the others. */
 export const SERIF_FONTS = [...Object.keys(SERIF), ...FONTS];
 
+/** The faces of the templates, each with what stands in for a letter it lacks. */
+export const FACE_FONTS: Record<Face, string[]> = {
+  sans: FONTS,
+  serif: SERIF_FONTS,
+  times: ['ResumeTimes', ...FONTS],
+  book: ['ResumeBook', ...FONTS],
+  office: ['ResumeOffice', ...FONTS],
+  round: ['ResumeRound', ...FONTS],
+};
+const RESUME_FACES = ['ResumeTimes', 'ResumeBook', 'ResumeOffice', 'ResumeRound'];
+
+/** No clock in the file: the same resume is the same bytes, today and on a second try tomorrow. */
+export const NO_DATE = new Date(0);
+
 /** A run of letters longer than this has no place to break, so it is given some. */
 const LONG_WORD = 36;
 
@@ -20,12 +35,24 @@ let isReady = false;
 export function registerFonts(): void {
   if (isReady) return;
   for (const [family, file] of Object.entries({ ...FAMILIES, ...SERIF })) {
+    // These have no slanted letters of their own: upright ones stand in, so nothing fails.
+    const faces = (['normal', 'italic'] as const).flatMap((fontStyle) => [
+      { src: path.join(FOLDER, `${file}-Regular.ttf`), fontWeight: 400 as const, fontStyle },
+      { src: path.join(FOLDER, `${file}-SemiBold.ttf`), fontWeight: 600 as const, fontStyle },
+      { src: path.join(FOLDER, `${file}-Bold.ttf`), fontWeight: 700 as const, fontStyle },
+    ]);
+    Font.register({ family, fonts: faces });
+  }
+  for (const family of RESUME_FACES) {
+    const src = (cut: string) => path.join(FOLDER, `${family}-${cut}.ttf`);
+    const slanted = family === 'ResumeRound' ? 'Regular' : 'Italic';
     Font.register({
       family,
       fonts: [
-        { src: path.join(FOLDER, `${file}-Regular.ttf`), fontWeight: 400 },
-        { src: path.join(FOLDER, `${file}-SemiBold.ttf`), fontWeight: 600 },
-        { src: path.join(FOLDER, `${file}-Bold.ttf`), fontWeight: 700 },
+        { src: src('Regular'), fontWeight: 400 },
+        { src: src('Bold'), fontWeight: 700 },
+        { src: src(slanted), fontWeight: 400, fontStyle: 'italic' },
+        { src: src('Bold'), fontWeight: 700, fontStyle: 'italic' },
       ],
     });
   }
