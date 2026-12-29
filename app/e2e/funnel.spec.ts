@@ -55,7 +55,7 @@ test('the funnel starts empty, fills with what was sent, and moves with the pace
   // This week and one job come first. Where the pace leads waits behind a press.
   await expect(page.getByTestId('funnel-headline')).toHaveText(/^[1-9]\d* sent, /);
   await expect(
-    page.getByTestId('plan-next').getByRole('button', { name: /^Start pitch/ }),
+    page.getByTestId('plan-next').getByRole('link', { name: /^Start pitch/ }),
   ).toBeVisible();
   await expect(page.getByTestId('funnel-pace')).toBeHidden();
   await page.getByText('Where this pace leads').click();
