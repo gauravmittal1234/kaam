@@ -1,8 +1,4 @@
 /* The first page alone. Shared pieces are in /site.css */
-.top{padding:clamp(28px,3.4vw,52px) 0 clamp(28px,3vw,44px)}
-.top .wrap{display:grid;grid-template-columns:minmax(0,1.86fr) minmax(0,1fr);gap:24px clamp(28px,3.4vw,48px);align-items:end}
-.top h1{font-size:clamp(46px,6.3vw,94px);line-height:.95;letter-spacing:-.04em}
-.top .cta{margin-top:22px}.top .fine{margin-top:12px}.top .lede{font-size:18px;line-height:28px}
 
 /* the desk: a resume and a job post, and the page made from both */
 .desk{position:relative;background:var(--ind);color:#fff;padding:26px 0 clamp(40px,4vw,60px);overflow:clip}
@@ -92,7 +88,7 @@
 @media (min-width:1001px){
   .story.live{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.55fr);gap:0 clamp(36px,5vw,84px)}
   .live .beats{display:block;margin:0;padding-bottom:8vh}.live .beats>li{display:flex;align-items:center;min-height:74vh}.live .beats>li:last-child{min-height:64vh}
-  .live .beat{transition:opacity .4s}.live .beats>li:not(.now) .beat{opacity:.42}
+  .live .beat :is(h3,p){transition:color .4s}.live .beats>li:not(.now) .beat :is(h3,p){color:var(--mute)}
   .live .stage{display:block;position:sticky;top:calc(var(--nav) + 4vh);height:min(82vh,700px);align-self:start}
   .live .scene{position:absolute;inset:50% auto auto 50%;width:min(90%,640px);transform:translate(-50%,-50%) translateY(50px) scale(.95);clip-path:inset(100% -40px -60px -40px round 18px);visibility:hidden;transition:transform .7s var(--ease),clip-path .6s var(--ease),visibility 0s .6s}
   .live .scene.now{transform:translate(-50%,-50%);clip-path:inset(-60px -60px -80px -60px round 18px);visibility:visible;transition:transform .7s var(--ease),clip-path .7s var(--ease)}
@@ -133,7 +129,7 @@
 .wear fieldset{display:grid;gap:26px}.wear fieldset div>p{color:var(--mute);font-size:15px;margin-bottom:4px}
 .wear label{position:relative;display:block;cursor:pointer}.wear input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
 .wear label span{display:flex;align-items:baseline;justify-content:space-between;gap:12px;padding:7px 0;font-family:var(--show);font-weight:600;font-size:24px;line-height:30px;letter-spacing:-.02em;color:var(--mute);border-bottom:1px solid var(--line2);transition:color .2s,padding .3s var(--ease)}
-.wear label small{font:400 15px/22px "Inter",sans-serif;letter-spacing:0}.wear label:hover span{color:var(--ink)}.wear input:checked+span{color:var(--ink);padding-left:16px;box-shadow:inset 5px 0 0 -0px var(--mar)}.wear input:focus-visible+span{outline:3px solid var(--ind);outline-offset:2px}
+.wear label small{font:400 15px/22px "Inter",sans-serif;letter-spacing:0}.wear label:hover span{color:var(--ink)}.wear input:checked+span{color:var(--ink);padding-left:20px;background:radial-gradient(circle at 5px 50%,var(--mar) 0 5px,transparent 5.5px)}.wear input:focus-visible+span{outline:3px solid var(--ind);outline-offset:2px}
 .rack{position:relative;height:clamp(480px,50vw,660px)}
 .rack figure{position:absolute;left:46%;top:0;height:100%;aspect-ratio:800/1132;transform:translateX(-50%);display:none;margin:0}.rack img{width:100%;height:100%;object-fit:cover;object-position:top;border-radius:4px;box-shadow:0 1px 2px rgba(18,20,43,.14),0 34px 60px -30px rgba(18,20,43,.5);background:#fff}
 .rack .w{aspect-ratio:640/1121}.rack .w img{border-radius:26px;border:7px solid var(--ink)}
@@ -151,7 +147,6 @@
 .pay .fine{margin-top:26px;max-width:42em}
 
 @media (max-width:1000px){
-  .top .wrap{grid-template-columns:minmax(0,1fr)}
   .beats>li,.sw-w,.wear{grid-template-columns:minmax(0,1fr)}.beats>li{gap:22px;align-items:start}
   .papers{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:44px 32px}.sheet{grid-column:1/-1;grid-row:1}.cv-s,.post-s{margin-top:0}
   .fold{grid-template-columns:minmax(0,1fr);perspective:none;max-width:640px;margin-inline:auto}.fold article{min-height:0;padding:24px 26px 26px}.fold h3{min-height:0;margin-bottom:10px;font-size:25px}
@@ -159,9 +154,8 @@
   .rack{height:clamp(440px,120vw,760px)}.wear fieldset{grid-template-columns:1.2fr 1fr;gap:20px}.wear label small{display:none}.wear label span{font-size:20px;line-height:28px}
 }
 @media (max-width:700px){
-  .top{padding:22px 0 24px}.top .lede{font-size:17px;line-height:26px}.top .fine{margin-top:10px}
   .desk{padding:18px 0 32px}.choose{gap:14px;margin-bottom:20px}.choose legend{float:none;margin:0 0 6px;font-size:15px}.choose fieldset{display:block}.choose fieldset>div{display:flex;gap:6px}.choose label{flex:1 1 auto;text-align:center}.choose label span{padding:9px 6px;font-size:15px}
-  .papers{grid-template-columns:minmax(0,1fr);gap:26px}.sheet{padding:22px 20px 24px}.sheet h3{font-size:29px;margin-top:12px}.sheet h4{margin-top:12px}.sheet p{font-size:16px;line-height:24px}
+  .papers{grid-template-columns:minmax(0,1fr);gap:26px}.sheet{z-index:4;padding:22px 20px 24px}.sheet h3{font-size:29px;margin-top:12px}.sheet h4{margin-top:12px}.sheet p{font-size:16px;line-height:24px}
   .sheet .to-l{left:auto;right:calc(-1*clamp(22px,3.2vw,46px) - 14px)}
   .slip{padding:16px 18px 18px;margin-inline:0}.post-s{grid-row:2;margin-right:22px;transform:rotate(.8deg)}.cv-s{margin-left:22px;transform:rotate(-.8deg)}.slip-g{display:none}
   .desk-n{margin-top:24px;display:grid;font-size:15px;line-height:22px;gap:8px}
