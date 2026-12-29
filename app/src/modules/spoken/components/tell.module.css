@@ -96,6 +96,97 @@
   margin-top: 1px;
 }
 
+/* The first look: what it is and the way in, beside what comes of it. */
+.wide {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  grid-template-rows: auto 1fr;
+  gap: 32px 64px;
+  max-width: 1040px;
+  min-height: 0;
+}
+.wide h1 {
+  font: 600 40px/48px var(--disp);
+}
+.example {
+  position: relative;
+  grid-area: 1 / 2 / 3 / 3;
+  align-self: start;
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+  margin: 24px 0 0;
+  padding: 24px;
+  border-radius: var(--r-lg);
+  background: var(--ink);
+  color: #fff;
+}
+.example figcaption {
+  justify-self: start;
+  font: var(--t-meta);
+  color: rgb(255 255 255 / 0.72);
+}
+.said,
+.became {
+  display: grid;
+  gap: 8px;
+  width: 100%;
+  padding: 20px;
+  border-radius: var(--r-lg);
+}
+.said {
+  background: rgb(255 255 255 / 0.1);
+}
+.said svg {
+  width: 150px;
+  height: 24px;
+  fill: var(--mar);
+}
+.said > span,
+.became > span:first-child {
+  font: var(--t-meta);
+  opacity: 0.8;
+}
+.said p,
+.became p {
+  font: 500 18px/28px var(--body);
+  text-wrap: pretty;
+}
+.became {
+  background: var(--surface);
+  color: var(--ink);
+}
+.checked {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font: var(--t-meta);
+  font-weight: 500;
+  color: var(--green);
+}
+.asked h2 {
+  font: var(--t-label);
+}
+@media (max-width: 860px) {
+  .wide {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: none;
+    gap: 24px;
+    max-width: 640px;
+  }
+  .wide h1 {
+    font: 600 28px/36px var(--disp);
+  }
+  .example {
+    grid-area: auto;
+    margin: 0;
+    padding: 16px;
+  }
+  .wide .intro {
+    padding-top: 8px;
+  }
+}
+
 /* ---- one question ---- */
 .question {
   flex: 1;

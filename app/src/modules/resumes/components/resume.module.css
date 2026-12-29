@@ -14,13 +14,30 @@
 /* ---- the studio: formats, the page, and the part being changed ---- */
 .studio {
   display: grid;
-  grid-template-columns: 224px minmax(0, 1fr) 320px;
-  gap: 24px;
+  grid-template-columns: minmax(0, 1fr) 392px;
+  grid-template-rows: auto auto minmax(0, 1fr);
+  gap: 16px 24px;
   align-items: start;
 }
+/* The page is the large thing. Beside it stands either how it looks or what it says. */
+.desk {
+  grid-area: 1 / 1 / 4 / 2;
+}
+.sides {
+  grid-area: 1 / 2;
+}
+.strip,
+.panel {
+  grid-area: 2 / 2;
+}
+.webCard {
+  grid-area: 3 / 2;
+}
 .strip {
-  position: sticky;
-  top: calc(var(--nav-h) + 16px);
+  padding: 20px;
+  border-radius: var(--r-lg);
+  background: var(--surface);
+  box-shadow: 0 0 0 1px var(--line);
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: 16px;
@@ -42,7 +59,7 @@
 }
 .formats {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 16px 12px;
   min-width: 0;
   margin: 0;
@@ -606,16 +623,32 @@
 
 @media (max-width: 1160px) {
   .studio {
-    grid-template-columns: 184px minmax(0, 1fr) 288px;
+    grid-template-columns: minmax(0, 1fr) 336px;
     gap: 16px;
+  }
+}
+@media (min-width: 961px) {
+  .studio[data-side='look'] > .panel,
+  .studio[data-side='content'] > .strip {
+    display: none;
   }
 }
 @media (max-width: 960px) {
   .studio {
     grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: none;
+  }
+  .studio > * {
+    grid-area: auto;
+  }
+  .sides {
+    display: none;
   }
   .strip {
-    position: static;
+    padding: 0;
+    border-radius: 0;
+    background: none;
+    box-shadow: none;
   }
   .picker {
     grid-template-columns: 240px minmax(0, 1fr);
@@ -707,11 +740,12 @@
   .downloads {
     width: calc(100vw - 24px);
   }
-  .downloads > :first-child {
-    flex: 1 1 100%;
+  .downloads {
+    flex-wrap: nowrap;
   }
   .downloads > button {
-    flex: 1;
+    flex: 1 1 auto;
+    padding-inline: 12px;
   }
   .deskBar {
     flex-wrap: wrap;

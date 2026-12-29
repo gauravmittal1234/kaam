@@ -12,6 +12,7 @@ import {
   CardHeader,
   Icon,
   PageHeader,
+  Segmented,
   Stack,
   type IconName,
 } from '@/components/ui';
@@ -85,6 +86,8 @@ export function ResumeStudio({
 }) {
   const { settings, change, flush, status, error } = useResumeSettings(initial);
   const [part, setPart] = useState<Part | null>(null);
+  // Beside the page there is room for one thing at a time. On a phone both are under each other.
+  const [side, setSide] = useState<'look' | 'content'>('look');
   const list = useRef<HTMLUListElement>(null);
   const [isLarge, setIsLarge] = useState(false);
   const [isFetching, setIsFetching] = useState<string | null>(null);
@@ -110,7 +113,10 @@ export function ResumeStudio({
 
   /** Open a part's choices, and bring them into view where they are under the page. */
   function pick(id: Part) {
-    flushSync(() => setPart(id));
+    flushSync(() => {
+      setSide('content');
+      setPart(id);
+    });
     list.current?.querySelector(`[data-row="${id}"]`)?.scrollIntoView({ block: 'nearest' });
   }
 
@@ -119,6 +125,7 @@ export function ResumeStudio({
     const open = () => {
       const id = window.location.hash.slice(1);
       if (!Object.hasOwn(PART_LABEL, id)) return;
+      setSide('content');
       setPart(id as Part);
       requestAnimationFrame(() =>
         list.current?.querySelector(`[data-row="${id}"]`)?.scrollIntoView({ block: 'center' }),
@@ -183,7 +190,19 @@ export function ResumeStudio({
       />
       <ResumeTabs current="design" toImprove={toImprove.length} />
       <ReviewEntry open={toImprove} />
-      <div className={styles.studio}>
+      <div className={styles.studio} data-side={side}>
+        <div className={styles.sides}>
+          <Segmented
+            label="Change"
+            isBlock
+            current={side}
+            onChange={setSide}
+            options={[
+              { value: 'look', label: 'Template' },
+              { value: 'content', label: 'Content' },
+            ]}
+          />
+        </div>
         <div className={styles.strip}>
           <Accents
             accent={settings.accent}
@@ -319,6 +338,8 @@ export function ResumeStudio({
               })}
             </ul>
           </section>
+        </div>
+        <div className={styles.webCard}>
           <WebCard web={web} />
         </div>
       </div>

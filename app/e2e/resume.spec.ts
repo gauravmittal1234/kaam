@@ -28,6 +28,11 @@ function runScript(...args: string[]): void {
 
 const saved = (page: Page) => expect(page.getByTestId('resume-status')).toHaveText('Saved');
 const preview = (page: Page) => page.getByTestId('resume-preview');
+/** On a wide screen the page has one panel beside it: the template, or what it says. */
+async function showContent(page: Page): Promise<void> {
+  const content = page.getByRole('button', { name: 'Content', exact: true });
+  if (await content.isVisible()) await content.click();
+}
 
 async function downloaded(page: Page, button: Locator): Promise<{ name: string; bytes: Buffer }> {
   const waiting = page.waitForEvent('download');
@@ -65,6 +70,7 @@ test('a resume is set up, downloaded, and put on the web and taken down', async 
   await expect(page.getByRole('radio', { name: 'Campus' })).toBeAttached();
 
   // A project and marks are typed here, and are on the page at once.
+  await showContent(page);
   await page.getByRole('button', { name: 'Projects', exact: true }).click();
   await page.getByRole('button', { name: 'Add a project' }).click();
   await page.getByLabel('Name', { exact: true }).fill('Refund tracker');
@@ -102,7 +108,7 @@ test('a resume is set up, downloaded, and put on the web and taken down', async 
   await expect(preview(page)).not.toContainText('Led a team of 6');
   await expect(preview(page)).toContainText('Experiment design, SQL');
 
-  // A part pressed on the page opens beside it.
+  // A part pressed on the page opens beside it, whatever stood there.
   await preview(page).getByText('asha.reach@example.test').click();
   await expect(page.getByRole('button', { name: 'Contact', exact: true })).toHaveAttribute(
     'aria-expanded',

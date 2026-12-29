@@ -92,6 +92,9 @@ function day(value: string | Date | null): string | null {
 /** People shown before "Show all", when nobody has filtered or is ticking people. */
 const FIRST = 12;
 
+/** From this many people on, there is a search and filters. */
+const FEW = 3;
+
 /** People shown at one company that is hiring, before the press that shows the rest. */
 const FIRST_THERE = 3;
 
@@ -412,125 +415,141 @@ export function ConnectionsBrowser({
     );
   };
 
+  // Nothing to search or sort through yet: the people and their jobs are the page.
+  const isFew =
+    !isFiltered &&
+    !isSelecting &&
+    withoutCompany + companies.reduce((sum, company) => sum + company.count, 0) < FEW;
+  const says = (
+    <>
+      <p role="alert" className={`${styles.formError} ${styles.line}`} hidden={!error}>
+        {error}
+      </p>
+      <p role="status" className={`${styles.done} ${styles.line}`} hidden={!status}>
+        {status}
+      </p>
+    </>
+  );
   return (
     <>
-      <Card>
-        <form
-          className={styles.filters}
-          onSubmit={submitSearch}
-          aria-label="Filter connections"
-          aria-busy={pending}
-        >
-          <div className={styles.filterTop}>
-            <div className={styles.search}>
-              <Icon name="search" size="sm" />
-              <Field
-                name="q"
-                label="Search by name"
-                hideLabel
-                placeholder="Search by name"
-                type="search"
-                autoComplete="off"
-                maxLength={80}
-                value={search}
-                onChange={(event) => setSearch(event.target.value)}
-              />
-            </div>
-            <Button type="submit">Search</Button>
-          </div>
-          <div className={styles.pills}>
-            <Pill
-              name="company"
-              label="Company"
-              value={filter.company}
-              onPick={(company) => change({ company })}
-            >
-              <option value="">All companies</option>
-              {withoutCompany > 0 ? (
-                <option value={NO_COMPANY}>No company set ({withoutCompany})</option>
-              ) : null}
-              {companies.map((company) => (
-                <option key={company.key} value={company.key}>
-                  {company.name} ({company.count})
-                </option>
-              ))}
-            </Pill>
-            <Pill
-              name="roleGroup"
-              label="Kind of role"
-              value={filter.roleGroup}
-              onPick={(roleGroup) => change({ roleGroup })}
-            >
-              <option value="">All kinds of role</option>
-              {ROLE_GROUPS.map((group) => (
-                <option key={group} value={group}>
-                  {ROLE_GROUP_LABEL[group]}
-                </option>
-              ))}
-            </Pill>
-            <Pill
-              name="year"
-              label="Connected in"
-              value={filter.year}
-              onPick={(year) => change({ year })}
-            >
-              <option value="">Connected any year</option>
-              {years.map((year) => (
-                <option key={year} value={year}>
-                  Connected in {year}
-                </option>
-              ))}
-            </Pill>
-            {isFiltered ? (
-              <button type="button" className={styles.clear} onClick={clear}>
-                Clear
-              </button>
-            ) : null}
-          </div>
-        </form>
-
-        {note}
-        <div className={styles.bar}>
-          {isSelecting ? (
-            <label className={styles.checkAll}>
-              <input
-                type="checkbox"
-                checked={allSelected}
-                onChange={() => setSelected(allSelected ? [] : list.items.map((item) => item.id))}
-              />
-              Select everyone on this page
-            </label>
-          ) : (
-            <span data-testid="connection-count">
-              {list.total.toLocaleString('en-IN')} {list.total === 1 ? 'person' : 'people'}
-            </span>
-          )}
-          <Button
-            size="sm"
-            variant="ghost"
-            onClick={() => (isSelecting ? stopSelecting() : setSelecting(true))}
-          >
-            {isSelecting ? 'Done selecting' : 'Select several'}
-          </Button>
+      {isFew ? (
+        <div className={styles.few}>
+          {note}
+          {says}
         </div>
-
-        <p role="alert" className={`${styles.formError} ${styles.line}`} hidden={!error}>
-          {error}
-        </p>
-        <p role="status" className={`${styles.done} ${styles.line}`} hidden={!status}>
-          {status}
-        </p>
-
-        {list.items.length === 0 ? (
-          <EmptyState
-            title="Nobody fits these filters"
-            headingLevel={3}
-            action={<Button onClick={clear}>Clear filters</Button>}
+      ) : (
+        <Card>
+          <form
+            className={styles.filters}
+            onSubmit={submitSearch}
+            aria-label="Filter connections"
+            aria-busy={pending}
           >
-            Change the filters or the name you searched for.
-          </EmptyState>
-        ) : null}
-      </Card>
+            <div className={styles.filterTop}>
+              <div className={styles.search}>
+                <Icon name="search" size="sm" />
+                <Field
+                  name="q"
+                  label="Search by name"
+                  hideLabel
+                  placeholder="Search by name"
+                  type="search"
+                  autoComplete="off"
+                  maxLength={80}
+                  value={search}
+                  onChange={(event) => setSearch(event.target.value)}
+                />
+              </div>
+              <Button type="submit">Search</Button>
+            </div>
+            <div className={styles.pills}>
+              <Pill
+                name="company"
+                label="Company"
+                value={filter.company}
+                onPick={(company) => change({ company })}
+              >
+                <option value="">All companies</option>
+                {withoutCompany > 0 ? (
+                  <option value={NO_COMPANY}>No company set ({withoutCompany})</option>
+                ) : null}
+                {companies.map((company) => (
+                  <option key={company.key} value={company.key}>
+                    {company.name} ({company.count})
+                  </option>
+                ))}
+              </Pill>
+              <Pill
+                name="roleGroup"
+                label="Kind of role"
+                value={filter.roleGroup}
+                onPick={(roleGroup) => change({ roleGroup })}
+              >
+                <option value="">All kinds of role</option>
+                {ROLE_GROUPS.map((group) => (
+                  <option key={group} value={group}>
+                    {ROLE_GROUP_LABEL[group]}
+                  </option>
+                ))}
+              </Pill>
+              <Pill
+                name="year"
+                label="Connected in"
+                value={filter.year}
+                onPick={(year) => change({ year })}
+              >
+                <option value="">Connected any year</option>
+                {years.map((year) => (
+                  <option key={year} value={year}>
+                    Connected in {year}
+                  </option>
+                ))}
+              </Pill>
+              {isFiltered ? (
+                <button type="button" className={styles.clear} onClick={clear}>
+                  Clear
+                </button>
+              ) : null}
+            </div>
+          </form>
+
+          {note}
+          <div className={styles.bar}>
+            {isSelecting ? (
+              <label className={styles.checkAll}>
+                <input
+                  type="checkbox"
+                  checked={allSelected}
+                  onChange={() => setSelected(allSelected ? [] : list.items.map((item) => item.id))}
+                />
+                Select everyone on this page
+              </label>
+            ) : (
+              <span data-testid="connection-count">
+                {list.total.toLocaleString('en-IN')} {list.total === 1 ? 'person' : 'people'}
+              </span>
+            )}
+            <Button
+              size="sm"
+              variant="ghost"
+              onClick={() => (isSelecting ? stopSelecting() : setSelecting(true))}
+            >
+              {isSelecting ? 'Done selecting' : 'Select several'}
+            </Button>
+          </div>
+
+          {says}
+          {list.items.length === 0 ? (
+            <EmptyState
+              title="Nobody fits these filters"
+              headingLevel={3}
+              action={<Button onClick={clear}>Clear filters</Button>}
+            >
+              Change the filters or the name you searched for.
+            </EmptyState>
+          ) : null}
+        </Card>
+      )}
 
       {isSelecting ? (
         <div className={styles.bulk} data-testid="bulk-company">

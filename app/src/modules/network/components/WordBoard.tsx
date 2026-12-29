@@ -46,12 +46,10 @@ export function WordBoard({
             ? 'Add one person you know where a job fits you. The job then has a note ready for them to pass on.'
             : 'Add people you know and where they work. When a job there fits you, a note for them to pass on is ready.'}
         </p>
-        <AddPerson
-          places={places}
-          companies={companies}
-          variant={isSmall ? 'outline' : 'primary'}
-          size="md"
-        />
+        {/* Beside people who are there already, the head of the page has this press. */}
+        {isSmall ? null : (
+          <AddPerson places={places} companies={companies} variant="primary" size="md" />
+        )}
         {own.length > 0 ? (
           <div className={styles.from}>
             <p>Think of someone from</p>

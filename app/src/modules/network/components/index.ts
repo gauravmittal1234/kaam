@@ -6,6 +6,7 @@ export { KnownPeopleCard } from './KnownPeople';
 export { PanelPicture } from './PanelPicture';
 export { AiSortButton, DeleteAllConnections } from './NetworkControls';
 export {
+  BringRow,
   ExportGuide,
   FileNote,
   FirstStep,
