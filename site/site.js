@@ -122,3 +122,21 @@ $$('form[data-post]').forEach(f => {
 // A link to a source opens the part it stands in. Newer browsers do this by themselves.
 const reveal = () => { const to = location.hash.length > 1 && document.getElementById(location.hash.slice(1)), part = to && to.closest('details:not([open])'); if (part) { part.open = true; to.scrollIntoView({ block: 'center' }); } };
 addEventListener('hashchange', reveal); reveal();
+
+/* a resume template, large. Without this file the picture is a link to the PDF, and it still is with Ctrl or a middle press */
+const larges = $$('a[data-large]');
+if (larges.length && window.HTMLDialogElement) {
+  const box = document.createElement('dialog'); box.className = 'large'; box.setAttribute('aria-labelledby', 'large-n');
+  box.innerHTML = '<div class="large-h"><h2 id="large-n"></h2><a class="btn line">Open the PDF</a><button class="btn line" type="button">Close</button></div><div class="large-p" tabindex="0"><img alt=""></div>';
+  document.body.append(box);
+  const page = $('.large-p', box), img = $('img', box);
+  larges.forEach(a => a.addEventListener('click', e => {
+    if (e.ctrlKey || e.metaKey || e.shiftKey || e.button) return;
+    e.preventDefault(); const small = $('img', a);
+    img.src = small.currentSrc || small.src; img.width = small.getAttribute('width'); img.height = small.getAttribute('height'); img.alt = small.alt.replace(/^Open (.*?),? large\.?/, 'A resume: $1.');
+    $('h2', box).textContent = a.dataset.large; $('a', box).href = a.href; document.documentElement.classList.add('held'); box.showModal(); page.scrollTop = 0;
+  }));
+  $('button', box).addEventListener('click', () => box.close());
+  box.addEventListener('click', e => { if (e.target === box) box.close(); });
+  box.addEventListener('close', () => document.documentElement.classList.remove('held'));
+}

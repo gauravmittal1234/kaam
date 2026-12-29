@@ -2,7 +2,7 @@
 kind: tool
 title: Interview Questions From a Job Description, Free | Rolish
 description: Paste a job post and get one hard, likely interview question at a time, why they ask it and what a good answer needs. 112 written questions. No login.
-h1: The question they are likely to ask you
+h1: Interview questions from your job post
 name: Likely interview questions
 intro: Paste a job post, or choose a kind of work. You get one hard question, why they ask it, and what a good answer needs.
 card: One hard question from the job post, and what a good answer needs
@@ -35,7 +35,7 @@ related: /tools/resume-checker/, /tools/follow-up-email/, /guides/email-hiring-m
 
 ## All the questions, by kind of work
 
-Eight for each kind, and eight general ones that suit any work. Open yours and answer aloud, one a day.
+Eight for each kind, and eight general ones that suit any work. The first of each is shown. Open yours and answer aloud, one a day.
 
 @questions
 

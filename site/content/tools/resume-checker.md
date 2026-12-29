@@ -2,10 +2,10 @@
 kind: tool
 title: Free Resume Checker: No Score, No Upload | Rolish
 description: Paste your resume and get a few exact questions, like how many people were in the team you led. Your number finishes the line. No login, no score.
-h1: The missing line in your resume
-name: The missing line in your resume
+h1: Resume checker: find what your lines leave out
+name: Resume checker
 intro: Paste your resume. We ask at most five questions, each about one line of yours. Your answer finishes the line.
-card: A few questions that finish your weakest lines
+card: Finds the lines with a number missing, and asks you for it
 peek: You led a team. How many people? | Led the support team of ___ people
 order: 1
 published: 2026-12-29
