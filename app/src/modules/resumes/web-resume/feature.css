@@ -55,7 +55,8 @@
   --line: #d5ddd8;
   --mark: #1f6b52;
   --wash: #e6f3dc;
-  --display: 'WR Caslon', 'Noto Serif Devanagari', 'Kohinoor Devanagari', 'Nirmala UI', Georgia, serif;
+  --display:
+    'WR Caslon', 'Noto Serif Devanagari', 'Kohinoor Devanagari', 'Nirmala UI', Georgia, serif;
   background: var(--paper);
   color: var(--ink);
   font:
@@ -418,7 +419,10 @@
   padding: 0 20px;
   border: 1px solid currentcolor;
   border-radius: 99px;
-  font: 600 17px/1 'WR Source', Georgia, serif;
+  font:
+    600 17px/1 'WR Source',
+    Georgia,
+    serif;
   letter-spacing: 0;
 }
 .wr .fe-copy:hover {

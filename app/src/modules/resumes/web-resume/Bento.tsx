@@ -31,11 +31,7 @@ export function Bento({ doc, level, isPage, downloadHref, foot }: DesignProps) {
       <ul className={`be-row be-figures is-${doc.figures.length}`}>
         {doc.figures.map((item, index) => (
           <li key={index} className={`be-tile be-figure be-f${index % 3}`} data-in="">
-            <p
-              className={`be-big is-${figureSize(item.figure)}`}
-              aria-hidden="true"
-              data-count=""
-            >
+            <p className={`be-big is-${figureSize(item.figure)}`} aria-hidden="true" data-count="">
               <Big figure={item.figure} />
             </p>
             <div>
@@ -60,44 +56,54 @@ export function Bento({ doc, level, isPage, downloadHref, foot }: DesignProps) {
           </div>
           <Download href={downloadHref} className="be-button" />
         </div>
-        <div className="be-side">
-          {now ? (
-            <div className="be-tile be-now">
-              {now.length ? (
-                <p className="be-length" aria-hidden="true" data-count="">
-                  {now.length.split(' ').map((bit, index) =>
-                    index % 2 ? <small key={index}> {bit} </small> : <span key={index}>{bit}</span>,
-                  )}
+        {now || study || doc.note || doc.contact.length > 0 ? (
+          <div className="be-side">
+            {now ? (
+              <div className="be-tile be-now">
+                {now.length ? (
+                  <p className="be-length" aria-hidden="true" data-count="">
+                    {now.length
+                      .split(' ')
+                      .map((bit, index) =>
+                        index % 2 ? (
+                          <small key={index}> {bit} </small>
+                        ) : (
+                          <span key={index}>{bit}</span>
+                        ),
+                      )}
+                  </p>
+                ) : null}
+                <p>
+                  <strong>{now.title}</strong>
+                  {now.company ? <span className="be-block">{now.company}</span> : null}
                 </p>
-              ) : null}
-              <p>
-                <strong>{now.title}</strong>
-                {now.company ? <span className="be-block">{now.company}</span> : null}
-              </p>
-            </div>
-          ) : null}
-          {!now && study ? (
-            <div className="be-tile be-now">
-              <p className="be-study-now">{study.title}</p>
-              <p>{[study.place, study.dates].filter(Boolean).join(', ')}</p>
-            </div>
-          ) : null}
-          {doc.note ? <p className="be-tile be-note">{doc.note}</p> : null}
-          <div className={`be-tile be-reach ${reach ? lettersOf(reach.text) : ''}`}>
-            {reach ? (
-              <p className="be-write">
-                <a href={reach.href ?? undefined} rel="noopener noreferrer nofollow">
-                  {reach.text}
-                </a>
-                {reach.kind === 'link' ? null : <Copy text={reach.text} className="be-copy" />}
-              </p>
+              </div>
             ) : null}
-            <Contact
-              doc={{ ...doc, contact: doc.contact.filter((item) => item !== reach) }}
-              className="be-contact"
-            />
+            {!now && study ? (
+              <div className="be-tile be-now">
+                <p className="be-study-now">{study.title}</p>
+                <p>{[study.place, study.dates].filter(Boolean).join(', ')}</p>
+              </div>
+            ) : null}
+            {doc.note ? <p className="be-tile be-note">{doc.note}</p> : null}
+            {doc.contact.length > 0 ? (
+              <div className={`be-tile be-reach ${reach ? lettersOf(reach.text) : ''}`}>
+                {reach ? (
+                  <p className="be-write">
+                    <a href={reach.href ?? undefined} rel="noopener noreferrer nofollow">
+                      {reach.text}
+                    </a>
+                    {reach.kind === 'link' ? null : <Copy text={reach.text} className="be-copy" />}
+                  </p>
+                ) : null}
+                <Contact
+                  doc={{ ...doc, contact: doc.contact.filter((item) => item !== reach) }}
+                  className="be-contact"
+                />
+              </div>
+            ) : null}
           </div>
-        </div>
+        ) : null}
       </header>
       <div className="be-row">
         {inOrder(doc, (name) => {
@@ -228,12 +234,22 @@ const longestOf = (words: string[]) =>
 /** A field of dots in the first tile, thinning out to where the words are. */
 function Field() {
   return (
-    <svg className="be-field" viewBox="0 0 640 560" preserveAspectRatio="xMaxYMin slice" aria-hidden="true">
+    <svg
+      className="be-field"
+      viewBox="0 0 640 560"
+      preserveAspectRatio="xMaxYMin slice"
+      aria-hidden="true"
+    >
       {Array.from({ length: 20 * 17 }, (_, index) => {
         const [x, y] = [index % 20, Math.floor(index / 20)];
         const near = Math.max(0, 1 - Math.hypot(19 - x, y * 1.15) / 15);
         return near > 0.04 ? (
-          <circle key={index} cx={x * 32 + 16} cy={y * 32 + 16} r={Number((1.2 + near * 9).toFixed(1))} />
+          <circle
+            key={index}
+            cx={x * 32 + 16}
+            cy={y * 32 + 16}
+            r={Number((1.2 + near * 9).toFixed(1))}
+          />
         ) : null;
       })}
     </svg>

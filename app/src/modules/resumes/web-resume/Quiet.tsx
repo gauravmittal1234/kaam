@@ -76,11 +76,7 @@ export function Quiet({ doc, level, isPage, downloadHref, foot }: DesignProps) {
               <section className="qu-part">
                 <Title className="qu-title">{doc[name].title}</Title>
                 {doc[name].items.map((job, index) => (
-                  <article
-                    key={index}
-                    className="qu-job"
-                    {...part(`${name}-${index + 1}`, isPage)}
-                  >
+                  <article key={index} className="qu-job" {...part(`${name}-${index + 1}`, isPage)}>
                     <Item className="qu-role">{job.title}</Item>
                     <p className="qu-place">
                       {place(job) ? <span>{place(job)}</span> : null}

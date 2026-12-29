@@ -221,7 +221,11 @@ interface Contents {
 }
 function contentsOf(doc: WebDoc): Contents[] {
   const titleOf = (name: WebPart) =>
-    name === 'opening' || name === 'jobs' || name === 'projects' || name === 'skills' || name === 'studies'
+    name === 'opening' ||
+    name === 'jobs' ||
+    name === 'projects' ||
+    name === 'skills' ||
+    name === 'studies'
       ? doc[name]?.title
       : listAt(doc, name)?.title;
   return doc.order.map((name) => ({
@@ -260,12 +264,22 @@ const factsOf = (job: WebJob): Fact[] => {
 };
 
 /** The facts just told in words, as data in two forms. It says nothing new, so it is only drawn. */
-function Code({ name, facts, isFirst = false }: { name: string; facts: Fact[]; isFirst?: boolean }) {
+function Code({
+  name,
+  facts,
+  isFirst = false,
+}: {
+  name: string;
+  facts: Fact[];
+  isFirst?: boolean;
+}) {
   const real = facts.filter((fact): fact is [string, string | string[]] => {
     const value = fact[1];
     return value !== null && value.length > 0;
   });
-  const quoted = (text: string): ReactNode => <span className="do-text">{JSON.stringify(text)}</span>;
+  const quoted = (text: string): ReactNode => (
+    <span className="do-text">{JSON.stringify(text)}</span>
+  );
   return (
     <div className={`do-code ${isFirst ? 'is-first' : ''}`}>
       <div className="do-tabs">

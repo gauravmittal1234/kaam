@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import type { ConfirmedProfile } from '@/modules/profile';
-import { DESIGN, WEB_DESIGNS, type WebLook } from './web-resume/designs';
+import { DESIGN, renamedLook, WEB_DESIGNS, type WebLook } from './web-resume/designs';
 import { DEFAULT_REVIEW, reviewSettingsSchema } from './review/types';
 
 /** Shapes, choices and limits of the resume section. Safe to import from client components. */
@@ -81,10 +81,42 @@ const extraLines = z.array(typed(300)).max(MAX_EXTRA_LINES);
 const itemKey = z.string().regex(/^[a-z0-9:.]{1,60}$/);
 const blankOr = <T extends z.ZodType<string>>(schema: T) => z.union([z.literal(''), schema]);
 
-/** The look of the page on the web. A palette belongs to its design. */
-const webLookSchema: z.ZodType<WebLook> = z
-  .object({ design: z.enum(WEB_DESIGNS), palette: z.string().max(20) })
-  .refine(({ design, palette }) => DESIGN[design].palettes.some((item) => item.id === palette));
+/**
+ * The look of the page on the web. A palette belongs to its design. One stored under a design that
+ * was replaced is read as the design that took its place.
+ */
+const webLookSchema: z.ZodType<WebLook | null> = z.preprocess(
+  renamedLook,
+  z
+    .object({ design: z.enum(WEB_DESIGNS), palette: z.string().max(20) })
+    .refine(({ design, palette }) => DESIGN[design].palettes.some((item) => item.id === palette))
+    .nullable(),
+);
+
+/** The parts of the page on the web, in the order it has them until the person moves one. */
+export const PAGE_PARTS = [
+  'summary',
+  'experience',
+  'projects',
+  'achievements',
+  'skills',
+  'education',
+  'certificates',
+  'languages',
+] as const;
+export type PagePart = (typeof PAGE_PARTS)[number];
+export const PAGE_PART_LABEL: Record<PagePart, string> = {
+  summary: 'Summary',
+  experience: 'Experience',
+  projects: 'Projects',
+  achievements: 'Achievements',
+  skills: 'Skills',
+  education: 'Education',
+  certificates: 'Certificates',
+  languages: 'Languages',
+};
+export const MAX_NOTE = 140;
+const NO_PAGE_CHOICES = { note: '', order: [], hidden: [] };
 
 /** What a person chose for their own resume. Contact lines are typed here and used nowhere else. */
 export const resumeSettingsSchema = z.object({
@@ -156,7 +188,18 @@ export const resumeSettingsSchema = z.object({
       marks: [],
     })),
   /** Null until a design is chosen. One that no longer exists is no choice, and costs no other. */
-  web: webLookSchema.nullable().default(null).catch(null),
+  web: webLookSchema.default(null).catch(null),
+  /** The page on the web alone: the files and the resume in a pitch never read this. */
+  page: z
+    .object({
+      /** "Looking for": in their own words. Shown only when it is filled in. */
+      note: typed(MAX_NOTE),
+      /** The parts in the order chosen. One not named here keeps its usual place, after them. */
+      order: z.array(z.enum(PAGE_PARTS)).max(PAGE_PARTS.length),
+      hidden: z.array(z.enum(PAGE_PARTS)).max(PAGE_PARTS.length),
+    })
+    .default(NO_PAGE_CHOICES)
+    .catch(NO_PAGE_CHOICES),
   /** What the review aims at, and what the person chose to leave as it is. */
   review: reviewSettingsSchema.default(DEFAULT_REVIEW),
 });
@@ -172,6 +215,7 @@ export const DEFAULT_SETTINGS: ResumeSettings = {
   contact: { email: '', phone: '', city: null, links: [] },
   extras: { projects: [], achievements: [], certificates: [], languages: [], marks: [] },
   web: null,
+  page: { note: '', order: [], hidden: [] },
   review: DEFAULT_REVIEW,
 };
 
@@ -284,7 +328,7 @@ export const publicContentSchema = z.object({
   document: resumeDocumentSchema,
   accent: z.enum(RESUME_ACCENTS),
   /** Missing on a page from before there were designs: `lookFromAccent` stands in. */
-  web: webLookSchema.nullable().default(null).catch(null),
+  web: webLookSchema.default(null).catch(null),
 });
 
 /** How a document is drawn. */

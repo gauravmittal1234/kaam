@@ -136,10 +136,7 @@ export function Feature({ doc, level, isPage, downloadHref, foot }: DesignProps)
                 </section>
               );
             return list ? (
-              <section
-                className={list.lines.length < 6 ? 'fe-short' : ''}
-                {...part(name, isPage)}
-              >
+              <section className={list.lines.length < 6 ? 'fe-short' : ''} {...part(name, isPage)}>
                 <Title className="fe-part">{list.title}</Title>
                 <Lines list={list} className="fe-lines" />
               </section>
@@ -192,7 +189,12 @@ function Chapter({ job, Item }: { job: WebJob; Item: 'h3' | 'h4' }) {
       </div>
       {job.lead ? (
         <>
-          <p className={`fe-margin is-${figureSize(job.lead.figure)}`} aria-hidden="true" data-in="" data-count="">
+          <p
+            className={`fe-margin is-${figureSize(job.lead.figure)}`}
+            aria-hidden="true"
+            data-in=""
+            data-count=""
+          >
             <Big figure={job.lead.figure} />
           </p>
           <p className="fe-lead">

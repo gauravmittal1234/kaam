@@ -187,7 +187,10 @@ export function Studio({ doc, level, isPage, downloadHref, foot }: DesignProps) 
         >
           {Array.from({ length: 8 }, (_, index) => (
             <g key={index}>
-              <path className={`st-c${(index + (seed % 6)) % 6}`} d={`M${index * 200} 0h201v260h-201z`} />
+              <path
+                className={`st-c${(index + (seed % 6)) % 6}`}
+                d={`M${index * 200} 0h201v260h-201z`}
+              />
               <path
                 className={`st-c${(index + (seed % 6) + 2) % 6}`}
                 transform={`translate(${index * 200 + 100} 132) rotate(${((index * 37) % 50) - 25}) scale(1.02)`}

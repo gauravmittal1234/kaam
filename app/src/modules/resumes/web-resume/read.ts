@@ -1,5 +1,5 @@
 import { figureStrength, MAX_RESULTS, strongestLines } from '../figures';
-import type { ContactItem, ResumeDocument } from '../types';
+import { safeLink, type ContactItem, type ResumeDocument } from '../types';
 
 /**
  * A resume document, read once for the page: which lines carry a figure, when each job was, what
@@ -87,9 +87,9 @@ const AMOUNT = String.raw`\d+(?:[.,]\d+)*`;
 const ONE = `${MONEY}?\\s?${AMOUNT}${UNIT}?\\+?`;
 const isStrong = (text: string) => new RegExp(`${MONEY}\\s?\\d|\\d${UNIT}`, 'i').test(text);
 const FROM_TO = new RegExp(`(?<![\\p{L}\\d.,/-])${ONE}\\s(?:to)\\s${ONE}(?![\\p{L}\\d/])`, 'iu');
-/** "from 11 days to 4 days": the same unit twice. */
+/** "from 11 days to 4 days": the same unit twice. "3 days to 4 hours" is kept whole. */
 const FROM_TO_UNIT = new RegExp(
-  `(?<![\\p{L}\\d.,/-])${AMOUNT}\\s(\\p{L}{2,9})\\sto\\s${AMOUNT}(?:\\s\\1)?(?![\\p{L}\\d/])`,
+  `(?<![\\p{L}\\d.,/-])${AMOUNT}\\s(\\p{L}{2,9})\\sto\\s${AMOUNT}(?:\\s\\1|\\s(?:second|minute|hour|day|week|month|year)s?)?(?![\\p{L}\\d/])`,
   'iu',
 );
 const STRONG = new RegExp(
@@ -212,14 +212,14 @@ export function readDocument(document: ResumeDocument, pull: Pull, today = new D
         break;
       }
       case 'experience': {
+        const part = /project/i.test(section.title) ? 'projects' : 'jobs';
         const items = section.jobs.map((job): WebJob => ({
           ...job,
           points: [...job.points],
           ...readDates(job.dates, now),
-          link: job.link ?? null,
+          link: job.link ?? (part === 'projects' ? addressIn(job.company) : null),
           lead: null,
         }));
-        const part = /project/i.test(section.title) ? 'projects' : 'jobs';
         const known = doc[part];
         if (known) known.items.push(...items);
         else {
@@ -290,6 +290,12 @@ export function readDocument(document: ResumeDocument, pull: Pull, today = new D
     ),
   };
   return doc;
+}
+
+/** Copies published before projects had a link of their own keep the address as the company. */
+function addressIn(text: string | null) {
+  const href = text ? safeLink(text) : null;
+  return text && href ? { text, href } : null;
 }
 
 const asList = (title: string, lines: string[], isList: boolean): WebList => ({
@@ -365,7 +371,8 @@ const SCALE: [RegExp, number][] = [
   [/\d\s?(?:bn|billion)\b/i, 1e9],
   [/\d\s?k\b/i, 1e3],
 ];
-const scaled = (text: string) => amountOf(text) * (SCALE.find(([unit]) => unit.test(text))?.[1] ?? 1);
+const scaled = (text: string) =>
+  amountOf(text) * (SCALE.find(([unit]) => unit.test(text))?.[1] ?? 1);
 const WORD_TIMES: Record<string, number> = {
   doubled: 2,
   twofold: 2,
@@ -376,7 +383,8 @@ const WORD_TIMES: Record<string, number> = {
   tenfold: 10,
   halved: 0.5,
 };
-const UP = /\b(?:grew|grow|grown|raised|increased|increase|lifted|improved|boosted|up|higher|added|gained|expanded)\b/i;
+const UP =
+  /\b(?:grew|grow|grown|raised|increased|increase|lifted|improved|boosted|up|higher|added|gained|expanded)\b/i;
 const DOWN =
   /\b(?:cut|reduced|reduce|lowered|down|decreased|dropped|brought down|shrank|saved|fewer|less|slashed|trimmed)\b/i;
 
@@ -385,7 +393,11 @@ export function chartOf({ figure, text }: Pick<Figure, 'figure' | 'text'>): Char
   if (from && to) {
     const unitOf = (part: string) => part.replace(/[\d.,\s]/g, '').toLowerCase();
     // "4 lakh to 40 lakh" is one unit, "3 days to 4 hours" is not, and "4 to 9 days" names it once.
-    if (unitOf(from) && unitOf(to) && unitOf(from).replace(/s$/, '') !== unitOf(to).replace(/s$/, ''))
+    if (
+      unitOf(from) &&
+      unitOf(to) &&
+      unitOf(from).replace(/s$/, '') !== unitOf(to).replace(/s$/, '')
+    )
       return null;
     const [before, after] = [amountOf(from), amountOf(to)];
     return before > 0 && after >= 0
@@ -407,7 +419,10 @@ export function chartOf({ figure, text }: Pick<Figure, 'figure' | 'text'>): Char
     if (isBy && UP.test(before) && !DOWN.test(before) && value <= 900)
       return { kind: 'grew', by: value };
     // "to 98%", "kept 99.98% uptime": a level. Anything else might be either, so it is not drawn.
-    return value <= 100 && /\b(?:to|at|kept|with|of|achieved|maintained|held|above)\s*(?:over|about|nearly)?\s*$/i.test(before)
+    return value <= 100 &&
+      /\b(?:to|at|kept|with|of|achieved|maintained|held|above)\s*(?:over|about|nearly)?\s*$/i.test(
+        before,
+      )
       ? { kind: 'share', of: value }
       : null;
   }

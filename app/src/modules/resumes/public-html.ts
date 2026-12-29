@@ -10,8 +10,8 @@ import type { WebDesign, WebLook } from './web-resume/designs';
 import { WebResume } from './web-resume/WebResume';
 
 /**
- * The public page as one plain document: no script, and nothing else to fetch but the letters of
- * its own design. It is made here and not as a page of the app because it must set its own "keep
+ * The public page as one plain document: nothing else to fetch but the letters of its own design,
+ * and one small script of ours that makes it move. The page is whole without that script. It is made here and not as a page of the app because it must set its own "keep
  * out" header for search engines from what its owner chose, and because a visitor should not have
  * to download the app to read it.
  */
@@ -22,7 +22,7 @@ const render = (element: ReactElement) =>
   `<!DOCTYPE html>${(load('react-dom/server') as typeof ReactDomServer).renderToStaticMarkup(element)}`;
 
 const kept = new Map<WebDesign, string>();
-/** What every design stands on, and the one design. A page never carries the other seven. */
+/** What every design stands on, and the one design. A page never carries the other nine. */
 function styles(design: WebDesign): string {
   const known = kept.get(design);
   if (known !== undefined && process.env.NODE_ENV === 'production') return known;
@@ -34,6 +34,19 @@ function styles(design: WebDesign): string {
     .replace(/\s*\n\s*/g, '\n');
   kept.set(design, css);
   return css;
+}
+
+let moves: string | null = null;
+/** The file the editor's preview imports, as a plain script that runs on the page it stands in. */
+function script(): string {
+  if (moves !== null && process.env.NODE_ENV === 'production') return moves;
+  const file = path.join(process.cwd(), 'src/modules/resumes/web-resume/enhance.js');
+  const code = readFileSync(file, 'utf8')
+    .replace(/^\s*(?:\/\*\*?[^]*?\*\/|\/\/.*)\n/gm, '')
+    .replace('export function enhance', 'function enhance')
+    .replace(/^ +/gm, '');
+  moves = `(() => {\n${code}\nenhance(document.querySelector('.wr'));\n})();`;
+  return moves;
 }
 
 interface PageInput {
@@ -70,6 +83,10 @@ function resumeHtml({ document, look, url, downloadHref, nonce, foot }: PageInpu
         'body',
         { className: 'wr-page' },
         h('main', null, h(WebResume, { document, look, downloadHref, isPage: true, foot })),
+        h('script', {
+          nonce: nonce ?? undefined,
+          dangerouslySetInnerHTML: { __html: script() },
+        }),
       ),
     ),
   );

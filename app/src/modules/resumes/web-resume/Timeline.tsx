@@ -180,7 +180,11 @@ function Era({ job, tone, Item }: { job: WebJob; tone: string; Item: 'h3' | 'h4'
       ) : null}
       {job.lead ? (
         <div className="ti-lead">
-          <p className={`ti-big is-${figureSize(job.lead.figure)}`} aria-hidden="true" data-count="">
+          <p
+            className={`ti-big is-${figureSize(job.lead.figure)}`}
+            aria-hidden="true"
+            data-count=""
+          >
             <Big figure={job.lead.figure} />
           </p>
           <p>
@@ -248,14 +252,7 @@ function Dial({ eras, from, to }: { eras: Span[]; from: number; to: number }) {
             ))}
         </svg>
         <span className="ti-hand" aria-hidden="true" />
-        <input
-          type="range"
-          aria-label="Year"
-          min={from}
-          max={to}
-          step={1 / 12}
-          defaultValue={to}
-        />
+        <input type="range" aria-label="Year" min={from} max={to} step={1 / 12} defaultValue={to} />
       </div>
     </div>
   );

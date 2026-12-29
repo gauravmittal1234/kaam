@@ -38,7 +38,7 @@ export function Numbers({ doc, level, isPage, downloadHref, foot }: DesignProps)
           {doc.note ? <p>{doc.note}</p> : null}
         </div>
       </header>
-      <Years doc={doc} isPage={isPage} />
+      <Years doc={doc} />
       {inOrder(doc, (name) => {
         const list = listAt(doc, name);
         if (name === 'opening' && doc.opening)
@@ -165,7 +165,7 @@ function platesOf(job: WebJob) {
 }
 
 /** Every job and course as a bar on one scale of years. */
-function Years({ doc, isPage }: { doc: WebDoc; isPage: boolean }) {
+function Years({ doc }: { doc: WebDoc }) {
   const rows = [
     ...(doc.jobs?.items ?? []).map((job, index) => ({
       to: `jobs-${index + 1}`,
@@ -232,7 +232,14 @@ function Picture({ chart, figure }: { chart: Chart; figure: string }) {
   switch (chart.kind) {
     case 'change': {
       const [from = '', to = ''] = figure.split(/\sto\s/i);
-      return <Bars bars={[[chart.from, from], [chart.to, to]]} />;
+      return (
+        <Bars
+          bars={[
+            [chart.from, from],
+            [chart.to, to],
+          ]}
+        />
+      );
     }
     case 'grew':
     case 'fell':
@@ -246,7 +253,14 @@ function Picture({ chart, figure }: { chart: Chart; figure: string }) {
       );
     case 'times': {
       const [before, after] = chart.by < 1 ? [1 / chart.by, 1] : [1, chart.by];
-      return <Bars bars={[[before, 'Before'], [after, 'After']]} />;
+      return (
+        <Bars
+          bars={[
+            [before, 'Before'],
+            [after, 'After'],
+          ]}
+        />
+      );
     }
     case 'share':
       return (
@@ -257,7 +271,15 @@ function Picture({ chart, figure }: { chart: Chart; figure: string }) {
             return (
               <g key={index}>
                 <rect className="nu-ghost" x={x} y={y} width="13" height="36" />
-                {full > 0 ? <rect className={`nu-d${index % 10}`} x={x} y={y} width="13" height={(36 * full).toFixed(1)} /> : null}
+                {full > 0 ? (
+                  <rect
+                    className={`nu-d${index % 10}`}
+                    x={x}
+                    y={y}
+                    width="13"
+                    height={(36 * full).toFixed(1)}
+                  />
+                ) : null}
               </g>
             );
           })}

@@ -34,7 +34,7 @@ import {
   type ResumeSource,
   type WebPageState,
 } from './types';
-import { lookFromAccent, type WebLook } from './web-resume/designs';
+import { formerLooks, lookFromAccent, type WebLook } from './web-resume/designs';
 
 /**
  * The resume a person chooses to put on the web. What is public is a copy made when they press
@@ -70,11 +70,25 @@ export function publicCopyOf(
     file,
     look,
     web: settings.web,
-    // Without a chosen design as it always was, so no page from before looks out of date.
-    hash: createHash('sha256')
-      .update(JSON.stringify([page, file, look, ...(settings.web ? [settings.web] : [])]))
-      .digest('hex'),
+    hash: hashOf(page, file, look, settings.web),
   };
+}
+
+/** Without a chosen design as it always was, so no page from before looks out of date. */
+const hashOf = (...[page, file, look, web]: [...unknown[], object | null]) =>
+  createHash('sha256')
+    .update(JSON.stringify([page, file, look, ...(web ? [web] : [])]))
+    .digest('hex');
+
+/**
+ * Whether the page is still what would be published now. One that went up in a design we replaced
+ * wears the new one already, so that alone does not ask its owner to do anything.
+ */
+function isAsPublished({ page, file, look, web, hash }: PublicCopy, stored: string | null) {
+  return (
+    hash === stored ||
+    (web !== null && formerLooks(web).some((old) => hashOf(page, file, look, old) === stored))
+  );
 }
 
 export const pageAddressUrl = (address: string) => `${getConfig().appUrl}/r/${address}`;
@@ -114,7 +128,7 @@ export async function getWebPage(userId: number): Promise<WebPageState> {
     hasChanged:
       isLive &&
       source !== null &&
-      publicCopyOf(source, settings, contact).hash !== page.contentHash,
+      !isAsPublished(publicCopyOf(source, settings, contact), page.contentHash),
     blocked:
       page.blockedAt && page.blockedReason
         ? { at: page.blockedAt, reason: page.blockedReason }

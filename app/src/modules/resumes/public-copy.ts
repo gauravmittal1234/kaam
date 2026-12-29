@@ -1,5 +1,13 @@
 import { buildResume } from './build';
-import type { PageContact, ResumeDocument, ResumeSettings, ResumeSource } from './types';
+import {
+  PAGE_PARTS,
+  type PageContact,
+  type PagePart,
+  type ResumeDocSection,
+  type ResumeDocument,
+  type ResumeSettings,
+  type ResumeSource,
+} from './types';
 
 /** What a public page is made of. Pure, so the preview and the page itself cannot differ. */
 
@@ -22,13 +30,46 @@ export function publicSettings(
   };
 }
 
-/** The page is in one order, whatever the format of the file behind its button is. */
-export const publicDocument = (
+/** Which part of the page a section is. Projects are drawn as jobs are, so its title says which. */
+export const partOf = (section: Pick<ResumeDocSection, 'kind' | 'title'>): PagePart | null =>
+  PAGE_PARTS.find((part) => part === section.title.toLowerCase()) ??
+  PAGE_PARTS.find((part) => part === section.kind) ??
+  null;
+
+/**
+ * The page has an order of its own, whatever the format of the file behind its button is. With
+ * nothing chosen for it, it is exactly the page it was before there was a choice.
+ */
+export function publicDocument(
   source: ResumeSource,
   settings: ResumeSettings,
   chosen: PageContact,
-): ResumeDocument =>
-  buildResume(source, publicSettings(settings, chosen, source.location), 'classic');
+): ResumeDocument {
+  const open = publicSettings(settings, chosen, source.location);
+  const { note, order, hidden } = settings.page;
+  const { sections, ...document } = buildResume(source, open, 'classic');
+  return {
+    ...document,
+    ...(note ? { note } : {}),
+    sections: inOrder(sections, order).filter((section) => {
+      const part = partOf(section);
+      return part === null || !hidden.includes(part);
+    }),
+  };
+}
+
+/** The parts the person moved stand where they put them; the others follow as they were. */
+export function inOrder<Section extends Pick<ResumeDocSection, 'kind' | 'title'>>(
+  sections: readonly Section[],
+  order: readonly PagePart[],
+): Section[] {
+  const rank = (section: Section) => {
+    const part = partOf(section);
+    const at = part === null ? -1 : order.indexOf(part);
+    return at === -1 ? order.length : at;
+  };
+  return [...sections].sort((a, b) => rank(a) - rank(b));
+}
 
 /** Whether someone who reads the page can write or call. A city alone is no way to do that. */
 export const canBeReached = ({ contact }: Pick<ResumeDocument, 'contact'>): boolean =>

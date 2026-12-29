@@ -141,7 +141,7 @@ describe('the page on the web', () => {
       ...change,
     });
 
-  it('is one plain document with no script, closed to search engines', async () => {
+  it('is one plain document with our one script, closed to search engines', async () => {
     await publish();
     signedIn = null;
     const response = await page('Asha-Sample');
@@ -153,7 +153,9 @@ describe('the page on the web', () => {
     expect(html.match(/<h1/g)).toHaveLength(1);
     expect(html).toContain('<style nonce="n0">');
     expect(html).toContain('href="http://localhost:3100/r/asha-sample/resume.pdf"');
-    expect(html).not.toMatch(/<script|style="|<img|<iframe|https?:\/\/(?!localhost:3100)/);
+    expect(html.match(/<script/g)).toHaveLength(1);
+    expect(html).toContain('<script nonce="n0">');
+    expect(html).not.toMatch(/style="|<img|<iframe|https?:\/\/(?!localhost:3100)/);
     expect(html).not.toMatch(/42,00,000|4200000|notice/i);
     const pdf = await pagePdf('asha-sample');
     expect(await start(pdf)).toBe('%PDF');
@@ -175,7 +177,9 @@ describe('the page on the web', () => {
       contact: { ...DEFAULT_SETTINGS.contact, links: ['https://x.example/"><script>'] },
     });
     await publish({ contact: { ...NO_CONTACT, links: true } });
-    expect(await (await page('asha-sample')).text()).not.toContain('<script');
+    const html = await (await page('asha-sample')).text();
+    expect(html.match(/<script/g)).toHaveLength(1);
+    expect(html).not.toContain('alert(1)</script>');
   });
 
   it('answers the same for every reason there is nothing to see', async () => {

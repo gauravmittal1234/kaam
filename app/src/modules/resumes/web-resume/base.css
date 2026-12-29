@@ -93,7 +93,6 @@
   padding: 12px 0;
 }
 
-
 /* How many letters a line has, so that it is set as large as its column takes and never cut. */
 .wr-n8 {
   --n: 8;
@@ -196,7 +195,11 @@
     animation: none !important;
     font-size: 11pt !important;
     text-indent: 0 !important;
+    text-align: left !important;
     line-height: 1.45 !important;
+    margin-left: 0 !important;
+    margin-right: 0 !important;
+    padding: 0 !important;
   }
   .wr.wr {
     container-type: normal;
@@ -235,6 +238,10 @@
     display: inline-block !important;
     margin: 0 14pt 0 0 !important;
   }
+  .wr.wr .wr-contact > * {
+    display: inline-block !important;
+    margin: 0 14pt 0 0 !important;
+  }
   .wr.wr :is(section, article, header, aside) {
     margin: 0 0 12pt !important;
     border: 0 !important;
@@ -242,6 +249,7 @@
   .wr.wr h1,
   .wr.wr h1 * {
     font-size: 26pt !important;
+    font-weight: 700 !important;
     line-height: 1.15 !important;
   }
   .wr.wr h2,
@@ -253,7 +261,19 @@
   .wr.wr h3 {
     font-weight: 700 !important;
   }
-  .wr.wr :is(svg, nav, canvas, button, input, .wr-button, .wr-live, .wr-end, .wr-foot, [aria-hidden='true']) {
+  .wr.wr
+    :is(
+      svg,
+      nav,
+      canvas,
+      button,
+      input,
+      .wr-button,
+      .wr-live,
+      .wr-end,
+      .wr-foot,
+      [aria-hidden='true']
+    ) {
     display: none !important;
   }
   .wr.wr article {

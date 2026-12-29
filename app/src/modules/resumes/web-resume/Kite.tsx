@@ -226,7 +226,10 @@ function Scene() {
           <g className="ki-sway">
             <g className="ki-loop">
               <path className="ki-tail" d="M0 96q-26 36 0 70t0 72q-22 28-4 56" />
-              <path className="ki-k3" d="M0 160l-20-12v24zM0 160l20-12v24zM0 232l-18-11v22zM0 232l18-11v22z" />
+              <path
+                className="ki-k3"
+                d="M0 160l-20-12v24zM0 160l20-12v24zM0 232l-18-11v22zM0 232l18-11v22z"
+              />
               <path className="ki-k1" d="M0-112L92 0 0 104-92 0z" />
               <path className="ki-k2" d="M0-112L92 0H0z" />
               <path className="ki-k2" d="M0 104L-92 0H0z" />

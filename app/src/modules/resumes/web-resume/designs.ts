@@ -208,6 +208,16 @@ export function renamedLook(stored: unknown): unknown {
   return now ? lookOf(now[0], now[1][String(palette)]) : stored;
 }
 
+/** The replaced looks that are read as this one today. */
+export const formerLooks = (look: WebLook): { design: string; palette: string }[] =>
+  Object.entries(REPLACED).flatMap(([design, [now, palettes]]) =>
+    now !== look.design
+      ? []
+      : Object.entries(palettes).flatMap(([palette, today]) =>
+          today === look.palette ? [{ design, palette }] : [],
+        ),
+  );
+
 /** What stands for a page or settings from before there were designs: the calm one, same colour. */
 export const lookFromAccent = (accent: string): WebLook =>
   lookOf('quiet', REPLACED.letterhead?.[1][accent]);

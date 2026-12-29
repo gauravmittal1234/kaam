@@ -156,7 +156,20 @@ export function enhance(root, { scroller = null } = {}) {
     for (const details of all('details:not([open])')) details.open = true;
   });
 
-  const tools = { root, scroller, still, on, all, boxOf, seen, scrolled, scrollTo, goTo, clamp, set };
+  const tools = {
+    root,
+    scroller,
+    still,
+    on,
+    all,
+    boxOf,
+    seen,
+    scrolled,
+    scrollTo,
+    goTo,
+    clamp,
+    set,
+  };
   const design = DESIGNS[/\bwr-(\w+)/.exec(root.className)?.[1] ?? ''];
   const act = design?.({ ...tools, later });
   if (act) ticks.push(act);
@@ -266,7 +279,8 @@ const DESIGNS = {
       if (document.activeElement !== input) input.value = String(at);
       input.setAttribute('aria-valuetext', year.textContent);
       root.dataset.tone = era.tone;
-      for (const each of found) each.element.classList.toggle('is-now', each.element === era.element);
+      for (const each of found)
+        each.element.classList.toggle('is-now', each.element === era.element);
     };
   },
   /** Sheets of paper that come to lie on one another, and cut-outs that lean to the pointer. */
@@ -409,12 +423,14 @@ const DESIGNS = {
     };
   },
   /** Two halves: the left one says what the right one is at. */
-  quiet({ root, all }) {
+  quiet({ root, all, scrolled }) {
     const plates = all('.qu-plate');
     let shown = null;
     return () => {
-      if (root.dataset.at === shown) return;
-      shown = root.dataset.at;
+      // At the very top it is the person, however short the page is.
+      const at = scrolled() < 8 ? '' : root.dataset.at;
+      if (at === shown) return;
+      shown = at;
       const now = plates.find((plate) => plate.dataset.for === shown) ?? plates[0];
       for (const plate of plates) plate.classList.toggle('is-now', plate === now);
     };
@@ -435,7 +451,10 @@ const DESIGNS = {
       const sway = Math.sin(p * Math.PI * 5);
       const x = 720 + half * (isWide ? 0.56 + sway * 0.16 : 0.56 + sway * 0.24) + leanX * 40;
       const y = (isWide ? 330 : 492) - Math.min(1, p * 2.2) * (isWide ? 60 : 250) + leanY * 26;
-      flyer.setAttribute('transform', `translate(${x.toFixed(1)} ${y.toFixed(1)}) scale(${isWide ? 1 : 0.66})`);
+      flyer.setAttribute(
+        'transform',
+        `translate(${x.toFixed(1)} ${y.toFixed(1)}) scale(${isWide ? 1 : 0.66})`,
+      );
       const hand = 604 + p * 900;
       string.setAttribute(
         'd',
