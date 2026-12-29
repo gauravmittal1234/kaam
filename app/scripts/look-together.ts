@@ -30,7 +30,6 @@ import {
 
 const ME = 'asha.sample@candidates.example';
 const HOUR = 3_600_000;
-const DAY = 24 * HOUR;
 
 async function person(first: string, last: string): Promise<number> {
   const { rows } = await getPool().query<{ id: number }>(
