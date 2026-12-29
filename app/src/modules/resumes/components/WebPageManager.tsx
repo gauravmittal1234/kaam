@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { flushSync } from 'react-dom';
-import { useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { publishWebPageAction, takeDownWebPageAction } from '@/app/actions/resume';
 import { ResumeHeader } from '@/components/ResumeHeader';
 import { ConfirmButton, Problem, useRun } from '@/components/forms';
@@ -158,9 +158,15 @@ export function WebPageManager({
             })
           : { ok: false as const, error: 'The design was not saved. Try again.' };
       },
-      () => toast(state.isLive ? 'Your page is up to date.' : 'Your page is live.'),
+      () => {
+        toast(state.isLive ? 'Your page is up to date.' : 'Your page is live.');
+        isJustPublished = true;
+        showLink();
+      },
     );
   };
+  // The form starts again once the page is out: the link is there by then.
+  useEffect(showLink, []);
   async function copy() {
     if (!url) return;
     try {
@@ -398,6 +404,17 @@ export function WebPageManager({
 
 const missing = (phone: boolean, link: boolean) =>
   [phone ? 'a phone number' : '', link ? 'a link' : ''].filter(Boolean).join(' or ');
+
+/** Between pressing Publish and the link being on the screen. */
+let isJustPublished = false;
+/** The link is at the top and the button far below it: they are brought to what they made. */
+function showLink(): void {
+  const link = document.querySelector<HTMLElement>('[data-testid="web-link"]');
+  if (!isJustPublished || !link) return;
+  isJustPublished = false;
+  link.focus({ preventScroll: true });
+  window.scrollTo({ top: 0 });
+}
 
 const SMALL = '(max-width: 640px)';
 function watchSmall(changed: () => void): () => void {

@@ -153,6 +153,30 @@ describe('findJobsAction', () => {
     expect(await found('%%')).toEqual([]);
   });
 
+  it('puts their own application first, once, with how far it has got', async () => {
+    await ready(asha);
+    const [job] = await found('quill');
+    const { rows } = await getPool().query<{ id: number }>(
+      `INSERT INTO pitches (user_id, role_id, company_id)
+       SELECT $1, id, company_id FROM roles WHERE id = $2 RETURNING id`,
+      [asha, roleId],
+    );
+    const pitchId = rows[0]!.id;
+    const mine = await actions.findJobsAction('quill');
+    if (!mine.ok) throw new Error(mine.error);
+    expect(mine.found).toEqual([
+      {
+        href: `/tracker/${pitchId}`,
+        label: `${job!.label} · Quillstack (fictional)`,
+        hint: 'Your pitch, not sent yet',
+        icon: 'send',
+        isFirst: true,
+      },
+    ]);
+    signedIn = { id: ravi, kind: 'candidate' };
+    expect(await found('quill')).toEqual([]);
+  });
+
   it('shows nothing of another person’s jobs, of one put aside, or of a closed one', async () => {
     await ready(asha);
     signedIn = { id: ravi, kind: 'candidate' };

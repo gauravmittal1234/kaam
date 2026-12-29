@@ -102,8 +102,11 @@ export async function getOwnResumeFile(userId: number, id: number): Promise<Resu
 }
 
 /** The newest resume the candidate has submitted but not yet confirmed. */
-export async function getPendingResumeFile(userId: number): Promise<ResumeFileRow | null> {
-  const [row] = await getDb()
+export async function getPendingResumeFile(
+  userId: number,
+  tx: DbOrTx = getDb(),
+): Promise<ResumeFileRow | null> {
+  const [row] = await tx
     .select(RESUME_COLUMNS)
     .from(resumeFiles)
     .where(

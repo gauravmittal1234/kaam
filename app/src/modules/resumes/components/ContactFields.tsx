@@ -17,7 +17,7 @@ export function ContactFields({
   contact: Contact;
   place: string | null;
   problems: Record<string, string> | null;
-  /** The address they sign in with. Offered, and used only if they choose it. */
+  /** The address they sign in with. It stands here until they change it or take it off. */
   ownEmail: string;
   onChange: (contact: Contact) => void;
 }) {
@@ -40,6 +40,13 @@ export function ContactFields({
         maxLength={255}
         value={contact.email}
         error={problems?.email}
+        hint={
+          contact.email === ownEmail
+            ? 'The address you sign in with. Clear it to leave it off.'
+            : contact.email
+              ? undefined
+              : 'Without an email, a company has no address to answer this resume.'
+        }
         onChange={(event) => set({ email: event.target.value.trim() })}
       />
       {contact.email ? null : (

@@ -26,6 +26,7 @@ export {
   readResumeFile,
   submitLinkedInExport,
   submitResumeFile,
+  retryResume,
   submitResumeText,
   type OnboardingState,
 } from './resume';

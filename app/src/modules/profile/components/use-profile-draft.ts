@@ -170,6 +170,8 @@ export function useProfileDraft(initial: ProfileInput, sources: Sources) {
       name: skill.name,
     })),
   );
+  /** A skill that is typed and not added yet. */
+  const [typedSkill, typeSkill] = useState('');
   /** Lines the person has said are right. Kept here only: it shortens the list to check. */
   const [agreed, setAgreed] = useState<ReadonlySet<string>>(new Set());
   const [asked, setAsked] = useState<string | null>(null);
@@ -179,6 +181,17 @@ export function useProfileDraft(initial: ProfileInput, sources: Sources) {
     setJobs((list) =>
       list.map((it) => (it.uid === job ? { ...it, highlights: change(it.highlights) } : it)),
     );
+
+  /** Several at once when they are typed with commas. One that is there already is left out. */
+  const withSkills = (typed: string): Skill[] => {
+    const next = [...skills];
+    for (const name of typed.split(',').map((it) => it.trim().slice(0, 80))) {
+      const isThere = next.some((it) => it.name.toLowerCase() === name.toLowerCase());
+      if (name && !isThere && next.length < LIMITS.skills)
+        next.push({ uid: uid(), ref: null, name });
+    }
+    return next;
+  };
 
   return {
     about,
@@ -218,16 +231,12 @@ export function useProfileDraft(initial: ProfileInput, sources: Sources) {
       return added;
     },
     removeSchool: (target: string) => setSchools((list) => list.filter((it) => it.uid !== target)),
-    /** Several at once when they are typed with commas. One that is there already is left out. */
-    addSkills: (typed: string) => {
-      const next = [...skills];
-      for (const name of typed.split(',').map((it) => it.trim().slice(0, 80))) {
-        const isThere = next.some((it) => it.name.toLowerCase() === name.toLowerCase());
-        if (name && !isThere && next.length < LIMITS.skills) {
-          next.push({ uid: uid(), ref: null, name });
-        }
-      }
-      setSkills(next);
+    typedSkill,
+    typeSkill,
+    /** What stands in the box becomes a skill like the others. */
+    addTypedSkill: () => {
+      setSkills(withSkills(typedSkill));
+      typeSkill('');
     },
     removeSkill: (target: string) => setSkills((list) => list.filter((it) => it.uid !== target)),
 
@@ -238,7 +247,8 @@ export function useProfileDraft(initial: ProfileInput, sources: Sources) {
     },
     /** What to say beside a control: only once they asked to go on, and until it is right. */
     errorAt: (id: string) => (asked === id && trouble?.target === id ? trouble.text : undefined),
-    build: (): ProfileInput => ({
+    /** `isDone`: it is being saved, so a skill still in its box is taken along. */
+    build: (isDone = false): ProfileInput => ({
       ...about,
       experience: jobs.map((job) => ({
         ref: job.ref,
@@ -262,7 +272,10 @@ export function useProfileDraft(initial: ProfileInput, sources: Sources) {
         startYear: number(school.startYear),
         endYear: number(school.endYear),
       })),
-      skills: skills.map((skill) => ({ ref: skill.ref, name: skill.name })),
+      skills: (isDone ? withSkills(typedSkill) : skills).map((skill) => ({
+        ref: skill.ref,
+        name: skill.name,
+      })),
     }),
   };
 }

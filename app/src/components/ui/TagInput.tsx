@@ -17,6 +17,23 @@ export interface TagInputProps {
   suggestions?: readonly string[];
   hint?: string;
   error?: string | null;
+  /**
+   * What stands in the box and was not added yet. A form that keeps it here can take it along
+   * when it is sent: see `withTyped`.
+   */
+  typed?: string;
+  onTyped?: (typed: string) => void;
+}
+
+/** The values with what is typed among them: words with commas between are several. */
+export function withTyped(values: string[], typed: string, max: number): string[] {
+  const all = [...values];
+  for (const part of typed.split(/[,\n]/)) {
+    const value = part.trim().slice(0, 120);
+    const isThere = all.some((one) => one.toLowerCase() === value.toLowerCase());
+    if (value && !isThere && all.length < max) all.push(value);
+  }
+  return all.length === values.length ? values : all;
 }
 
 /** A short list of free-text values in one box: type one, press Enter or Add; remove with its ×. */
@@ -30,18 +47,19 @@ export function TagInput({
   suggestions = [],
   hint,
   error,
+  typed,
+  onTyped,
 }: TagInputProps) {
   const id = useId();
-  const [draft, setDraft] = useState('');
+  const [own, setOwn] = useState('');
+  const draft = typed ?? own;
+  const setDraft = onTyped ?? setOwn;
   const has = (value: string) =>
     values.some((existing) => existing.toLowerCase() === value.toLowerCase());
 
-  function add(typed: string) {
-    const value = typed.replace(/,+$/, '').trim().slice(0, 120);
-    if (value && !has(value)) onChange([...values, value]);
-  }
   function addDraft() {
-    add(draft);
+    const next = withTyped(values, draft, max);
+    if (next !== values) onChange(next);
     setDraft('');
   }
 
@@ -107,7 +125,7 @@ export function TagInput({
               key={suggestion}
               type="button"
               aria-label={`Add ${suggestion}`}
-              onClick={() => add(suggestion)}
+              onClick={() => onChange([...values, suggestion])}
             >
               <Icon name="plus" size="sm" />
               {suggestion}

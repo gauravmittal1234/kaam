@@ -113,7 +113,16 @@ async function store(
   userId: number,
   source: ResumeSource,
   bytes: Uint8Array,
-  { text, draft }: { text?: string; draft?: ResumeDraft } = {},
+  {
+    text,
+    draft,
+    again,
+  }: {
+    text?: string;
+    draft?: ResumeDraft;
+    /** The one that is read once more. It must still be the one that waits, and not be read yet. */
+    again?: number;
+  } = {},
 ): Promise<number> {
   const since = new Date(Date.now() - DAY_MS);
   const overLimit = () =>
@@ -142,6 +151,11 @@ async function store(
       await lockForUser(tx, 'resume', userId);
       if ((await countResumeFilesSince(userId, since, tx)) >= LIMITS.resumesPerDay) {
         throw overLimit();
+      }
+      if (again !== undefined) {
+        const waiting = await getPendingResumeFile(userId, tx);
+        if (waiting?.id !== again || waiting.parseStatus !== 'failed')
+          throw errors.conflict(MOVED_ON);
       }
       const replaced = await discardPendingResumeFiles(userId, tx);
       const id = await insertResumeFile(
@@ -185,9 +199,13 @@ async function submit(
   source: ResumeSource,
   bytes: Uint8Array,
   text?: string,
+  again?: number,
 ): Promise<{ resumeFileId: number }> {
   assertReadingOn();
-  const resumeFileId = await store(userId, source, bytes, text === undefined ? {} : { text });
+  const resumeFileId = await store(userId, source, bytes, {
+    ...(text === undefined ? {} : { text }),
+    ...(again === undefined ? {} : { again }),
+  });
   // The job carries only the id: resume content never sits in the queue.
   await enqueue(PARSE_RESUME_JOB, { resumeFileId }, { maxAttempts: 2 });
   return { resumeFileId };
@@ -258,6 +276,31 @@ export async function submitResumeFile(
     throw errors.validation('That file is longer than a resume. Add the resume only.');
   }
   return submit(userId, 'docx', bytes, text);
+}
+
+const MOVED_ON = 'This resume is not waiting any more. Reload the page.';
+
+/**
+ * Read the resume that did not work once more, without asking for the file again. It counts as
+ * one more resume of the day, so trying again cannot be repeated without end, and each reading
+ * keeps its own record.
+ */
+export async function retryResume(userId: number): Promise<{ resumeFileId: number }> {
+  const file = await getPendingResumeFile(userId);
+  if (file?.parseStatus !== 'failed') throw errors.conflict(MOVED_ON);
+  const { storage } = getPorts();
+  const bytes = await storage.get(file.storageKey);
+  const words =
+    file.source === 'docx' && file.textStorageKey ? await storage.get(file.textStorageKey) : null;
+  if (!bytes || (file.source === 'docx' && !words))
+    throw errors.conflict('We could not find that file any more. Add it again.');
+  return submit(
+    userId,
+    file.source,
+    bytes,
+    words ? new TextDecoder().decode(words) : undefined,
+    file.id,
+  );
 }
 
 /**

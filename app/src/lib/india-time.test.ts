@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { fromIndiaClock, indiaClock, indiaDate, isDay, writeDay, writeMoment } from './india-time';
+import {
+  daysAway,
+  fromIndiaClock,
+  indiaClock,
+  indiaDate,
+  isDay,
+  writeDay,
+  writeMoment,
+} from './india-time';
 
 describe('India time', () => {
   it('reads a typed clock time as India time, whatever the machine is set to', () => {
@@ -20,6 +28,13 @@ describe('India time', () => {
     expect(writeMoment(at)).toBe('Fri 1 Jan 2027, 12:15 am');
     expect(writeMoment(new Date('2026-12-28T06:30:00Z'))).toBe('Mon 28 Dec 2026, 12:00 pm');
     expect(writeDay('2027-02-01')).toBe('Mon 1 Feb 2027');
+  });
+
+  it('counts the days to something by the calendar in India', () => {
+    const now = new Date('2026-12-29T18:00:00Z'); // 11:30 at night on the 29th
+    expect(daysAway(new Date('2026-12-29T18:20:00Z'), now)).toBe('today');
+    expect(daysAway(new Date('2026-12-29T19:00:00Z'), now)).toBe('tomorrow');
+    expect(daysAway(new Date('2027-01-08T05:00:00Z'), now)).toBe('in 10 days');
   });
 
   it('knows which days exist', () => {

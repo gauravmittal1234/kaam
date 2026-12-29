@@ -44,8 +44,14 @@ export function MatchRow({
   const href = `/matches/${item.roleId}`;
   const isOld = isOldPosting(item.postedAt, now);
   const posted = postedShort(item.postedAt, now);
-  // Among a few there is room for one, where the pay would be.
-  const reasons = brief ? (item.pay ? [] : item.topReasons.slice(0, 1)) : item.topReasons;
+  // Among a few there is room for one, where the pay would be. What a job misses is always said.
+  const reasons = !brief
+    ? item.topReasons
+    : item.isOutsidePreferences
+      ? item.topReasons.filter((reason) => reason.kind === 'outside')
+      : item.pay
+        ? []
+        : item.topReasons.slice(0, 1);
   const misses = isMissNamed ? reasons.filter((reason) => reason.kind === 'outside') : [];
   return (
     <JobCard

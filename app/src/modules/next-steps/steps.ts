@@ -1,5 +1,5 @@
 import type { IconName } from '@/components/ui';
-import { indiaDate, writeDay, writeMoment } from '@/lib/india-time';
+import { daysAway, indiaDate, writeDay, writeMoment } from '@/lib/india-time';
 import type { OwnApplication } from '@/modules/hiring';
 import type { OwnInterview } from '@/modules/interviews';
 import type { OwnOffer } from '@/modules/offers';
@@ -191,7 +191,7 @@ export function nextSteps(facts: Facts, now: Date): NextStep[] {
       icon: 'calendar',
       title: canStart ? 'Prepare for your interview' : 'You have an interview',
       about: aboutOf(interview),
-      when: writeMoment(interview.startsAt as Date),
+      when: `${writeMoment(interview.startsAt as Date)}, ${daysAway(interview.startsAt as Date, now)}`,
       isUrgent: (interview.startsAt as Date).getTime() - now.getTime() < 2 * DAY_MS,
       action: prep ? 'Open your preparation' : canStart ? 'Prepare' : 'See the details',
       href: prep

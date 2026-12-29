@@ -67,6 +67,7 @@ export function JobsToolbar({
   const clear = `/matches${filtersToQuery({ ...DEFAULT_FILTERS, view: filters.view })}`;
   const isSorted = filters.sort !== DEFAULT_FILTERS.sort;
   const setCount = isOn.length + (isSorted ? 1 : 0);
+  const isNarrowed = isOn.length > 0 || filters.search !== '';
   const facet = (key: keyof FacetCounts) => counts[key];
 
   return (
@@ -78,7 +79,8 @@ export function JobsToolbar({
           options={MATCH_VIEWS.map((view) => ({
             value: view,
             label: VIEW_LABEL[view],
-            count: viewCounts[view],
+            // With a filter or a search on, only this list was counted with it.
+            count: isNarrowed ? (view === filters.view ? total : undefined) : viewCounts[view],
             href: `/matches${filtersToQuery(filters, { view, page: 1 })}`,
           }))}
         />

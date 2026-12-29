@@ -1,31 +1,44 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
-import { useTransition } from 'react';
-import { discardResumeAction } from '@/app/actions/profile';
+import { useState, useTransition } from 'react';
+import { retryResumeAction } from '@/app/actions/profile';
 import { MessagePage } from '@/components/forms/MessagePage';
-import { reach } from '@/components/forms';
-import { Button, ButtonLink, useToast } from '@/components/ui';
+import { Problem, reach } from '@/components/forms';
+import { Button, ButtonLink } from '@/components/ui';
+import { WayIn } from './WayIn';
 import styles from './intake.module.css';
 
+const FINE =
+  'Something went wrong on our side while reading it. Your file was fine as far as we know.';
 const COPY = {
   unreadable: {
     title: 'We could not read that resume',
     pdf: 'The file had no text we could read. That happens with scanned pages, photos, and locked or damaged PDFs.',
     docx: 'The words in that Word file did not look like a resume.',
     text: 'The text you pasted did not look like a resume.',
-    next: 'Try a different file, paste the text instead, or type your profile in.',
+    next: 'Reading the same one again would not help. Give it to us another way.',
   },
   failed: {
     title: 'Reading your resume did not work',
-    pdf: 'Something went wrong on our side while reading it. Your file was fine as far as we know.',
-    docx: 'Something went wrong on our side while reading it. Your file was fine as far as we know.',
+    pdf: FINE,
+    docx: FINE,
     text: 'Something went wrong on our side while reading it.',
-    next: 'Try again in a minute, or type your profile in.',
+    next: 'We kept it, so you can try again without adding it again.',
   },
 } as const;
 
-/** The resume could not be turned into a profile. Says why, and offers both ways forward. */
+/** Another kind of file than the one that did not work. */
+const OTHER_FILE = {
+  pdf: { title: 'Try a Word file', about: 'The same resume as .docx' },
+  docx: { title: 'Try a PDF', about: 'The same resume, saved as a PDF' },
+  text: { title: 'Try a file', about: 'PDF or Word (.docx)' },
+} as const;
+
+/**
+ * The resume could not be turned into a profile. Says why, reads the same one again where that
+ * can help, and offers every other way. What they gave is kept until another one takes its place.
+ */
 export function ResumeProblem({
   kind,
   source,
@@ -35,28 +48,52 @@ export function ResumeProblem({
 }) {
   const router = useRouter();
   const [pending, start] = useTransition();
-  const toast = useToast();
+  const [error, setError] = useState<string | null>(null);
   const copy = COPY[kind];
   return (
     <MessagePage
       title={copy.title}
       icon="alert"
       action={
-        <div className={styles.actions}>
-          <Button
-            variant="primary"
-            busy={pending}
-            onClick={() =>
-              start(async () => {
-                const result = await reach(discardResumeAction);
-                if (!result.ok) toast(result.error);
-                else router.refresh();
-              })
-            }
-          >
-            {kind === 'failed' ? 'Try again' : 'Try another resume'}
-          </Button>
-          <ButtonLink href="/onboarding/manual">Fill it in myself</ButtonLink>
+        <div className={styles.recover}>
+          {kind === 'failed' ? (
+            <Button
+              variant="primary"
+              busy={pending}
+              onClick={() =>
+                start(async () => {
+                  setError(null);
+                  const result = await reach(retryResumeAction);
+                  if (!result.ok) setError(result.error);
+                  else router.refresh();
+                })
+              }
+            >
+              Try again
+            </Button>
+          ) : (
+            <ButtonLink href="/onboarding?way=file" variant="primary">
+              Try another resume
+            </ButtonLink>
+          )}
+          <Problem error={error} />
+          <div className={styles.others} role="group" aria-label="Other ways to go on">
+            <WayIn
+              href="/onboarding?way=paste"
+              icon="copy"
+              title={source === 'text' ? 'Paste it once more' : 'Paste the text'}
+              about="From any document"
+            />
+            {kind === 'failed' || source !== 'text' ? (
+              <WayIn href="/onboarding?way=file" icon="upload" {...OTHER_FILE[source]} />
+            ) : null}
+            <WayIn
+              href="/onboarding/manual"
+              icon="edit"
+              title="Fill it in myself"
+              about="Four short questions"
+            />
+          </div>
         </div>
       }
     >

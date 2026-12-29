@@ -108,6 +108,10 @@ test('a candidate sees ranked matches with reasons, filters, saves, dismisses wi
   await sheet.getByRole('radio', { name: /^Pune/ }).check();
   await expect(page).toHaveURL(/\/matches\?.*\bcity=Pune(&|$)/);
   await expect(titles(page)).toHaveText([RANKED[2], RANKED[4]] as string[]);
+  // The count on the tab is of the list as it is now.
+  await expect(
+    page.getByRole('navigation', { name: 'Which matches to show' }).locator('a[aria-current]'),
+  ).toHaveText(/^For you\s*2$/);
   // The keyboard is still on the filter, though the list was made anew.
   await expect(sheet.getByRole('radio', { name: /^Pune/ })).toBeFocused();
   await expectNoSidewaysScroll(page);
@@ -142,6 +146,10 @@ test('a candidate sees ranked matches with reasons, filters, saves, dismisses wi
   const found = options.filter({ hasText: 'Quillstack (fictional)' });
   await expect(found).toHaveCount(3);
   await expect(found.last()).toContainText('Product Designer');
+  // A name typed whole stands first, above the search for the words.
+  await box.fill(CHECKOUT);
+  await expect(options.first()).toHaveText(/^Senior Product Manager, Checkout/);
+  await expect(options.first()).toHaveAttribute('aria-selected', 'true');
   await box.press('Escape');
   // Words that no job has: said plainly, with no other job in their place.
   await page.goto('/matches?q=astronaut');
@@ -321,4 +329,47 @@ test('the matches screens send a signed-out visitor to sign-in', async ({ reques
     expect(response.status()).toBe(307);
     expect(response.headers()['location']).toMatch(/\/sign-in$/);
   }
+});
+
+test('with nothing that fits, the jobs that come close are there with one press to add their city', async ({
+  page,
+  browser,
+  baseURL,
+}) => {
+  test.setTimeout(90_000);
+  const email = await signInAsNew(page, browser, baseURL as string, 'close');
+  seedMatchesFor(email);
+  await page.goto('/preferences');
+  await page.getByRole('button', { name: /^Places/ }).click();
+  await page.getByRole('button', { name: 'Remove location Bengaluru' }).click();
+  await page.getByRole('button', { name: 'Remove location Pune' }).click();
+  const remote = page.getByRole('checkbox', { name: 'Open to remote roles' });
+  if (await remote.isChecked()) await remote.uncheck();
+  // Typed and not added: saving takes it.
+  await page.getByLabel('Where', { exact: true }).fill('Kochi');
+  await page.getByRole('button', { name: /^Save/ }).click();
+  await expect(page.getByText('Preferences saved.')).toBeVisible();
+  await expect(page.getByRole('button', { name: /^Places/ })).toContainText('Kochi');
+
+  const close = page.getByTestId('close-jobs');
+  for (const path of ['/home', '/matches']) {
+    await expect(async () => {
+      await page.goto(path);
+      await expect(close.getByTestId('match-row')).toHaveCount(3, { timeout: 2_000 });
+    }).toPass({ timeout: 40_000 });
+    await expect(close.getByRole('link', { name: 'See what they miss' })).toHaveAttribute(
+      'href',
+      '/matches?view=outside',
+    );
+    await expectNoSidewaysScroll(page);
+  }
+  await close
+    .getByRole('button', { name: /^Add (Bengaluru|Pune)$/ })
+    .first()
+    .click();
+  await expect(async () => {
+    await page.goto('/matches');
+    await expect(close).toHaveCount(0, { timeout: 2_000 });
+    expect(await rows(page).count()).toBeGreaterThan(0);
+  }).toPass({ timeout: 40_000 });
 });

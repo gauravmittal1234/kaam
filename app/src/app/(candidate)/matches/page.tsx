@@ -26,7 +26,6 @@ import {
   setFilters,
   withoutFacet,
   type MatchFilters,
-  type MatchList,
   type MatchListItem,
   type SetFilter,
 } from '@/modules/matching';
@@ -60,6 +59,7 @@ import {
   INDUSTRIES,
 } from '@/modules/profile';
 import { INDIA_CITIES } from '@/modules/roles';
+import { CloseJobs } from '../CloseJobs';
 import { RoleDetail } from './RoleDetail';
 import { widenAction } from './widen';
 import { SetUpLink } from '../SetUpLink';
@@ -276,15 +276,18 @@ export default async function MatchesPage({
           <div className={styles.listSide}>
             {list.items.length === 0 ? (
               <>
-                <Card>
-                  <NothingToShow
-                    filters={filters}
-                    isOn={isOn}
-                    isFiltered={isFiltered}
-                    list={list}
-                    elsewhere={elsewhere}
-                  />
-                </Card>
+                {filters.view === 'fits' && !isFiltered && list.counts.outside > 0 ? (
+                  <CloseJobs userId={user.id} now={now} isMain />
+                ) : (
+                  <Card>
+                    <NothingToShow
+                      filters={filters}
+                      isOn={isOn}
+                      isFiltered={isFiltered}
+                      elsewhere={elsewhere}
+                    />
+                  </Card>
+                )}
                 {closest.length > 0 ? (
                   <section className={styles.closest} aria-label="The closest without filters">
                     <h2>Closest without the filters</h2>
@@ -543,13 +546,11 @@ function NothingToShow({
   filters,
   isOn,
   isFiltered,
-  list,
   elsewhere,
 }: {
   filters: MatchFilters;
   isOn: SetFilter[];
   isFiltered: boolean;
-  list: MatchList;
   /** Jobs outside the preferences that have the words searched for. */
   elsewhere: number;
 }) {
@@ -648,24 +649,16 @@ function NothingToShow({
       title="No open role fits your preferences right now"
       action={
         <div className={styles.offs}>
-          <ButtonLink href="/matches/add" variant="primary">
-            Add a job you found
-          </ButtonLink>
-          <ButtonLink href="/preferences" variant="ghost">
+          <ButtonLink href="/preferences" variant="primary">
             Edit preferences
+          </ButtonLink>
+          <ButtonLink href="/matches/add" variant="ghost">
+            Add a job you found
           </ButtonLink>
         </div>
       }
     >
-      {list.counts.outside > 0 ? (
-        <>
-          {list.counts.outside.toLocaleString('en-IN')} open roles miss something you asked for.
-          They are not hidden: see them under{' '}
-          <Link href="/matches?view=outside">Outside your preferences</Link>.
-        </>
-      ) : (
-        'New roles are read from company job boards through the day. Check back later.'
-      )}
+      New roles are read from company job boards through the day. Check back later.
     </EmptyState>
   );
 }

@@ -55,6 +55,16 @@ describe('nextSteps', () => {
     );
   });
 
+  it('says how far off an interview is, not only its date', () => {
+    const at = (days: number) =>
+      nextSteps(
+        facts({ interviews: [{ ...interview, status: 'booked', startsAt: inDays(days) }] }),
+        NOW,
+      )[0]?.when;
+    expect(at(10)).toMatch(/, in 10 days$/);
+    expect(at(1)).toMatch(/, tomorrow$/);
+  });
+
   it('is empty when nothing waits', () => {
     expect(nextSteps(NONE, NOW)).toEqual([]);
   });

@@ -28,6 +28,8 @@ export function CheckStep({
   skills,
   near,
   title,
+  asked,
+  left,
   onMove,
   onAnswer,
   onRewrite,
@@ -44,6 +46,10 @@ export function CheckStep({
   /** The line of the resume that comes nearest. */
   near: string | null;
   title: RefObject<HTMLHeadingElement | null>;
+  /** How often they tried to confirm with this one still open. */
+  asked: number;
+  /** The lines still open, this one among them. */
+  left: number;
   onMove: (by: 1 | -1) => void;
   onAnswer: (answers: CheckAnswers) => void;
   /** New words for a fact or a line. Empty: it is left out. */
@@ -59,7 +65,23 @@ export function CheckStep({
   const canLeave = !step.refs.some(isNeeded);
   const name = useId();
   return (
-    <Card role="region" aria-labelledby={name} className={styles.step} data-testid="profile-check">
+    <Card
+      role="region"
+      aria-labelledby={name}
+      className={styles.step}
+      data-testid="profile-check"
+      data-asked={asked > 0 || undefined}
+    >
+      {asked > 0 ? (
+        <p key={asked} role="alert" className={styles.asked}>
+          <Icon name="alert" size="sm" />
+          <span>
+            {left === 1
+              ? 'One line still needs your answer. This is it.'
+              : `${left} lines still need your answer. This is the first.`}
+          </span>
+        </p>
+      ) : null}
       <div className={styles.stepTop}>
         <h2 id={name} ref={title} tabIndex={-1}>
           <span className="visually-hidden">
@@ -130,7 +152,7 @@ export function CheckStep({
                 Your resume does not say it in these words. The closest line is: <q>{near}</q>
               </p>
             ) : (
-              <p>We could not find these words in your resume.</p>
+              <p>We could not find these words in your resume. Are they right?</p>
             )}
             {onShowResume ? (
               <Button
@@ -145,9 +167,8 @@ export function CheckStep({
             ) : null}
           </div>
           <div className={styles.answers}>
-            <Button variant="primary" onClick={() => onAnswer(all('right'))}>
-              Right
-            </Button>
+            {/* Nothing here is the expected answer: these words are not in the resume. */}
+            <Button onClick={() => onAnswer(all('right'))}>Right</Button>
             <Button
               onClick={() =>
                 step.kind === 'job' || step.kind === 'school' ? onEdit() : setFixing(true)
