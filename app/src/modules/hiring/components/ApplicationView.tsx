@@ -11,6 +11,7 @@ import {
   Stack,
   TipSlot,
 } from '@/components/ui';
+import { sharedTextInFull } from '@/lib/shared-facts';
 import type { ApplicationDetail } from '../applications';
 import { backgroundOf, backgroundText } from '../background';
 import { APPLICATION_STAGES, type ApplicationStage } from '../constants';
@@ -178,6 +179,9 @@ export function ApplicationView({
                 {background.join(' · ')}
               </p>
             ) : null}
+            <div className={styles.shared} data-testid="shared-facts">
+              <DotLine items={sharedTextInFull(application.shared)} />
+            </div>
             <DotLine
               className={styles.quiet}
               items={[

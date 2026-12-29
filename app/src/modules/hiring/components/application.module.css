@@ -37,6 +37,9 @@
   font-weight: 600;
   overflow-wrap: anywhere;
 }
+.shared {
+  color: var(--ink2);
+}
 .headline {
   color: var(--ink2);
   overflow-wrap: anywhere;

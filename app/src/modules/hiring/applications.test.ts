@@ -50,6 +50,7 @@ import {
 } from './applications';
 import {
   getHiringAttention,
+  getLastShared,
   getOwnApplicationForPitch,
   getOwnThread,
   listOwnApplications,
@@ -64,7 +65,7 @@ import {
   getApplyPreview,
   runIntakeSweep,
 } from './intake';
-import { getHiringHome } from './inbox';
+import { getHiringHome, listApplicants } from './inbox';
 import { postRole } from './roles';
 import { STAGE_NOTICES_PER_DAY, UNDO_SECONDS } from './types';
 import {
@@ -676,6 +677,58 @@ describe('apply through Rolish', () => {
   });
 });
 
+describe('what the candidate ticks to share', () => {
+  const shared = { noticeDays: 30, city: 'Pune', isOpenToMove: true };
+
+  it('goes with an application as it was ticked, and is where the ticks start the next time', async () => {
+    expect(await getLastShared(world.asha)).toBeNull();
+    const { pitchId } = await rolishRoleWithPitch();
+    const preview = await getApplyPreview(world.asha, pitchId);
+    expect(preview?.shared).toEqual({ noticeDays: null, city: null, isOpenToMove: false });
+    const { applicationId } = await applyThroughRolish(
+      world.asha,
+      pitchId,
+      preview?.fingerprint as string,
+      { now: NOW, shared },
+    );
+    expect((await getApplication(priya.actor, applicationId))?.shared).toEqual(shared);
+    expect((await listApplicants(priya.actor)).items[0]?.shared).toEqual(shared);
+    expect((await getApplyPreview(world.asha, pitchId))?.shared).toEqual(shared);
+    expect(await getLastShared(world.asha)).toEqual(shared);
+    // Asked again with other ticks, it stays what was sent.
+    await applyThroughRolish(world.asha, pitchId, preview?.fingerprint as string);
+    expect((await getApplication(priya.actor, applicationId))?.shared).toEqual(shared);
+  });
+
+  it('is nothing when nothing was ticked, whatever their preferences say', async () => {
+    await getPool().query('UPDATE candidate_preferences SET notice_period_days = 60');
+    const id = await sentApplication();
+    expect((await getApplication(priya.actor, id))?.shared).toEqual({
+      noticeDays: null,
+      city: null,
+      isOpenToMove: false,
+    });
+  });
+
+  it('goes with a pitch sent by email only when the screen said the team sees it here', async () => {
+    const send = async (rolishNoticeShown: boolean) => {
+      await requestSend(world.asha, world.pitchId, { now: NOW, rolishNoticeShown, shared });
+      const { rows } = await getPool().query(
+        'SELECT shared_notice_days AS days, shared_city AS city FROM pitches WHERE id = $1',
+        [world.pitchId],
+      );
+      return rows[0];
+    };
+    await approvePitch(world.asha, world.pitchId, { now: NOW });
+    expect(await send(false)).toEqual({ days: null, city: null });
+    expect(await send(true)).toEqual({ days: 30, city: 'Pune' });
+    const { rows } = await getPool().query<{ id: number }>('SELECT id FROM outreach_messages');
+    await runSend(rows[0]!.id, { now: NOW });
+    const id = await createApplicationForSentPitch(world.asha, world.pitchId, { now: NOW });
+    expect((await getApplication(priya.actor, id as number))?.shared).toEqual(shared);
+  });
+});
+
 describe('what the hiring side sees', () => {
   it('is only what the candidate sent: no pay, no address, no other applications', async () => {
     const id = await sentApplication();
@@ -704,6 +757,7 @@ describe('what the hiring side sees', () => {
         'roleId',
         'roleIsOpen',
         'roleTitle',
+        'shared',
         'source',
         'stage',
         'stageChangedAt',

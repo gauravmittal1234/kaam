@@ -1,10 +1,12 @@
 import { recordAudit } from '@/lib/audit';
 import { getDb, type DbOrTx } from '@/lib/db';
 import { errors } from '@/lib/errors';
+import type { SharedFacts } from '@/lib/shared-facts';
 import {
   dismissHiringMessages,
   hasMessageFrom,
   insertMessage,
+  loadLastShared,
   loadMessages,
   loadOwnApplications,
   loadOwnEvents,
@@ -48,6 +50,8 @@ export interface OwnApplication {
   companyName: string;
   source: ApplicationSource;
   receivedAt: Date;
+  /** What they ticked to share with it. */
+  shared: SharedFacts;
   /** The latest stage the candidate has been told about. Null: none yet. */
   stage: ToldStage | null;
   /** That stage, while the candidate has not seen it. `eventId` names what they are shown. */
@@ -136,6 +140,11 @@ async function own(
       canReply: repliesOpenedAt !== null || (messages?.total ?? 0) > 0,
     };
   });
+}
+
+/** What the caller ticked the last time: where the ticks start the next time. Null: never asked. */
+export async function getLastShared(userId: number): Promise<SharedFacts | null> {
+  return loadLastShared(userId);
 }
 
 /** Every application of the caller, newest first. */

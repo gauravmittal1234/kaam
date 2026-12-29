@@ -21,6 +21,7 @@ import {
   TipSlot,
   shortWhen,
 } from '@/components/ui';
+import { sharedText, sharedTextInFull } from '@/lib/shared-facts';
 import type { ApplicationDetail } from '../applications';
 import { APPLICATION_STAGES, type ApplicationStage } from '../constants';
 import { formatDay, SOURCE_TEXT } from '../format';
@@ -231,6 +232,10 @@ function ApplicantRows({
   }
   const row = (applicant: Applicant) => {
     const [need] = applicant.needs;
+    const foot = [
+      ...sharedText(applicant.shared),
+      ...(place.roleId || list.roles.length < 2 ? [] : [applicant.roleTitle]),
+    ];
     return (
       <RecordRow
         key={applicant.applicationId}
@@ -245,9 +250,11 @@ function ApplicantRows({
           <>
             <BackgroundLine background={applicant.background} />
             <span className={styles.about}>{applicant.idea}</span>
-            {place.roleId || list.roles.length < 2 ? null : (
-              <span className={styles.forRole}>{applicant.roleTitle}</span>
-            )}
+            {foot.length > 0 ? (
+              <span className={styles.forRole} data-testid="row-foot">
+                {foot.join(' · ')}
+              </span>
+            ) : null}
           </>
         }
         value={need ? NEED[need.kind].short : STAGE_LABEL[applicant.stage]}
@@ -356,6 +363,7 @@ function ApplicantPane({
             <p>
               {background.length > 0 ? background.join(' · ') : (headline ?? application.roleTitle)}
             </p>
+            <p data-testid="shared-facts">{sharedTextInFull(application.shared).join(' · ')}</p>
           </div>
           <ButtonLink href={full} size="sm" variant="ghost">
             <span className={styles.wide}>Full application</span>

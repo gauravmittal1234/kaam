@@ -1,0 +1,77 @@
+.share {
+  min-width: 0;
+  margin: 0;
+  padding: 16px 0 0;
+  border: 0;
+  border-top: 1px solid var(--line);
+  display: grid;
+  gap: 8px;
+}
+.share legend {
+  float: left;
+  width: 100%;
+  padding: 0;
+  font: var(--t-label);
+}
+.share legend span {
+  margin-left: 4px;
+  font: var(--t-meta);
+  color: var(--mute);
+}
+.row {
+  clear: both;
+  min-height: 40px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 208px);
+  align-items: center;
+  gap: 8px 16px;
+}
+.row label {
+  min-height: 40px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  cursor: pointer;
+}
+.row:last-of-type label {
+  grid-column: 1 / -1;
+}
+.row :is(select, input[type='text']) {
+  width: 100%;
+  min-width: 0;
+  height: var(--ctl);
+  padding-inline: 12px;
+  border: 1px solid var(--control);
+  border-radius: var(--r-md);
+  background-color: var(--surface);
+  color: var(--ink);
+}
+.row select {
+  padding-right: 32px;
+}
+.row :is(select, input[type='text']):disabled {
+  border-color: var(--line2);
+  background-color: var(--tint);
+  color: var(--mute);
+  opacity: 1;
+  cursor: not-allowed;
+}
+.shown {
+  padding: 12px;
+  border-radius: var(--r-md);
+  background: var(--tint);
+  font: var(--t-meta);
+  color: var(--ink2);
+  overflow-wrap: anywhere;
+}
+.shown b {
+  color: var(--ink);
+}
+@media (max-width: 640px) {
+  .row {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 148px);
+  }
+  .row label {
+    min-height: 44px;
+  }
+}

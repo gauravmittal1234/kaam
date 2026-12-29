@@ -43,6 +43,8 @@ interface Person {
   role: 'spm-checkout' | 'gpm-growth-blr';
   source: 'pitch_email' | 'kaam_apply';
   daysAgo: number;
+  /** What they ticked to share. Left out: nothing. */
+  shared?: { noticeDays?: number; city?: string; isOpenToMove?: boolean };
   subject: string;
   idea: string;
   noticed: string;
@@ -83,6 +85,7 @@ const PEOPLE: Person[] = [
     role: 'spm-checkout',
     source: 'pitch_email',
     daysAgo: 0.1,
+    shared: { noticeDays: 30, city: 'Bengaluru' },
     subject: 'One idea for your checkout',
     idea: 'Let shops save a customer’s payment choice after the second sale',
     noticed: 'Your post says small businesses take payments through this checkout every day.',
@@ -130,6 +133,7 @@ const PEOPLE: Person[] = [
     role: 'spm-checkout',
     source: 'pitch_email',
     daysAgo: 4,
+    shared: { noticeDays: 60, city: 'Pune', isOpenToMove: true },
     subject: 'A smaller first step for new shops',
     idea: 'Let a new shop take its first payment before it finishes the paperwork',
     noticed: 'The job asks for somebody who decides what the team builds next, and why.',
@@ -161,6 +165,7 @@ const PEOPLE: Person[] = [
     role: 'spm-checkout',
     source: 'pitch_email',
     daysAgo: 6,
+    shared: { noticeDays: 0 },
     subject: 'Checkout in one language more',
     idea: 'Show the checkout in the language the shop already speaks to its customers',
     noticed: 'Your roles are based in Bengaluru and your customers are small shops.',
@@ -193,6 +198,7 @@ const PEOPLE: Person[] = [
     role: 'gpm-growth-blr',
     source: 'pitch_email',
     daysAgo: 7,
+    shared: { noticeDays: 90, city: 'Mumbai', isOpenToMove: true },
     subject: 'Growth that starts with support calls',
     idea: 'Turn the ten most common support calls into the growth roadmap',
     noticed: 'The role works with sales and support on what merchants ask for most.',
@@ -357,8 +363,10 @@ async function apply(person: Person, companyId: number): Promise<{ id: number; u
      ), application AS (
        INSERT INTO applications (role_id, company_id, candidate_user_id, pitch_id, source,
          candidate_name, email_subject, email_body, case_study_title, case_study_body,
-         resume_body, content_hash, stage_changed_at, created_at)
-       SELECT role_id, company_id, user_id, id, $5, $2, $6, $7, $8, $9, $10, $11, $12, $12
+         resume_body, content_hash, stage_changed_at, created_at,
+         shared_notice_days, shared_city, is_open_to_move)
+       SELECT role_id, company_id, user_id, id, $5, $2, $6, $7, $8, $9, $10, $11, $12, $12,
+         $13::smallint, $14, $15::boolean
        FROM pitch RETURNING id, candidate_user_id
      ), outreach AS (
        INSERT INTO pitch_outreach (pitch_id, user_id, page_token, is_page_enabled,
@@ -386,6 +394,9 @@ async function apply(person: Person, companyId: number): Promise<{ id: number; u
       resume,
       createHash('sha256').update(caseStudy).digest('hex'),
       at,
+      person.shared?.noticeDays ?? null,
+      person.shared?.city ?? null,
+      person.shared?.isOpenToMove ?? false,
     ],
   );
   if (!rows[0]) throw new Error(`No sample role for ${person.name}.`);

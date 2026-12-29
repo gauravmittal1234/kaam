@@ -25,6 +25,7 @@ import { uncheckedText } from '@/modules/pitch/types';
 import { getPitchRoute } from '@/modules/pitch-routes';
 import { nextPitchHref } from '@/app/(candidate)/fresh-matches';
 import { ApplyButton } from './ApplySheet';
+import { shareStart } from './share-start';
 
 export const dynamic = 'force-dynamic';
 
@@ -74,23 +75,26 @@ export default async function PitchPage({ params }: { params: Promise<{ pitchId:
   const route = isWaiting && !pitch.role.isDirect ? await getApplyPreview(user.id, pitch.id) : null;
   const isChecking = pitch.checkStatus === 'running';
   const unchecked = uncheckedText(pitch.counts.notChecked, pitch.counts.flagged);
-  const apply = route?.isRouteOpen
-    ? {
-        blockers: route.blockers,
-        act: (
-          <ApplyButton
-            pitchId={pitch.id}
-            fingerprint={route.fingerprint}
-            companyName={route.companyName}
-            companyDomain={route.companyDomain}
-            isCompanyReviewed={route.isCompanyReviewed}
-            hasVoiceIntro={route.includesVoiceIntro}
-            unchecked={unchecked}
-            isChecking={isChecking}
-          />
-        ),
-      }
-    : null;
+  const share = route?.isRouteOpen || isWaiting ? await shareStart(user.id) : null;
+  const apply =
+    route?.isRouteOpen && share
+      ? {
+          blockers: route.blockers,
+          act: (
+            <ApplyButton
+              pitchId={pitch.id}
+              fingerprint={route.fingerprint}
+              companyName={route.companyName}
+              companyDomain={route.companyDomain}
+              isCompanyReviewed={route.isCompanyReviewed}
+              hasVoiceIntro={route.includesVoiceIntro}
+              share={share}
+              unchecked={unchecked}
+              isChecking={isChecking}
+            />
+          ),
+        }
+      : null;
   const tooSoon =
     isWaiting && !pitch.company.isOnHold
       ? await tooSoonFor(
@@ -171,6 +175,9 @@ export default async function PitchPage({ params }: { params: Promise<{ pitchId:
                   hasVoiceIntro={pitch.voice.isIncluded}
                 />
               ) : null
+            }
+            share={
+              isAlsoOnRolish && share ? { companyName: pitch.company.name, start: share } : null
             }
             isSecond={apply !== null}
             isChecking={isChecking}

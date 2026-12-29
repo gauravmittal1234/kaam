@@ -1,4 +1,5 @@
 import type { HiringActor } from './access';
+import type { SharedFacts } from '@/lib/shared-facts';
 import { backgroundOf, type Background } from './background';
 import { countWaiting, loadApplicants, loadCompanyThreads } from './application-queries';
 import { emptyStageCounts, APPLICANTS_SHOWN, CONVERSATIONS_SHOWN } from './types';
@@ -27,6 +28,8 @@ export interface Applicant {
   headline: string | null;
   /** The job they hold and the years behind them, as that resume states them. */
   background: Background;
+  /** What they ticked to share when they applied. */
+  shared: SharedFacts;
   /** Their idea for the team, in one line: the title of the case study they sent. */
   idea: string;
   roleId: number;
@@ -71,6 +74,7 @@ const toApplicant = (row: Row): Applicant => ({
   candidateName: row.candidateName,
   headline: headlineOf(row.resumeOutline, row.candidateName),
   background: backgroundOf(row.resumeOutline),
+  shared: row.shared,
   idea: ideaOf(row),
   roleId: row.roleId,
   roleTitle: row.roleTitle,

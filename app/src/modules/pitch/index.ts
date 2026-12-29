@@ -10,6 +10,7 @@ import { getConfig } from '@/lib/config';
 import type { DbOrTx } from '@/lib/db';
 import { errors } from '@/lib/errors';
 import { enqueue } from '@/lib/jobs/queue';
+import { NOTHING_SHARED, type SharedFacts } from '@/lib/shared-facts';
 import { lockCompanyStanding } from '@/modules/companies';
 import { getMatchForRole } from '@/modules/matching';
 import { getConfirmedProfile, getVoiceIntro } from '@/modules/profile';
@@ -663,18 +664,25 @@ export async function approvePitch(
 
 /**
  * The candidate presses Send. Keeps whether the screen said the pitch would also appear
- * for the company's hiring team on Rolish: without that, it never does. Must run in the
- * sender's transaction.
+ * for the company's hiring team on Rolish: without that, it never does. With it goes what they
+ * ticked to share with that team. Must run in the sender's transaction.
  */
 export async function recordRolishNotice(
   userId: number,
   pitchId: number,
   isShown: boolean,
   tx: DbOrTx,
+  shared: SharedFacts = NOTHING_SHARED,
 ): Promise<void> {
   const pitch = await lockOwnPitch(tx, userId, pitchId);
   if (!pitch || pitch.sentAt || pitch.sendLockedAt) return;
-  await updatePitch(tx, pitchId, { isRolishNoticeShown: isShown });
+  const { noticeDays, city, isOpenToMove } = isShown ? shared : NOTHING_SHARED;
+  await updatePitch(tx, pitchId, {
+    isRolishNoticeShown: isShown,
+    sharedNoticeDays: noticeDays,
+    sharedCity: city,
+    isOpenToMove,
+  });
 }
 
 /**

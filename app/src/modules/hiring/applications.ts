@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { recordAudit } from '@/lib/audit';
 import type { DbOrTx } from '@/lib/db';
 import { errors } from '@/lib/errors';
+import type { SharedFacts } from '@/lib/shared-facts';
 import { enqueueIn } from '@/lib/jobs/queue';
 import { readVoiceIntro } from '@/modules/profile';
 import type { HiringActor } from './access';
@@ -133,6 +134,8 @@ export interface ApplicationDetail {
   caseStudyBody: string;
   resumeBody: string;
   hasVoiceIntro: boolean;
+  /** What they ticked to share when they applied. */
+  shared: SharedFacts;
   notes: NoteView[];
   hasOlderNotes: boolean;
   messages: ThreadMessage[];

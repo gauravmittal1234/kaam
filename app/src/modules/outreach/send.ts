@@ -5,6 +5,7 @@ import { getDb, type DbOrTx } from '@/lib/db';
 import { AppError, errors } from '@/lib/errors';
 import { enqueueIn } from '@/lib/jobs/queue';
 import { getLogger } from '@/lib/logger';
+import type { SharedFacts } from '@/lib/shared-facts';
 import {
   APPLIED_LOCKED,
   approvePitch,
@@ -372,6 +373,7 @@ export async function approveAndSend(
     now?: Date;
     seen: SeenBeforeSend;
     rolishNoticeShown?: boolean;
+    shared?: SharedFacts;
     sourcesNoticeShown?: boolean;
   },
 ): Promise<{ messageId: number }> {
@@ -393,6 +395,8 @@ export async function requestSend(
     now?: Date;
     /** The screen said the pitch would also appear for the hiring team on Rolish. */
     rolishNoticeShown?: boolean;
+    /** What they ticked to share with that team. */
+    shared?: SharedFacts;
     /** The screen said the page shows where its facts about the company were read. */
     sourcesNoticeShown?: boolean;
     /** What was on the screen: the words and people by their fingerprint, and the mailbox. */
@@ -425,7 +429,13 @@ export async function requestSend(
       throw errors.conflict(PITCH_CHANGED);
     }
     const { content } = approved;
-    await recordRolishNotice(userId, pitchId, options.rolishNoticeShown === true, tx);
+    await recordRolishNotice(
+      userId,
+      pitchId,
+      options.rolishNoticeShown === true,
+      tx,
+      options.shared,
+    );
     const caseStudy = content.attachments.find((file) => file.kind === 'case_study');
     const target = {
       userId,

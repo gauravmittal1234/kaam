@@ -120,6 +120,7 @@ export { nextMove } from './next-move';
 export {
   dismissHiringAnswer,
   getHiringAttention,
+  getLastShared,
   getOwnApplicationForPitch,
   getOwnThread,
   listOwnApplications,

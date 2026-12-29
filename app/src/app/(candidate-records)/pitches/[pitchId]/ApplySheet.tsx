@@ -4,6 +4,7 @@ import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { applyThroughRolishAction } from '@/app/actions/applications';
 import { Problem, useRun } from '@/components/forms';
+import { ShareFacts, useShareFacts, type ShareStart } from '@/components/forms/ShareFacts';
 import { Button, Dialog, Icon } from '@/components/ui';
 import { UnopenedNote, useWorkspace } from '@/modules/pitch/components/Workspace';
 import styles from './apply-sheet.module.css';
@@ -19,6 +20,7 @@ export function ApplyButton({
   companyDomain,
   isCompanyReviewed,
   hasVoiceIntro,
+  share: start,
   unchecked,
   isChecking = false,
 }: {
@@ -28,6 +30,8 @@ export function ApplyButton({
   companyDomain: string | null;
   isCompanyReviewed: boolean;
   hasVoiceIntro: boolean;
+  /** Where the ticks of "Also share" start. */
+  share: ShareStart;
   /** "2 sentences not checked", where there are any. */
   unchecked: string | null;
   isChecking?: boolean;
@@ -37,6 +41,7 @@ export function ApplyButton({
   const isEditing = useWorkspace().editing.length > 0;
   const [isOpen, setIsOpen] = useState(false);
   const [seen, setSeen] = useState(fingerprint);
+  const share = useShareFacts(start);
   const isChanged = seen !== fingerprint;
   const close = () => {
     setIsOpen(false);
@@ -69,12 +74,16 @@ export function ApplyButton({
               busy={pending}
               disabled={isChanged}
               data-testid="apply-through-rolish"
-              onClick={() =>
+              onClick={() => {
+                if (share.problem) {
+                  setError(share.problem);
+                  return;
+                }
                 run(
-                  () => applyThroughRolishAction(pitchId, seen),
+                  () => applyThroughRolishAction(pitchId, seen, share.facts),
                   () => router.push(`/apply/${pitchId}`),
-                )
-              }
+                );
+              }}
             >
               Apply now
             </Button>
@@ -109,6 +118,7 @@ export function ApplyButton({
               </span>
             </li>
           </ul>
+          <ShareFacts share={share} companyName={companyName} />
           <UnopenedNote onOpen={close} unchecked={unchecked} />
           {isChanged && !pending && !error ? (
             <p role="alert" className={styles.warn}>

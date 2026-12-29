@@ -3,6 +3,7 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { sendPitchAction } from '@/app/actions/outreach';
 import { Problem, useRun } from '@/components/forms';
+import { ShareFacts, useShareFacts, type ShareStart } from '@/components/forms/ShareFacts';
 import { Avatar, Badge, Button, Dialog, Icon, type IconName } from '@/components/ui';
 import { ConnectButton, ConnectPanel } from '@/modules/mailbox/components';
 import { UnopenedNote, useWorkspace } from '@/modules/pitch/components/Workspace';
@@ -32,6 +33,8 @@ export interface SendButtonProps {
   hasVoiceIntro: boolean;
   /** Said here when the pitch also goes to the hiring team on Rolish. Without it, it does not. */
   rolishNotice?: ReactNode;
+  /** With that notice: what they may tell that team besides, and where the ticks start. */
+  share?: { companyName: string; start: ShareStart } | null;
   /** Applying on Rolish is the main button; this is the other way. */
   isSecond?: boolean;
   isChecking?: boolean;
@@ -60,6 +63,7 @@ export function SendButton(props: SendButtonProps) {
     });
     return () => clearTimeout(timer);
   }, []);
+  const share = useShareFacts(props.share?.start ?? NO_SHARE);
   const isChanged = seen !== fingerprint;
   const close = () => {
     setIsOpen(false);
@@ -95,6 +99,7 @@ export function SendButton(props: SendButtonProps) {
                 fingerprint={seen}
                 isChanged={isChanged}
                 sending={sending}
+                facts={share}
                 onSent={close}
               />
             ) : mail.state === 'off' ? null : (
@@ -108,7 +113,7 @@ export function SendButton(props: SendButtonProps) {
           </>
         }
       >
-        <Sheet {...props} onLeave={close} />
+        <Sheet {...props} facts={share} onLeave={close} />
         {isChanged && !sending.pending && !sending.error ? (
           <p role="alert" className={styles.sheetNote}>
             <Icon name="alert" size="sm" />
@@ -121,6 +126,14 @@ export function SendButton(props: SendButtonProps) {
   );
 }
 
+const NO_SHARE: ShareStart = {
+  isNoticeOn: false,
+  noticeDays: null,
+  isCityOn: false,
+  city: '',
+  isMoveOn: false,
+};
+
 function SendNow({
   pitchId,
   fingerprint,
@@ -128,8 +141,10 @@ function SendNow({
   rolishNotice,
   isChanged,
   sending,
+  facts,
   onSent,
 }: SendButtonProps & {
+  facts: ReturnType<typeof useShareFacts>;
   isChanged: boolean;
   sending: ReturnType<typeof useRun>;
   onSent: () => void;
@@ -143,18 +158,23 @@ function SendNow({
       busy={sending.pending}
       disabled={!isSettled || isChanged}
       data-testid="send-pitch"
-      onClick={() =>
+      onClick={() => {
+        if (rolishNotice && facts.problem) {
+          sending.setError(facts.problem);
+          return;
+        }
         sending.run(
           () =>
             sendPitchAction(pitchId, {
               fingerprint,
               from: mail.address,
               isRolishNoticeShown: Boolean(rolishNotice),
+              shared: rolishNotice ? facts.facts : undefined,
               isSourcesNoticeShown: true,
             }),
           onSent,
-        )
-      }
+        );
+      }}
     >
       <Icon name="send" size="sm" />
       Send now
@@ -172,8 +192,10 @@ function Sheet({
   unchecked,
   hasVoiceIntro,
   rolishNotice,
+  share,
+  facts,
   onLeave,
-}: SendButtonProps & { onLeave: () => void }) {
+}: SendButtonProps & { facts: ReturnType<typeof useShareFacts>; onLeave: () => void }) {
   // First the mailbox. The rest is said when they are back, with Send now under it.
   if (mail.state === 'not_connected' || mail.state === 'needs_reconnect') {
     return (
@@ -209,6 +231,9 @@ function Sheet({
       {/* At most two notes: what to look at again, and who else sees it. */}
       <UnopenedNote onOpen={onLeave} unchecked={unchecked} />
       {rolishNotice}
+      {rolishNotice && share && mail.state === 'ready' ? (
+        <ShareFacts share={facts} companyName={share.companyName} />
+      ) : null}
       {mail.state === 'off' ? (
         <p className={styles.notice} data-testid="mail-state">
           <Icon name="info" size="sm" />

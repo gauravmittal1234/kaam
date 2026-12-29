@@ -215,6 +215,7 @@ describe('applicants across roles', () => {
       'receivedAt',
       'roleId',
       'roleTitle',
+      'shared',
       'source',
       'stage',
     ]);

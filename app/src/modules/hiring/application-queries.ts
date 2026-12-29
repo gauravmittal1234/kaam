@@ -29,6 +29,13 @@ import { MESSAGES_SHOWN, NOTES_SHOWN, ROLE_APPLICATIONS_SHOWN } from './types';
 /** The resume they sent without its bullet points: the jobs, the employers and the dates. */
 const RESUME_OUTLINE = sql<string>`regexp_replace(${applications.resumeBody}, '\\n\\s*[•*-]\\s[^\\n]*', '', 'g')`;
 
+/** What the candidate ticked to share with this application, and nothing newer. */
+const SHARED = {
+  noticeDays: applications.sharedNoticeDays,
+  city: applications.sharedCity,
+  isOpenToMove: applications.isOpenToMove,
+};
+
 // --- taking an application in ------------------------------------------------
 
 export interface NewApplication {
@@ -45,6 +52,9 @@ export interface NewApplication {
   resumeBody: string;
   voiceIntroId: number | null;
   contentHash: string;
+  sharedNoticeDays: number | null;
+  sharedCity: string | null;
+  isOpenToMove: boolean;
 }
 
 /** Insert once per pitch (and per candidate and role). Returns the id and whether it is new. */
@@ -133,6 +143,7 @@ const hiringColumns = {
   caseStudyTitle: applications.caseStudyTitle,
   caseStudyBody: applications.caseStudyBody,
   resumeBody: applications.resumeBody,
+  shared: SHARED,
   // Only while the recording is still there: the candidate can delete it.
   hasVoiceIntro: sql<boolean>`EXISTS (SELECT 1 FROM voice_intros v
     WHERE v.id = "applications"."voice_intro_id" AND v.deleted_at IS NULL)`,
@@ -592,6 +603,7 @@ export async function loadApplicants(
       emailSubject: applications.emailSubject,
       caseStudyTitle: applications.caseStudyTitle,
       resumeOutline: RESUME_OUTLINE,
+      shared: SHARED,
       unansweredAt: UNANSWERED_AT,
       timesAskedAt: sql<Date | null>`${askedForTimes('updated_at')}`.mapWith(interviews.updatedAt),
       timesAskedNote: sql<string | null>`${askedForTimes('change_note')}`,
@@ -712,6 +724,7 @@ const ownColumns = {
   candidateName: applications.candidateName,
   repliesOpenedAt: applications.repliesOpenedAt,
   stageSeenEventId: applications.stageSeenEventId,
+  shared: SHARED,
   isOnHold: sql<boolean>`${companies.heldAt} IS NOT NULL`,
 };
 
@@ -746,9 +759,21 @@ export async function loadOwnSentContent(userId: number, applicationId: number) 
       caseStudyBody: applications.caseStudyBody,
       resumeBody: applications.resumeBody,
       voiceIntroId: applications.voiceIntroId,
+      shared: SHARED,
     })
     .from(applications)
     .where(and(eq(applications.id, applicationId), eq(applications.candidateUserId, userId)))
+    .limit(1);
+  return row ?? null;
+}
+
+/** What the caller ticked to share the last time. Null: they have never been asked. */
+export async function loadLastShared(userId: number) {
+  const [row] = await getDb()
+    .select(SHARED)
+    .from(applications)
+    .where(eq(applications.candidateUserId, userId))
+    .orderBy(desc(applications.createdAt), desc(applications.id))
     .limit(1);
   return row ?? null;
 }
