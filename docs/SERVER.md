@@ -57,6 +57,16 @@ Every push to `main` that passes all checks is delivered by itself. Changes to d
 
 **A migration must leave the version before it working**, because the database does not go back. Add first; remove in a later update.
 
+### By hand, when GitHub cannot build
+
+Only with the founder's yes, and only after every test has passed on this computer: GitHub's own checks, `deploy/test/server.sh` among them, are skipped. Done once, on 29 December 2026 (commit `5185b96`).
+
+1. In a clean copy of `main` without `.env` files: `npm ci`, then `ENV_FILES=off npm run build` in `app/`.
+2. On a Mac, ask for the server's kind of packages: `npm_config_os=linux npm_config_cpu=x64 npm_config_libc=glibc COPYFILE_DISABLE=1 deploy/package.sh release.tar.gz`. Look through the file for keys.
+3. `sudo rolish backup` on the server.
+4. As `deploy`, unpack into `/srv/rolish/releases/<UTC time>-<first 12 of the commit>`, with `umask 022` and `tar --no-same-owner`. Compare the checksum, and load `sharp`, `pg`, `next` and `tsx` there once.
+5. As `deploy`: `/usr/local/lib/rolish/activate <that folder>`. It goes back by itself if the new version does not answer.
+
 ## Putting a backup back
 
 Into a new, empty database, never over the one in use:

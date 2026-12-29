@@ -701,3 +701,4 @@
 | 715 | A time proposed in the last reply can be kept from the application as well, with the name of who wrote filled in. Adds to 709 | The two pages about one conversation offered different things | Yes |
 | 716 | A job with the same company and title as an offer they have is not suggested on Home | It was advice to apply for a job already offered | Yes |
 | 717 | A job with no address yet says "We look for an address", not "Apply on their site" | Rolish can still pitch it | Yes |
+| 718 | With the founder's yes, commit `5185b96` was delivered to the server by hand, without GitHub's checks. Each such delivery needs its own yes | GitHub's build time was used up until 1 January, and the live version hid offers and could send 48 as ₹48 a year | Yes: `sudo rolish rollback` |
