@@ -7,8 +7,8 @@ Things the build cannot do without you. Add to this list during the build; do no
    - say yes to one delivery straight to the server, with the package GitHub already built (commit `031142c`; only tests changed after it), or
    - set a small spending limit on GitHub under Settings, Billing and plans, or
    - wait until 1 January, when the free minutes should start again.
-1. Sign in at https://app.rolish.in and say what looks wrong. The last scores are in `docs/reviews/17-panel.md`: candidate 7.1 on a computer and 6.7 on a phone, hiring 6.3, public pages 6.9, of 10.
-2. **The name of who runs Rolish and a contact address that may be shown publicly.** The website, the privacy page, the resume comparison and both assistant listings all wait for these.
+1. Sign in at https://app.rolish.in and say what looks wrong. The last scores are in `docs/reviews/18-panel.md`: candidate 7.0 on a computer and 6.7 on a phone, hiring 6.5 and 6, public pages 6.5, of 10.
+2. **The name of who runs Rolish and a contact address that may be shown publicly.** The website, the privacy page, the resume comparison and both assistant listings all wait for these. Review 18 named this the strongest reason to distrust the site: nobody stands behind it and nobody can be written to.
 3. A lawyer's yes to the privacy page (`site/policies/privacy.md`). Ask also about placement-agency rules and paid plans (`docs/research/12-seo-strategy.md`).
 4. Switches that are off and can be opened by you: `CHECK_ENABLED` ("Is this job real?"), `PREVIEW_ENABLED` (open jobs without an account), `PREVIEW_RESUME_ENABLED` (after point 3). They are in `/etc/rolish/rolish.env` on the server.
 5. Google Search Console: one DNS record at GoDaddy, so that Google can be asked to read the site.
