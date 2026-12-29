@@ -32,3 +32,17 @@ Lowest: checking the profile (5 and 4.5), the first pitch (5), Groups (5.5 and 6
 ## Not checked by the judge
 
 Real voice, PDF upload, LinkedIn import, Gmail, a finished prep, a brand-new hiring account, messages with real replies, long lists.
+
+## What was done about it (same day)
+
+All 13 points were worked on in five parts and joined. They have not been scored again.
+
+- **1:** how a pitch can go out is known from stored facts and shown on the card, the job and a first step before anything is written. With no address, the pitch can be used on the company's own page.
+- **2:** a shared inbox takes one new pitch a week from each candidate and ten a day in all. The founder has still to confirm this rule.
+- **3, 5, 10:** the profile check, the resume highlight, and Word files at sign-up.
+- **4, 8, 11:** "Shortlisted" and "Heard back" mean one thing everywhere; every application on Rolish has a thread in Messages; hiring search finds people.
+- **6, 9:** jobs with an application leave the lists and the morning email; the calendar shows no made-up interviews.
+- **7, 12:** the broken and misleading labels.
+- **13:** Home is one ranked list for today, the first job stands near the top on a phone, the plan starts with this week, job cards line up, and applying on Rolish ends like sending an email.
+
+Decisions 598 to 629.
