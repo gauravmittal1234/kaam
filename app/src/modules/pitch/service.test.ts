@@ -803,7 +803,7 @@ describe('approval', () => {
     await setSizeTier(ravi, other, 'large');
     await expect(approvePitch(ravi, other, { now: nextDay })).rejects.toMatchObject({
       code: 'conflict',
-      message: expect.stringMatching(/You have already written to careers@.* from 4 Jan/),
+      message: expect.stringMatching(/You wrote to careers@.* from 4 Jan/),
     });
   });
 

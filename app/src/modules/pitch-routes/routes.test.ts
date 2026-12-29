@@ -87,7 +87,7 @@ describe('how a pitch can go out, before it is written', () => {
     const theirs = await routeOf(rows[0]!.id, ravi);
     expect(theirs).toMatchObject({ kind: 'inbox', isOpen: false });
     expect(theirs.opensOn).toEqual(new Date(NOW.getTime() + 6 * DAY));
-    expect(theirs.reason).toContain('You have already written to careers@');
+    expect(theirs.reason).toContain('You wrote to careers@');
     expect(routeText(theirs)).toBe('Email can go from 4 Jan');
     // Its own pitch never stands in its own way.
     expect((await routeOf(world.roleId, ravi)).isOpen).toBe(true);

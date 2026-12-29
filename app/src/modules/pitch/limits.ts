@@ -93,7 +93,7 @@ export const freeDay = (date: Date): string =>
 export function notYetText({ email, from, why }: NotYet): string {
   const day = freeDay(from);
   if (why === 'you')
-    return `You have already written to ${email} this week, and each candidate can send it one new pitch a week. This one can go from ${day}, or choose someone else.`;
+    return `You wrote to ${email} this week, and that inbox takes one new pitch a week from each person. This one can go from ${day}, or choose someone else.`;
   if (why === 'full')
     return `${email} has had ${SHARED_INBOX_PITCHES_PER_DAY} new pitches through Rolish in the last 24 hours, which is the most we send one inbox in a day. This one can go from ${day}, or choose someone else.`;
   return `${email} has already had a pitch through Rolish this week, and we hold to one a week per person. This one can go from ${day}, or choose someone else.`;

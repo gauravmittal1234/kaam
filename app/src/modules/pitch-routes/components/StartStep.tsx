@@ -35,11 +35,11 @@ function say(
         icon: route.kind === 'inbox' ? 'send' : 'user',
         title: route.kind === 'inbox' ? 'Their careers inbox' : (name ?? 'A person there'),
         state: route.opensOn ? `Can go from ${shortDay(route.opensOn)}` : 'Open today',
-        text: (
+        // The reason names the address itself.
+        text: route.reason ?? (
           <>
             <b>{email}</b>
-            {'. '}
-            {route.reason ?? `It goes from your own mailbox, after you approve it.${andLook}`}
+            {`. It goes from your own mailbox, after you approve it.${andLook}`}
           </>
         ),
       };
