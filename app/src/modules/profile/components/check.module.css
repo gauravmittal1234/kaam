@@ -20,6 +20,16 @@
   grid-template-columns: minmax(0, 1fr);
   gap: 16px;
 }
+.left {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0 8px;
+}
+.left button {
+  margin-block: -8px;
+}
 .error {
   font-weight: 500;
   color: var(--red);
@@ -109,6 +119,9 @@
   font: var(--t-meta);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
+}
+.moves button:disabled {
+  background: none;
 }
 .read {
   display: grid;
@@ -349,6 +362,9 @@
   }
   .pick label {
     min-height: 44px;
+  }
+  .left button {
+    margin-right: -12px;
   }
 }
 @media (max-width: 640px) {

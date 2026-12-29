@@ -148,6 +148,30 @@ describe('toResumeDraft', () => {
     expect(resumeDraftSchema.safeParse(draft).success).toBe(true);
   });
 
+  it('does not doubt what the resume says word for word, however it was quoted', () => {
+    const wrong = 'not a line of it';
+    const draft = toResumeDraft(
+      ai({
+        headline: { value: 'Product Manager', source: wrong },
+        location: { value: 'Pune', source: wrong },
+        skills: [
+          { name: 'SQL', source: wrong },
+          // Inside another word, and nowhere at all.
+          { name: 'QL', source: wrong },
+          { name: 'Go', source: wrong },
+        ],
+      }),
+      RESUME,
+    );
+    expect(draft?.headline?.source).toBe('Product Manager · Bengaluru');
+    expect(draft?.location?.source).toBeNull();
+    expect(draft?.skills.map((skill) => skill.source)).toEqual([
+      'Skills: SQL, Experiment design',
+      null,
+      null,
+    ]);
+  });
+
   it('caps how many items it keeps', () => {
     const many = Array.from({ length: 200 }, (_, index) => ({
       name: `Skill ${index}`,

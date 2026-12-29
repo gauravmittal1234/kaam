@@ -244,7 +244,7 @@ export function CheckProfile({
               isOpen={isOpen(step)}
               answers={answers}
               skills={draft.skills}
-              near={near === null ? null : (lines[near]?.trim() ?? null)}
+              near={near === null ? null : (lines[near]?.replace(/^[\s•*-]+/, '').trim() ?? null)}
               title={title}
               onMove={(by) => show(steps[at + by]?.key ?? null)}
               onAnswer={answer}
@@ -435,19 +435,21 @@ export function CheckProfile({
                   {error}
                 </p>
               ) : open.length > 0 ? (
-                `${plural(open.length, 'line')} left to check`
+                <div className={styles.left}>
+                  {plural(open.length, 'line')} left to check
+                  {canLeaveRest ? (
+                    <Button size="sm" variant="ghost" onClick={() => setLeaving(true)}>
+                      {open.length === 1
+                        ? 'Leave out the one I did not check'
+                        : `Leave out the ${open.length} I did not check`}
+                    </Button>
+                  ) : null}
+                </div>
               ) : (
                 'You can change any of it later.'
               )
             }
           >
-            {canLeaveRest ? (
-              <Button variant="ghost" onClick={() => setLeaving(true)}>
-                {open.length === 1
-                  ? 'Leave out the one I did not check'
-                  : `Leave out the ${open.length} I did not check`}
-              </Button>
-            ) : null}
             <Button
               variant={open.length > 0 ? 'outline' : 'primary'}
               busy={pending}
