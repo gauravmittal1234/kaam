@@ -10,7 +10,7 @@ import {
   pageAddressUrl,
 } from '@/modules/resumes';
 import { getAllowance } from '@/modules/plans';
-import { LimitNote } from '@/modules/plans/components';
+import { LimitNote, PassLine } from '@/modules/plans/components';
 import { LinkedInMakeover } from '@/modules/resumes/components';
 import { countToImprove } from '../review/aim-jobs';
 import { readAsks } from './asks';
@@ -35,8 +35,15 @@ export default async function LinkedInPage() {
       initial={makeover}
       isUsedUp={!allowance.isAllowed}
       note={
-        allowance.isAllowed ? null : (
-          <LimitNote allowance={allowance} also="You can still change every text yourself." />
+        allowance.isAllowed ? (
+          <PassLine allowance={allowance} back="/resume/linkedin" />
+        ) : (
+          <LimitNote
+            allowance={allowance}
+            owner={{ userId: user.id }}
+            back="/resume/linkedin"
+            also="You can still change every text yourself."
+          />
         )
       }
       facts={{

@@ -34,6 +34,8 @@ export interface Feature {
   about: string;
   /** Free in each calendar month (India). */
   freePerMonth: number;
+  /** What uses one up, and what never does. */
+  counts: string;
   /** What is not counted, and what stays when it is used up. */
   stays: string;
   /**
@@ -67,6 +69,8 @@ export const FEATURES: readonly Feature[] = [
     one: 'pitch',
     many: 'pitches',
     about: 'An idea page, an email and a resume for one job',
+    counts:
+      'Starting a pitch uses one. Changing it, sending it and trying a failed draft again do not.',
     freePerMonth: 5,
     stays:
       'Every pitch you have started stays open: edit it, send it, follow it up. Trying a failed draft again is not counted.',
@@ -81,6 +85,7 @@ export const FEATURES: readonly Feature[] = [
     one: 'preparation',
     many: 'preparations',
     about: 'The company, likely questions and your own answers',
+    counts: 'A preparation uses one, but never for an interview in your calendar on Rolish.',
     freePerMonth: 2,
     stays:
       'An interview that is in your calendar on Rolish can always be prepared for. It is never counted.',
@@ -95,6 +100,7 @@ export const FEATURES: readonly Feature[] = [
     one: 'practice answer',
     many: 'practice answers',
     about: 'Answer aloud or in writing, and hear what to change',
+    counts: 'Each practice answer uses one, and a practice you began can always be finished.',
     freePerMonth: 20,
     stays: 'The questions, your answers and the feedback you have stay open.',
     isReady: true,
@@ -108,6 +114,7 @@ export const FEATURES: readonly Feature[] = [
     one: 'LinkedIn rewrite',
     many: 'LinkedIn rewrites',
     about: 'Headline, about and job lines from your own facts',
+    counts: 'A LinkedIn rewrite uses one only when the words are written.',
     freePerMonth: 1,
     stays: 'What was written for you stays, to copy whenever you like.',
     isReady: true,
@@ -121,6 +128,7 @@ export const FEATURES: readonly Feature[] = [
     one: 'new role',
     many: 'new roles',
     about: 'Posted on Rolish and matched to people it fits',
+    counts: 'Posting a role uses one. Changing, closing and opening it again do not.',
     freePerMonth: 5,
     stays:
       'Roles that are open stay open. Changing, closing and opening them again is not counted.',
@@ -135,6 +143,7 @@ export const FEATURES: readonly Feature[] = [
     one: 'invitation',
     many: 'invitations',
     about: 'Ask somebody who chose to be found if they want to talk',
+    counts: 'Each invitation you send uses one. Writing to who said yes does not.',
     freePerMonth: 10,
     stays: 'Invitations you have sent can still be answered, and you can write to who said yes.',
     isReady: true,
@@ -148,6 +157,7 @@ export const FEATURES: readonly Feature[] = [
     one: 'role with a scorecard',
     many: 'roles with a scorecard',
     about: 'One shared scorecard, and candidates side by side',
+    counts: 'A role uses one when you first give it a scorecard, however many people you score.',
     freePerMonth: 2,
     stays: 'Scorecards you have started can always be filled in and read.',
     isReady: true,
@@ -213,7 +223,7 @@ export const TAX_LINE: string | null = null;
 
 /** Decision 723. Staff decide each one; see `/staff/plans`. */
 export const REFUND_LINE =
-  'Changed your mind? Ask within 7 days, before you use anything from the pass, and all of it comes back. After that, ask anyway: a person at Rolish reads it and answers.';
+  'A pass nobody has used is refunded in full if you ask within 7 days of paying.';
 
 /** What nobody is ever asked to pay for. Shown on the page, so keep it true. */
 export const ALWAYS_FREE: Record<Audience, { title: string; text: string }[]> = {

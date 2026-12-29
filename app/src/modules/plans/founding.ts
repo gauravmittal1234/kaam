@@ -1,4 +1,5 @@
 import { recordAudit } from '@/lib/audit';
+import { getConfig } from '@/lib/config';
 import { first, inSqlTransaction, lockKey, sqlPool, type Sql } from '@/lib/db/tx';
 import { errors } from '@/lib/errors';
 import { indiaDate, isWeekday } from '@/lib/india-time';
@@ -49,6 +50,13 @@ interface At {
   now?: Date;
 }
 
+/**
+ * Off until the founder agrees to it: FOUNDING_OFFER=yes, and only once plans are open. While it
+ * is off no company sees or can take it. A company that has a place keeps it either way.
+ */
+export const isFoundingOpen = (now: Date = new Date()): boolean =>
+  arePlansOn(now) && getConfig().isFoundingOffered;
+
 const PLACES_KEY = 'plans:founding-places';
 const PLACE_COLUMNS = `f.place, f.company_id AS "companyId", f.pass_id AS "passId",
   f.accepted_at AS "acceptedAt", f.may_be_named AS "mayBeNamed",
@@ -56,7 +64,9 @@ const PLACE_COLUMNS = `f.place, f.company_id AS "companyId", f.pass_id AS "passI
 
 /** How many places nobody has taken: counted, each time. */
 export async function countPlacesLeft(tx: Sql = sqlPool()): Promise<number> {
-  const row = first(await tx.query<{ n: number }>('SELECT count(*)::int AS n FROM founding_places'));
+  const row = first(
+    await tx.query<{ n: number }>('SELECT count(*)::int AS n FROM founding_places'),
+  );
   return Math.max(0, FOUNDING.places - (row?.n ?? 0));
 }
 
@@ -77,7 +87,7 @@ export interface FoundingOffer {
   isReviewed: boolean;
 }
 
-/** For the team's own page. Null while plans are not open: then there is no offer. */
+/** For the team's own page. Null while it is off, unless the company has a place from before. */
 export async function getFoundingOffer(
   companyId: number,
   { now = new Date() }: At = {},
@@ -88,7 +98,7 @@ export async function getFoundingOffer(
     countPlacesLeft(),
     isCompanyReviewed(sqlPool(), companyId),
   ]);
-  return { place, left, isReviewed };
+  return place || isFoundingOpen(now) ? { place, left, isReviewed } : null;
 }
 
 async function isCompanyReviewed(tx: Sql, companyId: number, lock = ''): Promise<boolean> {
@@ -100,7 +110,10 @@ async function isCompanyReviewed(tx: Sql, companyId: number, lock = ''): Promise
   return rowCount === 1;
 }
 
-/** The same day six months on; the last of the month where there is no such day. */
+/** The first moment after a day. */
+const dayAfter = (day: string): Date => new Date(midnight(day).getTime() + DAY_MS);
+
+/** The same day some months on; the last of the month where there is no such day. */
 export function monthsAfter(day: string, months: number): string {
   const [year = 0, month = 1, date = 1] = day.split('-').map(Number);
   const last = new Date(Date.UTC(year, month - 1 + months + 1, 0)).getUTCDate();
@@ -118,7 +131,7 @@ export async function acceptFounding(
   { mayBeNamed }: { mayBeNamed: boolean },
   { now = new Date() }: At = {},
 ): Promise<{ place: number; created: boolean }> {
-  if (!arePlansOn(now)) throw errors.notFound();
+  if (!isFoundingOpen(now)) throw errors.notFound();
   const { companyId, userId } = actor;
   const owner = { companyId };
   const { pass, place, created } = await inSqlTransaction(async (tx) => {
@@ -132,7 +145,9 @@ export async function acceptFounding(
     );
     if (earlier) return { pass: null, place: earlier.place, created: false };
     if (!(await isCompanyReviewed(tx, companyId, 'FOR SHARE'))) {
-      throw errors.conflict('Rolish has to review your company first. We email you when it is done.');
+      throw errors.conflict(
+        'Rolish has to review your company first. We email you when it is done.',
+      );
     }
     const last = first(
       await tx.query<{ place: number }>(
@@ -153,9 +168,8 @@ export async function acceptFounding(
         [companyId, paymentsMode() === 'live', now],
       ),
     )?.endsAt;
-    // A pass ends at midnight, so `running` is the first day after it.
-    const from = indiaDate(running ?? new Date(now.getTime() + DAY_MS));
-    const endsAt = midnight(monthsAfter(from, FOUNDING.months));
+    const before = indiaDate(running ? new Date(running.getTime() - 1) : now);
+    const endsAt = dayAfter(monthsAfter(before, FOUNDING.months));
     const made = first(
       await tx.query<PassRow>(
         `INSERT INTO plan_passes (user_id, company_id, kind, plan, price_paise, days, extras,
@@ -166,7 +180,7 @@ export async function acceptFounding(
           userId,
           companyId,
           FOUNDING.plan,
-          Math.round((endsAt.getTime() - midnight(from).getTime()) / DAY_MS),
+          Math.round((endsAt.getTime() - dayAfter(before).getTime()) / DAY_MS),
           JSON.stringify(foundingExtras()),
           paymentsMode() === 'live',
           now,
@@ -223,11 +237,11 @@ export async function setFoundingNaming(
 /** The end of the fifth working day after somebody applied. Public holidays are not known here. */
 export function replyBy(appliedAt: Date): Date {
   let day = indiaDate(appliedAt);
-  for (let left: number = FOUNDING.replyDays; left > 0; ) {
+  for (let left: number = FOUNDING.replyDays; left > 0;) {
     day = indiaDate(new Date(midnight(day).getTime() + DAY_MS));
     if (isWeekday(day)) left -= 1;
   }
-  return new Date(midnight(day).getTime() + DAY_MS);
+  return dayAfter(day);
 }
 
 /**

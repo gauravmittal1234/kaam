@@ -1,0 +1,132 @@
+.mark {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 20px;
+  padding: 0 8px 0 5px;
+  border-radius: 10px;
+  background: var(--ind-soft);
+  color: var(--ind-deep);
+  font: var(--t-small);
+  font-weight: 600;
+}
+/* The half round and the quarter of the logo, in small. */
+.mark::before {
+  content: '';
+  width: 10px;
+  height: 10px;
+  border-radius: 0 5px 5px 0;
+  background: radial-gradient(circle at 0 100%, var(--mar) 0 4px, transparent 4.5px), var(--ind);
+}
+.line {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  color: var(--ink2);
+  text-align: left;
+}
+.line a {
+  color: var(--ind);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.limit {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  border: 1px solid var(--line2);
+  border-radius: 20px;
+  background: var(--surface);
+  overflow: hidden;
+}
+.kept,
+.ways {
+  min-width: 0;
+  padding: 24px;
+}
+.kept {
+  display: grid;
+  align-content: start;
+  gap: 14px;
+}
+.kept h2 {
+  font: 600 20px/28px var(--disp);
+  letter-spacing: -0.01em;
+  text-wrap: balance;
+}
+.kept ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.kept li {
+  display: grid;
+  padding: 8px 0;
+  border-top: 1px solid var(--line);
+}
+.kept li :is(a, b) {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font: var(--t-label);
+}
+.kept li a:hover {
+  color: var(--ind);
+}
+.kept li span {
+  font: var(--t-meta);
+  color: var(--mute);
+}
+.kept p,
+.ways p {
+  color: var(--ink2);
+}
+.other {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.ways {
+  display: grid;
+  align-content: start;
+  gap: 20px;
+  background: var(--tint);
+  border-left: 1px solid var(--line);
+}
+.ways > div {
+  display: grid;
+  justify-items: start;
+  gap: 4px;
+}
+.ways > div + div {
+  padding-top: 20px;
+  border-top: 1px solid var(--line2);
+}
+.ways h3 {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  font: var(--t-row);
+}
+.ways b {
+  color: var(--ink);
+  font-weight: 600;
+}
+.ways a {
+  margin-top: 8px;
+}
+@media (max-width: 860px) {
+  .limit {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .kept,
+  .ways {
+    padding: 20px 16px;
+  }
+  .ways {
+    border-left: 0;
+    border-top: 1px solid var(--line);
+  }
+}

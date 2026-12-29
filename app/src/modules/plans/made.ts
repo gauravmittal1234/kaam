@@ -56,7 +56,9 @@ export async function listMade(
   { now = new Date(), limit = 5 }: { now?: Date; limit?: number } = {},
 ): Promise<Made[]> {
   const [column, id] =
-    'userId' in owner ? (['user_id', owner.userId] as const) : (['company_id', owner.companyId] as const);
+    'userId' in owner
+      ? (['user_id', owner.userId] as const)
+      : (['company_id', owner.companyId] as const);
   const { rows } = await sqlPool().query<Made>(
     `SELECT ${LINE} FROM plan_uses used JOIN (${SOURCES[key]}) made USING (reference)
      WHERE used.${column} = $1 AND used.feature = $2 AND used.used_at >= $3

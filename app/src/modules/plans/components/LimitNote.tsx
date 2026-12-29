@@ -1,61 +1,86 @@
+import Link from 'next/link';
 import type { ReactNode } from 'react';
-import { ButtonLink, Card } from '@/components/ui';
+import { ButtonLink } from '@/components/ui';
 import { writeDay } from '@/lib/india-time';
-import type { Allowance } from '../allowance';
-import { countOf } from '../plans';
-import styles from './plans.module.css';
+import type { Allowance, Owner } from '../allowance';
+import { listMade } from '../made';
+import { addsOf, choosePath, countOf, plansFor } from '../plans';
+import { formatRupees, listOf } from '../words';
+import { PassMark } from './PassLine';
+import styles from './limit.module.css';
 
 /**
- * The moment something is used up: when there is more, and what goes on as before. It is news, not
- * a wall and not an advertisement, so the first thing on it is what still works.
+ * The moment something is used up. First what they made and what still works, then what happens if
+ * they do nothing, and only then what a pass gives and costs. It is news, not a wall.
  */
-export function LimitNote({
+export async function LimitNote({
   allowance,
+  owner,
+  back,
   also,
   children,
 }: {
   allowance: Allowance;
+  owner: Owner;
+  /** This page, to come back to after paying. */
+  back?: string;
   /** One more sentence about what still works on this page. */
   also?: string;
   /** What else can be done from here, today. */
   children?: ReactNode;
 }) {
-  const { feature, free, passes, freeAgainOn } = allowance;
-  const day = Number(freeAgainOn.slice(8));
-  const monthName = writeDay(freeAgainOn).split(' ')[2];
+  const { feature, free, passes, freeAgainOn, usedThisMonth } = allowance;
+  const made = await listMade(owner, feature.key, { limit: 3 });
+  const [pass] = plansFor(feature.audience);
+  const day = writeDay(freeAgainOn).replace(/^\w+ /, '');
+  const more = usedThisMonth - made.length;
   return (
-    <Card className={styles.limit} data-testid="limit-note">
-      <div className={styles.leaf} aria-hidden="true">
-        <span>{monthName}</span>
-        <b>{day}</b>
-      </div>
-      <div className={styles.limitText}>
-        <h2>
-          {countOf(feature, free.limit).replace(' ', ' more ')} on {day} {monthName}
+    <section className={styles.limit} aria-labelledby="limit-title" data-testid="limit-note">
+      <div className={styles.kept}>
+        <h2 id="limit-title">
+          You have used this month’s {free.limit === 1 ? feature.one : feature.many}
+          {passes.length > 0 ? ' and your pass’s' : ''}
         </h2>
+        {made.length > 0 ? (
+          <ul aria-label="Made this month">
+            {made.map(({ title, note, href }, index) => (
+              <li key={index}>
+                {href ? <Link href={href}>{title}</Link> : <b>{title}</b>}
+                <span>{note}</span>
+              </li>
+            ))}
+            {more > 0 ? (
+              <li>
+                <span>And {more} more this month</span>
+              </li>
+            ) : null}
+          </ul>
+        ) : null}
         <p>
-          You have used this month’s {free.limit}
-          {passes.length > 0 ? ' and everything in your pass' : ''}. {feature.stays}
+          {feature.stays}
           {also ? ` ${also}` : ''}
         </p>
-        <div className={styles.limitActions}>
-          {children}
-          <ButtonLink href={feature.audience === 'hiring' ? '/hiring/plans' : '/plans'} size="sm">
-            {passes.length > 0 ? 'See your passes' : 'See what a pass adds'}
-          </ButtonLink>
-        </div>
+        {children ? <div className={styles.other}>{children}</div> : null}
       </div>
-    </Card>
-  );
-}
-
-/** Beside the button that uses one: how many are left. Nothing where there is no limit. */
-export function LeftLine({ allowance }: { allowance: Allowance }) {
-  const { feature, left } = allowance;
-  if (left === null || !allowance.isAllowed) return null;
-  return (
-    <p className={styles.leftLine} data-testid="left-line">
-      This uses one. You have {countOf(feature, left)} left.
-    </p>
+      <div className={styles.ways}>
+        <div>
+          <h3>If you do nothing</h3>
+          <p>
+            {countOf(feature, free.limit).replace(' ', ' more ')} on <b>{day}</b>, free.
+          </p>
+        </div>
+        {pass ? (
+          <div>
+            <h3>
+              <PassMark /> {pass.name}, {formatRupees(pass.pricePaise)} once
+            </h3>
+            <p>Adds {listOf(addsOf(feature.audience, pass.extras))}. It never renews.</p>
+            <ButtonLink href={choosePath(feature.audience, back)} size="sm">
+              See the plans
+            </ButtonLink>
+          </div>
+        ) : null}
+      </div>
+    </section>
   );
 }

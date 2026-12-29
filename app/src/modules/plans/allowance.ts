@@ -53,7 +53,13 @@ interface Standing {
   isFromBefore: boolean;
   freeUsed: Map<string, number>;
   usedThisMonth: Map<string, number>;
-  passes: { id: number; isGrant: boolean; endsAt: Date; extras: Extras; used: Map<string, number> }[];
+  passes: {
+    id: number;
+    isGrant: boolean;
+    endsAt: Date;
+    extras: Extras;
+    used: Map<string, number>;
+  }[];
 }
 
 /** Has the first day of plans come? Until then there are no pages, links or limits. */

@@ -52,7 +52,11 @@ export async function acceptPaymentNotice(
     // The money is owed and is not on its way. A person has to look in the payment dashboard.
     getLogger().error('payments.refund_failed', { reference });
     if (reference) {
-      await noteProblem('refund_failed', reference, 'Razorpay took the refund, and then it failed.');
+      await noteProblem(
+        'refund_failed',
+        reference,
+        'Razorpay took the refund, and then it failed.',
+      );
     }
   } else if (about === 'session') {
     await lookLater(Number(id));

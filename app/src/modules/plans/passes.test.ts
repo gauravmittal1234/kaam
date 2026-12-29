@@ -7,6 +7,7 @@ import { closeDb, getPool } from '@/lib/db';
 import { getLogger } from '@/lib/logger';
 import { runInsiderUpkeep } from '@/modules/insiders/upkeep';
 import { accountBalance, ledgerTotals, listRefundsToSend } from '@/modules/ledger';
+import { listPaymentProblems, retryProblem, settleByHand } from '@/modules/payment-problems';
 import { overridePorts, resetPorts } from '@/ports/registry';
 import { resetDatabase } from '@/test/db';
 import { FakeRazorpay, sign } from '@/test/razorpay';
@@ -16,13 +17,14 @@ import {
   askForRefund,
   buyPass,
   checkPass,
+  getOpenPurchase,
   getPass,
   listPasses,
   loadPass,
   refundChoices,
 } from './passes';
 import { days, joinedAt, makeCompany, NOW, openPlans } from './testing';
-import { runPlansUpkeep } from './upkeep';
+import { fixPassPayment, runPlansUpkeep } from './upkeep';
 
 const MONTH = { plan: 'candidate-30', pricePaise: 999_00 };
 const QUARTER = { plan: 'candidate-90', pricePaise: 2_499_00 };
@@ -98,6 +100,21 @@ describe('buying, with the stand-in payments', () => {
     resetConfig();
     await expect(buy()).rejects.toThrow('Passes are not on sale yet.');
     expect((await getPool().query('SELECT 1 FROM plan_passes')).rowCount).toBe(0);
+  });
+
+  it('brings them back to a page of work only', async () => {
+    const { passId } = await buy({ ...MONTH, back: '/pitches/new?role=104' });
+    expect((await loadPass(passId))?.backTo).toBe('/pitches/new?role=104');
+    for (const back of ['https://bad.example', '//bad.example', '/account', '/prep/new?x=1']) {
+      const other = await buy({ ...MONTH, back });
+      expect((await loadPass(other.passId))?.backTo).toBeNull();
+    }
+  });
+
+  it('stops after ten purchases in a day', async () => {
+    for (let n = 0; n < 10; n += 1) await buy();
+    await expect(buy()).rejects.toThrow('10 purchases in 24 hours');
+    await buy(MONTH, days(2));
   });
 
   it('shows a pass to its owner only, and a team’s to the team', async () => {
@@ -352,6 +369,79 @@ describe('paying on Razorpay’s page', () => {
     openPlans(null);
     service.pay(off.order);
     expect(await checkPass(off.passId, { now: NOW })).toBe('returned');
+  });
+
+  it('puts a payment we were told of and never found on the list, until it is found', async () => {
+    const { passId, order } = await start();
+    const at = (minutes: number) => new Date(Date.now() + minutes * 60_000);
+    // Signed, so it books a look; the records show nothing yet.
+    expect(await noticed('order.paid', order)).toBe(200);
+    await runPlansUpkeep({ now: at(5) });
+    expect(await listPaymentProblems()).toEqual([]);
+    await runPlansUpkeep({ now: at(20) });
+    const [problem] = await listPaymentProblems();
+    expect(problem).toMatchObject({ kind: 'paid_no_pass', reference: `pass:${passId}` });
+    const retry = () =>
+      retryProblem(problem!.id, { by: 'staff:1', fixers: { pass: fixPassPayment } });
+    await expect(retry()).rejects.toThrow('the records still show no money');
+    expect(await listPaymentProblems()).toHaveLength(1);
+
+    service.pay(order);
+    expect(await retry()).toContain('was found');
+    expect(await status(passId)).toBe('active');
+    expect(await listPaymentProblems()).toEqual([]);
+    await expect(retry()).rejects.toThrow('settled already');
+  });
+
+  it('does not list a purchase that nobody said was paid', async () => {
+    await start();
+    await runPlansUpkeep({ now: new Date(Date.now() + 60 * 60_000) });
+    expect(await listPaymentProblems()).toEqual([]);
+  });
+
+  it('lists a refund that does not go, and never sends one that went by hand', async () => {
+    const { passId, order } = await start();
+    service.pay(order);
+    await checkPass(passId);
+    await answerRefund(passId, 'whole', { expectPaise: 999_00 });
+    service.balance = 0;
+    await runPlansUpkeep();
+    const [problem] = await listPaymentProblems();
+    expect(problem).toMatchObject({ kind: 'refund_failed', reference: `pass:${passId}` });
+    await expect(settleByHand(problem!.id, 'nothing_owed', { by: 'staff:1' })).rejects.toThrow(
+      'still owed',
+    );
+    await settleByHand(problem!.id, 'sent_by_hand', { by: 'staff:1' });
+    service.balance = 10_000_000;
+    await runPlansUpkeep();
+    expect(await listRefundsToSend('pass')).toEqual([]);
+    expect(service.refunds).toHaveLength(0);
+    expect(await listPaymentProblems()).toEqual([]);
+    expect((await books()).due).toBe(0);
+  });
+
+  it('takes a refund off the list by itself once it goes', async () => {
+    const { passId, order } = await start();
+    service.pay(order);
+    await checkPass(passId);
+    await answerRefund(passId, 'whole', { expectPaise: 999_00 });
+    service.balance = 0;
+    await runPlansUpkeep();
+    expect(await listPaymentProblems()).toHaveLength(1);
+    service.balance = 10_000_000;
+    await runPlansUpkeep();
+    expect(await listPaymentProblems()).toEqual([]);
+    expect(service.refunds).toHaveLength(1);
+  });
+
+  it('shows the purchase they left open, until it is paid or a day has gone', async () => {
+    const { passId, order } = await start();
+    expect((await getOpenPurchase(me()))?.id).toBe(passId);
+    expect(await getOpenPurchase({ userId: asha + 1 })).toBeNull();
+    expect(await getOpenPurchase(me(), { now: new Date(Date.now() + 25 * 3_600_000) })).toBeNull();
+    service.pay(order);
+    await checkPass(passId);
+    expect(await getOpenPurchase(me())).toBeNull();
   });
 
   it('leaves refunds of passes and of sessions to their own modules', async () => {

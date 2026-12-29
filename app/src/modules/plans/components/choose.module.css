@@ -1,0 +1,232 @@
+/* Free stands on the ground; the two passes are the things that can be picked up. */
+.plans {
+  display: grid;
+  grid-template-columns: minmax(0, 9fr) minmax(0, 11fr) minmax(0, 11fr);
+  gap: 20px;
+}
+.free,
+.pass {
+  display: grid;
+  grid-template-rows: auto auto 1fr auto;
+  min-width: 0;
+}
+.free {
+  padding: 24px 12px 24px 4px;
+}
+.pass {
+  border: 1px solid var(--line2);
+  border-radius: 24px;
+  background: var(--surface);
+  overflow: hidden;
+}
+.pass > :last-child {
+  width: auto;
+  margin: 8px 24px 24px;
+}
+.plans header {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  min-height: 176px;
+}
+.pass header {
+  padding: 24px;
+  background: var(--ind);
+  color: #fff;
+  overflow: hidden;
+}
+.pass header::before,
+.pass header::after {
+  content: '';
+  position: absolute;
+  z-index: -1;
+}
+.pass header::before {
+  top: -40px;
+  left: -48px;
+  width: 64%;
+  height: 104px;
+  border-radius: 0 999px 999px 0;
+  background: var(--ind-deep);
+}
+.pass header::after {
+  right: 0;
+  bottom: 0;
+  width: 64px;
+  aspect-ratio: 1;
+  border-radius: 100% 0 0;
+  background: var(--mar);
+}
+/* The longer one: the same shapes, larger and the other way round. */
+.pass[data-long] header {
+  background: var(--ind-deep);
+}
+.pass[data-long] header::before {
+  background: var(--ind);
+  width: 78%;
+}
+.pass[data-long] header::after {
+  width: 104px;
+}
+.plans h2 {
+  font: var(--t-section);
+}
+.price {
+  margin-top: auto;
+  font: 600 36px/44px var(--disp);
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+}
+.plans header p {
+  max-width: 24ch;
+  min-height: 40px;
+}
+.free header {
+  min-height: 152px;
+  padding-bottom: 24px;
+}
+.plans h3 {
+  padding: 20px 24px 0;
+  font: var(--t-meta);
+  color: var(--mute);
+}
+.free h3 {
+  padding: 20px 0 0;
+  border-top: 2px solid var(--ink);
+}
+.free header p {
+  color: var(--mute);
+}
+.gives {
+  list-style: none;
+  margin: 0;
+  padding: 4px 24px 12px;
+}
+.free .gives {
+  padding: 4px 0 12px;
+}
+.gives li {
+  display: grid;
+  grid-template-columns: 92px minmax(0, 1fr);
+  align-items: center;
+  min-height: 60px;
+}
+.free .gives li {
+  grid-template-columns: 52px minmax(0, 1fr);
+}
+.gives li + li {
+  border-top: 1px solid var(--line);
+}
+.free .gives li + li {
+  border-color: var(--line2);
+}
+.gives b {
+  font: 600 28px/36px var(--disp);
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+.pass .gives b {
+  color: var(--ind);
+}
+.gives span {
+  font: var(--t-label);
+}
+.have {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  margin: 8px 0 0;
+  font: var(--t-label);
+}
+.have svg {
+  color: var(--green);
+}
+.fine {
+  color: var(--ink2);
+}
+
+/* ---- always free ---- */
+.always {
+  padding: 24px 0 8px;
+}
+.always > h2 {
+  font: 600 24px/32px var(--disp);
+  letter-spacing: -0.01em;
+}
+.always > ul {
+  list-style: none;
+  margin: 16px 0 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 0 48px;
+}
+.always li {
+  padding: 14px 0;
+  border-top: 1px solid var(--line2);
+}
+.always h3 {
+  font: var(--t-row);
+}
+.always li p {
+  color: var(--mute);
+}
+
+@media (max-width: 960px) {
+  .plans {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .free {
+    padding: 0;
+  }
+  .pass header {
+    min-height: 0;
+  }
+  .free header {
+    min-height: 0;
+    padding: 8px 0 12px;
+  }
+  .plans header p {
+    min-height: 0;
+    max-width: 30ch;
+  }
+  .price {
+    margin-top: 12px;
+  }
+  .pass header {
+    padding: 20px;
+  }
+  /* What is free is known already: two and two, in small. */
+  .plans h3 {
+    padding: 16px 20px 0;
+  }
+  .free h3 {
+    padding: 12px 0 0;
+  }
+  .free .gives {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0 16px;
+  }
+  .free .gives li,
+  .free .gives li + li {
+    grid-template-columns: 40px minmax(0, 1fr);
+    min-height: 48px;
+    border: 0;
+  }
+  .free .gives b {
+    font-size: 24px;
+    line-height: 32px;
+  }
+  .gives {
+    padding: 8px 20px;
+  }
+  .gives li {
+    min-height: 56px;
+  }
+  .pass > :last-child {
+    margin: 4px 20px 20px;
+  }
+}
