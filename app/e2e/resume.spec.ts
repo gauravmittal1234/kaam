@@ -174,6 +174,9 @@ test('a resume is set up, downloaded, and put on the web and taken down', async 
 
   // A later change waits until the page is updated.
   await page.getByRole('link', { name: 'Resume', exact: true }).first().click();
+  await expect(page).toHaveURL(/\/resume$/);
+  await expect(preview(page)).toBeVisible();
+  await showContent(page);
   await page.getByRole('checkbox', { name: 'Summary' }).uncheck();
   await saved(page);
   await outside.reload();
