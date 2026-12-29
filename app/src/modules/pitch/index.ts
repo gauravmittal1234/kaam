@@ -52,6 +52,8 @@ import {
   updatePitch,
   type PitchRow,
 } from './queries';
+import { countsAgainstPlan, getWriterChoice } from './own/writer';
+import { dropHeldDraft, loadHeldDraft } from './own/store';
 import { lookBackFrom, mailboxOf, notYet, notYetText } from './limits';
 import {
   DOC_KINDS,
@@ -61,6 +63,7 @@ import {
   type PitchStage,
   type PitchStatus,
   type SizeTier,
+  type Writer,
 } from './schema';
 import {
   PITCH_GENERATIONS_PER_DAY,
@@ -110,6 +113,20 @@ export { findPeopleForRole, isFinderOn, runCompanyPeopleUpkeep } from './company
 export { knownRecipients, type KnownRecipient, type RoleToReach } from './known-recipients';
 export { preferredTitleIn, typesToFind, type FoundType } from './finder-rules';
 export { contactHelpText, contactOptionLabel } from './format';
+export {
+  fixOwnDraft,
+  getOwnBrief,
+  getOwnProblems,
+  keepTheRest,
+  OWN_SAVES_PER_DAY,
+  pasteOwnDraft,
+  saveOwnDraft,
+  type SaveResult,
+} from './own/save';
+export { whatToFixText } from './own/fix';
+export { runPitchPrepare } from './own/prepare';
+export { MAX_OWN_CHARS, type OwnProblem } from './own/shape';
+export { countsAgainstPlan, getWriterChoice, setWriterChoice } from './own/writer';
 export { writeCheckedParagraphs, type CheckedParagraphs } from './message';
 export {
   PitchFailure,
@@ -142,6 +159,7 @@ export {
   type PitchStatus,
   type RecipientType,
   type SizeTier,
+  type Writer,
 } from './schema';
 export {
   DOC_LABELS,
@@ -173,6 +191,8 @@ export { isDirectPitch, mayPitchTo } from './queries';
 /** Job kinds. The handlers are registered in ./jobs.ts. */
 export const PITCH_GENERATE_JOB = 'pitch.generate';
 export const PITCH_RECHECK_JOB = 'pitch.recheck';
+/** Reads about the company for a candidate whose own AI writes. No AI call. */
+export const PITCH_PREPARE_JOB = 'pitch.prepare';
 /** Deletes found people who are no longer needed. The worker books it on a timer. */
 export const PEOPLE_UPKEEP_JOB = 'pitch.people_upkeep';
 
@@ -193,7 +213,12 @@ async function assertUnderDailyLimit(
   // One at a time per person, so two requests at once cannot both slip under the limit.
   await lockKey(tx, `pitch-runs:${userId}`);
   const limit = kind === 'generate' ? PITCH_GENERATIONS_PER_DAY : PITCH_RECHECKS_PER_DAY;
-  const used = await countRunsSince(tx, userId, kind, new Date(now.getTime() - DAY_MS));
+  const used = await countRunsSince(
+    tx,
+    userId,
+    kind === 'generate' ? ['generate', 'prepare'] : [kind],
+    new Date(now.getTime() - DAY_MS),
+  );
   if (used >= limit) {
     throw errors.rateLimited(
       kind === 'generate'
@@ -201,6 +226,42 @@ async function assertUnderDailyLimit(
         : `You have asked for ${limit} re-checks in the last 24 hours, which is the limit. Try again tomorrow.`,
     );
   }
+}
+
+function assertCanWrite(writer: Writer): void {
+  if (writer === 'rolish' && !isPitchDraftingOn()) {
+    throw errors.conflict('Drafting pitches is switched off right now. Your own AI can write one.');
+  }
+}
+
+/** The draft counts against the plan, once for each pitch, unless their own AI writes it. */
+async function countDraft(
+  tx: DbOrTx,
+  { id, userId, writer }: Pick<PitchRow, 'id' | 'userId' | 'writer'>,
+  now: Date,
+): Promise<void> {
+  if (countsAgainstPlan(writer)) await takeOne(tx, { userId }, 'pitch', `pitch:${id}`, { now });
+}
+
+/** Note the work and return how to hand it to the worker once this is all saved. */
+async function addWritingRun(
+  tx: DbOrTx,
+  { id: pitchId, userId, writer }: Pick<PitchRow, 'id' | 'userId' | 'writer'>,
+  now: Date,
+): Promise<() => Promise<void>> {
+  const isOwn = writer === 'own_ai';
+  const runId = await insertRun(tx, {
+    pitchId,
+    userId,
+    kind: isOwn ? 'prepare' : 'generate',
+    createdAt: now,
+  });
+  return async () =>
+    void (await enqueue(
+      isOwn ? PITCH_PREPARE_JOB : PITCH_GENERATE_JOB,
+      { pitchId, runId },
+      { maxAttempts: 2 },
+    ));
 }
 
 /**
@@ -211,7 +272,12 @@ async function assertUnderDailyLimit(
 export async function startPitch(
   userId: number,
   roleId: number,
-  options: { now?: Date; sizeTier?: SizeTier | null } = {},
+  options: {
+    now?: Date;
+    sizeTier?: SizeTier | null;
+    /** Left out: what the person chose in their settings. */
+    writer?: Writer;
+  } = {},
 ): Promise<{ pitchId: number; created: boolean }> {
   const existing = await findPitchForRole(userId, roleId);
   if (existing) return { pitchId: existing.id, created: false };
@@ -225,7 +291,8 @@ export async function startPitch(
       'Confirm your profile first. A pitch is written only from what you confirmed.',
     );
   }
-  if (!isPitchDraftingOn()) throw errors.conflict('Drafting pitches is switched off right now.');
+  const writer = options.writer ?? (await getWriterChoice(userId));
+  assertCanWrite(writer);
 
   const now = options.now ?? new Date();
   const started = await inTransaction(async (tx) => {
@@ -234,50 +301,44 @@ export async function startPitch(
     }
     await assertUnderDailyLimit(tx, userId, 'generate', now);
     const again = await findPitchForRole(userId, roleId, tx);
-    if (again) return { pitchId: again.id, runId: null };
+    if (again) return { pitchId: again.id, run: null };
     const pitch = await insertPitch(tx, {
       userId,
       roleId,
       companyId: role.companyId,
       isDirect: role.isDirect,
+      writer,
       ...(options.sizeTier ? { sizeTier: options.sizeTier, sizeTierSource: 'candidate' } : {}),
     });
-    await takeOne(tx, { userId }, 'pitch', `pitch:${pitch.id}`, { now });
-    const runId = await insertRun(tx, {
-      pitchId: pitch.id,
-      userId,
-      kind: 'generate',
-      createdAt: now,
-    });
+    await countDraft(tx, pitch, now);
+    const run = await addWritingRun(tx, pitch, now);
     await recordAudit(
       { actorUserId: userId, action: 'pitch.started', subjectType: 'pitch', subjectId: pitch.id },
       tx,
     );
-    return { pitchId: pitch.id, runId };
+    return { pitchId: pitch.id, run };
   });
-  if (started.runId === null) return { pitchId: started.pitchId, created: false };
-  await enqueue(
-    PITCH_GENERATE_JOB,
-    { pitchId: started.pitchId, runId: started.runId },
-    { maxAttempts: 2 },
-  );
+  if (started.run === null) return { pitchId: started.pitchId, created: false };
+  await started.run();
   return { pitchId: started.pitchId, created: true };
 }
 
 /**
  * Try drafting again after a failure, or when a document of a finished draft is missing on our
- * side: there is nothing to lose then. Counts towards the daily limit.
+ * side: there is nothing to lose then. Counts towards the daily limit. The candidate may change
+ * who writes at the same time.
  */
 export async function retryPitch(
   userId: number,
   pitchId: number,
-  options: { now?: Date } = {},
+  options: { now?: Date; writer?: Writer } = {},
 ): Promise<void> {
-  if (!isPitchDraftingOn()) throw errors.conflict('Drafting pitches is switched off right now.');
   const now = options.now ?? new Date();
-  const runId = await inTransaction(async (tx) => {
+  const run = await inTransaction(async (tx) => {
     const pitch = await lockOwnPitch(tx, userId, pitchId);
     if (!pitch) throw errors.notFound(NOT_FOUND);
+    const writer = options.writer ?? pitch.writer;
+    assertCanWrite(writer);
     const isMissing =
       pitch.status === 'needs_review' &&
       Object.keys(currentVersions(await loadVersions(pitchId, tx))).length < DOC_KINDS.length;
@@ -285,15 +346,46 @@ export async function retryPitch(
       throw errors.conflict('This pitch does not need another try.');
     if (!(await mayPitchTo(tx, pitchId))) throw errors.conflict(PITCH_ON_HOLD);
     await assertUnderDailyLimit(tx, userId, 'generate', now);
-    await updatePitch(tx, pitchId, { status: 'drafting', stage: 'queued', failure: null });
-    return insertRun(tx, { pitchId, userId, kind: 'generate', createdAt: now });
+    if (writer !== pitch.writer) await countDraft(tx, { ...pitch, writer }, now);
+    await updatePitch(tx, pitchId, {
+      status: 'drafting',
+      stage: 'queued',
+      failure: null,
+      writer,
+    });
+    return addWritingRun(tx, { ...pitch, writer }, now);
   });
-  await enqueue(PITCH_GENERATE_JOB, { pitchId, runId }, { maxAttempts: 2 });
+  await run();
+}
+
+/** The candidate no longer wants to wait for their own AI: Rolish writes this one, as usual. */
+export async function letRolishWrite(
+  userId: number,
+  pitchId: number,
+  options: { now?: Date } = {},
+): Promise<void> {
+  assertCanWrite('rolish');
+  const now = options.now ?? new Date();
+  const run = await inTransaction(async (tx) => {
+    const pitch = await lockOwnPitch(tx, userId, pitchId);
+    if (!pitch) throw errors.notFound(NOT_FOUND);
+    if (pitch.status !== 'drafting' || pitch.stage !== 'waiting' || pitch.writer !== 'own_ai')
+      throw errors.conflict('This pitch is not waiting for your AI.');
+    if (!(await mayPitchTo(tx, pitchId))) throw errors.conflict(PITCH_ON_HOLD);
+    await assertUnderDailyLimit(tx, userId, 'generate', now);
+    const next = { ...pitch, writer: 'rolish' as const };
+    await countDraft(tx, next, now);
+    await dropHeldDraft(tx, pitchId);
+    await updatePitch(tx, pitchId, { writer: 'rolish', stage: 'queued' });
+    return addWritingRun(tx, next, now);
+  });
+  await run();
 }
 
 /**
  * Write the pitch again about another of the topics that were weighed. One normal draft: it
- * counts towards the same daily limit. The old words stay as earlier versions.
+ * counts towards the same daily limit. The old words stay as earlier versions. When their own
+ * AI writes, the pitch waits for it again.
  */
 export async function rewriteAboutTopic(
   userId: number,
@@ -301,10 +393,10 @@ export async function rewriteAboutTopic(
   title: unknown,
   options: { now?: Date } = {},
 ): Promise<void> {
-  if (!isPitchDraftingOn()) throw errors.conflict('Drafting pitches is switched off right now.');
   const now = options.now ?? new Date();
-  const runId = await inTransaction(async (tx) => {
+  const run = await inTransaction(async (tx) => {
     const pitch = await lockEditablePitch(tx, userId, pitchId);
+    assertCanWrite(pitch.writer);
     const topics = storedTopicsSchema.parse(pitch.studyTopics);
     const at = topics?.weighed.findIndex((topic) => topic.title === title) ?? -1;
     if (!topics || at < 0) throw errors.notFound('That topic was not found.');
@@ -318,9 +410,27 @@ export async function rewriteAboutTopic(
       failure: null,
       wantedTopic: topics.weighed[at]?.title ?? null,
     });
-    return insertRun(tx, { pitchId, userId, kind: 'generate', createdAt: now });
+    return addWritingRun(tx, pitch, now);
   });
-  await enqueue(PITCH_GENERATE_JOB, { pitchId, runId }, { maxAttempts: 2 });
+  await run();
+}
+
+/** Stop waiting for a second draft and go back to the one that was there. */
+export async function keepEarlierDraft(userId: number, pitchId: number): Promise<void> {
+  await inTransaction(async (tx) => {
+    const pitch = await lockOwnPitch(tx, userId, pitchId);
+    if (!pitch) throw errors.notFound(NOT_FOUND);
+    const held = currentVersions(await loadVersions(pitchId, tx));
+    if (
+      pitch.status !== 'drafting' ||
+      pitch.stage !== 'waiting' ||
+      Object.keys(held).length < DOC_KINDS.length
+    ) {
+      throw errors.conflict('There is no earlier draft to go back to.');
+    }
+    await dropHeldDraft(tx, pitchId);
+    await updatePitch(tx, pitchId, { status: 'needs_review', stage: 'done', wantedTopic: null });
+  });
 }
 
 /** Ask for the claims check to be run again on the current text. Counts towards its own daily limit. */
@@ -329,10 +439,12 @@ export async function requestRecheck(
   pitchId: number,
   options: { now?: Date } = {},
 ): Promise<void> {
-  if (!isPitchDraftingOn()) throw errors.conflict('Checking is switched off right now.');
   const now = options.now ?? new Date();
   const runId = await inTransaction(async (tx) => {
-    await lockEditablePitch(tx, userId, pitchId);
+    const pitch = await lockEditablePitch(tx, userId, pitchId);
+    // A pitch by their own AI is checked by rule, with no AI call.
+    if (pitch.writer === 'rolish' && !isPitchDraftingOn())
+      throw errors.conflict('Checking is switched off right now.');
     await assertUnderDailyLimit(tx, userId, 'recheck', now);
     await updatePitch(tx, pitchId, { checkStatus: 'running' });
     return insertRun(tx, { pitchId, userId, kind: 'recheck', createdAt: now });
@@ -361,11 +473,22 @@ export async function getPitch(userId: number, pitchId: number): Promise<PitchVi
 export async function getPitchStatus(
   userId: number,
   pitchId: number,
-): Promise<{ status: PitchStatus; stage: PitchStage; checkStatus: CheckStatus } | null> {
+): Promise<{
+  status: PitchStatus;
+  stage: PitchStage;
+  checkStatus: CheckStatus;
+  /** When the last refused draft of their own AI came in. */
+  heldAt: number | null;
+} | null> {
   const pitch = await loadOwnPitch(userId, pitchId);
-  return pitch
-    ? { status: pitch.status, stage: pitch.stage, checkStatus: pitch.checkStatus }
-    : null;
+  if (!pitch) return null;
+  const held = pitch.stage === 'waiting' ? await loadHeldDraft(pitchId) : null;
+  return {
+    status: pitch.status,
+    stage: pitch.stage,
+    checkStatus: pitch.checkStatus,
+    heldAt: held?.updatedAt.getTime() ?? null,
+  };
 }
 
 export async function listPitches(userId: number): Promise<PitchSummary[]> {

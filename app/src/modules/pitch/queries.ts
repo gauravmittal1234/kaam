@@ -92,7 +92,7 @@ export async function lastDraftAskedAt(pitchId: number): Promise<Date | null> {
   const [row] = await getDb()
     .select({ at: pitchRuns.createdAt })
     .from(pitchRuns)
-    .where(and(eq(pitchRuns.pitchId, pitchId), eq(pitchRuns.kind, 'generate')))
+    .where(and(eq(pitchRuns.pitchId, pitchId), inArray(pitchRuns.kind, ['generate', 'prepare'])))
     .orderBy(desc(pitchRuns.id))
     .limit(1);
   return row?.at ?? null;
@@ -147,7 +147,9 @@ export async function findPitchForRole(
 export async function insertPitch(
   tx: DbOrTx,
   values: Pick<typeof pitches.$inferInsert, 'userId' | 'roleId' | 'companyId'> &
-    Partial<Pick<typeof pitches.$inferInsert, 'isDirect' | 'sizeTier' | 'sizeTierSource'>>,
+    Partial<
+      Pick<typeof pitches.$inferInsert, 'isDirect' | 'sizeTier' | 'sizeTierSource' | 'writer'>
+    >,
 ): Promise<PitchRow> {
   const [row] = await tx.insert(pitches).values(values).returning();
   return row as PitchRow;
@@ -180,6 +182,7 @@ export async function listOwnPitches(
       companyName: companies.name,
       status: pitches.status,
       stage: pitches.stage,
+      writer: pitches.writer,
       updatedAt: pitches.updatedAt,
       approvedAt: pitches.approvedAt,
       sentAt: pitches.sentAt,
@@ -264,14 +267,18 @@ export async function updateRun(
 export async function countRunsSince(
   tx: DbOrTx,
   userId: number,
-  kind: RunKind,
+  kinds: RunKind[],
   since: Date,
 ): Promise<number> {
   const [row] = await tx
     .select({ n: sql<number>`count(*)::int` })
     .from(pitchRuns)
     .where(
-      and(eq(pitchRuns.userId, userId), eq(pitchRuns.kind, kind), gt(pitchRuns.createdAt, since)),
+      and(
+        eq(pitchRuns.userId, userId),
+        inArray(pitchRuns.kind, kinds),
+        gt(pitchRuns.createdAt, since),
+      ),
     );
   return row?.n ?? 0;
 }
@@ -380,6 +387,7 @@ export async function insertClaims(
       sourceFetchedAt: claim.sourceFetchedAt,
       quote: claim.quote,
       status: claim.status,
+      checkedBy: claim.checkedBy ?? 'ai',
       createdAt: now,
       updatedAt: now,
     })),

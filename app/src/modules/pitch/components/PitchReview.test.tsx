@@ -86,6 +86,7 @@ const pitchOf = (over: Partial<PitchView> = {}): PitchView => ({
       sourceUrl: null,
       sourceFetchedAt: null,
       quote: 'Cut drop-off from 31% to 22%',
+      checkedBy: 'ai',
     },
   ],
   counts: { supported: 1, flagged: 0, notChecked: 0 },
