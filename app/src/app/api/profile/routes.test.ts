@@ -92,7 +92,8 @@ describe('GET /api/profile/resume/[id]', () => {
 });
 
 describe('POST /api/profile/resume/[id]/check', () => {
-  const progress = JSON.stringify({ answers: { headline: 'right' }, input: { fullName: 'Asha' } });
+  const input = { fullName: 'Asha', experience: [], education: [], skills: [] };
+  const progress = JSON.stringify({ answers: { headline: 'right' }, input });
   const send = (body: string, origin: string | null = ORIGIN) =>
     new Request(`${ORIGIN}/x`, {
       method: 'POST',
