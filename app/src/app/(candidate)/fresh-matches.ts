@@ -1,15 +1,15 @@
 import { listMatches, type MatchList } from '@/modules/matching';
 import { listAppliedRoleIds } from '@/modules/outreach';
 import { getPitchIdsForRoles } from '@/modules/pitch';
-import { canStartToday, openRoutesFirst, type PitchRoute } from '@/modules/pitch-routes';
+import { canStartToday, startableFirst, type PitchRoute } from '@/modules/pitch-routes';
 
 export const ROLES_SHOWN = 8;
 /** Pages of matches looked through for ones with no pitch yet. */
 const PAGES_READ = 3;
 
 /**
- * The best matches with no pitch yet: those whose pitch can go today first, each part best
- * first. With how each can go, and the counts over all matches.
+ * The best matches with no pitch yet, best first as on the Jobs page; those nothing can be
+ * started for today come last. With how each can go, and the counts over all matches.
  */
 export async function freshMatches(
   userId: number,
@@ -32,7 +32,7 @@ export async function freshMatches(
     if (isEnough || page >= Math.min(list.pageCount, PAGES_READ)) break;
     list = await listMatches(userId, { page: page + 1 }, { now, leaveOut });
   }
-  const { jobs, routes } = await openRoutesFirst(userId, fresh, { now });
+  const { jobs, routes } = await startableFirst(userId, fresh, { now });
   return { counts: list.counts, fresh: jobs, routes };
 }
 

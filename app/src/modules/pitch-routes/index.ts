@@ -73,10 +73,11 @@ export async function getPitchRoute(
 }
 
 /**
- * For "pitch your best match" and the like: the same jobs, those whose pitch can go today
- * first, then those with no address yet, each part in the order it came in. `routes` says what may be promised of each.
+ * For "pitch your best match" and the like: the same jobs, in the same order, except
+ * that those nothing can be started for today (the inbox had its pitches, the company is on
+ * hold) come last. `routes` says what may be promised of each.
  */
-export async function openRoutesFirst<T extends { roleId: number }>(
+export async function startableFirst<T extends { roleId: number }>(
   userId: number,
   jobs: T[],
   clock: Clock = {},
@@ -86,9 +87,6 @@ export async function openRoutesFirst<T extends { roleId: number }>(
     jobs.map((job) => job.roleId),
     clock,
   );
-  const place = (job: T) => {
-    const route = routes.get(job.roleId);
-    return route?.isOpen ? 0 : canStartToday(route) ? 1 : 2;
-  };
-  return { jobs: [0, 1, 2].flatMap((at) => jobs.filter((job) => place(job) === at)), routes };
+  const canStart = (job: T) => canStartToday(routes.get(job.roleId));
+  return { jobs: [...jobs.filter(canStart), ...jobs.filter((job) => !canStart(job))], routes };
 }

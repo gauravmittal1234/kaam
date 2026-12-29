@@ -15,7 +15,7 @@ import {
   setUpPitchWorld,
   type PitchWorld,
 } from '@/test/pitch';
-import { getPitchRoute, listPitchRoutes, openRoutesFirst, routeText } from './index';
+import { getPitchRoute, listPitchRoutes, startableFirst, routeText } from './index';
 
 const NOW = new Date('2026-12-29T06:00:00Z');
 const DAY = 24 * 60 * 60 * 1000;
@@ -144,7 +144,7 @@ describe('how a pitch can go out, before it is written', () => {
     expect((await routeOf(roleId)).kind).toBe('closed');
   });
 
-  it('answers for a list with as many queries as for one, and puts the open ones first', async () => {
+  it('answers for a list with as many queries as for one, and puts what cannot be started last', async () => {
     await readSite([CAREERS]);
     const { id: other } = await upsertSampleCompany({
       name: 'Harbourline (fictional)',
@@ -189,10 +189,16 @@ describe('how a pitch can go out, before it is written', () => {
     );
     expect(one).toBeGreaterThan(0);
     expect(all).toBe(one);
-    const sorted = await openRoutesFirst(world.asha, jobs, { now: NOW });
-    expect(sorted.jobs[0]).toEqual({ roleId: world.roleId });
-    expect(sorted.jobs.slice(1)).toEqual(jobs.filter((job) => job.roleId !== world.roleId));
+    // A known address does not put a job before a better one with none yet.
+    const sorted = await startableFirst(world.asha, jobs, { now: NOW });
+    expect(sorted.jobs).toEqual(jobs);
     expect(sorted.routes.get(jobs[0]!.roleId)?.kind).toBe('none');
+    // One nothing can be started for goes last, however well it fits.
+    const best = [{ roleId: world.roleId }, ...jobs.filter((job) => job.roleId !== world.roleId)];
+    await holdCompany(world.companyId, { reason: 'misuse', by: 'staff:100' });
+    const { jobs: after } = await startableFirst(world.asha, best, { now: NOW });
+    expect(after.at(-1)).toEqual({ roleId: world.roleId });
+    expect(after.slice(0, -1)).toEqual(best.slice(1));
   });
 
   it('does not answer for a job another candidate added for themselves', async () => {
