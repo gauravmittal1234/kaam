@@ -716,3 +716,11 @@
 | 730 | The 30-day pass adds 12 pitches and 5 preparations, the 90-day pass 33 and 14. Prices stay ₹999 and ₹2,499 | At full use the first sizes left ₹66 and ₹29. These leave about ₹173 and ₹270 with the full case study, by estimate. Measure on real drafts before opening | Yes, before opening only |
 | 731 | The privacy page opens with the next release, once it says everything the new features do. Refunds stay as in 723: all within 7 days if nothing was used, then by a person | People already use Rolish by invitation and should be able to read it. Google's review of Gmail access also needs it | Yes |
 | 732 | The website uses one font, Figtree, with lighter and smaller headings | The founder said the font made the site cluttered. Six were compared on the real pages | Yes |
+| 750 | "Your page for this job" is a page of its own at `/for/<token>`, made for one posting. The general web resume at `/r/` stays as it is | One answers a job, the other shows a person. One link for both would tell one company about another | Yes |
+| 751 | Each thing asked for is in the posting's own words, and each proof is a line of the person's own. The AI only names phrases and line numbers; code checks both and drops the rest | Nothing can be invented, by the AI or by accident | Yes |
+| 752 | Must-haves cannot be left off the page. A nice-to-have can, and then the count says "answered on this page" | A gap may be told in the person's own words, but never hidden | Yes |
+| 753 | "Shown" needs a line of work, a project or a study. A listed skill alone is "in part" | A word in a list proves little to somebody hiring | Yes |
+| 754 | No percentage and no fit score on the page. A count in words, with what is missing beside it | A score invites doubt, and ours is private to the candidate | Yes |
+| 755 | Contacts start as the person set them for their web resume, and are off when they set none. The file is off until ticked | Sharing is always a choice they made | Yes |
+| 756 | The page stays up when the job closes, until the person takes it down. They are told the job is no longer listed | They gave the link out; it should not break behind their back | Yes |
+| 757 | Views are counted as on a pitch's page: time only, not the owner, not known programs, once a minute | One rule, already explained to people | Yes |
