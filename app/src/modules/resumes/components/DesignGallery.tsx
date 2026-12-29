@@ -1,7 +1,7 @@
 'use client';
 
 import { useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
-import { Icon, SelectField } from '@/components/ui';
+import { Icon } from '@/components/ui';
 import type { ResumeDocument } from '../types';
 import {
   DESIGN,
@@ -10,13 +10,17 @@ import {
   ROLE_LABEL,
   roleFrom,
   WEB_ROLES,
+  type WebDesign,
   type WebLook,
   type WebRole,
 } from '../web-resume/designs';
 import { PageScreen } from './PageScreen';
 import styles from './web-editor.module.css';
 
-/** Every design with the person's own resume in it. One press puts it on. */
+/**
+ * Every design with the person's own resume in it. Pointing at one plays it from top to end; one
+ * press puts it on.
+ */
 export function DesignGallery({
   document,
   look,
@@ -24,103 +28,183 @@ export function DesignGallery({
 }: {
   document: ResumeDocument;
   look: WebLook;
-  onChange: (look: WebLook) => void;
+  /** `isPressed`: chosen with a finger or a mouse, so the screen may go to where it is shown. */
+  onChange: (look: WebLook, isPressed: boolean) => void;
 }) {
   const own = roleFrom(document.headline);
   const [role, setRole] = useState<WebRole | 'all'>('all');
+  const [isOpen, setIsOpen] = useState(false);
   // The colour a person picked for a design is still there when they come back to it.
   const [picked, setPicked] = useState<Record<string, string>>({});
   const shown = useDeferredValue(document);
-  // All eight stay in reach: those made for the chosen work come first and the rest step back.
-  const designs = useMemo(() => designsFor(role === 'all' ? own : role), [role, own]);
-  const looks = useMemo(
-    () => new Map(designs.map((design) => [design, lookOf(design, picked[design])])),
-    [designs, picked],
+  const designs = useMemo(
+    () =>
+      designsFor(role === 'all' ? own : role).filter(
+        (design) => role === 'all' || DESIGN[design].roles.includes(role),
+      ),
+    [role, own],
   );
-  const list = useRef<HTMLDivElement>(null);
+  const row = useRef<HTMLDivElement>(null);
+  const wasPressed = useRef(false);
 
-  // On a phone the cards stand in a row: the one in use is seen, or those just asked for.
+  // The one in use is in sight when the screen opens.
   useEffect(() => {
-    const row = list.current;
-    const card = row?.querySelector<HTMLElement>('label:has(input:checked)');
-    if (!row || !card || row.scrollWidth <= row.clientWidth) return;
-    row.scrollLeft =
-      role === 'all' ? card.offsetLeft - (row.clientWidth - card.offsetWidth) / 2 : 0;
-  }, [role]);
+    const list = row.current;
+    const card = list?.querySelector<HTMLElement>('label:has(input:checked)');
+    if (!list || !card || list.scrollWidth <= list.clientWidth) return;
+    list.scrollLeft = card.offsetLeft - (list.clientWidth - card.offsetWidth) / 2;
+  }, []);
+  const turn = (way: 1 | -1) =>
+    row.current?.scrollBy({ left: way * row.current.clientWidth * 0.8, behavior: 'smooth' });
 
   return (
-    <section className={styles.gallery} aria-labelledby="designs-title">
+    <section
+      className={styles.gallery}
+      aria-labelledby="designs-title"
+      data-open={isOpen || undefined}
+    >
       <div className={styles.galleryHead}>
-        <h2 id="designs-title">Pick a design</h2>
-        <SelectField
-          label="Made for"
-          hideLabel
-          name="role"
-          value={role}
-          onChange={(event) =>
-            setRole(WEB_ROLES.find((each) => each === event.target.value) ?? 'all')
-          }
-        >
-          <option value="all">For any work</option>
-          {WEB_ROLES.map((each) => (
-            <option key={each} value={each}>
-              {ROLE_LABEL[each]}
-            </option>
-          ))}
-        </SelectField>
-      </div>
-      <div ref={list} className={styles.cards} role="radiogroup" aria-label="Design">
-        {designs.map((design) => {
-          const info = DESIGN[design];
-          const isOn = look.design === design;
-          return (
-            <label
-              key={design}
-              className={styles.card}
-              title={info.note}
-              data-rest={(role !== 'all' && !info.roles.includes(role)) || undefined}
+        <h2 id="designs-title">Try another design</h2>
+        <div className={styles.roles} role="group" aria-label="Made for">
+          {(['all', ...WEB_ROLES] as const).map((each) => (
+            <button
+              key={each}
+              type="button"
+              aria-pressed={role === each}
+              onClick={() => {
+                setRole(each);
+                row.current?.scrollTo({ left: 0 });
+              }}
             >
-              <input
-                type="radio"
-                name="design"
-                value={design}
-                className="visually-hidden"
-                checked={isOn}
-                aria-label={info.label}
-                onChange={() => {
-                  setPicked((now) => ({ ...now, [look.design]: look.palette }));
-                  onChange(looks.get(design) ?? lookOf(design));
-                }}
-              />
-              <span className={styles.mini} aria-hidden="true" inert>
-                <PageScreen
-                  document={shown}
-                  look={isOn ? look : (looks.get(design) ?? lookOf(design))}
-                  on="card"
-                />
-              </span>
-              <span className={styles.name}>
-                <b>{info.label}</b>
-                <small>{info.roles.map((each) => ROLE_LABEL[each]).join(', ')}</small>
-              </span>
-              <span className={styles.tick} aria-hidden="true">
-                <Icon name="check" size="sm" />
-              </span>
-            </label>
-          );
-        })}
+              {each === 'all' ? 'All' : ROLE_LABEL[each]}
+            </button>
+          ))}
+        </div>
+        <div className={styles.turns}>
+          {isOpen ? null : (
+            <>
+              <button type="button" aria-label="Earlier designs" onClick={() => turn(-1)}>
+                <Icon name="back" size="sm" />
+              </button>
+              <button type="button" aria-label="More designs" onClick={() => turn(1)}>
+                <Icon name="next" size="sm" />
+              </button>
+            </>
+          )}
+          <button type="button" aria-expanded={isOpen} onClick={() => setIsOpen(!isOpen)}>
+            {isOpen ? 'Show in a row' : 'See all'}
+          </button>
+        </div>
+      </div>
+      <div
+        ref={row}
+        className={styles.cards}
+        role="radiogroup"
+        aria-label="Design"
+        onPointerDown={() => (wasPressed.current = true)}
+        onKeyDown={() => (wasPressed.current = false)}
+      >
+        {designs.map((design) => (
+          <DesignCard
+            key={design}
+            design={design}
+            document={shown}
+            look={look.design === design ? look : lookOf(design, picked[design])}
+            isOn={look.design === design}
+            onChoose={(next) => {
+              setPicked((now) => ({ ...now, [look.design]: look.palette }));
+              onChange(next, wasPressed.current);
+            }}
+          />
+        ))}
       </div>
     </section>
   );
 }
 
-/** The colours of the design in use. */
+function DesignCard({
+  design,
+  document,
+  look,
+  isOn,
+  onChoose,
+}: {
+  design: WebDesign;
+  document: ResumeDocument;
+  look: WebLook;
+  isOn: boolean;
+  onChoose: (look: WebLook) => void;
+}) {
+  const info = DESIGN[design];
+  const card = useRef<HTMLLabelElement>(null);
+  // A page is drawn when its card comes near, and moves only while it is pointed at.
+  const [isNear, setIsNear] = useState(false);
+  const [isPlaying, setIsPlaying] = useState(false);
+  useEffect(() => {
+    const watch = new IntersectionObserver(
+      ([entry]) => {
+        if (!entry?.isIntersecting) return;
+        setIsNear(true);
+        watch.disconnect();
+      },
+      { rootMargin: '300px' },
+    );
+    if (card.current) watch.observe(card.current);
+    return () => watch.disconnect();
+  }, []);
+  return (
+    <label
+      ref={card}
+      className={styles.card}
+      onPointerEnter={(event) => event.pointerType === 'mouse' && setIsPlaying(true)}
+      onPointerLeave={() => setIsPlaying(false)}
+    >
+      <input
+        type="radio"
+        name="design"
+        value={design}
+        className="visually-hidden"
+        checked={isOn}
+        aria-label={info.label}
+        aria-describedby={`design-${design}`}
+        onFocus={(event) => event.target.matches(':focus-visible') && setIsPlaying(true)}
+        onBlur={() => setIsPlaying(false)}
+        onChange={() => onChoose(look)}
+      />
+      <span className={styles.mini} aria-hidden="true" inert>
+        {isNear ? (
+          <PageScreen
+            document={document}
+            look={look}
+            on="card"
+            isMoving={isPlaying}
+            isPlaying={isPlaying}
+          />
+        ) : (
+          <span className={styles.screen} data-on="card" />
+        )}
+      </span>
+      <span className={styles.name}>
+        <b>{info.label}</b>
+        {isOn ? (
+          <em>
+            <Icon name="check" size="sm" />
+            On your page
+          </em>
+        ) : null}
+        <small id={`design-${design}`}>{info.note}</small>
+      </span>
+    </label>
+  );
+}
+
+/** The colours of the design in use, each with its name. */
 export function Palettes({ look, onChange }: { look: WebLook; onChange: (look: WebLook) => void }) {
   return (
     <fieldset className={styles.palettes}>
-      <legend className="visually-hidden">Colours</legend>
+      <legend>Colours</legend>
       {DESIGN[look.design].palettes.map((palette) => (
-        <label key={palette.id} title={palette.label}>
+        <label key={palette.id}>
           <input
             type="radio"
             name="palette"
@@ -129,12 +213,12 @@ export function Palettes({ look, onChange }: { look: WebLook; onChange: (look: W
             checked={look.palette === palette.id}
             onChange={() => onChange({ ...look, palette: palette.id })}
           />
-          <svg viewBox="0 0 24 24" aria-hidden="true">
-            <path fill={palette.swatch[0]} d="M12 0a12 12 0 0 1 0 24z" />
-            <path fill={palette.swatch[1]} d="M12 0a12 12 0 0 0-12 12h12z" />
-            <path fill={palette.swatch[2]} d="M0 12a12 12 0 0 0 12 12v-12z" />
+          <svg viewBox="0 0 60 36" preserveAspectRatio="none" aria-hidden="true">
+            <path fill={palette.swatch[0]} d="M0 0h60v36H0z" />
+            <path fill={palette.swatch[1]} d="M30 0h30v36H30z" />
+            <path fill={palette.swatch[2]} d="M45 0h15v36H45z" />
           </svg>
-          <span className="visually-hidden">{palette.label}</span>
+          <span>{palette.label}</span>
         </label>
       ))}
     </fieldset>

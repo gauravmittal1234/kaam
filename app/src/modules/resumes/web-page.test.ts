@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { afterAll, afterEach, beforeEach, describe, expect, it } from 'vitest';
 import '@/worker/handlers';
 import type { MemoryStorage } from '@/adapters/fakes/memory-storage';
@@ -18,9 +19,11 @@ import {
   getPublicResumeFile,
   getPitchContact,
   getResumeSettings,
+  getResumeSource,
   getWebPage,
   listPagesTakenDown,
   makeResumeFile,
+  publicCopyOf,
   publishWebPage,
   saveResumeSettings,
   suggestAddress,
@@ -184,6 +187,31 @@ describe('publishing', () => {
     await publishWebPage(asha, form());
     expect((await getPublicResume('asha-sample'))?.document.headline).toBe('Head of product');
     expect((await getWebPage(asha)).hasChanged).toBe(false);
+  });
+
+  it('asks nothing of the owner of a page whose design we replaced', async () => {
+    const settings = {
+      ...DEFAULT_SETTINGS,
+      contact: CONTACT,
+      web: { design: 'bento', palette: 'cloud' },
+    };
+    await saveResumeSettings(asha, settings);
+    await publishWebPage(asha, form());
+    const source = await getResumeSource(asha);
+    const { page, file, look } = publicCopyOf(source!, await getResumeSettings(asha), NO_CONTACT);
+    const web = { design: 'tiles', palette: 'sky' };
+    const hash = createHash('sha256')
+      .update(JSON.stringify([page, file, look, web]))
+      .digest('hex');
+    await getPool().query(
+      `UPDATE resume_pages SET content_hash = $1, content = jsonb_set(content::jsonb, '{web}', $2)`,
+      [hash, JSON.stringify(web)],
+    );
+    expect((await getWebPage(asha)).hasChanged).toBe(false);
+    expect((await getPublicResume('asha-sample'))?.look).toEqual(settings.web);
+    // Another colour is a change of theirs, and waits for them to publish it.
+    await saveResumeSettings(asha, { ...settings, web: { design: 'bento', palette: 'sage' } });
+    expect((await getWebPage(asha)).hasChanged).toBe(true);
   });
 
   it('gives an address to one person, and keeps an old one from everybody else', async () => {

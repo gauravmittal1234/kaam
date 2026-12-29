@@ -9,9 +9,18 @@ import {
   resumeSettingsSchema,
   type ResumeDocument,
 } from '../types';
-import { DESIGN, designsFor, lookOf, roleFrom, WEB_DESIGNS, WEB_ROLES } from './designs';
+import {
+  DESIGN,
+  designsFor,
+  formerLooks,
+  lookFromAccent,
+  lookOf,
+  roleFrom,
+  WEB_DESIGNS,
+  WEB_ROLES,
+} from './designs';
 import { webFont } from './fonts';
-import { cutFigure, readDocument } from './read';
+import { chartOf, cutFigure, readDocument } from './read';
 
 const FULL: ResumeDocument = {
   name: 'Asha Sample',
@@ -122,7 +131,7 @@ const html = (document: ResumeDocument, look: ReturnType<typeof lookOf>) =>
 /** What a reader sees: no style sheet, no tags, one space between words. */
 const wordsOf = (page: string) =>
   page
-    .replace(/<style[^]*?<\/style>/g, '')
+    .replace(/<(style|script)[^]*?<\/\1>/g, '')
     .replace(/<[^>]+>/g, ' ')
     .replace(/&amp;/g, '&')
     .replace(/&#x27;/g, "'")
@@ -143,16 +152,18 @@ describe.each(WEB_DESIGNS)('the design "%s"', (design) => {
   it('shows everything in the resume', () => {
     const seen = plain(wordsOf(html(FULL, look)));
     for (const text of textsOf(FULL)) {
-      // The code editor calls that file "about.md".
-      if (design === 'editor' && text === 'Summary') continue;
       // The summary may be set in two sizes: each sentence is still there.
       for (const sentence of text.split(/(?<=\.)\s/)) expect(seen).toContain(plain(sentence));
     }
   });
 
-  it('is one plain document: no script, no style attribute, one h1, nothing from elsewhere', () => {
+  it('is one plain document: our one script, no style attribute, one h1, nothing from elsewhere', () => {
     const page = html(FULL, look);
-    expect(page).not.toMatch(/<script|\sstyle="|\son[a-z]+="|javascript:/i);
+    expect(page.match(/<script/g)).toHaveLength(1);
+    expect(page).toContain('<script nonce="n1">');
+    expect(page.replace(/<script[^]*?<\/script>/, '')).not.toMatch(
+      /\sstyle="|\son[a-z]+="|javascript:/i,
+    );
     expect(page.match(/<h1/g)).toHaveLength(1);
     expect(page).not.toMatch(/url\(\s*["']?(?:https?:)?\/\//);
     expect(page).not.toMatch(/@import/);
@@ -181,6 +192,19 @@ describe.each(WEB_DESIGNS)('the design "%s"', (design) => {
       look,
     );
     expect(page).not.toContain('<img');
+  });
+
+  it('waits for no script to show anything', () => {
+    // Only the script hides a part, so without it the whole page is there.
+    const [markup] = html(FULL, look).split('<script');
+    expect(markup).not.toContain('is-live"');
+    expect(markup).not.toMatch(/class="[^"]*\bwr-wait\b/);
+  });
+
+  it('says what they look for only when they wrote it', () => {
+    const note = 'Product roles in Pune, from March';
+    expect(wordsOf(html({ ...FULL, note }, look))).toContain(note);
+    expect(wordsOf(html(FULL, look))).not.toMatch(/looking for/i);
   });
 
   it('has a contact line only when the document has one', () => {
@@ -223,15 +247,37 @@ describe('what was stored before there were designs', () => {
   });
 
   it('takes no palette from another design', () => {
-    const web = { design: 'metro', palette: 'tomato' };
+    const web = { design: 'bento', palette: 'garden' };
     expect(resumeSettingsSchema.parse({ ...DEFAULT_SETTINGS, web }).web).toBeNull();
-    expect(lookOf('metro', 'tomato')).toEqual({ design: 'metro', palette: 'blue' });
-    expect(lookOf('nothing')).toEqual({ design: 'letterhead', palette: 'ink' });
+    expect(lookOf('bento', 'garden')).toEqual({ design: 'bento', palette: 'cloud' });
+    expect(lookOf('nothing')).toEqual({ design: 'quiet', palette: 'stone' });
+  });
+
+  it.each([
+    ['tiles', 'night', 'bento', 'onyx'],
+    ['editor', 'daylight', 'docs', 'paper'],
+    ['metro', 'red', 'timeline', 'dusk'],
+    ['poster', 'jade', 'studio', 'monsoon'],
+    ['frontpage', 'pink', 'feature', 'plum'],
+    ['grid', 'black', 'index', 'night'],
+    ['print', 'madder', 'studio', 'fig'],
+    ['letterhead', 'wine', 'quiet', 'oxblood'],
+  ])('reads the replaced look %s, %s as %s, %s', (design, palette, now, colour) => {
+    const today = { design: now, palette: colour };
+    const web = { design, palette };
+    expect(resumeSettingsSchema.parse({ ...DEFAULT_SETTINGS, web }).web).toEqual(today);
+    expect(publicContentSchema.parse({ document: FULL, accent: 'ink', web }).web).toEqual(today);
+    expect(formerLooks(lookOf(now, colour))).toContainEqual(web);
+  });
+
+  it('keeps the colour of a page that never had a design', () => {
+    expect(lookFromAccent('wine')).toEqual({ design: 'quiet', palette: 'oxblood' });
+    expect(lookFromAccent('plum')).toEqual({ design: 'quiet', palette: 'stone' });
   });
 });
 
 describe('which design for whom', () => {
-  it('has at least two designs for every kind of work, and all eight in every order', () => {
+  it('has at least two designs for every kind of work, and all ten in every order', () => {
     for (const role of WEB_ROLES) {
       expect(
         WEB_DESIGNS.filter((design) => DESIGN[design].roles.includes(role)).length,
@@ -275,21 +321,39 @@ describe('figures', () => {
   });
 });
 
+describe('a small chart of a figure', () => {
+  const drawn = (text: string) => {
+    const figure = cutFigure(text);
+    return figure && chartOf({ figure, text });
+  };
+  it.each([
+    ['Cut drop-off from 31% to 22%', { kind: 'change', from: 31, to: 22, unit: '%' }],
+    ['Cut the monthly bill by 38%', { kind: 'fell', by: 38 }],
+    ['Trained 40 store managers', { kind: 'count', value: 40, each: 1 }],
+  ])('draws "%s"', (text, chart) => expect(drawn(text)).toEqual(chart));
+  it.each([
+    'Closed a loan of ₹4 crore',
+    // Up or down is not said, so it is not guessed.
+    'Moved 12% of the traffic',
+    'From 3 days to 4 hours',
+  ])('leaves "%s" as a number', (text) => expect(drawn(text)).toBeNull());
+});
+
 describe('the letters', () => {
   it('are kept by the browser for good, and nothing else can be read', async () => {
     const ask = (file: string) =>
       getFont(new Request('http://localhost/'), { params: Promise.resolve({ file }) });
-    const good = await ask('overpass.1.woff2');
+    const good = await ask('geist.1.woff2');
     expect(good.status).toBe(200);
     expect(good.headers.get('cache-control')).toContain('immutable');
-    for (const bad of ['../read.ts', 'overpass-OFL.txt', '..%2Fread.ts', '']) {
+    for (const bad of ['../read.ts', 'geist-OFL.txt', '..%2Fread.ts', '']) {
       expect((await ask(bad)).status).toBe(404);
     }
   });
 });
 
 it('a preview is not an address anybody could be sent to', () => {
-  const page = previewResumeHtml(FULL, lookOf('tiles'), { nonce: null });
+  const page = previewResumeHtml(FULL, lookOf('bento'), { nonce: null });
   expect(page).not.toContain('canonical');
   expect(page).toContain('/api/resume/pdf');
 });
