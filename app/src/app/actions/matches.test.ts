@@ -136,3 +136,40 @@ describe('setMatchStateAction', () => {
     expect((await getMatchForRole(asha, roleId))?.state).toBe('new');
   });
 });
+
+describe('findJobsAction', () => {
+  const found = async (typed: unknown) => {
+    const result = await actions.findJobsAction(typed);
+    if (!result.ok) throw new Error(result.error);
+    return result.found.map(({ href, label, hint }) => ({ href, label, hint }));
+  };
+
+  it('finds the caller’s own open jobs by any word of the title or the company', async () => {
+    await ready(asha);
+    const [job] = await found('quill');
+    expect(job).toMatchObject({ href: `/matches/${roleId}`, hint: 'Quillstack (fictional)' });
+    expect(await found(`${job!.label.split(' ').at(-1)} quill`)).toEqual([job]);
+    expect(await found('q')).toEqual([]);
+    expect(await found('%%')).toEqual([]);
+  });
+
+  it('shows nothing of another person’s jobs, of one put aside, or of a closed one', async () => {
+    await ready(asha);
+    signedIn = { id: ravi, kind: 'candidate' };
+    expect(await found('quill')).toEqual([]);
+    signedIn = { id: asha, kind: 'candidate' };
+    await actions.setMatchStateAction(roleId, 'dismissed');
+    expect(await found('quill')).toEqual([]);
+    await actions.setMatchStateAction(roleId, 'new');
+    expect(await found('quill')).toHaveLength(1);
+    await getPool().query('UPDATE roles SET closed_at = now()');
+    expect(await found('quill')).toEqual([]);
+  });
+
+  it('is for candidates only, and refuses what is not text', async () => {
+    signedIn = { id: asha, kind: 'hiring' };
+    expect((await actions.findJobsAction('quill')).ok).toBe(false);
+    signedIn = { id: asha, kind: 'candidate' };
+    expect((await actions.findJobsAction({ a: 1 })).ok).toBe(false);
+  });
+});

@@ -131,6 +131,21 @@ test('a candidate sees ranked matches with reasons, filters, saves, dismisses wi
   await page.getByRole('link', { name: 'Clear', exact: true }).click();
   await expect(rows(page)).toHaveCount(7);
 
+  // The search in the bar: jobs while typing, by any words of the title and the company.
+  await page.getByRole('button', { name: /^Search jobs/ }).click();
+  const box = page.getByRole('combobox', { name: /^Search jobs/ });
+  await box.fill('quillstack');
+  const options = page.getByRole('option');
+  await expect(options.filter({ hasText: 'Quillstack' })).toHaveCount(2);
+  await box.press('Escape');
+  // Words that no job has: said plainly, with no other job in their place.
+  await page.goto('/matches?q=astronaut');
+  await expect(page.getByRole('heading', { name: 'No job for “astronaut”' })).toBeVisible();
+  await expect(rows(page)).toHaveCount(0);
+  await expect(page.getByRole('complementary', { name: 'The job' })).toHaveCount(0);
+  await page.getByRole('link', { name: 'Clear the search' }).click();
+  await expect(rows(page)).toHaveCount(7);
+
   // Save one.
   await best.getByRole('button', { name: `Save ${CHECKOUT}` }).click();
   await expect(best.getByRole('button', { name: `Saved ${CHECKOUT}` })).toHaveAttribute(

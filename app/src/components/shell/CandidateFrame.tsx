@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { findJobsAction } from '@/app/actions/matches';
 import { requirePageUser } from '@/lib/auth';
 import { getConfig } from '@/lib/config';
 import { candidateFactsOf, listTips } from '@/modules/guide';
@@ -43,7 +44,7 @@ export async function CandidateFrame({ children }: { children: ReactNode }) {
           },
           { href: '/resume', label: 'Resume', icon: 'file', also: ['/profile'] },
         ]}
-        search={{ href: '/matches?q=', label: 'jobs' }}
+        search={{ href: '/matches?q=', label: 'jobs', find: findJobsAction }}
         menu={[
           [
             {

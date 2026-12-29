@@ -69,16 +69,16 @@ export function QuickSearch({
     ...findPlaces(places, words).filter((place) => words || place.href !== pathname),
   ];
 
-  const said =
-    words && own?.found === null
-      ? 'Your applicants and roles could not be searched just now. Try again.'
-      : results.length > 0
-        ? null
-        : isLooking
-          ? 'Looking…'
-          : find
-            ? 'No applicant, role or page has that name.'
-            : 'No page has that name.';
+  const isFailed = Boolean(words) && own?.found === null;
+  const said = isFailed
+    ? 'The search did not work just now. Try again.'
+    : results.length > 0
+      ? null
+      : isLooking
+        ? 'Looking…'
+        : find
+          ? 'Nothing here has that name.'
+          : 'No page has that name.';
 
   const open = () => {
     setTyped('');
