@@ -110,9 +110,7 @@ export default async function CompanyPageRoute({ params }: Props) {
   const logo = logos.get(company.id);
   const teams = byTeam(near, (job) => fitOf(viewer, job));
   const fits = near.filter((job) => fitOf(viewer, job) !== null);
-  const shownIds = teams
-    .flatMap((team) => team.jobs.slice(0, TEAM_SHOWN))
-    .map((job) => job.id);
+  const shownIds = teams.flatMap((team) => team.jobs.slice(0, TEAM_SHOWN)).map((job) => job.id);
   const [verdicts, pitches] = await Promise.all([
     scoreNow(user.id, shownIds),
     getPitchIdsForRoles(user.id, shownIds),
@@ -121,6 +119,8 @@ export default async function CompanyPageRoute({ params }: Props) {
   const meetings = interviews.filter((each) => each.companyId === company.id);
   const byPitch = new Map(mine.map((item) => [item.pitchId, item]));
   const pay = paySeen([...near, ...elsewhere]);
+  // Without a confirmed profile nothing was held against it: not known is not the same as none.
+  const isScored = profile !== null && (near.length === 0 || verdicts.size > 0);
   const isFollowed = viewer.followed.has(company.id);
   const places = placesOf(profile);
   const link = linkTo(company.name, places);
@@ -141,9 +141,15 @@ export default async function CompanyPageRoute({ params }: Props) {
         <h4>
           <Link href={`/matches/${job.id}`}>{job.title}</Link>
         </h4>
-        <b data-none={!job.pay || undefined}>{job.pay ? <Money {...job.pay} /> : 'Pay not stated'}</b>
+        <b data-none={!job.pay || undefined}>
+          {job.pay ? <Money {...job.pay} /> : 'Pay not stated'}
+        </b>
         <p>
-          {[placeOf(job), workNote(job), postedWhen(job.postedAt === null ? null : new Date(job.postedAt), now)]
+          {[
+            placeOf(job),
+            workNote(job),
+            postedWhen(job.postedAt === null ? null : new Date(job.postedAt), now),
+          ]
             .filter(Boolean)
             .join(' · ')}
           {why ? (
@@ -154,7 +160,8 @@ export default async function CompanyPageRoute({ params }: Props) {
           ) : null}
         </p>
         <div>
-          {flag ?? (verdict && !verdict.isOutside ? <Fit score={verdict.score} isThin={false} /> : null)}
+          {flag ??
+            (verdict && !verdict.isOutside ? <Fit score={verdict.score} isThin={false} /> : null)}
         </div>
       </li>
     );
@@ -197,7 +204,9 @@ export default async function CompanyPageRoute({ params }: Props) {
           <div className={styles.acts}>
             {best ? (
               <ButtonLink href={`/matches/${best.id}`} variant="primary">
-                {fits.length === 1 ? 'See the job that fits you' : `See your best of ${fits.length} that fit`}
+                {fits.length === 1
+                  ? 'See the job that fits you'
+                  : `See your best of ${fits.length} that fit`}
               </ButtonLink>
             ) : canWrite ? (
               <ButtonLink href={`/matches/write?company=${company.id}`} variant="primary">
@@ -212,14 +221,18 @@ export default async function CompanyPageRoute({ params }: Props) {
               </ButtonLink>
             ) : null}
           </div>
-          <Hiring page={page} fits={fits.length} now={now} />
+          <Hiring page={page} fits={isScored ? fits.length : null} now={now} />
         </header>
 
         <div className={styles.two}>
           <div className={styles.main}>
             <Card data-testid="open-jobs">
               <CardHeader
-                title={near.length > 0 ? `${many(near.length, 'open job')} in India or remote` : 'No open job in India or remote'}
+                title={
+                  near.length > 0
+                    ? `${many(near.length, 'open job')} in India or remote`
+                    : 'No open job in India or remote'
+                }
                 actions={
                   near.length > 0 ? (
                     <Link
@@ -231,10 +244,24 @@ export default async function CompanyPageRoute({ params }: Props) {
                   ) : null
                 }
               />
-              {fits.length === 0 ? (
+              {!isScored ? (
                 <div className={styles.none}>
                   <p>
-                    <b>{near.length > 0 ? 'None of these is what you asked for.' : 'Nothing is open here now.'}</b>{' '}
+                    <b>Which of these fit you?</b> Confirm your profile and say what you look for,
+                    and each job here is held against it.
+                  </p>
+                  <ButtonLink href="/profile" size="sm">
+                    Confirm your profile
+                  </ButtonLink>
+                </div>
+              ) : fits.length === 0 ? (
+                <div className={styles.none}>
+                  <p>
+                    <b>
+                      {near.length > 0
+                        ? 'None of these is what you asked for.'
+                        : 'Nothing is open here now.'}
+                    </b>{' '}
                     A company can still want you: write to {company.name} about work you would do
                     there, or follow it and hear of its next job.
                   </p>
@@ -289,7 +316,11 @@ export default async function CompanyPageRoute({ params }: Props) {
               />
             ) : null}
             <Pay pay={pay} total={near.length + elsewhere.length} />
-            <Skills jobs={[...near, ...elsewhere]} own={(profile?.skills ?? []).map((skill) => skill.name)} hasProfile={profile !== null} />
+            <Skills
+              jobs={[...near, ...elsewhere]}
+              own={(profile?.skills ?? []).map((skill) => skill.name)}
+              hasProfile={profile !== null}
+            />
             <Card data-testid="answers">
               <CardHeader title="Does it answer?" />
               <div className={styles.body}>
@@ -398,7 +429,7 @@ function Facts({ company }: { company: CompanyRecord }) {
 }
 
 /** How many jobs are open, how many of them fit, and how many it opened in each week. */
-function Hiring({ page, fits, now }: { page: CompanyPage; fits: number; now: Date }) {
+function Hiring({ page, fits, now }: { page: CompanyPage; fits: number | null; now: Date }) {
   const opened = page.weeks.reduce((sum, week) => sum + week.opened, 0);
   const since = page.readingSince;
   const isPartial = since !== null && since > (page.weeks[0]?.from ?? 0);
@@ -409,10 +440,12 @@ function Hiring({ page, fits, now }: { page: CompanyPage; fits: number; now: Dat
           <dt>open here or remote</dt>
           <dd>{page.near.length.toLocaleString('en-IN')}</dd>
         </div>
-        <div data-fits={fits > 0 || undefined}>
-          <dt>{fits === 1 ? 'fits you' : 'fit you'}</dt>
-          <dd>{fits.toLocaleString('en-IN')}</dd>
-        </div>
+        {fits === null ? null : (
+          <div data-fits={fits > 0 || undefined}>
+            <dt>{fits === 1 ? 'fits you' : 'fit you'}</dt>
+            <dd>{fits.toLocaleString('en-IN')}</dd>
+          </div>
+        )}
       </dl>
       <figure>
         <figcaption>
@@ -480,7 +513,8 @@ function Pay({ pay, total }: { pay: PaySeen | null; total: number }) {
         <div className={styles.body}>
           <p className={styles.quiet}>
             {total === 1 ? 'Its open posting does' : `None of its ${total} open postings does`}{' '}
-            {total === 1 ? 'not state pay.' : 'state pay.'} <Link href="/market">See what jobs like yours state</Link>.
+            {total === 1 ? 'not state pay.' : 'state pay.'}{' '}
+            <Link href="/market">See what jobs like yours state</Link>.
           </p>
         </div>
       </Card>
@@ -541,9 +575,10 @@ function Skills({
   if (asked.length === 0) return null;
   const most = asked[0]!.count;
   const has = new Set(
-    readSkills({ title: '', descriptionText: asked.map((each) => each.skill).join(', ') }, own).found.map(
-      (skill) => skill.toLowerCase(),
-    ),
+    readSkills(
+      { title: '', descriptionText: asked.map((each) => each.skill).join(', ') },
+      own,
+    ).found.map((skill) => skill.toLowerCase()),
   );
   const isOwn = (skill: string) =>
     has.has(skill.toLowerCase()) || own.some((each) => each.toLowerCase() === skill.toLowerCase());
@@ -613,7 +648,9 @@ function History({
             <Link href={`/tracker/${item.pitchId}`}>{item.roleTitle}</Link>
             <Badge tone={STAGE_TONE[item.stage]}>{stageName(item)}</Badge>
             <small>
-              {item.sentAt || item.appliedAt ? `Sent ${day((item.sentAt ?? item.appliedAt)!)}` : 'Not sent yet'}
+              {item.sentAt || item.appliedAt
+                ? `Sent ${day((item.sentAt ?? item.appliedAt)!)}`
+                : 'Not sent yet'}
               {item.replyCount > 0 ? `, ${many(item.replyCount, 'reply', 'replies')}` : ''}
             </small>
           </li>

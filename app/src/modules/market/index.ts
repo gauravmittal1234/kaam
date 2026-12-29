@@ -5,7 +5,7 @@
  * their own screen, and goes nowhere else.
  */
 import { errors } from '@/lib/errors';
-import type { Week } from '@/modules/company-pages';
+import { skillsAsked, type Week } from '@/modules/company-pages';
 import { getCatalogue, plainTitle, type CatalogueJob } from '@/modules/job-search';
 import { FAMILY_LABEL } from '@/modules/job-search/filters';
 import {
@@ -55,6 +55,8 @@ const GAINS = 8;
 const DEMANDS = 16;
 const CITIES = 9;
 const COMPANIES = 8;
+const EXAMPLE_SKILLS = 4;
+const EXAMPLE_YEARS = 5;
 
 export interface Widening {
   label: string;
@@ -108,7 +110,8 @@ export interface Market {
   ownPay: OwnPay;
   /** Jobs like theirs whose postings were read for skills. */
   likeCount: number;
-  ownSkillCount: number;
+  /** What they list, or what the example lists. */
+  skills: string[];
   demand: SkillDemand[];
   gains: SkillGain[];
   cityMarkets: CityMarket[];
@@ -158,13 +161,19 @@ export async function getMarket(
       }
     : { ...own, locations: own.locations.map((place) => indiaCityOf(place) ?? place) };
   const preferences = withAsked(base, asked);
-  const wishes: Wishes = {
-    preferences,
-    skills: isExample ? [] : profile.skills.map((skill) => skill.name),
-    minimumPayInr: isExample ? null : ownPay.minimumPayInr,
-  };
   const kindsOf = (roles: string[]) => new Set(roles.flatMap((title) => roleFamilyOf(title) ?? []));
   const families = kindsOf(preferences.roleTitles);
+  // The example is of somebody who lists what such jobs name most.
+  const exampleSkills = isExample
+    ? skillsAsked(near.filter((job) => job.family !== null && families.has(job.family)))
+        .slice(0, EXAMPLE_SKILLS)
+        .map((each) => each.skill)
+    : [];
+  const wishes: Wishes = {
+    preferences,
+    skills: isExample ? exampleSkills : profile.skills.map((skill) => skill.name),
+    minimumPayInr: isExample ? null : ownPay.minimumPayInr,
+  };
 
   const postings = await read(
     near,
@@ -220,14 +229,12 @@ export async function getMarket(
   }
 
   const demand = skillDemand(like.map((each) => each.posting));
-  const gains = isExample
-    ? []
-    : demand
-        .filter((each) => !each.isOwn)
-        .slice(0, GAINS * 3)
-        .map((each) => gainOf(each, fits, wishes))
-        .sort((a, b) => b.opens - a.opens || b.raises - a.raises || b.asked - a.asked)
-        .slice(0, GAINS);
+  const gains = demand
+    .filter((each) => !each.isOwn)
+    .slice(0, GAINS * 3)
+    .map((each) => gainOf(each, fits, wishes))
+    .sort((a, b) => b.opens - a.opens || b.raises - a.raises || b.asked - a.asked)
+    .slice(0, GAINS);
 
   const cityMarkets: CityMarket[] = [
     ...new Set(
@@ -276,7 +283,7 @@ export async function getMarket(
   }
 
   const ownYears = profile ? yearsWorked(profile.experience, now) : null;
-  const years = asked.years ?? ownYears;
+  const years = asked.years ?? (isExample ? EXAMPLE_YEARS : ownYears);
   const hasOtherWishes = asked.roles !== null || asked.cities !== null || asked.isRemote !== null;
   return {
     isExample,
@@ -313,7 +320,7 @@ export async function getMarket(
     widenings: widenings.slice(0, 3),
     ownPay: isExample ? { minimumPayInr: null, currentPayInr: null } : ownPay,
     likeCount: like.length,
-    ownSkillCount: wishes.skills.length,
+    skills: wishes.skills,
     demand: demand.slice(0, DEMANDS),
     gains,
     cityMarkets,

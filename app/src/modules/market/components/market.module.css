@@ -778,7 +778,8 @@
   border-collapse: collapse;
 }
 .cities :is(th, td) {
-  padding: 10px 0;
+  padding: 4px 0;
+  height: 44px;
   border-top: 1px solid var(--line);
   text-align: left;
   font: var(--t-body);
@@ -795,7 +796,7 @@
   font-variant-numeric: tabular-nums;
 }
 .cities :is(th, td):last-child {
-  width: 104px;
+  width: 140px;
   padding-right: var(--pad);
   text-align: right;
 }
@@ -840,6 +841,10 @@
   font: var(--t-meta);
 }
 .cities td a {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 32px;
   white-space: nowrap;
   color: var(--ind);
   font: 600 13px/20px var(--body);
@@ -913,10 +918,14 @@
     width: 96px;
   }
   .cities :is(th, td):nth-child(3) {
-    width: 84px;
+    width: 96px;
+    white-space: normal;
   }
   .cities :is(th, td):last-child {
-    width: 84px;
+    width: 52px;
+  }
+  .word {
+    display: none;
   }
   .best li {
     grid-template-columns: minmax(0, 1fr) auto;

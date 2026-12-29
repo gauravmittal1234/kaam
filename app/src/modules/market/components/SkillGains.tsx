@@ -15,7 +15,16 @@ const jobs = (count: number) => `${count.toLocaleString('en-IN')} ${count === 1 
  * The skills they do not list, the one that would open most first. Under each, jobs that ask for
  * it with the fit before and after, and one press to say they have it already.
  */
-export function SkillGains({ gains, likeCount }: { gains: SkillGain[]; likeCount: number }) {
+export function SkillGains({
+  gains,
+  likeCount,
+  isExample,
+}: {
+  gains: SkillGain[];
+  likeCount: number;
+  /** Not their own skills: nothing can be added. */
+  isExample: boolean;
+}) {
   const toast = useToast();
   const list = useReorder<HTMLDivElement>(gains.map((gain) => gain.skill).join());
   const [open, setOpen] = useState<string | null>(gains[0]?.skill ?? null);
@@ -87,18 +96,20 @@ export function SkillGains({ gains, likeCount }: { gains: SkillGain[]; likeCount
                 </li>
               ))}
             </ul>
-            <p>
-              <Button
-                size="sm"
-                busy={isPending && adding === gain.skill}
-                onClick={() => have(gain.skill)}
-              >
-                <Icon name="check" size="sm" />I have this
-              </Button>
-              <small>
-                Adds {gain.skill} to your profile. Only what you can show in an interview.
-              </small>
-            </p>
+            {isExample ? null : (
+              <p>
+                <Button
+                  size="sm"
+                  busy={isPending && adding === gain.skill}
+                  onClick={() => have(gain.skill)}
+                >
+                  <Icon name="check" size="sm" />I have this
+                </Button>
+                <small>
+                  Adds {gain.skill} to your profile. Only what you can show in an interview.
+                </small>
+              </p>
+            )}
           </div>
         ) : null}
       </li>

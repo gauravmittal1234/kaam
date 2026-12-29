@@ -194,6 +194,9 @@
   background: var(--tint);
   transition: background-color var(--fast);
 }
+.team:last-child:not([open]) summary {
+  border-radius: 0 0 var(--r-lg) var(--r-lg);
+}
 .team summary::-webkit-details-marker {
   display: none;
 }

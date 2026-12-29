@@ -59,8 +59,9 @@ export default async function MarketPage({
       {market.isExample ? (
         <div className={styles.example}>
           <p>
-            <b>This is an example, not yours yet.</b> It shows the market for a common role. Confirm
-            your profile and say what you look for, and it becomes your own.
+            <b>This is an example, not yours yet.</b> It is the market for somebody who lists{' '}
+            {list(market.skills)}. Confirm your profile and say what you look for, and it becomes
+            your own.
           </p>
           <ButtonLink href="/profile" variant="primary" size="sm">
             Make it mine
@@ -92,7 +93,7 @@ export default async function MarketPage({
                 ) : null}
               </span>
             </p>
-            {market.isExample ? null : (
+            {market.fits === 0 ? null : (
               <p className={styles.strong}>
                 {market.strong === 0 ? (
                   `None is a strong fit yet: ${STRONG} or more of 100`
@@ -146,7 +147,11 @@ export default async function MarketPage({
           <Card>
             <CardHeader
               title="What one more skill would open"
-              subtitle="More jobs that would be a strong fit for you"
+              subtitle={
+                market.isExample
+                  ? 'An example, with the skills named above'
+                  : 'More jobs that would be a strong fit for you'
+              }
               actions={
                 <Popover label="How this is counted" isIconOnly isAtEnd>
                   Each of the {count(market.fits)} jobs that fit is scored again as if the skill
@@ -159,20 +164,14 @@ export default async function MarketPage({
               <SkillGains
                 key={market.roles.join()}
                 gains={market.gains}
+                isExample={market.isExample}
                 likeCount={market.likeCount}
               />
             ) : (
               <p className={styles.quiet}>
-                {market.isExample ? (
-                  <>
-                    With your skills in your profile, this ranks the ones you lack by how many jobs
-                    each would open. <Link href="/profile">Add your skills</Link>
-                  </>
-                ) : market.likeCount === 0 ? (
-                  'No open job fits these wishes, so there is nothing to compare your skills with.'
-                ) : (
-                  'You list every common skill these jobs name. Nothing here is missing.'
-                )}
+                {market.likeCount === 0
+                  ? 'No open job fits these wishes, so there is nothing to compare your skills with.'
+                  : 'You list every common skill these jobs name. Nothing here is missing.'}
               </p>
             )}
           </Card>
@@ -221,7 +220,9 @@ export default async function MarketPage({
                       {skill.isOwn ? (
                         <>
                           <Icon name="check" size="sm" />
-                          <span className="visually-hidden">, in your profile</span>
+                          <span className="visually-hidden">
+                            , {market.isExample ? 'in this example' : 'in your profile'}
+                          </span>
                         </>
                       ) : null}
                     </span>
@@ -235,7 +236,7 @@ export default async function MarketPage({
               </ul>
               {market.demand.some((skill) => skill.isOwn) ? (
                 <p className={styles.legend}>
-                  <i /> in your profile
+                  <i /> {market.isExample ? 'in this example' : 'in your profile'}
                 </p>
               ) : null}
             </Card>
@@ -454,7 +455,8 @@ function Cities({ market, asked }: { market: Market; asked: Asked }) {
               <td>
                 {row.isChosen && isOnly ? null : (
                   <Link href={hrefOf(row)} replace scroll={false}>
-                    {row.isChosen ? 'Leave out' : 'Add'}
+                    <Icon name={row.isChosen ? 'x' : 'plus'} size="sm" />
+                    <span className={styles.word}>{row.isChosen ? 'Leave out' : 'Add'}</span>
                     <span className="visually-hidden"> {row.city ?? 'remote'}</span>
                   </Link>
                 )}

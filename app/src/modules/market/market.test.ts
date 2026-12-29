@@ -151,7 +151,7 @@ describe('counted from postings', () => {
     expect(example).toMatchObject({
       isExample: true,
       roles: ['Product Manager'],
-      gains: [],
+      skills: ['SQL'],
       ownPay: { minimumPayInr: null, currentPayInr: null },
     });
   });

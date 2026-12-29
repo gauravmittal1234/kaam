@@ -93,10 +93,13 @@
   font: var(--t-row);
 }
 .one > form {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
+  display: flex;
   align-items: end;
   gap: 8px;
+}
+.one > form > :first-child {
+  flex: 1;
+  min-width: 0;
 }
 .one > p {
   color: var(--ink2);

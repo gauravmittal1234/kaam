@@ -293,7 +293,7 @@ export function FollowEmailButton({ value, count }: { value: EmailEvery; count: 
   const [isOpen, setOpen] = useState(false);
   return (
     <>
-      <Button aria-haspopup="dialog" onClick={() => setOpen(true)}>
+      <Button size="sm" aria-haspopup="dialog" onClick={() => setOpen(true)}>
         <Icon name="bell" size="sm" />
         {value === 'off' ? 'Email me new jobs' : value === 'daily' ? 'Daily email on' : 'Weekly email on'}
       </Button>

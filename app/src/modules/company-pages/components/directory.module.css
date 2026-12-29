@@ -108,6 +108,8 @@
 }
 .sky a > :last-child {
   grid-row: 3;
+  /* A dark mark on the dark ground keeps its edge. */
+  box-shadow: 0 0 0 1px rgb(255 255 255 / 0.24);
 }
 .sky a:focus-visible {
   outline-color: var(--mar);
