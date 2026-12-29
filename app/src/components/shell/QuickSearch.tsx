@@ -109,12 +109,14 @@ export function QuickSearch({
       <button
         type="button"
         className={styles.open}
+        aria-label={label}
         aria-haspopup="dialog"
         aria-keyshortcuts="Meta+K Control+K"
         onClick={open}
       >
         <Icon name="search" />
-        <span>{label}</span>
+        {/* Short enough never to be cut; the full name is on the button. */}
+        <span>{wordsLabel ? `Search ${wordsLabel}` : label}</span>
       </button>
       <Overlay isOpen={isOpen} onClose={() => setOpen(false)} label={label} className={styles.box}>
         <div className={styles.field}>

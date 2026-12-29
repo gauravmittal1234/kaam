@@ -308,7 +308,9 @@
   .phoneOnly {
     display: inline;
   }
-  .placeUnder {
+  /* Only new people get a number there: a bare 0 says nothing. */
+  .placeUnder,
+  .quiet {
     display: none;
   }
   .new {

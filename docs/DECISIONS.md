@@ -592,3 +592,10 @@
 | 606 | Publishing a web resume needs an email, a phone number or a link, or a tick on "Nobody can contact me from this page". A city does not count. Nothing is ticked on a new page | No page goes live without a way to answer by accident, and nothing personal is shown by accident | Yes |
 | 607 | Ticking your own email for the web page also puts it on the resume, and the form says so | The web page is a copy of the resume | Yes |
 | 608 | The number on the Review tab is the same on all four resume tabs | One number everywhere | Yes |
+| 609 | Every application made on Rolish has a thread in the candidate's Messages. What happened to it is shown as dated lines from the stored events, never as messages, and does not count as unread | True history, and the unread number stays right | Yes |
+| 610 | Messages opens the newest thread that needs an answer, then the newest | The same rule on both sides | Yes |
+| 611 | The hiring search finds applicants first, then roles, then pages: from two letters, the start of a word, at most six of each, and only the member's own company. A company on hold is refused | It finds one person and shows no more than needed | Yes |
+| 612 | "How often you answer" is on the Company page, not Team | It is about the company | Yes |
+| 613 | A group or search party of one shows only "Invite friends" | Nobody would read a post there | Yes |
+| 614 | Pages in the "Me" menu mark that button in the top bar; they get no tab of their own | The smallest honest change | Yes |
+| 615 | On phones the status word on a row of the hiring Home is left out and the button stays | The name needs the room | Yes |

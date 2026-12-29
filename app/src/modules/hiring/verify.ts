@@ -222,7 +222,7 @@ export async function requestWorkEmailCode(
     to: email,
     subject: `Your ${config.appName} work email code`,
     body: isTaken
-      ? `Someone asked to confirm this address as their work email on ${config.appName}, but it is already the work email of another hiring account there. If that account is yours, sign in to it, or leave the company from its Team page first. If this was not you, ignore this message: nothing has changed.`
+      ? `Someone asked to confirm this address as their work email on ${config.appName}, but it is already the work email of another hiring account there. If that account is yours, sign in to it, or leave the company from its Company page first. If this was not you, ignore this message: nothing has changed.`
       : `Someone asked to confirm this address as their work email on ${config.appName}, to act for ${company?.isReviewed ? company.name : `the company at ${base}`} as a hiring user. The code is ${formatCode(code)}. It expires in 10 minutes. If this was not you, ignore this message: nothing happens without the code.`,
   });
   return { status: 'sent', email };
