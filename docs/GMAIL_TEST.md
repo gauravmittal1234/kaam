@@ -79,7 +79,8 @@ Open **http://localhost:3100** and not `127.0.0.1:3100`. Google sends you back t
 - Connected the test account, approved one pitch and sent it to one address we own. It arrived in the **inbox**, with the case study and resume attached, a minute after Send. Opening its page was counted.
 - Gmail does **not** keep our Message-ID: the one it stores ends in `@mail.gmail.com`. Replies are read by thread, so they are not affected. Finding a send after a lost answer was: fixed (decision 515).
 - Gmail cut the plain text into short lines. Fixed (decision 514). The new layout has not been sent through Gmail yet.
-- Still to see: a reply coming into Messages, and Disconnect.
+- 29 December 2026: a real reply came in, was sorted, and moved the application to "Heard back". It showed the whole quoted email under the answer: fixed, the earlier email is now folded away and is not given to the AI. Read with one single check, not by the worker's own timer.
+- Still to see: the worker finding a reply by itself, and Disconnect.
 
 ## Please note down
 
