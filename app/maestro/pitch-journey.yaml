@@ -22,6 +22,10 @@ tags:
     text: 'Start pitch'
     index: 0
 - extendedWaitUntil:
+    visible: 'Write my pitch'
+    timeout: 20000
+- tapOn: 'Write my pitch'
+- extendedWaitUntil:
     visible: 'Needs your review'
     timeout: 120000
 - takeScreenshot: p-03-pitch

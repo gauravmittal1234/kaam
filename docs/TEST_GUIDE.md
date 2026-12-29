@@ -52,7 +52,7 @@ Open **Jobs**. These are real open jobs read from about 39 companies' job boards
 
 ## 4. A pitch (10 minutes)
 
-1. On **Senior Product Manager, Checkout** at Tidewater Pay (fictional), as Asha, press **Start pitch**. Drafting takes one to three minutes.
+1. On **Senior Product Manager, Checkout** at Tidewater Pay (fictional), as Asha, press **Start pitch**. The first step shows who it goes to. Press **Write my pitch**. Drafting takes one to three minutes.
 2. Read the email, the case study and the resume. Press the small numbers to see the evidence behind a claim.
 3. Edit a sentence and add something untrue. It is marked "not checked", and a re-check says it is not backed. Put it back.
 4. Under **Recipients**, add a made-up person at `tidewater.example`. Rolish then asks how big the company is, because that decides who is written to first.

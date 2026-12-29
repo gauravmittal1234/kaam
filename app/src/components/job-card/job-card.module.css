@@ -459,9 +459,7 @@
       order: 2;
     }
     /* How it goes out stands over the button: beside it there is no room for the words. */
-    .job[data-look='card']
-      .last:has([data-corner] ~ *, * ~ [data-corner])
-      .status:has([data-route]) {
+    .job[data-look='card'] .last:has(.actions > :not([data-corner])) .status:has([data-route]) {
       order: 0;
       flex: 0 0 100%;
     }

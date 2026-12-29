@@ -61,6 +61,8 @@ import own from './role.module.css';
 
 /** Up to about this many letters, a posting leaves room under it for the people. */
 const SHORT_POSTING = 900;
+/** The strongest pairs; the third is one press away with the other reasons. */
+const PAIRS_SHOWN = 2;
 /** What the job is, and what is done in it. */
 const OPEN_SECTIONS = 2;
 const BOARD_NAME = { greenhouse: 'Greenhouse', lever: 'Lever', ashby: 'Ashby' } as const;
@@ -511,9 +513,9 @@ export async function RoleDetail({
           </Popover>
         }
       />
-      {hasPairs ? <Pairs pairs={pairs} /> : null}
       {hasPairs ? (
         <PhoneFold isEverywhere label="See all the reasons" openLabel="Show fewer reasons">
+          <Pairs pairs={pairs} />
           {tail}
         </PhoneFold>
       ) : (
@@ -596,7 +598,6 @@ export async function RoleDetail({
               .filter(Boolean)
               .join(' · ')}
           </p>
-          {facts}
           {knownLink}
           {flags}
           {notices}
@@ -604,6 +605,7 @@ export async function RoleDetail({
         {apply}
         {whyYou}
         {posting}
+        <div className={own.paneBody}>{facts}</div>
         {people}
       </div>
     );
@@ -652,8 +654,8 @@ function Reasons({
 function Pairs({ pairs }: { pairs: EvidencePair[] }) {
   return (
     <ul className={own.pairs} data-testid="evidence">
-      {pairs.map((pair) => (
-        <li key={pair.skill}>
+      {pairs.map((pair, index) => (
+        <li key={pair.skill} data-rest={index >= PAIRS_SHOWN || undefined}>
           <div>
             <span>They need</span>
             <p>{pair.need}</p>

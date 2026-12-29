@@ -483,7 +483,7 @@ function Row({
           </>
         ) : (
           <strong data-quiet={ENDED.includes(stage) || undefined}>
-            {isBeingWritten ? 'Being written' : name}
+            {isBeingWritten ? 'Being written' : (step?.state ?? name)}
           </strong>
         )}
         {text && stage !== 'drafted' ? <p>{text}</p> : null}

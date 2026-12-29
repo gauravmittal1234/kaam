@@ -41,6 +41,15 @@ describe('nextSteps', () => {
     expect(titleWith({ isOpen: false, opensOn: new Date('2027-01-05T06:00:00Z') })).toBe(
       'Your pitch can go from 5 Jan',
     );
+    expect(
+      nextSteps(
+        facts({
+          pitches: [{ ...pitch, roleId: 4 }],
+          routes: new Map([[4, { ...route, opensOn: new Date('2027-01-05T06:00:00Z') }]]),
+        }),
+        NOW,
+      )[0]?.state,
+    ).toBe('Can go from 5 Jan');
     expect(titleWith({ kind: 'none', isOpen: false, applyUrl: 'https://jobs.example/4' })).toBe(
       'Your pitch is ready to apply with on their page',
     );

@@ -23,6 +23,8 @@ export interface NextStep {
   pitchId: number | null;
   icon: IconName;
   title: string;
+  /** Where the application stands, in a few words, when "Needs your review" would mislead. */
+  state?: string;
   /** The role and the company. Untrusted text: shown as text only. */
   about: string;
   /** A deadline or a time, when there is one. */
@@ -303,12 +305,22 @@ export function nextSteps(facts: Facts, now: Date): NextStep[] {
     .filter((pitch) => !went.has(pitch.id))
     .map((pitch) => ({ ...pitch, pitchId: pitch.id }));
   // Never "send it" for one that cannot go today: from when, or where they can send it.
-  const inTheWay = (pitch: PitchSummary): { title: string; action: string } | null => {
+  const inTheWay = (
+    pitch: PitchSummary,
+  ): { title: string; state: string; action: string } | null => {
     const route = facts.routes?.get(pitch.roleId);
     if (route?.opensOn)
-      return { title: `Your pitch can go from ${shortDay(route.opensOn)}`, action: 'Read it' };
+      return {
+        title: `Your pitch can go from ${shortDay(route.opensOn)}`,
+        state: `Can go from ${shortDay(route.opensOn)}`,
+        action: 'Read it',
+      };
     return route?.kind === 'none' && route.applyUrl
-      ? { title: 'Your pitch is ready to apply with on their page', action: 'Open it' }
+      ? {
+          title: 'Your pitch is ready to apply with on their page',
+          state: 'Apply on their page',
+          action: 'Open it',
+        }
       : null;
   };
   for (const pitch of waiting.filter((item) => item.status === 'approved')) {

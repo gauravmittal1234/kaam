@@ -149,7 +149,8 @@ export function ApplyOnTheirPage({
   url,
   text,
   today,
-  unchecked,
+  notChecked,
+  flagged,
 }: {
   pitchId: number;
   companyName: string;
@@ -159,8 +160,11 @@ export function ApplyOnTheirPage({
   text: string;
   /** The day in India, YYYY-MM-DD. */
   today: string;
-  unchecked: string | null;
+  /** Sentences not checked, and claims not backed. */
+  notChecked: number;
+  flagged: number;
 }) {
+  const unchecked = uncheckedText(notChecked, flagged);
   const { pending, error, run, setError } = useRun();
   const [isOpen, setIsOpen] = useState(false);
   const [isCopied, setIsCopied] = useState<boolean | null>(null);

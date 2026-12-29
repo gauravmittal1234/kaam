@@ -24,7 +24,12 @@ it('sets the company’s line beside the candidate’s own, and only quotes', ()
   expect(pairs[0]).toEqual({
     skill: 'Pricing',
     need: 'Run pricing for new payment methods',
-    yours: { text: 'Led pricing for 3 markets', where: 'Product Manager, Lantern' },
+    yours: {
+      text: 'Led pricing for 3 markets',
+      where: 'Product Manager, Lantern',
+      title: 'Product Manager',
+      company: 'Lantern',
+    },
   });
   expect(pairs[2]?.yours).toBeNull();
 });

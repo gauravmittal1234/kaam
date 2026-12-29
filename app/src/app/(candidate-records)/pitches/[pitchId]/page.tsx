@@ -10,12 +10,7 @@ import { AlsoOnRolishNotice } from '@/modules/hiring/components';
 import { listConnectionsAtCompany } from '@/modules/network';
 import { KnownPeopleCard } from '@/modules/network/components';
 import { getTrackerPitch, mailState, tooSoonFor } from '@/modules/outreach';
-import {
-  ApplyOnTheirPage,
-  OwnWayCard,
-  SendCard,
-  uncheckedText,
-} from '@/modules/outreach/components';
+import { ApplyOnTheirPage, OwnWayCard, SendCard } from '@/modules/outreach/components';
 import { getPayView } from '@/modules/pay';
 import { PayCard } from '@/modules/pay/components';
 import { getPitch, PITCH_ON_HOLD, SIZE_BLOCKER } from '@/modules/pitch';
@@ -106,7 +101,8 @@ export default async function PitchPage({ params }: { params: Promise<{ pitchId:
             url={applyUrl}
             text={[email.title, email.body].filter(Boolean).join('\n\n')}
             today={indiaDate(now)}
-            unchecked={uncheckedText(pitch.counts.notChecked, pitch.counts.flagged)}
+            notChecked={pitch.counts.notChecked}
+            flagged={pitch.counts.flagged}
           />
         ) : null
       }

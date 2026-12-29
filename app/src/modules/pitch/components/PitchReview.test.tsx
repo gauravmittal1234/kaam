@@ -191,6 +191,28 @@ describe('somebody who had a pitch this week', () => {
     expect(out).toContain('You can write to them from 4 Jan.');
     expect(out).toContain('Choose someone else');
     expect(out).not.toContain('Approve this pitch');
+    // The badge gives the day, in place of asking for a review.
+    expect(out).toMatch(/data-testid="pitch-status"[^>]*>(<[^>]+>)*Can go from \d{1,2} \w{3}/);
+    expect(out).not.toContain('Needs your review');
+  });
+});
+
+describe('the three steps', () => {
+  it('stand in the order they are done: To, Read, Send', () => {
+    const out = render(pitchOf());
+    const at = ['>To<', '>Read<', 'Send to '].map((words) => out.indexOf(words));
+    expect(Math.min(...at)).toBeGreaterThan(-1);
+    expect(at).toEqual(at.toSorted((a, b) => a - b));
+  });
+
+  it('end on their own page when there is no address, with nothing to approve', () => {
+    const plan = { ...pitchOf().plan!, to: null };
+    const out = render(pitchOf({ recipients: [], plan }), {
+      applyOnPage: <button>Apply on their page with this pitch</button>,
+    });
+    expect(out).toContain('No address there yet');
+    expect(out).toContain('Apply on their page with this pitch');
+    expect(out).not.toContain('Approve this pitch');
   });
 });
 

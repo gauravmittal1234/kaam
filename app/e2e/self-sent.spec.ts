@@ -94,5 +94,56 @@ test('a pitch the candidate sent themself is followed, taken back and discarded'
   expect((await page.goto(`/pitches/${pitchId}`))?.status()).toBe(404);
   await page.goto('/matches');
   await openRole(page, ROLE);
-  await expect(page.getByRole('button', { name: `Start pitch for ${ROLE}` })).toBeVisible();
+  await expect(page.getByRole('link', { name: `Start pitch for ${ROLE}` })).toBeVisible();
+});
+
+test('with no address there, the pitch says so before it is written and goes by their own page', async ({
+  page,
+  browser,
+  baseURL,
+}) => {
+  test.setTimeout(240_000);
+  // Nothing leaves this machine: their page is recorded, not opened.
+  await page.context().route(/careers|jobs\./, (route) => {
+    const { hostname } = new URL(route.request().url());
+    return hostname === new URL(baseURL as string).hostname ? route.continue() : route.abort();
+  });
+  seedMatches(await signInAsNew(page, browser, baseURL as string, 'on-their-page'));
+  const title = 'Senior Product Manager, Care Plans';
+
+  // On the card, on the job, and on the step before the writing.
+  await page.goto('/matches');
+  const card = page.getByTestId('match-row').filter({ hasText: title });
+  await expect(card.getByTestId('pitch-route')).toHaveText('On their site: no address yet');
+  await openRole(page, title);
+  await expect(page.getByTestId('pitch-route').first()).toHaveText('On their site: no address yet');
+  await page
+    .getByRole('link', { name: `Start pitch for ${title}` })
+    .filter({ visible: true })
+    .click();
+  await expect(page).toHaveURL(/\/pitches\/new\?role=\d+$/);
+  await expect(page.getByTestId('start-route')).toContainText('No address');
+  await settled(page, 'start-no-address');
+  await page.getByRole('button', { name: 'Write my pitch' }).click();
+  await expect(page).toHaveURL(/\/pitches\/\d+$/);
+
+  const apply = page.getByTestId('apply-on-page');
+  await expect(apply).toBeVisible({ timeout: 90_000 });
+  await expect(page.getByRole('button', { name: 'Approve this pitch' })).toHaveCount(0);
+  await expect(apply).toHaveAttribute('target', '_blank');
+  await apply.click();
+  await expect(page.getByTestId('apply-on-page-steps')).toContainText(
+    'Rolish sends nothing itself',
+  );
+  // Nothing is recorded until they say it is done.
+  await page.getByRole('button', { name: 'Not yet' }).click();
+  await expect(page.getByTestId('pitch-status')).toHaveText('Needs your review');
+  await apply.click();
+  await page.getByRole('button', { name: 'I have applied' }).click();
+  await expect(page.getByRole('heading', { name: 'You sent this yourself' })).toBeVisible();
+  await page.goto('/tracker');
+  await expect(page.getByTestId('tracker-row').filter({ hasText: title })).toHaveAttribute(
+    'data-stage',
+    'sent',
+  );
 });

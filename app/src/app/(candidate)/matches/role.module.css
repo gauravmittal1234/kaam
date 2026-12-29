@@ -88,7 +88,7 @@
 .hero[data-pane] .amount > p {
   font: 600 20px/28px var(--disp);
 }
-.pane > :not(.hero, .paneBody) {
+.pane > :not(.hero, .hero + .paneBody) {
   border: 0;
   border-top: 1px solid var(--line);
   border-radius: 0;
@@ -224,6 +224,10 @@
   padding-top: 16px;
   border-top: 1px solid var(--line);
 }
+.paneBody > .about {
+  padding-top: 0;
+  border: 0;
+}
 .amount {
   display: flex;
   flex-wrap: wrap;
@@ -298,7 +302,10 @@
 .phoneFold[data-everywhere] > button {
   display: flex;
 }
-.pairs + .phoneFold > button {
+.phoneFold[data-everywhere] > button {
+  margin: 0;
+}
+.phoneFold[data-everywhere] > button {
   padding: 0 var(--pad);
 }
 

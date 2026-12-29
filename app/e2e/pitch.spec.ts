@@ -1,7 +1,13 @@
 import { execFileSync } from 'node:child_process';
 import path from 'node:path';
 import { expect, test, type Page } from '@playwright/test';
-import { expectNoSidewaysScroll, openRole, signInAsNew, startPitchFromJobs } from './helpers';
+import {
+  expectNoSidewaysScroll,
+  openRole,
+  signInAsNew,
+  startPitchFromJobs,
+  startPitchHere,
+} from './helpers';
 import { closeSheet, openPanel } from './pitch-panels';
 
 const APP_DIR = path.resolve(__dirname, '..');
@@ -27,7 +33,9 @@ const emailCard = (page: Page) => page.getByTestId('doc-email');
 const claims = (page: Page) => page.getByTestId('claims');
 const recipients = (page: Page) => page.getByTestId('recipients');
 const approval = (page: Page) => page.getByTestId('approval');
-const tab = (page: Page, name: string) => page.getByRole('tab', { name });
+/** The case study and the resume, folded under the email. */
+const fold = (page: Page, name: string) =>
+  page.getByRole('heading', { name }).getByRole('button', { name });
 /** Counted once each, however many sentences and documents rest on them. */
 const FACTS =
   'In all three documents: 6 facts about you, each from your profile. 2 about Tidewater Pay (fictional), each with a source.';
@@ -74,10 +82,9 @@ test('a candidate drafts a pitch from a match, checks its claims, edits, picks r
   const body = page.getByTestId('email-body');
   await expect(body).toContainText('Hello,');
   await expect(body).toContainText('Asha Sample');
-  // The case study and the tailored resume, built from the confirmed profile, on their own tabs.
+  // The case study and the tailored resume, built from the confirmed profile, folded under the email.
   await expect(page.getByTestId('case-study-body')).toBeHidden();
-  await tab(page, 'Case study').click();
-  await expect(body).toBeHidden();
+  await fold(page, 'Case study').click();
   await expect(page.getByTestId('case-study-body')).toBeVisible();
   await expect(page.getByTestId('case-study-body')).toContainText(
     'What I would do in the first 90 days',
@@ -96,7 +103,9 @@ test('a candidate drafts a pitch from a match, checks its claims, edits, picks r
   await expect(source.getByRole('link')).toHaveAttribute('rel', /noopener/);
   await expect(source).toContainText(/read \d{1,2} \w{3} \d{4}/);
   await closeSheet(page);
-  await tab(page, 'Resume').click();
+  await fold(page, 'Case study').click();
+  await expect(page.getByTestId('case-study-body')).toBeHidden();
+  await fold(page, 'Tailored resume').click();
   await openPanel(page, 'Proof');
   await expect(page.getByTestId('fact-count')).toBeVisible();
   await expect(aboutThem).toBeHidden();
@@ -109,7 +118,7 @@ test('a candidate drafts a pitch from a match, checks its claims, edits, picks r
   await expect(resume).toContainText('Payments, Pricing, Experiment design, SQL');
 
   await expectNoSidewaysScroll(page);
-  await tab(page, 'Email').click();
+  await fold(page, 'Tailored resume').click();
 
   // Every claim sits beside its evidence: the quoted words and where they are from.
   await openPanel(page, 'Proof');
@@ -173,7 +182,7 @@ test('a candidate drafts a pitch from a match, checks its claims, edits, picks r
   await expect(body).not.toContainText('national product award');
 
   // The tailored resume refuses anything the profile does not hold.
-  await tab(page, 'Resume').click();
+  await fold(page, 'Tailored resume').click();
   const resumeCard = page.getByTestId('doc-resume');
   await resumeCard.getByRole('button', { name: 'Edit tailored resume' }).click();
   const resumeBox = resumeCard.getByLabel('Resume text');
@@ -184,7 +193,7 @@ test('a candidate drafts a pitch from a match, checks its claims, edits, picks r
   await expect(approval(page)).toContainText('Save or cancel your edit first');
   await resumeCard.getByRole('button', { name: 'Cancel' }).click();
   await expect(resume).toContainText('31% to 22%');
-  await tab(page, 'Email').click();
+  await fold(page, 'Tailored resume').click();
 
   // Recipients. Only the careers inbox is known, so the company's size changes nothing and is
   // not asked for yet.
@@ -275,7 +284,7 @@ test('another person cannot open, poll or change someone else’s pitch', async 
   await page.goto('/matches');
   // From the role's own screen this time.
   await openRole(page, ROLE);
-  await page.getByRole('button', { name: `Start pitch for ${ROLE}` }).click();
+  await startPitchHere(page, ROLE);
   await expect(page).toHaveURL(/\/pitches\/\d+$/);
   const pitchPath = new URL(page.url()).pathname;
   const pitchId = pitchPath.split('/').pop() as string;

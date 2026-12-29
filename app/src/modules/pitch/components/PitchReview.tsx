@@ -1319,7 +1319,7 @@ function ApprovalBar({
               <StepNo no={3} />
               {plan?.to ? (
                 <>
-                  To {recipientName(plan.to)}
+                  Send to {recipientName(plan.to)}
                   <span className={styles.barMore}>
                     {plan.cc ? `, CC ${recipientName(plan.cc)}` : ''}
                     {plan.followUps.length > 0
@@ -1328,7 +1328,7 @@ function ApprovalBar({
                   </span>
                 </>
               ) : (
-                'Ready to approve'
+                'Send'
               )}
             </h2>
             {isOpen ? <OpenClaims counts={counts} before="approve" /> : null}
@@ -1338,12 +1338,16 @@ function ApprovalBar({
         )}
       </div>
       {isByPage ? (
-        <div className={styles.twoActs}>
-          {applyOnPage}
-          <GoToQuestion id="recipients" isQuiet>
-            {tooSoon ? 'Choose someone else' : 'Add somebody'}
-          </GoToQuestion>
-        </div>
+        tooSoon ? (
+          <div className={styles.twoActs}>
+            {applyOnPage}
+            <GoToQuestion id="recipients" isQuiet>
+              Choose someone else
+            </GoToQuestion>
+          </div>
+        ) : (
+          applyOnPage
+        )
       ) : asksSize && blockers.length === 0 ? (
         <GoToQuestion id={SIZE_ID}>Choose the size</GoToQuestion>
       ) : needsPeople && blockers.length > 0 ? (

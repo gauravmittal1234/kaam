@@ -135,5 +135,16 @@ export async function openRole(page: Page, title: string): Promise<void> {
 export async function startPitchFromJobs(page: Page, title: string): Promise<void> {
   await page.goto('/matches');
   await openRole(page, title);
-  await page.getByRole('button', { name: `Start pitch for ${title}` }).click();
+  await startPitchHere(page, title);
+}
+
+/** From a screen that shows the job: first who it goes to, and only then the writing. */
+export async function startPitchHere(page: Page, title: string): Promise<void> {
+  await page
+    .getByRole('link', { name: `Start pitch for ${title}` })
+    .filter({ visible: true })
+    .first()
+    .click();
+  await expect(page.getByTestId('start-route')).toBeVisible();
+  await page.getByRole('button', { name: 'Write my pitch' }).click();
 }

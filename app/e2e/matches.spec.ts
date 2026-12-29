@@ -93,7 +93,7 @@ test('a candidate sees ranked matches with reasons, filters, saves, dismisses wi
   ).toBeVisible();
   // One pitch button for the best one, never two: on a wide screen in the job open beside the
   // list, on a phone on its card.
-  await expect(page.getByRole('button', { name: `Start pitch for ${RANKED[0]}` })).toHaveCount(1);
+  await expect(page.getByRole('link', { name: `Start pitch for ${RANKED[0]}` })).toHaveCount(1);
   // The candidate's own minimum pay is never printed on this screen.
   await expect(page.getByText(/42,00,000|4200000/)).toHaveCount(0);
   await expectNoSidewaysScroll(page);
@@ -184,13 +184,12 @@ test('a candidate sees ranked matches with reasons, filters, saves, dismisses wi
   await openRole(page, CHECKOUT);
   // The company's line beside the candidate's own.
   await expect(page.getByTestId('evidence')).toContainText('They need');
-  // On a phone the rest of the reasons and the company wait for a press each.
+  // The match is told once: what else counts waits for a press, at every width.
   const isPhone = (page.viewportSize()?.width ?? 0) <= 640;
-  if (isPhone) {
-    await expect(page.getByRole('heading', { name: 'Why it matches' })).toBeHidden();
-    await page.getByRole('button', { name: 'See all the reasons' }).click();
-  }
-  await expect(page.getByRole('heading', { name: 'Why it matches' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Why it matches' })).toHaveCount(0);
+  await expect(page.getByRole('heading', { name: 'Also in your favour' })).toBeHidden();
+  await page.getByRole('button', { name: 'See all the reasons' }).click();
+  await expect(page.getByRole('heading', { name: 'Also in your favour' })).toBeVisible();
   await expect(page.getByText('Senior level, the same as a role you asked for.')).toBeVisible();
   await expect(page.getByRole('heading', { name: 'What’s missing' })).toBeVisible();
   await expect(page.getByText('Nothing we compared is missing.')).toBeVisible();
@@ -239,7 +238,7 @@ test('a candidate sees ranked matches with reasons, filters, saves, dismisses wi
   await expect(apply).toBeHidden();
   await expect(more).toBeFocused();
   // Phase 3: a pitch can be started from the role. (Until Phase 3 this asserted it could not.)
-  await expect(page.getByRole('button', { name: `Start pitch for ${CHECKOUT}` })).toBeVisible();
+  await expect(page.getByRole('link', { name: `Start pitch for ${CHECKOUT}` })).toBeVisible();
   await expect(page.getByText(/42,00,000|4200000/)).toHaveCount(0);
   await expectNoSidewaysScroll(page);
 
