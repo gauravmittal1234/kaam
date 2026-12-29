@@ -135,7 +135,7 @@ test('a friends group: join by link, a number shown only by choice, a page share
   await expect(page).toHaveURL(/\/pitches\/\d+$/);
   await expect(async () => {
     await page.goto(party);
-    await page.getByRole('button', { name: 'Share a page' }).click();
+    // With nothing shared yet, their own pages stand there to be shared.
     await expect(page.getByRole('button', { name: new RegExp(`^Share ${JOB}`) })).toBeVisible({
       timeout: 2000,
     });
