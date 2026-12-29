@@ -26,6 +26,10 @@ action is to sign in. Set these for a place other than a developer's machine:
   ROLISH_POLICIES=final  publishes the legal pages and links them in the footer. The build STOPS
                          unless every setting in POLICY_NEEDS below is set. Do this only when a
                          lawyer has approved the words: see docs/LEGAL_NOTES.md.
+  ROLISH_POLICIES=private
+                         publishes the privacy page alone, linked in the footer. It needs no other
+                         setting: its contact is the support address, it names no company, and where
+                         the words lead to the complaints page they give the support address.
 
 No page ever shows a gap or a note to ourselves: a line whose setting is missing is left out.
 
@@ -115,12 +119,16 @@ IS_LOCAL = re.match(r'http://(localhost|127\.0\.0\.1)(:\d+)?$', API) is not None
 IS_PRIVATE = os.environ.get('ROLISH_SIGNUPS') != 'open'
 # "Ask for an invite": a page of the app, so this site stays without a form.
 HAS_INVITES = IS_PRIVATE and os.environ.get('INVITE_REQUESTS_ENABLED') == '1'
-IS_FINAL = os.environ.get('ROLISH_POLICIES') == 'final'
+POLICIES = os.environ.get('ROLISH_POLICIES', '').strip()
+if POLICIES not in ('', 'final', 'private'): sys.exit('The site was not built. ROLISH_POLICIES is "final", "private" or not set.')
+IS_FINAL, IS_PRIVACY_ONLY = POLICIES == 'final', POLICIES == 'private'
 # What the legal pages need, by the name each has in site/policies/*.md.
 POLICY = {'legalName': LEGAL_NAME, 'contact': CONTACT, **{key: os.environ.get(name, '').strip() for key, name in {
     'address': 'COMPANY_ADDRESS', 'companyId': 'COMPANY_REGISTRATION', 'officer': 'GRIEVANCE_OFFICER',
     'designation': 'GRIEVANCE_DESIGNATION', 'phone': 'GRIEVANCE_PHONE', 'answerDays': 'PRIVACY_ANSWER_DAYS',
     'refundDays': 'REFUND_DAYS'}.items()}}
+# The privacy page by itself says where to write, and does not say who runs Rolish, even where a name is set.
+if IS_PRIVACY_ONLY: POLICY = {key: '' for key in POLICY} | {'contact': SUPPORT}
 POLICY_NEEDS = ('legalName', 'contact', 'address', 'companyId', 'officer', 'designation', 'answerDays')
 def stop(what, missing):
     if missing: sys.exit(f'The site was not built. {what} needs: {", ".join(missing)}. See the top of site/build.py.')
@@ -248,6 +256,7 @@ def day(iso): d = datetime.date.fromisoformat(iso); return f'{d.day} {d:%B %Y}'
 
 NAV = [('/', 'Job seekers'), ('/hiring.html', 'Hiring teams'), ('/trust.html', 'How it works'), ('/pricing.html', 'Pricing')]
 POLICY_PAGES = [('privacy', 'Privacy'), ('terms', 'Terms'), ('refunds', 'Refunds'), ('grievance', 'Complaints')]
+PUBLISHED = POLICY_PAGES if IS_FINAL else POLICY_PAGES[:1] if IS_PRIVACY_ONLY else []
 SIGN_IN = f'{API}/sign-in'
 # The same page with Hiring already chosen.
 SIGN_IN_HIRING = SIGN_IN + '?as=hiring'
@@ -306,7 +315,7 @@ def page(address, title, desc, body, changed='', trail=(), schema=(), head='', s
     cta, cta_label = (((INVITE_HIRING if is_hiring else INVITE), 'Ask for an invite') if HAS_INVITES
                       else ((SIGN_IN_HIRING if is_hiring else SIGN_IN), 'Invited? Sign in') if IS_PRIVATE else ('/start.html', 'Get early access'))
     more = (f'<a href="{SIGN_IN}">Sign in</a>' if HAS_INVITES else '') if IS_PRIVATE else '<a href="/leave.html">Leave the list</a>'
-    if IS_FINAL: more += ''.join(f'<a href="/{name}.html">{label}</a>' for name, label in POLICY_PAGES)
+    more += ''.join(f'<a href="/{name}.html">{label}</a>' for name, label in PUBLISHED)
     # The address of the notice stands here too, when it is set and is another one: see SUPPORT and CONTACT above.
     if CONTACT and CONTACT != SUPPORT: more += f'<a href="mailto:{esc(CONTACT)}">{esc(CONTACT)}</a>'
     # Every hub by name, so a new one adds one line. A phone shows only these; a wide screen has room for some of their pages.
@@ -433,7 +442,7 @@ if os.path.isdir(os.path.join(HERE, 'content', 'files')): shutil.copytree(os.pat
 # ------------------------------------------------------------------ pieces the pages below share
 # The day the words of each page last changed. Set it by hand when you change them; the sitemap tells it
 # to search engines, so it must be true.
-CHANGED = {'home': '2026-12-30', 'hiring': '2026-12-30', 'trust': '2026-12-30', 'pricing': '2026-12-30', 'policies': '2026-12-27'}
+CHANGED = {'home': '2026-12-30', 'hiring': '2026-12-30', 'trust': '2026-12-30', 'pricing': '2026-12-30', 'policies': '2026-12-27', 'privacy': '2026-12-30'}
 
 def picture(name, alt, sizes, small=None, below=700, eager=False, c=''):
     """A picture from site/img, at its true shape so nothing moves as it loads. `small` is another crop for phones."""
@@ -896,17 +905,27 @@ def settle(words):
     words = re.sub(r'\{(\w+)\}', lambda m: POLICY[m[1]] or sys.exit(f'{m[0]} must stand inside [[ ]] in site/policies'), words)
     return '\n'.join(line.rstrip() for line in words.split('\n') if line.strip() not in ('', '-') or not line)
 
+def alone(words):
+    """The privacy page with no page beside it: "use the [grievance page](grievance.html)" becomes "write to" and our address."""
+    words = re.sub(r'\b(U|u)se (?:the|our) \[[^\]]+\]\(grievance\.html\)', lambda m: ('Write' if m[1] == 'U' else 'write') + ' to ' + SUPPORT, words)
+    left = re.search(r'\[[^\]]+\]\((?:grievance|terms|refunds)\.html\)', words)
+    if left: sys.exit(f'The site was not built. site/policies/privacy.md leads to a page that ROLISH_POLICIES=private does not publish: {left[0]}. Write it as "use the [grievance page](grievance.html)", or leave the link out.')
+    return words
+
 def policy(name, label):
-    title, rest = settle(read('policies', name + '.md')).removeprefix('# ').split('\n', 1)
+    words = settle(read('policies', name + '.md'))
+    title, rest = (alone(words) if IS_PRIVACY_ONLY else words).removeprefix('# ').split('\n', 1)
     at = rest.find('\n## ')
     lede, law = marked(rest[:at]).replace("<p>", '<p class="lede">', 1), marked(rest[at:])
+    if IS_PRIVACY_ONLY: lede, law = lede.replace(SUPPORT, MAIL), law.replace(SUPPORT, MAIL)
     others = ''.join(f'<a href="/{n}.html"{" aria-current=page" if n == name else ""}>{l}</a>' for n, l in POLICY_PAGES)
+    kin = '' if IS_PRIVACY_ONLY else f'<nav class="kin" aria-label="Legal pages">{others}</nav>'
     page(f'/{name}.html', f'{title} | Rolish', f'The Rolish {title.lower()}, with a plain summary of each part.',
-         f'<div class="wrap page-h"><nav class="kin" aria-label="Legal pages">{others}</nav><h1>{esc(title)}</h1>{lede}</div>{reading(law)}',
-         changed=CHANGED['policies'] if IS_FINAL else '')
+         f'<div class="wrap page-h">{kin}<h1>{esc(title)}</h1>{lede}</div>{reading(law)}',
+         changed=CHANGED['policies'] if IS_FINAL else CHANGED['privacy'] if IS_PRIVACY_ONLY else '')
 
 for name, label in POLICY_PAGES:
-    if IS_FINAL or IS_LOCAL: policy(name, label)
+    if (name, label) in PUBLISHED or (IS_LOCAL and not IS_PRIVACY_ONLY): policy(name, label)
     else: remove(name + '.html')
 
 # ------------------------------------------------------------------ search engines, and links that lead nowhere
