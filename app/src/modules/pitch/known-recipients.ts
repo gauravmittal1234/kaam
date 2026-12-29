@@ -6,7 +6,6 @@ import {
   findContactsInPosting,
   onDomain,
   planRecipients,
-  sizeThatDoesNotMatter,
   tierForSizeBand,
 } from './recipients';
 import type { RecipientType, SizeTier } from './schema';
@@ -38,7 +37,13 @@ export interface KnownFirst {
   first: KnownRecipient[];
 }
 
-type Candidate = { id: number; type: RecipientType; fullName: string | null; email: string | null };
+type Candidate = {
+  id: number;
+  type: RecipientType;
+  fullName: string | null;
+  email: string | null;
+  isPutFirst?: boolean;
+};
 
 /**
  * Who the first email of a pitch for each of these roles would go to, as far as is known: the
@@ -60,7 +65,8 @@ export async function knownRecipients(
   ]);
   const gathered = roles.map((role) => {
     const pitch = own.get(role.roleId);
-    const tier: SizeTier | null = pitch?.sizeTier ?? tierForSizeBand(role.sizeBand);
+    // Their own pitch is planned with what is kept on it, so this says the same people.
+    const tier: SizeTier | null = pitch ? pitch.sizeTier : tierForSizeBand(role.sizeBand);
     return { role, pitch, tier, people: pitch?.people ?? fromSources(role) };
   });
   const unwanted = await loadUnwantedAmong(
@@ -90,11 +96,7 @@ export async function knownRecipients(
           }
         }
       }
-      const plan = planRecipients(
-        tier ?? sizeThatDoesNotMatter(allowed, role.isDirect) ?? 'mid',
-        allowed,
-        role.isDirect,
-      );
+      const plan = planRecipients(tier, allowed, role.isDirect);
       const first = [plan.to, plan.cc].flatMap((person) =>
         person?.email
           ? [{ type: person.type, fullName: person.fullName, email: person.email }]

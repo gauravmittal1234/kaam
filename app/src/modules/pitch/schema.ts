@@ -160,6 +160,8 @@ export const pitchRecipients = pgTable('pitch_recipients', {
   foundReason: varchar('found_reason', { length: 300 }),
   emailProvenance: varchar('email_provenance', { length: 10 }).$type<AddressProvenance>(),
   foundSourceUrl: varchar('found_source_url', { length: 500 }),
+  /** The candidate wants the first email to go to them. At most one on a pitch. */
+  isPutFirst: boolean('is_put_first').notNull().default(false),
   approvedSlot: varchar('approved_slot', { length: 10 }).$type<ApprovedSlot>(),
   createdAt: ts('created_at').notNull().defaultNow(),
   updatedAt: ts('updated_at').notNull().defaultNow(),

@@ -74,6 +74,14 @@ export function isExemptUnit(text: string, profile: ConfirmedProfile): boolean {
   return GREETING.test(text.trim());
 }
 
+/** The employers and schools in a profile: a sentence that names one is about the record. */
+export function recordNames(profile: ConfirmedProfile): string[] {
+  return [
+    ...profile.experience.map((entry) => entry.company),
+    ...profile.education.map((entry) => entry.institution),
+  ].filter((name): name is string => typeof name === 'string' && name.trim() !== '');
+}
+
 /** The units of a document that the claims check covers, in reading order. */
 export function trackedUnits(
   kind: DocKind,

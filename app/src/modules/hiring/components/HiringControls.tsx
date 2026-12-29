@@ -17,6 +17,8 @@ import {
   undoStageMoveAction,
 } from '@/app/actions/hiring';
 import { ConfirmButton, reach } from '@/components/forms';
+import { useKeptText } from '@/components/forms/unsaved';
+import { BackAgain } from '@/components/forms/UnsavedNote';
 import {
   Button,
   Composer,
@@ -426,27 +428,31 @@ export function NoteForm({ applicationId }: { applicationId: number }) {
 
 /** A message inside Rolish. It goes at once: there is no draft to approve. */
 function MessageComposer({
+  applicationId,
   send,
+  note,
   ...rest
 }: Pick<ComposerProps, 'label' | 'sendLabel' | 'note' | 'testId' | 'placeholder'> & {
+  applicationId: number;
   send: (body: string) => Promise<Result>;
 }) {
   const { pending, error, run } = useRun();
-  const [body, setBody] = useState('');
+  // On the candidate's screens the words are kept as they are typed.
+  const { text, setText, clear, backFrom } = useKeptText(`application-message:${applicationId}`);
   return (
     <Composer
       {...rest}
-      value={body}
-      onChange={setBody}
+      note={
+        <BackAgain when={backFrom} onDrop={clear}>
+          {note}
+        </BackAgain>
+      }
+      value={text}
+      onChange={setText}
       limit={MESSAGE_LIMIT}
       isBusy={pending}
       error={error}
-      onSend={() =>
-        run(
-          () => send(body),
-          () => setBody(''),
-        )
-      }
+      onSend={() => run(() => send(text), clear)}
     />
   );
 }
@@ -454,6 +460,7 @@ function MessageComposer({
 export function HiringMessageForm({ applicationId }: { applicationId: number }) {
   return (
     <MessageComposer
+      applicationId={applicationId}
       label="Message the candidate"
       placeholder="Write to the candidate"
       note="Stays on Rolish. No email is sent in your name."
@@ -467,6 +474,7 @@ export function HiringMessageForm({ applicationId }: { applicationId: number }) 
 export function CandidateMessageForm({ applicationId }: { applicationId: number }) {
   return (
     <MessageComposer
+      applicationId={applicationId}
       label="Reply to the hiring team"
       placeholder="Write to the hiring team"
       note="Stays on Rolish. The hiring team reads it on their side."

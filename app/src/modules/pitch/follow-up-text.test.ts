@@ -14,6 +14,7 @@ const person = (id: number, fullName: string): RecipientView => ({
   foundReason: null,
   emailProvenance: null,
   foundSourceUrl: null,
+  isPutFirst: false,
 });
 const plan = (...later: RecipientView[]) =>
   ({

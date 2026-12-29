@@ -25,6 +25,7 @@ import {
   getPitch,
   getPitchStatus,
   isDoNotContact,
+  putRecipientFirst,
   PITCH_RECHECKS_PER_DAY,
   removeRecipient,
   requestRecheck,
@@ -89,6 +90,28 @@ describe('editing a pitch', () => {
   beforeEach(async () => {
     world = await setUpPitchWorld();
     pitchId = await draftedPitch(world);
+  });
+
+  it('does not write over a version saved after the edit was begun', async () => {
+    const body = await emailBody();
+    const save = (text: string, fromVersion: number) =>
+      saveDocument(world.asha, pitchId, 'email', { title: S.subject, body: text, fromVersion });
+    expect(await save(`${body}\n\nFirst window.`, 1)).toEqual({ changed: true });
+    expect(await save(`${body}\n\nSecond window.`, 1)).toEqual({ changed: false, isBehind: true });
+    expect(await emailBody()).toContain('First window.');
+    // Told about it, they may still choose their own: the other stays in the history.
+    expect(await save(`${body}\n\nSecond window.`, 2)).toEqual({ changed: true });
+    expect((await view()).documents!.email.versions).toHaveLength(3);
+  });
+
+  it('does not mark a plain question about talking as a claim that is not checked', async () => {
+    const ask = 'Could we speak this week?';
+    const claim = 'Did you know I led 40 engineers, and can we talk?';
+    const body = (await emailBody()).replace(S.ask, `${ask} ${claim}`);
+    await saveDocument(world.asha, pitchId, 'email', { title: S.subject, body });
+    expect(await stateOf(ask)).toBe('plain');
+    expect(await stateOf(claim)).toBe('not_checked');
+    expect((await view()).counts.notChecked).toBe(1);
   });
 
   it('saves an edit as a new version and marks only the new sentence "not checked"', async () => {
@@ -359,9 +382,10 @@ describe('recipients', () => {
       emailSource: 'company_site',
     });
     expect(await byType('founder')).toBeUndefined();
-    // Nobody was invented, and the greeting uses a name only when it is known who is first in line.
+    // Nobody was invented, and the greeting is for the one the email goes to.
     expect((await view()).recipients).toHaveLength(3);
-    expect(await emailBody()).toMatch(/^Hello,/);
+    expect((await view()).plan.to?.fullName).toBe('Priya Example');
+    expect(await emailBody()).toMatch(/^Hi Priya,/);
   });
 
   describe('for a drafted pitch', () => {
@@ -370,8 +394,7 @@ describe('recipients', () => {
       pitchId = await draftedPitch(world);
     });
 
-    it('asks the candidate for the size once it decides who is first, and never guesses', async () => {
-      // Only the careers inbox is known: every size writes to it, so nothing is asked.
+    it('stays ready when somebody is added, whatever is known about the size', async () => {
       let pitch = await view();
       expect(pitch).toMatchObject({ sizeTier: null, plan: { to: { type: 'careers_inbox' } } });
       expect(pitch.approval.blockers).toEqual([]);
@@ -381,10 +404,13 @@ describe('recipients', () => {
         email: 'priya@tidewater.example',
       });
       pitch = await view();
-      expect(pitch).toMatchObject({ sizeTier: null, plan: null });
-      expect(pitch.approval.blockers).toContain(
-        'Choose the company’s size, so we know who to write to first.',
-      );
+      // A named person first, the inbox gets the copy, and nothing is asked.
+      expect(pitch).toMatchObject({
+        sizeTier: null,
+        plan: { to: { type: 'hiring_manager' }, cc: { type: 'careers_inbox' } },
+      });
+      expect(pitch.approval.blockers).toEqual([]);
+      expect(await emailBody()).toMatch(/^Hi Priya,/);
       await expect(setSizeTier(world.asha, pitchId, 'huge')).rejects.toMatchObject({
         code: 'validation',
       });
@@ -528,10 +554,66 @@ describe('recipients', () => {
     });
   });
 
-  it('asks when the stored size band straddles two tiers', async () => {
+  it('uses a stored size band that reaches over 500 too', async () => {
     world = await setUpPitchWorld({ sizeBand: '201-1,000' });
     pitchId = await draftedPitch(world);
-    expect(await view()).toMatchObject({ sizeTier: null, company: { sizeBand: '201-1,000' } });
+    expect(await view()).toMatchObject({
+      sizeTier: 'mid',
+      sizeTierSource: 'company',
+      company: { sizeBand: '201-1,000' },
+    });
+  });
+
+  it('takes the size on file for a pitch written before it was known, when people change', async () => {
+    world = await setUpPitchWorld({ sizeBand: '11-50' });
+    pitchId = await draftedPitch(world);
+    await getPool().query('UPDATE pitches SET size_tier = NULL, size_tier_source = NULL');
+    await addRecipient(world.asha, pitchId, {
+      type: 'founder',
+      fullName: 'Farah Example',
+      email: 'farah@tidewater.example',
+    });
+    expect(await view()).toMatchObject({
+      sizeTier: 'small',
+      sizeTierSource: 'company',
+      plan: { to: { type: 'founder' }, cc: { type: 'careers_inbox' } },
+    });
+  });
+
+  it('puts the person with the copy first when asked, and takes back an approval', async () => {
+    world = await setUpPitchWorld({ sizeBand: '51-200' });
+    pitchId = await draftedPitch(world);
+    await addRecipient(world.asha, pitchId, {
+      type: 'hiring_manager',
+      fullName: 'Priya Example',
+      email: 'priya@tidewater.example',
+    });
+    const before = await approvePitch(world.asha, pitchId);
+    const copy = (await view()).plan.cc!;
+    await putRecipientFirst(world.asha, pitchId, copy.id);
+    const pitch = await view();
+    expect(pitch.plan).toMatchObject({
+      to: { id: copy.id, type: 'careers_inbox' },
+      cc: { type: 'hiring_manager' },
+    });
+    expect(pitch).toMatchObject({ status: 'needs_review' });
+    expect(pitch.approval.blockers).toEqual([]);
+    expect(pitch.approval.fingerprint).not.toBe(before.hash);
+    expect(await emailBody()).toMatch(/^Hello,/);
+    // And back again, with one press.
+    await putRecipientFirst(world.asha, pitchId, pitch.plan.cc!.id);
+    expect((await view()).plan.to?.type).toBe('hiring_manager');
+    await expect(putRecipientFirst(world.asha, pitchId, 999_999)).rejects.toMatchObject({
+      code: 'not_found',
+    });
+    const other = await getPool().query<{ id: number }>('SELECT id FROM users WHERE id <> $1', [
+      world.asha,
+    ]);
+    if (other.rows[0]) {
+      await expect(putRecipientFirst(other.rows[0].id, pitchId, copy.id)).rejects.toMatchObject({
+        code: 'not_found',
+      });
+    }
   });
 });
 
@@ -554,17 +636,7 @@ describe('approval', () => {
       )
     ).rows[0]!;
 
-  it('cannot be approved before the size is chosen and someone with an address is first in line', async () => {
-    await addRecipient(world.asha, pitchId, {
-      type: 'hiring_manager',
-      fullName: 'Priya Example',
-      email: 'priya@tidewater.example',
-    });
-    await expect(approvePitch(world.asha, pitchId)).rejects.toMatchObject({
-      code: 'conflict',
-      message: expect.stringContaining('size'),
-    });
-    await setSizeTier(world.asha, pitchId, 'mid');
+  it('cannot be approved before someone with an address is first in line', async () => {
     for (const { id } of (await view()).recipients) await removeRecipient(world.asha, pitchId, id);
     await addRecipient(world.asha, pitchId, { type: 'recruiter', fullName: 'Dev Placeholder' });
     // A name with no address is not someone we can write to.

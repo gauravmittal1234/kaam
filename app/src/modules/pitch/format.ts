@@ -144,19 +144,29 @@ export function planSteps(plan: PlanView, from: Date): PlanStep[] {
   return steps;
 }
 
+const followUpsOf = (plan: PlanView | null, from: Date): string[] =>
+  (plan ? planSteps(plan, from) : [])
+    .filter((step) => step.slot === 'follow_up')
+    .map((step) => `${recipientName(step.recipient)} about ${formatDay(step.plannedFor)}`);
+
 /**
  * What follows if nobody answers, for exactly the people on the pitch: read from the same plan
  * that the send makes its follow-ups from, so it cannot say one thing before and another after.
  */
 export function followUpText(plan: PlanView | null, from: Date): string {
-  const steps = plan ? planSteps(plan, from).filter((step) => step.slot === 'follow_up') : [];
-  if (steps.length === 0) return 'No follow-up is planned: everyone on this pitch gets this email.';
-  const each = steps.map(
-    (step) => `${recipientName(step.recipient)} about ${formatDay(step.plannedFor)}`,
-  );
+  const each = followUpsOf(plan, from);
+  if (each.length === 0) return 'No follow-up is planned: everyone on this pitch gets this email.';
   return `If nobody answers, a follow-up is drafted for ${each.join(', then ')}. ${
-    steps.length === 1 ? 'It goes' : 'Each goes'
+    each.length === 1 ? 'It goes' : 'Each goes'
   } only if you approve it.`;
+}
+
+/** The same people in the sheet that sends it, beside To and Copy. Null: nobody comes later. */
+export function laterText(plan: PlanView | null, from: Date): string | null {
+  const each = followUpsOf(plan, from);
+  return each.length > 0
+    ? `If nobody answers: ${each.join(', then ')}. ${each.length === 1 ? 'It goes' : 'Each goes'} only if you approve it.`
+    : null;
 }
 
 export const CLAIM_STATUS_LABEL: Record<ClaimView['status'], string> = {

@@ -88,7 +88,7 @@ function goTo(hash: string): void {
 
 /** Where the people it goes to are changed: folded away until it is asked for. */
 export const CHOICES_ID = 'recipient-choices';
-const PEOPLE_HASHES = ['#recipients', '#company-size'];
+const PEOPLE_HASHES = ['#recipients'];
 
 const NO_FILES: { kind: DocKind; versionNo: number }[] = [];
 
@@ -259,6 +259,7 @@ export function RecipientFold({
   openLabel = 'Done',
   openTitle,
   isNeeded = false,
+  aside,
   testId,
   children,
 }: {
@@ -270,6 +271,8 @@ export function RecipientFold({
   openTitle?: string;
   /** Something is missing: it stands open, with nothing to press first. */
   isNeeded?: boolean;
+  /** One thing to do beside the line, while it is folded. */
+  aside?: ReactNode;
   testId?: string;
   children: ReactNode;
 }) {
@@ -279,6 +282,7 @@ export function RecipientFold({
     <div className={styles.to} id="recipients" data-testid="recipients">
       <div className={styles.toLine}>
         {isOpen && !isNeeded && openTitle ? <b>{openTitle}</b> : line}
+        {!isOpen && aside ? <div className={styles.toAside}>{aside}</div> : null}
         {isNeeded ? null : (
           <Button
             size="sm"
@@ -333,24 +337,42 @@ export function FilesToRead() {
   );
 }
 
-/** Said once, calmly, before it goes: which files they have not looked at. It stops nothing. */
-export function UnopenedNote({ onOpen }: { onOpen: () => void }) {
+/**
+ * Said once, calmly, before it goes: which files they have not looked at, and which words are
+ * not checked. One note for both. It stops nothing.
+ */
+export function UnopenedNote({
+  onOpen,
+  unchecked,
+}: {
+  onOpen: () => void;
+  /** "This pitch has 2 sentences not checked.", where there are any. */
+  unchecked: string | null;
+}) {
   const { files, show } = useWorkspace();
   const unopened = files.filter((file) => file.isOpened === false);
-  if (unopened.length === 0) return null;
+  if (unopened.length === 0 && !unchecked) return null;
   const names = unopened.map(({ kind }) => `the ${FILE_NAME[kind]?.toLowerCase()}`).join(' or ');
   return (
-    <p className={styles.unopened} data-testid="unopened">
-      You have not opened {names} yet.{' '}
-      <button
-        type="button"
-        onClick={() => {
-          onOpen();
-          show(`#doc-${unopened[0]!.kind}`);
-        }}
-      >
-        Open the {FILE_NAME[unopened[0]!.kind]?.toLowerCase()}
-      </button>
+    <p className={styles.unopened} data-testid="before-it-goes">
+      <Icon name={unchecked ? 'alert' : 'file'} size="sm" />
+      <span>
+        {unchecked ? <span data-testid="send-unchecked">{unchecked} </span> : null}
+        {unopened[0] ? (
+          <span data-testid="unopened">
+            You have not opened {names} yet.{' '}
+            <button
+              type="button"
+              onClick={() => {
+                onOpen();
+                show(`#doc-${unopened[0]!.kind}`);
+              }}
+            >
+              Open the {FILE_NAME[unopened[0].kind]?.toLowerCase()}
+            </button>
+          </span>
+        ) : null}
+      </span>
     </p>
   );
 }

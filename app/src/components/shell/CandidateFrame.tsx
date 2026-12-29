@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { findJobsAction } from '@/app/actions/matches';
+import { UnsavedOwner } from '@/components/forms/unsaved';
 import { requirePageUser } from '@/lib/auth';
 import { getConfig } from '@/lib/config';
 import { candidateFactsOf, listTips } from '@/modules/guide';
@@ -85,7 +86,9 @@ export async function CandidateFrame({ children }: { children: ReactNode }) {
         user={{ displayName: user.displayName, email: user.email, roleLabel: 'Candidate' }}
       />
       <TipHost tips={tips}>
-        <Shell tabs>{children}</Shell>
+        <Shell tabs>
+          <UnsavedOwner id={user.id}>{children}</UnsavedOwner>
+        </Shell>
       </TipHost>
     </>
   );

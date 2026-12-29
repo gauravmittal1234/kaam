@@ -87,7 +87,6 @@ async function readyPitch(page: Page, browser: Browser, baseURL: string, label: 
     await recipients.getByRole('button', { name: 'Add this person' }).click();
     await expect(recipients.getByTestId('recipient').filter({ hasText: address })).toBeVisible();
   }
-  await recipients.getByLabel('About 50 to 500 people').check();
   await closeSheet(page);
   // The sheet that sends it is where a mailbox is connected.
   await openSend(page);

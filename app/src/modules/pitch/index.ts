@@ -43,6 +43,7 @@ import {
   lockOwnPitch,
   mayPitchTo,
   replaceRecipient,
+  putFirst,
   retireRecipient,
   setApprovedSlots,
   updatePitch,
@@ -69,7 +70,8 @@ import {
   type PitchView,
 } from './types';
 import type { FoundType } from './finder-rules';
-import { approvalState, buildPitchView, plannedFollowUps, type Loaded } from './view';
+import { tierForSizeBand } from './recipients';
+import { approvalState, buildPitchView, buildPlan, plannedFollowUps, type Loaded } from './view';
 
 export { approvalHash, type ApprovalContent, type ApprovalRecipient } from './approval';
 export { greetingLine, withGreeting } from './context';
@@ -104,7 +106,6 @@ export { addDoNotContact, forgetPerson } from './removal';
 export { findPeopleForRole, isFinderOn, runCompanyPeopleUpkeep } from './company-people';
 export { knownRecipients, type KnownRecipient, type RoleToReach } from './known-recipients';
 export { preferredTitleIn, typesToFind, type FoundType } from './finder-rules';
-export { SIZE_BLOCKER } from './recipients';
 export { contactHelpText, contactOptionLabel } from './format';
 export { writeCheckedParagraphs, type CheckedParagraphs } from './message';
 export {
@@ -358,7 +359,7 @@ export async function listPitchedJobs(
   return loadPitchedJobs(userId);
 }
 
-/** The candidate says how big the company is. Only asked when the stored fact does not settle it. */
+/** The candidate says how big the company is. It is never asked: this is theirs to set. */
 export async function setSizeTier(userId: number, pitchId: number, tier: unknown): Promise<void> {
   const parsed = z.enum(SIZE_TIERS).safeParse(tier);
   if (!parsed.success) throw errors.validation('Choose one of the three sizes.');
@@ -372,6 +373,42 @@ export async function setSizeTier(userId: number, pitchId: number, tier: unknown
     await updatePitch(tx, pitchId, { sizeTier: parsed.data, sizeTierSource: 'candidate' });
     await regreet(tx, pitchId, { ...pitch, sizeTier: parsed.data }, now);
     await voidApproval(tx, pitch, now);
+  });
+}
+
+/**
+ * After anybody is added, changed or taken off: the size is taken from the company's facts if it
+ * was not known when the pitch was written, the greeting follows, and an approval is off.
+ */
+async function peopleChanged(tx: DbOrTx, pitch: PitchRow, now: Date): Promise<void> {
+  let { sizeTier } = pitch;
+  if (!sizeTier) {
+    sizeTier = tierForSizeBand((await loadContext(pitch))?.company?.facts.sizeBand.value ?? null);
+    if (sizeTier) await updatePitch(tx, pitch.id, { sizeTier, sizeTierSource: 'company' });
+  }
+  await regreet(tx, pitch.id, { ...pitch, sizeTier }, now);
+  await voidApproval(tx, pitch, now);
+  await updatePitch(tx, pitch.id, {});
+}
+
+/** The candidate wants the first email to go to this person; whoever was first gets the copy. */
+export async function putRecipientFirst(
+  userId: number,
+  pitchId: number,
+  recipientId: unknown,
+): Promise<void> {
+  const id = z.number().int().positive().max(2_147_483_647).safeParse(recipientId);
+  if (!id.success) throw errors.notFound('That recipient was not found.');
+  const now = new Date();
+  await inTransaction(async (tx) => {
+    const pitch = await lockEditablePitch(tx, userId, pitchId);
+    const { to, cc, followUps } = buildPlan(pitch, await loadRecipients(pitchId, tx));
+    if (to?.id === id.data) return;
+    if (![cc, ...followUps.map((item) => item.recipient)].some((one) => one?.id === id.data)) {
+      throw errors.notFound('That recipient was not found.');
+    }
+    await putFirst(tx, pitchId, id.data, now);
+    await peopleChanged(tx, pitch, now);
   });
 }
 
@@ -436,9 +473,7 @@ export async function addRecipient(
       },
       now,
     );
-    await regreet(tx, pitchId, pitch, now);
-    await voidApproval(tx, pitch, now);
-    await updatePitch(tx, pitchId, {});
+    await peopleChanged(tx, pitch, now);
   });
   return { hasEmail: Boolean(found?.email) };
 }
@@ -496,9 +531,7 @@ export async function chooseOtherPerson(
   await inTransaction(async (tx) => {
     const pitch = await lockEditablePitch(tx, userId, pitchId);
     await replaceRecipient(tx, pitchId, foundRecipient(type, choice), now);
-    await regreet(tx, pitchId, pitch, now);
-    await voidApproval(tx, pitch, now);
-    await updatePitch(tx, pitchId, {});
+    await peopleChanged(tx, pitch, now);
   });
 }
 
@@ -515,9 +548,7 @@ export async function removeRecipient(
     if (!(await retireRecipient(tx, pitchId, id.data, now))) {
       throw errors.notFound('That recipient was not found.');
     }
-    await regreet(tx, pitchId, pitch, now);
-    await voidApproval(tx, pitch, now);
-    await updatePitch(tx, pitchId, {});
+    await peopleChanged(tx, pitch, now);
   });
 }
 

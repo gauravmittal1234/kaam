@@ -8,6 +8,7 @@ import {
   chooseOtherPerson,
   FOUND_TYPES,
   listOtherPeople,
+  putRecipientFirst,
   removeRecipient,
   requestRecheck,
   restoreDocumentVersion,
@@ -67,7 +68,7 @@ export async function savePitchDocumentAction(
   pitchId: unknown,
   kind: unknown,
   input: unknown,
-): Promise<ActionResult<{ changed: boolean }>> {
+): Promise<ActionResult<{ changed: boolean; isBehind?: boolean }>> {
   return asCandidate('pitch.save_document_failed', async (user) => {
     const id = pitchIdOf(pitchId);
     const result = await saveDocument(user.id, id, kind, input);
@@ -127,6 +128,19 @@ export async function removePitchRecipientAction(
   return asCandidate('pitch.remove_recipient_failed', async (user) => {
     const id = pitchIdOf(pitchId);
     await removeRecipient(user.id, id, recipientId);
+    refresh(id);
+    return {};
+  });
+}
+
+/** The first email goes to this one; whoever was first gets the copy. */
+export async function putPitchRecipientFirstAction(
+  pitchId: unknown,
+  recipientId: unknown,
+): Promise<ActionResult> {
+  return asCandidate('pitch.put_first_failed', async (user) => {
+    const id = pitchIdOf(pitchId);
+    await putRecipientFirst(user.id, id, recipientId);
     refresh(id);
     return {};
   });

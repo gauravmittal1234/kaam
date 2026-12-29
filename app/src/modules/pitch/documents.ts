@@ -2,7 +2,7 @@ import { z } from 'zod';
 import { recordAudit } from '@/lib/audit';
 import type { DbOrTx } from '@/lib/db';
 import { errors } from '@/lib/errors';
-import { loadContext, trackedUnits } from './context';
+import { loadContext, recordNames, trackedUnits } from './context';
 import {
   clearApprovedSlots,
   currentVersions,
@@ -18,6 +18,7 @@ import {
   type VersionRow,
 } from './queries';
 import { guardResumeText } from './resume';
+import { isPlainAsk } from './screen';
 import { DOC_KINDS, type DocKind } from './schema';
 import { DOC_LIMITS } from './types';
 
@@ -97,6 +98,8 @@ const normalise = (text: string) =>
 
 const documentInput = (kind: DocKind) =>
   z.object({
+    /** The version on the screen when the edit was begun. */
+    fromVersion: z.number().int().positive().optional(),
     title:
       kind === 'resume'
         ? z
@@ -149,6 +152,10 @@ async function addVersion(
   const before = trackedUnits(kind, basis, context.profile);
   const checked = new Set(before.filter((unit) => !basis.uncheckedSentences.includes(unit)));
   const after = trackedUnits(kind, next, context.profile);
+  const names = recordNames(context.profile);
+  // "Could we speak?" states nothing, so there is nothing in it to check.
+  const isOpen = (unit: string) =>
+    !checked.has(unit) && !(kind !== 'resume' && isPlainAsk(unit, names));
   const versionId = await insertVersion(tx, {
     pitchId: pitch.id,
     kind,
@@ -157,7 +164,7 @@ async function addVersion(
     restoredFromVersion: next.restoredFromVersion,
     title: next.title,
     body: next.body,
-    uncheckedSentences: [...new Set(after.filter((unit) => !checked.has(unit)))],
+    uncheckedSentences: [...new Set(after.filter(isOpen))],
     checkedAt: basis.checkedAt,
     createdAt: now,
   });
@@ -176,7 +183,11 @@ export async function saveDocument(
   kind: unknown,
   input: unknown,
   options: { now?: Date } = {},
-): Promise<{ changed: boolean }> {
+): Promise<{
+  changed: boolean;
+  /** Nothing was saved: there is a newer version than the one these words were begun from. */
+  isBehind?: boolean;
+}> {
   const parsedKind = z.enum(DOC_KINDS).safeParse(kind);
   if (!parsedKind.success)
     throw errors.validation('Choose the email, the case study or the resume.');
@@ -192,12 +203,16 @@ export async function saveDocument(
     if (current.title === parsed.data.title && current.body === parsed.data.body) {
       return { changed: false };
     }
+    const { fromVersion, ...words } = parsed.data;
+    if (fromVersion !== undefined && fromVersion !== current.versionNo) {
+      return { changed: false, isBehind: true };
+    }
     await addVersion(
       tx,
       pitch,
       parsedKind.data,
       current,
-      { ...parsed.data, restoredFromVersion: null },
+      { ...words, restoredFromVersion: null },
       current,
       now,
     );
