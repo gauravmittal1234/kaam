@@ -168,3 +168,5 @@ export {
   type Scorecard,
   type ScorecardDesk,
 } from './scorecards';
+export { getComparison, type Comparison } from './compare';
+export { compareHref, comparedFrom } from './compare-rules';

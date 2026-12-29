@@ -1,5 +1,5 @@
 /** The parts beside an application, and how anything on its page brings one of them into view. */
-export type DeskKey = 'messages' | 'interviews' | 'offer' | 'notes';
+export type DeskKey = 'messages' | 'interviews' | 'offer' | 'scores' | 'notes';
 
 export const DESK_EVENT = 'rolish:desk';
 

@@ -17,3 +17,4 @@ export { HiringHomeView } from './HomeView';
 export { CompanyOnHold, RoleFormView } from './HiringViews';
 export { RoleDetailView, RolesView } from './RoleViews';
 export { AnswerFields, answerFieldId, useAnswers, type AskedQuestion } from './AnswerFields';
+export { CompareView } from './CompareView';

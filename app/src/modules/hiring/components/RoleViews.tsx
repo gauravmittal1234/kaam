@@ -23,6 +23,8 @@ import { formatDay, plural, publishedPay, SOURCE_TEXT as CAME_BY } from '../form
 import type { Applicant } from '../inbox';
 import type { CompanyRoleDetail, CompanyRoleSummary } from '../roles';
 import { APPLICANTS_SHOWN, CLOSED_STAGES, IN_REVIEW, STAGE_LABEL } from '../types';
+import type { RoleCriteria } from '../scorecards';
+import { CriteriaButton } from './CriteriaEditor';
 import { Clamp } from './Clamp';
 import { BackgroundLine } from './BackgroundLine';
 import { CopyLink, RoleOpenButton, StageMover } from './HiringControls';
@@ -426,6 +428,51 @@ function Posted({
   );
 }
 
+/** What the team looks for in this role: the lines of everybody's scorecard. */
+function LookFor({ roleId, lookFor }: { roleId: number; lookFor: RoleCriteria }) {
+  const { criteria, isLocked } = lookFor;
+  return (
+    <section className={styles.part} data-testid="look-for">
+      <header className={styles.partHead}>
+        <h2>What you look for</h2>
+        {criteria.length > 0 && !isLocked ? (
+          <CriteriaButton roleId={roleId} criteria={criteria} variant="ghost" />
+        ) : null}
+      </header>
+      <Card>
+        {criteria.length > 0 ? (
+          <>
+            <ol className={styles.lookFor}>
+              {criteria.map(({ id, name, hint }) => (
+                <li key={id}>
+                  <b>{name}</b>
+                  {hint ? <span>{hint}</span> : null}
+                </li>
+              ))}
+            </ol>
+            <p className={styles.lookNote}>
+              {isLocked
+                ? 'Somebody has scored with these, so they stay as they are.'
+                : 'Each of you scores applicants on these, alone first. Candidates never see them.'}
+            </p>
+          </>
+        ) : (
+          <div className={styles.lookStart}>
+            <div>
+              <h3>Agree on it before the first interview</h3>
+              <p>
+                Three to six things this role needs. Everybody scores the same ones on their own,
+                and then you see where you agree. Candidates never see them.
+              </p>
+            </div>
+            <CriteriaButton roleId={roleId} criteria={[]} />
+          </div>
+        )}
+      </Card>
+    </section>
+  );
+}
+
 /** One role: what waits, the people by stage, then its facts and the words candidates read. */
 export function RoleDetailView({
   role,
@@ -434,6 +481,7 @@ export function RoleDetailView({
   isInReview,
   isJustPosted = false,
   shareUrl,
+  lookFor,
 }: {
   role: CompanyRoleDetail;
   applicants: Applicant[];
@@ -443,6 +491,8 @@ export function RoleDetailView({
   isJustPosted?: boolean;
   /** Where a candidate reads it. */
   shareUrl: string;
+  /** What the team agreed to look for. */
+  lookFor: RoleCriteria;
 }) {
   const { posted } = role;
   const step = stepFor(role, now, isInReview);
@@ -542,6 +592,7 @@ export function RoleDetailView({
         )}
         <OnlyNewest count={applicants.length} limit={APPLICANTS_SHOWN} what="applicants" />
       </section>
+      <LookFor roleId={role.roleId} lookFor={lookFor} />
       <section className={styles.part}>
         <h2>What candidates read</h2>
         <dl className={styles.facts}>

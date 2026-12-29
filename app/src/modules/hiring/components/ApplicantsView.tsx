@@ -34,6 +34,7 @@ import { APPLICANTS_SHOWN, IN_REVIEW, STAGE_LABEL, toldBy } from '../types';
 import { ApplicantFilters, ShowEveryone } from './ApplicantFilters';
 import { applicantsHref, type ApplicantsPlace } from './applicants-place';
 import styles from './applicants.module.css';
+import { CompareButton } from './CompareButton';
 import { BackgroundLine } from './BackgroundLine';
 import { Documents } from './Documents';
 import { MoveButton, PassButton, RoleFilter, StageFilter, StageMover } from './HiringControls';
@@ -106,6 +107,15 @@ export function ApplicantsView({
               }))}
             />
           ) : null}
+          <CompareButton
+            people={list.items.map((item) => ({
+              applicationId: item.applicationId,
+              roleId: item.roleId,
+              roleTitle: item.roleTitle,
+              name: item.candidateName,
+              idea: item.idea,
+            }))}
+          />
           {interviews ? (
             <DrawerButton size="sm" title="Interviews" label="Interviews">
               {interviews}
