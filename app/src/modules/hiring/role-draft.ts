@@ -30,7 +30,8 @@ export interface RoleFormValues {
   payMaxInr: number | null;
   applyMethod: ApplyMethod;
   applyLink: string | null;
-  questions?: QuestionInput[];
+  /** Always said: a form that opens without them would delete them when it is saved. */
+  questions: QuestionInput[];
 }
 
 const textOf = (value: number | null | undefined) => (value == null ? '' : String(value));
@@ -169,5 +170,6 @@ export function valuesFromListed(
     payMaxInr: figure(pay?.max),
     applyMethod: 'kaam',
     applyLink: null,
+    questions: [],
   };
 }

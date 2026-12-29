@@ -182,7 +182,6 @@
   align-items: center;
   justify-content: space-between;
   gap: 8px 24px;
-  padding: 16px 32px;
 }
 .foot > p {
   flex: 1 1 200px;
@@ -215,8 +214,6 @@
 }
 .talk {
   display: grid;
-  align-content: end;
-  min-height: 100%;
 }
 
 /* ---- the note ---- */
@@ -261,60 +258,39 @@
   color: var(--ind-press);
 }
 
-/* ---- nobody yet: what to do, and a sample of what comes ---- */
-.start {
-  display: grid;
-  grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
-  overflow: hidden;
-}
-.say {
-  display: grid;
-  align-content: center;
-  justify-items: start;
-  gap: 16px;
-  padding: 40px;
-}
-.say h2 {
-  font: 600 28px/36px var(--disp);
-  letter-spacing: -0.02em;
-  text-wrap: balance;
-}
-.say > p {
-  max-width: 46ch;
-  font: var(--t-read);
-  color: var(--ink2);
-}
-.say ul {
-  list-style: none;
-  margin: 12px 0 0;
-  padding: 0;
-  display: grid;
-  gap: 12px;
-}
-.say li {
-  display: grid;
-  grid-template-columns: 20px minmax(0, 1fr);
-  gap: 12px;
-  color: var(--ink2);
-}
-.say li svg {
-  margin-top: 2px;
-  color: var(--ind);
-}
 .ways {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
 }
-.example {
-  padding: 32px 40px 40px;
-  border-left: 1px solid var(--line);
-  background: var(--tint);
+
+/* ---- from the note to the talk ---- */
+.steps {
+  list-style: none;
+  margin: 0;
+  padding: 20px 24px 0;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
 }
-.example > p {
-  margin-bottom: 20px;
+.steps li {
+  padding-top: 10px;
+  border-top: 3px solid var(--line2);
   font: var(--t-meta);
   color: var(--mute);
+}
+.steps [data-is='done'] {
+  border-color: var(--ind);
+  color: var(--ink);
+}
+.steps [data-is='now'] {
+  border-color: var(--mar);
+  font-weight: 600;
+  color: var(--ink);
+}
+.steps [data-is='end'] {
+  border-color: var(--control);
+  color: var(--ink);
 }
 @media (max-width: 1100px) {
   .picks,
@@ -325,28 +301,9 @@
     display: inline-flex;
   }
 }
-@media (max-width: 960px) {
-  .start {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .say {
-    padding: 28px var(--pad);
-  }
-  .example {
-    padding: 24px var(--pad) 28px;
-    border-left: 0;
-    border-top: 1px solid var(--line);
-  }
-}
 @media (max-width: 640px) {
-  .say h2 {
-    font: 600 24px/32px var(--disp);
-  }
   .pane {
     padding: 20px var(--pad) 28px;
-  }
-  .foot {
-    padding: 12px var(--pad);
   }
   .must button,
   .found button,

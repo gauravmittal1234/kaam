@@ -406,6 +406,17 @@ export async function loadTeam(companyId: number) {
       openRoles: sql<number>`(SELECT count(*)::int FROM posted_roles p JOIN roles r ON r.id = p.role_id
         WHERE p.posted_by_user_id = "users"."id" AND p.company_id = ${companyId}
           AND r.closed_at IS NULL)`,
+      roleTitles: sql<string[]>`(SELECT coalesce(array_agg(t.title), '{}') FROM (
+        SELECT r.title FROM posted_roles p JOIN roles r ON r.id = p.role_id
+        WHERE p.posted_by_user_id = "users"."id" AND p.company_id = ${companyId}
+          AND r.closed_at IS NULL ORDER BY r.id DESC LIMIT 2) t)`,
+      cardsIn: sql<number>`(SELECT count(*)::int FROM application_scorecards s
+        JOIN applications a ON a.id = s.application_id
+        WHERE s.author_user_id = "users"."id" AND a.company_id = ${companyId}
+          AND s.submitted_at IS NOT NULL)`,
+      invitesOut: sql<number>`(SELECT count(*)::int FROM people_invitations i
+        WHERE i.invited_by_user_id = "users"."id" AND i.company_id = ${companyId}
+          AND i.status <> 'withdrawn')`,
     })
     .from(users)
     .leftJoin(hiringProfiles, eq(hiringProfiles.userId, users.id))

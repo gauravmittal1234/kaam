@@ -1,7 +1,7 @@
 import type { ConfirmedProfile, Preferences } from '@/modules/profile';
 import { yearsWorked } from '@/lib/work-years';
 import { namesSkillUnkept, roleFamilyOf } from '@/modules/matching';
-import type { RoleQuestion } from './questions';
+import type { RoleQuestion } from '@/modules/hiring';
 
 /**
  * An answer the candidate's own confirmed facts already give, offered and never filled in. Where

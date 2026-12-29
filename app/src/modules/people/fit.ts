@@ -115,6 +115,10 @@ export const isRelated = ({ lines, skills }: Fit) =>
   lines.some(({ topic, answer }) => topic === 'work' && answer === 'yes') ||
   skills.some(({ has }) => has);
 
+/** How many things the role asks for that the profile could show at all. */
+export const askedCount = ({ lines, skills }: Fit) =>
+  lines.filter(({ topic }) => topic !== 'skills').length + skills.length;
+
 /** The order on the screen, and it is said there: most of what the role asks for comes first. */
 export const metCount = ({ lines, skills }: Fit) =>
   lines.filter(({ topic, answer }) => topic !== 'skills' && answer === 'yes').length +

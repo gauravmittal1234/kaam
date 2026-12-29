@@ -17,7 +17,7 @@ export default async function InvitationsPage({
   if (isOnHold) return <CompanyOnHold title="Find people" isDeclined={isDeclined} />;
   const [sent, query] = await Promise.all([listSentInvitations(actor), searchParams]);
   const asked = sent.find(({ invitationId }) => String(invitationId) === String(query.open));
-  const chosen = asked ?? sent[0];
+  const chosen = asked ?? sent.find(({ unread }) => unread > 0) ?? sent[0];
   const open = chosen ? await getSentInvitation(actor, chosen.invitationId) : null;
   return <InvitationsView sent={sent} open={open} isOpen={asked !== undefined} />;
 }

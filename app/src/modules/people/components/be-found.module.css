@@ -26,6 +26,12 @@
 .switch {
   composes: remote from '../../profile/components/preferences.module.css';
 }
+.switch,
+.switch:hover {
+  padding: 0;
+  background: none;
+  box-shadow: none;
+}
 .switch small {
   display: block;
   margin-top: 2px;
@@ -46,11 +52,12 @@
   border-top: 1px solid var(--line);
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
-  gap: 12px 24px;
+  align-items: end;
+  gap: 16px 24px;
 }
 .figures > div {
   flex: 1 1 110px;
+  align-self: start;
   display: flex;
   flex-direction: column-reverse;
 }
@@ -131,14 +138,14 @@
   overflow: hidden;
 }
 .paper {
-  padding: 24px 32px 32px;
+  padding: 8px 24px 28px;
 }
 .option {
-  padding: 16px 32px;
+  padding: 8px 24px;
   border-top: 1px solid var(--line);
 }
 .never {
-  padding: 20px 32px 24px;
+  padding: 20px 24px 24px;
   border-top: 1px solid var(--line);
   background: var(--tint);
 }
@@ -199,9 +206,7 @@
   display: flex;
   align-items: center;
   gap: 16px;
-  margin-bottom: 20px;
-  padding: 16px 20px;
-  border-radius: var(--r-lg);
+  padding: 14px 24px;
   background: var(--ind-soft);
 }
 .role > div {

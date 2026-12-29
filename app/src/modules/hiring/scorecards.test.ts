@@ -6,9 +6,11 @@ import { eraseClosedAccount } from '@/modules/account-deletion/erase';
 import { resetPorts } from '@/ports/registry';
 import { captureNotices, codeIn, loadUser } from '@/test/hiring';
 import { putOnHold, setUpApplicationWorld, type ApplicationWorld } from '@/test/applications';
+import { createTestUser } from '@/test/users';
 import { getOwnApplicationForPitch } from './candidate';
+import { getComparison } from './compare';
+import { postRole } from './roles';
 import {
-  countScorecards,
   getRoleCriteria,
   getScorecards,
   listScorecards,
@@ -96,9 +98,6 @@ describe('scoring on your own first', () => {
       othersIn: 0,
       others: [],
     });
-    expect(await countScorecards(world.ravi.actor, world.roleId)).toEqual(
-      new Map([[world.applicationId, 1]]),
-    );
     expect((await getScorecards(world.priya.actor, place())).own?.scores[0]?.score).toBe(2);
   });
 
@@ -130,7 +129,6 @@ describe('scores are the team’s own', () => {
       othersIn: 0,
       others: [],
     });
-    expect((await countScorecards(zed, world.roleId)).size).toBe(0);
     await expect(
       saveScorecard(zed, world.applicationId, card('Zed', 1), { isDone: true }),
     ).rejects.toMatchObject({ code: 'not_found' });
@@ -159,5 +157,71 @@ describe('scores are the team’s own', () => {
               (SELECT count(*) FROM application_scores)::int AS scores`,
     );
     expect(rows).toEqual([{ cards: 0, scores: 0 }]);
+  });
+});
+
+/** Somebody else who applied, for the same role or for another of the same or another company. */
+async function alsoApplied(name: string, roleId: number): Promise<number> {
+  const userId = await createTestUser(name.toLowerCase());
+  const { rows } = await getPool().query<{ id: number }>(
+    `WITH pitch AS (
+       INSERT INTO pitches (user_id, role_id, company_id, status, approved_at, approved_hash)
+       SELECT $1, id, company_id, 'approved', now(), md5('x') || md5('y') FROM roles WHERE id = $2
+       RETURNING id, user_id, role_id, company_id
+     )
+     INSERT INTO applications (role_id, company_id, candidate_user_id, pitch_id, source,
+       candidate_name, email_subject, email_body, case_study_title, case_study_body, resume_body,
+       content_hash)
+     SELECT role_id, company_id, user_id, id, 'kaam_apply', $3, 'S', 'E', 'T', 'C', 'R',
+       md5('x') || md5('y')
+     FROM pitch RETURNING id`,
+    [userId, roleId, name],
+  );
+  return rows[0]!.id;
+}
+
+describe('people side by side', () => {
+  const POSTED = {
+    title: 'Another role (fictional)',
+    workMode: 'remote',
+    location: 'India',
+    description: 'A made-up role with enough words to be accepted here.',
+    skills: [],
+    experienceMinYears: null,
+    experienceMaxYears: null,
+    payMinInr: null,
+    payMaxInr: null,
+    applyMethod: 'kaam',
+    applyLink: null,
+  };
+
+  it('holds only people who applied for the same role of the caller’s company', async () => {
+    const second = await alsoApplied('Second', world.roleId);
+    const other = await postRole(world.priya.actor, POSTED);
+    const elsewhere = await alsoApplied('Elsewhere', other.roleId);
+    const theirs = await postRole(world.zed.actor, POSTED);
+    const foreign = await alsoApplied('Foreign', theirs.roleId);
+    const all = [second, foreign, elsewhere, world.applicationId, 999_999];
+    const found = await getComparison(world.priya.actor, all.slice(0, 4));
+    // In the order they were picked, and nobody from another role or company.
+    expect(found?.people.map(({ application }) => application.applicationId)).toEqual([
+      second,
+      world.applicationId,
+    ]);
+    expect(JSON.stringify(found)).not.toMatch(/Foreign|Elsewhere/);
+    expect(await getComparison(world.priya.actor, [second])).toBeNull();
+    expect(await getComparison(world.zed.actor, [second, world.applicationId])).toBeNull();
+  });
+
+  it('hides the others’ scores there too, until the caller’s own are in', async () => {
+    const second = await alsoApplied('Second', world.roleId);
+    await give('priya', card('Priya', 4, 4, 4));
+    const ids = [world.applicationId, second];
+    const before = await getComparison(world.ravi.actor, ids);
+    expect(before?.people[0]?.desk).toMatchObject({ othersIn: 1, others: [] });
+    expect(JSON.stringify(before)).not.toMatch(/"score":4/);
+    await give('ravi', card('Ravi', 2));
+    const after = await getComparison(world.ravi.actor, ids);
+    expect(after?.people[0]?.desk.others).toHaveLength(1);
   });
 });

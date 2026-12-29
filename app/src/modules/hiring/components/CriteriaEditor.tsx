@@ -105,7 +105,7 @@ export function CriteriaButton({
                     label={`Thing ${index + 1}`}
                     hideLabel
                     name={`criterion-${index}`}
-                    placeholder={index === 0 ? 'For example, Finds the real problem' : 'Name it'}
+                    placeholder="Name it"
                     maxLength={CRITERION_LIMIT}
                     autoComplete="off"
                     value={each.name}

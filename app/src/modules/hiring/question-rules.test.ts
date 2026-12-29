@@ -105,7 +105,7 @@ describe('what the scores say together', () => {
   it('does not call one opinion agreement', () => {
     expect(spreadText(spreadOf(criteria, [card(3, 3, 3)]))).toMatch(/^One person has scored/);
     expect(spreadText(spreadOf(criteria, [card(3, 3, 3), card(4, 3, 2)]))).toBe(
-      'You agree on everything.',
+      'You are close on everything.',
     );
   });
 });

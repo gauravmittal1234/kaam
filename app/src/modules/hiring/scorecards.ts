@@ -415,23 +415,3 @@ function assertComplete(criteria: Criterion[], scores: CardScore[]): void {
     }
   }
 }
-
-/** How many cards are in for each application of a role, for its list. */
-export async function countScorecards(
-  actor: HiringActor,
-  roleId: number,
-): Promise<Map<number, number>> {
-  const rows = await getDb()
-    .select({ applicationId: applications.id, n: sql<number>`count(*)::int` })
-    .from(applicationScorecards)
-    .innerJoin(applications, eq(applications.id, applicationScorecards.applicationId))
-    .where(
-      and(
-        eq(applications.companyId, actor.companyId),
-        eq(applications.roleId, roleId),
-        isNotNull(applicationScorecards.submittedAt),
-      ),
-    )
-    .groupBy(applications.id);
-  return new Map(rows.map((row) => [row.applicationId, row.n]));
-}

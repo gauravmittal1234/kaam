@@ -22,7 +22,7 @@
 }
 .lines li {
   display: grid;
-  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr) var(--ctl);
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) var(--ctl);
   gap: 8px;
   align-items: start;
 }
@@ -101,7 +101,7 @@
   gap: 8px;
 }
 .thing legend {
-  padding: 0;
+  padding: 0 0 8px;
   font: var(--t-row);
 }
 .thing > p {
@@ -159,7 +159,8 @@
   gap: 8px;
 }
 .foot > span {
-  margin-left: auto;
+  flex: 1 0 100%;
+  order: -1;
   font: var(--t-meta);
   color: var(--mute);
 }
@@ -244,16 +245,19 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 4px;
+  flex-wrap: wrap;
+  gap: 2px;
+  padding: 4px 2px;
   border-radius: var(--r-sm);
   background: var(--tint);
 }
 .line li[data-here] > span[aria-hidden] {
   background: var(--ind-soft);
 }
-.line li > span[aria-hidden] > * + * {
-  margin-left: -10px;
-  box-shadow: 0 0 0 2px var(--surface);
+.line li > span[aria-hidden] > * {
+  width: 28px;
+  height: 28px;
+  font-size: 11px;
 }
 .line small {
   display: block;

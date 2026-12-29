@@ -209,3 +209,31 @@
     flex: 1;
   }
 }
+
+/* ---- nobody yet, or almost ---- */
+.ways {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.more {
+  margin: 16px;
+  padding: 20px;
+  border-radius: var(--r-lg);
+  background: var(--tint);
+}
+.more h3 {
+  font: var(--t-row);
+}
+.more p {
+  margin-bottom: 8px;
+  color: var(--ink2);
+}
+.more a {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  font: var(--t-label);
+  color: var(--ind);
+}

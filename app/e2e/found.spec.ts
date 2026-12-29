@@ -1,0 +1,143 @@
+import { execFileSync } from 'node:child_process';
+import path from 'node:path';
+import { expect, test } from '@playwright/test';
+import { expectNoSidewaysScroll, readSignInCode, signInAsNew } from './helpers';
+
+/** A candidate chooses to be found, a team invites them unseen, and a yes opens the talk. */
+
+const DATABASE_URL = process.env.TEST_DATABASE_URL ?? 'postgres://localhost/kaam_test';
+const COMPANY = 'Tidewater Pay (fictional)';
+const unique = () => `${Date.now()}${Math.floor(Math.random() * 1e4)}`;
+
+function seedCandidate(email: string): void {
+  execFileSync('npx', ['tsx', 'scripts/e2e-seed-matches.ts', email], {
+    cwd: path.resolve(__dirname, '..'),
+    env: {
+      ...process.env,
+      DATABASE_URL,
+      LLM_ADAPTER: 'fake',
+      FAKE_LLM_FIXTURES: './e2e/fixtures/llm.json',
+      LOG_LEVEL: 'error',
+    },
+    stdio: 'pipe',
+    timeout: 60_000,
+  });
+}
+
+test('a candidate chooses to be found, a team invites them without a name, and a yes opens the conversation', async ({
+  page,
+  browser,
+  baseURL,
+}) => {
+  test.setTimeout(240_000);
+  const base = baseURL as string;
+  const email = await signInAsNew(page, browser, base, 'findable');
+  seedCandidate(email);
+
+  // The team, with its work email checked and one open role.
+  const context = await browser.newContext({ baseURL });
+  const team = await context.newPage();
+  await signInAsNew(team, browser, base, 'finder', 'hiring');
+  await team.goto('/hiring/verify');
+  await team.getByRole('button', { name: 'Use a different work email' }).click();
+  const verify = team.getByTestId('verify-form');
+  const workEmail = `noor.${unique()}@tidewater.example`;
+  await verify.getByLabel('Your name').fill('Noor Example');
+  await verify.getByLabel('Your job title').fill('Head of Product');
+  await verify.getByLabel('Work email').fill(workEmail);
+  await verify.getByRole('button', { name: 'Send code' }).click();
+  const code = team.getByTestId('code-form');
+  await expect(code).toContainText(workEmail);
+  await code.getByLabel('Code from the email').fill(await readSignInCode(browser, base, workEmail));
+  await code.getByRole('button', { name: 'Check my work email' }).click();
+  await expect(team).toHaveURL(/\/hiring\/roles\/new$/);
+
+  const title = `Senior Product Manager, Payouts ${unique()}`;
+  const form = team.getByTestId('role-form');
+  await form.getByLabel('Role title').fill(title);
+  await form.getByLabel('Where the work happens').selectOption('onsite');
+  await form.getByLabel('Location').fill('Bengaluru');
+  await form.getByLabel('Description').fill('Own how small shops get their money the same day.');
+  await form.getByLabel('Skills').fill('Payments, SQL, Pricing');
+  await form.getByRole('button', { name: 'Post role' }).click();
+  await expect(team).toHaveURL(/\/hiring\/roles\/\d+\?posted=1$/, { timeout: 30_000 });
+  const roleId = new URL(team.url()).pathname.split('/').pop() as string;
+
+  // Off by default: nobody is there to find.
+  await team.goto(`/hiring/people?role=${roleId}`);
+  await expect(team.getByRole('heading', { level: 1 })).toBeVisible();
+  await expect(team.getByTestId('person-row')).toHaveCount(0);
+
+  // One switch, beside exactly what is shown. None of it says who they are.
+  await page.goto('/be-found');
+  const toggle = page.getByTestId('finding-switch');
+  await expect(toggle).not.toBeChecked();
+  await expect(page.getByTestId('finding-preview')).not.toContainText(/Asha|Lantern/);
+  await toggle.click();
+  await expect(page.getByText('Hiring teams can find you now.')).toBeVisible();
+  await expect(toggle).toBeChecked();
+  await expectNoSidewaysScroll(page);
+
+  // The team finds one person, with reasons and no name, and writes a note.
+  await team.reload();
+  await expect(team.getByTestId('person-row')).toHaveCount(1);
+  await expect(team.locator('main')).not.toContainText(/Asha|Lantern|@example\.test/);
+  await expectNoSidewaysScroll(team);
+  await team.getByTestId('person-row').getByRole('link').first().click();
+  const pane = team.getByTestId('person-pane');
+  await expect(pane).toBeVisible();
+  await expect(pane).not.toContainText(/Asha|Lantern|@example\.test/);
+  expect(team.url()).not.toMatch(/asha|example\.test/i);
+  await team.getByTestId('invite-open').click();
+  const note =
+    'You would decide how a shop gets its money the same hour. We ask for your payments work.';
+  await team.getByLabel('Your note').fill(note);
+  await team.getByTestId('invite-send').click();
+  await expect(team).toHaveURL(/\/hiring\/people\/invitations\?open=\d+$/);
+  await expect(team.getByTestId('sent-invitation')).toContainText('Name not shared');
+  await expectNoSidewaysScroll(team);
+  const invitation = new URL(team.url()).searchParams.get('open') as string;
+
+  // It is on Home and in Messages. Until they answer, neither side can write.
+  await page.goto('/home');
+  await page
+    .getByRole('link', { name: /Read and answer/ })
+    .first()
+    .click();
+  await expect(page).toHaveURL(new RegExp(`/messages/invitations/${invitation}$`));
+  const own = page.getByTestId('own-invitation');
+  await expect(own).toContainText(note);
+  await expect(own).toContainText(title);
+  await expect(page.getByTestId('invitation-reply')).toHaveCount(0);
+  await expectNoSidewaysScroll(page);
+  await page.getByTestId('invitation-yes').click();
+  const reply = page.getByTestId('invitation-reply');
+  await expect(reply).toBeVisible();
+  await reply.getByRole('textbox').fill('Happy to talk. Thursday at 11 works.');
+  await reply.getByRole('button', { name: /Send/ }).click();
+  // Emptied once it is sent: until then the box itself holds the words.
+  await expect(reply.getByRole('textbox')).toHaveValue('');
+  await expect(own).toContainText('Thursday at 11 works.');
+
+  // Only now does the team read a name, and the conversation is open to both.
+  await team.goto(`/hiring/people/invitations?open=${invitation}`);
+  const sent = team.getByTestId('sent-invitation');
+  await expect(sent).toContainText('Asha');
+  await expect(sent).toContainText('Thursday at 11 works.');
+  await expect(sent).not.toContainText('@example.test');
+  await sent.getByTestId('invitation-reply').getByRole('textbox').fill('Thursday it is.');
+  await sent.getByTestId('invitation-reply').getByRole('button', { name: /Send/ }).click();
+  await expect(sent.getByTestId('invitation-reply').getByRole('textbox')).toHaveValue('');
+  await expect(sent).toContainText('Thursday it is.');
+  await page.goto('/messages');
+  await expect(page.getByTestId('own-invitation-row').filter({ hasText: COMPANY })).toBeVisible();
+
+  // Off is off at once.
+  await page.goto('/be-found');
+  await page.getByTestId('finding-switch').click();
+  await expect(page.getByText('Off. No hiring team can find you.')).toBeVisible();
+  await team.goto(`/hiring/people?role=${roleId}`);
+  await expect(team.getByRole('heading', { level: 1 })).toBeVisible();
+  await expect(team.getByTestId('person-row')).toHaveCount(0);
+  await context.close();
+});

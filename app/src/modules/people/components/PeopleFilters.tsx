@@ -103,7 +103,7 @@ export function PeopleFilters({
           go({ maxNotice: event.target.value === '' ? null : Number(event.target.value) })
         }
       >
-        <option value="">Any notice period</option>
+        <option value="">Any notice</option>
         {NOTICE.map((each) => (
           <option key={each} value={each}>
             {each === 0 ? 'Can join at once' : `Up to ${each} days`}

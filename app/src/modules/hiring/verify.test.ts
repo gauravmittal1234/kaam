@@ -407,6 +407,9 @@ describe('company review flag, team and leaving', () => {
         isYou: true,
         checkedAt: expect.any(Date),
         openRoles: 0,
+        roleTitles: [],
+        cardsIn: 0,
+        invitesOut: 0,
       },
       {
         name: 'Ravi Example',
@@ -414,6 +417,9 @@ describe('company review flag, team and leaving', () => {
         isYou: false,
         checkedAt: expect.any(Date),
         openRoles: 0,
+        roleTitles: [],
+        cardsIn: 0,
+        invitesOut: 0,
       },
     ]);
     expect(JSON.stringify(team)).not.toMatch(/@|example\.test/);

@@ -2,7 +2,6 @@ import type { ReactNode } from 'react';
 import {
   Badge,
   ButtonLink,
-  Card,
   EmptyState,
   Icon,
   PageHeader,
@@ -14,8 +13,10 @@ import {
   SplitView,
   Stack,
 } from '@/components/ui';
+import { StartWith } from '@/modules/hiring/components';
 import { peopleHref, type PeopleFilters as Filters } from '../filters';
 import type { SentInvitation, SentInvitationDetail } from '../invitations';
+import { askedCount, metCount } from '../fit';
 import { SAMPLE_CARD, SAMPLE_FIT } from '../sample-person';
 import type { FoundCard, PeopleList } from '../search';
 import { INVITE_LABEL, type Fit } from '../types';
@@ -43,6 +44,29 @@ function PeopleTabs({ current, waiting }: { current: 'search' | 'sent'; waiting:
   );
 }
 
+/** Where an invitation is on its way from the note to the talk. */
+function Steps({ status }: { status: 'waiting' | 'declined' | 'withdrawn' }) {
+  const steps = [
+    { label: 'You sent a note', is: 'done' },
+    {
+      label: { waiting: 'They decide', declined: 'They said no', withdrawn: 'You took it back' }[
+        status
+      ],
+      is: status === 'waiting' ? 'now' : 'end',
+    },
+    { label: 'Their name, and you talk', is: 'later' },
+  ];
+  return (
+    <ol className={styles.steps}>
+      {steps.map(({ label, is }) => (
+        <li key={label} data-is={is}>
+          {label}
+        </li>
+      ))}
+    </ol>
+  );
+}
+
 /** What is true of everybody here, whichever screen it is. */
 const RULES = [
   { icon: 'user', text: 'Only people who chose to be found, and can turn it off any time.' },
@@ -65,25 +89,15 @@ export function PeopleStart({
   return (
     <Stack>
       <PageHeader title="Find people" actions={tabs} />
-      <Card className={styles.start} data-testid="people-start">
-        <div className={styles.say}>
-          <h2>{title}</h2>
-          <p>{text}</p>
-          {action}
-          <ul>
-            {RULES.map(({ icon, text: rule }) => (
-              <li key={rule}>
-                <Icon name={icon} size="sm" />
-                {rule}
-              </li>
-            ))}
-          </ul>
-        </div>
-        <div className={styles.example}>
-          <p>A made-up person, as you would see them</p>
-          <PersonView card={SAMPLE_CARD} fit={SAMPLE_FIT} isSample headingLevel={3} />
-        </div>
-      </Card>
+      <StartWith
+        data-testid="people-start"
+        title={title}
+        text={text}
+        action={action}
+        points={[...RULES]}
+        exampleLabel="A made-up person, as you would see them"
+        example={<PersonView card={SAMPLE_CARD} fit={SAMPLE_FIT} headingLevel={3} />}
+      />
     </Stack>
   );
 }
@@ -178,7 +192,6 @@ export function PeopleView({
             <div data-testid="people-list">
               <RecordList label="People who can be found">
                 {list.people.map(({ key, card, fit }) => {
-                  const has = fit.skills.filter((skill) => skill.has).length;
                   return (
                     <RecordRow
                       key={key}
@@ -191,9 +204,7 @@ export function PeopleView({
                           <span className={styles.has}>{skillsLine(fit)}</span>
                         </>
                       }
-                      value={
-                        fit.skills.length > 0 ? `${has} of ${fit.skills.length} skills` : undefined
-                      }
+                      value={`${metCount(fit)} of ${askedCount(fit)} fit`}
                       valueTone="quiet"
                       isCurrent={key === open?.key}
                       isInPlace
@@ -256,6 +267,8 @@ export function PeopleView({
 
 // --- invitations that went out -----------------------------------------------------------------
 
+/** In the list, where there is room for a word or two. */
+const ROW_LABEL = { ...INVITE_LABEL, waiting: 'Waiting' };
 const TONE = {
   waiting: 'neutral',
   accepted: 'green',
@@ -313,8 +326,7 @@ export function InvitationsView({
                       {item.last.text}
                     </>
                   }
-                  value={INVITE_LABEL[item.status]}
-                  valueTone={item.status === 'accepted' ? 'strong' : 'quiet'}
+                  value={ROW_LABEL[item.status]}
                   count={item.unread}
                   isCurrent={item.invitationId === open?.invitationId}
                   isInPlace
@@ -368,6 +380,7 @@ export function InvitationsView({
           {open.unread > 0 ? (
             <InvitationSeen invitationId={open.invitationId} side="hiring" />
           ) : null}
+          {open.status === 'accepted' ? null : <Steps status={open.status} />}
           <InvitationTalk
             side="hiring"
             note={{ by: open.invitedBy, text: open.note, at: open.sentAt }}

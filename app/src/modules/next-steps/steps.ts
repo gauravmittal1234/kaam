@@ -204,7 +204,7 @@ export function nextSteps(facts: Facts, now: Date): NextStep[] {
       title: isAsked
         ? `${item.companyName} invites you to talk`
         : `${item.companyName} wrote to you`,
-      about: item.roleTitle,
+      about: aboutOf(item),
       when: null,
       isUrgent: false,
       action: isAsked ? 'Read and answer' : 'Answer',

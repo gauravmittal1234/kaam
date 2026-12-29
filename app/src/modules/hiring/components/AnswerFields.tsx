@@ -4,10 +4,12 @@ import { useId, useState } from 'react';
 import { Field, Icon, SelectField, TextAreaField } from '@/components/ui';
 import { ANSWER_LIMIT } from '../question-rules';
 import type { RoleQuestion } from '../questions';
-import type { Suggestion } from '../suggest-answer';
 import styles from './answer-fields.module.css';
 
-export type AskedQuestion = RoleQuestion & { suggestion: Suggestion | null };
+export type AskedQuestion = RoleQuestion & {
+  /** What their own profile says, and where. Worked out on the candidate's own side. */
+  suggestion: { answer: string; from: string } | null;
+};
 
 /** What is typed so far, and what still has to be answered. Nothing starts filled in. */
 export function useAnswers(questions: AskedQuestion[]) {

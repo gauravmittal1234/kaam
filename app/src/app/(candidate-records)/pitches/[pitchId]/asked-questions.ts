@@ -1,4 +1,5 @@
-import { loadRoleQuestions, suggestAnswer } from '@/modules/hiring';
+import { loadRoleQuestions } from '@/modules/hiring';
+import { suggestAnswer } from './suggest-answer';
 import type { AskedQuestion } from '@/modules/hiring/components';
 import { getConfirmedProfile, getPreferences } from '@/modules/profile';
 

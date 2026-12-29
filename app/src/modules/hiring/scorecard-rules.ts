@@ -87,6 +87,6 @@ export function spreadText(lines: SpreadLine[]): string {
     names.length < 2 ? names.join('') : `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`;
   if (apart.length > 0) return `You see it differently on ${list(apart)}. Talk about that first.`;
   if (close > 0)
-    return `You agree on ${close === lines.length ? 'everything' : `${close} of ${lines.length}`}.`;
+    return `You are close on ${close === lines.length ? 'everything' : `${close} of ${lines.length}`}.`;
   return 'One person has scored so far. Agreement shows once a second one has.';
 }

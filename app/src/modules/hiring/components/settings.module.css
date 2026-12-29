@@ -683,3 +683,50 @@
     grid-column: 1 / -1;
   }
 }
+
+/* ---- who sees what ---- */
+.seen {
+  width: 100%;
+  border-collapse: collapse;
+}
+.seen :is(th, td) {
+  height: 48px;
+  padding: 8px var(--pad);
+  border-top: 1px solid var(--line);
+  text-align: center;
+}
+.seen thead th {
+  height: 40px;
+  font: var(--t-meta);
+  color: var(--mute);
+}
+.seen :is(th, td):first-child {
+  font: var(--t-body);
+  text-align: left;
+}
+.seen td {
+  width: 18%;
+  font: var(--t-meta);
+  color: var(--mute);
+}
+.seen td svg {
+  width: 24px;
+  height: 24px;
+  padding: 5px;
+  border-radius: 50%;
+}
+.seen [data-seen] svg {
+  background: var(--green-soft);
+  color: var(--green);
+}
+.seen [data-seen] {
+  color: var(--ink);
+}
+@media (max-width: 640px) {
+  .seen :is(th, td) {
+    padding: 8px 6px;
+  }
+  .seen :is(th, td):first-child {
+    padding-left: var(--pad);
+  }
+}

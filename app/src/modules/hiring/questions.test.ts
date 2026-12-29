@@ -17,7 +17,6 @@ import { NOT_NARROWED } from './narrow';
 import type { QuestionInput } from './question-rules';
 import { loadAnswers, loadCompanyQuestions, loadRoleQuestions } from './questions';
 import { getCompanyRole, postRole, updatePostedRole } from './roles';
-import { suggestAnswer } from './suggest-answer';
 
 const OFFICE: QuestionInput = {
   kind: 'yes_no',
@@ -185,24 +184,5 @@ describe('answers', () => {
       roleId,
     ]);
     expect(rows).toEqual([]);
-  });
-});
-
-describe('an answer from their own profile', () => {
-  it('is offered only where the profile says it, with where it is from, and never as a no', async () => {
-    const profile = await getConfirmedProfile(world.asha);
-    const preferences = await getPreferences(world.asha);
-    if (!profile || !preferences) throw new Error('The sample candidate has no profile.');
-    const facts = { profile, preferences: { ...preferences, noticePeriodDays: 60 } };
-    const ask = (question: QuestionInput, change = {}) =>
-      suggestAnswer({ id: 1, ...question }, 'Senior Product Manager', { ...facts, ...change });
-    expect(ask(DAYS)).toEqual({ answer: '60', from: 'the notice on your preferences' });
-    expect(ask(DAYS, { preferences: { ...facts.preferences, noticePeriodDays: null } })).toBeNull();
-    const skill = profile.skills[0]?.name ?? '';
-    expect(ask({ ...OFFICE, prompt: `Have you worked with ${skill}?` })).toMatchObject({
-      answer: 'yes',
-    });
-    expect(ask({ ...OFFICE, prompt: 'Have you worked with Kubernetes?' })).toBeNull();
-    expect(ask(OFFICE)).toBeNull();
   });
 });

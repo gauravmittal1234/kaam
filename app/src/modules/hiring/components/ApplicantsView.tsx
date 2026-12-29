@@ -9,6 +9,7 @@ import {
   DotLine,
   DrawerButton,
   EmptyState,
+  Icon,
   PageHeader,
   RecordList,
   RecordRow,
@@ -34,6 +35,8 @@ import { APPLICANTS_SHOWN, IN_REVIEW, STAGE_LABEL, toldBy } from '../types';
 import { ApplicantFilters, ShowEveryone } from './ApplicantFilters';
 import { applicantsHref, type ApplicantsPlace } from './applicants-place';
 import styles from './applicants.module.css';
+import { SampleApplicants } from './samples';
+import { StartWith } from './StartWith';
 import { CompareButton } from './CompareButton';
 import { BackgroundLine } from './BackgroundLine';
 import { Documents } from './Documents';
@@ -68,25 +71,37 @@ export function ApplicantsView({
     return (
       <Stack>
         <PageHeader title="Applicants" />
-        <Card>
-          <EmptyState
-            art="hiring"
-            icon="people"
-            title={hasRole && !isReviewed ? IN_REVIEW.title : 'Nobody has applied yet'}
-            tall
-            action={
-              <ButtonLink href={hasRole ? '/hiring/roles' : '/hiring/roles/new'} variant="primary">
-                {hasRole ? 'See your roles' : 'Post a role'}
-              </ButtonLink>
-            }
-          >
-            {!hasRole
+        <StartWith
+          data-testid="no-applicants"
+          title={hasRole && !isReviewed ? IN_REVIEW.title : 'Nobody has applied yet'}
+          text={
+            !hasRole
               ? 'Post a role first. Whoever applies appears here with one idea for your team.'
               : isReviewed
                 ? 'When a candidate applies to one of your roles, they appear here with what they chose to send.'
-                : IN_REVIEW.text}
-          </EmptyState>
-        </Card>
+                : IN_REVIEW.text
+          }
+          action={
+            <div className={styles.ways}>
+              <ButtonLink href={hasRole ? '/hiring/roles' : '/hiring/roles/new'} variant="primary">
+                {hasRole ? 'See your roles' : 'Post a role'}
+              </ButtonLink>
+              <ButtonLink href="/hiring/sample" variant="quiet">
+                Read a sample application
+              </ButtonLink>
+            </div>
+          }
+          points={[
+            { icon: 'idea', text: 'Each person brings one idea for your team, worked out.' },
+            { icon: 'check', text: 'You score alone first, then see where you agree.' },
+            {
+              icon: 'search',
+              text: 'No need to wait: Find people shows who fits a role you posted.',
+            },
+          ]}
+          exampleLabel="Made-up people, as they would stand here"
+          example={<SampleApplicants />}
+        />
       </Stack>
     );
   }
@@ -139,7 +154,10 @@ export function ApplicantsView({
         </div>
       </div>
       {place.view === 'list' ? <StageTabs list={list} place={place} /> : null}
-      {list.everyone >= NARROW_FROM || isCut || place.narrowing.sort !== 'waiting' ? (
+      {list.everyone >= NARROW_FROM ||
+      (list.everyone > 1 && list.choices.answers.length > 0) ||
+      isCut ||
+      place.narrowing.sort !== 'waiting' ? (
         <ApplicantFilters
           place={place}
           choices={list.choices}
@@ -170,6 +188,12 @@ export function ApplicantsView({
           </h2>
           <ApplicantRows list={list} place={place} openId={open?.applicationId ?? null} />
           <OnlyNewest count={list.items.length} limit={APPLICANTS_SHOWN} what="applicants" />
+          {list.total > 0 && list.total <= FEW && !isCut && !place.stage ? (
+            <MoreApplicants
+              roleId={place.roleId ?? list.items[0]?.roleId ?? null}
+              count={list.total}
+            />
+          ) : null}
         </SplitList>
       }
     >
@@ -181,6 +205,25 @@ export function ApplicantsView({
         </EmptyState>
       )}
     </SplitView>
+  );
+}
+
+/** With this few there is room, and reason, to say how more people come. */
+const FEW = 2;
+function MoreApplicants({ roleId, count }: { roleId: number | null; count: number }) {
+  return (
+    <aside className={styles.more} data-testid="more-applicants">
+      <h3>{count === 1 ? 'One person so far' : 'Two people so far'}</h3>
+      <p>Two ways to more, without waiting.</p>
+      <Link href={roleId ? `/hiring/people?role=${roleId}` : '/hiring/people'}>
+        <Icon name="search" size="sm" />
+        Invite people who fit
+      </Link>
+      <Link href={roleId ? `/hiring/roles/${roleId}` : '/hiring/roles'}>
+        <Icon name="link" size="sm" />
+        Share the role
+      </Link>
+    </aside>
   );
 }
 

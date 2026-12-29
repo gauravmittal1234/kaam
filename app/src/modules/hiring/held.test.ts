@@ -76,6 +76,24 @@ const APPLICANT_DATA: Record<string, () => Promise<unknown>> = {
   listApplicants: () => hiring.listApplicants(world.priya.actor),
   listConversations: () => hiring.listConversations(world.priya.actor),
   findForCompany: () => hiring.findForCompany(world.priya.actor, 'Asha'),
+  getScorecards: () =>
+    hiring.getScorecards(world.priya.actor, {
+      applicationId: world.applicationId,
+      roleId: world.roleId,
+    }),
+  listScorecards: () => hiring.listScorecards(world.priya.actor, [world.applicationId]),
+  saveScorecard: () =>
+    hiring.saveScorecard(world.priya.actor, world.applicationId, [], { isDone: true, ...now }),
+  getComparison: () => hiring.getComparison(world.priya.actor, [world.applicationId]),
+  setRoleCriteria: () =>
+    hiring.setRoleCriteria(
+      world.priya.actor,
+      world.roleId,
+      ['One thing', 'Two things', 'Three things'].map((name) => ({ name })),
+      now,
+    ),
+  withReviewedCompany: () => hiring.withReviewedCompany(world.priya.actor, async () => 'done'),
+  mayReadApplicants: () => hiring.mayReadApplicants(world.priya.actor),
   withCompanyApplication: () =>
     hiring.withCompanyApplication(world.priya.actor, world.applicationId, async () => 'done'),
   proposeInterview: () =>
@@ -118,6 +136,7 @@ const ROLES: Record<string, () => Promise<unknown>> = {
 /** Takes a hiring actor and touches no applicant: the company's own people and postings. */
 const NOT_ABOUT_APPLICANTS = [
   'addCompanyWebsite',
+  'getRoleCriteria',
   'leaveCompany',
   'listTeam',
   'postRole',
