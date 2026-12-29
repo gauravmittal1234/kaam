@@ -85,6 +85,17 @@ async function lockApplication(
   };
 }
 
+/** Work that is the company's alone. The same question as below: they still act for a reviewed company. */
+export function withReviewedCompany<T>(
+  actor: HiringActor,
+  work: (tx: DbOrTx) => Promise<T>,
+): Promise<T> {
+  return inTransaction(async (tx) => {
+    assertMayHandleApplicants(await lockActorCompany(tx, actor));
+    return work(tx);
+  });
+}
+
 /**
  * Work on one application of the actor's company. The actor was checked when the request
  * began; this asks again, under a lock, that they still act for a reviewed company.

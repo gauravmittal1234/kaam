@@ -30,6 +30,7 @@ export const STEP_ORDER = [
   'offers',
   'prep',
   'interview-rows',
+  'people', // being found, whom they hid from, and the invitations they got
   'hiring',
   'outreach',
   'pitch',

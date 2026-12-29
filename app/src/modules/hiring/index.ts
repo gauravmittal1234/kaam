@@ -49,9 +49,10 @@ export {
   redeemWorkEmailCode,
   withWorkEmailLock,
 } from './work-email';
-export { isWorkEmailTaken } from './queries';
+export { inTransaction, isWorkEmailTaken, lockKey } from './queries';
 export { WORK_EMAIL_RECHECK_DAYS } from './types';
 export {
+  domainAndParents,
   domainBelongsTo,
   domainOfEmail,
   isPersonalOrDisposable,
@@ -145,10 +146,11 @@ export {
   moveStageForward,
   openReplies,
   withCompanyApplication,
+  withReviewedCompany,
   withOwnApplication,
   type CalledOff,
   type SharedApplication,
 } from './together';
-export { COMPANY_ON_HOLD } from './standing';
+export { COMPANY_ON_HOLD, mayReadApplicants } from './standing';
 export * from './types';
 export { addCompanyWebsite, saveCompanyFacts } from './website';
