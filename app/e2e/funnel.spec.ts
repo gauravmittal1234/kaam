@@ -45,17 +45,10 @@ test('the funnel starts empty, fills with what was sent, and moves with the pace
 
   run('e2e-seed-funnel.ts', email, '24', '3', '1', '0');
   await page.goto('/home');
-  // Home has one line of it: this week, and the way to the plan. The rest is on Applications.
+  // Home has one line of it: this week, and the way to the plan.
   await expect(card.getByTestId('funnel-week')).toContainText(/[1-9]\d* of 10 sent/);
   await expect(card.getByTestId('next-interview')).toHaveCount(0);
   await expectNoSidewaysScroll(page);
-  await page.goto('/tracker');
-  await expect(card.getByTestId('funnel-headline')).toHaveText(
-    '4 more applications to your next likely interview',
-  );
-  await expect(card.getByTestId('funnel-step-applied')).toContainText('24');
-  await expect(card.getByTestId('funnel-step-interview')).toContainText('1');
-  await page.goto('/home');
   await card.getByRole('link', { name: 'See your plan' }).click();
   await expect(page).toHaveURL(/\/progress$/);
 
@@ -116,4 +109,23 @@ test('the funnel starts empty, fills with what was sent, and moves with the pace
   await expect(page.getByLabel('Role type')).toHaveValue('sales');
   await page.goto('/home');
   await expect(card.getByTestId('funnel-week')).toContainText('of 30 sent');
+});
+
+test('with a few applications, the page of them says what this week still asks for', async ({
+  page,
+  browser,
+  baseURL,
+}) => {
+  test.setTimeout(120_000);
+  const email = await signInAsNew(page, browser, baseURL as string, 'funnel-few');
+  run('e2e-seed-matches.ts', email);
+  run('e2e-seed-funnel.ts', email, '2', '1', '0', '0');
+  await page.goto('/tracker');
+  const card = page.getByTestId('home-funnel');
+  await expect(card.getByTestId('funnel-headline')).toHaveText(
+    /^\d+ more applications to reach your goal this week$/,
+  );
+  await expect(card.getByTestId('funnel-step-applied')).toContainText('2');
+  await expect(card.getByTestId('funnel-step-replied')).toContainText('1 Heard back');
+  await expectNoSidewaysScroll(page);
 });
