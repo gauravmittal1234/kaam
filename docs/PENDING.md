@@ -3,6 +3,10 @@
 Things the build cannot do without you. Add to this list during the build; do not block on it.
 
 ## Start here (29 December 2026)
+0. **Releases are stopped: GitHub's build time for December is used up.** GitHub says "recent account payments have failed or your spending limit needs to be increased". The project used about 2,090 minutes since 26 December; the free plan has 2,000 a month for a private project. The fixes of review 17 wait for this, the one for offers typed as 48 among them. Choose one:
+   - say yes to one delivery straight to the server, with the package GitHub already built (commit `031142c`; only tests changed after it), or
+   - set a small spending limit on GitHub under Settings, Billing and plans, or
+   - wait until 1 January, when the free minutes should start again.
 1. Sign in at https://app.rolish.in and say what looks wrong. The last scores are in `docs/reviews/17-panel.md`: candidate 7.1 on a computer and 6.7 on a phone, hiring 6.3, public pages 6.9, of 10.
 2. **The name of who runs Rolish and a contact address that may be shown publicly.** The website, the privacy page, the resume comparison and both assistant listings all wait for these.
 3. A lawyer's yes to the privacy page (`site/policies/privacy.md`). Ask also about placement-agency rules and paid plans (`docs/research/12-seo-strategy.md`).
