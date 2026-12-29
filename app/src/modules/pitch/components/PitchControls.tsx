@@ -4,7 +4,6 @@ import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState, useTransition, type ReactNode } from 'react';
 import {
   addPitchRecipientAction,
-  approvePitchAction,
   choosePitchPersonAction,
   otherPitchPeopleAction,
   recheckPitchAction,
@@ -29,11 +28,12 @@ import {
   type ButtonVariant,
 } from '@/components/ui';
 import { DIRECT_READING_LABEL, DRAFTING_STEPS } from '../format';
+import { markOpened } from '../read-marks';
 import { SIZE_TIER_LABELS } from '../recipients';
 import { SIZE_TIERS, type DocKind, type PitchStage, type SizeTier } from '../schema';
 import { DOC_LABELS, DOC_LIMITS, type OtherPerson } from '../types';
 import styles from './pitch.module.css';
-import { useWorkspace } from './Workspace';
+import { OpenedMark, useWorkspace } from './Workspace';
 
 type Result = { ok: true } | { ok: false; error: string };
 
@@ -406,6 +406,9 @@ export function DocumentPanel({
 
   const isEmail = kind === 'email';
   const isOpen = isEmail || workspace.open.includes(kind);
+  useEffect(() => {
+    if (isOpen && !isEmail && current) markOpened(pitchId, kind, current);
+  }, [isOpen, isEmail, current, pitchId, kind]);
   const count =
     toCheck > 0 ? (
       <span className={styles.tabCount}>
@@ -431,6 +434,7 @@ export function DocumentPanel({
             <Icon name="file" size="sm" />
             {label}
             {count}
+            <OpenedMark kind={kind} />
             <Icon name="down" size="sm" />
           </button>
         </h3>
@@ -843,7 +847,7 @@ export function RemoveRecipientButton({
 }
 
 // ---------------------------------------------------------------------------
-// Voice intro and approval
+// Voice intro
 // ---------------------------------------------------------------------------
 
 export function VoiceIntroToggle({
@@ -876,33 +880,5 @@ export function VoiceIntroToggle({
       </label>
       <Problem error={error} />
     </>
-  );
-}
-
-export function ApproveButton({
-  pitchId,
-  disabled,
-  isSecond = false,
-}: {
-  pitchId: number;
-  disabled: boolean;
-  /** Email is the other way to send this one: applying through Rolish is the main button. */
-  isSecond?: boolean;
-}) {
-  const { pending, error, run } = useRun();
-  const isEditing = useWorkspace().editing.length > 0;
-  return (
-    <div className={styles.approve}>
-      <Button
-        variant={isSecond ? 'outline' : 'primary'}
-        busy={pending}
-        disabled={disabled || isEditing}
-        onClick={() => run(() => approvePitchAction(pitchId))}
-      >
-        {isSecond ? 'Approve for email' : 'Approve this pitch'}
-      </Button>
-      {isEditing ? <p className={styles.small}>Save or cancel your edit first.</p> : null}
-      <Problem error={error} />
-    </div>
   );
 }

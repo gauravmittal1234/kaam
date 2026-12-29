@@ -8,8 +8,9 @@ import {
   type TeamSide,
   type TrackerPitch,
 } from '../types';
-import { SendCard, TrackerDetail } from './OutreachViews';
-import { OwnWayCard, SelfSentForm, uncheckedText } from './SelfSent';
+import { SendStatus, TrackerDetail } from './OutreachViews';
+import { uncheckedText } from '@/modules/pitch/types';
+import { OwnWayCard, SelfSentForm } from './SelfSent';
 import { StageTrack } from './StageTrack';
 
 vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh: () => undefined }) }));
@@ -73,21 +74,13 @@ const application = (over: Partial<TrackerPitch>, mail: MailStatus = READY) =>
 describe('a send in doubt on the pitch page', () => {
   const card = (mail: MailStatus) =>
     renderToStaticMarkup(
-      <SendCard
-        pitchId={12}
-        mail={mail}
-        isDevMailbox={false}
-        first={message({ isInDoubt: true })}
-        sentAt={null}
-        hasVoiceIntro={false}
-      />,
+      <SendStatus pitchId={12} mail={mail} first={message({ isInDoubt: true })} sentAt={null} />,
     );
 
   it('offers to reconnect when Google has ended the connection: both answers need it', () => {
     const out = card(ENDED);
     expect(out).toContain('data-testid="settle"');
     expect(out).toContain('data-testid="connect-gmail"');
-    expect(out).toContain('id="send"');
   });
 
   it('shows no connect panel while the connection works', () => {
@@ -98,13 +91,11 @@ describe('a send in doubt on the pitch page', () => {
 describe('after a send that failed because Google ended the connection', () => {
   const card = (mail: MailStatus) =>
     renderToStaticMarkup(
-      <SendCard
+      <SendStatus
         pitchId={12}
         mail={mail}
-        isDevMailbox={false}
         first={message({ status: 'failed', failure: CONNECTION_ENDED })}
         sentAt={null}
-        hasVoiceIntro={false}
       />,
     );
 
@@ -112,27 +103,6 @@ describe('after a send that failed because Google ended the connection', () => {
     expect(card(ENDED)).toContain('Google has ended the connection');
     expect(card(READY)).toContain('data-testid="connected-again"');
     expect(card(READY)).not.toContain('Google has ended the connection');
-  });
-});
-
-describe('the send card for a company on hold', () => {
-  const card = (sentAt: Date | null) =>
-    renderToStaticMarkup(
-      <SendCard
-        pitchId={12}
-        mail={READY}
-        isDevMailbox={false}
-        first={null}
-        sentAt={sentAt}
-        hasVoiceIntro={false}
-        holdText="Pitches to this company are on hold."
-      />,
-    );
-
-  it('says so in place of the Send button, and leaves a sent pitch as it was', () => {
-    expect(card(null)).toContain('data-testid="pitch-on-hold"');
-    expect(card(null)).not.toContain('data-testid="send-pitch"');
-    expect(card(at)).not.toContain('data-testid="pitch-on-hold"');
   });
 });
 
@@ -251,8 +221,8 @@ describe('what a hiring team on Rolish did with it', () => {
       sentAt: at,
       team: team('offer', { reached: 'offer' }),
     });
-    expect(out).not.toContain('Move to Interview');
-    expect(application({ stage: 'offer', sentAt: at })).toContain('Move to Interview');
+    expect(out).not.toMatch(/Move (back )?to Interview/);
+    expect(application({ stage: 'offer', sentAt: at })).toContain('Move back to Interview');
   });
 });
 
@@ -298,5 +268,33 @@ describe('the track on a row', () => {
     // Ended: only what is known to have happened.
     expect(track('closed').match(/\(done\)/g)).toHaveLength(1);
     expect(track('closed', 1).match(/\(done\)/g)).toHaveLength(2);
+  });
+});
+
+describe('an application that went to a shared inbox', () => {
+  const inbox = message({ status: 'sent', sentAt: at, toName: null, toEmail: 'careers@t.example' });
+  const page = (over: Partial<TrackerPitch>) =>
+    renderToStaticMarkup(
+      <TrackerDetail
+        view={trackerPitch({ channelText: 'Hi', followUps: [], ...over })}
+        mail={READY}
+        ways={<button>Remind me in a week</button>}
+      />,
+    );
+
+  it('does not ask to write to an unknown “them”: the main step is one they can take', () => {
+    const out = page({ first: inbox });
+    expect(out).toContain('Remind me in a week');
+    expect(out).not.toContain('Write on LinkedIn<');
+    // Still there as a quiet choice, which says who to look for.
+    expect(out).toContain('Find the recruiter on LinkedIn');
+    expect(out).toContain('Get the message');
+  });
+
+  it('offers the message by name where somebody is known', () => {
+    const out = page({});
+    expect(out).toContain('write to Priya Example on LinkedIn');
+    expect(out).toContain('Write on LinkedIn<');
+    expect(out).not.toContain('Remind me in a week');
   });
 });

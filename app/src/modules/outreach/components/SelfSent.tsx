@@ -6,19 +6,8 @@ import { ConfirmButton, Problem, useRun } from '@/components/forms';
 import { Button, ButtonLink, Dialog, Field, Fieldset, Icon } from '@/components/ui';
 import { PitchDownloads } from '@/modules/pitch/components/PitchDownloads';
 import { SELF_SENT_WAYS } from '@/modules/pitch/schema';
-import { SELF_SENT_LABEL } from '@/modules/pitch/types';
+import { SELF_SENT_LABEL, uncheckedText } from '@/modules/pitch/types';
 import styles from './outreach.module.css';
-
-/** What still stands between the words and a checked pitch, in one sentence. Null: nothing. */
-export function uncheckedText(notChecked: number, flagged: number): string | null {
-  const parts = [
-    notChecked > 0
-      ? `${notChecked} ${notChecked === 1 ? 'sentence' : 'sentences'} not checked`
-      : '',
-    flagged > 0 ? `${flagged} ${flagged === 1 ? 'claim' : 'claims'} not backed` : '',
-  ].filter(Boolean);
-  return parts.length > 0 ? `This pitch has ${parts.join(' and ')}.` : null;
-}
 
 /** Which way it went, and when. */
 export function SelfSentForm({

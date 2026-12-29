@@ -1,76 +1,8 @@
-/* The decision beside the words it is about. On a phone it comes first. */
-.apply {
-  display: grid;
-  grid-template-columns: 380px minmax(0, 720px);
-  justify-content: space-between;
-  align-items: start;
-  gap: 28px;
-}
-.decide {
-  position: sticky;
-  top: calc(var(--nav-h) + var(--sp-6));
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 16px;
-  overflow-wrap: anywhere;
-}
-.to {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  margin-top: 8px;
-  color: var(--ink2);
-}
-.to p {
-  min-width: 0;
-}
-.to b {
-  display: block;
-  color: var(--ink);
-}
-.decide h1 {
-  font: 600 32px/36px var(--disp);
-  letter-spacing: -0.03em;
-  text-wrap: balance;
-}
-.role {
-  margin-top: -8px;
-  font: 400 16px/24px var(--body);
-  color: var(--ink2);
-}
-.facts {
-  list-style: none;
-  margin: 0;
-  padding: 20px 0;
-  display: grid;
-  gap: 16px;
-  border-top: 1px solid var(--line2);
-}
-.facts li {
-  display: grid;
-  grid-template-columns: 20px minmax(0, 1fr);
-  gap: 12px;
-}
-.facts svg {
-  color: var(--ind);
-}
-.blockers {
-  list-style: none;
-  margin: 0;
-  padding: 14px 16px;
-  display: grid;
-  gap: 4px;
-  border-radius: 12px;
-  background: var(--mar-soft);
-  color: var(--mar-text);
-}
-.act {
-  display: grid;
-  gap: 8px;
-}
-.act button {
+/* As wide as the pitch was when they read it. */
+.column {
   width: 100%;
-  min-height: 48px;
+  max-width: 800px;
+  margin-inline: auto;
 }
 
 /* ---- what they receive ---- */
@@ -96,9 +28,6 @@
   background: var(--surface);
 }
 /* Kept, folded: they have just read it. */
-.sent {
-  max-width: 720px;
-}
 .sent summary {
   display: flex;
   align-items: center;
@@ -119,21 +48,7 @@
 .sent[open] .content {
   margin-top: 12px;
 }
-@media (max-width: 1040px) {
-  .apply {
-    grid-template-columns: 300px minmax(0, 1fr);
-  }
-  .doc {
-    --pad: 28px;
-  }
-}
 @media (max-width: 860px) {
-  .apply {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .decide {
-    position: static;
-  }
   .doc {
     --pad: 20px;
   }

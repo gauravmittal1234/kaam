@@ -29,6 +29,7 @@ import { staleName } from './bounce';
 import { openReplyDraft } from './drafts';
 import { messageHash } from './hash';
 import { pageUrl } from './send';
+import { stageToGoBackTo } from './stage-back';
 import {
   evidenceSchema,
   DELETED_REPLY,
@@ -330,6 +331,7 @@ export async function getTrackerPitch(
     companyId: pitch.companyId,
     companyName: pitch.companyName,
     stage,
+    backTo: sent ? await stageToGoBackTo(pitchId, sent.stage, teamStageOf(team)) : null,
     sentAt: pitch.sentAt,
     appliedAt: appliedAtOf(team),
     team: teamSide(team),

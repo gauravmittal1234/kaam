@@ -39,17 +39,16 @@ const OPEN = ['planned', 'drafting', 'needs_approval', 'approved', 'failed', 'qu
 
 /** The stages to show: the usual line, or, once it has ended, what happened and the end. */
 function stagesOf(view: TrackerPitch): TrackerStage[] {
-  // One they sent themself may never have been approved here: that step says nothing.
-  const before = view.selfSent ? [] : (['approved'] as const);
+  // Approving and sending are one press. It is a step of its own only while it has not gone.
   if (isEnded(view.stage)) {
     const isAnswered = view.replyCount > 0 || view.team?.shortlistedAt || view.team?.hasWritten;
-    return [...before, 'sent', ...(isAnswered ? (['replied'] as const) : []), view.stage];
+    return ['sent', ...(isAnswered ? (['replied'] as const) : []), view.stage];
   }
   return FUNNEL_LINE.filter(
     (stage) =>
       stage !== 'closed' &&
       (stage !== 'drafted' || view.stage === 'drafted') &&
-      (stage !== 'approved' || !view.selfSent),
+      (stage !== 'approved' || view.stage === 'approved'),
   );
 }
 
@@ -93,6 +92,7 @@ function Stepper({
       }}
       canSet={canSet}
       isSelfSent={isSelfSent}
+      backTo={view.backTo}
       openFollowUps={openFollowUps}
     />
   );
@@ -111,6 +111,8 @@ interface NextUp {
   title: string;
   text: string;
   action?: { label: string; href: string; isMain: boolean };
+  /** Nobody there is known by name: the ways on come from the page, as `ways`. */
+  isAlone?: boolean;
   /** The thing to do is to write to them another way: its button opens the drawer for that. */
   isWriting?: boolean;
   testId?: string;
@@ -142,6 +144,10 @@ const hasReached = (view: TrackerPitch) =>
   view.followUps.some(
     (item) => (item.status === 'sent' && !item.hasBounced) || item.status === 'queued',
   );
+
+/** Somebody there by name, whom a message on LinkedIn could go to. A shared inbox is nobody. */
+const personOf = (view: TrackerPitch): string | null =>
+  [view.first, ...view.followUps].find((message) => message?.toName)?.toName ?? null;
 
 /** What happens next when nothing waits for the candidate, or the pitch has not gone. */
 function standing(
@@ -254,15 +260,15 @@ function standing(
     return view.stage === 'approved'
       ? {
           icon: 'send',
-          title: 'Approved, not sent yet',
-          text: 'You approved this pitch. Open it and press Send when you are ready.',
-          action: { label: 'Open the pitch to send it', href: pitch, isMain: true },
+          title: 'Not sent yet',
+          text: 'You approved this pitch, and it has not gone out. Open it to send it.',
+          action: { label: 'Open and send it', href: pitch, isMain: true },
         }
       : {
           icon: 'text',
           title: 'Not sent yet',
-          text: 'Review the pitch and approve the exact words. Then you can send it.',
-          action: { label: 'Review and approve it', href: pitch, isMain: true },
+          text: 'Read the pitch, change what you like, and send it when you are ready.',
+          action: { label: 'Read and send it', href: pitch, isMain: true },
         };
   }
   const unseen = blind(view, mail);
@@ -292,6 +298,7 @@ function standing(
   }
   if (unseen) return { icon: 'alert', title: 'Waiting for a reply', ...unseen };
   const next = view.followUps.find((item) => item.status === 'planned');
+  const person = personOf(view);
   if (!next && view.first?.hasBounced && !hasReached(view)) {
     const { toName, toEmail, ccEmail } = view.first;
     return {
@@ -299,8 +306,9 @@ function standing(
       title: 'Your email came back',
       text: `The address for ${toName ?? toEmail} did not work, and nobody else is known for this pitch.${
         ccEmail ? ` The copy to ${ccEmail} may have arrived.` : ''
-      } ${view.channelText ? 'You can still write to them on LinkedIn.' : ''}`.trim(),
-      isWriting: Boolean(view.channelText),
+      } ${view.channelText && person ? `You can still write to ${person} on LinkedIn.` : ''}`.trim(),
+      isWriting: Boolean(view.channelText && person),
+      isAlone: !person,
       testId: 'nobody-next',
     };
   }
@@ -311,10 +319,13 @@ function standing(
       ? `If nobody answers, a follow-up to ${next.toName ?? next.toEmail} is drafted${
           next.dueAt ? ` on ${formatDay(next.dueAt)}` : ' when it is due'
         }. It goes only if you approve it.`
-      : view.channelText
-        ? 'We tell you when someone answers. No follow-up is planned, so if it stays quiet, write to them on LinkedIn.'
-        : 'Nothing is needed from you. We tell you when someone answers.',
-    isWriting: !next && Boolean(view.channelText),
+      : !person
+        ? 'It went to a shared inbox, and no follow-up is planned. We tell you when someone answers. Meanwhile, somebody who works there can put in a word.'
+        : view.channelText
+          ? `We tell you when someone answers. No follow-up is planned, so if it stays quiet, write to ${person} on LinkedIn.`
+          : 'Nothing is needed from you. We tell you when someone answers.',
+    isWriting: !next && Boolean(view.channelText && person),
+    isAlone: !next && !person,
   };
 }
 
@@ -323,20 +334,29 @@ function WriteElsewhere({
   pitchId,
   text,
   isQuiet = false,
+  lookFor = null,
 }: {
   pitchId: number;
   text: string;
   isQuiet?: boolean;
+  /** The company, when nobody there is known: the first thing is to find someone. */
+  lookFor?: string | null;
 }) {
   return (
     <DrawerButton
       title="Write on LinkedIn or WhatsApp"
-      label="Write on LinkedIn"
+      label={lookFor ? 'Get the message' : 'Write on LinkedIn'}
       variant={isQuiet ? 'quiet' : 'primary'}
       size={isQuiet ? 'sm' : 'md'}
       data-testid="open-channels"
     >
       <div className={own.writing}>
+        {lookFor ? (
+          <p>
+            Look for a recruiter or the hiring manager at {lookFor} on LinkedIn, then paste this
+            message.
+          </p>
+        ) : null}
         <p className={styles.small}>
           You send it from your own account. Rolish only notes that you pressed the button.
         </p>
@@ -346,7 +366,17 @@ function WriteElsewhere({
   );
 }
 
-function NextMove({ view, isYours, next }: { view: TrackerPitch; isYours: boolean; next: NextUp }) {
+function NextMove({
+  view,
+  isYours,
+  next,
+  ways,
+}: {
+  view: TrackerPitch;
+  isYours: boolean;
+  next: NextUp;
+  ways: ReactNode;
+}) {
   return (
     <div data-testid={next.testId ?? 'next-step'} className={own.nextBand}>
       <div className={own.next} data-needs-you={isYours ? '' : undefined}>
@@ -363,6 +393,8 @@ function NextMove({ view, isYours, next }: { view: TrackerPitch; isYours: boolea
           </ButtonLink>
         ) : next.isWriting && view.channelText ? (
           <WriteElsewhere pitchId={view.pitchId} text={view.channelText} />
+        ) : next.isAlone && ways ? (
+          <div className={own.ways}>{ways}</div>
         ) : null}
       </div>
       {view.needsAnswer ? (
@@ -668,6 +700,7 @@ export function TrackerDetail({
   add,
   aside,
   foot,
+  ways,
   logo,
 }: {
   view: TrackerPitch;
@@ -686,6 +719,8 @@ export function TrackerDetail({
   add?: ReactNode;
   /** More for the drawer, under the people and the files. */
   aside?: ReactNode;
+  /** What can be done while nobody there is known by name. */
+  ways?: ReactNode;
   /** The last line of the panel that says where it stands. */
   foot?: ReactNode;
 }) {
@@ -703,13 +738,19 @@ export function TrackerDetail({
   const events = [...view.timeline];
   const recent = events.slice(0, RECENT);
   const earlier = events.slice(RECENT);
+  const person = personOf(view);
   // Offered once: at the top when it is the next move, and here when something else is.
   const channels =
     view.channelText && !next.isWriting ? (
       <TimelineItem icon="external">
         <div className={own.write}>
-          <h2>Write to them yourself</h2>
-          <WriteElsewhere pitchId={view.pitchId} text={view.channelText} isQuiet />
+          <h2>{person ? `Write to ${person} yourself` : 'Find the recruiter on LinkedIn'}</h2>
+          <WriteElsewhere
+            pitchId={view.pitchId}
+            text={view.channelText}
+            isQuiet
+            lookFor={person ? null : view.companyName}
+          />
         </div>
       </TimelineItem>
     ) : null;
@@ -793,7 +834,7 @@ export function TrackerDetail({
         data-needs-you={step ? '' : undefined}
       >
         <Stepper view={view} stage={stage} openFollowUps={openFollowUps} />
-        <NextMove view={{ ...view, stage }} isYours={step !== null} next={next} />
+        <NextMove ways={ways} view={{ ...view, stage }} isYours={step !== null} next={next} />
         {foot}
       </section>
       <Card data-testid="timeline">

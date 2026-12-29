@@ -31,20 +31,14 @@ export function AlsoOnRolishNotice({
   hasVoiceIntro: boolean;
 }) {
   return (
-    <Card data-testid="also-on-rolish">
-      <div className={styles.section}>
-        <p className={styles.notice}>
-          <Icon name="info" size="sm" />
-          <span>
-            People at {companyName} whose work email is checked use Rolish. When you send this
-            pitch, they also see it on Rolish: your name, this email, the case study and the
-            tailored resume
-            {hasVoiceIntro ? ', and your voice intro' : ''}. They see nothing else about you, and
-            never your pay.
-          </span>
-        </p>
-      </div>
-    </Card>
+    <p className={styles.alsoHere} data-testid="also-on-rolish">
+      <Icon name="people" size="sm" />
+      <span>
+        People at {companyName} whose work email is checked also see it on Rolish: your name, this
+        email, the case study and the tailored resume{hasVoiceIntro ? ', and your voice intro' : ''}
+        . Nothing else about you, and never your pay.
+      </span>
+    </p>
   );
 }
 
@@ -185,72 +179,5 @@ export function OwnThreadView({
         isOlder={isOlder}
       />
     </InboxThread>
-  );
-}
-
-/** On a candidate's role page, for a role posted on Rolish that takes applications here. */
-export function ApplyThroughRolishCard({
-  pitchId,
-  isDrafted,
-  applied,
-  canPitch,
-  isCompanyReviewed,
-  isCompanyOnHold = false,
-}: {
-  pitchId: number | null;
-  /** The pitch has its email, case study and resume. */
-  isDrafted: boolean;
-  applied: boolean;
-  canPitch: boolean;
-  /** Until Rolish has reviewed the company, nothing can be applied for here. */
-  isCompanyReviewed: boolean;
-  isCompanyOnHold?: boolean;
-}) {
-  return (
-    <Card data-testid="apply-rolish-card">
-      <CardHeader
-        title="Apply through Rolish"
-        subtitle={
-          isCompanyReviewed || applied
-            ? 'This company takes applications here. You approve exactly what they see before anything goes.'
-            : undefined
-        }
-      />
-      <div className={styles.section}>
-        {applied && pitchId ? (
-          <div className={styles.row}>
-            <Badge tone="green">Applied</Badge>
-            <ButtonLink href={`/tracker/${pitchId}`} size="sm">
-              Open application
-            </ButtonLink>
-          </div>
-        ) : !isCompanyReviewed ? (
-          <p className={styles.small}>
-            {isCompanyOnHold
-              ? 'Not open for now: this company is on hold while Rolish checks its details.'
-              : 'Not open yet: Rolish has not reviewed this company. When it has, you can apply here.'}
-          </p>
-        ) : pitchId && isDrafted ? (
-          <div className={styles.row}>
-            <ButtonLink href={`/apply/${pitchId}`} variant="primary" size="sm">
-              Review and apply
-            </ButtonLink>
-          </div>
-        ) : pitchId ? (
-          <div className={styles.row}>
-            <p className={styles.small}>Your pitch for this role is not drafted yet.</p>
-            <ButtonLink href={`/pitches/${pitchId}`} size="sm">
-              Open your pitch
-            </ButtonLink>
-          </div>
-        ) : (
-          <p className={styles.small}>
-            {canPitch
-              ? 'Start a pitch for this role first. When it is drafted, you can review it and apply here.'
-              : 'Applying needs a pitch for this role. Pitch drafting is not switched on in this build.'}
-          </p>
-        )}
-      </div>
-    </Card>
   );
 }

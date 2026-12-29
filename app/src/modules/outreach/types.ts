@@ -296,6 +296,8 @@ export interface TrackerPitch {
   companyId: number;
   companyName: string;
   stage: TrackerStage;
+  /** They set the stage by hand and can take it back, to this one. */
+  backTo?: 'sent' | 'replied' | null;
   sentAt: Date | null;
   /** When the candidate applied with it through Rolish: no email went out. */
   appliedAt: Date | null;

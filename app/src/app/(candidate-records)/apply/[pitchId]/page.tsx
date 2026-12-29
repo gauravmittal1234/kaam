@@ -1,10 +1,10 @@
 import type { Metadata } from 'next';
-import { notFound } from 'next/navigation';
+import { notFound, redirect } from 'next/navigation';
 import { cache } from 'react';
 import { requirePageUser } from '@/lib/auth';
 import { getApplyPreview } from '@/modules/hiring';
 import { nextPitchHref } from '@/app/(candidate)/fresh-matches';
-import { ApplyReview } from './ApplyReview';
+import { Applied } from './Applied';
 
 export const dynamic = 'force-dynamic';
 
@@ -28,6 +28,7 @@ export default async function ApplyPage({ params }: { params: Promise<{ pitchId:
   const user = await requirePageUser('candidate');
   const preview = await loadOwn((await params).pitchId);
   if (!preview) notFound();
-  const nextHref = preview.applicationId === null ? null : await nextPitchHref(user.id, new Date());
-  return <ApplyReview preview={preview} nextHref={nextHref} />;
+  // It is read, and applied with, in one place: the pitch itself.
+  if (preview.applicationId === null) redirect(`/pitches/${preview.pitchId}`);
+  return <Applied preview={preview} nextHref={await nextPitchHref(user.id, new Date())} />;
 }

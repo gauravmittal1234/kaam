@@ -216,3 +216,14 @@
 #newest-message {
   scroll-margin-top: calc(var(--nav-h) + 12px);
 }
+
+/* Said before a pitch is sent: it also appears for the hiring team here. */
+.alsoHere {
+  display: grid;
+  grid-template-columns: 20px minmax(0, 1fr);
+  gap: 12px;
+}
+.alsoHere svg {
+  margin-top: 2px;
+  color: var(--ind);
+}

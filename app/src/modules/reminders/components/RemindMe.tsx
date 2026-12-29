@@ -3,7 +3,15 @@
 import { useId, useState } from 'react';
 import { clearReminderAction, setReminderAction } from '@/app/actions/reminders';
 import { Problem, useRun } from '@/components/forms';
-import { Button, Dialog, Field, Fieldset, Icon, useToast } from '@/components/ui';
+import {
+  Button,
+  Dialog,
+  Field,
+  Fieldset,
+  Icon,
+  useToast,
+  type ButtonVariant,
+} from '@/components/ui';
 import { NOTE_LIMIT, type RemindChoice } from '../when';
 import styles from './reminders.module.css';
 
@@ -12,6 +20,36 @@ export interface RemindOption {
   label: string;
   /** The day it comes to, in words. Null for the person's own date. */
   day: string | null;
+}
+
+/** One press for the usual wait. The line on the application says it from then on. */
+export function RemindInAWeek({
+  pitchId,
+  variant = 'primary',
+}: {
+  pitchId: number;
+  variant?: ButtonVariant;
+}) {
+  const toast = useToast();
+  const { pending, error, run } = useRun();
+  return (
+    <>
+      <Button
+        variant={variant}
+        busy={pending}
+        onClick={() =>
+          run(
+            () => setReminderAction(pitchId, { choice: 'next_week', day: '', note: '' }),
+            () => toast('We remind you in a week.'),
+          )
+        }
+      >
+        <Icon name="bell" size="sm" />
+        Remind me in a week
+      </Button>
+      <Problem error={error} />
+    </>
+  );
 }
 
 /** One line on an application: the reminder that is set, or the way to set one. */
