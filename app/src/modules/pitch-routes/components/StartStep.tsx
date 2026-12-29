@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { Card, Icon, type IconName } from '@/components/ui';
+import { Card, Icon, PageHeader, Stack, type IconName } from '@/components/ui';
 import { WritePitchButton } from '@/modules/pitch/components';
 import { shortDay, type PitchRoute } from '../types';
 import styles from './start.module.css';
@@ -108,55 +108,64 @@ export function StartStep({
     });
   }
   return (
-    <Card className={styles.start} data-testid="start-step">
-      <ol className={styles.steps} aria-label="The steps of a pitch">
-        {['To', 'Read', 'Send'].map((name, index) => (
-          <li key={name} aria-current={index === 0 ? 'step' : undefined}>
-            <span aria-hidden="true">{index + 1}</span>
-            {name}
-          </li>
-        ))}
-      </ol>
-      <section className={styles.to} data-kind={route.kind} data-testid="start-route">
-        <span className={styles.icon} aria-hidden="true">
-          <Icon name={icon} />
-        </span>
-        <div>
-          <p className={styles.state} data-open={route.isOpen || undefined}>
-            {state}
-          </p>
-          <h2>{title}</h2>
-          <p>{text}</p>
-        </div>
-      </section>
-      {others.length > 0 ? (
-        <section className={styles.others} aria-labelledby="start-others">
-          <h3 id="start-others">Other ways</h3>
-          <ul>
-            {others.map((other) => (
-              <li key={other.key}>
-                <Icon name={other.icon} size="sm" />
-                <span>{other.text}</span>
+    <div className={styles.column}>
+      <Stack>
+        <PageHeader
+          title={`Pitch for ${role.title}`}
+          subtitle={role.companyName}
+          back={{ href: `/matches/${role.id}`, label: 'The job' }}
+        />
+        <Card className={styles.start} data-testid="start-step">
+          <ol className={styles.steps} aria-label="The steps of a pitch">
+            {['To', 'Read', 'Send'].map((name, index) => (
+              <li key={name} aria-current={index === 0 ? 'step' : undefined}>
+                <span aria-hidden="true">{index + 1}</span>
+                {name}
               </li>
             ))}
-          </ul>
-        </section>
-      ) : null}
-      {route.kind === 'closed' ? null : (
-        <div className={styles.go}>
-          {canDraft ? (
-            <>
-              <WritePitchButton roleId={role.id} />
-              <p>
-                {isWaiting ? 'It waits here until then. ' : ''}Usually a minute or two. Nothing is
-                sent until you have read it.
+          </ol>
+          <section className={styles.to} data-kind={route.kind} data-testid="start-route">
+            <span className={styles.icon} aria-hidden="true">
+              <Icon name={icon} />
+            </span>
+            <div>
+              <p className={styles.state} data-open={route.isOpen || undefined}>
+                {state}
               </p>
-            </>
-          ) : (
-            <p>Drafting is switched off right now. Nothing is wrong on your side.</p>
+              <h2>{title}</h2>
+              <p>{text}</p>
+            </div>
+          </section>
+          {others.length > 0 ? (
+            <section className={styles.others} aria-labelledby="start-others">
+              <h3 id="start-others">Other ways</h3>
+              <ul>
+                {others.map((other) => (
+                  <li key={other.key}>
+                    <Icon name={other.icon} size="sm" />
+                    <span>{other.text}</span>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ) : null}
+          {route.kind === 'closed' ? null : (
+            <div className={styles.go}>
+              {canDraft ? (
+                <>
+                  <WritePitchButton roleId={role.id} />
+                  <p>
+                    {isWaiting ? 'It waits here until then. ' : ''}Usually a minute or two. Nothing
+                    is sent until you have read it.
+                  </p>
+                </>
+              ) : (
+                <p>Drafting is switched off right now. Nothing is wrong on your side.</p>
+              )}
+            </div>
           )}
-        </div>
-      )}
-    </Card>
+        </Card>
+      </Stack>
+    </div>
   );
 }

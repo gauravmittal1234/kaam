@@ -44,6 +44,9 @@
 
 /* ---- head ---- */
 .head {
+  width: 100%;
+  max-width: 800px;
+  margin-inline: auto;
   display: grid;
   gap: var(--sp-2);
   min-width: 0;
@@ -385,6 +388,7 @@
   gap: 32px;
   width: 100%;
   max-width: 800px;
+  margin-inline: auto;
 }
 .step {
   display: grid;
@@ -499,6 +503,7 @@
   gap: 16px;
   width: 100%;
   max-width: 800px;
+  margin-inline: auto;
 }
 .after:empty {
   display: none;
@@ -1151,11 +1156,16 @@ a.chip:hover {
 }
 .nobody ul {
   padding-left: 18px;
-  display: grid;
-  gap: var(--sp-3);
 }
-.nobody li > div {
-  margin-top: var(--sp-2);
+/* What they can do, on one line of quiet buttons. */
+.ways {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.ways > form {
+  flex: 1 0 100%;
 }
 .people li button {
   margin: 0;

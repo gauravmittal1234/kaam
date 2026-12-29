@@ -1,8 +1,11 @@
 /* The first step of a pitch: who it goes to, asked before it is written. */
 .start {
   --pad: 32px;
+}
+.column {
   width: 100%;
   max-width: 720px;
+  margin-inline: auto;
 }
 .steps {
   list-style: none;

@@ -103,6 +103,7 @@ export { addDoNotContact, forgetPerson } from './removal';
 export { findPeopleForRole, isFinderOn, runCompanyPeopleUpkeep } from './company-people';
 export { knownRecipients, type KnownRecipient, type RoleToReach } from './known-recipients';
 export { preferredTitleIn, typesToFind, type FoundType } from './finder-rules';
+export { SIZE_BLOCKER } from './recipients';
 export { contactHelpText, contactOptionLabel } from './format';
 export { writeCheckedParagraphs, type CheckedParagraphs } from './message';
 export {

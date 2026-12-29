@@ -18,7 +18,7 @@ import {
 } from '@/modules/outreach/components';
 import { getPayView } from '@/modules/pay';
 import { PayCard } from '@/modules/pay/components';
-import { getPitch, PITCH_ON_HOLD } from '@/modules/pitch';
+import { getPitch, PITCH_ON_HOLD, SIZE_BLOCKER } from '@/modules/pitch';
 import { KNOWN_PEOPLE_ID, PitchReview } from '@/modules/pitch/components';
 import { getPitchRoute } from '@/modules/pitch-routes';
 import { nextPitchHref } from '@/app/(candidate)/fresh-matches';
@@ -85,7 +85,7 @@ export default async function PitchPage({ params }: { params: Promise<{ pitchId:
     !apply &&
     !pitch.company.isOnHold &&
     pitch.status === 'needs_review' &&
-    (tooSoon !== null || (!pitch.plan?.to && pitch.sizeTier !== null));
+    (tooSoon !== null || (!pitch.plan?.to && !pitch.approval.blockers.includes(SIZE_BLOCKER)));
   const applyUrl = isStuck
     ? ((await getPitchRoute(user.id, pitch.role.id, { now }))?.applyUrl ?? null)
     : null;

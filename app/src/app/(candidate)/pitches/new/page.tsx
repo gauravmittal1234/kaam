@@ -1,6 +1,5 @@
 import type { Metadata } from 'next';
 import { notFound, redirect } from 'next/navigation';
-import { PageHeader, Stack } from '@/components/ui';
 import { requirePageUser } from '@/lib/auth';
 import { getMatchForRole } from '@/modules/matching';
 import { listConnectionsAtCompany } from '@/modules/network';
@@ -32,19 +31,12 @@ export default async function NewPitchPage({
   if (!match || !role || !route) notFound();
   const known = await listConnectionsAtCompany(user.id, role.companyId);
   return (
-    <Stack>
-      <PageHeader
-        title={`Pitch for ${role.title}`}
-        subtitle={role.companyName}
-        back={{ href: `/matches/${role.id}`, label: 'The job' }}
-      />
-      <StartStep
-        role={{ id: role.id, title: role.title, companyName: role.companyName }}
-        route={route}
-        knownCount={known.total}
-        canDraft={isPitchDraftingOn()}
-        looksForPeople={isFinderOn()}
-      />
-    </Stack>
+    <StartStep
+      role={{ id: role.id, title: role.title, companyName: role.companyName }}
+      route={route}
+      knownCount={known.total}
+      canDraft={isPitchDraftingOn()}
+      looksForPeople={isFinderOn()}
+    />
   );
 }

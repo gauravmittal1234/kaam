@@ -758,7 +758,7 @@ function PeoplePanel({
   const size = pitch.sizeTierSource === 'company' && pitch.sizeTier ? pitch.sizeTier : null;
   return (
     <div data-testid="recipients" id="recipients" className={styles.to}>
-      {isLocked ? null : (
+      {isLocked || people.length < 2 ? null : (
         <p className={styles.lead}>
           One person first, one copied. The rest only as follow-ups you approve.
         </p>
@@ -838,19 +838,19 @@ function PeoplePanel({
                     isDirect={pitch.role.isDirect}
                   />
                 ) : null}
-                <ContactHelpBox
-                  help={pitch.contactHelp}
-                  pitch={pitch}
-                  isOnRolish={isOnRolish}
-                  hasPageButton={hasPageButton}
-                />
+                <ContactHelpBox help={pitch.contactHelp} pitch={pitch} />
               </>
             ) : null}
-            <AddRecipientForm
-              pitchId={pitch.id}
-              disabled={isChecking}
-              isFinderOff={pitch.contactHelp?.reason === 'finder_off'}
-            />
+            <div className={styles.ways}>
+              <AddRecipientForm
+                pitchId={pitch.id}
+                disabled={isChecking}
+                isFinderOff={pitch.contactHelp?.reason === 'finder_off'}
+              />
+              {pitch.contactHelp ? (
+                <OtherWays help={pitch.contactHelp} hasPage={!isOnRolish && !hasPageButton} />
+              ) : null}
+            </div>
             {plan && plan.missing.length > 0 ? (
               <p className={styles.small} data-testid="recipients-missing">
                 Not known yet:{' '}
@@ -866,13 +866,10 @@ function PeoplePanel({
               </p>
             ) : null}
           </div>
-          {steps.length > 0 && pitch.status !== 'approved' ? (
+          {plan && plan.followUps.length > 0 && pitch.status !== 'approved' ? (
             <div className={styles.section} data-testid="plan">
               <p className={styles.small}>
-                {plan && plan.followUps.length > 0
-                  ? `${FOLLOW_UP_NOTE} Days count from the first email. `
-                  : ''}
-                Nothing is scheduled or sent yet.
+                {FOLLOW_UP_NOTE} Days count from the first email. Nothing is scheduled or sent yet.
               </p>
             </div>
           ) : null}
@@ -924,54 +921,46 @@ function PeopleYouKnow({
   );
 }
 
-/** Nobody to write to by name: what the candidate can still do with these words. */
-function ContactHelpBox({
-  help,
-  pitch,
-  isOnRolish,
-  hasPageButton,
-}: {
-  help: ContactHelp;
-  pitch: PitchView;
-  isOnRolish: boolean;
-  hasPageButton: boolean;
-}) {
+/** Nobody to write to by name: said plainly, with the inbox the company gives where it has one. */
+function ContactHelpBox({ help, pitch }: { help: ContactHelp; pitch: PitchView }) {
   const taken = new Set(pitch.recipients.map((recipient) => recipient.email));
-  const options = help.options.filter(
-    (option) =>
-      (option.kind !== 'careers_inbox' || !taken.has(option.email)) &&
-      !((isOnRolish || hasPageButton) && option.kind === 'apply_link'),
-  );
+  const inbox = help.options.find((option) => option.kind === 'careers_inbox');
   return (
     <div className={styles.nobody} data-testid="nobody-found">
       <h3>Nobody to write to by name yet</h3>
-      <p>{contactHelpText(help, taken.size > 0)}</p>
-      <ul>
-        {options.map((option) => (
-          <li key={option.kind}>
-            {contactOptionLabel(option)}
-            {option.kind === 'careers_inbox' ? <b> {option.email}</b> : null}
-            {option.kind === 'apply_link' ? (
-              <div>
-                <ButtonLink
-                  size="sm"
-                  href={option.url}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  prefetch={false}
-                >
-                  Open the application page
-                  <Icon name="external" size="sm" />
-                </ButtonLink>
-              </div>
-            ) : null}
-            {option.kind === 'copy_text' ? (
-              <CopyEmailButton text={`${option.subject}\n\n${option.body}`} />
-            ) : null}
-          </li>
-        ))}
-      </ul>
+      <p>
+        {contactHelpText(help, taken.size > 0)}
+        {inbox?.kind === 'careers_inbox' && !taken.has(inbox.email) ? (
+          <>
+            {' '}
+            {contactOptionLabel(inbox)}: <b>{inbox.email}</b>
+          </>
+        ) : null}
+      </p>
     </div>
+  );
+}
+
+/** What else they can do with these words, beside adding somebody. */
+function OtherWays({ help, hasPage }: { help: ContactHelp; hasPage: boolean }) {
+  return help.options.map((option) =>
+    option.kind === 'apply_link' && hasPage ? (
+      <ButtonLink
+        key={option.kind}
+        size="sm"
+        variant="quiet"
+        href={option.url}
+        target="_blank"
+        rel="noopener noreferrer"
+        prefetch={false}
+      >
+        Open the application page
+        <Icon name="external" size="sm" />
+        <span className="visually-hidden"> (opens in a new tab)</span>
+      </ButtonLink>
+    ) : option.kind === 'copy_text' ? (
+      <CopyEmailButton key={option.kind} text={`${option.subject}\n\n${option.body}`} />
+    ) : null,
   );
 }
 

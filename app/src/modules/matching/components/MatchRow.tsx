@@ -124,7 +124,12 @@ const ROUTE_ICON = {
 /** How a pitch would go out, in a few words, before anybody writes one. */
 export function RouteNote({ route }: { route: PitchRoute }) {
   return (
-    <p className={styles.route} data-open={route.isOpen || undefined} data-testid="pitch-route">
+    <p
+      className={styles.route}
+      data-route={route.kind}
+      data-open={route.isOpen || undefined}
+      data-testid="pitch-route"
+    >
       <Icon name={ROUTE_ICON[route.kind]} size="sm" />
       <span>{routeText(route)}</span>
     </p>
