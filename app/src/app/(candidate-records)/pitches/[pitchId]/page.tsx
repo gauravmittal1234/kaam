@@ -26,6 +26,7 @@ import { uncheckedText } from '@/modules/pitch/types';
 import { getPitchRoute } from '@/modules/pitch-routes';
 import { nextPitchHref } from '@/app/(candidate)/fresh-matches';
 import { ApplyButton } from './ApplySheet';
+import { askedQuestions } from './asked-questions';
 import { shareStart } from './share-start';
 
 export const dynamic = 'force-dynamic';
@@ -78,6 +79,7 @@ export default async function PitchPage({ params }: { params: Promise<{ pitchId:
   const isChecking = pitch.checkStatus === 'running';
   const unchecked = uncheckedText(pitch.counts.notChecked, pitch.counts.flagged);
   const share = route?.isRouteOpen || isWaiting ? await shareStart(user.id) : null;
+  const questions = route?.isRouteOpen ? await askedQuestions(user.id, pitch.role) : [];
   const apply =
     route?.isRouteOpen && share
       ? {
@@ -91,6 +93,7 @@ export default async function PitchPage({ params }: { params: Promise<{ pitchId:
               isCompanyReviewed={route.isCompanyReviewed}
               hasVoiceIntro={route.includesVoiceIntro}
               share={share}
+              questions={questions}
               unchecked={unchecked}
               isChecking={isChecking}
             />

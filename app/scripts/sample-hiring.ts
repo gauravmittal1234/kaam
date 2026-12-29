@@ -6,6 +6,9 @@ import {
   confirmWorkEmailCode,
   moveStage,
   requestWorkEmailCode,
+  saveScorecard,
+  setRoleCriteria,
+  getRoleCriteria,
   sendCandidateMessage,
   sendHiringMessage,
   type HiringActor,
@@ -20,6 +23,7 @@ import { SAMPLE_APPLICATION } from '@/modules/hiring/sample-application';
 import { answerOffer, makeOffer } from '@/modules/offers';
 import type { Notice } from '@/ports/notify';
 import { overridePorts, resetPorts } from '@/ports/registry';
+import { addFoundPeople, postRoleWithQuestions } from './sample-found';
 import { seedSampleRoles } from './sample-roles';
 
 /**
@@ -32,7 +36,6 @@ import { seedSampleRoles } from './sample-roles';
  * twice against the same one.
  */
 
-const HIRING_EMAIL = 'priya.demo@tidewater.example';
 const HOUR = 60 * 60_000;
 const DAY = 24 * HOUR;
 const START = Date.now();
@@ -41,7 +44,7 @@ const ago = (ms: number) => ({ now: new Date(START - ms) });
 interface Person {
   name: string;
   headline: string;
-  role: 'spm-checkout' | 'gpm-growth-blr';
+  role: 'spm-checkout' | 'gpm-growth-blr' | 'payouts';
   source: 'pitch_email' | 'kaam_apply';
   daysAgo: number;
   /** What they ticked to share. Left out: nothing. */
@@ -288,7 +291,86 @@ const PEOPLE: Person[] = [
   },
 ];
 
-async function verifiedHiringUser(): Promise<HiringActor> {
+/** The one role that asks questions, with somebody who has answered each way. */
+const PAYOUT_PEOPLE: (Person & { answers: [string, string, string, string] })[] = [
+  {
+    name: 'Rhea Example',
+    headline: 'Senior Product Manager, settlements · Bengaluru',
+    role: 'payouts',
+    source: 'kaam_apply',
+    daysAgo: 0.3,
+    shared: { noticeDays: 30, city: 'Bengaluru' },
+    subject: 'Same-hour payouts, one shop type at a time',
+    idea: 'Start same-hour payouts with the shops whose refunds are lowest',
+    noticed: 'A payout lands the next morning today, and you want the same hour.',
+    plan: [
+      'I would group shops by how often a sale is refunded within a day.',
+      'I would open same-hour payouts to the group with the fewest refunds, and watch losses weekly.',
+    ],
+    did: [
+      {
+        resume: 'Cut settlement errors from 2.1% to 0.4% of payouts in a year.',
+        said: 'I cut settlement errors from 2.1% to 0.4% of payouts in a year.',
+      },
+    ],
+    answers: ['Within 30 days', 'yes', '7', 'Tell the shop the exact time its money lands.'],
+    then: async () => undefined,
+  },
+  {
+    name: 'Arjun Placeholder',
+    headline: 'Product Manager, seller tools · Pune',
+    role: 'payouts',
+    source: 'kaam_apply',
+    daysAgo: 2,
+    subject: 'Show the payout before the sale ends',
+    idea: 'Print the payout time on every receipt',
+    noticed: 'Shops plan their day around when the money comes.',
+    plan: ['I would print the payout time on the receipt and count the support calls it saves.'],
+    did: [
+      {
+        resume: 'Built the seller dashboard used by 40 partner shops.',
+        said: 'I built the seller dashboard used by 40 partner shops.',
+      },
+    ],
+    answers: ['In 31 to 60 days', 'no', '4', 'Let the shop choose which hour it is paid.'],
+    then: async () => undefined,
+  },
+];
+
+const CRITERIA = ['Finds the real problem', 'Decides with numbers', 'Works well with engineers'];
+/** What two colleagues wrote about the same people, on their own. */
+const CARDS: Record<string, { mine: [number, string][]; theirs: [number, string][] }> = {
+  'Omar Sample': {
+    mine: [
+      [4, 'Asked who loses when the language is wrong before talking about screens.'],
+      [3, 'Compared one city before and after, and said what the test could not show.'],
+      [3, 'Had shop owners and engineers in one room each week.'],
+    ],
+    theirs: [
+      [4, 'Went to the shops first.'],
+      [2, 'Could not say how many shops were in the test.'],
+      [3, 'Spoke warmly of the team and gave them the credit.'],
+    ],
+  },
+  'Ishita Example': {
+    mine: [
+      [3, 'Knew where new shops stop, and why.'],
+      [4, 'Nine days to three, and explained the limit behind it.'],
+      [2, 'Little said about how the work was shared.'],
+    ],
+    theirs: [
+      [3, 'Good questions about paperwork.'],
+      [4, 'Every claim had a number and a date.'],
+      [2, 'We should ask more about this.'],
+    ],
+  },
+};
+
+async function verifiedHiringUser(
+  HIRING_EMAIL = 'priya.demo@tidewater.example',
+  fullName = 'Priya Demo',
+  jobTitle = 'Head of Product',
+): Promise<HiringActor> {
   const notices: Notice[] = [];
   overridePorts({ notify: { send: async (notice) => void notices.push(notice) } });
   const { rows } = await getPool().query<{ id: number }>(
@@ -304,7 +386,7 @@ async function verifiedHiringUser(): Promise<HiringActor> {
   const longAgo = ago(30 * DAY);
   await requestWorkEmailCode(
     user,
-    { fullName: 'Priya Demo', jobTitle: 'Head of Product', email: HIRING_EMAIL },
+    { fullName, jobTitle, email: HIRING_EMAIL },
     { ip: null, ...longAgo },
   );
   const code = /\b(\d{4}) (\d{4})\b/.exec(notices.at(-1)?.body ?? '');
@@ -322,7 +404,11 @@ async function verifiedHiringUser(): Promise<HiringActor> {
 }
 
 /** The application as if a pitch had been sent: the same columns, made-up words. */
-async function apply(person: Person, companyId: number): Promise<{ id: number; userId: number }> {
+async function apply(
+  person: Person,
+  companyId: number,
+  postedRoleId = 0,
+): Promise<{ id: number; userId: number }> {
   const email = `${person.name.toLowerCase().replace(/\W+/g, '.')}@candidates.example`;
   const resume = [
     person.name,
@@ -361,7 +447,7 @@ async function apply(person: Person, companyId: number): Promise<{ id: number; u
     `WITH person AS (
        INSERT INTO users (email, kind, display_name) VALUES ($1, 'candidate', $2) RETURNING id
      ), role AS (
-       SELECT id, company_id FROM roles WHERE company_id = $3 AND apply_url LIKE '%' || $4
+       SELECT id, company_id FROM roles WHERE company_id = $3 AND (apply_url LIKE '%' || $4 OR id = $16)
      ), pitch AS (
        INSERT INTO pitches (user_id, role_id, company_id, status, approved_at, approved_hash, sent_at)
        SELECT person.id, role.id, role.company_id, 'approved', $12, $11,
@@ -405,6 +491,7 @@ async function apply(person: Person, companyId: number): Promise<{ id: number; u
       person.shared?.noticeDays ?? null,
       person.shared?.city ?? null,
       person.shared?.isOpenToMove ?? false,
+      postedRoleId,
     ],
   );
   if (!rows[0]) throw new Error(`No sample role for ${person.name}.`);
@@ -419,11 +506,60 @@ async function main(): Promise<void> {
     }
     await seedSampleRoles();
     const actor = await verifiedHiringUser();
+    const colleague = await verifiedHiringUser(
+      'sam.demo@tidewater.example',
+      'Sam Demo',
+      'Engineer',
+    );
+    const { rows: checkout } = await getPool().query<{ id: number }>(
+      `SELECT id FROM roles WHERE company_id = $1 AND apply_url LIKE '%spm-checkout'`,
+      [actor.companyId],
+    );
+    await setRoleCriteria(
+      actor,
+      checkout[0]!.id,
+      CRITERIA.map((name) => ({ name })),
+    );
+    const { criteria } = await getRoleCriteria(actor, checkout[0]!.id);
     for (const person of PEOPLE) {
       const application = await apply(person, actor.companyId);
       await person.then(application, actor);
+      const cards = CARDS[person.name];
+      if (cards) {
+        for (const [who, card] of [
+          [actor, cards.mine],
+          [colleague, cards.theirs],
+        ] as const) {
+          await saveScorecard(
+            who,
+            application.id,
+            card.map(([score, note], index) => ({
+              criterionId: criteria[index]!.id,
+              score,
+              evidence: note,
+            })),
+            { isDone: true, ...ago(12 * HOUR) },
+          );
+        }
+      }
       process.stdout.write(`${application.id}  ${person.name}\n`);
     }
+    const { roleId } = await postRoleWithQuestions(actor);
+    const { rows: asked } = await getPool().query<{ id: number }>(
+      'SELECT id FROM role_questions WHERE role_id = $1 ORDER BY position',
+      [roleId],
+    );
+    for (const person of PAYOUT_PEOPLE) {
+      const { id } = await apply(person, actor.companyId, roleId);
+      for (const [index, answer] of person.answers.entries()) {
+        await getPool().query(
+          `INSERT INTO application_answers (application_id, role_question_id, answer)
+           VALUES ($1, $2, $3)`,
+          [id, asked[index]!.id, answer],
+        );
+      }
+    }
+    await addFoundPeople(actor, roleId, START);
   } finally {
     resetPorts();
     await closeDb();

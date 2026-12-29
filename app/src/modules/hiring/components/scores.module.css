@@ -1,0 +1,291 @@
+/* What a team looks for, each person's own card, and where they agree. */
+.small {
+  font: var(--t-meta);
+  color: var(--mute);
+  text-wrap: pretty;
+}
+
+/* ---- agreeing what to look for ---- */
+.editor {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: start;
+  gap: 16px;
+}
+.lines {
+  width: 100%;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 12px;
+}
+.lines li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) var(--ctl);
+  gap: 8px;
+  align-items: start;
+}
+.lines li > button {
+  width: var(--ctl);
+  height: var(--ctl);
+  display: grid;
+  place-items: center;
+  border-radius: var(--r-md);
+  color: var(--mute);
+}
+.lines li > button:hover {
+  background: var(--sunken);
+  color: var(--ink);
+}
+.ideas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.ideas button {
+  min-height: 36px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 14px 6px 10px;
+  border: 1px solid var(--line2);
+  border-radius: var(--r-full);
+  font: var(--t-meta);
+  color: var(--ink2);
+}
+.ideas button:hover {
+  background: var(--ind-soft);
+  color: var(--ind-press);
+}
+
+/* ---- before anything is agreed ---- */
+.start {
+  display: grid;
+  justify-items: start;
+  gap: 16px;
+  padding: 24px var(--pad);
+}
+.start h3 {
+  font: var(--t-row);
+}
+.start ol {
+  margin: 0;
+  padding-left: 20px;
+  display: grid;
+  gap: 8px;
+  color: var(--ink2);
+}
+
+/* ---- one person's card ---- */
+.form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 24px;
+  padding: 20px var(--pad) 24px;
+}
+.sealed {
+  padding: 12px 16px;
+  border-radius: var(--r-md);
+  background: var(--ind-soft);
+  color: var(--ind-press);
+  font: var(--t-meta);
+  text-wrap: pretty;
+}
+.thing {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  display: grid;
+  gap: 8px;
+}
+.thing legend {
+  padding: 0 0 8px;
+  font: var(--t-row);
+}
+.thing > p {
+  font: var(--t-meta);
+  color: var(--mute);
+}
+.scale {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  border: 1px solid var(--control);
+  border-radius: var(--r-md);
+  overflow: hidden;
+}
+.scale label {
+  position: relative;
+  min-height: var(--ctl);
+  display: grid;
+  place-items: center;
+  padding: 0 4px;
+  font: var(--t-meta);
+  color: var(--ink2);
+  text-align: center;
+  cursor: pointer;
+  transition: background-color var(--fast);
+}
+.scale label + label {
+  border-left: 1px solid var(--line2);
+}
+.scale label:hover {
+  background: var(--tint);
+}
+.scale label:has(:checked) {
+  background: var(--ind);
+  color: #fff;
+  font-weight: 600;
+}
+.scale label:has(:focus-visible) {
+  outline: 2px solid var(--ind);
+  outline-offset: -4px;
+}
+.scale label:has(:checked:focus-visible) {
+  outline-color: #fff;
+}
+.scale input {
+  position: absolute;
+  opacity: 0;
+}
+.thing > .means {
+  color: var(--ink2);
+}
+.foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.foot > span {
+  flex: 1 0 100%;
+  order: -1;
+  font: var(--t-meta);
+  color: var(--mute);
+}
+
+/* ---- everybody's, once your own is in ---- */
+.summary {
+  display: grid;
+  gap: 16px;
+  padding: 20px var(--pad) 24px;
+}
+.verdict {
+  font: var(--t-section);
+  text-wrap: balance;
+}
+.summary ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.summary li[data-view] {
+  padding: 16px 0;
+  border-top: 1px solid var(--line);
+}
+.summary h3 {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+  font: var(--t-label);
+}
+.summary h3 b {
+  padding: 2px 8px;
+  border-radius: var(--r-full);
+  background: var(--mar-soft);
+  color: var(--mar-text);
+  font: var(--t-small);
+}
+.summary details {
+  margin-top: 8px;
+}
+.summary summary {
+  min-height: 32px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font: var(--t-meta);
+  font-weight: 600;
+  color: var(--ind);
+  cursor: pointer;
+  list-style: none;
+}
+.summary summary::-webkit-details-marker {
+  display: none;
+}
+.summary summary svg {
+  transition: transform var(--menu);
+}
+.summary details[open] summary svg {
+  transform: rotate(180deg);
+}
+.summary details p {
+  padding: 4px 0;
+  color: var(--ink2);
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}
+.summary details b {
+  color: var(--ink);
+}
+/* Four places on one line, and who stands at each. */
+.line {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 4px;
+}
+.line li > span[aria-hidden] {
+  min-height: 40px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 2px;
+  padding: 4px 2px;
+  border-radius: var(--r-sm);
+  background: var(--tint);
+}
+.line li[data-here] > span[aria-hidden] {
+  background: var(--ind-soft);
+}
+.line li > span[aria-hidden] > * {
+  width: 28px;
+  height: 28px;
+  font-size: 11px;
+}
+.line small {
+  display: block;
+  margin-top: 4px;
+  font: var(--t-small);
+  color: var(--mute);
+  text-align: center;
+}
+.line li[data-here] small {
+  color: var(--ink);
+}
+.nobody {
+  font: var(--t-meta);
+  color: var(--mute);
+}
+@media (max-width: 640px) {
+  .lines li {
+    grid-template-columns: minmax(0, 1fr) var(--ctl);
+  }
+  .lines li > :nth-child(2) {
+    grid-row: 2;
+  }
+  .ideas button {
+    min-height: 44px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .summary summary svg {
+    transition: none;
+  }
+}

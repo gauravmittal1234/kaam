@@ -2,7 +2,9 @@ import type { HiringActor } from './access';
 import type { SharedFacts } from '@/lib/shared-facts';
 import { backgroundOf, type Background } from './background';
 import { countWaiting, loadApplicants, loadCompanyThreads } from './application-queries';
+import { loadAnswers, loadCompanyQuestions } from './questions';
 import {
+  answersFit,
   choicesFor,
   fits,
   inOrder,
@@ -118,11 +120,27 @@ export async function listApplicants(
       : [],
     listCompanyRoles(actor),
   ]);
-  const people = rows.map((row) => ({ ...toApplicant(row), isFound: row.isFound }));
+  // Answers belong to one role's questions, so they are compared only inside one role.
+  const questions = mayRead && roleId ? await loadCompanyQuestions(actor.companyId, roleId) : [];
+  const answers =
+    questions.length > 0
+      ? await loadAnswers(
+          { companyId: actor.companyId },
+          rows.map((row) => row.applicationId),
+        )
+      : new Map<number, never[]>();
+  const people = rows.map((row) => ({
+    ...toApplicant(row),
+    isFound: row.isFound,
+    answers: answers.get(row.applicationId) ?? [],
+  }));
   const found = inOrder(
-    people.filter((person) => person.isFound && fits(person, narrowing)),
+    people.filter(
+      (person) =>
+        person.isFound && fits(person, narrowing) && answersFit(person, questions, narrowing),
+    ),
     narrowing.sort,
-  ).map(({ isFound: _isFound, ...person }) => person);
+  ).map(({ isFound: _isFound, answers: _answers, ...person }) => person);
   const counts = emptyStageCounts();
   const counted = roleId ? roles.filter((role) => role.roleId === roleId) : roles;
   const everyone = counted.reduce((sum, role) => sum + role.total, 0);
@@ -141,7 +159,7 @@ export async function listApplicants(
     counts,
     total: isNarrowed(narrowing) ? found.length : everyone,
     everyone,
-    choices: choicesFor(people),
+    choices: choicesFor(people, questions),
     roles: roles
       .filter((role) => role.total > 0)
       .map(({ roleId, title, isOpen, total }) => ({ roleId, title, isOpen, total })),

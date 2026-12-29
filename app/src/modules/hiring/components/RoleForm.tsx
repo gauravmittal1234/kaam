@@ -42,9 +42,11 @@ import {
   type RoleFormValues,
   type TypedRole,
 } from '../role-draft';
+import { questionProblem } from '../question-rules';
 import { checkRole, type RolePlace } from '../role-check';
 import { DESCRIPTION_LIMIT, MAX_SKILLS, WORK_MODE_LABEL } from '../types';
 import styles from './role-form.module.css';
+import { QuestionsEditor } from './QuestionsEditor';
 import { RolePreview } from './RolePreview';
 
 /** The choices as they read inside the sentence. */
@@ -165,6 +167,12 @@ function Choice<Value extends string>({
     </select>
   );
 }
+
+/** The first question that is not right yet. */
+const wrongQuestion = (questions: TypedRole['questions'], place: HTMLElement | null) =>
+  place?.querySelectorAll<HTMLElement>('[data-testid="role-question"] textarea')[
+    questions.findIndex((question) => questionProblem(question) !== null)
+  ] ?? null;
 
 /** The gaps of the sentence. What is wrong with them is said right under it. */
 const IN_SENTENCE = [
@@ -304,11 +312,11 @@ export function RoleForm({
     if (first) {
       const place = document.getElementById(`${id}-${first}`);
       const field = 'input, textarea';
-      (place?.matches(field) ? place : place?.querySelector<HTMLElement>(field))?.focus({
-        preventScroll: true,
-      });
+      const wrongIn = first === 'questions' ? wrongQuestion(typed.questions, place) : null;
+      const target = place?.matches(field) ? place : place?.querySelector<HTMLElement>(field);
+      (wrongIn ?? target)?.focus({ preventScroll: true });
       // In the middle, clear of the bars at the top and the bottom.
-      place?.scrollIntoView({ block: 'center' });
+      (wrongIn ?? place)?.scrollIntoView({ block: 'center' });
       return;
     }
     if (range && wide !== 'meant') {
@@ -331,6 +339,7 @@ export function RoleForm({
       isWidePayMeant: wide === 'meant',
       applyMethod,
       applyLink: applyMethod === 'link' ? typed.applyLink : null,
+      questions: applyMethod === 'kaam' ? typed.questions : [],
     };
     start(async () => {
       if (roleId) {
@@ -638,6 +647,15 @@ export function RoleForm({
               />
             ) : null}
           </div>
+          {applyMethod === 'kaam' ? (
+            <div id={`${id}-questions`}>
+              <QuestionsEditor
+                questions={typed.questions}
+                onChange={(questions) => set({ questions })}
+                isAsked={asked.includes('questions')}
+              />
+            </div>
+          ) : null}
         </section>
       </Card>
       <RolePreview

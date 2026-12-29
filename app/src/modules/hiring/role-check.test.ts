@@ -15,6 +15,7 @@ const GOOD: TypedAnswers = {
   payTo: '22',
   applyMethod: 'kaam',
   applyLink: '',
+  questions: [],
 };
 const wrong = (change: Partial<TypedAnswers>) => checkRole({ ...GOOD, ...change });
 

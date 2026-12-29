@@ -18,6 +18,7 @@ import {
   inTransaction,
   loadCompanyIdentity,
 } from './queries';
+import { checkAnswers, insertAnswers, type GivenAnswer } from './questions';
 import { isPostedRoleOpen, loadApplyMethod } from './role-queries';
 import type { ApplicationSource } from './schema';
 
@@ -226,7 +227,13 @@ export async function applyThroughRolish(
   userId: number,
   pitchId: number,
   fingerprint: string,
-  options: { now?: Date; /** What they ticked, on the same screen. */ shared?: SharedFacts } = {},
+  options: {
+    now?: Date;
+    /** What they ticked, on the same screen. */
+    shared?: SharedFacts;
+    /** What they answered there. */
+    answers?: GivenAnswer[];
+  } = {},
 ): Promise<{ applicationId: number; created: boolean }> {
   const docs = await getPitchDocuments(userId, pitchId);
   const preview = docs ? await gatherPreview(userId, pitchId) : null;
@@ -240,11 +247,15 @@ export async function applyThroughRolish(
   }
   const { id, created } = await inTransaction(async (tx) => {
     await assertStillTaking(tx, docs);
-    return insertApplication(
+    const answers = await checkAnswers(tx, docs.roleId, options.answers ?? []);
+    const now = options.now ?? new Date();
+    const made = await insertApplication(
       tx,
       valuesFrom(docs, userId, 'kaam_apply', options.shared ?? NOTHING_SHARED),
-      options.now ?? new Date(),
+      now,
     );
+    if (made.created) await insertAnswers(tx, made.id, answers, now);
+    return made;
   });
   if (created) {
     await recordAudit({

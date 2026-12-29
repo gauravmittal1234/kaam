@@ -8,6 +8,7 @@ import { getCompanyLogos } from '@/modules/companies';
 import { listOwnApplications, threadsOf } from '@/modules/hiring';
 import { listOwnInterviews } from '@/modules/interviews';
 import { getConversation, listConversations, mailState } from '@/modules/outreach';
+import { listOwnInvitations } from '@/modules/people';
 import { ConversationView, MessagesFrame } from '@/modules/outreach/components';
 import { isPitchDraftingOn } from '@/modules/pitch';
 import { proposedTimes } from '../../proposed-times';
@@ -39,23 +40,28 @@ export default async function ConversationPage({
   const conversation = await loadOwn((await params).pitchId);
   if (!conversation) notFound();
   const { draft, pitchId } = conversation;
-  const [mail, assistantDrafts, conversations, applications, interviews] = await Promise.all([
-    mailState(user.id),
-    listAssistantDrafts(user.id, draft ? [draft] : []),
-    listConversations(user.id),
-    listOwnApplications(user.id),
-    listOwnInterviews(user.id, { pitchId }),
-  ]);
+  const [mail, assistantDrafts, conversations, applications, invitations, interviews] =
+    await Promise.all([
+      mailState(user.id),
+      listAssistantDrafts(user.id, draft ? [draft] : []),
+      listConversations(user.id),
+      listOwnApplications(user.id),
+      listOwnInvitations(user.id),
+      listOwnInterviews(user.id, { pitchId }),
+    ]);
   const now = new Date();
   const proposals = Object.fromEntries(
     proposedTimes(conversation, interviews, now).map(({ replyId, line }) => [replyId, line]),
   );
   const threads = threadsOf(applications);
-  const logos = await getCompanyLogos([...conversations, ...threads].map((item) => item.companyId));
+  const logos = await getCompanyLogos(
+    [...conversations, ...threads, ...invitations].map((item) => item.companyId),
+  );
   return (
     <MessagesFrame
       conversations={conversations}
       threads={threads}
+      invitations={invitations}
       current={`/messages/${conversation.pitchId}`}
       logos={logos}
     >

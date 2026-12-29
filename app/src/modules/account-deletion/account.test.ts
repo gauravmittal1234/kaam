@@ -422,6 +422,9 @@ it('every column that names a person is either erased or kept on purpose', async
     'posted_roles.posted_by_user_id', // the company's
     'application_notes.author_user_id',
     'application_messages.sender_user_id',
+    'people_invitations.invited_by_user_id', // the company's side of a talk
+    'people_invitation_messages.sender_user_id',
+    'application_scorecards.author_user_id', // like a note: the company's, without the name
     'interviews.organiser_user_id',
     'offers.made_by_user_id',
     'removed_company_people.user_id', // keeps a removed person out

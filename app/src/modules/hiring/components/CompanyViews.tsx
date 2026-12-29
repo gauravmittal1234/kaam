@@ -5,6 +5,7 @@ import {
   Badge,
   ButtonLink,
   Card,
+  CardHeader,
   CompanyMark,
   Icon,
   PageHeader,
@@ -435,6 +436,60 @@ function CompanySite({
 
 // --- team -----------------------------------------------------------------------------
 
+/** Who can read what. There is one kind of member, so this is the whole of it. */
+const SEEN_BY = [
+  { what: 'Messages, interview times and offers', you: true, team: true, them: true },
+  { what: 'Notes about an applicant', you: true, team: true, them: false },
+  { what: 'Scores you handed in', you: true, team: 'After their own', them: false },
+  { what: 'Scores you have not handed in', you: true, team: false, them: false },
+  { what: 'What a candidate earns or hopes to earn', you: false, team: false, them: true },
+] as const;
+
+function WhoSeesWhat({ companyName }: { companyName: string }) {
+  const mark = (seen: boolean | string) =>
+    typeof seen === 'string' ? (
+      <span>{seen}</span>
+    ) : (
+      <>
+        <Icon name={seen ? 'check' : 'dash'} size="sm" />
+        <span className="visually-hidden">{seen ? 'Yes' : 'No'}</span>
+      </>
+    );
+  return (
+    <Card>
+      <CardHeader
+        title="Who sees what"
+        subtitle={`Everybody at ${companyName} can do the same. No other company sees it.`}
+      />
+      <table className={styles.seen}>
+        <caption className="visually-hidden">Who can read each thing</caption>
+        <thead>
+          <tr>
+            <th scope="col">
+              <span className="visually-hidden">What</span>
+            </th>
+            <th scope="col">You</th>
+            <th scope="col">Your team</th>
+            <th scope="col">The candidate</th>
+          </tr>
+        </thead>
+        <tbody>
+          {SEEN_BY.map(({ what, you, team, them }) => (
+            <tr key={what}>
+              <th scope="row">{what}</th>
+              {[you, team, them].map((seen, index) => (
+                <td key={index} data-seen={seen === false ? undefined : true}>
+                  {mark(seen)}
+                </td>
+              ))}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </Card>
+  );
+}
+
 export function TeamView({
   companyName,
   domain,
@@ -465,7 +520,8 @@ export function TeamView({
             <tr>
               <th scope="col">Person</th>
               <th scope="col">Open roles posted</th>
-              <th scope="col">Work email checked</th>
+              <th scope="col">Has done</th>
+              <th scope="col">Email checked</th>
             </tr>
           </thead>
           <tbody>
@@ -482,7 +538,24 @@ export function TeamView({
                   </div>
                 </td>
                 <td>
-                  {member.openRoles > 0 ? plural(member.openRoles, 'open role') : 'No open role'}
+                  {member.openRoles > 0 ? (
+                    <>
+                      {member.roleTitles.join(', ')}
+                      {member.openRoles > member.roleTitles.length
+                        ? ` and ${member.openRoles - member.roleTitles.length} more`
+                        : null}
+                    </>
+                  ) : (
+                    <span className={styles.quiet}>No open role</span>
+                  )}
+                </td>
+                <td data-label="Has done">
+                  {[
+                    member.cardsIn > 0 ? plural(member.cardsIn, 'scorecard') : null,
+                    member.invitesOut > 0 ? plural(member.invitesOut, 'invitation') : null,
+                  ]
+                    .filter(Boolean)
+                    .join(', ') || <span className={styles.quiet}>Nothing yet</span>}
                 </td>
                 <td data-label="Checked">
                   {member.checkedAt ? formatDay(member.checkedAt) : 'Not known'}
@@ -493,6 +566,7 @@ export function TeamView({
         </table>
       </Card>
       {isAlone ? null : invite}
+      <WhoSeesWhat companyName={companyName} />
     </CompanyFrame>
   );
 }

@@ -3,6 +3,7 @@ import { notFound } from 'next/navigation';
 import {
   getApplication,
   getCompanyRole,
+  getScorecards,
   nextMove,
   requireVerifiedHiringPage,
 } from '@/modules/hiring';
@@ -41,11 +42,12 @@ export default async function ApplicationPage({
     ? await getApplication(actor, applicationId, paged, { now })
     : null;
   if (!application) notFound();
-  const [interviews, offers, role, busy] = await Promise.all([
+  const [interviews, offers, role, busy, scores] = await Promise.all([
     listForApplication(actor, application.applicationId, { now }),
     listOffersForApplication(actor, application.applicationId, { now }),
     getCompanyRole(actor, application.roleId),
     listTeamBusy(actor, { now }),
+    getScorecards(actor, application),
   ]);
   const isClosed = application.stage === 'hired' || application.stage === 'not_moving_forward';
   const { action: mainAction } = nextMove(application.state);
@@ -60,6 +62,7 @@ export default async function ApplicationPage({
   return (
     <ApplicationView
       application={application}
+      scores={scores}
       doors={{
         interviews: (
           <InterviewDoor

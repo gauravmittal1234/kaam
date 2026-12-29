@@ -2,6 +2,7 @@ import { MAX_CONTRACT_MONTHS, type Engagement, type PostedPayPeriod } from '@/li
 import { isPlainHttpsLink } from '@/lib/web-link';
 import type { ApplyMethod } from './constants';
 import { payProblem, readPay } from '@/lib/pay-figures';
+import { questionProblem, type QuestionInput } from './question-rules';
 import { MAX_SKILLS } from './types';
 
 /** A role as it is typed, before anything is sent. */
@@ -19,6 +20,7 @@ export interface TypedAnswers {
   payTo: string;
   applyMethod: ApplyMethod;
   applyLink: string;
+  questions: QuestionInput[];
 }
 export type RolePlace =
   | 'title'
@@ -30,7 +32,8 @@ export type RolePlace =
   | 'payTo'
   | 'description'
   | 'skills'
-  | 'applyLink';
+  | 'applyLink'
+  | 'questions';
 
 const MOST_YEARS = 50;
 const isWhole = (text: string, from: number, to: number) =>
@@ -80,6 +83,11 @@ export function checkRole(typed: TypedAnswers): Partial<Record<RolePlace, string
     found.applyLink = typed.applyLink.trim()
       ? 'Enter the full link, starting with https://'
       : 'Add the link candidates should apply through.';
+  }
+  // Each says under itself what is wrong with it. This only stops the press.
+  if (typed.applyMethod === 'kaam') {
+    const problem = typed.questions.map(questionProblem).find(Boolean);
+    if (problem) found.questions = problem;
   }
   return found;
 }

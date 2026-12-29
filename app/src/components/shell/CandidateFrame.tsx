@@ -78,6 +78,7 @@ export async function CandidateFrame({ children }: { children: ReactNode }) {
           [
             { href: '/profile', label: 'Profile', icon: 'user' },
             { href: '/preferences', label: 'Preferences', icon: 'sliders' },
+            { href: '/be-found', label: 'Be found', icon: 'eye' },
             { href: '/connect-ai', label: 'Connect your AI', icon: 'plug' },
             ...(arePlansOn()
               ? [{ href: '/plans', label: 'Plans and passes', icon: 'rupee' as const }]

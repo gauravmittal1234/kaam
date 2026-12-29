@@ -1,10 +1,12 @@
 'use client';
 
-import { Button, ButtonLink, Card, EmptyState, Icon, useToast } from '@/components/ui';
+import type { ReactNode } from 'react';
+import { Button, ButtonLink, Card, Icon, useToast } from '@/components/ui';
 import { useListedDrafts } from '@/lib/kept-draft';
 import { formatDayTime } from '../format';
 import { isRoleDraft, readTypedRole, roleDraftHref } from '../role-draft';
 import styles from './roles.module.css';
+import { StartWith } from './StartWith';
 
 /** Roles somebody began and has not posted, in this browser. Nothing at all when there are none. */
 export function RoleDrafts({
@@ -80,7 +82,7 @@ export function PostFirstRole({ person }: { person: number }) {
 }
 
 /** The roles page before the first one is posted. */
-export function NoRoles({ person }: { person: number }) {
+export function NoRoles({ person, example }: { person: number; example: ReactNode }) {
   const hasDraft = useListedDrafts(person, isRoleDraft, readTypedRole).length > 0;
   return hasDraft ? (
     <>
@@ -90,16 +92,19 @@ export function NoRoles({ person }: { person: number }) {
       </div>
     </>
   ) : (
-    <Card>
-      <EmptyState
-        art="hiring"
-        icon="briefcase"
-        title="No roles yet"
-        tall
-        action={<PostFirstRole person={person} />}
-      >
-        Say what you need. Candidates it fits see it in their jobs.
-      </EmptyState>
-    </Card>
+    <StartWith
+      isWide
+      data-testid="no-roles"
+      title="Post the first role you need"
+      text="A few lines are enough: what the person will own, where, and what it pays. Candidates it fits see it in their jobs."
+      action={<PostFirstRole person={person} />}
+      points={[
+        { icon: 'text', text: 'Ask up to five questions. No answer turns anybody away by itself.' },
+        { icon: 'idea', text: 'Each person who applies brings one idea for your team.' },
+        { icon: 'search', text: 'Once it is open, find people who fit it and invite them.' },
+      ]}
+      exampleLabel="Made-up roles, as this page shows them once people apply"
+      example={example}
+    />
   );
 }

@@ -30,6 +30,7 @@ import type { ApplicationState } from './next-move';
 import { notifyCandidateOfApplication } from './notify';
 import { inTransaction, lockKey } from './queries';
 import { callOffInterviews } from './together';
+import { loadAnswers, type AnswerView } from './questions';
 import { assertNotOnHold, lockActorCompany, mayReadApplicants } from './standing';
 import {
   APPLICATION_STAGES,
@@ -139,6 +140,8 @@ export interface ApplicationDetail {
   hasVoiceIntro: boolean;
   /** What they ticked to share when they applied. */
   shared: SharedFacts;
+  /** What they answered to the role's questions, as they were asked then. */
+  answers: AnswerView[];
   notes: NoteView[];
   hasOlderNotes: boolean;
   /** What the team wrote to them with a decline, whoever pressed it. */
@@ -196,7 +199,8 @@ export async function getApplication(
   );
   if (!found) return null;
   const { isUnanswered, interview, offer, ...row } = found;
-  const [declineNotes, notes, messages] = await Promise.all([
+  const [answers, declineNotes, notes, messages] = await Promise.all([
+    loadAnswers({ companyId: actor.companyId }, [applicationId]),
     loadDeclineNotes(applicationId),
     loadNotes(applicationId, paged.notesBefore),
     loadMessages(applicationId, paged.messagesBefore),
@@ -204,6 +208,7 @@ export async function getApplication(
   return {
     ...row,
     state: { stage: row.stage, isUnanswered, interview, offer },
+    answers: answers.get(applicationId) ?? [],
     notes: notes.rows.map((note) => ({
       id: note.id,
       authorName: note.authorName ?? 'A colleague',

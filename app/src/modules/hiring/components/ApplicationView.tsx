@@ -17,9 +17,11 @@ import { backgroundOf, backgroundText } from '../background';
 import { APPLICATION_STAGES, type ApplicationStage } from '../constants';
 import { formatDayTime, SOURCE_TEXT, STAGE_TONE } from '../format';
 import { nextMove, type NextMove } from '../next-move';
+import type { ScorecardDesk } from '../scorecards';
 import { backedClaims, headlineOf, ideaOf } from '../sent-text';
 import { CLOSED_STAGES, STAGE_LABEL, toldBy } from '../types';
 import styles from './application.module.css';
+import { Answers } from './Answers';
 import { Desk, DeskButton, type DeskKey, type DeskPart } from './Desk';
 import { Documents } from './Documents';
 import {
@@ -31,6 +33,7 @@ import {
   ThreadSeenMarker,
 } from './HiringControls';
 import { Pages, Thread } from './parts';
+import { ScoresPart } from './Scores';
 
 const PATH: ApplicationStage[] = APPLICATION_STAGES.filter(
   (stage) => stage !== 'not_moving_forward',
@@ -58,12 +61,14 @@ export function ApplicationView({
   application,
   interviews,
   offers,
+  scores,
   doors,
 }: {
   application: ApplicationDetail;
   /** Parts for this application from other modules. */
   interviews: ReactNode;
   offers: ReactNode;
+  scores: ScorecardDesk;
   /** The filled button that starts each of them, for when it is the next thing to do. */
   doors: Partial<Record<'interviews' | 'offer', ReactNode>>;
 }) {
@@ -119,6 +124,19 @@ export function ApplicationView({
       label: 'Offer',
       isYours: !isClosed && ['accepted', 'declined'].includes(application.state.offer),
       children: offers,
+    },
+    {
+      key: 'scores',
+      label: 'Scores',
+      count: scores.othersIn + (scores.own?.submittedAt ? 1 : 0),
+      children: (
+        <ScoresPart
+          applicationId={applicationId}
+          roleId={application.roleId}
+          candidateName={candidateName}
+          desk={scores}
+        />
+      ),
     },
     {
       key: 'notes',
@@ -255,6 +273,7 @@ export function ApplicationView({
         </div>
         <div className={styles.beside}>
           <Desk parts={parts} first={firstPart(application, move, isUnread)} />
+          <Answers answers={application.answers} />
           <Backed application={application} />
         </div>
       </div>

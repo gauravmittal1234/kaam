@@ -7,6 +7,7 @@ import { listOwnApplications } from '@/modules/hiring';
 import { listOwnInterviews } from '@/modules/interviews';
 import { listOwnOffers } from '@/modules/offers';
 import { listConversations, listTracker, mailState } from '@/modules/outreach';
+import { listOwnInvitations } from '@/modules/people';
 import { listPitches } from '@/modules/pitch';
 import { listPitchRoutes } from '@/modules/pitch-routes';
 import { isPrepOn, listPreps } from '@/modules/prep';
@@ -37,6 +38,7 @@ export async function listNextSteps(
     mail,
     reminders,
     promises,
+    invitations,
   ] = await Promise.all([
     listOwnOffers(userId),
     listOwnInterviews(userId, { now }),
@@ -48,6 +50,7 @@ export async function listNextSteps(
     mailState(userId),
     listDueReminders(userId, { now }),
     listDuePromises(userId, { now }),
+    listOwnInvitations(userId),
   ]);
   const unsent = pitches.filter((pitch) => ['needs_review', 'approved'].includes(pitch.status));
   const routes = await listPitchRoutes(
@@ -67,6 +70,7 @@ export async function listNextSteps(
       preps,
       reminders,
       promises,
+      invitations,
       canPrepare: isPrepOn(),
       isGmailLost: mail.state === 'needs_reconnect',
     },

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  answersFit,
   choicesFor,
   fits,
   inOrder,
@@ -65,6 +66,7 @@ describe('narrowing the people who applied', () => {
       years: [],
       cities: [],
       notice: [],
+      answers: [],
     });
   });
 
@@ -75,6 +77,7 @@ describe('narrowing the people who applied', () => {
       minYears: 4,
       city: 'new delhi',
       maxNotice: 0,
+      answer: { questionId: 12, value: 'yes' },
     };
     const address = Object.fromEntries(narrowingQuery(narrowing));
     expect(JSON.stringify(address)).not.toContain('asha');
@@ -84,5 +87,34 @@ describe('narrowing the people who applied', () => {
     expect(narrowingFrom({ sort: 'pay', years: '-1', city: ' ', notice: '9999' })).toEqual(
       NOT_NARROWED,
     );
+  });
+
+  it('finds by an answer, and never by words somebody wrote', () => {
+    const base = { options: [], prompt: 'Asked' };
+    const days = { ...base, id: 1, kind: 'number' as const };
+    const how = { ...base, id: 2, kind: 'choice' as const, options: ['Alone', 'Together'] };
+    const why = { ...base, id: 3, kind: 'text' as const };
+    const given = (answers: [number, string][]) => ({
+      ...person('p', null, null, null, 1),
+      answers: answers.map(([questionId, answer]) => ({ questionId, answer })),
+    });
+    const quick = given([
+      [1, '10'],
+      [2, 'Together'],
+      [3, 'yes'],
+    ]);
+    const slow = given([[1, '3']]);
+    const asked = (questionId: number, value: string) => ({ answer: { questionId, value } });
+    expect(answersFit(quick, [days, how], asked(1, '5'))).toBe(true);
+    expect(answersFit(slow, [days, how], asked(1, '5'))).toBe(false);
+    expect(answersFit(quick, [days, how], asked(2, '1'))).toBe(true);
+    // Somebody who did not answer is not found by an answer, and is found without one.
+    expect(answersFit(slow, [days, how], asked(2, '1'))).toBe(false);
+    expect(answersFit(slow, [days, how], { answer: null })).toBe(true);
+    // A question of another role, or one no longer asked, hides nobody.
+    expect(answersFit(slow, [days], asked(99, 'yes'))).toBe(true);
+    const { answers } = choicesFor([quick, slow], [days, how, why]);
+    expect(answers.map((each) => each.questionId)).toEqual([1, 2]);
+    expect(narrowingFrom({ answer: '3.<script>' }, '').answer).toBeNull();
   });
 });

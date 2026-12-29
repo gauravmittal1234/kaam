@@ -625,6 +625,12 @@ export interface TeamMember {
   checkedAt: Date | null;
   /** Open roles they posted here. */
   openRoles: number;
+  /** The two newest of them. */
+  roleTitles: string[];
+  /** Scorecards they handed in. */
+  cardsIn: number;
+  /** People they invited to talk. */
+  invitesOut: number;
 }
 
 /** The verified people of the caller's company, never with an address. */
@@ -636,6 +642,9 @@ export async function listTeam(actor: HiringActor): Promise<TeamMember[]> {
     isYou: row.userId === actor.userId,
     checkedAt: row.checkedAt,
     openRoles: row.openRoles,
+    roleTitles: row.roleTitles,
+    cardsIn: row.cardsIn,
+    invitesOut: row.invitesOut,
   }));
 }
 

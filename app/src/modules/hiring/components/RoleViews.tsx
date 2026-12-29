@@ -23,6 +23,8 @@ import { formatDay, plural, publishedPay, SOURCE_TEXT as CAME_BY } from '../form
 import type { Applicant } from '../inbox';
 import type { CompanyRoleDetail, CompanyRoleSummary } from '../roles';
 import { APPLICANTS_SHOWN, CLOSED_STAGES, IN_REVIEW, STAGE_LABEL } from '../types';
+import type { RoleCriteria } from '../scorecards';
+import { CriteriaButton } from './CriteriaEditor';
 import { Clamp } from './Clamp';
 import { BackgroundLine } from './BackgroundLine';
 import { CopyLink, RoleOpenButton, StageMover } from './HiringControls';
@@ -242,6 +244,89 @@ const postRole = (
   </ButtonLink>
 );
 
+const none = Object.fromEntries(
+  APPLICATION_STAGES.map((stage) => [stage, 0]),
+) as CompanyRoleSummary['counts'];
+const sampleRole = (
+  roleId: number,
+  title: string,
+  place: string,
+  days: number,
+  counts: Partial<CompanyRoleSummary['counts']>,
+  now: Date,
+): CompanyRoleSummary => ({
+  roleId,
+  title,
+  source: 'kaam',
+  isOpen: true,
+  isEditable: true,
+  places: [place],
+  listedAt: new Date(now.getTime() - days * DAY_MS),
+  counts: { ...none, ...counts },
+  total: Object.values(counts).reduce((sum, count) => sum + count, 0),
+  hasPay: true,
+});
+/** Made up, for the page before the first role. Never in a count or in the database. */
+const SAMPLE_ROLES = (now: Date) => [
+  sampleRole(1, 'Product Designer', 'Pune', 6, { new: 3, shortlisted: 2, interview: 1 }, now),
+  sampleRole(2, 'Backend Engineer', 'Bengaluru', 12, { new: 1, interview: 2, offer: 1 }, now),
+];
+const SAMPLE_ARRIVALS = new Map([
+  [1, [0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 2, 0, 1, 2]],
+  [2, [0, 0, 1, 0, 1, 0, 0, 1, 0, 0, 0, 0, 0, 1]],
+]);
+
+/** Everybody on every open role as one picture: how many stand at each stage, and who waits. */
+function Everyone({ roles }: { roles: CompanyRoleSummary[] }) {
+  const sum = (stage: (typeof APPLICATION_STAGES)[number]) =>
+    roles.reduce((total, role) => total + role.counts[stage], 0);
+  const stages = APPLICATION_STAGES.filter((stage) => stage !== 'not_moving_forward').map(
+    (stage) => ({ stage, count: sum(stage) }),
+  );
+  const most = Math.max(...stages.map(({ count }) => count));
+  if (most === 0) return null;
+  const waiting = sum('new');
+  return (
+    <Card className={styles.everyone} data-testid="roles-everyone">
+      <div>
+        <h2>
+          {waiting > 0
+            ? `${plural(waiting, 'person', 'people')} to read`
+            : 'You have read everybody'}
+        </h2>
+        <p>
+          {waiting > 0
+            ? `Across ${plural(roles.filter((role) => role.counts.new > 0).length, 'role')}. Each waits for an answer from your team.`
+            : 'Nobody waits for a first answer.'}
+        </p>
+        {waiting > 0 ? (
+          <ButtonLink href="/hiring/applicants?stage=new">Read them</ButtonLink>
+        ) : (
+          <ButtonLink href="/hiring/people">Find more people</ButtonLink>
+        )}
+      </div>
+      <ol>
+        {stages.map(({ stage, count }) => (
+          <li key={stage}>
+            <Link href={`/hiring/applicants?stage=${stage}`} data-none={count === 0 || undefined}>
+              <b>{count.toLocaleString('en-IN')}</b>
+              <svg viewBox="0 0 10 100" preserveAspectRatio="none" aria-hidden="true">
+                <rect
+                  data-stage={stage}
+                  y={100 - Math.max(3, (count / most) * 100)}
+                  width="10"
+                  height={Math.max(3, (count / most) * 100)}
+                />
+              </svg>
+              <span>{STAGE_LABEL[stage]}</span>
+            </Link>
+          </li>
+        ))}
+      </ol>
+    </Card>
+  );
+}
+
 export function RolesView({
   roles,
   arrivals,
@@ -262,7 +347,19 @@ export function RolesView({
     return (
       <Stack>
         <PageHeader title="Roles" />
-        <NoRoles person={person} />
+        <NoRoles
+          person={person}
+          example={
+            <Card>
+              <RolesTable
+                roles={SAMPLE_ROLES(now)}
+                arrivals={SAMPLE_ARRIVALS}
+                caption="Sample roles"
+                now={now}
+              />
+            </Card>
+          }
+        />
       </Stack>
     );
   }
@@ -289,7 +386,7 @@ export function RolesView({
   return (
     <Stack>
       <PageHeader title="Roles" actions={postRole} />
-      {isInReview ? <ReviewNote /> : null}
+      {isInReview ? <ReviewNote /> : <Everyone roles={open} />}
       <div className={styles.parts} data-testid="roles-list">
         <RoleDrafts person={person} />
         {part(
@@ -426,6 +523,51 @@ function Posted({
   );
 }
 
+/** What the team looks for in this role: the lines of everybody's scorecard. */
+function LookFor({ roleId, lookFor }: { roleId: number; lookFor: RoleCriteria }) {
+  const { criteria, isLocked } = lookFor;
+  return (
+    <section className={styles.part} data-testid="look-for">
+      <header className={styles.partHead}>
+        <h2>What you look for</h2>
+        {criteria.length > 0 && !isLocked ? (
+          <CriteriaButton roleId={roleId} criteria={criteria} variant="ghost" />
+        ) : null}
+      </header>
+      <Card>
+        {criteria.length > 0 ? (
+          <>
+            <ol className={styles.lookFor}>
+              {criteria.map(({ id, name, hint }) => (
+                <li key={id}>
+                  <b>{name}</b>
+                  {hint ? <span>{hint}</span> : null}
+                </li>
+              ))}
+            </ol>
+            <p className={styles.lookNote}>
+              {isLocked
+                ? 'Somebody has scored with these, so they stay as they are.'
+                : 'Each of you scores applicants on these, alone first. Candidates never see them.'}
+            </p>
+          </>
+        ) : (
+          <div className={styles.lookStart}>
+            <div>
+              <h3>Agree on it before the first interview</h3>
+              <p>
+                Three to six things this role needs. Everybody scores the same ones on their own,
+                and then you see where you agree. Candidates never see them.
+              </p>
+            </div>
+            <CriteriaButton roleId={roleId} criteria={[]} />
+          </div>
+        )}
+      </Card>
+    </section>
+  );
+}
+
 /** One role: what waits, the people by stage, then its facts and the words candidates read. */
 export function RoleDetailView({
   role,
@@ -434,6 +576,7 @@ export function RoleDetailView({
   isInReview,
   isJustPosted = false,
   shareUrl,
+  lookFor,
 }: {
   role: CompanyRoleDetail;
   applicants: Applicant[];
@@ -443,6 +586,8 @@ export function RoleDetailView({
   isJustPosted?: boolean;
   /** Where a candidate reads it. */
   shareUrl: string;
+  /** What the team agreed to look for. */
+  lookFor: RoleCriteria;
 }) {
   const { posted } = role;
   const step = stepFor(role, now, isInReview);
@@ -542,6 +687,7 @@ export function RoleDetailView({
         )}
         <OnlyNewest count={applicants.length} limit={APPLICANTS_SHOWN} what="applicants" />
       </section>
+      <LookFor roleId={role.roleId} lookFor={lookFor} />
       <section className={styles.part}>
         <h2>What candidates read</h2>
         <dl className={styles.facts}>
@@ -585,6 +731,16 @@ export function RoleDetailView({
               ) : null}
               <h3>How candidates apply</h3>
               <p>{posted?.applyMethod === 'kaam' ? 'Through Rolish' : role.applyUrl}</p>
+              {posted && posted.questions.length > 0 ? (
+                <>
+                  <h3>What you ask them</h3>
+                  <ol className={styles.asked} data-testid="role-asks">
+                    {posted.questions.map((question) => (
+                      <li key={question.id}>{question.prompt}</li>
+                    ))}
+                  </ol>
+                </>
+              ) : null}
               {role.isEditable ? null : (
                 <>
                   <h3>To change it</h3>

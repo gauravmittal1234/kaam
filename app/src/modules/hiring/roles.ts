@@ -25,6 +25,12 @@ import { payProblem, widePay } from '@/lib/pay-figures';
 import { composeDescription } from './posted-text';
 import { inTransaction, loadCompanyIdentity, lockKey } from './queries';
 import {
+  loadRoleQuestions,
+  questionsSchema,
+  saveRoleQuestions,
+  type RoleQuestion,
+} from './questions';
+import {
   countApplicationsByStage,
   countArrivalsByDay,
   countPostsSince,
@@ -124,6 +130,8 @@ export const roleInputSchema = z
     isWidePayMeant: z.boolean().default(false),
     applyMethod: z.enum(APPLY_METHODS, { message: 'Choose how candidates apply.' }),
     applyLink: z.string().trim().max(1000).nullable(),
+    /** Asked with the application. Left out: whatever the role asks now stays. */
+    questions: questionsSchema.optional(),
   })
   .superRefine((role, context) => {
     const issue = (message: string) => context.addIssue({ code: 'custom', message });
@@ -214,6 +222,10 @@ function toPosting(
   };
 }
 
+/** Somebody who applies on another site is never shown them. */
+const questionsOf = (role: ParsedRole) =>
+  role.applyMethod === 'kaam' ? (role.questions ?? []) : [];
+
 const postedValues = (role: ParsedRole) => ({
   workMode: role.workMode,
   location: role.location,
@@ -277,6 +289,7 @@ export async function postRole(
       role.skills,
       now,
     );
+    await saveRoleQuestions(tx, saved.roleId, questionsOf(role), now);
     await recordAudit(
       {
         actorUserId: actor.userId,
@@ -319,6 +332,9 @@ export async function updatePostedRole(
       role.skills,
       now,
     );
+    if (role.questions || role.applyMethod === 'link') {
+      await saveRoleQuestions(tx, roleId, questionsOf(role), now);
+    }
     await recordAudit(
       { actorUserId: actor.userId, action: 'role.edited', subjectType: 'role', subjectId: roleId },
       tx,
@@ -388,6 +404,7 @@ export interface CompanyRoleDetail extends CompanyRoleSummary {
     experienceMaxYears: number | null;
     applyMethod: ApplyMethod;
     applyLink: string | null;
+    questions: RoleQuestion[];
   } | null;
 }
 
@@ -441,10 +458,11 @@ export async function getCompanyRole(
 ): Promise<CompanyRoleDetail | null> {
   const [row] = await loadCompanyRoleRows(actor.companyId, roleId);
   if (!row) return null;
-  const [places, counts, posted] = await Promise.all([
+  const [places, counts, posted, questions] = await Promise.all([
     loadRolePlaces([roleId]),
     countApplicationsByStage(actor.companyId),
     row.provider === 'kaam' ? loadPosted(actor.companyId, roleId) : null,
+    loadRoleQuestions(roleId),
   ]);
   return {
     ...summarise(row, places, counts),
@@ -456,7 +474,7 @@ export async function getCompanyRole(
         ? { min: row.payMin, max: row.payMax, currency: row.payCurrency, interval: row.payInterval }
         : null,
     applyUrl: row.applyUrl,
-    posted,
+    posted: posted && { ...posted, questions },
   };
 }
 

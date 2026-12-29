@@ -5,6 +5,8 @@ import { ToastProvider } from '@/components/ui';
 import type { AttentionItem } from '../inbox';
 import type { CompanyRoleSummary } from '../roles';
 import { TeamView } from './CompanyViews';
+import type { CompanyRoleDetail } from '../roles';
+import { RoleFormView } from './HiringViews';
 import { RolesTable } from './RoleViews';
 import { Triage } from './Triage';
 
@@ -47,6 +49,37 @@ const role = (change: Partial<CompanyRoleSummary>) =>
   }) as CompanyRoleSummary;
 const table = (roles: CompanyRoleSummary[]) =>
   renderToStaticMarkup(<RolesTable roles={roles} arrivals={new Map()} caption="Roles" now={now} />);
+
+describe('editing a role', () => {
+  it('opens with the questions it asks, so that saving does not delete them', () => {
+    const posted = {
+      workMode: 'onsite',
+      location: 'Pune',
+      description: 'Build it.',
+      skills: [],
+      applyMethod: 'kaam',
+      applyLink: null,
+      questions: [
+        {
+          id: 1,
+          kind: 'yes_no',
+          prompt: 'Have you run a warehouse?',
+          options: [],
+          isRequired: true,
+        },
+      ],
+    };
+    const html = renderToStaticMarkup(
+      <ToastProvider>
+        <RoleFormView
+          role={{ ...role({}), posted, pay: null } as unknown as CompanyRoleDetail}
+          company={{ name: 'Harbour (fictional)', isReviewed: true }}
+        />
+      </ToastProvider>,
+    );
+    expect(html).toContain('Have you run a warehouse?');
+  });
+});
 
 describe('roles nobody came for', () => {
   it('say what to do, with no columns of nothing', () => {
@@ -109,6 +142,9 @@ describe('Team', () => {
     isYou: id === 1,
     checkedAt: now,
     openRoles: 0,
+    roleTitles: [],
+    cardsIn: 0,
+    invitesOut: 0,
   });
   const html = (count: number) =>
     renderToStaticMarkup(

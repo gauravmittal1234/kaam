@@ -4,6 +4,7 @@ import { getConfig } from '@/lib/config';
 import {
   getCompanyRole,
   getHiringAccount,
+  getRoleCriteria,
   listApplicants,
   requireVerifiedHiringPage,
 } from '@/modules/hiring';
@@ -30,10 +31,11 @@ export default async function HiringRolePage({
   // Only the caller's own company's role is ever loaded. Another company's is the same as none.
   const role = roleId ? await getCompanyRole(actor, roleId) : null;
   if (!role) notFound();
-  const [{ items }, account, { posted }] = await Promise.all([
+  const [{ items }, account, { posted }, lookFor] = await Promise.all([
     listApplicants(actor, { roleId: role.roleId }),
     getHiringAccount(user),
     searchParams,
+    getRoleCriteria(actor, role.roleId),
   ]);
   return (
     <RoleDetailView
@@ -42,6 +44,7 @@ export default async function HiringRolePage({
       now={new Date()}
       isInReview={!account.company?.isReviewed}
       isJustPosted={posted === '1' && role.total === 0}
+      lookFor={lookFor}
       shareUrl={`${getConfig().appUrl}/matches/${role.roleId}`}
     />
   );

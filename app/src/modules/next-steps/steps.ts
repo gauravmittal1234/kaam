@@ -6,6 +6,7 @@ import type { OwnInterview } from '@/modules/interviews';
 import type { OwnOffer } from '@/modules/offers';
 import type { ConversationSummary, TrackerItem } from '@/modules/outreach';
 import { isEnded, RECONNECT_PATH } from '@/modules/outreach/types';
+import type { OwnInvitation } from '@/modules/people';
 import type { PitchSummary } from '@/modules/pitch';
 import { shortDay, type PitchRoute } from '@/modules/pitch-routes/types';
 import type { PrepSummary } from '@/modules/prep';
@@ -49,6 +50,8 @@ export interface Facts {
   reminders: Reminder[];
   /** What was promised in an interview, from their own notes, whose day has come. */
   promises?: DuePromise[];
+  /** Hiring teams that found them and ask to talk. */
+  invitations?: OwnInvitation[];
   canPrepare: boolean;
   /** Google ended the connection to their Gmail. */
   isGmailLost: boolean;
@@ -192,6 +195,25 @@ export function nextSteps(facts: Facts, now: Date): NextStep[] {
   }
 
   steps.push(...dated.sort((a, b) => a.at - b.at).map(({ step }) => step));
+
+  for (const item of facts.invitations ?? []) {
+    if (!item.needsAnswer) continue;
+    const isAsked = item.status === 'waiting';
+    steps.push({
+      key: `invitation-${item.invitationId}`,
+      section: 'messages',
+      pitchId: null,
+      icon: isAsked ? 'star' : 'chat',
+      title: isAsked
+        ? `${item.companyName} invites you to talk`
+        : `${item.companyName} wrote to you`,
+      about: aboutOf(item),
+      when: null,
+      isUrgent: false,
+      action: isAsked ? 'Read and answer' : 'Answer',
+      href: `/messages/invitations/${item.invitationId}`,
+    });
+  }
 
   const prepared = (item: OwnApplication): Pick<NextStep, 'action' | 'href'> =>
     facts.canPrepare

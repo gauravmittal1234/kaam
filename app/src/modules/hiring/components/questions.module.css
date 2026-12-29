@@ -1,0 +1,205 @@
+/* Questions on a role: writing them, and reading the answers. */
+.editor {
+  display: grid;
+  gap: 16px;
+  margin-top: 8px;
+}
+.editor header h3 {
+  font: var(--t-row);
+}
+.editor header h3 span {
+  margin-left: 4px;
+  font: var(--t-meta);
+  color: var(--mute);
+}
+.editor header p {
+  max-width: 60ch;
+  font: var(--t-meta);
+  color: var(--mute);
+  text-wrap: pretty;
+}
+.list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 20px;
+}
+.list > li {
+  display: grid;
+  grid-template-columns: 28px minmax(0, 1fr);
+  gap: 12px;
+  animation: in var(--enter) var(--ease);
+}
+.number {
+  width: 28px;
+  height: 28px;
+  margin-top: 6px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--ind-soft);
+  color: var(--ind-press);
+  font: var(--t-label);
+}
+.fields {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+}
+.fields.fields textarea {
+  min-height: var(--ctl);
+  field-sizing: content;
+}
+.how {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+}
+.how > div {
+  width: 168px;
+}
+.must {
+  min-height: var(--ctl);
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font: var(--t-meta);
+  color: var(--ink2);
+  cursor: pointer;
+}
+.tools {
+  margin-left: auto;
+  display: flex;
+}
+.tools button {
+  width: var(--ctl);
+  height: var(--ctl);
+  display: grid;
+  place-items: center;
+  border-radius: var(--r-md);
+  color: var(--mute);
+}
+.tools button:hover {
+  background: var(--sunken);
+  color: var(--ink);
+}
+.tools button:not([data-remove]) svg {
+  transform: rotate(180deg);
+}
+.tools button[data-remove]:hover {
+  background: var(--red-soft);
+  color: var(--red);
+}
+.add {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.full {
+  font: var(--t-meta);
+  color: var(--mute);
+}
+.library {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  overflow: hidden;
+  animation: in var(--enter) var(--ease);
+}
+.library li + li {
+  border-top: 1px solid var(--line);
+}
+.library button {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 12px 16px;
+  text-align: left;
+  transition: background-color var(--fast);
+}
+.library button:hover {
+  background: var(--ind-soft);
+}
+.library button > span {
+  flex: 1;
+  min-width: 0;
+}
+.library b,
+.library button span span {
+  display: block;
+}
+.library b {
+  font: var(--t-label);
+}
+.library button span span {
+  font: var(--t-meta);
+  color: var(--mute);
+}
+.library svg {
+  color: var(--ind);
+}
+@keyframes in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .list > li,
+  .library {
+    animation: none;
+  }
+}
+
+/* ---- the answers, on an application ---- */
+.answers {
+  margin: 0;
+  padding: 4px var(--pad) 8px;
+}
+.answers > div {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 4px 24px;
+  padding: 12px 0;
+}
+.answers > div + div {
+  border-top: 1px solid var(--line);
+}
+.answers > div[data-long] {
+  grid-template-columns: minmax(0, 1fr);
+}
+.answers dt {
+  font: var(--t-meta);
+  color: var(--mute);
+  text-wrap: pretty;
+}
+.answers dd {
+  margin: 0;
+  font: var(--t-label);
+  overflow-wrap: anywhere;
+}
+.answers > div:not([data-long]) dd {
+  max-width: 180px;
+  text-align: right;
+}
+.answers > div[data-long] dd {
+  max-width: 68ch;
+  font: var(--t-body);
+  white-space: pre-line;
+}
+@media (max-width: 640px) {
+  .list > li {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .number {
+    display: none;
+  }
+  .how > div {
+    flex: 1 1 140px;
+  }
+}

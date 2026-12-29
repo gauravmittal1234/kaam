@@ -1,0 +1,147 @@
+/* Nothing here yet: what to do, and a sample of the page once there is. */
+.start {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+  overflow: hidden;
+}
+.say {
+  display: grid;
+  align-content: center;
+  gap: 28px;
+  padding: 40px;
+}
+.say > div {
+  display: grid;
+  justify-items: start;
+  gap: 16px;
+}
+.say h2 {
+  font: 600 28px/36px var(--disp);
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+.say p {
+  max-width: 46ch;
+  font: var(--t-read);
+  color: var(--ink2);
+}
+.say ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 12px;
+}
+.say li {
+  display: grid;
+  grid-template-columns: 20px minmax(0, 1fr);
+  gap: 12px;
+  color: var(--ink2);
+}
+.say li svg {
+  margin-top: 2px;
+  color: var(--ind);
+}
+.example {
+  min-width: 0;
+  padding: 32px 40px 40px;
+  border-left: 1px solid var(--line);
+  background: var(--tint);
+}
+.example > p {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 20px;
+  font: var(--t-meta);
+  color: var(--mute);
+}
+.start[data-wide] {
+  grid-template-columns: minmax(0, 1fr);
+}
+.start[data-wide] .say {
+  grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+  align-items: center;
+  gap: 40px;
+}
+.start[data-wide] .example {
+  padding: 24px 40px 32px;
+  border-top: 1px solid var(--line);
+  border-left: 0;
+}
+@media (max-width: 960px) {
+  .start,
+  .start[data-wide] .say {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 24px;
+  }
+  .start {
+    gap: 0;
+  }
+  .say {
+    padding: 28px var(--pad);
+  }
+  .example,
+  .start[data-wide] .example {
+    padding: 24px var(--pad) 28px;
+    border-top: 1px solid var(--line);
+    border-left: 0;
+  }
+}
+@media (max-width: 640px) {
+  .say h2 {
+    font: 600 24px/32px var(--disp);
+  }
+}
+
+/* ---- the samples ---- */
+.sheet {
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  background: var(--surface);
+  overflow: hidden;
+}
+.applicant {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 4px 12px;
+  padding: 16px 20px;
+}
+.applicant + .applicant {
+  border-top: 1px solid var(--line);
+}
+.applicant > :first-child {
+  grid-row: 1 / span 2;
+}
+.applicant b {
+  font: var(--t-row);
+}
+.applicant p {
+  grid-column: 2 / -1;
+  color: var(--ink2);
+}
+.applicant[data-main] p {
+  font: 600 18px/26px var(--disp);
+  letter-spacing: -0.01em;
+  color: var(--ink);
+}
+.applicant ul {
+  grid-column: 2 / -1;
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.applicant li {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 12px;
+  border-radius: var(--r-full);
+  background: var(--ind-soft);
+  font: var(--t-meta);
+  color: var(--ind-press);
+}

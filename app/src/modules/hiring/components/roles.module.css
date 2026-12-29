@@ -225,6 +225,71 @@
 .posting * + h3 {
   margin-top: 20px;
 }
+/* What the team looks for: a numbered line each, two beside each other. */
+.lookFor {
+  list-style: none;
+  counter-reset: thing;
+  margin: 0;
+  padding: 20px var(--pad) 8px;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 16px 32px;
+}
+.lookFor li {
+  counter-increment: thing;
+  display: grid;
+  grid-template-columns: 28px minmax(0, 1fr);
+  column-gap: 12px;
+}
+.lookFor li::before {
+  content: counter(thing);
+  grid-row: span 2;
+  width: 28px;
+  height: 28px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--ind-soft);
+  color: var(--ind-press);
+  font: var(--t-label);
+}
+.lookFor b {
+  align-self: center;
+  font: var(--t-label);
+}
+.lookFor span {
+  grid-column: 2;
+  font: var(--t-meta);
+  color: var(--mute);
+}
+.lookNote {
+  padding: 8px var(--pad) 20px;
+  font: var(--t-meta);
+  color: var(--mute);
+}
+.lookStart {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px 32px;
+  padding: 20px var(--pad);
+}
+.lookStart > div {
+  flex: 1 1 320px;
+}
+.lookStart h3 {
+  font: var(--t-row);
+}
+.lookStart p {
+  max-width: 64ch;
+  color: var(--ink2);
+}
+.asked {
+  margin: 0;
+  padding-left: 18px;
+  display: grid;
+  gap: 8px;
+}
 .skills {
   list-style: none;
   margin: 0;
@@ -365,4 +430,100 @@
   font: var(--t-body);
   color: var(--ink2);
   overflow-wrap: anywhere;
+}
+
+/* ---- everybody on every open role ---- */
+.everyone {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  align-items: end;
+  gap: 40px;
+  padding: 28px 32px;
+}
+.everyone > div {
+  align-self: center;
+  display: grid;
+  justify-items: start;
+  gap: 8px;
+}
+.everyone h2 {
+  font: 600 28px/36px var(--disp);
+  letter-spacing: -0.02em;
+}
+.everyone p {
+  margin-bottom: 8px;
+  color: var(--ink2);
+}
+.everyone ol {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 8px;
+}
+.everyone a:not([class]) {
+  display: grid;
+  gap: 6px;
+  padding: 8px;
+  border-radius: var(--r-md);
+  color: var(--ink2);
+  text-align: center;
+  transition: background-color var(--fast);
+}
+.everyone a:not([class]):hover {
+  background: var(--tint);
+}
+.everyone a b {
+  font: 600 20px/28px var(--disp);
+  color: var(--ink);
+}
+.everyone a[data-none] b {
+  color: var(--mute);
+}
+.everyone a span {
+  font: var(--t-meta);
+}
+.everyone svg {
+  width: 100%;
+  height: 72px;
+}
+.everyone rect {
+  fill: var(--ind);
+}
+.everyone [data-stage='shortlisted'] {
+  fill-opacity: 0.45;
+}
+.everyone [data-stage='new'] {
+  fill: var(--mar);
+}
+.everyone [data-stage='offer'],
+.everyone [data-stage='hired'] {
+  fill: var(--green);
+}
+.everyone [data-stage='offer'] {
+  fill-opacity: 0.55;
+}
+.everyone a[data-none] rect {
+  fill: var(--line2);
+}
+@media (max-width: 760px) {
+  .everyone {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 20px;
+    padding: 20px var(--pad);
+  }
+  .everyone ol {
+    gap: 0;
+    margin: 0 -8px;
+  }
+  .everyone a:not([class]) {
+    padding: 8px 4px;
+  }
+  .everyone a span {
+    font: var(--t-small);
+  }
+  .everyone svg {
+    height: 56px;
+  }
 }

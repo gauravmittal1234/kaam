@@ -211,6 +211,7 @@ export * from '@/modules/research/schema';
 export * from '@/modules/pitch/schema';
 export * from '@/modules/outreach/schema';
 export * from '@/modules/hiring/schema';
+export * from '@/modules/people/schema';
 export * from '@/modules/funnel/schema';
 export * from '@/modules/mailbox/schema';
 export * from '@/modules/interviews/schema';

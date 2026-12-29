@@ -2,6 +2,7 @@ import { groupReportsQueue } from '@/modules/groups';
 import { companiesQueue, heldCompaniesQueue } from '@/modules/hiring';
 import { insiderReportsQueue, waitingSessionsQueue } from '@/modules/insiders';
 import { arePlansOn, passRefundsQueue } from '@/modules/plans';
+import { invitationReportsQueue } from '@/modules/people';
 import type { StaffQueue, StaffQueueItem } from '@/modules/staff';
 import { waitlistQueue } from '@/modules/waitlist';
 
@@ -13,6 +14,7 @@ const QUEUES: { queue: StaffQueue; href: string; one?: (id: number) => string }[
   { queue: insiderReportsQueue, href: '/staff/insiders' },
   { queue: waitingSessionsQueue, href: '/staff/insiders' },
   { queue: passRefundsQueue, href: '/staff/plans' },
+  { queue: invitationReportsQueue, href: '/staff/invitations' },
   { queue: waitlistQueue, href: '/staff/waitlist' },
 ];
 

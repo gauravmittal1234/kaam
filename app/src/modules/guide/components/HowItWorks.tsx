@@ -138,9 +138,12 @@ export function InThree({ who }: { who: 'candidate' | 'hiring' }) {
 export function HowItWorks({
   who,
   isPathHidden,
+  children,
 }: {
   who: 'candidate' | 'hiring';
   isPathHidden: boolean;
+  /** The whole story, where a page has more to tell than the three pictures. */
+  children?: ReactNode;
 }) {
   const isCandidate = who === 'candidate';
   return (
@@ -153,7 +156,7 @@ export function HowItWorks({
           </ButtonLink>
         }
       />
-      <InThree who={who} />
+      {children ?? <InThree who={who} />}
       <Card>
         <div className={styles.again}>
           <Icon name="idea" />

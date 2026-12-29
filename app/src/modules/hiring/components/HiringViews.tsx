@@ -103,6 +103,7 @@ export function RoleFormView({
                 payMaxInr: role.pay?.max ?? null,
                 applyMethod: posted.applyMethod,
                 applyLink: posted.applyLink,
+                questions: posted.questions,
               }
             : from
               ? valuesFromListed(from)

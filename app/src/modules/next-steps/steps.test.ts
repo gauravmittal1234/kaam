@@ -27,6 +27,20 @@ const tracked = { pitchId: 9, ...JOB, draftsToApprove: 0, sentAt: null, appliedA
 const keys = (some: Record<string, unknown>) => nextSteps(facts(some), NOW).map((s) => s.key);
 
 describe('nextSteps', () => {
+  it('asks to answer an invitation, and goes quiet once it is answered', () => {
+    const asked = { invitationId: 5, ...JOB, status: 'waiting', needsAnswer: true };
+    const [step] = nextSteps(facts({ invitations: [asked] }), NOW);
+    expect(step).toMatchObject({
+      key: 'invitation-5',
+      title: 'Lantern (fictional) invites you to talk',
+      about: 'Senior PM · Lantern (fictional)',
+      href: '/messages/invitations/5',
+    });
+    expect(keys({ invitations: [{ ...asked, status: 'declined', needsAnswer: false }] })).toEqual(
+      [],
+    );
+  });
+
   it('never asks to send what cannot go today', () => {
     const route = { kind: 'inbox', isOpen: true, to: null, opensOn: null, applyUrl: null };
     const titleWith = (some: Record<string, unknown>) =>

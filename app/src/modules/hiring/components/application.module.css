@@ -120,8 +120,8 @@
 }
 .deskTabs {
   composes: tabs from '../../../components/ui/Tabs.module.css';
-  gap: 20px;
-  padding: 0 var(--pad);
+  gap: 14px;
+  padding: 0 16px;
   border-bottom: 1px solid var(--line);
 }
 .deskTabs > [data-yours]::before {
