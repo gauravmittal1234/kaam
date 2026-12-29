@@ -1,0 +1,38 @@
+.sheet {
+  min-height: 100dvh;
+  background: var(--surface);
+}
+.foot {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--sp-2) var(--sp-8);
+  max-width: 1056px;
+  margin: 0 auto;
+  padding: var(--sp-6) 0 var(--sp-12);
+  border-top: 1px solid var(--line);
+  color: var(--mute);
+  font: var(--t-meta);
+}
+.foot p {
+  margin: 0;
+}
+.foot a {
+  color: inherit;
+  text-underline-offset: 3px;
+}
+.wait {
+  max-width: 480px;
+  margin: 20vh auto 0;
+  padding: 0 20px;
+}
+@media (max-width: 1120px) {
+  .foot {
+    margin: 0 20px;
+  }
+}
+@media print {
+  .foot a {
+    display: none;
+  }
+}

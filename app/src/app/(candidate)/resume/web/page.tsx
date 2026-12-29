@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { requirePageUser } from '@/lib/auth';
 import { getConfig } from '@/lib/config';
@@ -23,19 +24,24 @@ export default async function WebResumePage() {
   const [settings, state] = await Promise.all([getResumeSettings(user.id), getWebPage(user.id)]);
   const { grievanceOfficer, invitedEmails } = getConfig();
   return (
-    <WebPageManager
-      // What was published is where the form starts again.
-      key={`${state.address}-${state.publishedAt?.getTime()}`}
-      source={source}
-      settings={settings}
-      state={state}
-      suggested={state.address ? '' : await suggestAddress(source.fullName)}
-      base={pageAddressUrl('')}
-      publishedOn={state.publishedAt ? writeMoment(state.publishedAt) : null}
-      reportTo={grievanceOfficer?.email ?? null}
-      toImprove={await countToImprove(user.id)}
-      ownEmail={user.email}
-      canBeListed={invitedEmails === null}
-    />
+    <>
+      <WebPageManager
+        // What was published is where the form starts again.
+        key={`${state.address}-${state.publishedAt?.getTime()}`}
+        source={source}
+        settings={settings}
+        state={state}
+        suggested={state.address ? '' : await suggestAddress(source.fullName)}
+        base={pageAddressUrl('')}
+        publishedOn={state.publishedAt ? writeMoment(state.publishedAt) : null}
+        reportTo={grievanceOfficer?.email ?? null}
+        toImprove={await countToImprove(user.id)}
+        ownEmail={user.email}
+        canBeListed={invitedEmails === null}
+      />
+      <p>
+        Want one that answers a single job? <Link href="/job-pages">Pages for a job</Link>
+      </p>
+    </>
   );
 }

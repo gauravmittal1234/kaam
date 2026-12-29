@@ -51,6 +51,7 @@ describe('browser-test fixtures', () => {
       'spoken.hear',
       'spoken.write',
       'practice.hear',
+      'fit.read',
       'doors.shorten',
       'practice.review',
       'linkedin.write',

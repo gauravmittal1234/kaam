@@ -723,3 +723,11 @@
 | 737 | The privacy page opens alone (`ROLISH_POLICIES=private`), with support@rolish.in. Terms, refunds and complaints wait for a legal name | Decisions 727, 728 and 731 | People in private testing can read what is kept about them |
 | 738 | The sign-in page is one switch, Job hunting or Hiring, and the whole page turns with it: the line, the colours and the example. The example takes the first name or the company from the address being typed. That happens in the browser only. | It is the first screen a person sees, and two boxes to choose from said nothing of what Rolish does. | Yes |
 | 739 | The sign-in page shows today's count of open jobs in India, from public job boards only, and the marks of the companies with the most. Under 100 jobs the line is left out. | A real number earns trust; a small one does not. | Yes |
+| 750 | "Your page for this job" is a page of its own at `/for/<token>`, made for one posting. The general web resume at `/r/` stays as it is | One answers a job, the other shows a person. One link for both would tell one company about another | Yes |
+| 751 | Each thing asked for is in the posting's own words, and each proof is a line of the person's own. The AI only names phrases and line numbers; code checks both and drops the rest | Nothing can be invented, by the AI or by accident | Yes |
+| 752 | Must-haves cannot be left off the page. A nice-to-have can, and then the count says "answered on this page" | A gap may be told in the person's own words, but never hidden | Yes |
+| 753 | "Shown" needs a line of work, a project or a study. A listed skill alone is "in part" | A word in a list proves little to somebody hiring | Yes |
+| 754 | No percentage and no fit score on the page. A count in words, with what is missing beside it | A score invites doubt, and ours is private to the candidate | Yes |
+| 755 | Contacts start as the person set them for their web resume, and are off when they set none. The file is off until ticked | Sharing is always a choice they made | Yes |
+| 756 | The page stays up when the job closes, until the person takes it down. They are told the job is no longer listed | They gave the link out; it should not break behind their back | Yes |
+| 757 | Views are counted as on a pitch's page: time only, not the owner, not known programs, once a minute | One rule, already explained to people | Yes |

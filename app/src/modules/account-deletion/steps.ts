@@ -26,6 +26,7 @@ export const STEP_ORDER = [
   'assistant',
   'reminders',
   'debrief',
+  'fit', // pages for one job, before the jobs and the pitches they name
   'doors', // before the pitches they are made from
   'interviews', // tells the hiring team that a coming interview is off
   'notetaker',

@@ -1098,6 +1098,9 @@
   "practice.hear": {
     "answer": "At Lantern Labs our checkout was losing people at the payment step. Um, I watched twenty of them try it and saw that they did not trust the last page. I moved the total to the top and removed two fields. Basically the drop-off came down from 31% to 22% in two quarters."
   },
+  "fit.read": {
+    "$responder": "fit.read"
+  },
   "doors.shorten": {
     "$responder": "doors.shorten"
   },

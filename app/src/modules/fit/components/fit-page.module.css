@@ -1,0 +1,620 @@
+/*
+ * One job beside one person. Three columns hold the whole page: what is asked, the rail between,
+ * what shows it. The rail is the only thing that is drawn.
+ */
+.frame {
+  container-type: inline-size;
+  --ask: minmax(0, 21fr);
+  --rail: 72px;
+  --say: minmax(0, 34fr);
+  --rail-x: 0;
+  background: var(--surface);
+  color: var(--ink);
+}
+.page {
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 72px 32px 96px;
+}
+.page :is(h1, h2, h3, p, ul, figure, blockquote) {
+  margin: 0;
+  padding: 0;
+}
+.page ul {
+  list-style: none;
+}
+.page a {
+  color: inherit;
+  text-decoration: underline;
+  text-decoration-color: var(--line2);
+  text-underline-offset: 4px;
+}
+.page a:hover {
+  text-decoration-color: currentColor;
+}
+.page :is(a, button):focus-visible {
+  outline: 2px solid var(--ind);
+  outline-offset: 3px;
+  border-radius: 2px;
+}
+
+/* --- screen one --- */
+.hero {
+  display: grid;
+  grid-template-columns: var(--ask) var(--rail) var(--say);
+  row-gap: 56px;
+}
+.hero h1 {
+  grid-column: 1 / -1;
+  max-width: 24em;
+  font: 400 36px/44px var(--disp);
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+.hero h1 strong {
+  font-weight: 650;
+}
+.lead {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-6);
+}
+.count span {
+  display: block;
+}
+.count span + span {
+  color: var(--mute);
+}
+.count {
+  font: 400 18px/28px var(--body);
+  text-wrap: pretty;
+}
+.reach {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--sp-3);
+  font: 400 14px/24px var(--body);
+  color: var(--ink2);
+}
+.reach li {
+  overflow-wrap: anywhere;
+}
+.page a.write {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 20px;
+  border-radius: var(--r-full);
+  background: var(--ind);
+  color: var(--surface);
+  font: 600 14px/20px var(--body);
+  text-decoration: none;
+  transition: background var(--fast) var(--ease);
+}
+.page a.write:hover {
+  background: var(--ind-press);
+}
+.best {
+  grid-column: 3;
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-8);
+}
+.best h2 {
+  margin-bottom: calc(-1 * var(--sp-5));
+  color: var(--mute);
+  font: 600 14px/20px var(--body);
+}
+.best blockquote {
+  font: 500 24px/34px var(--disp);
+  letter-spacing: -0.012em;
+  text-wrap: pretty;
+}
+.best figcaption {
+  margin-top: var(--sp-2);
+  font: 400 14px/20px var(--body);
+  color: var(--mute);
+}
+
+/* --- the two halves --- */
+.answers {
+  margin-top: 88px;
+}
+.strip {
+  position: sticky;
+  top: var(--fit-top, 0px);
+  z-index: 2;
+  display: grid;
+  grid-template-columns: var(--ask) var(--rail) var(--say);
+  align-items: center;
+  background: var(--surface);
+  border-bottom: 1px solid var(--line2);
+}
+.asking {
+  padding: var(--sp-3) 0;
+}
+.asking h2 {
+  font: 600 20px/28px var(--body);
+  letter-spacing: -0.01em;
+}
+.hint {
+  display: flex;
+  align-items: baseline;
+  column-gap: var(--sp-3);
+  font: 400 14px/20px var(--body);
+  color: var(--mute);
+}
+.hint span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.hint button {
+  flex: none;
+  margin: calc(-1 * var(--sp-2)) 0;
+  padding: var(--sp-2) 0;
+  border: 0;
+  background: none;
+  color: var(--ind);
+  font: 600 14px/20px var(--body);
+  cursor: pointer;
+}
+.places {
+  grid-column: 3;
+  display: flex;
+  gap: var(--sp-8);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.places::-webkit-scrollbar {
+  display: none;
+}
+.places li {
+  position: relative;
+  flex: none;
+  max-width: 200px;
+}
+.tab {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  padding: var(--sp-3) 0;
+  border: 0;
+  background: none;
+  color: var(--mute);
+  font: 400 13px/18px var(--body);
+  text-align: left;
+}
+.page a.tab {
+  text-decoration: none;
+}
+.tab b {
+  overflow: hidden;
+  color: var(--ink);
+  font: 600 14px/20px var(--body);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+div.tab b {
+  color: var(--mute);
+  font-weight: 500;
+}
+button.tab {
+  cursor: pointer;
+}
+.places li .tab b,
+.places li .tab {
+  transition: color var(--menu) var(--ease);
+}
+button.tab:hover b,
+.places li[data-state='lit'] b {
+  color: var(--ind);
+}
+.places li[data-state='dim'] b {
+  color: var(--mute);
+}
+.arm {
+  position: absolute;
+  bottom: -1px;
+  left: 0;
+  width: 0;
+  height: 2px;
+  background: var(--ind);
+  transition:
+    left var(--enter) var(--ease),
+    width var(--enter) var(--ease);
+}
+
+.rows {
+  position: relative;
+}
+/* The rail at rest. */
+.rows::before,
+.stem {
+  position: absolute;
+  top: 0;
+  /* The middle of the second column: the two outer ones share what it leaves. */
+  left: calc((100% - var(--rail)) * 21 / 55 + var(--rail) / 2);
+  width: 1px;
+}
+.rows::before {
+  content: '';
+  bottom: 0;
+  background: var(--line);
+}
+.stem {
+  width: 2px;
+  height: 0;
+  margin-left: -0.5px;
+  background: var(--ind);
+  transition: height var(--move) var(--ease);
+}
+.row {
+  display: grid;
+  grid-template-columns: var(--ask) var(--rail) var(--say);
+}
+.page .rows > ul:first-of-type {
+  padding-top: var(--sp-4);
+}
+.page .head {
+  padding: var(--sp-8) 0 var(--sp-2);
+  font: 600 20px/28px var(--body);
+  letter-spacing: -0.01em;
+}
+.row {
+  scroll-margin-top: 140px;
+  padding: var(--sp-5) 0;
+}
+.row h3 {
+  font: 600 18px/28px var(--body);
+  letter-spacing: -0.006em;
+  text-wrap: pretty;
+  overflow-wrap: anywhere;
+}
+.row h3::first-letter,
+.row h3 button::first-letter {
+  text-transform: uppercase;
+}
+.row h3 button {
+  display: inline-block;
+  width: 100%;
+  margin: calc(-1 * var(--sp-2)) 0;
+  padding: var(--sp-2) 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  letter-spacing: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.row h3 button:hover {
+  color: var(--ind);
+}
+.dot {
+  position: relative;
+  z-index: 1;
+  justify-self: center;
+  box-sizing: border-box;
+  width: 13px;
+  height: 13px;
+  margin-top: 8px;
+  border: 2px solid var(--ink);
+  border-radius: 50%;
+  background: var(--ink);
+  box-shadow: 0 0 0 5px var(--surface);
+  transition:
+    border-color var(--menu) var(--ease),
+    background-color var(--menu) var(--ease);
+}
+[data-answer='partly'] .dot {
+  background: linear-gradient(90deg, currentColor 50%, var(--surface) 50%);
+}
+[data-answer='gap'] .dot {
+  border-color: var(--control);
+  background: var(--surface);
+}
+.proof {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+  font: 400 18px/28px var(--body);
+  text-wrap: pretty;
+  overflow-wrap: anywhere;
+}
+.proof small {
+  display: block;
+  margin-top: 2px;
+  color: var(--mute);
+  font: 400 14px/20px var(--body);
+}
+.proof p.kind {
+  margin-bottom: calc(-1 * var(--sp-2));
+  padding: 4px 0;
+  color: var(--mute);
+  font: 600 14px/20px var(--body);
+}
+.proof .note {
+  color: var(--ink2);
+  font: 400 16px/24px var(--body);
+}
+[data-answer='gap'] .proof {
+  color: var(--ink2);
+}
+
+/* Missing, with nothing said about it: told plainly and briefly. */
+.row[data-bare] {
+  padding: var(--sp-1) 0;
+}
+.row:not([data-bare]) + .row[data-bare] {
+  padding-top: var(--sp-5);
+}
+.row[data-bare] h3 {
+  font-weight: 400;
+}
+.row[data-bare] .kind {
+  margin: 0;
+  font-weight: 400;
+}
+
+/* the same marks beside a place, small */
+.tab small {
+  display: flex;
+  gap: 5px;
+  padding: 6px 0 2px;
+}
+.tab .dot {
+  width: 8px;
+  height: 8px;
+  margin: 0;
+  border-width: 1.5px;
+  box-shadow: none;
+}
+.dot[data-mark='partly'] {
+  background: linear-gradient(90deg, currentColor 50%, var(--surface) 50%);
+}
+.tab .dot {
+  color: var(--ink);
+}
+[data-state='lit'] .tab .dot {
+  border-color: var(--ind);
+  color: var(--ind);
+}
+[data-state='lit'] .tab .dot[data-mark='proven'] {
+  background: var(--ind);
+}
+[data-state='dim'] .tab .dot {
+  border-color: var(--line2);
+  color: var(--line2);
+}
+[data-state='dim'] .tab .dot[data-mark='proven'] {
+  background: var(--line2);
+}
+
+/* chosen, and not chosen */
+.row,
+.row .proof small {
+  transition: color var(--menu) var(--ease);
+}
+.words {
+  background: linear-gradient(var(--ind-soft), var(--ind-soft)) no-repeat 0 0 / 0 100%;
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+  transition: background-size var(--move) var(--ease);
+}
+[data-state='lit'] .words:not([data-other]) {
+  background-size: 100% 100%;
+}
+.row[data-state='lit'] .dot {
+  border-color: var(--ind);
+  color: var(--ind);
+}
+.row[data-state='lit'][data-answer='proven'] .dot {
+  background: var(--ind);
+}
+.row[data-state='dim'],
+.row[data-state='dim'] .proof {
+  color: var(--mute);
+}
+.row[data-state='dim'] .dot {
+  border-color: var(--line2);
+  color: var(--line2);
+}
+.row[data-state='dim'][data-answer='proven'] .dot {
+  background: var(--line2);
+}
+
+/* --- everything they did --- */
+.history {
+  margin-top: 88px;
+}
+.history > h2 {
+  padding-bottom: var(--sp-4);
+  border-bottom: 1px solid var(--line2);
+  font: 600 20px/28px var(--body);
+  letter-spacing: -0.01em;
+}
+.place {
+  display: grid;
+  grid-template-columns: var(--ask) var(--rail) var(--say);
+  scroll-margin-top: 104px;
+  padding: var(--sp-6) 0;
+  border-bottom: 1px solid var(--line);
+  font: 400 14px/22px var(--body);
+}
+.place:last-child {
+  border-bottom: 0;
+}
+.place header {
+  color: var(--mute);
+}
+.place h3 {
+  color: var(--ink);
+  font: 600 16px/24px var(--body);
+}
+.did {
+  grid-column: 3;
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+  color: var(--ink2);
+  font: 400 16px/24px var(--body);
+}
+.did ul {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+}
+.did li[data-proof] {
+  color: var(--ink);
+}
+.back {
+  display: block;
+  color: var(--mute);
+  font: 400 13px/20px var(--body);
+}
+
+/* --- narrow: the rail goes to the edge and an answer stands under its question --- */
+@container (max-width: 920px) {
+  .page {
+    --rail: 48px;
+    padding: 48px 32px 64px;
+  }
+  .hero {
+    row-gap: 40px;
+  }
+  .hero h1 {
+    font-size: 28px;
+    line-height: 36px;
+  }
+  .best blockquote {
+    font-size: 20px;
+    line-height: 30px;
+  }
+  .answers,
+  .history {
+    margin-top: 64px;
+  }
+}
+@container (max-width: 680px) {
+  .page {
+    padding: 40px 20px 64px;
+  }
+  .hero {
+    display: flex;
+    flex-direction: column;
+    gap: var(--sp-8);
+  }
+  .best {
+    order: 1;
+    gap: var(--sp-6);
+  }
+  .lead {
+    order: 2;
+  }
+  .answers,
+  .history {
+    margin-top: 56px;
+  }
+  .strip {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    margin: 0 -20px;
+    padding: 0 20px;
+  }
+  .asking {
+    padding-bottom: 0;
+  }
+  .hint {
+    justify-content: space-between;
+  }
+  .places {
+    gap: var(--sp-6);
+    margin: 0 -20px;
+    padding: 0 20px;
+  }
+  .rows::before,
+  .stem {
+    left: 6px;
+  }
+  .row {
+    grid-template-columns: 13px minmax(0, 1fr);
+    column-gap: 19px;
+  }
+  .page .head {
+    padding-left: 32px;
+  }
+  .row[data-bare] .proof {
+    margin-top: calc(-1 * var(--sp-2));
+  }
+  .row h3 {
+    grid-column: 2;
+    grid-row: 1;
+  }
+  .dot {
+    grid-column: 1;
+    grid-row: 1;
+  }
+  .proof {
+    grid-column: 2;
+    margin-top: var(--sp-1);
+    font-size: 16px;
+    line-height: 26px;
+  }
+  .place {
+    display: flex;
+    flex-direction: column;
+    gap: var(--sp-3);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .arm,
+  .stem,
+  .words {
+    transition: none;
+  }
+}
+
+@media print {
+  .page {
+    max-width: none;
+    padding: 0;
+  }
+  .stem,
+  .hint,
+  .places,
+  .page a.write {
+    display: none;
+  }
+  .hero ul {
+    font-size: 12px;
+  }
+  .strip {
+    position: static;
+    margin: 0;
+    padding: 0;
+  }
+  .answers,
+  .history {
+    margin-top: 32px;
+  }
+  .hero {
+    row-gap: 24px;
+  }
+  .row {
+    padding: 8px 0;
+  }
+  .row,
+  .place,
+  .best figure {
+    break-inside: avoid;
+  }
+  .dot {
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+}

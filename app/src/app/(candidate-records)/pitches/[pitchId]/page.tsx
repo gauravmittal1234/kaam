@@ -4,6 +4,8 @@ import { cache } from 'react';
 import { requirePageUser } from '@/lib/auth';
 import { getConfig } from '@/lib/config';
 import { indiaDate } from '@/lib/india-time';
+import { getPageForPitch } from '@/modules/fit';
+import { MakePageButton } from '@/modules/fit/components';
 import { DoorsLink } from '@/modules/doors/components/DoorsLink';
 import { getCompanyLogos } from '@/modules/companies';
 import { canReceiveOnRolish, getApplyPreview, mapAppliedPitches } from '@/modules/hiring';
@@ -65,6 +67,10 @@ export default async function PitchPage({ params }: { params: Promise<{ pitchId:
   const appliedAt = (await mapAppliedPitches(user.id)).get(pitch.id)?.at ?? null;
   // The caller's own connections at this company, for a note they send on LinkedIn themselves.
   const mail = await mailState(user.id);
+  const jobPage = await getPageForPitch(user.id, pitch.id);
+  const jobPageLink = jobPage ? (
+    <MakePageButton roleId={jobPage.roleId} pageId={jobPage.id} variant="quiet" />
+  ) : null;
   const known = await listConnectionsAtCompany(user.id, pitch.company.id);
   const pay = await getPayView(user.id, pitch.role.id);
   const logos = await getCompanyLogos([pitch.company.id]);
@@ -191,7 +197,10 @@ export default async function PitchPage({ params }: { params: Promise<{ pitchId:
       }
       ownWay={
         hasGone || isSending ? (
-          <DoorsLink pitchId={pitch.id} />
+          <>
+            <DoorsLink pitchId={pitch.id} />
+            {jobPageLink}
+          </>
         ) : (
           <OwnWayCard
             pitchId={pitch.id}
@@ -201,6 +210,7 @@ export default async function PitchPage({ params }: { params: Promise<{ pitchId:
             flagged={pitch.counts.flagged}
           >
             {hasDraft ? <DoorsLink pitchId={pitch.id} /> : null}
+            {jobPageLink}
           </OwnWayCard>
         )
       }

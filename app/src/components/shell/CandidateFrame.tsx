@@ -47,7 +47,7 @@ export async function CandidateFrame({ children }: { children: ReactNode }) {
             badge: waiting.messages,
             badgeLabel: 'waiting for you',
           },
-          { href: '/resume', label: 'Resume', icon: 'file', also: ['/profile'] },
+          { href: '/resume', label: 'Resume', icon: 'file', also: ['/profile', '/job-pages'] },
         ]}
         search={{ href: '/jobs?q=', label: 'jobs', find: findJobsAction }}
         menu={[
