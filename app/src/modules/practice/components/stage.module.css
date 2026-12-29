@@ -1,0 +1,555 @@
+/* Nothing but the question and the answer. Dark, so that the light falls on what is said. */
+.stage {
+  min-height: 100dvh;
+  display: grid;
+  grid-template-rows: auto 1fr;
+  background:
+    radial-gradient(80% 60% at 74% 46%, rgba(59, 63, 216, 0.5), transparent 70%), var(--ink);
+  color: #fff;
+}
+.bar {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  min-height: 72px;
+  padding: 12px 32px;
+}
+.progress {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+.progress strong {
+  font: var(--t-label);
+}
+.pips {
+  display: flex;
+  gap: 6px;
+}
+.pips i {
+  width: 28px;
+  height: 4px;
+  border-radius: 2px;
+  background: rgba(255, 255, 255, 0.24);
+  transition: background-color var(--move);
+}
+.pips [data-state='done'] {
+  background: #fff;
+}
+.pips [data-state='now'] {
+  background: var(--mar);
+}
+.tools {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: auto;
+}
+.tool,
+.end button[aria-haspopup] {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 0 12px;
+  border-radius: var(--r-full);
+  font: var(--t-label);
+  color: var(--ind-band);
+  transition: background-color var(--fast);
+}
+.tool:hover,
+.end button[aria-haspopup]:hover {
+  background: rgba(255, 255, 255, 0.1);
+  color: #fff;
+}
+.tool[aria-pressed='true'] {
+  background: #fff;
+  color: var(--ind-deep);
+}
+.stage :focus-visible {
+  outline-color: var(--mar);
+}
+.main {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 480px);
+  grid-template-rows: 1fr auto;
+  column-gap: 64px;
+  width: 100%;
+  max-width: 1240px;
+  margin: 0 auto;
+  padding: 0 32px;
+  animation: ask var(--move) var(--ease);
+}
+.main:focus,
+.finished:focus,
+.main h1:focus,
+.finished h1:focus {
+  outline: 0;
+}
+@keyframes ask {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+}
+.ask {
+  align-self: center;
+  min-width: 0;
+}
+.main[data-peek] .ask {
+  align-self: start;
+  padding-top: 4dvh;
+}
+.asker {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 20px;
+  font: var(--t-row);
+  color: var(--ind-band);
+}
+.asker span {
+  padding: 2px 10px;
+  border-radius: var(--r-full);
+  background: var(--mar);
+  color: var(--ink);
+  font: var(--t-small);
+}
+.ask h1 {
+  font: 600 36px/46px var(--disp);
+  letter-spacing: -0.02em;
+  text-wrap: pretty;
+  overflow-wrap: anywhere;
+}
+.ask h1[data-long] {
+  font-size: 28px;
+  line-height: 38px;
+}
+.aim {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 24px;
+  color: var(--ind-band);
+  font: var(--t-body);
+}
+.aim i {
+  width: 20px;
+  height: 6px;
+  border-radius: 3px;
+  background: var(--mar);
+}
+
+/* ---- the answer ---- */
+.reply {
+  align-self: center;
+  display: grid;
+  justify-items: center;
+  gap: 16px;
+  min-width: 0;
+}
+.dial {
+  position: relative;
+  width: min(100%, 400px);
+  aspect-ratio: 1;
+}
+.dial svg {
+  display: block;
+  width: 100%;
+}
+.dial > svg path {
+  fill: none;
+  stroke-linecap: round;
+}
+.core {
+  fill: rgba(255, 255, 255, 0.06);
+}
+.rays line {
+  stroke: var(--ind-band);
+  stroke-width: 2.5;
+  stroke-linecap: round;
+}
+.ring {
+  stroke: rgba(255, 255, 255, 0.16);
+  stroke-width: 6;
+}
+.goal {
+  stroke: var(--mar);
+  stroke-width: 6;
+  opacity: 0.55;
+}
+.gone {
+  stroke: #fff;
+  stroke-width: 6;
+}
+.hand {
+  fill: #fff;
+}
+.dial[data-mood='waiting'] .rays line {
+  opacity: 0.5;
+  animation: breathe 3.6s ease-in-out infinite;
+}
+.rays [data-of='1'] {
+  animation-delay: 0.1s !important;
+}
+.rays [data-of='2'] {
+  animation-delay: 0.2s !important;
+}
+.rays [data-of='3'] {
+  animation-delay: 0.3s !important;
+}
+.rays [data-of='4'] {
+  animation-delay: 0.4s !important;
+}
+.rays [data-of='5'] {
+  animation-delay: 0.5s !important;
+}
+@keyframes breathe {
+  50% {
+    opacity: 1;
+  }
+}
+.dial[data-mood='thinking'] .rays {
+  transform-origin: 50% 50%;
+  animation: turn 6s linear infinite;
+}
+.dial[data-mood='thinking'] .rays line {
+  animation: breathe 1.2s ease-in-out infinite;
+  opacity: 0.25;
+}
+@keyframes turn {
+  to {
+    transform: rotate(360deg);
+  }
+}
+.inDial {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+}
+.inDial > * {
+  pointer-events: auto;
+}
+.talk,
+.stop {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 6px;
+  width: 46%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  text-align: center;
+  font: var(--t-row);
+  transition:
+    transform var(--menu) var(--ease),
+    background-color var(--fast);
+}
+.talk {
+  background: #fff;
+  color: var(--ind-deep);
+}
+.talk svg {
+  width: 32px;
+  height: 32px;
+}
+.talk:hover,
+.stop:hover {
+  transform: scale(1.04);
+}
+.talk:active,
+.stop:active {
+  transform: scale(0.97);
+}
+.stage .talk:focus-visible,
+.stage .stop:focus-visible {
+  border-radius: 50%;
+}
+.stop {
+  background: rgba(255, 255, 255, 0.1);
+}
+.stop span,
+.took span {
+  display: block;
+  font: 600 36px/44px var(--disp);
+  font-variant-numeric: tabular-nums;
+}
+.stop b {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font: var(--t-label);
+}
+.stop i {
+  width: 12px;
+  height: 12px;
+  border-radius: 3px;
+  background: var(--mar);
+}
+.took {
+  text-align: center;
+}
+.took b {
+  font: var(--t-label);
+  color: var(--ind-band);
+}
+.writing {
+  width: 40%;
+  text-align: center;
+  font: var(--t-label);
+}
+.player {
+  width: 100%;
+  max-width: 400px;
+  color: var(--ink);
+  animation: ask var(--enter) var(--ease);
+}
+.problem {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  max-width: 400px;
+  padding: 10px 14px;
+  border-radius: var(--r-md);
+  background: var(--red-soft);
+  color: var(--red);
+  font: var(--t-label);
+}
+.problem svg {
+  flex: none;
+  margin-top: 2px;
+}
+.swap {
+  min-height: 40px;
+  padding: 0 12px;
+  border-radius: var(--r-full);
+  font: var(--t-label);
+  color: var(--ind-band);
+}
+.swap:hover {
+  color: #fff;
+  background: rgba(255, 255, 255, 0.1);
+}
+.typing {
+  display: grid;
+  gap: 12px;
+  width: 100%;
+}
+.typing textarea {
+  min-height: 280px;
+  max-height: 50dvh;
+  padding: 20px;
+  border: 0;
+  border-radius: 16px;
+  background: var(--surface);
+  color: var(--ink);
+  font: var(--t-read);
+}
+.typing p {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  font: var(--t-meta);
+  color: var(--ind-band);
+}
+.gauge {
+  fill: rgba(255, 255, 255, 0.16);
+}
+.gauge [data-part='goal'] {
+  fill: var(--mar);
+  opacity: 0.6;
+}
+.gauge [data-part='now'] {
+  fill: #fff;
+}
+
+/* ---- the foot ---- */
+.foot {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 20px 0 28px;
+}
+.foot > span {
+  flex: 1;
+}
+.peek,
+.second {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 48px;
+  padding: 0 20px;
+  border-radius: var(--r-full);
+  background: rgba(255, 255, 255, 0.1);
+  font: var(--t-label);
+  transition: background-color var(--fast);
+}
+.peek:hover,
+.second:hover {
+  background: rgba(255, 255, 255, 0.18);
+}
+.peek[aria-expanded='true'] {
+  background: var(--mar);
+  color: var(--ink);
+}
+.second:disabled {
+  opacity: 0.5;
+}
+.stage .next {
+  min-height: 48px;
+  min-width: 160px;
+  padding: 0 28px;
+  border-color: #fff;
+  border-radius: var(--r-full);
+  background: #fff;
+  color: var(--ind-deep);
+}
+.stage .next:hover {
+  background: var(--ind-soft);
+}
+.stage .next:disabled {
+  opacity: 0.4;
+}
+
+/* ---- notes ---- */
+.notes {
+  position: fixed;
+  left: max(32px, calc(50vw - 588px));
+  bottom: 104px;
+  z-index: 5;
+  width: min(460px, calc(100vw - 64px));
+  max-height: min(48dvh, 520px);
+  overflow: auto;
+  padding: 24px;
+  border-radius: 16px;
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: var(--shadow-over);
+  animation: ask var(--enter) var(--ease);
+}
+.notes h2 {
+  font: var(--t-section);
+}
+.notes h3 {
+  margin: 16px 0 6px;
+  font: var(--t-small);
+  color: var(--mute);
+}
+.notes ol,
+.notes ul {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding-left: 20px;
+  font: var(--t-read);
+  line-height: 24px;
+}
+
+/* ---- the end ---- */
+.finished {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 12px;
+  padding: 24px 24px 72px;
+  text-align: center;
+  animation: ask var(--move) var(--ease);
+}
+.finished .dial {
+  width: 220px;
+}
+.finished .inDial svg {
+  width: 56px;
+  height: 56px;
+  color: var(--mar);
+}
+.finished h1 {
+  font: 600 32px/40px var(--disp);
+  letter-spacing: -0.02em;
+}
+.finished p:not([role]) {
+  margin-bottom: 16px;
+  color: var(--ind-band);
+  font: 400 16px/24px var(--body);
+}
+
+@media (max-width: 960px) {
+  .bar {
+    min-height: 60px;
+    padding: 8px 16px;
+  }
+  .tools {
+    gap: 0;
+  }
+  .main {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto 1fr auto;
+    row-gap: 16px;
+    padding: 8px 20px 0;
+  }
+  .ask h1 {
+    font-size: 24px;
+    line-height: 32px;
+  }
+  .ask h1[data-long] {
+    font-size: 20px;
+    line-height: 28px;
+  }
+  .asker {
+    margin-bottom: 8px;
+  }
+  .aim {
+    margin-top: 12px;
+  }
+  .dial {
+    width: min(100%, 300px, 42dvh);
+  }
+  .typing textarea {
+    min-height: 200px;
+  }
+  .foot {
+    position: sticky;
+    bottom: 0;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 0 -20px;
+    padding: 12px 20px max(16px, env(safe-area-inset-bottom));
+    background: linear-gradient(transparent, var(--ink) 24px);
+  }
+  .foot > span {
+    display: none;
+  }
+  .foot > button {
+    flex: 1;
+    justify-content: center;
+    padding: 0 12px;
+    white-space: nowrap;
+  }
+  .stage .next {
+    min-width: 0;
+  }
+  .notes {
+    left: 12px;
+    right: 12px;
+    bottom: 96px;
+    width: auto;
+    max-height: 56dvh;
+  }
+}
+@media (max-width: 640px) {
+  .pips i {
+    width: 12px;
+  }
+  .progress {
+    gap: 10px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .stage * {
+    animation: none !important;
+  }
+}

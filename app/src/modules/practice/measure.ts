@@ -33,6 +33,17 @@ export function fillersIn(text: string): Fillers {
   return { total: words.reduce((sum, { count }) => sum + count, 0), words };
 }
 
+/** Where they stand in the text, for marking them. */
+export const fillerSpans = (text: string): [number, number][] =>
+  FILLERS.flatMap(({ pattern }) =>
+    [...text.matchAll(pattern)].map((match): [number, number] => {
+      // The commas around "like" are not part of the word.
+      const word = match[0].replace(/^[,\s]+|[,\s]+$/g, '');
+      const from = match.index + match[0].indexOf(word);
+      return [from, from + word.length];
+    }),
+  );
+
 export const countWords = (text: string): number => (text.match(/[\p{L}\p{N}₹%']+/gu) ?? []).length;
 
 /** What a listener follows with ease, in words a minute. */
