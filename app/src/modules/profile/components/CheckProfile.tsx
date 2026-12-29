@@ -81,6 +81,8 @@ export function CheckProfile({
   const [side, setSide] = useState<'read' | 'resume'>('read');
   const leftAt = useRef({ read: 0, resume: 0 });
   const [error, setError] = useState<string | null>(null);
+  /** They wanted to confirm with lines left: how often, so that each time is said anew. */
+  const [asked, setAsked] = useState(0);
   const [pending, start] = useTransition();
   const title = useRef<HTMLHeadingElement>(null);
 
@@ -134,6 +136,7 @@ export function CheckProfile({
 
   function answer(given: CheckAnswers) {
     setError(null);
+    setAsked(0);
     const next = { ...answers, ...given };
     for (const name of TOP_FACTS) {
       // A fact at the top has one place to stand, so leaving it out empties it.
@@ -183,6 +186,7 @@ export function CheckProfile({
     setError(null);
     const trouble = draft.findTrouble();
     if (open[0] && !isRestLeftOut) {
+      setAsked(asked + 1);
       show(open[0].key);
       return;
     }
@@ -193,7 +197,7 @@ export function CheckProfile({
     }
     start(async () => {
       const result = await reach(() =>
-        saveProfileAction(input, resumeFileId, { answers, isRestLeftOut }),
+        saveProfileAction(draft.build(true), resumeFileId, { answers, isRestLeftOut }),
       );
       setLeaving(false);
       if (!result.ok) {
@@ -220,6 +224,8 @@ export function CheckProfile({
   // Inside a drawer nothing is asked again.
   const quiet = { ...draft, isUnsure: () => false, agreed: new Set(Object.keys(read.sources)) };
   const leftOut = steps.filter((each) => each.refs.every(isOut)).length;
+  /** Lines that stand in the resume word for word. They are confirmed together, by the one button. */
+  const foundCount = Object.values(read.sources).filter((source) => source !== null).length;
   const canLeaveRest = open.length > 0 && !open.some(({ refs }) => refs.some(isNeeded));
 
   return (
@@ -232,7 +238,9 @@ export function CheckProfile({
             subtitle={
               steps.length === 0
                 ? 'We found every line in your resume. Look it over, then confirm.'
-                : 'Only what you check goes into your profile, your pitches and your resume.'
+                : foundCount > 0
+                  ? `We found ${plural(foundCount, 'detail')} in your resume: one press at the end confirms them. ${steps.length === 1 ? 'Look first at the one we could not find.' : `Look first at the ${steps.length} we could not find.`}`
+                  : 'We could not find these lines in your resume, so look at each one.'
             }
           />
         </div>
@@ -275,7 +283,12 @@ export function CheckProfile({
               skills={draft.skills}
               near={near === null ? null : (lines[near]?.replace(/^[\s•*-]+/, '').trim() ?? null)}
               title={title}
-              onMove={(by) => show(steps[at + by]?.key ?? null)}
+              asked={isOpen(step) ? asked : 0}
+              left={open.length}
+              onMove={(by) => {
+                setAsked(0);
+                show(steps[at + by]?.key ?? null);
+              }}
               onAnswer={answer}
               onRewrite={rewrite}
               onEdit={() => setEntry(step.entry ?? null)}
@@ -416,7 +429,10 @@ export function CheckProfile({
                 <EditToggle
                   what="skills"
                   isOpen={editing.skills}
-                  onPress={() => setEditing({ ...editing, skills: !editing.skills })}
+                  onPress={() => {
+                    if (editing.skills) draft.addTypedSkill();
+                    setEditing({ ...editing, skills: !editing.skills });
+                  }}
                 />
               }
             >

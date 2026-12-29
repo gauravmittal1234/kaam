@@ -24,7 +24,11 @@ export const metadata: Metadata = { title: 'Your resume' };
 export const dynamic = 'force-dynamic';
 
 /** Resume in, profile out: start, reading, check and confirm, or what went wrong. */
-export default async function OnboardingPage() {
+export default async function OnboardingPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ way?: string | string[] }>;
+}) {
   const user = await requirePageUser('candidate');
   const [state, preferences] = await Promise.all([
     getOnboardingState(user.id),
@@ -32,19 +36,27 @@ export default async function OnboardingPage() {
   ]);
   // Preferences are the step after this one, until they have been saved once.
   const isSetup = !state.hasProfile && !preferences.isSaved;
+  const { way } = await searchParams;
+  const intake = (
+    <ResumeIntake
+      key={String(way)}
+      startWith={way === 'paste' ? 'paste' : 'file'}
+      // The one that did not work is kept until this one takes its place.
+      isInstead={state.stage === 'failed' || state.stage === 'unreadable'}
+      hasProfile={state.hasProfile}
+      isSetup={isSetup}
+      other={
+        <>
+          <TellInstead userId={user.id} />
+          <LinkedInImport />
+        </>
+      }
+    />
+  );
   switch (state.stage) {
     case 'start':
       return isResumeReadingOn() ? (
-        <ResumeIntake
-          hasProfile={state.hasProfile}
-          isSetup={isSetup}
-          other={
-            <>
-              <TellInstead userId={user.id} />
-              <LinkedInImport />
-            </>
-          }
-        />
+        intake
       ) : (
         <Stack>
           <ResumeReadingOff hasProfile={state.hasProfile} />
@@ -77,6 +89,7 @@ export default async function OnboardingPage() {
     }
     case 'unreadable':
     case 'failed':
+      if ((way === 'paste' || way === 'file') && isResumeReadingOn()) return intake;
       return (
         <ResumeProblem
           kind={state.stage}

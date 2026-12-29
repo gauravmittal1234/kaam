@@ -23,6 +23,19 @@
   gap: 8px;
 }
 
+/* What to do after a reading that did not work: the main way, and the others under it. */
+.recover {
+  display: grid;
+  gap: 12px;
+  width: 100%;
+  max-width: 400px;
+}
+.recover .others {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+  margin-top: 12px;
+}
+
 /* ---- the file ---- */
 .page {
   display: grid;

@@ -7,6 +7,7 @@ import { requestMatchRecompute } from '@/modules/matching';
 import {
   deleteVoiceIntro,
   discardPendingResume,
+  retryResume,
   getPreferences,
   saveCheckProgress,
   savePreferences,
@@ -29,6 +30,15 @@ export async function submitResumeTextAction(text: unknown): Promise<ActionResul
   return asCandidate('resume.paste_failed', async (user) => {
     const parsed = textSchema.safeParse(text);
     await submitResumeText(user.id, parsed.success ? parsed.data : '');
+    revalidatePath('/onboarding');
+    return {};
+  });
+}
+
+/** Read the resume that did not work once more, as it was given. */
+export async function retryResumeAction(): Promise<ActionResult> {
+  return asCandidate('resume.retry_failed', async (user) => {
+    await retryResume(user.id);
     revalidatePath('/onboarding');
     return {};
   });
