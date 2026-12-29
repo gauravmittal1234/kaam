@@ -24,6 +24,7 @@ it('sets the company’s line beside the candidate’s own, and only quotes', ()
   expect(pairs[0]).toEqual({
     skill: 'Pricing',
     need: 'Run pricing for new payment methods',
+    missing: [],
     yours: {
       text: 'Led pricing for 3 markets',
       where: 'Product Manager, Lantern',
@@ -32,6 +33,17 @@ it('sets the company’s line beside the candidate’s own, and only quotes', ()
     },
   });
   expect(pairs[2]?.yours).toBeNull();
+});
+
+it('says which part of a line is not met, and puts what is met whole first', () => {
+  const pairs = evidencePairs(
+    'What we look for:\n• Roadmapping and stakeholder management\n• Work in SQL every week',
+    { ...PERSON, skills: [{ name: 'Roadmapping' }, { name: 'SQL' }] },
+  );
+  expect(pairs.map(({ skill, missing }) => [skill, missing])).toEqual([
+    ['SQL', []],
+    ['Roadmapping', ['Stakeholder management']],
+  ]);
 });
 
 it('cuts a posting at its own headings and loses no line', () => {

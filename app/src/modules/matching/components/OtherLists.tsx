@@ -4,7 +4,7 @@ import { Fit } from '@/components/job-card';
 import { Badge, CompanyMark, Money } from '@/components/ui';
 import type { CompanyLogos } from '@/modules/companies';
 import { workText } from '@/lib/engagement';
-import { formatDay, isOldPosting, postedShort, whereText } from '../format';
+import { fewFacts, formatDay, isOldPosting, postedShort, whereText } from '../format';
 import type { MatchListItem } from '../types';
 import { SaveButton } from './MatchActions';
 import { ReasonList } from './Reasons';
@@ -87,7 +87,10 @@ export function ComparedJobs({
                       {item.isOutsidePreferences ? (
                         <Badge tone="amber">Outside your preferences</Badge>
                       ) : (
-                        <Fit score={item.score} />
+                        <Fit
+                          score={item.score}
+                          few={fewFacts({ pay: item.pay, reasons: item.topReasons })}
+                        />
                       )}
                     </dd>
                   </div>

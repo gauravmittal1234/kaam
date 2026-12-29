@@ -133,6 +133,11 @@
 }
 
 /* ---- why you ---- */
+.few {
+  padding: 0 var(--pad) 12px;
+  font: var(--t-meta);
+  color: var(--ink2);
+}
 .pairs {
   list-style: none;
   margin: 0;
@@ -168,12 +173,23 @@
   background: var(--green);
   color: #fff;
 }
+/* Met in part: neither the tick nor the green of what is met. */
+.pairs li[data-part] > div:last-child {
+  background: var(--mar-soft);
+}
+.pairs li[data-part] > i {
+  background: var(--mar);
+  color: var(--ink);
+}
 .pairs span {
   font: var(--t-small);
   color: var(--mute);
 }
 .pairs li > div:last-child span {
   color: var(--green);
+}
+.pairs li[data-part] > div:last-child span {
+  color: var(--mar-text);
 }
 .pairs p {
   margin-top: 2px;

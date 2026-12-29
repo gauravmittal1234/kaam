@@ -89,4 +89,14 @@ describe('Fit', () => {
     expect(shown).toContain(word);
     expect(shown.replace(/<[^>]+>/g, '')).toContain(`Fit score ${score} of 100`);
   });
+
+  it.each([
+    [85, 'Likely fit'],
+    [65, 'Likely fit'],
+    [40, 'Partial fit'],
+  ])('says no more than it knows when %i rests on few facts', (score, word) => {
+    const shown = html(<Fit score={score} few="Few facts to go on." />);
+    expect(shown).toContain(word);
+    expect(shown).not.toContain('Strong');
+  });
 });

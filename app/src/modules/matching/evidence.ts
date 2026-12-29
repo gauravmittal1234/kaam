@@ -1,5 +1,5 @@
 import { descriptionBlocks, listItem } from '@/lib/description-blocks';
-import { namesSkill } from './score';
+import { namesSkill, skillsLacking } from './score';
 
 /**
  * Why somebody fits, as their words beside the company's: a line of the posting that names a
@@ -9,6 +9,8 @@ import { namesSkill } from './score';
 export interface EvidencePair {
   skill: string;
   need: string;
+  /** What else the same line asks for that is not in their profile: it is met in part only. */
+  missing: string[];
   /** Null when the skill is only in their list of skills. */
   yours: { text: string; where: string; title: string; company: string } | null;
 }
@@ -45,23 +47,34 @@ export function evidencePairs(description: string, person: Person, most = 3): Ev
       company: job.company,
     })),
   );
+  const listed = person.skills.map(({ name }) => name);
   const found = person.skills.flatMap((skill) => {
     const { name } = skill;
     const need = lines.find((line) => names(line, skill));
     if (!need) return [];
-    return [{ skill: name, need, yours: own.find(({ text }) => names(text, skill)) ?? null }];
+    const missing = skillsLacking(need, listed);
+    return [
+      { skill: name, need, missing, yours: own.find(({ text }) => names(text, skill)) ?? null },
+    ];
   });
   // One line of either side is quoted once: the second time it proves nothing more.
   const seen = new Set<string>();
-  return found
-    .sort((a, b) => Number(b.yours !== null) - Number(a.yours !== null))
-    .filter(({ need, yours }) => {
-      const quoted = [need, ...(yours ? [yours.text] : [])];
-      if (quoted.some((text) => seen.has(text))) return false;
-      quoted.forEach((text) => seen.add(text));
-      return true;
-    })
-    .slice(0, most);
+  return (
+    found
+      // What is met whole comes first, then what they can show and not only list.
+      .sort(
+        (a, b) =>
+          Number(a.missing.length > 0) - Number(b.missing.length > 0) ||
+          Number(b.yours !== null) - Number(a.yours !== null),
+      )
+      .filter(({ need, yours }) => {
+        const quoted = [need, ...(yours ? [yours.text] : [])];
+        if (quoted.some((text) => seen.has(text))) return false;
+        quoted.forEach((text) => seen.add(text));
+        return true;
+      })
+      .slice(0, most)
+  );
 }
 
 export interface PostingSection {
