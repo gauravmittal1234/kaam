@@ -75,6 +75,18 @@
   </div></div>
 </div></section>
 
+<section id="practice"><div class="wrap">
+  <div class="bighead"><h2>Say it out loud before it counts</h2><p>Start the clock and answer as you would on the day. This page does not listen, and nothing is recorded.</p></div>
+  <div class="prac">
+    <div class="pr-l"><p class="pr-q" id="prQ">{{pr_q}}</p>
+      <p class="pr-t js-only" id="prT">0:00</p>
+      <div class="pr-b" id="prB" aria-hidden="true"><i></i><b></b></div>
+      <p class="pr-s" id="prS" role="status">A good answer to this one takes {{pr_len}}.</p>
+      <div class="acts js-only"><button class="btn" type="button" id="prGo">Start the clock</button><button class="btn line" type="button" id="prNext">Another question</button></div></div>
+    <div class="pr-r"><h3>What to get in</h3><ul id="prN">{{pr_needs}}</ul><p class="pr-n">In Rolish this is a whole interview: 3, 5 or 8 questions about the job and your resume. You speak or type, and get notes on each answer.</p></div>
+  </div>
+</div></section>
+
 <section class="check" id="check"><div class="wrap">
   <div class="bighead"><h2>Try it on your own resume. Watch nothing leave</h2><p>Paste it, or a few lines of it. This check asks for the numbers your lines leave out. It gives no score, and it runs inside this page.</p></div>
   <div class="lanes" id="lanes" hidden><canvas id="lanesC" aria-hidden="true"></canvas><p class="ln-a">What you type</p><p class="ln-b">Internet requests</p><p class="ln-n"><b id="asked">0</b> <span id="askedW">since you began</span></p></div>
@@ -100,7 +112,7 @@
     <fieldset><legend class="sr">Resume design</legend><div><p>On paper</p>{{papers}}</div><div id="web"><p>On the web</p>{{webs}}</div></fieldset>
     <div class="rack" id="rack">{{rack}}</div>
   </div>
-  <p class="wear-n">Real designs. The people in them are made up. <a href="/resume-templates/">Download the paper ones free, with no account</a>. Inside Rolish, the same facts also become a stronger LinkedIn headline and summary, for you to paste.</p>
+  <p class="wear-n">Real designs. The people in them are made up. <a href="/resume-templates/">Download the paper ones free, with no account</a>.</p>
 </div></section>
 
 <section class="pay-s" id="pay"><div class="wrap">
@@ -113,6 +125,11 @@
     <dl class="bar-k"><div><dt class="b1">In hand</dt><dd id="k1">{{hand}}</dd></div><div><dt class="b2">PF and gratuity</dt><dd id="k2">{{pf}}</dd></div><div><dt class="b3">Taxes</dt><dd id="k3">{{tax}}</dd></div></dl>
     <p class="fine">An estimate for 2026-27, new tax regime, with basic at half of CTC and no variable pay. <a href="/tools/in-hand-salary-calculator/">Change the details, or compare two offers</a></p>
   </form>
+</div></section>
+
+<section class="tint" id="also"><div class="wrap split">
+  <div class="bighead side"><h2>Around every application</h2><p>The rest of the search, in the same place.</p></div>
+  {{also}}
 </div></section>
 
 <section id="faq"><div class="wrap split">

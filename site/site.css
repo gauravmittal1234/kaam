@@ -429,10 +429,16 @@ footer{background:var(--ink);color:#fff;padding:clamp(48px,6vw,88px) 0 36px;font
 }
 /* what anyone can use today, at the end of a page and on the page about private testing */
 .free{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0 28px;flex-basis:100%}.free a{display:block;height:100%;border-top:1px solid var(--line2);padding:18px 0 24px;position:relative}.free b{display:block;font-weight:500;font-size:var(--t3);letter-spacing:-.01em;line-height:1.32}.free span{display:block;margin-top:8px;font-size:var(--s);line-height:1.5;color:var(--ink2)}.free a::after{content:"";position:absolute;left:0;top:-1px;height:3px;width:100%;background:var(--ind);transform:scaleX(0);transform-origin:left;transition:transform .35s var(--ease)}.free a:hover::after{transform:none}.free a:hover b{color:var(--ind)}
-.works{display:grid;grid-template-columns:1.25fr 1.1fr 1fr;gap:32px clamp(28px,4vw,56px);margin-top:32px}.works .more-l{margin-top:16px}
+.have{flex-basis:100%;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 clamp(36px,6vw,96px)}.have a{display:flex;justify-content:space-between;align-items:baseline;gap:4px 24px;padding:18px 0;height:100%;border-top:1px solid var(--line2)}.have b{font-weight:500;font-size:var(--t3);letter-spacing:-.01em;line-height:1.32}.have span{color:var(--ind);text-align:right;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:3px}.have a:hover span{text-decoration-thickness:2px}
+@media (max-width:900px){.have{grid-template-columns:minmax(0,1fr)}}@media (max-width:560px){.have a{display:grid;padding:13px 0}.have span{text-align:left}}
+/* a question with its short answer beside it */
+.short summary>span{display:grid;gap:2px}.short em{font-style:normal;font-weight:400;font-size:var(--t);line-height:1.6;letter-spacing:0;color:var(--ink2)}.short summary:hover em{color:var(--ink2)}
+/* what the reader wants, and where to begin */
+.prose .pick-u,.pick-u{margin:20px 0 8px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 clamp(36px,6vw,96px);max-width:none}.pick-u>div{border-top:1px solid var(--line2);padding:16px 0 20px}.pick-u dt{color:var(--ink2)}.pick-u dd{margin-top:2px;font-weight:500;font-size:var(--t3);letter-spacing:-.01em;line-height:1.32}
+@media (max-width:700px){.pick-u,.prose .pick-u{grid-template-columns:minmax(0,1fr)}.pick-u>div{padding:12px 0 14px}}
 .plan li a{color:var(--ind);text-decoration:underline;text-underline-offset:3px;text-decoration-thickness:1px}.plan li a:hover{text-decoration-thickness:2px}
 .sum p{background:var(--paper);border-radius:12px;box-shadow:var(--lift);padding:20px 28px;display:grid}.sum span{font-size:var(--s);line-height:1.5;color:var(--mute)}.sum b{font-size:var(--t3);letter-spacing:-.01em;line-height:1.32;font-weight:500;font-variant-numeric:tabular-nums}
-@media (max-width:1000px){.free{grid-template-columns:1fr 1fr}.works{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:1000px){.free{grid-template-columns:1fr 1fr}}
 @media (max-width:480px){.free{grid-template-columns:minmax(0,1fr)}.free a{border-top:1px solid var(--line2);padding:14px 0}}
 /* a company with no logo: its letter, in the colours the app gives it (see Avatar.module.css there) */
 .mk{flex:none;display:grid;place-items:center;width:48px;height:48px;border-radius:10px;color:#fff;font-style:normal;font-weight:500;font-size:var(--t3);letter-spacing:-.01em;line-height:1;--deep:#2A2DA8;background:radial-gradient(circle at 100% 100%,color-mix(in srgb,var(--deep),white 18%) 0 52%,transparent 53%),var(--deep)}

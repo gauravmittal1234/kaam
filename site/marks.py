@@ -283,6 +283,10 @@ class Marks:
             return fold + cell('What it is', 'what', ' class="far"') + cell('Who it suits', 'suits') + cell('Price', 'price') + cell('Where it runs', 'runs', ' class="far"')
         rows = ''.join(f'<tr role="row"><th scope="row" role="rowheader">{name(slug, p)}</th>{cells(slug)}</tr>' for slug, p in ones)
         return f'<div class="table all"><table role="table"><thead role="rowgroup"><tr role="row">{"".join(f"""<th scope="col" role="columnheader">{h}</th>""" for h in ("Name", "What it is", "Who it suits", "Price", "Where it runs"))}</tr></thead><tbody role="rowgroup">{rows}</tbody></table></div>'
+    def pick(self, words):
+        """What the reader wants, and the one place to begin. A line is: what they want | links."""
+        link = lambda w: re.sub(r'\[([^\]]+)\]\(([^)]+)\)', r'<a href="\2">\1</a>', esc(w.strip()))
+        return '<dl class="pick-u">' + ''.join(f'<div><dt>{esc(l.split("|")[0].strip())}</dt><dd>{link(l.split("|")[1])}</dd></div>' for l in words.split('\n') if l.strip()) + '</dl>'
     def open(self):
         who = f' We are not connected to {esc(COMPARE[self.product]["name"])}.' if self.product else ' We are not connected to any of the others.'
         return f'<p class="note"><b>Rolish is ours, and it is not open yet.</b> It is in private testing, by invitation, with no sign-up today. It is free and no price has been set.{who}</p>'
@@ -308,6 +312,7 @@ class Marks:
         if (self.product or '@f(' in words or '@hub(' in words) and MONEY.search(words): raise SystemExit(f'The site was not built. A page that compares has a price in its own words: "{MONEY.search(words)[0]}". Put it in site/logic/compare.')
         words = re.sub(r'^```choose\n(.*?)\n```$', lambda m: self.keep(self.choose(m[1])), words, flags=re.S | re.M)
         words = re.sub(r'^```fix\n(.*?)\n```$', lambda m: self.keep(fixes(m[1])), words, flags=re.S | re.M)
+        words = re.sub(r'^```pick\n(.*?)\n```$', lambda m: self.keep(self.pick(m[1])), words, flags=re.S | re.M)
         words = re.sub(r'^@gallery$', lambda m: self.keep(gallery()), words, flags=re.M)
         words = re.sub(r'^@sample\(([\w-]+)\)$', lambda m: self.keep(sample(m[1])), words, flags=re.M)
         words = re.sub(r'^@open$', lambda m: self.keep(self.open()), words, flags=re.M)
