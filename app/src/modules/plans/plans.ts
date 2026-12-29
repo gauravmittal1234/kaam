@@ -176,7 +176,7 @@ export const PLANS: readonly Plan[] = [
     name: '30-day pass',
     days: 30,
     pricePaise: 999_00,
-    extras: { pitch: 15, prep: 7, practice_answer: 50, linkedin_rewrite: 5 },
+    extras: { pitch: 12, prep: 5, practice_answer: 40, linkedin_rewrite: 4 },
   },
   {
     key: 'candidate-90',
@@ -184,7 +184,7 @@ export const PLANS: readonly Plan[] = [
     name: '90-day pass',
     days: 90,
     pricePaise: 2_499_00,
-    extras: { pitch: 40, prep: 20, practice_answer: 125, linkedin_rewrite: 12 },
+    extras: { pitch: 33, prep: 14, practice_answer: 110, linkedin_rewrite: 10 },
   },
   {
     key: 'hiring-30',

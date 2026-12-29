@@ -9,7 +9,7 @@ One-time passes on top of a free plan that has no end date. Nothing renews.
 
 | Who | Free, each month | 30 days | 90 days |
 |---|---|---|---|
-| Candidate | 5 pitches, 2 interview preparations | ₹999: 15 more pitches, 7 more preparations | ₹2,499: 40 and 20 more |
+| Candidate | 5 pitches, 2 interview preparations | ₹999: 12 more pitches, 5 more preparations | ₹2,499: 33 and 14 more |
 | Hiring team | 5 new roles | ₹2,999: 15 more | ₹7,499: 45 more |
 
 The extra ones are a total for the whole pass, not for each month. Interviews in a person's calendar
@@ -39,17 +39,18 @@ practice answer ₹2, a LinkedIn rewrite ₹5, a posted role ₹5, an invitation
 
 | Pass | We keep | Everything used, with the four that are not on yet | Left |
 |---|---|---|---|
-| Candidate 30 days | ₹823 | ₹757 | ₹66 |
-| Candidate 90 days | ₹2,059 | ₹2,030 | ₹29 |
+| Candidate 30 days | ₹823 | ₹590 | ₹233 |
+| Candidate 90 days | ₹2,059 | ₹1,624 | ₹435 |
 | Team 30 days | ₹2,482 | ₹165 | ₹2,317 |
 | Team 90 days | ₹6,205 | ₹515 | ₹5,690 |
 
 A unit test fails if a price or a count is changed so that a pass can lose money. What the table does not carry:
 the free part, up to about ₹242 for one person who uses all of it in a month, plus servers and people's time.
-With only pitches and preparations on, a full 30-day pass costs ₹632.
+With only pitches and preparations on, a full 30-day pass costs ₹490.
 
 The costs are not measured on enough real use yet. Compare them with the `ai_spend` table before
-opening: if a pitch really costs ₹35, the 90-day pass loses money.
+opening: the 90-day pass loses money once a pitch costs about ₹43. The first sizes (15 and 7, 40 and 20)
+left ₹66 and ₹29 and were made smaller on 30 December 2026.
 
 ## What others charge: for job seekers
 

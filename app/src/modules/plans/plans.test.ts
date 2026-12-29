@@ -77,7 +77,7 @@ describe('how much would I need?', () => {
       kind: 'short',
       total: 120,
       free: 15,
-      pass: 40,
+      pass: 33,
     });
   });
 

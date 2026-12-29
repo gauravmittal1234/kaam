@@ -115,7 +115,7 @@ test('a candidate reaches the limit, buys a pass, goes on, and gets the money ba
   // Work goes on where it stopped.
   await page.goto(`/pitches/new?role=${roleId}`);
   await expect(page.getByTestId('left-line')).toHaveText(
-    'This uses one. You have 15 pitches left.',
+    'This uses one. You have 12 pitches left.',
   );
   await expect(page.getByRole('button', { name: 'Write my pitch' })).toBeVisible();
 

@@ -68,9 +68,9 @@ describe('buying, with the stand-in payments', () => {
       status: 'active',
       isLive: false,
       endsAt: new Date('2027-03-12T18:30:00Z'), // midnight in India, after 30 whole days
-      extras: { pitch: 15, prep: 7 },
+      extras: { pitch: 12, prep: 5 },
     });
-    expect(await left()).toBe(20);
+    expect(await left()).toBe(17);
     expect(await books()).toEqual({ gateway: 999, unearned: -999, revenue: 0, due: 0 });
     expect(sent.map((mail) => mail.subject)).toEqual(['Your 30-day pass is on']);
     expect(sent[0]!.body).toContain('until the end of Fri 12 Mar 2027');
@@ -83,7 +83,7 @@ describe('buying, with the stand-in payments', () => {
     const second = await buy(QUARTER, days(10));
     const ends = (await loadPass(first.passId))!.endsAt!;
     expect((await loadPass(second.passId))!.endsAt).toEqual(days(90, ends));
-    expect(await left(days(10))).toBe(60);
+    expect(await left(days(10))).toBe(50);
     expect(await listPasses(me())).toHaveLength(2);
   });
 
