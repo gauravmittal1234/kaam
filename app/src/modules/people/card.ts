@@ -1,5 +1,6 @@
 import type { Engagement } from '@/lib/engagement';
 import { companyKey } from '@/lib/company-name';
+import { yearsWorked } from '@/lib/work-years';
 import { LEVEL_NAMES, levelOf, roleFamilyOf } from '@/modules/matching';
 import type { ConfirmedProfile, Preferences } from '@/modules/profile';
 import { indiaCityOf } from '@/modules/roles';
@@ -71,35 +72,6 @@ export function plainTitle(title: string, employers: string[]): string {
     : 'A kind of work we do not have a word for';
 }
 
-const monthsOf = (
-  job: ConfirmedProfile['experience'][number],
-  now: Date,
-): { from: number; to: number } | null => {
-  if (job.startYear === null) return null;
-  const thisMonth = now.getUTCFullYear() * 12 + now.getUTCMonth();
-  const from = job.startYear * 12 + (job.startMonth ? job.startMonth - 1 : 0);
-  const to =
-    job.isCurrent || job.endYear === null
-      ? thisMonth + 1
-      : job.endYear * 12 + (job.endMonth ? job.endMonth : 0);
-  return to < from ? null : { from, to: Math.min(to, thisMonth + 1) };
-};
-
-/** Full years, with jobs held at the same time counted once. Null when a job has no dates. */
-function yearsIn(jobs: ConfirmedProfile['experience'], now: Date): number | null {
-  const periods = jobs.map((job) => monthsOf(job, now));
-  if (periods.length === 0 || periods.some((period) => period === null)) return null;
-  let months = 0;
-  let reached = -Infinity;
-  for (const { from, to } of (periods as { from: number; to: number }[]).sort(
-    (a, b) => a.from - b.from,
-  )) {
-    months += Math.max(0, to - Math.max(from, reached));
-    reached = Math.max(reached, to);
-  }
-  return Math.floor(months / 12);
-}
-
 /** Is this a job they hold now? A job with no end is one, and so is one that ends this month. */
 export function isHeldNow(
   job: { isCurrent: boolean; endYear: number | null; endMonth: number | null },
@@ -164,7 +136,7 @@ export function cardOf(
       (family): family is string => family !== null,
     ),
     level: latest ? levelOf(latest.title) : null,
-    years: yearsIn(profile.experience, now),
+    years: yearsWorked(profile.experience, now),
     city: home,
     places: [...new Set(places)].slice(0, 5),
     isOpenToRemote: preferences.isOpenToRemote,
@@ -181,7 +153,7 @@ export function cardOf(
     jobs: jobs.slice(0, 5).map((job) => ({
       title: plainTitle(job.title, employers),
       isNow: isHeldNow(job, now),
-      years: yearsIn([job], now),
+      years: yearsWorked([job], now),
     })),
   };
 }

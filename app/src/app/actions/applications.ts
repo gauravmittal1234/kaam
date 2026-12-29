@@ -25,6 +25,11 @@ function idOf(value: unknown, message: string): number {
   if (!id.success) throw errors.notFound(message);
   return id.data;
 }
+/** Checked against the role's own questions where they are saved. */
+const answersSchema = z
+  .array(z.object({ questionId: idSchema, answer: z.string().max(4000) }))
+  .max(20)
+  .default([]);
 const threadIdOf = (value: unknown) => idOf(value, 'That conversation was not found.');
 
 function refresh(applicationId?: number): void {
@@ -35,12 +40,14 @@ function refresh(applicationId?: number): void {
 /**
  * Apply through Rolish with one of the caller's pitches. `fingerprint` names the exact
  * content they were shown; if the pitch differs now, nothing is sent anywhere. `shared` is what
- * they ticked on the same screen. Without it, nothing more is shared.
+ * they ticked on the same screen, and `answers` what they answered there. Without it, nothing more
+ * is shared.
  */
 export async function applyThroughRolishAction(
   pitchId: unknown,
   fingerprint: unknown,
   shared?: unknown,
+  answers?: unknown,
 ): Promise<ActionResult<{ applicationId: number }>> {
   return asCandidate('applications.apply_failed', async (user) => {
     const id = idOf(pitchId, 'That pitch was not found.');
@@ -53,8 +60,11 @@ export async function applyThroughRolishAction(
     if (!facts.success) {
       throw errors.validation(facts.error.issues[0]?.message ?? 'Check what you share.');
     }
+    const given = answersSchema.safeParse(answers);
+    if (!given.success) throw errors.validation('Check your answers.');
     const { applicationId } = await applyThroughRolish(user.id, id, mark.data, {
       shared: facts.data,
+      answers: given.data,
     });
     refresh();
     revalidatePath(`/apply/${id}`);

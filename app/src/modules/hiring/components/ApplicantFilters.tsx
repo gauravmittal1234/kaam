@@ -50,8 +50,8 @@ export function ApplicantFilters({
     });
   };
 
-  const { sort, minYears, city, maxNotice } = chosen;
-  const setCount = [minYears, city, maxNotice].filter((value) => value !== null).length;
+  const { sort, minYears, city, maxNotice, answer } = chosen;
+  const setCount = [minYears, city, maxNotice, answer].filter((value) => value !== null).length;
   const facts = (
     <>
       <Pick
@@ -78,6 +78,29 @@ export function ApplicantFilters({
         named={(value) => `Up to ${value} days`}
         onPick={(value) => go({ maxNotice: value ? Number(value) : null })}
       />
+      {choices.answers.length > 0 || answer ? (
+        <SelectField
+          label="An answer"
+          name="answer"
+          value={answer ? `${answer.questionId}.${answer.value}` : ''}
+          data-on={answer !== null || undefined}
+          onChange={(event) => {
+            const [questionId, value] = event.target.value.split('.');
+            go({ answer: questionId && value ? { questionId: Number(questionId), value } : null });
+          }}
+        >
+          <option value="">Any answer</option>
+          {choices.answers.map((question) => (
+            <optgroup key={question.questionId} label={question.prompt}>
+              {question.choices.map((choice) => (
+                <option key={choice.value} value={`${question.questionId}.${choice.value}`}>
+                  {choice.label} ({choice.count})
+                </option>
+              ))}
+            </optgroup>
+          ))}
+        </SelectField>
+      ) : null}
       <SelectField
         label="Order"
         name="sort"

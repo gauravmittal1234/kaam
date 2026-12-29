@@ -6,6 +6,12 @@ import { applyThroughRolishAction } from '@/app/actions/applications';
 import { Problem, useRun } from '@/components/forms';
 import { ShareFacts, useShareFacts, type ShareStart } from '@/components/forms/ShareFacts';
 import { Button, Dialog, Icon } from '@/components/ui';
+import {
+  AnswerFields,
+  answerFieldId,
+  useAnswers,
+  type AskedQuestion,
+} from '@/modules/hiring/components/AnswerFields';
 import { UnopenedNote, useWorkspace } from '@/modules/pitch/components/Workspace';
 import styles from './apply-sheet.module.css';
 
@@ -21,6 +27,7 @@ export function ApplyButton({
   isCompanyReviewed,
   hasVoiceIntro,
   share: start,
+  questions,
   unchecked,
   isChecking = false,
 }: {
@@ -32,6 +39,8 @@ export function ApplyButton({
   hasVoiceIntro: boolean;
   /** Where the ticks of "Also share" start. */
   share: ShareStart;
+  /** What the role asks, with what their own profile says to it. */
+  questions: AskedQuestion[];
   /** "2 sentences not checked", where there are any. */
   unchecked: string | null;
   isChecking?: boolean;
@@ -42,6 +51,7 @@ export function ApplyButton({
   const [isOpen, setIsOpen] = useState(false);
   const [seen, setSeen] = useState(fingerprint);
   const share = useShareFacts(start);
+  const answers = useAnswers(questions);
   const isChanged = seen !== fingerprint;
   const close = () => {
     setIsOpen(false);
@@ -75,12 +85,18 @@ export function ApplyButton({
               disabled={isChanged}
               data-testid="apply-through-rolish"
               onClick={() => {
+                const missing = answers.firstMissing();
+                if (missing) {
+                  setError(null);
+                  document.getElementById(answerFieldId(missing.id))?.focus();
+                  return;
+                }
                 if (share.problem) {
                   setError(share.problem);
                   return;
                 }
                 run(
-                  () => applyThroughRolishAction(pitchId, seen, share.facts),
+                  () => applyThroughRolishAction(pitchId, seen, share.facts, answers.all),
                   () => router.push(`/apply/${pitchId}`),
                 );
               }}
@@ -94,6 +110,9 @@ export function ApplyButton({
         }
       >
         <div className={styles.sheet}>
+          {questions.length > 0 ? (
+            <AnswerFields questions={questions} answers={answers} companyName={companyName} />
+          ) : null}
           <ul className={styles.facts} aria-label="Who sees this">
             <li>
               <Icon name="people" size="sm" />

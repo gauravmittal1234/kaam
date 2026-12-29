@@ -585,6 +585,16 @@ export function RoleDetailView({
               ) : null}
               <h3>How candidates apply</h3>
               <p>{posted?.applyMethod === 'kaam' ? 'Through Rolish' : role.applyUrl}</p>
+              {posted && posted.questions.length > 0 ? (
+                <>
+                  <h3>What you ask them</h3>
+                  <ol className={styles.asked} data-testid="role-asks">
+                    {posted.questions.map((question) => (
+                      <li key={question.id}>{question.prompt}</li>
+                    ))}
+                  </ol>
+                </>
+              ) : null}
               {role.isEditable ? null : (
                 <>
                   <h3>To change it</h3>

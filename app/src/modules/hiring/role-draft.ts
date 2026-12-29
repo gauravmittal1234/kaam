@@ -7,6 +7,7 @@ import {
 } from '@/lib/engagement';
 import { payProblem } from '@/lib/pay-figures';
 import { lakhOf } from '@/lib/rupees';
+import { MAX_QUESTIONS, QUESTION_KINDS, type QuestionInput } from './question-rules';
 import { APPLY_METHODS, type ApplyMethod, type WorkMode } from './constants';
 import type { CompanyRoleDetail } from './roles';
 import { checkRole, type RolePlace } from './role-check';
@@ -29,6 +30,7 @@ export interface RoleFormValues {
   payMaxInr: number | null;
   applyMethod: ApplyMethod;
   applyLink: string | null;
+  questions?: QuestionInput[];
 }
 
 const textOf = (value: number | null | undefined) => (value == null ? '' : String(value));
@@ -55,15 +57,40 @@ export function startFrom(initial: RoleFormValues | undefined) {
     rupeesTo: inLakh ? '' : textOf(pay[1]),
     applyMethod: initial?.applyMethod ?? ('kaam' as ApplyMethod),
     applyLink: initial?.applyLink ?? '',
+    // Only what is typed about each: the number it has in the database is not the form's.
+    questions: (initial?.questions ?? []).map(
+      ({ kind, prompt, options, isRequired }): QuestionInput => ({
+        kind,
+        prompt,
+        options,
+        isRequired,
+      }),
+    ),
   };
 }
 export type TypedRole = ReturnType<typeof startFrom>;
 
+const isQuestion = (value: unknown): value is QuestionInput => {
+  if (typeof value !== 'object' || value === null) return false;
+  const { kind, prompt, options, isRequired } = value as Record<string, unknown>;
+  return (
+    (QUESTION_KINDS as readonly unknown[]).includes(kind) &&
+    typeof prompt === 'string' &&
+    typeof isRequired === 'boolean' &&
+    Array.isArray(options) &&
+    options.every((option) => typeof option === 'string')
+  );
+};
+
 /** What was kept in the browser, if it still is a role form. Anything else is left. */
 export function readTypedRole(value: unknown): TypedRole | null {
   if (typeof value !== 'object' || value === null) return null;
-  const kept = value as Record<string, unknown>;
-  const blank = startFrom(undefined);
+  // A draft from before a role could ask anything has no questions, and is still a draft.
+  const kept: Record<string, unknown> = { questions: [], ...value };
+  const { questions } = kept;
+  if (!Array.isArray(questions) || questions.length > MAX_QUESTIONS || !questions.every(isQuestion))
+    return null;
+  const { questions: _none, ...blank } = startFrom(undefined);
   for (const [key, example] of Object.entries(blank)) {
     const isSame = Array.isArray(example)
       ? Array.isArray(kept[key]) && kept[key].every((item) => typeof item === 'string')

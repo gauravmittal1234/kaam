@@ -2,6 +2,7 @@ import {
   boolean,
   char,
   integer,
+  jsonb,
   pgTable,
   smallint,
   text,
@@ -21,6 +22,7 @@ const ts = (name: string) => timestamp(name, { withTimezone: true, mode: 'date' 
 const createdAt = () => ts('created_at').notNull().defaultNow();
 const updatedAt = () => ts('updated_at').notNull().defaultNow();
 
+import type { QuestionKind } from './question-rules';
 import type {
   ApplicationSource,
   ApplicationStage,
@@ -179,6 +181,58 @@ export const applicationMessages = pgTable('application_messages', {
   seenAt: ts('seen_at'),
   /** The candidate said it needs no answer. */
   answerDismissedAt: ts('answer_dismissed_at'),
+  createdAt: createdAt(),
+  updatedAt: updatedAt(),
+});
+
+export const roleQuestions = pgTable('role_questions', {
+  id: id(),
+  roleId: integer('role_id').notNull(),
+  position: smallint('position').notNull(),
+  kind: varchar('kind', { length: 10 }).$type<QuestionKind>().notNull(),
+  prompt: varchar('prompt', { length: 200 }).notNull(),
+  options: jsonb('options').$type<string[]>().notNull().default([]),
+  isRequired: boolean('is_required').notNull().default(true),
+  createdAt: createdAt(),
+  updatedAt: updatedAt(),
+  deletedAt: ts('deleted_at'),
+});
+
+export const applicationAnswers = pgTable('application_answers', {
+  id: id(),
+  applicationId: integer('application_id').notNull(),
+  roleQuestionId: integer('role_question_id').notNull(),
+  answer: varchar('answer', { length: 1000 }).notNull(),
+  createdAt: createdAt(),
+});
+
+export const roleCriteria = pgTable('role_criteria', {
+  id: id(),
+  roleId: integer('role_id').notNull(),
+  position: smallint('position').notNull(),
+  name: varchar('name', { length: 60 }).notNull(),
+  hint: varchar('hint', { length: 200 }),
+  createdAt: createdAt(),
+  updatedAt: updatedAt(),
+  deletedAt: ts('deleted_at'),
+});
+
+export const applicationScorecards = pgTable('application_scorecards', {
+  id: id(),
+  applicationId: integer('application_id').notNull(),
+  authorUserId: integer('author_user_id').notNull(),
+  /** Null: a draft, which only its author knows of. */
+  submittedAt: ts('submitted_at'),
+  createdAt: createdAt(),
+  updatedAt: updatedAt(),
+});
+
+export const applicationScores = pgTable('application_scores', {
+  id: id(),
+  scorecardId: integer('scorecard_id').notNull(),
+  roleCriterionId: integer('role_criterion_id').notNull(),
+  score: smallint('score'),
+  evidence: varchar('evidence', { length: 1000 }).notNull().default(''),
   createdAt: createdAt(),
   updatedAt: updatedAt(),
 });

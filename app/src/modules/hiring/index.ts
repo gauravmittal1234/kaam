@@ -154,3 +154,17 @@ export {
 export { COMPANY_ON_HOLD, mayReadApplicants } from './standing';
 export * from './types';
 export { addCompanyWebsite, saveCompanyFacts } from './website';
+export { loadRoleQuestions, type AnswerView, type RoleQuestion } from './questions';
+export { suggestAnswer, type Suggestion } from './suggest-answer';
+export {
+  countScorecards,
+  getRoleCriteria,
+  getScorecards,
+  listScorecards,
+  saveScorecard,
+  setRoleCriteria,
+  type Criterion,
+  type RoleCriteria,
+  type Scorecard,
+  type ScorecardDesk,
+} from './scorecards';

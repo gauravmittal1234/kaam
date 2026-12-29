@@ -1,0 +1,87 @@
+/* The questions of a role, answered on the sheet where a candidate applies. */
+.asks {
+  display: grid;
+  gap: 20px;
+  padding-bottom: 20px;
+  border-bottom: 1px solid var(--line);
+}
+.asks header h3 {
+  font: var(--t-row);
+}
+.asks header p {
+  font: var(--t-meta);
+  color: var(--mute);
+}
+.ask {
+  display: grid;
+  gap: 8px;
+  justify-items: start;
+}
+.ask > :first-child {
+  width: 100%;
+}
+.ask .number input {
+  max-width: 160px;
+}
+.ask fieldset {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.ask legend {
+  padding: 0 0 8px;
+  font: var(--t-label);
+}
+.pair {
+  display: flex;
+  gap: 8px;
+}
+.pair label {
+  min-width: 88px;
+  min-height: var(--ctl);
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 16px;
+  border: 1px solid var(--control);
+  border-radius: var(--r-md);
+  cursor: pointer;
+  transition: background-color var(--fast);
+}
+.pair label:hover {
+  background: var(--tint);
+}
+.pair label:has(:checked) {
+  border-color: var(--ind);
+  background: var(--ind-soft);
+  color: var(--ind-press);
+  font-weight: 600;
+}
+.missing {
+  margin-top: 4px;
+  font: var(--t-meta);
+  font-weight: 600;
+  color: var(--red);
+}
+.suggest {
+  min-height: 36px;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 12px;
+  border-radius: var(--r-md);
+  background: var(--ind-soft);
+  color: var(--ind-press);
+  font: var(--t-meta);
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.suggest:hover {
+  background: var(--ind-band);
+}
+@media (max-width: 640px) {
+  .suggest {
+    min-height: 44px;
+  }
+}

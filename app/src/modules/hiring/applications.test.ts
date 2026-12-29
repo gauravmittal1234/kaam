@@ -739,6 +739,7 @@ describe('what the hiring side sees', () => {
     const detail = await getApplication(priya.actor, id);
     expect(Object.keys(detail ?? {}).sort()).toEqual(
       [
+        'answers',
         'applicationId',
         'candidateName',
         'caseStudyBody',

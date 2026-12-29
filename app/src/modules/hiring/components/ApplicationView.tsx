@@ -20,6 +20,7 @@ import { nextMove, type NextMove } from '../next-move';
 import { backedClaims, headlineOf, ideaOf } from '../sent-text';
 import { CLOSED_STAGES, STAGE_LABEL, toldBy } from '../types';
 import styles from './application.module.css';
+import { Answers } from './Answers';
 import { Desk, DeskButton, type DeskKey, type DeskPart } from './Desk';
 import { Documents } from './Documents';
 import {
@@ -255,6 +256,7 @@ export function ApplicationView({
         </div>
         <div className={styles.beside}>
           <Desk parts={parts} first={firstPart(application, move, isUnread)} />
+          <Answers answers={application.answers} />
           <Backed application={application} />
         </div>
       </div>

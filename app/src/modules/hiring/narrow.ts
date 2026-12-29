@@ -1,4 +1,5 @@
 import { noticeText, type SharedFacts } from '@/lib/shared-facts';
+import type { QuestionKind } from './question-rules';
 
 /**
  * Narrowing and ordering the people who applied to one company. It works on what each of them
@@ -20,6 +21,11 @@ export interface Narrowing {
   city: string | null;
   /** At most this many days, of those who shared it. */
   maxNotice: number | null;
+  /**
+   * One question of the role and what was answered to it: "yes" or "no", the place of a choice in
+   * its list, or the least a number may be. Never words somebody wrote.
+   */
+  answer: { questionId: number; value: string } | null;
 }
 
 export const NOT_NARROWED: Narrowing = {
@@ -28,6 +34,7 @@ export const NOT_NARROWED: Narrowing = {
   minYears: null,
   city: null,
   maxNotice: null,
+  answer: null,
 };
 
 /** With fewer people than this, reading them all is quicker than choosing. */
@@ -45,6 +52,12 @@ export const searchWords = (typed: string) =>
     .trim()
     .slice(0, WORDS_LIMIT);
 
+const ANSWER = /^([1-9]\d{0,8})\.(yes|no|\d{1,7})$/;
+function answerFrom(raw: string | undefined): Narrowing['answer'] {
+  const [, questionId, value] = ANSWER.exec(raw ?? '') ?? [];
+  return questionId && value ? { questionId: Number(questionId), value } : null;
+}
+
 export function narrowingFrom(query: Record<string, string | undefined>, words = ''): Narrowing {
   return {
     sort: APPLICANT_SORTS.find((sort) => sort === query.sort) ?? 'waiting',
@@ -52,30 +65,58 @@ export function narrowingFrom(query: Record<string, string | undefined>, words =
     minYears: whole(query.years, 60) || null,
     city: query.city?.trim().toLowerCase().slice(0, 80) || null,
     maxNotice: whole(query.notice, 365),
+    answer: answerFrom(query.answer),
   };
 }
 
 /** The part of the address that holds it: never the words, and nothing for what is as usual. */
-export function narrowingQuery({ sort, minYears, city, maxNotice }: Narrowing) {
+export function narrowingQuery({ sort, minYears, city, maxNotice, answer }: Narrowing) {
   return Object.entries({
     years: minYears === null ? '' : String(minYears),
     city: city ?? '',
     notice: maxNotice === null ? '' : String(maxNotice),
+    answer: answer ? `${answer.questionId}.${answer.value}` : '',
     sort: sort === 'waiting' ? '' : sort,
   }).filter(([, value]) => value !== '');
 }
 
 /** Somebody may be left out. An order leaves out nobody. */
-export const isNarrowed = ({ words, minYears, city, maxNotice }: Narrowing) =>
-  words !== '' || minYears !== null || city !== null || maxNotice !== null;
+export const isNarrowed = ({ words, minYears, city, maxNotice, answer }: Narrowing) =>
+  words !== '' || minYears !== null || city !== null || maxNotice !== null || answer !== null;
 
 interface Person {
   background: { years: number | null };
   shared: SharedFacts;
   receivedAt: Date;
+  answers?: { questionId: number; answer: string }[];
 }
 
-/** Everything but the words, which the database looks for. */
+interface Asked {
+  id: number;
+  kind: QuestionKind;
+  prompt: string;
+  options: string[];
+}
+const isAnswer = (question: Asked, given: string, value: string) =>
+  question.kind === 'number'
+    ? /^\d+$/.test(value) && Number(given) >= Number(value)
+    : question.kind === 'choice'
+      ? given === question.options[Number(value)]
+      : given === value;
+
+/** Did they answer this question so? A question the role no longer asks finds everybody. */
+export function answersFit(
+  person: Pick<Person, 'answers'>,
+  questions: Asked[],
+  { answer }: Pick<Narrowing, 'answer'>,
+): boolean {
+  const question = answer && questions.find(({ id }) => id === answer.questionId);
+  if (!question) return true;
+  const given = person.answers?.find(({ questionId }) => questionId === question.id);
+  return given !== undefined && isAnswer(question, given.answer, answer.value);
+}
+
+/** Everything but the words, which the database looks for, and the answers. */
 export const fits = (person: Person, { minYears, city, maxNotice }: Narrowing): boolean =>
   (minYears === null || (person.background.years ?? -1) >= minYears) &&
   (city === null || person.shared.city?.toLowerCase() === city) &&
@@ -101,10 +142,50 @@ export interface NarrowChoices {
   years: Choice[];
   cities: Choice[];
   notice: Choice[];
+  /** Per question of the one role that is shown. A short answer is read, not chosen by. */
+  answers: { questionId: number; prompt: string; choices: Choice[] }[];
+}
+
+const NUMBERS = [1, 2, 3, 5, 8, 10, 15, 30, 45, 60, 90];
+const choicesOf = (question: Asked): Omit<Choice, 'count'>[] =>
+  question.kind === 'yes_no'
+    ? [
+        { value: 'yes', label: 'Yes' },
+        { value: 'no', label: 'No' },
+      ]
+    : question.kind === 'choice'
+      ? question.options.map((label, index) => ({ value: String(index), label }))
+      : question.kind === 'number'
+        ? NUMBERS.map((least) => ({ value: String(least), label: `${least} or more` }))
+        : [];
+
+function answerChoices(people: Person[], questions: Asked[]): NarrowChoices['answers'] {
+  return questions
+    .map((question) => {
+      const choices = choicesOf(question)
+        .map((choice) => ({
+          ...choice,
+          count: people.filter((person) =>
+            answersFit(person, [question], {
+              answer: { questionId: question.id, value: choice.value },
+            }),
+          ).length,
+        }))
+        .filter(({ count }) => count > 0 && count < people.length);
+      return {
+        questionId: question.id,
+        prompt: question.prompt,
+        choices:
+          question.kind === 'number'
+            ? choices.filter((choice, index) => choice.count !== choices[index + 1]?.count)
+            : choices,
+      };
+    })
+    .filter(({ choices }) => choices.length > 0);
 }
 
 /** The choices that tell these people apart: one that leaves nobody, or everybody, is not offered. */
-export function choicesFor(people: Person[]): NarrowChoices {
+export function choicesFor(people: Person[], questions: Asked[] = []): NarrowChoices {
   const helps = ({ count }: Choice) => count > 0 && count < people.length;
   const cities = new Map<string, Choice>();
   for (const { shared } of people) {
@@ -129,6 +210,7 @@ export function choicesFor(people: Person[]): NarrowChoices {
     cities: [...cities.values()]
       .filter(helps)
       .sort((a, b) => b.count - a.count || a.label.localeCompare(b.label)),
+    answers: answerChoices(people, questions),
     // "Up to 60" that finds nobody "Up to 45" does not is the same choice twice.
     notice: upTo.filter((choice, index) => choice.count !== upTo[index - 1]?.count),
   };
