@@ -46,7 +46,12 @@ caddyfile() {
   [ -n "$app_host" ] || fail 'APP_URL must look like https://app.example.com'
   site=$(value_of SITE_URL "$1")
   tls=''
-  [[ "$app_host" == *.test ]] && tls='tls internal'
+  if [[ "$app_host" == *.test ]]; then
+    tls='tls internal'
+    # GitHub's machines keep a port 443 of their own on another local address, so a test takes
+    # only the address its names lead to. A real server listens everywhere, as before.
+    printf '{\n\tdefault_bind 127.0.0.1\n}\n'
+  fi
   cat <<T
 $app_host {
 	$tls
