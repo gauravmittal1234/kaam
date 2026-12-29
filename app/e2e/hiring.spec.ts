@@ -254,7 +254,7 @@ test('a hiring user checks their work email, posts a role, and a candidate finds
   await expect(row).toHaveCount(1);
   await expect(row).toContainText('Asha Sample');
   await expect(row).toContainText('Applied through Rolish');
-  await expect(hiring.page.getByTestId('count-new')).toContainText('1');
+  await expect(hiring.page.getByRole('region', { name: 'New', exact: true })).toContainText('1');
   // And among everyone who applied, by role and by stage, with a badge in the navigation.
   await hiring.page.goto(`/hiring/applicants?role=${roleId}&stage=new`);
   const applicant = hiring.page.getByTestId('applicant-row');

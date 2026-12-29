@@ -8,8 +8,13 @@ import {
   listArrivals,
 } from '@/modules/hiring';
 import { getHiringGuide, isFinished } from '@/modules/guide';
-import { InThree, PathFinished, PathLine, PathSteps, PathView } from '@/modules/guide/components';
-import { CompanyOnHold, HiringHomeView, VerifyFirst } from '@/modules/hiring/components';
+import { PathFinished, PathLine, PathSteps, PathView } from '@/modules/guide/components';
+import {
+  CompanyOnHold,
+  HiringHomeView,
+  SampleCard,
+  VerifyFirst,
+} from '@/modules/hiring/components';
 import { listUpcomingForCompany } from '@/modules/interviews';
 import { UpcomingInterviewsCard } from '@/modules/interviews/components';
 import { hiringPanels, linkOfHiringStep } from './path-panels';
@@ -82,8 +87,8 @@ export default async function HiringHomePage() {
                     })}
                     canHide
                   />
-                  {/* With no role there is nothing else here yet: what one leads to. */}
-                  {home.roles.length === 0 ? <InThree who="hiring" /> : null}
+                  {/* With no role there is nothing else here yet: what one leads to, to open and read. */}
+                  {home.roles.length === 0 ? <SampleCard /> : null}
                 </Stack>
               ),
             }

@@ -68,6 +68,8 @@ export { WORK_MODE_LABEL } from '@/lib/engagement';
 export const IN_REVIEW = {
   title: 'Rolish is checking your company',
   text: 'Until then nobody can apply here and no pitches arrive. We email you when it is decided.',
+  /** For a team with no role yet: the one thing worth doing meanwhile. */
+  meanwhile: 'Post your first role now: people can apply to it once we approve your company.',
 } as const;
 
 export const emptyStageCounts = (): Record<ApplicationStage, number> =>

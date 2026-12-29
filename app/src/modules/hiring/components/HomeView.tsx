@@ -11,6 +11,7 @@ import { backedClaims, figureOf, headlineOf, ideaOf, openingOf } from '../sent-t
 import { IN_REVIEW, STAGE_LABEL } from '../types';
 import type { HiringAccount } from '../verify';
 import styles from './home.module.css';
+import { SampleCard } from './SampleApplication';
 import { RoleDrafts } from './RoleDrafts';
 import { busiestFirst, RolesTable } from './RoleViews';
 import { Triage, type ToRead } from './Triage';
@@ -96,7 +97,7 @@ export function HiringHomeView({
           </ButtonLink>
         </div>
       ) : null}
-      {isWaiting ? <InReview /> : null}
+      {isWaiting && guide?.place !== 'open' ? <InReview /> : null}
       {/* A company in review has no applicants yet: the strip above says why. */}
       {home.attention.length > 0 || (!isWaiting && guide?.place !== 'open') ? (
         <Triage waiting={home.attention} reads={applications.map(toRead)} />
@@ -132,6 +133,7 @@ export function HiringHomeView({
     return (
       <Stack>
         {header}
+        {isWaiting ? <InReview /> : null}
         {guide.content}
         {aside}
         {content}
@@ -156,12 +158,13 @@ export function HiringHomeView({
 }
 
 /** Rolish has not looked at the company yet: what that means, and nothing to do. */
-function InReview() {
+function InReview({ hasNoRole }: { hasNoRole?: boolean }) {
   return (
     <div className={styles.strip} data-review data-testid="waiting-for-review">
       <Icon name="clock" />
       <p>
         <b>{IN_REVIEW.title}.</b> {IN_REVIEW.text}
+        {hasNoRole ? ` ${IN_REVIEW.meanwhile}` : null}
       </p>
     </div>
   );
@@ -182,15 +185,16 @@ function FirstRole({
     return (
       <Stack>
         <PageHeader title={company?.name ?? 'Hiring'} />
+        {company && !company.isReviewed ? <InReview hasNoRole /> : null}
         <RoleDrafts person={person} />
         {guide}
-        {company && !company.isReviewed ? <InReview /> : null}
       </Stack>
     );
   }
   return (
     <Frame kind="single">
       <PageHeader title={company?.name ?? 'Hiring'} />
+      {company && !company.isReviewed ? <InReview hasNoRole /> : null}
       <RoleDrafts person={person} />
       <Card data-testid="home-roles">
         <div className={styles.first}>
@@ -208,7 +212,7 @@ function FirstRole({
           </ButtonLink>
         </div>
       </Card>
-      {company && !company.isReviewed ? <InReview /> : null}
+      <SampleCard />
     </Frame>
   );
 }

@@ -6,6 +6,7 @@ export {
   TeamView,
   VerifyFirst,
 } from './CompanyViews';
+export { SampleApplicationView, SampleCard } from './SampleApplication';
 export { ApplicantsView } from './ApplicantsView';
 export type { ApplicantsPlace } from './applicants-place';
 export { MessagesView } from './ApplicantViews';
