@@ -4,7 +4,7 @@
 import { z } from 'zod';
 import { ENGAGEMENTS } from '@/lib/engagement';
 import { errors } from '@/lib/errors';
-import { enqueueUnique } from '@/lib/jobs/queue';
+import { enqueueUnique, isQueuedOrRunning } from '@/lib/jobs/queue';
 import {
   COMPANY_SIZE_BANDS,
   FUNDING_STAGES,
@@ -246,6 +246,7 @@ export async function getMatchReadiness(userId: number): Promise<MatchReadiness>
     computedAt: summary.computedAt,
     consideredCount: summary.consideredCount,
     lastSyncAt: sync.lastSucceededAt,
+    isUpdating: await isQueuedOrRunning(RECOMPUTE_USER_JOB, { userId }),
   };
 }
 

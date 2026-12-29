@@ -673,3 +673,4 @@
 | 687 | A need met in part is marked as part, and says what is missing | It read as a full match | Yes |
 | 688 | "Heard back" can be set by hand from Sent. Follow-ups stop. The plan counts it as heard back, never as a reply that arrived | Rolish cannot see calls and WhatsApp | Yes |
 | 689 | A card on the board is moved in a small window, not by dragging | It works with a keyboard and on a phone | Yes |
+| 690 | While jobs wait to be worked out again, Jobs and Home say so and look again by themselves | After a changed city the old jobs stood there as if they were the answer | Yes |

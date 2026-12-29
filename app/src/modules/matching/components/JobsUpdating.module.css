@@ -1,0 +1,30 @@
+.updating {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  margin: 0;
+  padding: var(--sp-3) var(--sp-4);
+  border-radius: var(--r-md);
+  background: var(--ind-soft);
+  color: var(--ink);
+  font-weight: 600;
+}
+.updating i {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  border: 2px solid var(--ind);
+  border-right-color: transparent;
+  border-radius: 50%;
+  animation: turn 0.8s linear infinite;
+}
+@keyframes turn {
+  to {
+    transform: rotate(1turn);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .updating i {
+    animation: none;
+  }
+}

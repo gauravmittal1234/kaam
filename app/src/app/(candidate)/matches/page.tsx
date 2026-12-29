@@ -36,6 +36,7 @@ import {
   jobStyles as styles,
   JobsToolbar,
   MatchActionsProvider,
+  JobsUpdating,
   MatchesComputing,
   MatchRow,
   matchStyles,
@@ -274,6 +275,7 @@ export default async function MatchesPage({
         />
         <div className={styles.split} data-pane={picked !== undefined || undefined}>
           <div className={styles.listSide}>
+            {readiness.isUpdating ? <JobsUpdating /> : null}
             {list.items.length === 0 ? (
               <>
                 {filters.view === 'fits' && !isFiltered && list.counts.outside > 0 ? (

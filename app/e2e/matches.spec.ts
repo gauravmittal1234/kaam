@@ -356,7 +356,14 @@ test('with nothing that fits, the jobs that come close are there with one press 
   // Typed and not added: saving takes it.
   await page.getByLabel('Where', { exact: true }).fill('Kochi');
   await page.getByRole('button', { name: /^Save/ }).click();
-  await expect(page.getByText('Preferences saved.')).toBeVisible();
+  // Saving goes on to the jobs. They change by themselves, with no reload.
+  await expect(page).toHaveURL(/\/matches/);
+  await expect(page.getByText(/ in Kochi/).first()).toBeVisible();
+  await expect(page.getByTestId('close-jobs').getByTestId('match-row')).toHaveCount(3, {
+    timeout: 20_000,
+  });
+  await expect(page.getByTestId('jobs-updating')).toHaveCount(0);
+  await page.goto('/preferences');
   await expect(page.getByRole('button', { name: /^Places/ })).toContainText('Kochi');
 
   const close = page.getByTestId('close-jobs');

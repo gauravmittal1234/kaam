@@ -14,7 +14,12 @@ import { listOwnInterviews, type OwnInterview } from '@/modules/interviews';
 import { WeekAhead } from '@/modules/interviews/components';
 import { daysFrom } from '@/modules/interviews/week';
 import { getMatchReadiness, type MatchList } from '@/modules/matching';
-import { JobsRail, MatchActionsProvider, MatchRow } from '@/modules/matching/components';
+import {
+  JobsRail,
+  JobsUpdating,
+  MatchActionsProvider,
+  MatchRow,
+} from '@/modules/matching/components';
 import { listNextSteps, type NextStep } from '@/modules/next-steps';
 import { MOVES_SHOWN, TodayList, type Move } from '@/modules/next-steps/components';
 import { listOwnOffers, type OwnOffer } from '@/modules/offers';
@@ -186,6 +191,7 @@ export default async function CandidateHomePage() {
         }
       />
       <MatchActionsProvider>
+        {readiness.status === 'ready' && readiness.isUpdating ? <JobsUpdating /> : null}
         {readiness.status === 'computing' ? (
           <JobsRail
             title="Finding your first jobs"
