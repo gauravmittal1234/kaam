@@ -14,346 +14,774 @@
   src: url('/web-fonts/hanken-grotesk-ext.1.woff2') format('woff2');
   unicode-range: U+0100-024F;
 }
+/* Ink: white paper under a field of cool slate blue. */
 .wr-profile {
   --paper: #fff;
-  --ink: #14161a;
-  --soft: #5c626d;
-  --line: #e3e5e9;
-  --tint: #f5f6f8;
-  --before: #c9ced6;
-  --accent: #2f5fe0;
-  --mark: #dfe8ff;
+  --ink: #131a26;
+  --soft: #586273;
+  --line: #dde2ea;
+  --tint: #eff2f7;
+  --before: #c5d0e2;
+  --accent: #2348c8;
+  --on-accent: #fff;
+  --mark: #d6e0ff;
+  --field: #c9d7ee;
+  --on-field: #101a30;
+  --field-soft: #3c4b69;
+  --field-line: rgb(16 26 48 / 24%);
+  --field-tint: rgb(255 255 255 / 45%);
+  --mono: #2348c8;
+  --mono-ink: #dbe5fa;
   background: var(--paper);
   color: var(--ink);
   font:
-    400 17px/28px 'WR Hanken',
+    400 18px/29px 'WR Hanken',
     system-ui,
     sans-serif;
 }
+/* Pine: a deep green field, pale letters. */
 .wr-profile-pine {
-  --ink: #12211c;
-  --soft: #566660;
-  --line: #dfe6e3;
-  --tint: #f3f7f5;
-  --before: #c3cfca;
-  --accent: #0e7a55;
-  --mark: #d3f2e5;
+  --ink: #10211a;
+  --soft: #52665d;
+  --line: #d9e3dd;
+  --tint: #edf4f0;
+  --before: #b9d3c6;
+  --accent: #0c6b4a;
+  --mark: #c9f0dd;
+  --field: #0e3b2c;
+  --on-field: #eaf6ef;
+  --field-soft: #a9cdbb;
+  --field-line: rgb(234 246 239 / 28%);
+  --field-tint: rgb(255 255 255 / 10%);
+  --field-accent: #c7f06a;
+  --on-field-accent: #122a10;
+  --mono: #c7f06a;
+  --mono-ink: #17462f;
 }
+/* Clay: warm all the way through. */
 .wr-profile-clay {
-  --ink: #241a16;
-  --soft: #6e6058;
-  --line: #ebe4e0;
-  --tint: #faf6f4;
-  --before: #d8cdc7;
-  --accent: #b8431f;
-  --mark: #ffe3d8;
+  --paper: #fffaf7;
+  --ink: #2b1710;
+  --soft: #75584d;
+  --line: #eedcd2;
+  --tint: #fbede4;
+  --before: #f0c4ad;
+  --accent: #b23a14;
+  --mark: #ffdcca;
+  --field: #f3a683;
+  --on-field: #2b120a;
+  --field-soft: #5e2c1b;
+  --field-line: rgb(43 18 10 / 30%);
+  --field-tint: rgb(255 255 255 / 30%);
+  --field-accent: #2b120a;
+  --on-field-accent: #ffe4d6;
+  --mono: #2b120a;
+  --mono-ink: #f3a683;
 }
+/* Night: dark from top to end. */
 .wr-profile-night {
-  --paper: #101216;
-  --ink: #f1f2f4;
-  --soft: #a3a9b5;
-  --line: #2a2e36;
-  --tint: #1a1d23;
-  --before: #4a505c;
-  --accent: #8fb1ff;
-  --on-accent: #0d1424;
-  --mark: #2b3e6b;
+  --paper: #0e1118;
+  --ink: #eef1f7;
+  --soft: #a0a9ba;
+  --line: #262d3a;
+  --tint: #181d28;
+  --before: #3b465c;
+  --accent: #a9c1ff;
+  --on-accent: #0b1430;
+  --mark: #2c3f78;
+  --field: #161d2e;
+  --on-field: #f3f6fd;
+  --field-soft: #a7b4d0;
+  --field-line: rgb(200 215 255 / 22%);
+  --field-tint: rgb(200 215 255 / 10%);
+  --mono: #a9c1ff;
+  --mono-ink: #1b2a57;
   color-scheme: dark;
 }
-.pr-page {
-  display: grid;
-  grid-template-columns: 292px minmax(0, 1fr);
-  gap: 0 96px;
-  max-width: 1208px;
-  margin: 0 auto;
-  padding: 72px 40px 40px;
+.pr-field {
+  background: var(--field);
+  color: var(--on-field);
 }
-.pr-stay {
-  position: sticky;
-  top: 72px;
+.pr-in {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 39cqi);
+  grid-template-rows: auto 1fr auto auto;
+  column-gap: 64px;
+  min-height: 568px;
+  padding: 48px 0 48px calc(56px + max(0px, (100cqi - 1328px) / 2));
+}
+.pr-in > * {
+  grid-column: 1;
 }
 .pr-name {
-  font-size: 40px;
-  font-weight: 650;
-  line-height: 44px;
-  letter-spacing: -0.025em;
-  text-wrap: balance;
-}
-.wr-name-l .pr-name,
-.wr-name-xl .pr-name {
-  font-size: 32px;
-  line-height: 38px;
+  font-size: 30px;
+  font-weight: 700;
+  line-height: 36px;
+  letter-spacing: -0.02em;
 }
 .pr-headline {
-  margin-top: 10px;
-  font-size: 18px;
-  line-height: 26px;
-  text-wrap: pretty;
+  margin-top: 2px;
+  color: var(--field-soft);
+  font-size: 20px;
+  line-height: 28px;
 }
-.pr-facts {
-  display: grid;
-  gap: 12px;
-  margin: 28px 0 0;
-  font-size: 15px;
-  line-height: 22px;
+.pr-statement {
+  align-self: center;
+  max-width: 17em;
+  padding: 36px 0;
+  font-size: 52px;
+  font-weight: 500;
+  line-height: 1.1;
+  letter-spacing: -0.032em;
+  text-wrap: balance;
 }
-.pr-facts dt {
-  color: var(--soft);
+.pr-statement.is-long {
+  max-width: 20em;
+  font-size: 43px;
+  line-height: 1.14;
 }
-.pr-facts dd {
-  margin: 0;
-  font-weight: 550;
+.pr-statement.is-short {
+  font-size: 68px;
+  line-height: 1.04;
 }
 .pr-reach {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
-  margin: 28px 0 10px;
-}
-.pr-nav {
-  display: grid;
-  justify-items: start;
-  margin-top: 24px;
-  padding-top: 12px;
-  border-top: 1px solid var(--line);
-  font-size: 15px;
-}
-.pr-nav > * {
-  display: flex !important;
   align-items: center;
-  min-height: 36px;
-  color: var(--soft) !important;
-  text-decoration: none;
 }
-.pr-nav > :hover,
-.pr-nav > [aria-current] {
-  color: var(--ink) !important;
+.pr-field .wr-button {
+  box-shadow: inset 0 0 0 1.5px var(--field-line);
 }
-.pr-nav > [aria-current] {
-  font-weight: 650 !important;
+.pr-field :is(.wr-button, .wr-ways a):hover {
+  background: var(--field-tint);
 }
-.pr-opening {
-  max-width: 40em;
-  color: var(--soft);
+.wr-profile .pr-field .wr-main,
+.wr-profile .pr-field .wr-main:hover {
+  background: var(--field-accent, var(--accent));
+  color: var(--on-field-accent, var(--on-accent));
+  box-shadow: none;
 }
-.pr-opening p + p {
-  margin-top: 10px;
+.pr-facts {
+  margin-top: 20px;
+  color: var(--field-soft);
+  font-size: 17px;
+  line-height: 26px;
 }
-.pr-opening p:first-of-type {
-  color: var(--ink);
-  font-size: 24px;
-  line-height: 34px;
-  letter-spacing: -0.01em;
-  text-wrap: pretty;
+.pr-facts > .pr-note {
+  display: block;
+  color: var(--on-field);
+}
+.pr-facts > span:not(:last-child, :has(+ .pr-note))::after {
+  content: '\00b7';
+  margin: 0 10px;
+}
+/* The photo fills its end of the field, up to the edges. */
+.pr-in > .pr-person {
+  position: relative;
+  grid-row: 1 / -1;
+  grid-column: 2;
+  align-self: stretch;
+  width: 100%;
+  height: calc(100% + 96px);
+  min-height: 100%;
+  aspect-ratio: auto;
+  margin: -48px 0;
+}
+.pr-in > .wr-mono {
+  background: var(--mono);
+  color: var(--mono-ink);
+}
+.pr-person.wr-mono > span {
+  font-size: 78cqi;
+  font-weight: 800;
+  letter-spacing: -0.09em;
+}
+.pr-person.wr-mono-1 > span {
+  font-size: 100cqi;
+}
+.pr-person.wr-mono-2 b:first-child {
+  transform: translate(3cqi, -9cqi);
+}
+.pr-person.wr-mono-2 b:last-child {
+  transform: translate(-3cqi, 11cqi);
+  opacity: 0.62;
+}
+
+.pr-results,
+.pr-body {
+  max-width: 1328px;
+  margin: 0 auto;
+  padding: 0 56px;
 }
 .pr-results {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-  gap: 24px 32px;
-  margin-top: 36px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 40px 64px;
+  padding-top: 40px;
 }
-.pr-results .wr-result {
-  padding: 14px 0 0 !important;
-  border-top: 2px solid var(--accent);
+.pr-results-2 {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+/* One result has the width to itself: the figure, and its words beside it. */
+.pr-results-1 {
+  grid-template-columns: minmax(0, 1fr);
+}
+.pr-results-1 .wr-result {
+  max-width: 620px;
+}
+.pr-results .wr-figure {
+  height: 84px;
+  font-size: 72px;
+  font-weight: 650;
+  line-height: 76px;
+  white-space: nowrap;
+}
+.pr-results .wr-figure-l {
+  font-size: 58px;
+}
+.pr-results .wr-figure-xl {
+  font-size: 46px;
+}
+.pr-results .wr-drawn {
+  --bar: 30px;
+  margin: 2px 0 14px;
+}
+.pr-results .wr-result-words {
+  font-size: 17px;
   line-height: 25px;
 }
+.pr-results .wr-result-from {
+  margin-top: 4px;
+  font-size: 15px;
+  line-height: 22px;
+}
+.pr-body {
+  display: grid;
+  grid-template-columns: 200px minmax(0, 1fr);
+  gap: 0 72px;
+  padding-top: 112px;
+}
+.pr-index {
+  position: sticky;
+  top: 48px;
+  display: grid;
+  align-self: start;
+  justify-items: start;
+  font-size: 16px;
+}
+.pr-index > * {
+  display: flex !important;
+  align-items: center;
+  min-height: 40px;
+  color: var(--soft) !important;
+  text-decoration: none;
+}
+.pr-index > *::before {
+  content: '';
+  width: 12px;
+  height: 2px;
+  margin-right: 12px;
+  background: var(--before);
+  transition:
+    width 0.3s cubic-bezier(0.2, 0.8, 0.2, 1),
+    background-color 0.3s;
+}
+.pr-index > :hover,
+.pr-index > [aria-current] {
+  color: var(--ink) !important;
+}
+.pr-index > [aria-current]::before {
+  width: 32px;
+  background: var(--accent);
+}
 .pr-part {
-  margin-top: 72px;
-  scroll-margin-top: 40px;
+  scroll-margin-top: 48px;
+}
+.pr-part + .pr-part {
+  margin-top: 104px;
 }
 .pr-part > :first-child {
-  margin-bottom: 20px;
-  font-size: 24px;
-  font-weight: 650;
-  line-height: 32px;
-  letter-spacing: -0.015em;
+  margin-bottom: 28px;
+  font-size: 32px;
+  font-weight: 700;
+  line-height: 40px;
+  letter-spacing: -0.025em;
+}
+.pr-opening > p {
+  max-width: 34em;
+  font-size: 22px;
+  line-height: 34px;
+  text-wrap: pretty;
+}
+.pr-opening > p + p {
+  margin-top: 14px;
 }
 .pr-job {
-  padding: 28px 0 24px;
+  scroll-margin-top: 48px;
+}
+.pr-job + .pr-job {
+  margin-top: 40px;
+  padding-top: 40px;
   border-top: 1px solid var(--line);
-  scroll-margin-top: 24px;
 }
 .pr-job > header {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  gap: 0 24px;
-  margin-bottom: 18px;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 0 20px;
+  align-items: start;
 }
-.pr-job > header > * {
-  grid-column: 1;
+.pr-job > header > div:first-child {
+  grid-column: 1 / 3;
 }
 .pr-job > header > .wr-when {
-  grid-row: 1;
-  grid-column: 2;
-  font-size: 15px;
+  grid-column: 3;
+  font-size: 16px;
 }
-.pr-job > header > p:not(.wr-when) {
+.pr-job > header p {
   color: var(--soft);
 }
-.pr-job > header > :first-child,
-.pr-study > :first-child {
-  font-size: 19px;
-  font-weight: 650;
+.pr-job .wr-lines {
+  margin-top: 20px;
+}
+/* The work they are in now is the largest. Each one before it is a step smaller. */
+.pr-step-1 {
+  --mark-size: 72px;
+  font-size: 20px;
+  line-height: 32px;
+}
+.pr-step-1 > header > div > :first-child {
+  font-size: 40px;
+  font-weight: 700;
+  line-height: 44px;
+  letter-spacing: -0.03em;
+}
+.pr-jobs > .pr-step-1 {
+  margin: 0 -40px;
+  padding: 40px;
+  border-radius: 16px;
+  background: var(--tint);
+}
+.pr-step-1 .wr-company:not(.has-logo) {
+  background: var(--ink);
+  color: var(--paper);
+}
+.pr-step-1 .wr-lines {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
+  gap: 24px 48px;
+  margin-top: 32px;
+}
+.pr-step-1 .wr-lines > li.has-chart {
+  grid-template-columns: minmax(0, 1fr);
+}
+.pr-jobs > .pr-step-1 + .pr-job {
+  margin-top: 0;
+  border-top: 0;
+}
+.pr-step-2 {
+  --mark-size: 56px;
+}
+.pr-step-2 > header > div > :first-child {
+  font-size: 27px;
+  font-weight: 700;
+  line-height: 32px;
+  letter-spacing: -0.02em;
+}
+.pr-step-3 {
+  --mark-size: 44px;
+  font-size: 17px;
+  line-height: 27px;
+}
+.pr-step-3 > header > div > :first-child {
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 26px;
+  letter-spacing: -0.012em;
+}
+.pr-step-3 .wr-lines {
+  gap: 8px;
+  margin-top: 12px;
+}
+.pr-step-3 .wr-lines > li.has-chart {
+  grid-template-columns: minmax(0, 1fr) 150px;
+}
+/* From the third one back a job is a row: where it was, and what was done there beside it. */
+.pr-jobs > .pr-step-3 {
+  display: grid;
+  grid-template-columns: 300px minmax(0, 1fr);
+  gap: 0 40px;
+}
+.pr-jobs > .pr-step-3 > header {
+  grid-row: 1 / 3;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 0 16px;
+}
+.pr-jobs > .pr-step-3 > header > .wr-when {
+  grid-column: 2;
+}
+.pr-jobs > .pr-step-3 > header > .wr-when > small,
+.pr-jobs > .pr-step-3 > header > .wr-when > span::after {
+  display: none;
+}
+.pr-jobs > .pr-step-3 > .wr-lines {
+  margin: 0;
+}
+.pr-jobs :is(.pr-step-1, .pr-step-2) > :not(header) {
+  margin-left: calc(var(--mark-size) + 20px);
+}
+.pr-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
+  gap: 48px 64px;
+}
+.pr-cards .pr-job {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.pr-cards .pr-job > header > div > :first-child {
+  font-size: 22px;
   line-height: 28px;
 }
-.pr-job .wr-used {
-  margin-top: 14px;
+.pr-skills .wr-kinds :is(h3, h4) {
+  margin-bottom: 6px;
+  color: var(--soft);
+  font-size: 17px;
+}
+.pr-skills .wr-kinds li {
+  font-size: 20px;
+  font-weight: 600;
+}
+.pr-skills .wr-kinds small {
+  font-weight: 400;
 }
 .pr-study {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  gap: 0 24px;
-  padding: 18px 0;
+  display: flex;
+  gap: 8px 32px;
+  justify-content: space-between;
+  padding: 20px 0;
   border-top: 1px solid var(--line);
 }
-.pr-study > * {
-  grid-column: 1;
+.pr-study > div > :first-child {
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 28px;
 }
-.pr-study > .wr-when {
-  grid-row: 1;
-  grid-column: 2;
-  font-size: 15px;
-}
-.pr-study > p {
+.pr-study p {
   color: var(--soft);
 }
-/* What fits on a line or two stands beside its title and not under it. */
 .pr-list {
   display: grid;
-  grid-template-columns: 180px minmax(0, 1fr);
-  gap: 24px;
+  grid-template-columns: 220px minmax(0, 1fr);
+  gap: 8px 32px;
+}
+.pr-list + .pr-list {
   margin-top: 0;
-  padding: 24px 0;
+}
+.pr-list {
+  padding: 22px 0;
   border-top: 1px solid var(--line);
-}
-.pr-part:not(.pr-list) + .pr-list {
-  margin-top: 56px;
-}
-.pr-opening + .pr-list,
-.pr-results + .pr-list {
-  margin-top: 40px;
-}
-.pr-list + .pr-part:not(.pr-list) {
-  margin-top: 40px;
 }
 .pr-list > :first-child {
   margin: 0;
-  font-size: 19px;
-  line-height: 28px;
+  font-size: 20px;
+  line-height: 29px;
+  letter-spacing: -0.012em;
 }
-.pr-main .wr-foot {
-  margin-top: 72px;
-  color: var(--soft);
+
+.wr-profile .wr-end {
+  margin-top: 128px;
+  background: var(--field);
+  color: var(--on-field);
 }
-@container wr (max-width: 1080px) {
-  .pr-page {
-    grid-template-columns: 248px minmax(0, 1fr);
-    gap: 0 56px;
-    padding: 48px 32px 32px;
-  }
-  .pr-stay {
-    top: 48px;
+.wr-profile .wr-end > * {
+  max-width: 1328px;
+  margin: 0 auto;
+  padding-right: 56px;
+  padding-left: 56px;
+}
+.wr-profile .wr-end-in {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 420px;
+  gap: 32px 80px;
+  align-items: start;
+  padding-top: 88px;
+  padding-bottom: 72px;
+}
+.wr-profile .wr-ask {
+  font-size: 92px;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.045em;
+}
+.wr-profile .wr-end .wr-contact {
+  grid-row: 1 / 3;
+  grid-column: 2;
+  --line: var(--field-line);
+}
+.wr-profile .wr-end .wr-button {
+  justify-self: start;
+  box-shadow: inset 0 0 0 1.5px var(--field-line);
+}
+.wr-profile .wr-end .wr-button:hover {
+  background: var(--field-tint);
+}
+.wr-profile .wr-foot {
+  padding-bottom: 20px;
+  color: var(--field-soft);
+}
+.wr-profile .wr-end.is-bare {
+  margin-top: 96px;
+  padding-top: 20px;
+}
+
+/* The page opens once: the field from the top, the photo after it, and the figures draw. */
+@keyframes pr-open {
+  from {
+    clip-path: inset(0 0 0 100%);
   }
 }
-/* On a phone: who, what they look for, the results and the way to reach them, then the work. */
-@container wr (max-width: 760px) {
-  .pr-page {
-    display: flex;
-    flex-direction: column;
-    padding: 28px 20px 24px;
+@keyframes pr-draw {
+  from {
+    transform: scaleX(0);
   }
-  .pr-who,
-  .pr-stay,
-  .pr-main {
-    display: contents;
+}
+.pr-person {
+  animation: pr-open 0.9s cubic-bezier(0.16, 1, 0.3, 1) 0.05s backwards;
+}
+.pr-results .wr-drawn i {
+  animation: pr-draw 0.9s cubic-bezier(0.16, 1, 0.3, 1) 0.35s backwards;
+}
+
+@container wr (max-width: 1240px) {
+  .pr-in {
+    column-gap: 40px;
+    min-height: 460px;
+    padding: 40px 0 40px 40px;
   }
-  .pr-name {
+  .pr-in > .pr-person {
+    height: calc(100% + 80px);
+    margin: -40px 0;
+  }
+  .pr-statement {
+    font-size: 40px;
+  }
+  .pr-statement.is-long {
     font-size: 34px;
-    line-height: 38px;
   }
-  .pr-headline {
-    margin-top: 6px;
-    font-size: 17px;
-    line-height: 24px;
+  .pr-statement.is-short {
+    font-size: 52px;
   }
-  .pr-facts {
-    gap: 4px;
-    margin-top: 16px;
+  .pr-results {
+    gap: 32px;
+    padding: 36px 40px 0;
   }
-  .pr-facts > div {
-    display: grid;
-    grid-template-columns: 88px minmax(0, 1fr);
+  .pr-results .wr-figure {
+    height: 64px;
+    font-size: 52px;
+    line-height: 60px;
   }
-  .pr-reach {
-    margin: 18px 0 6px;
+  .pr-results .wr-figure-l {
+    font-size: 38px;
   }
-  .pr-nav {
+  .pr-results .wr-figure-xl {
+    font-size: 32px;
+  }
+  .pr-body {
+    grid-template-columns: 148px minmax(0, 1fr);
+    gap: 0 48px;
+    padding: 96px 40px 0;
+  }
+  .pr-jobs > .pr-step-1 {
+    margin: 0 -24px;
+    padding: 28px 24px;
+  }
+  .pr-jobs > .pr-step-3 {
+    grid-template-columns: 232px minmax(0, 1fr);
+    gap: 0 24px;
+  }
+  .pr-jobs > .pr-step-3 .wr-company {
     display: none;
   }
-  .pr-main > * {
-    order: 3;
+  .pr-jobs > .pr-step-3 > header {
+    display: block;
   }
-  .pr-main > .pr-results {
-    order: 1;
-    grid-template-columns: minmax(0, 1fr);
-    gap: 12px;
-    margin-top: 20px;
+  .wr-profile .wr-end > * {
+    padding-right: 40px;
+    padding-left: 40px;
   }
-  .pr-results .wr-result {
-    gap: 2px;
-    padding: 0 0 0 14px !important;
-    border-top: 0;
-    border-left: 2px solid var(--accent);
-    font-size: 16px;
+  .wr-profile .wr-end-in {
+    grid-template-columns: minmax(0, 1fr) 320px;
+    gap: 32px 48px;
+    padding-top: 72px;
+  }
+  .wr-profile .wr-ask {
+    font-size: 68px;
+  }
+}
+@container wr (max-width: 760px) {
+  .pr-in {
+    grid-template-columns: minmax(0, 1fr) 104px;
+    grid-template-rows: none;
+    gap: 0 16px;
+    min-height: 0;
+    padding: 24px 20px 28px;
+  }
+  .pr-in > * {
+    grid-column: 1 / -1;
+  }
+  .pr-in > .pr-who {
+    grid-row: 1;
+    grid-column: 1;
+    align-self: center;
+  }
+  .pr-in > .pr-person {
+    grid-row: 1;
+    grid-column: 2;
+    align-self: start;
+    width: 104px;
+    height: 104px;
+    min-height: 0;
+    margin: 0;
+    border-radius: 12px;
+  }
+  .pr-name {
+    font-size: 26px;
+    line-height: 30px;
+  }
+  .pr-headline {
+    margin-top: 4px;
+    font-size: 17px;
     line-height: 23px;
   }
-  .pr-main > .pr-opening {
-    order: 2;
-    margin-top: 28px;
+  .pr-statement,
+  .pr-statement.is-long {
+    padding: 26px 0 18px;
+    font-size: 30px;
+    line-height: 1.14;
+    letter-spacing: -0.028em;
   }
-  .pr-opening p:first-of-type {
-    font-size: 20px;
-    line-height: 29px;
+  .pr-statement.is-short {
+    font-size: 40px;
   }
-  .pr-part {
-    margin-top: 48px;
+  .pr-reach {
+    display: none;
   }
-  .pr-list {
+  .pr-facts {
+    margin: 0;
+    font-size: 16px;
+    line-height: 24px;
+  }
+  .pr-results {
     grid-template-columns: minmax(0, 1fr);
-    gap: 6px;
-    margin-top: 0;
+    gap: 30px;
+    padding: 28px 20px 0;
+  }
+  .pr-results .wr-figure {
+    height: auto;
+    font-size: 52px;
+    line-height: 58px;
+  }
+  .pr-results .wr-figure-xl {
+    font-size: 40px;
+  }
+  .pr-results .wr-drawn {
+    margin: 4px 0 10px;
+  }
+  .pr-body {
+    display: block;
+    padding: 64px 20px 0;
+  }
+  .pr-index {
+    display: none;
+  }
+  .pr-part + .pr-part {
+    margin-top: 72px;
   }
   .pr-part > :first-child {
-    margin-bottom: 14px;
+    margin-bottom: 20px;
+    font-size: 28px;
+    line-height: 34px;
   }
-  .pr-job > header,
+  .pr-opening > p {
+    font-size: 19px;
+    line-height: 30px;
+  }
+  .pr-job > header {
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 0 14px;
+  }
+  .pr-job > header > .wr-when {
+    grid-column: 1 / -1;
+    margin-top: 10px;
+  }
+  .pr-step-1 {
+    --mark-size: 56px;
+    font-size: 18px;
+    line-height: 29px;
+  }
+  .pr-step-1 > header > div > :first-child {
+    font-size: 28px;
+    line-height: 32px;
+  }
+  .pr-step-2 {
+    --mark-size: 48px;
+  }
+  .pr-step-2 > header > div > :first-child {
+    font-size: 23px;
+    line-height: 28px;
+  }
+  .pr-jobs :is(.pr-step-1, .pr-step-2) > :not(header) {
+    margin-left: 0;
+  }
+  .pr-jobs > .pr-step-1 {
+    margin: 0 -20px;
+    padding: 28px 20px;
+    border-radius: 0;
+  }
+  .pr-jobs > .pr-step-3 {
+    display: block;
+  }
+  .pr-jobs > .pr-step-3 > .wr-lines {
+    margin-top: 12px;
+  }
   .pr-study {
+    flex-direction: column;
+  }
+  .pr-part.pr-list {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 4px;
+    margin-top: 0;
+  }
+  .pr-part:not(.pr-list) + .pr-list,
+  .pr-list + .pr-part:not(.pr-list) {
+    margin-top: 56px;
+  }
+  .pr-list > :first-child {
+    margin: 0;
+    font-size: 20px;
+    line-height: 28px;
+  }
+  .pr-step-3 .wr-lines > li.has-chart {
     grid-template-columns: minmax(0, 1fr);
   }
-  .pr-job > header > .wr-when,
-  .pr-study > .wr-when {
-    grid-row: auto;
-    grid-column: 1;
+  .wr-profile .wr-end {
+    margin-top: 80px;
   }
-}
-.wr-word .pr-name {
-  font-size: 25px !important;
-  line-height: 31px !important;
-}
-@media print {
-  .wr.wr .pr-page {
+  .wr-profile .wr-end > * {
+    padding-right: 20px;
+    padding-left: 20px;
+  }
+  .wr-profile .wr-end-in {
     display: block;
-    max-width: none;
-    padding: 0;
+    padding-top: 56px;
+    padding-bottom: 40px;
   }
-  .wr.wr .pr-stay {
-    max-height: none;
-    padding: 0 0 28px;
-    overflow: visible;
+  .wr-profile .wr-ask {
+    margin-bottom: 24px;
+    font-size: 52px;
   }
-  .wr.wr .pr-facts {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 4px 40px;
+  .wr-profile .wr-end .wr-button {
+    margin-top: 16px;
   }
 }

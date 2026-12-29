@@ -71,14 +71,9 @@
   align-items: center;
   justify-content: center;
   min-height: 48px;
+  color: inherit;
   text-decoration: none;
   white-space: nowrap;
-}
-.wr-contact {
-  align-items: center;
-}
-.wr-contact a {
-  display: inline-block;
 }
 .wr-foot {
   display: flex;
@@ -98,106 +93,279 @@
   letter-spacing: 0;
 }
 
-/* --- the pieces every layout is made of. A layout sets --ink, --soft, --line, --tint, --accent. */
+/* --- the pieces every layout is made of. A layout sets the colours: --paper, --ink, --soft, --line,
+   --tint, --accent, --on-accent, --before, --mark, and --field with --on-field for its one large
+   piece of colour. */
+.wr ::selection {
+  background: var(--mark);
+  color: var(--ink);
+}
+.wr-icon {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentcolor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
 .wr-button {
+  gap: 10px;
   padding: 0 20px;
-  border-radius: 8px;
+  border-radius: var(--round, 10px);
   box-shadow: inset 0 0 0 1px var(--line);
-  font-size: 15px;
+  font-size: 16px;
   font-weight: 600;
+  transition: background-color 0.15s;
 }
 .wr-button:hover {
   background: var(--tint);
 }
-.wr-main,
-.wr-main:hover {
+.wr .wr-main,
+.wr .wr-main:hover {
   background: var(--accent);
   color: var(--on-accent, #fff);
   box-shadow: none;
 }
-.wr-main:hover {
+.wr .wr-main:hover {
   filter: brightness(0.92);
 }
-.wr-contact {
-  font-size: 15px;
-  line-height: 24px;
+.wr-ways {
+  display: flex;
+  gap: 4px;
 }
+.wr-ways a {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border-radius: var(--round, 10px);
+}
+.wr-ways a:hover {
+  background: var(--tint);
+}
+
+/* The person: a square photo, or their letters drawn as large as the square. */
+.wr-person {
+  display: block;
+  aspect-ratio: 1;
+  height: auto;
+  overflow: hidden;
+}
+.wr-photo {
+  object-fit: cover;
+}
+.wr-mono {
+  container: mono / inline-size;
+  user-select: none;
+}
+.wr-mono > span {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  line-height: 1;
+}
+.wr-mono b {
+  font-weight: inherit;
+}
+.wr-company {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: var(--mark-size, 48px);
+  height: var(--mark-size, 48px);
+  overflow: hidden;
+  border-radius: calc(var(--mark-size, 48px) * 0.22);
+  background: var(--tint);
+  color: var(--ink);
+  font-size: calc(var(--mark-size, 48px) * 0.46);
+  font-weight: 600;
+  line-height: 1;
+}
+.wr-company.has-logo {
+  background: #fff;
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+.wr-company img {
+  width: 100%;
+  height: 100%;
+  padding: 14%;
+  object-fit: contain;
+}
+
+/* A figure as type. The arrow and what was before are lighter than what it is now. */
+.wr-said {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.wr-figure {
+  position: relative;
+  display: block;
+  font-variant-numeric: lining-nums;
+  font-feature-settings: 'tnum' 0;
+  letter-spacing: -0.035em;
+  overflow-wrap: normal;
+}
+.wr-figure > span:last-child {
+  display: block;
+}
+.wr-figure s {
+  color: var(--soft);
+  text-decoration: none;
+}
+.wr-figure i {
+  color: var(--soft);
+  font-weight: 400;
+}
+.wr-figure b {
+  font-weight: inherit;
+}
+.wr-figure s,
+.wr-figure b {
+  white-space: nowrap;
+}
+.wr-figure small {
+  font-size: 0.46em;
+  letter-spacing: -0.015em;
+}
+
+/* Drawn to scale from the figure itself. */
+.wr-drawn {
+  display: grid;
+  gap: 4px;
+}
+.wr-drawn i {
+  display: block;
+  width: calc((var(--wt, 0) + var(--wu, 0)) * 1%);
+  height: var(--bar, 32px);
+  border-radius: 3px;
+  background: var(--accent);
+  transform-origin: 0 50%;
+}
+.wr-pair > span {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+.wr-pair small {
+  position: absolute;
+  left: 12px;
+  color: var(--on-accent, #fff);
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 20px;
+  white-space: nowrap;
+}
+.wr-pair .is-short small {
+  position: static;
+  padding-left: 10px;
+  color: var(--ink);
+}
+.wr-pair > span:first-child i {
+  background: var(--before);
+}
+.wr-pair > span:first-child small {
+  color: var(--ink);
+}
+.wr-whole {
+  display: flex;
+  gap: 4px;
+}
+.wr-whole i {
+  flex: 0 1 auto;
+}
+/* What went is an outline of where it was; what came is the strong part. */
+.wr-whole.is-less i + i {
+  background: repeating-linear-gradient(-45deg, var(--before) 0 1.5px, transparent 1.5px 7px);
+  box-shadow: inset 0 0 0 1.5px var(--before);
+}
+.wr-whole.is-more i:first-child {
+  background: var(--before);
+}
+
+/* How to reach them. */
 .wr-contact li {
   display: flex;
   gap: 12px;
   align-items: center;
+  min-height: 48px;
 }
 .wr-contact a {
-  padding: 8px 0;
+  padding: 10px 0;
   text-decoration-color: var(--line);
 }
 .wr-contact a:hover {
   text-decoration-color: currentcolor;
 }
 .wr .wr-copy {
-  min-width: 40px;
-  min-height: 40px;
-  color: var(--accent);
-  font-size: 13px;
+  min-width: 44px;
+  min-height: 44px;
+  font-size: 15px;
   font-weight: 600;
+  text-decoration: underline;
+  text-decoration-color: var(--line);
+  text-underline-offset: 0.22em;
 }
+.wr .wr-ask a {
+  text-decoration: none;
+}
+.wr-ask .wr-icon {
+  display: inline-block;
+  vertical-align: 0.12em;
+  width: 0.62em;
+  height: 0.62em;
+  margin-left: 0.14em;
+  stroke-width: 1.3;
+  transition: transform 0.25s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.wr-ask a:hover .wr-icon {
+  transform: translate(0.06em, -0.06em);
+}
+.wr-bar {
+  display: none;
+}
+
 .wr-lines {
   display: grid;
-  gap: 14px;
+  gap: 16px;
 }
 .wr-lines > li {
+  max-width: 66ch;
+}
+.wr-lines > li.has-chart {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 168px;
-  gap: 6px 40px;
+  grid-template-columns: minmax(0, 1fr) 200px;
+  gap: 8px 40px;
   align-items: start;
+  max-width: none;
 }
 .wr-lines > li > p {
   text-wrap: pretty;
 }
+.wr-lines .wr-drawn {
+  --bar: 24px;
+  padding-top: 2px;
+}
+.wr-lines .wr-pair small {
+  font-size: 14px;
+}
 .wr .wr-fig {
   font-weight: 650;
 }
-/* Before and after: two bars in the measure of the figures themselves. */
-.wr-change {
-  display: grid;
-  gap: 4px;
-  padding-top: 5px;
-  font-size: 13px;
-  line-height: 16px;
-}
-.wr-change > span {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 68px;
-  gap: 10px;
-  align-items: center;
-}
-.wr-change i {
-  height: 10px;
-  width: calc((var(--wt, 0) + var(--wu, 0)) * 1%);
-  border-radius: 2px;
-  background: var(--before);
-}
-.wr-change > span + span i {
-  background: var(--accent);
-}
-.wr-change small {
-  color: var(--soft);
-  white-space: nowrap;
-}
-.wr-change > span + span small {
-  color: var(--ink);
-  font-weight: 600;
-}
 /* The app draws an arrow here, and the page is shown inside the app as well. */
 .wr summary::before {
+  content: none;
   width: auto;
   height: auto;
   margin: 0;
   border: 0;
   transform: none;
-}
-.wr :not(.br-job) > summary::before {
-  content: none;
 }
 .wr-when {
   color: var(--soft);
@@ -210,17 +378,6 @@
   content: '\00b7';
   margin: 0 7px;
 }
-.wr-used {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0 6px;
-  align-items: center;
-  color: var(--soft);
-  font-size: 14px;
-}
-.wr-used > span {
-  margin-right: 6px;
-}
 .wr a.wr-skill,
 .wr button.wr-skill {
   display: inline-flex;
@@ -228,15 +385,12 @@
   min-height: 40px;
   padding: 0;
   color: var(--ink);
-  font-weight: 600;
   text-align: left;
   text-decoration: underline;
   text-decoration-color: var(--before);
   text-decoration-thickness: 2px;
-  text-underline-offset: 5px;
-}
-.wr-used .wr-skill + .wr-skill {
-  margin-left: 10px;
+  text-underline-offset: 6px;
+  transition: text-decoration-color 0.15s;
 }
 .wr .wr-skill:hover,
 .wr .wr-skill[aria-current] {
@@ -244,55 +398,66 @@
   text-decoration-color: var(--accent);
 }
 .wr-seen {
-  display: inline-block;
-  padding: 8px 0;
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+  min-height: 40px;
   color: var(--accent);
+  text-underline-offset: 0.25em;
 }
 .wr a.wr-result,
 .wr button.wr-result {
-  display: grid;
-  gap: 6px;
-  align-content: start;
+  display: block;
   padding: 0;
   text-align: left;
   text-decoration: none;
 }
-.wr-result > span:not(.wr-change) {
+.wr-result > * {
+  display: block;
+}
+.wr-result .wr-pair {
+  display: grid;
+}
+.wr-result .wr-whole {
+  display: flex;
+}
+.wr-result-words {
   text-wrap: pretty;
 }
-.wr-result small {
+.wr-result-from {
   color: var(--soft);
-  font-size: 14px;
 }
-.wr-result:hover small {
+.wr-result:hover .wr-result-from {
   color: var(--accent);
   text-decoration: underline;
+  text-underline-offset: 0.22em;
 }
-.wr-proof li {
+
+/* Skills by kind, each with where it was used. */
+.wr-kinds {
   display: grid;
-  grid-template-columns: minmax(96px, 0.28fr) minmax(0, 1fr) minmax(88px, 0.25fr);
-  gap: 0 24px;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
+  gap: 40px 48px;
+}
+.wr-kinds li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 12px;
   align-items: baseline;
+}
+.wr-kinds small {
+  color: var(--soft);
+  font-size: 15px;
+}
+.wr-kinds li > span {
   padding: 6px 0;
-  border-top: 1px solid var(--line);
 }
-.wr-proof li small {
-  color: var(--soft);
-  font-size: 14px;
+.wr-kinds .is-said ul {
+  display: flex;
+  flex-wrap: wrap;
 }
-.wr-proof li p {
-  padding: 8px 0;
-}
-.wr-others {
-  color: var(--soft);
-}
-.wr-proof ul + .wr-others {
-  padding-top: 14px;
-  border-top: 1px solid var(--line);
-}
-.wr-others > span {
-  color: var(--ink);
-  font-weight: 600;
+.wr-kinds .is-said li:not(:last-child) > span::after {
+  content: ',\00a0';
 }
 .wr-list {
   display: grid;
@@ -495,6 +660,70 @@
   --wu: 9;
 }
 
+.wr-h00 {
+  --ht: 0;
+}
+.wr-h10 {
+  --ht: 10;
+}
+.wr-h20 {
+  --ht: 20;
+}
+.wr-h30 {
+  --ht: 30;
+}
+.wr-h40 {
+  --ht: 40;
+}
+.wr-h50 {
+  --ht: 50;
+}
+.wr-h60 {
+  --ht: 60;
+}
+.wr-h70 {
+  --ht: 70;
+}
+.wr-h80 {
+  --ht: 80;
+}
+.wr-h90 {
+  --ht: 90;
+}
+.wr-h100 {
+  --ht: 100;
+}
+.wr-h0 {
+  --hu: 0;
+}
+.wr-h1 {
+  --hu: 1;
+}
+.wr-h2 {
+  --hu: 2;
+}
+.wr-h3 {
+  --hu: 3;
+}
+.wr-h4 {
+  --hu: 4;
+}
+.wr-h5 {
+  --hu: 5;
+}
+.wr-h6 {
+  --hu: 6;
+}
+.wr-h7 {
+  --hu: 7;
+}
+.wr-h8 {
+  --hu: 8;
+}
+.wr-h9 {
+  --hu: 9;
+}
+
 /* What only works with the script is not drawn without it. */
 .wr:not(.is-live) :is(.wr-copy, .wr-live) {
   display: none;
@@ -508,25 +737,32 @@
   }
 }
 @container wr (max-width: 760px) {
-  .wr-lines > li {
+  .wr-lines > li.has-chart {
     grid-template-columns: minmax(0, 1fr);
   }
-  .wr-lines .wr-change {
-    max-width: 260px;
+  .wr-kinds {
+    gap: 24px;
   }
-  .wr-contact {
+  .wr-kinds ul {
     display: flex;
     flex-wrap: wrap;
-    gap: 0 24px;
+    gap: 0 20px;
   }
-  .wr-proof li {
-    grid-template-columns: minmax(0, 1fr) auto;
-    gap: 0 16px;
+  .wr-lens {
+    bottom: 84px;
   }
-  .wr-proof li p {
-    grid-row: 2;
-    grid-column: 1 / -1;
-    padding: 0 0 10px;
+  .wr-bar {
+    position: sticky;
+    bottom: 0;
+    z-index: 4;
+    display: flex;
+    gap: 8px;
+    padding: 10px 16px calc(10px + env(safe-area-inset-bottom));
+    border-top: 1px solid var(--line);
+    background: var(--paper);
+  }
+  .wr-bar .wr-button:first-child {
+    flex: 1;
   }
 }
 
@@ -552,7 +788,20 @@
     max-width: none;
     padding: 0;
   }
-  .wr.wr :is(nav, button, .wr-button, .wr-live, .wr-foot, [aria-hidden='true']) {
+  .wr.wr
+    :is(
+      nav,
+      button,
+      .wr-button,
+      .wr-live,
+      .wr-foot,
+      .wr-bar,
+      .wr-ways,
+      .wr-drawn,
+      .wr-mono,
+      .wr-company,
+      .wr-icon
+    ) {
     display: none !important;
   }
   .wr.wr summary::before,

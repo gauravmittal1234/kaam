@@ -1,4 +1,5 @@
 import { figureStrength, strongestLines } from '../figures';
+import { groupSkills } from '../skill-groups';
 import { safeLink, type ContactItem, type ResumeDocument } from '../types';
 
 /**
@@ -27,6 +28,10 @@ export interface WebJob {
   start: number | null;
   end: number | null;
   isNow: boolean;
+  /** How high the job stands, 1 for an intern to 7 for a chief, by the words of its title alone. */
+  height: number;
+  /** The company's own logo, when we hold one for exactly this company. */
+  logo: string | null;
   /** "2 yrs 9 mos". Only when both ends name a month, so it is never a guess. */
   length: string | null;
   /** Where it can be seen, when they gave an address. */
@@ -60,10 +65,26 @@ export interface WebList {
   isList: boolean;
   lines: { text: string; from: string | null }[];
 }
+/** What a page shows that is not in the words: each is a picture on our own address. */
+export interface WebArt {
+  photo?: string | null;
+  /** By the name of the company, as `companyKey` writes it. */
+  logos?: Readonly<Record<string, string>>;
+}
+export const companyKey = (name: string) => name.trim().replace(/\s+/g, ' ').toLowerCase();
+
 /** The parts between the opening of a page and its end, in the order they are to stand in. */
 export type WebPart = 'opening' | 'jobs' | 'projects' | 'skills' | 'studies' | `list${number}`;
 export interface WebDoc {
   name: string;
+  /** What to call them on a button: "Rohan". Null when the name does not say which part it is. */
+  firstName: string | null;
+  /** One or two letters, for the mark that stands where there is no photo. */
+  initials: string[];
+  /** The address of their photo, only when they chose to show it. */
+  photo: string | null;
+  /** The large line: the first sentence they wrote, or their headline when that one is long. */
+  statement: { text: string; from: 'opening' | 'headline' } | null;
   /** The name is long, so its letters are smaller. */
   size: 's' | 'm' | 'l' | 'xl';
   /** Letters in its longest word. */
@@ -87,7 +108,13 @@ export interface WebDoc {
   projects: { title: string; items: WebJob[] } | null;
   studies: { title: string; items: WebStudy[] } | null;
   /** `proven`: named in their own lines. `others`: only on their list of skills. */
-  skills: { title: string; proven: WebSkill[]; others: string[] } | null;
+  skills: {
+    title: string;
+    proven: WebSkill[];
+    others: string[];
+    /** The same skills, sorted by kind where the kinds are known. */
+    groups: { title: string | null; items: { name: string; skill: WebSkill | null }[] }[];
+  } | null;
   lists: WebList[];
   /** Told by the person with its problem, what they did and what came of it. */
   stories: NonNullable<ResumeDocument['stories']>;
@@ -183,10 +210,19 @@ const MOST_RESULTS = 3;
 /** With fewer lines than this the work itself is on the first screen, and nothing is said twice. */
 const ENOUGH_LINES = 5;
 
-export function readDocument(document: ResumeDocument, today = new Date()): WebDoc {
+/** A first sentence longer than this is read as text, and the headline is the large line. */
+const LONGEST_STATEMENT = 170;
+
+export function readDocument(
+  document: ResumeDocument,
+  today = new Date(),
+  art: WebArt = {},
+): WebDoc {
   const now = today.getUTCFullYear() + today.getUTCMonth() / 12;
   const doc: WebDoc = {
     ...nameOf(document.name),
+    photo: art.photo ?? null,
+    statement: null,
     headline: document.headline,
     // Set beside the words "Looking for", so it does not begin with them as well.
     note: document.note ? document.note.replace(/^\s*looking for:?\s+(?=\S)/i, '') : null,
@@ -249,6 +285,8 @@ export function readDocument(document: ResumeDocument, today = new Date()): WebD
             location: job.location,
             dates: job.dates,
             ...readDates(job.dates, now),
+            height: heightOf(job.title),
+            logo: (job.company && art.logos?.[companyKey(job.company)]) || null,
             link: job.link ?? (part === 'projects' ? addressIn(job.company) : null),
             lines: job.points.map((text, line) => ({
               id: `${id}-${line + 1}`,
@@ -292,7 +330,7 @@ export function readDocument(document: ResumeDocument, today = new Date()): WebD
       case 'skills':
       case 'proof':
         if (!doc.skills) {
-          doc.skills = { title: section.title, proven: [], others: [] };
+          doc.skills = { title: section.title, proven: [], others: [], groups: [] };
           doc.order.push('skills');
         }
         break;
@@ -319,20 +357,44 @@ export function readDocument(document: ResumeDocument, today = new Date()): WebD
       if (proof.length > 0) doc.skills.proven.push({ key, name, proof });
       else doc.skills.others.push(name);
     }
+    const { proven, others } = doc.skills;
+    const kinds =
+      groupSkills(skills.map((skill) => skill.name)) ??
+      (proven.length > 0
+        ? [
+            { title: null, skills: proven.map((skill) => skill.name) },
+            { title: 'Also', skills: others },
+          ]
+        : [{ title: null, skills: others }]);
+    doc.skills.groups = kinds
+      .filter((kind) => kind.skills.length > 0)
+      .map((kind) => ({
+        title: kind.title,
+        items: kind.skills.map((name) => ({
+          name,
+          skill: proven.find((each) => each.name === name) ?? null,
+        })),
+      }));
   }
   if (all.reduce((sum, job) => sum + job.lines.length, 0) >= ENOUGH_LINES)
     doc.results = strongest(all).slice(0, MOST_RESULTS);
+  const said = doc.opening?.first ?? '';
+  doc.statement =
+    said && (said.length <= LONGEST_STATEMENT || !doc.headline)
+      ? { text: said, from: 'opening' }
+      : doc.headline
+        ? { text: doc.headline, from: 'headline' }
+        : null;
   return doc;
 }
 
 /** The lines that carry a figure, the strongest first, and no more than two of one job. */
 export function strongest(jobs: WebJob[]): WebResult[] {
-  return strongestLines(jobs.map((job) => ({ points: job.lines.map((line) => line.text) })))
-    .map(({ job: at, point }) => {
-      const job = jobs[at] as WebJob;
-      return { job, line: job.lines[point] as WebLine };
-    })
-    .filter(({ line }) => line.figure !== null);
+  // Only the lines whose figure can be shown take part: another would use up its job's two places.
+  const told = jobs.map((job) => job.lines.filter((line) => line.figure !== null));
+  return strongestLines(told.map((lines) => ({ points: lines.map((line) => line.text) }))).map(
+    ({ job, point }) => ({ job: jobs[job] as WebJob, line: told[job]?.[point] as WebLine }),
+  );
 }
 
 /** Words of everyday English that are also the name of a tool: these count only as written. */
@@ -395,16 +457,133 @@ const asList = (title: string, lines: string[], isList: boolean): WebList => ({
   lines: lines.map((text) => ({ text, from: null })),
 });
 
+/** Before a name, and no part of it. */
+const TITLE = /^(?:dr|mr|mrs|ms|prof|er|ca|cs|adv|capt|col|maj|lt)\.?$/i;
+
 function nameOf(name: string) {
   const count = letters(name).length;
   const longest = Math.max(1, ...name.split(/\s+/).map((word) => letters(word).length));
   const wide = Math.max(count, longest * 1.7);
+  const words = name.split(/\s+/).filter((word) => word && !TITLE.test(word));
+  const [first = '', last = ''] = [words[0], words.length > 1 ? words.at(-1) : ''];
+  // "R. Lakshmi" and "K S Rao" begin with initials: a button that says "Email K" helps nobody.
+  const called = words.find((word) => letters(word.replace(/\W+$/u, '')).length > 2) ?? null;
   return {
     name,
+    firstName: called && letters(called).length <= 14 ? called.replace(/[.,]+$/, '') : null,
+    initials: [first, last].flatMap((word) => letters(word)[0]?.toLocaleUpperCase('en') ?? []),
     size: wide <= 16 ? 's' : wide <= 24 ? 'm' : wide <= 36 ? 'l' : 'xl',
     longest,
     isOtherScript: /[^\p{Script=Latin}\p{Script=Common}\p{Script=Inherited}]/u.test(name),
   } as const;
+}
+
+/** Every word of a title that says how high it stands. The highest one counts, "senior" adds one. */
+const HEIGHTS: [height: number, words: RegExp][] = [
+  [1, /\b(?:intern(?:ship)?|trainee|apprentice|student|volunteer)\b/i],
+  [7, /\b(?:chief|c[efmopt]o|founder|co-?founder|president|partner|owner|proprietor)\b/i],
+  [6, /\b(?:vice president|vp|avp|svp|director|head(?! nurse)|general manager|dean|matron)\b/i],
+  [5, /\b(?:principal|staff engineer|regional manager|zonal manager|superintendent)\b/i],
+  [4, /\b(?:lead|manager|supervisor|in-?charge|head nurse|architect|consultant|controller)\b/i],
+  [2, /\b(?:assistant|associate|junior|jr|executive|clerk|graduate|cashier|operator)\b/i],
+];
+function heightOf(title: string): number {
+  const height = HEIGHTS.find(([, words]) => words.test(title))?.[0] ?? 3;
+  if (height === 1) return 1;
+  const isSenior = /\b(?:senior|sr)\b/i.test(title) ? 1 : 0;
+  const isUnder = height > 3 && /\b(?:assistant|associate|deputy)\b/i.test(title) ? 1 : 0;
+  return Math.min(7, Math.max(1, height + isSenior - isUnder));
+}
+
+/** A figure as it is set in large type: "900 → 140 ms", "−38%", "₹2,100 crore a month". */
+export interface Shown {
+  /** What it was before, when the line says so. */
+  from: string | null;
+  main: string;
+  /** What is counted or how it is measured, in smaller letters. */
+  unit: string | null;
+  /** The rest of the line, without the figure where it reads on without it. */
+  words: string;
+  /** Characters in all, for the size of the letters. */
+  length: number;
+}
+
+const PER = /^\s?(?:(?:a|per|every|each)\s(?:day|week|month|quarter|year|hour|minute))\b/i;
+const NOUN = /^\s(?:[a-z-]+\s)?(?:[a-z-]{2,}[^s\s\d]s|people|staff)(?![\p{L}-])/u;
+/** Two words after a number are its name, and not the start of what comes next. */
+const NOT_A_NOUN = /^\s(?:across|in|on|for|and|of|by|with|from|to|at|the|a|an|is|was|has|this)\b/i;
+const sizedWord = (text: string) => /^(?:[%x×]|per ?cent)$/i.test(text);
+
+function cutAmount(text: string) {
+  const [, money = '', number = '', unit = ''] =
+    /^((?:₹|\$|€|£|rs\.?|inr|usd)?)\s?([+-]?\d+(?:[.,]\d+)*)\s?(.*)$/i.exec(text.trim()) ?? [];
+  if (!number) return null;
+  const isTight = sizedWord(unit);
+  return {
+    number: `${money}${/[a-z.]$/i.test(money) ? ' ' : ''}${number}${isTight ? unit.replace(/^x$/i, '×') : ''}`,
+    unit: isTight ? '' : unit,
+  };
+}
+
+const capital = (text: string) => text.replace(/^\p{Ll}/u, (letter) => letter.toUpperCase());
+
+export function shownOf(line: WebLine): Shown | null {
+  const { figure, text } = line;
+  if (!figure) return null;
+  const came = halvesOf(line)?.came ?? text;
+  const start = came.indexOf(figure);
+  const [before, after] = [came.slice(0, start), came.slice(start + figure.length)];
+  const per = PER.exec(after)?.[0].trim() ?? '';
+  const beyond = per ? after.slice((PER.exec(after)?.[0] ?? '').length) : after;
+  const make = (from: string | null, main: string, unit: string, words: string): Shown => {
+    const said = words
+      .replace(/\s+/g, ' ')
+      .replace(/\s+([,.;])/g, '$1')
+      .replace(/^[\s,;]+|[\s,;]+$/g, '');
+    return {
+      from,
+      main,
+      unit: unit || null,
+      // Too little is left to stand by itself, so the line stays whole.
+      words: capital(said.split(' ').length > 1 ? said : came),
+      length: [from, main, unit].filter(Boolean).join(' ').length + (from ? 2 : 0),
+    };
+  };
+  const chart = chartOf(line);
+  const [first, second] = figure.split(/\sto\s/i).map(cutAmount);
+  if (first && second) {
+    const isSame =
+      !first.unit || !second.unit || first.unit.replace(/s$/, '') === second.unit.replace(/s$/, '');
+    const unit = second.unit || (isSame ? first.unit : '');
+    return make(
+      isSame ? first.number : `${first.number} ${first.unit}`,
+      second.number,
+      [unit, per].filter(Boolean).join(' '),
+      `${before.replace(/,?\s*(?:\bfrom)?\s*$/i, '')}${beyond}`,
+    );
+  }
+  if (chart?.kind === 'fell' || chart?.kind === 'grew') {
+    const sign = chart.kind === 'fell' ? '\u2212' : '+';
+    return make(
+      null,
+      `${sign}${figure.replace(/\s?per ?cent/i, '%').replace(/^[+-]/, '')}`,
+      '',
+      `${before.replace(/\s*\bby\s*(?:about|over|nearly|almost|around)?\s*$/i, '')}${after}`,
+    );
+  }
+  const word = WORD_TIMES[figure.toLowerCase().replace('-', '')];
+  if (word) {
+    const isLast = after.trim() === '' || after.trim() === '.';
+    return make(null, word < 1 ? 'Halved' : `${word}\u00d7`, '', isLast ? before : came);
+  }
+  const amount = cutAmount(figure);
+  if (!amount) return null;
+  const noun =
+    per || sizedWord(amount.number.slice(-1)) || NOT_A_NOUN.test(after)
+      ? ''
+      : (NOUN.exec(after)?.[0].trim() ?? '');
+  const more = noun.length <= 22 ? noun : '';
+  return make(null, amount.number, [amount.unit, per || more].filter(Boolean).join(' '), came);
 }
 
 /** What a figure says, for a picture of it. Read from the words around it, and null when unsure. */
