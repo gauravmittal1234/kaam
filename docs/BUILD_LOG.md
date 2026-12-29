@@ -1105,3 +1105,10 @@ maestro -p web test --headless --screen-size 1440x900 -e APP=http://localhost:31
 - One migration: Word files as a resume source (`20261229_1300`).
 - Checked on the joined version: 4,617 unit tests, 98 browser tests on a computer size and 97 on a phone size, where one is skipped (one outdated expectation about "Start pitch", corrected and run again), 6 Gmail, 11 on the production build, 3 for the extension, 74 for the website.
 - Not done: Safari and Firefox, real voices, a real assistant, hiring sign-in on the live server.
+
+## 29 December 2026: the faults of the strict review 17
+
+- Four parts built apart and joined: pitching, first steps, hiring, and the public pages (`docs/reviews/17-panel.md`, decisions 631 to 660). No migration. Not scored again yet.
+- Most important: an offer typed as 48 can no longer go out as ₹48 a year; one press reads, approves and sends a pitch, and only the exact words, people and sending address on the screen.
+- Checked on the joined version: 4,702 unit tests, 6 Gmail, 11 on the production build, 3 for the extension, 78 for the website. Browser tests: 102 of 104 on a computer size and 99 of 104 on a phone size, one skipped, while the computer was overloaded. The files of the six that failed were run again alone and all passed (12 on each size).
+- Not done: Safari and Firefox, real voices, a real assistant, the edited Maestro flow.
