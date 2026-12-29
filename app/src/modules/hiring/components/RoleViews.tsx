@@ -24,6 +24,7 @@ import type { Applicant } from '../inbox';
 import type { CompanyRoleDetail, CompanyRoleSummary } from '../roles';
 import { APPLICANTS_SHOWN, IN_REVIEW, STAGE_LABEL } from '../types';
 import { Clamp } from './Clamp';
+import { BackgroundLine } from './BackgroundLine';
 import { CopyLink, RoleOpenButton } from './HiringControls';
 import { NEED } from './needs';
 import { OnlyNewest } from './parts';
@@ -391,6 +392,7 @@ function RoleBoard({ role, applicants }: { role: CompanyRoleDetail; applicants: 
                   {item.candidateName}
                 </Link>
               }
+              lead={<BackgroundLine isCard background={item.background} />}
               detail={item.idea}
               foot={
                 <span>

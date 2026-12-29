@@ -562,8 +562,8 @@ const UNREAD_FROM_CANDIDATE = sql<number>`(SELECT count(*)::int FROM application
 
 /**
  * Everyone who applied to a company, whoever needs something from it first. Nobody while the
- * company is on hold or not reviewed yet. Of the resume only its first lines are read, which
- * is where the candidate says what they do.
+ * company is on hold or not reviewed yet. Of the resume the lines under each job are left
+ * out: the list needs what they do, where and since when.
  */
 export async function loadApplicants(
   companyId: number,
@@ -588,7 +588,7 @@ export async function loadApplicants(
       receivedAt: applications.createdAt,
       emailSubject: applications.emailSubject,
       caseStudyTitle: applications.caseStudyTitle,
-      resumeTop: sql<string>`left(${applications.resumeBody}, 600)`,
+      resumeOutline: sql<string>`regexp_replace(${applications.resumeBody}, '\\n\\s*[•*-]\\s[^\\n]*', '', 'g')`,
       unansweredAt: UNANSWERED_AT,
       timesAskedAt: sql<Date | null>`${askedForTimes('updated_at')}`.mapWith(interviews.updatedAt),
       timesAskedNote: sql<string | null>`${askedForTimes('change_note')}`,

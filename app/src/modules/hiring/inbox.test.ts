@@ -207,6 +207,7 @@ describe('applicants across roles', () => {
     ]);
     expect(Object.keys(list.items[0]!).sort()).toEqual([
       'applicationId',
+      'background',
       'candidateName',
       'headline',
       'idea',

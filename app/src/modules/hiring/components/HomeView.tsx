@@ -2,6 +2,7 @@ import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { ButtonLink, Card, Frame, Icon, PageHeader, Stack } from '@/components/ui';
 import type { ApplicationDetail } from '../applications';
+import { backgroundOf, backgroundText } from '../background';
 import { APPLICATION_STAGES } from '../constants';
 import { formatDay, plural } from '../format';
 import type { HiringHome } from '../inbox';
@@ -26,6 +27,7 @@ function toRead(application: ApplicationDetail): ToRead {
     roleTitle,
     hasVoiceIntro,
     headline: headlineOf(application.resumeBody, candidateName),
+    background: backgroundText(backgroundOf(application.resumeBody)),
     idea: ideaOf(application),
     opening: openingOf(application.caseStudyBody),
     figure,
@@ -154,9 +156,6 @@ function InReview() {
       <p>
         <b>{IN_REVIEW.title}.</b> {IN_REVIEW.text}
       </p>
-      <ButtonLink href="/hiring/verify" size="sm" variant="ghost">
-        See where it is
-      </ButtonLink>
     </div>
   );
 }

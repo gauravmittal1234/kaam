@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { useActionState } from 'react';
+import { useActionState, useState } from 'react';
 import { signInAction, type SignInState } from '@/app/actions/auth';
 import { reach } from '@/components/forms';
 import { Button, Field, Icon, type IconName } from '@/components/ui';
@@ -28,9 +28,12 @@ export function SignInForm({
   /** Set when signing in to connect an app, which is for candidates only. */
   returnTo?: string;
 }) {
+  // A problem with the address goes once the address is changed.
+  const [isChanged, setChanged] = useState(false);
   const [state, action, pending] = useActionState(
     async (previous: SignInState, formData: FormData): Promise<SignInState> => {
       const result = await reach(() => signInAction(previous, formData));
+      setChanged(false);
       return 'isUnreached' in result ? { ...previous, error: result.error } : result;
     },
     initialState,
@@ -56,7 +59,8 @@ export function SignInForm({
             autoCapitalize="none"
             spellCheck={false}
             defaultValue={state.email}
-            error={state.error}
+            error={isChanged ? null : state.error}
+            onChange={() => setChanged(true)}
             required
             autoFocus
           />

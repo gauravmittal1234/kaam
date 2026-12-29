@@ -5,6 +5,8 @@ import type { ApplicationDetail } from '../applications';
 import { blocksOf } from '../sent-text';
 import { Clamp } from './Clamp';
 import styles from './company.module.css';
+import resumeStyles from './resume.module.css';
+import { ResumeDownload, ResumePaper } from './ResumePaper';
 
 interface SentDocument {
   key: string;
@@ -71,7 +73,7 @@ function Paper({ title, isTitleSaid, body, kind }: Omit<SentDocument, 'key' | 'l
 }
 
 /** What the candidate sent, one document at a time. All of them are on the page. */
-export function Documents({ sent }: { sent: Sent }) {
+export function Documents({ applicationId, sent }: { applicationId: number; sent: Sent }) {
   const documents = documentsOf(sent);
   const id = useId();
   const [open, setOpen] = useState(documents[0]?.key);
@@ -121,9 +123,21 @@ export function Documents({ sent }: { sent: Sent }) {
           aria-labelledby={`${id}-tab-${key}`}
           hidden={key !== open}
         >
-          <Clamp isLong={paper.body.length > LONG}>
-            <Paper {...paper} />
-          </Clamp>
+          {paper.kind === 'resume' ? (
+            <div className={resumeStyles.desk}>
+              <div className={resumeStyles.bar}>
+                <span>The resume they sent</span>
+                <ResumeDownload applicationId={applicationId} />
+              </div>
+              <Clamp isLong={paper.body.length > LONG}>
+                <ResumePaper body={paper.body} />
+              </Clamp>
+            </div>
+          ) : (
+            <Clamp isLong={paper.body.length > LONG}>
+              <Paper {...paper} />
+            </Clamp>
+          )}
         </div>
       ))}
     </>

@@ -24,6 +24,8 @@ export interface ToRead {
   candidateName: string;
   roleTitle: string;
   headline: string | null;
+  /** The job they hold and the years behind them, as their resume states them. */
+  background: string[];
   idea: string;
   opening: string | null;
   /** A figure from one of those sentences, to show large. */
@@ -90,6 +92,9 @@ export function Triage({ waiting, reads }: { waiting: AttentionItem[]; reads: To
               <p>
                 New application for <b>{read.roleTitle}</b>
               </p>
+              {read.background.length > 0 ? (
+                <p className={styles.background}>{read.background.join(' · ')}</p>
+              ) : null}
             </div>
             {count > 1 ? (
               <div className={styles.turn} role="group" aria-label="New applicants">
@@ -173,6 +178,7 @@ export function Triage({ waiting, reads }: { waiting: AttentionItem[]; reads: To
           <RecordList title={read ? 'Also waiting for you' : 'Waiting for you'}>
             {shown.map((item) => {
               const need = NEED[item.kind];
+              const isNew = item.kind === 'new_application';
               return (
                 <RecordRow
                   key={`${item.kind}-${item.applicationId}`}
@@ -187,12 +193,16 @@ export function Triage({ waiting, reads }: { waiting: AttentionItem[]; reads: To
                       : `${item.roleTitle} · ${item.idea}`
                   }
                   value={need.short}
-                  valueTone={item.kind === 'new_application' ? 'quiet' : 'needs'}
+                  valueTone={isNew ? 'quiet' : 'needs'}
+                  data-plain={isNew || undefined}
                   action={
-                    <ButtonLink size="sm" href={need.href(item.applicationId)}>
-                      {need.action}
-                      <span className="visually-hidden">: {item.candidateName}</span>
-                    </ButtonLink>
+                    // A new applicant is read in the card above, in turn: no second button for it.
+                    isNew ? null : (
+                      <ButtonLink size="sm" href={need.href(item.applicationId)}>
+                        {need.action}
+                        <span className="visually-hidden">: {item.candidateName}</span>
+                      </ButtonLink>
+                    )
                   }
                 />
               );

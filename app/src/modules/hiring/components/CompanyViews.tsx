@@ -16,7 +16,7 @@ import {
 import { formatDay, plural } from '../format';
 import { IN_REVIEW } from '../types';
 import type { HiringAccount, TeamMember } from '../verify';
-import { EditName, Invite, LeaveButton, VerifyForm } from './CompanyControls';
+import { AddWebsite, EditName, Invite, LeaveButton, VerifyForm } from './CompanyControls';
 import styles from './settings.module.css';
 
 const PAGES = [
@@ -200,6 +200,7 @@ export function CompanyView({
   account,
   facts,
   logo,
+  website,
   answers,
   team,
   signInEmail,
@@ -209,6 +210,8 @@ export function CompanyView({
   /** What Rolish has on file about the company, as candidates read it. */
   facts: { label: string; value: string }[];
   logo?: string | null;
+  /** The domain of its website, from which the logo is read. */
+  website: string | null;
   /** How often it answers candidates, from its own module. Null while it may not act. */
   answers: ReactNode;
   team: TeamMember[];
@@ -272,6 +275,14 @@ export function CompanyView({
               ))}
             </dl>
           ) : null}
+          {company.isOnHold ? null : (
+            <CompanySite
+              website={website}
+              domain={company.domain}
+              hasLogo={Boolean(logo)}
+              isReviewed={company.isReviewed}
+            />
+          )}
           {isWaiting ? (
             <ol className={styles.path}>
               <li data-done>
@@ -337,6 +348,36 @@ export function CompanyView({
         </Card>
       </div>
     </CompanyFrame>
+  );
+}
+
+/** Its website and logo: what is there, what is missing and where a logo comes from. */
+function CompanySite({
+  website,
+  domain,
+  hasLogo,
+  isReviewed,
+}: {
+  website: string | null;
+  domain: string | null;
+  hasLogo: boolean;
+  isReviewed: boolean;
+}) {
+  if (!website && !domain) return null;
+  return (
+    <div className={styles.site} data-testid="company-website">
+      <div>
+        <h2>{website ? 'Website and logo' : 'Add your website and logo'}</h2>
+        <p>
+          {website ? <b>{website}</b> : null}
+          {website ? '. ' : null}
+          {hasLogo
+            ? 'The logo candidates see was read from there.'
+            : `Rolish reads your logo from your website${isReviewed ? '' : ' once your company is checked'}. Until one is found, candidates see the first letter of your name.`}
+        </p>
+      </div>
+      {!website && domain ? <AddWebsite domain={domain} /> : null}
+    </div>
   );
 }
 

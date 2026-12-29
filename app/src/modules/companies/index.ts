@@ -8,8 +8,10 @@ import {
   loadCompany,
   loadKnownBoards,
   writeBoardCompany,
+  writeCheckedDomainAsWebsite,
   writeSampleCompany,
 } from './queries';
+import { queueCompanyLogo } from './logos';
 import { COMPANY_SEED_LIST } from './seed-list';
 import {
   boardCompanyInputSchema,
@@ -111,4 +113,14 @@ export async function getCompany(id: number): Promise<CompanyRecord | null> {
 /** Every company whose roles are read from a public board. */
 export async function listBoardCompanies(): Promise<BoardCompanyRef[]> {
   return loadBoardCompanies();
+}
+
+/**
+ * The company's own people add its website: always the domain their work email was checked at. Its
+ * logo is then looked for there, once the company is reviewed. False when it has a website already.
+ */
+export async function addCheckedWebsite(companyId: number): Promise<boolean> {
+  const domain = await writeCheckedDomainAsWebsite(companyId);
+  if (domain) await queueCompanyLogo(companyId);
+  return domain !== null;
 }

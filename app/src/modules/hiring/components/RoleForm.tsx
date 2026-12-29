@@ -1,6 +1,7 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
+import { flushSync } from 'react-dom';
 import {
   useId,
   useRef,
@@ -64,12 +65,6 @@ const PERIOD_WORDS: Record<PostedPayPeriod, string> = {
   month: 'a month',
   day: 'a day',
   project: 'for the whole project',
-};
-const PAY_EXAMPLE: Record<PostedPayPeriod, [string, string]> = {
-  year: ['18', '22'],
-  month: ['1,50,000', '1,80,000'],
-  day: ['9,000', '12,000'],
-  project: ['2,00,000', '3,00,000'],
 };
 
 const textOf = (value: number | null | undefined) => (value == null ? '' : String(value));
@@ -242,12 +237,12 @@ export function RoleForm({
   const begin = (starter: string) => {
     const before = typed.description.trimEnd();
     const text = `${before}${before ? '\n\n' : ''}${starter}`;
-    set({ description: text });
-    requestAnimationFrame(() => {
-      const field = work.current?.querySelector('textarea');
-      field?.focus();
-      field?.setSelectionRange(text.length, text.length);
-    });
+    // The words and the cursor are in place before the press ends: a letter typed right after it
+    // lands in the field, behind them.
+    flushSync(() => set({ description: text }));
+    const field = work.current?.querySelector('textarea');
+    field?.focus();
+    field?.setSelectionRange(text.length, text.length);
   };
 
   const { engagement, payPeriod, applyMethod } = typed;
@@ -352,7 +347,7 @@ export function RoleForm({
               name="title"
               value={typed.title}
               onChange={(title) => set({ title })}
-              placeholder="Product Manager, Refunds"
+              placeholder="job title"
               maxLength={200}
               aria-required
               {...describe('title')}
@@ -384,7 +379,7 @@ export function RoleForm({
                   maxLength={3}
                   value={typed.contractMonths}
                   onChange={(contractMonths) => set({ contractMonths })}
-                  placeholder="3"
+                  placeholder="how many"
                   aria-required
                   {...describe('contractMonths')}
                 />{' '}
@@ -409,7 +404,7 @@ export function RoleForm({
               size={typed.workMode === 'remote' ? 6 : 10}
               value={typed.location}
               onChange={(location) => set({ location })}
-              placeholder={typed.workMode === 'remote' ? 'India' : 'Bengaluru'}
+              placeholder={typed.workMode === 'remote' ? 'country' : 'city'}
               maxLength={200}
               aria-required
               {...describe('location')}
@@ -425,7 +420,7 @@ export function RoleForm({
               maxLength={3}
               value={typed.yearsFrom}
               onChange={(yearsFrom) => set({ yearsFrom })}
-              placeholder="3"
+              placeholder="min"
               {...describe('yearsFrom')}
             />{' '}
             <span>to</span>{' '}
@@ -439,7 +434,7 @@ export function RoleForm({
               maxLength={3}
               value={typed.yearsTo}
               onChange={(yearsTo) => set({ yearsTo })}
-              placeholder="6"
+              placeholder="max"
               {...describe('yearsTo')}
             />{' '}
             <span>years behind them. We can pay</span>{' '}
@@ -454,7 +449,7 @@ export function RoleForm({
                 maxLength={20}
                 value={typed[payFromKey]}
                 onChange={(value) => set({ [payFromKey]: value })}
-                placeholder={PAY_EXAMPLE[payPeriod][0]}
+                placeholder="min"
                 {...describe('payFrom')}
               />
             </span>{' '}
@@ -470,7 +465,7 @@ export function RoleForm({
                 maxLength={20}
                 value={typed[payToKey]}
                 onChange={(value) => set({ [payToKey]: value })}
-                placeholder={PAY_EXAMPLE[payPeriod][1]}
+                placeholder="max"
                 {...describe('payTo')}
               />
             </span>{' '}

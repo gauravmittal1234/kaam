@@ -1,8 +1,7 @@
 /* The company, the team and the account, with the list of them at the side; and the first visit. */
 .frame {
   display: grid;
-  grid-template-columns: 216px minmax(0, 840px);
-  justify-content: center;
+  grid-template-columns: 216px minmax(0, 1fr);
   gap: 40px;
   align-items: start;
   min-width: 0;
@@ -159,6 +158,30 @@
   display: block;
   font: var(--t-label);
   color: var(--ink);
+}
+
+.site {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 24px;
+  padding: 20px var(--pad);
+  border-top: 1px solid var(--line);
+}
+.site > div:first-child {
+  flex: 1 1 300px;
+}
+.site h2 {
+  font: var(--t-row);
+}
+.site p {
+  color: var(--mute);
+}
+.site b {
+  font-weight: 600;
+  color: var(--ink);
+  overflow-wrap: anywhere;
 }
 
 /* ---- the person ---- */

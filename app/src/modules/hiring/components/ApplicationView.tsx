@@ -12,6 +12,7 @@ import {
   TipSlot,
 } from '@/components/ui';
 import type { ApplicationDetail } from '../applications';
+import { backgroundOf, backgroundText } from '../background';
 import { APPLICATION_STAGES, type ApplicationStage } from '../constants';
 import { formatDayTime, SOURCE_TEXT, STAGE_TONE } from '../format';
 import { nextMove, type NextMove } from '../next-move';
@@ -72,6 +73,7 @@ export function ApplicationView({
   const isUnread = !isOlder && messages.some((message) => message.isUnread);
   const move = nextMove(application.state);
   const headline = headlineOf(application.resumeBody, candidateName);
+  const background = backgroundText(backgroundOf(application.resumeBody));
   const isClosed = CLOSED_STAGES.includes(stage);
   const isReply = move.action && 'href' in move.action && move.action.href === '#messages';
   const parts: DeskPart[] = [
@@ -171,6 +173,11 @@ export function ApplicationView({
             {headline ? (
               <DotLine className={styles.headline} items={headline.split(' · ')} />
             ) : null}
+            {background.length > 0 ? (
+              <p className={styles.background} data-testid="background">
+                {background.join(' · ')}
+              </p>
+            ) : null}
             <DotLine
               className={styles.quiet}
               items={[
@@ -221,6 +228,7 @@ export function ApplicationView({
               ) : null}
             </div>
             <Documents
+              applicationId={applicationId}
               sent={{
                 caseStudyTitle: application.caseStudyTitle,
                 caseStudyBody: application.caseStudyBody,

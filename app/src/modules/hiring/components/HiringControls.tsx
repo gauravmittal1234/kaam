@@ -77,11 +77,7 @@ export function RoleOpenButton({ roleId, isOpen }: { roleId: number; isOpen: boo
   const { pending, error, run } = useRun();
   return (
     <>
-      <Button
-        size="sm"
-        busy={pending}
-        onClick={() => run(() => setRoleOpenAction(roleId, !isOpen))}
-      >
+      <Button busy={pending} onClick={() => run(() => setRoleOpenAction(roleId, !isOpen))}>
         {isOpen ? 'Close role' : 'Reopen role'}
       </Button>
       <Problem error={error} />

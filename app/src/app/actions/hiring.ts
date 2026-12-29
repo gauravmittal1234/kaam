@@ -5,6 +5,7 @@ import { z } from 'zod';
 import { clientAddress } from '@/lib/auth';
 import { errors } from '@/lib/errors';
 import {
+  addCompanyWebsite,
   addNote,
   confirmBySignIn,
   confirmWorkEmailCode,
@@ -105,6 +106,15 @@ export async function confirmBySignInAction(
     const result = await confirmBySignIn(user, parse(joinInput, input, 'Check the form.'));
     refresh(['/hiring/verify']);
     return { companyName: result.companyName, held: 'held' in result };
+  });
+}
+
+/** The website is the domain on record for their company: nothing comes from the browser. */
+export async function addCompanyWebsiteAction(): Promise<ActionResult> {
+  return asVerifiedHiring('hiring.website_failed', async (actor) => {
+    await addCompanyWebsite(actor);
+    refresh(['/hiring/verify']);
+    return {};
   });
 }
 

@@ -476,3 +476,13 @@ export async function readApplicationVoice(
   if (!row || row.voiceIntroId === null) return null;
   return readVoiceIntro(row.candidateUserId, row.voiceIntroId);
 }
+
+/** The resume as the candidate sent it, for a file of it. Null for another company. */
+export async function readApplicationResume(
+  actor: HiringActor,
+  applicationId: number,
+): Promise<{ candidateName: string; resumeBody: string } | null> {
+  if (!(await mayReadApplicants(actor))) return null;
+  const row = await loadCompanyApplication(actor.companyId, applicationId, new Date());
+  return row ? { candidateName: row.candidateName, resumeBody: row.resumeBody } : null;
+}

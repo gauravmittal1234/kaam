@@ -1,0 +1,105 @@
+/* The resume as a sheet on a desk: one page, not a box of text. */
+.desk {
+  padding: 16px 32px 32px;
+  background: var(--sunken);
+}
+.bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  max-width: 760px;
+  margin: 0 auto 12px;
+  font: var(--t-meta);
+  color: var(--mute);
+}
+.page {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 24px;
+  max-width: 760px;
+  margin-inline: auto;
+  padding: 48px 56px 56px;
+  border-radius: 4px;
+  background: var(--surface);
+  box-shadow: 0 1px 3px rgba(18, 20, 43, 0.12);
+  overflow-wrap: anywhere;
+}
+.page > header {
+  padding-bottom: 16px;
+  border-bottom: 1px solid var(--line2);
+}
+.page h3 {
+  font: 600 26px/32px var(--disp);
+  letter-spacing: -0.02em;
+}
+.page > header p {
+  margin-top: 4px;
+  color: var(--ink2);
+}
+.page section {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+}
+.page h4 {
+  font: 600 13px/18px var(--body);
+  color: var(--ind-press);
+}
+.job + .job {
+  margin-top: 8px;
+}
+.line {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 16px;
+}
+.line h5 {
+  min-width: 0;
+  font: var(--t-label);
+}
+.line span {
+  flex: none;
+  font: var(--t-meta);
+  color: var(--mute);
+  font-variant-numeric: tabular-nums;
+}
+.place {
+  color: var(--ink2);
+}
+.page ul {
+  margin: 6px 0 0;
+  padding-left: 18px;
+  display: grid;
+  gap: 4px;
+}
+.download {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: var(--ctl-sm);
+  padding: 0 12px;
+  border: 1px solid var(--line2);
+  border-radius: var(--r-md);
+  background: var(--surface);
+  font: var(--t-label);
+  color: var(--ink);
+  transition: background-color var(--fast);
+}
+.download:hover {
+  background: var(--tint);
+  text-decoration: none;
+}
+@media (max-width: 640px) {
+  .desk {
+    padding: 12px var(--pad) 20px;
+  }
+  .page {
+    padding: 24px 20px 28px;
+  }
+  .line {
+    flex-wrap: wrap;
+  }
+}

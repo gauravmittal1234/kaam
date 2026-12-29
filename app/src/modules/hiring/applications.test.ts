@@ -44,6 +44,7 @@ import {
   moveStage,
   sendHeldStageNotice,
   undoStageMove,
+  readApplicationResume,
   readApplicationVoice,
   sendHiringMessage,
 } from './applications';
@@ -647,6 +648,11 @@ describe('apply through Rolish', () => {
     const voice = await readApplicationVoice(priya.actor, applicationId);
     expect(voice?.contentType).toBe('audio/webm');
     expect(await readApplicationVoice(zed.actor, applicationId)).toBeNull();
+    // The resume as it was sent, for the company it was sent to and nobody else.
+    const sent = await readApplicationResume(priya.actor, applicationId);
+    expect(sent?.resumeBody).toBe((await getApplication(priya.actor, applicationId))?.resumeBody);
+    expect(sent && Object.keys(sent).sort()).toEqual(['candidateName', 'resumeBody']);
+    expect(await readApplicationResume(zed.actor, applicationId)).toBeNull();
   });
 
   it('cannot be done with another candidate’s pitch', async () => {

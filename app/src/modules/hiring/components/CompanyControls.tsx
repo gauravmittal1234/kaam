@@ -3,6 +3,7 @@
 import { useRouter } from 'next/navigation';
 import { useId, useState, useTransition, type FormEvent } from 'react';
 import {
+  addCompanyWebsiteAction,
   confirmBySignInAction,
   confirmWorkEmailCodeAction,
   leaveCompanyAction,
@@ -112,7 +113,13 @@ export function VerifyForm({
   if (sentTo) {
     return (
       // Its own key: without one React reuses the code's input as the next form's job title.
-      <form key="code" className={styles.form} onSubmit={confirm} data-testid="code-form">
+      <form
+        key="code"
+        className={styles.form}
+        onSubmit={confirm}
+        data-testid="code-form"
+        onChange={() => setError(null)}
+      >
         <div className={styles.sent}>
           <span>
             <Icon name="send" />
@@ -165,7 +172,13 @@ export function VerifyForm({
   );
   if (known) {
     return (
-      <form key="known" className={styles.form} onSubmit={join} data-testid="join-form">
+      <form
+        key="known"
+        className={styles.form}
+        onSubmit={join}
+        data-testid="join-form"
+        onChange={() => setError(null)}
+      >
         <div className={styles.sent}>
           <span>
             <Icon name="check" />
@@ -202,7 +215,13 @@ export function VerifyForm({
     );
   }
   return (
-    <form key="request" className={styles.form} onSubmit={request} data-testid="verify-form">
+    <form
+      key="request"
+      className={styles.form}
+      onSubmit={request}
+      data-testid="verify-form"
+      onChange={() => setError(null)}
+    >
       {who}
       <Field
         label="Work email"
@@ -248,6 +267,24 @@ export function LeaveButton({ companyName }: { companyName: string }) {
         return result;
       }}
     />
+  );
+}
+
+/** One press puts the company's checked domain on record as its website. Nothing else can be typed. */
+export function AddWebsite({ domain }: { domain: string }) {
+  const { pending, error, run } = useRun();
+  const toast = useToast();
+  return (
+    <div className={styles.addWebsite}>
+      <Button
+        busy={pending}
+        onClick={() => run(addCompanyWebsiteAction, () => toast('Website added'))}
+      >
+        <Icon name="plus" size="sm" />
+        Add {domain}
+      </Button>
+      <Problem error={error} />
+    </div>
   );
 }
 
