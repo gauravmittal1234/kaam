@@ -1,10 +1,7 @@
 import type { DbOrTx } from '@/lib/db';
 import type { OutreachStage } from './constants';
-import { hasInterviewOrOffer, lastStageEvent, listReplies } from './queries';
+import { hasInterviewOrOffer, isHeardElsewhere, lastStageEvent, listReplies } from './queries';
 import { isRealReply, type TrackerStage } from './types';
-
-/** The two stages Rolish sets by itself. A candidate only ever goes back to them. */
-const OWN_STAGES: readonly OutreachStage[] = ['sent', 'replied'];
 
 /**
  * Where a stage that the candidate set by hand goes back to: what has truly happened. Null
@@ -17,10 +14,13 @@ export async function stageToGoBackTo(
   theirs: TrackerStage | null,
   tx?: DbOrTx,
 ): Promise<'sent' | 'replied' | null> {
-  if (OWN_STAGES.includes(stage)) return null;
+  if (stage === 'sent') return null;
   if (theirs && theirs !== 'replied') return null;
   if ((await lastStageEvent(pitchId, tx)) !== 'stage_changed') return null;
   if (await hasInterviewOrOffer(pitchId, tx)) return null;
   const isAnswered = (await listReplies(pitchId, tx)).some((row) => isRealReply(row.category));
-  return isAnswered || theirs === 'replied' ? 'replied' : 'sent';
+  // "Heard back" is what they said themself, until a reply that Rolish saw stands behind it.
+  const isTold = await isHeardElsewhere(pitchId, tx);
+  if (stage === 'replied') return isTold && !isAnswered && !theirs ? 'sent' : null;
+  return isAnswered || isTold || theirs === 'replied' ? 'replied' : 'sent';
 }

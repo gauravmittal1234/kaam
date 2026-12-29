@@ -183,13 +183,22 @@ function Pay(range: MoneyRange) {
 }
 
 const bandOf = (score: number) => (score >= 80 ? 'strong' : score >= 60 ? 'good' : 'part');
-const WORD = { strong: 'Strong fit', good: 'Good fit', part: 'Partial fit' } as const;
+const WORD = {
+  strong: 'Strong fit',
+  good: 'Good fit',
+  likely: 'Likely fit',
+  part: 'Partial fit',
+} as const;
 
-/** How much of what could be compared lines up, out of 100, and what it means: one verdict. */
-export function Fit({ score }: { score: number }) {
-  const band = bandOf(score);
+/**
+ * How much of what could be compared lines up, out of 100, and what it means: one verdict.
+ * `few` says why there was little to compare. The verdict is then no stronger than "Likely".
+ */
+export function Fit({ score, few = null }: { score: number; few?: string | null }) {
+  const known = bandOf(score);
+  const band = few && known !== 'part' ? 'likely' : known;
   return (
-    <p className={styles.fit} data-band={band} data-testid="match-score">
+    <p className={styles.fit} data-band={band} data-testid="match-score" title={few ?? undefined}>
       <span className="visually-hidden">Fit score </span>
       <b>{score}</b>
       <span className="visually-hidden"> of 100: </span>

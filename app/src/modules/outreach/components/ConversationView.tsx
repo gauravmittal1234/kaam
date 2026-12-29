@@ -110,7 +110,7 @@ export function ConversationView({
                       <span>{draft.draftFailure}</span>
                     </p>
                   ) : null}
-                  <ReplyBox pitchId={conversation.pitchId} body="" canUseAi={canUseAi} />
+                  <ReplyBox pitchId={conversation.pitchId} canUseAi={canUseAi} />
                 </>
               ) : draft.status === 'drafting' ? (
                 <p className={`${styles.notice} ${styles.info}`} role="status">

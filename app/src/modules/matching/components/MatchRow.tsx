@@ -3,7 +3,7 @@ import type { ReactNode } from 'react';
 import { Fit, JobCard } from '@/components/job-card';
 import { Badge, Icon } from '@/components/ui';
 import { workNote } from '@/lib/engagement';
-import { isOldPosting, postedShort, whereText } from '../format';
+import { fewFacts, isOldPosting, postedShort, whereText } from '../format';
 import type { MatchListItem } from '../types';
 import { routeText, type PitchRoute } from '@/modules/pitch-routes/types';
 import { NotForMeButton, SaveButton } from './MatchActions';
@@ -89,7 +89,11 @@ export function MatchRow({
       }
       hasLongDetail={isOld || isNew}
       pay={item.pay}
-      fit={item.isOutsidePreferences ? null : <Fit score={item.score} />}
+      fit={
+        item.isOutsidePreferences ? null : (
+          <Fit score={item.score} few={fewFacts({ pay: item.pay, reasons: item.topReasons })} />
+        )
+      }
       reasons={reasons
         .filter((reason) => !misses.includes(reason))
         .map((reason) => (

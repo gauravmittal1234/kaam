@@ -48,6 +48,7 @@ export { LEVEL_NAMES, levelOf, namesSkillUnkept, postedPayVerdict, roleFamilyOf 
 export {
   evidencePairs,
   postingSections,
+  workLine,
   sentences,
   skillsOnOneLine,
   type EvidencePair,

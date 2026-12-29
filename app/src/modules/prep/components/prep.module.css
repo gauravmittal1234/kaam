@@ -1141,6 +1141,32 @@
   }
 }
 @media (max-width: 640px) {
+  /* The way back and the days left share a line; the picture is left out. */
+  .head {
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 0 12px;
+  }
+  .head > div {
+    display: contents;
+  }
+  .head > div > :first-child {
+    display: none;
+  }
+  .head > div > div {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+  .head h1 {
+    font: var(--t-section);
+  }
+  .head p {
+    font: var(--t-meta);
+  }
+  .off {
+    grid-area: 1 / 2;
+    padding: 4px 12px;
+  }
   .block,
   .lead {
     padding: 20px 16px;

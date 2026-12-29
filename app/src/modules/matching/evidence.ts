@@ -1,5 +1,5 @@
 import { descriptionBlocks, listItem } from '@/lib/description-blocks';
-import { namesSkill } from './score';
+import { namesSkill, skillsLacking } from './score';
 
 /**
  * Why somebody fits, as their words beside the company's: a line of the posting that names a
@@ -9,6 +9,8 @@ import { namesSkill } from './score';
 export interface EvidencePair {
   skill: string;
   need: string;
+  /** What else the same line asks for that is not in their profile: it is met in part only. */
+  missing: string[];
   /** Null when the skill is only in their list of skills. */
   yours: { text: string; where: string; title: string; company: string } | null;
 }
@@ -45,23 +47,49 @@ export function evidencePairs(description: string, person: Person, most = 3): Ev
       company: job.company,
     })),
   );
+  const listed = person.skills.map(({ name }) => name);
   const found = person.skills.flatMap((skill) => {
     const { name } = skill;
     const need = lines.find((line) => names(line, skill));
     if (!need) return [];
-    return [{ skill: name, need, yours: own.find(({ text }) => names(text, skill)) ?? null }];
+    const missing = skillsLacking(need, listed);
+    return [
+      { skill: name, need, missing, yours: own.find(({ text }) => names(text, skill)) ?? null },
+    ];
   });
   // One line of either side is quoted once: the second time it proves nothing more.
   const seen = new Set<string>();
-  return found
-    .sort((a, b) => Number(b.yours !== null) - Number(a.yours !== null))
-    .filter(({ need, yours }) => {
-      const quoted = [need, ...(yours ? [yours.text] : [])];
-      if (quoted.some((text) => seen.has(text))) return false;
-      quoted.forEach((text) => seen.add(text));
-      return true;
-    })
-    .slice(0, most);
+  return (
+    found
+      // What is met whole comes first, then what they can show and not only list.
+      .sort(
+        (a, b) =>
+          Number(a.missing.length > 0) - Number(b.missing.length > 0) ||
+          Number(b.yours !== null) - Number(a.yours !== null),
+      )
+      .filter(({ need, yours }) => {
+        const quoted = [need, ...(yours ? [yours.text] : [])];
+        if (quoted.some((text) => seen.has(text))) return false;
+        quoted.forEach((text) => seen.add(text));
+        return true;
+      })
+      .slice(0, most)
+  );
+}
+
+const ABOUT_WORK =
+  /what you.{0,12}(do|own|work on)|responsib|the (role|job|work)\b|about (this|the) (role|job)|your (role|work)|day to day/i;
+
+/**
+ * One line of the posting about the work itself, quoted as it stands: from the part whose
+ * heading says so, or else how the posting opens. Null: it has no words.
+ */
+export function workLine(description: string): string | null {
+  const sections = postingSections(description).filter(({ text }) => text);
+  const about = sections.find(({ title }) => title && ABOUT_WORK.test(title)) ?? sections[0];
+  const [first] = about ? descriptionBlocks(about.text) : [];
+  if (!first) return null;
+  return (first.kind === 'list' ? first.items[0] : sentences(first.text)[0]) ?? null;
 }
 
 export interface PostingSection {

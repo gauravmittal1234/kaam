@@ -37,3 +37,10 @@ Other people judged, and tried other things, so a few tenths up or down mean lit
 - A half-written role is kept. A shared link shows the job, and leads back to it after sign-in.
 - On a phone the message just sent is in view. "Pass" is now "Decline". A role that waits for review says so.
 - Still open: the shared link has no preview picture, and board cards move by a menu, not by dragging.
+
+## Pitches and applications: done
+- Words that were typed and not saved come back, with the time and a way to drop them.
+- Adding a person never blocks a pitch, and one press swaps To and Copy.
+- A need met in part says so. With few facts a job is a "Likely fit".
+- A phone call has a home: "Heard back" can be set by hand. An interview gets its time from its own card.
+- The board moves cards, the send window has two notes at most, and the job page on a phone says what the work is on its first screen.

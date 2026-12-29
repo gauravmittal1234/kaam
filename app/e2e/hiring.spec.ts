@@ -321,8 +321,6 @@ test('a sent pitch reaches the hiring team without any pay, and a stage change s
     await recipients.getByRole('button', { name: 'Add this person' }).click();
     await expect(recipients.getByTestId('recipient').filter({ hasText: address })).toBeVisible();
   }
-  // Asked only now that the answer decides who is first.
-  await page.getByTestId('recipients').getByLabel('About 50 to 500 people').check();
   await closeSheet(page);
   const sheet = await openSend(page);
   // Before Send, the candidate is told the company's hiring team on Rolish will see it too.

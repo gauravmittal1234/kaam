@@ -71,6 +71,7 @@ export function BoardCard({
   lead,
   detail,
   foot,
+  menu,
   ...rest
 }: {
   picture?: ReactNode;
@@ -80,6 +81,8 @@ export function BoardCard({
   lead?: ReactNode;
   detail?: ReactNode;
   foot?: ReactNode;
+  /** A small button at the top right, over the link that the card is. */
+  menu?: ReactNode;
   'data-testid'?: string;
 }) {
   return (
@@ -87,6 +90,7 @@ export function BoardCard({
       <div className={styles.who}>
         {picture}
         <h3>{title}</h3>
+        {menu ? <div className={styles.menu}>{menu}</div> : null}
       </div>
       {lead ? <div className={styles.lead}>{lead}</div> : null}
       {detail ? <p className={styles.detail}>{detail}</p> : null}

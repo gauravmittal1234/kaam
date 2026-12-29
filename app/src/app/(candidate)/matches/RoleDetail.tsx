@@ -28,6 +28,7 @@ import {
   evidencePairs,
   getMatchForRole,
   postingSections,
+  workLine,
   type EvidencePair,
   type MatchReason,
 } from '@/modules/matching';
@@ -40,7 +41,7 @@ import {
   SaveButton,
 } from '@/modules/matching/components';
 import { descriptionBlocks } from '@/lib/description-blocks';
-import { formatDay, isOldPosting, postedWhen } from '@/modules/matching/format';
+import { fewFacts, formatDay, isOldPosting, postedWhen } from '@/modules/matching/format';
 import { listConnectionsAtCompany } from '@/modules/network';
 import { getPayView } from '@/modules/pay';
 import { PayCard } from '@/modules/pay/components';
@@ -151,11 +152,16 @@ export async function RoleDetail({
         ) : null}
       </div>
     );
+  const few = match.isOutsidePreferences
+    ? null
+    : fewFacts({ pay: pay?.posted ?? null, reasons: match.reasons });
   const profile = await getConfirmedProfile(userId);
   const pairs = profile ? evidencePairs(role.descriptionText, profile) : [];
   // What a hiring user typed in fields of their own stands beside the text, once.
   const typed = role.provider === 'kaam' ? splitPosted(role.descriptionText) : null;
-  const sections = postingSections(typed?.description ?? role.descriptionText);
+  const words = typed?.description ?? role.descriptionText;
+  const sections = postingSections(words);
+  const work = workLine(words);
   const asked = [
     { label: 'Experience', value: typed?.experience },
     { label: 'Skills', value: typed?.skills.join(', ') },
@@ -410,7 +416,7 @@ export async function RoleDetail({
         {match.isOutsidePreferences ? (
           <Badge tone="amber">Outside your preferences</Badge>
         ) : (
-          <Fit score={match.score} />
+          <Fit score={match.score} few={few} />
         )}
       </div>
       <div className={own.pay}>
@@ -422,6 +428,12 @@ export async function RoleDetail({
         </div>
         {actions}
       </div>
+      {/* A phone shows the head alone at first: one line of what the job is goes with it. */}
+      {work && !inPane ? (
+        <p className={own.work} data-testid="work-line">
+          <b>The work</b> {work}
+        </p>
+      ) : null}
       {pitchButton ? <TipSlot id="job-pitch" /> : null}
       {scale && !inPane ? (
         <div className={own.scale}>
@@ -507,6 +519,11 @@ export async function RoleDetail({
           </Popover>
         }
       />
+      {few ? (
+        <p className={own.few} data-testid="few-facts">
+          {few}
+        </p>
+      ) : null}
       {hasPairs ? (
         <PhoneFold isEverywhere label="See all the reasons" openLabel="Show fewer reasons">
           <Pairs pairs={pairs} />
@@ -638,18 +655,31 @@ function Pairs({ pairs }: { pairs: EvidencePair[] }) {
   return (
     <ul className={own.pairs} data-testid="evidence">
       {pairs.map((pair, index) => (
-        <li key={pair.skill} data-rest={index >= PAIRS_SHOWN || undefined}>
+        <li
+          key={pair.skill}
+          data-rest={index >= PAIRS_SHOWN || undefined}
+          data-part={pair.missing.length > 0 || undefined}
+        >
           <div>
             <span>They need</span>
             <p>{pair.need}</p>
           </div>
           <i aria-hidden="true">
-            <Icon name="check" size="sm" />
+            <Icon name={pair.missing.length > 0 ? 'dash' : 'check'} size="sm" />
           </i>
           <div>
-            <span>{pair.yours ? 'You did' : 'You have'}</span>
+            <span>
+              {pair.missing.length > 0
+                ? 'You have part of it'
+                : pair.yours
+                  ? 'You did'
+                  : 'You have'}
+            </span>
             <p>{pair.yours ? pair.yours.text : `${pair.skill}, in your skills`}</p>
             {pair.yours ? <small>{pair.yours.where}</small> : null}
+            {pair.missing.length > 0 ? (
+              <small>Not in your profile: {pair.missing.join(', ')}</small>
+            ) : null}
           </div>
         </li>
       ))}

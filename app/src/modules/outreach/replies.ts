@@ -21,6 +21,7 @@ import {
   cancelPendingFollowUps,
   insertEvent,
   insertReply,
+  isHeardElsewhere,
   isUnseen,
   inTransaction,
   listAnsweredByTeam,
@@ -42,6 +43,7 @@ import type { CategorySource } from './schema';
 import { stageToGoBackTo } from './stage-back';
 import { teamStageOf } from './tracker';
 import {
+  HEARD_ELSEWHERE,
   isEnded,
   isRealReply,
   MAX_REPLY_CHARS,
@@ -148,6 +150,8 @@ async function applyReplyState(tx: DbOrTx, pitchId: number, userId: number, now:
     }
     return;
   }
+  // They were called, or written to elsewhere: no reply here takes that back.
+  if (await isHeardElsewhere(pitchId, tx)) return;
   if (outreach.stage === 'replied') {
     await updateOutreach(tx, pitchId, { stage: 'sent', stageChangedAt: now });
   }
@@ -373,10 +377,12 @@ async function moveBack(
   to: 'sent' | 'replied',
   now: Date,
 ): Promise<void> {
-  const isAnswered = (await listReplies(pitchId, tx)).some((row) => isRealReply(row.category));
   // What a hiring team said is kept with their application, not here.
+  const isKeptHere =
+    (await isHeardElsewhere(pitchId, tx)) ||
+    (await listReplies(pitchId, tx)).some((row) => isRealReply(row.category));
   await updateOutreach(tx, pitchId, {
-    stage: isAnswered ? 'replied' : 'sent',
+    stage: to === 'replied' && isKeptHere ? 'replied' : 'sent',
     stageChangedAt: now,
   });
   await insertEvent(tx, {
@@ -401,8 +407,8 @@ async function moveBack(
 
 /**
  * The candidate says where a sent pitch stands now. Pending follow-ups stop. A stage they set
- * by hand they can take back, to what has truly happened. For one they sent themself they set
- * every stage, "Heard back" too: Rolish cannot see any of it.
+ * by hand they can take back, to what has truly happened. "Heard back" they set when it was by
+ * phone or on WhatsApp, where Rolish cannot see it. For one they sent themself, every stage.
  */
 export async function setStage(
   userId: number,
@@ -442,6 +448,10 @@ export async function setStage(
   await inTransaction(async (tx) => {
     const outreach = await lockOwnOutreach(tx, userId, pitchId);
     if (!outreach?.pagePublishedAt) throw errors.notFound('That pitch was not found.');
+    if (parsed.data === 'replied' && outreach.stage === 'sent' && !theirs) {
+      await moveStage(tx, userId, pitchId, 'replied', 'stage_changed', now);
+      return;
+    }
     if (parsed.data === 'sent' || parsed.data === 'replied') {
       if ((await stageToGoBackTo(pitchId, outreach.stage, theirs, tx)) !== parsed.data) {
         throw errors.validation('Rolish sets that stage by itself. Choose one of the others.');
@@ -496,7 +506,7 @@ async function moveStage(
   tx: DbOrTx,
   userId: number,
   pitchId: number,
-  to: ManualStage,
+  to: ManualStage | 'replied',
   kind: 'stage_changed' | 'stage_followed',
   now: Date,
 ): Promise<void> {
@@ -515,7 +525,8 @@ async function moveStage(
     pitchId,
     userId,
     kind,
-    detail: STAGE_LABEL[to],
+    // Said as it is: nothing arrived here.
+    detail: to === 'replied' ? HEARD_ELSEWHERE : STAGE_LABEL[to],
     occurredAt: now,
   });
 }

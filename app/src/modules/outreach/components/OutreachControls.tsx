@@ -18,6 +18,8 @@ import {
   settleSendAction,
 } from '@/app/actions/outreach';
 import { isUnreached, reach } from '@/components/forms';
+import { unsavedAt, useKeptText, useUnsaved } from '@/components/forms/unsaved';
+import { BackAgain, UnsavedBack, UnsavedNote } from '@/components/forms/UnsavedNote';
 import {
   Button,
   Composer,
@@ -243,13 +245,62 @@ export function DraftEditor({
   label: string;
 }) {
   const { pending, error, run } = useRun();
+  const { kept, keep, drop } = useUnsaved(`message:${messageId}`);
   const [open, setOpen] = useState(false);
   const [values, setValues] = useState({ subject, body });
+  const [backFrom, setBackFrom] = useState<string | null>(null);
+  // The text on the page names itself: a text saved or drafted since is another one.
+  const base = `${subject}\n${body}`;
+  const [begunFrom, setBegunFrom] = useState(base);
+  const goOn = (words: NonNullable<typeof kept>) => {
+    setValues({ subject: words.texts.subject ?? '', body: words.texts.body ?? '' });
+    setBegunFrom(base);
+    setBackFrom(unsavedAt(words));
+    setOpen(true);
+  };
+  const isKeptNewest = kept?.base === base;
+  const hasLooked = useRef(false);
+  useEffect(() => {
+    if (kept === undefined || hasLooked.current) return;
+    const timer = setTimeout(() => {
+      hasLooked.current = true;
+      if (kept && isKeptNewest) goOn(kept);
+    });
+    return () => clearTimeout(timer);
+    // Looked at once, when the browser has answered.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [kept, isKeptNewest]);
+  const change = (next: typeof values) => {
+    setValues(next);
+    if (next.subject === subject && next.body === body) drop();
+    else keep(next, begunFrom);
+  };
+  if (kept && !open && !isKeptNewest) {
+    return (
+      <UnsavedNote
+        when={unsavedAt(kept)}
+        what="this message"
+        text={[kept.texts.subject, kept.texts.body].filter(Boolean).join('\n\n')}
+        isOlder
+        onOpen={() => goOn(kept)}
+        onDrop={drop}
+      />
+    );
+  }
   return (
     <details
       className={styles.editor}
       open={open}
-      onToggle={(event) => setOpen(event.currentTarget.open)}
+      onToggle={(event) => {
+        const isOpen = event.currentTarget.open;
+        // Opened by a press: what is on the page now, or what they had typed over it.
+        if (isOpen && !open && !kept) {
+          setValues({ subject, body });
+          setBegunFrom(base);
+          setBackFrom(null);
+        }
+        setOpen(isOpen);
+      }}
     >
       <summary data-testid="edit-draft">{label}</summary>
       <form
@@ -258,16 +309,20 @@ export function DraftEditor({
           event.preventDefault();
           run(
             () => saveDraftAction(messageId, values),
-            () => setOpen(false),
+            () => {
+              drop();
+              setOpen(false);
+            },
           );
         }}
       >
+        {backFrom && kept ? <UnsavedBack when={backFrom} /> : null}
         <Field
           name="subject"
           label="Subject"
           value={values.subject}
           maxLength={200}
-          onChange={(event) => setValues({ ...values, subject: event.target.value })}
+          onChange={(event) => change({ ...values, subject: event.target.value })}
         />
         <TextAreaField
           name="body"
@@ -276,13 +331,27 @@ export function DraftEditor({
           value={values.body}
           maxLength={MESSAGE_BODY_LIMIT}
           hint="Your own words are not checked against your profile. Saving cancels any approval."
-          onChange={(event) => setValues({ ...values, body: event.target.value })}
+          onChange={(event) => change({ ...values, body: event.target.value })}
         />
         <Problem error={error} />
         <div className={styles.row}>
           <Button type="submit" variant="primary" size="sm" busy={pending}>
             Save text
           </Button>
+          {kept ? (
+            <Button
+              variant="ghost"
+              size="sm"
+              disabled={pending}
+              onClick={() => {
+                drop();
+                setValues({ subject, body });
+                setOpen(false);
+              }}
+            >
+              Drop my changes
+            </Button>
+          ) : null}
         </div>
       </form>
     </details>
@@ -290,17 +359,9 @@ export function DraftEditor({
 }
 
 /** Write a reply on a conversation. It makes a draft to look over; it sends nothing. */
-export function ReplyBox({
-  pitchId,
-  body,
-  canUseAi,
-}: {
-  pitchId: number;
-  body: string;
-  canUseAi: boolean;
-}) {
+export function ReplyBox({ pitchId, canUseAi }: { pitchId: number; canUseAi: boolean }) {
   const { pending, error, run } = useRun();
-  const [text, setText] = useState(body);
+  const { text, setText, clear, backFrom } = useKeptText(`reply:${pitchId}`);
   return (
     <Composer
       label="Your reply"
@@ -309,12 +370,16 @@ export function ReplyBox({
       value={text}
       onChange={setText}
       limit={MESSAGE_BODY_LIMIT}
-      onSend={() => run(() => saveReplyDraftAction(pitchId, { body: text }))}
+      onSend={() => run(() => saveReplyDraftAction(pitchId, { body: text }), clear)}
       sendLabel="Review reply"
       sendTestId="save-reply"
       isBusy={pending}
       error={error}
-      note="Nothing is sent until you approve the exact text and press Send."
+      note={
+        <BackAgain when={backFrom} onDrop={clear}>
+          Nothing is sent until you approve the exact text and press Send.
+        </BackAgain>
+      }
       assist={
         canUseAi ? (
           <Button

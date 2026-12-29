@@ -466,6 +466,19 @@ export async function retireRecipient(
   return rows.length > 0;
 }
 
+/** The first email goes to this one, and to no other first. */
+export async function putFirst(
+  tx: DbOrTx,
+  pitchId: number,
+  recipientId: number,
+  now: Date,
+): Promise<void> {
+  await tx
+    .update(pitchRecipients)
+    .set({ isPutFirst: sql`${pitchRecipients.id} = ${recipientId}`, updatedAt: now })
+    .where(and(eq(pitchRecipients.pitchId, pitchId), isNull(pitchRecipients.deletedAt)));
+}
+
 export async function setApprovedSlots(
   tx: DbOrTx,
   pitchId: number,
@@ -594,6 +607,7 @@ export async function loadRecipientsByRole(
       type: pitchRecipients.type,
       fullName: pitchRecipients.fullName,
       email: pitchRecipients.email,
+      isPutFirst: pitchRecipients.isPutFirst,
     })
     .from(pitches)
     .leftJoin(
@@ -614,15 +628,17 @@ export async function loadRecipientsByRole(
     number,
     { pitchId: number; sizeTier: SizeTier | null; people: OwnRecipient[] }
   >();
-  for (const { roleId, pitchId, sizeTier, id, type, fullName, email } of rows) {
+  for (const { roleId, pitchId, sizeTier, id, type, fullName, email, isPutFirst } of rows) {
     const own = byRole.get(roleId) ?? { pitchId, sizeTier, people: [] };
-    if (id !== null && type !== null) own.people.push({ id, type, fullName, email });
+    if (id !== null && type !== null) {
+      own.people.push({ id, type, fullName, email, isPutFirst: isPutFirst ?? false });
+    }
     byRole.set(roleId, own);
   }
   return byRole;
 }
 
-export type OwnRecipient = Pick<RecipientRow, 'id' | 'type' | 'fullName' | 'email'>;
+export type OwnRecipient = Pick<RecipientRow, 'id' | 'type' | 'fullName' | 'email' | 'isPutFirst'>;
 
 export async function upsertDoNotContact(
   entry: { kind: 'address' | 'domain'; value: string; reason: string },

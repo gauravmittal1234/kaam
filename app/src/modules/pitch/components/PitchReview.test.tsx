@@ -44,6 +44,7 @@ const priya: RecipientView = {
   foundReason: null,
   emailProvenance: null,
   foundSourceUrl: null,
+  isPutFirst: false,
 };
 
 const pitchOf = (over: Partial<PitchView> = {}): PitchView => ({

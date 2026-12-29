@@ -34,7 +34,7 @@ import {
 import { BrokenRules } from '@/modules/email-rules/components';
 import { writeDay } from '@/lib/india-time';
 import { freeDay } from '../limits';
-import { RECIPIENT_LABELS, SIZE_BLOCKER, SIZE_TIER_LABELS } from '../recipients';
+import { RECIPIENT_LABELS, SIZE_TIER_LABELS } from '../recipients';
 import { DOC_KINDS, type DocKind } from '../schema';
 import { DOC_LABELS, PITCH_STEPS, SELF_SENT_TEXT } from '../types';
 import type {
@@ -56,6 +56,7 @@ import {
   RetryPitchButton,
   SizePicker,
   SomeoneElse,
+  SwapFirstButton,
   VoiceIntroToggle,
   type VersionLine,
 } from './PitchControls';
@@ -83,7 +84,6 @@ export interface KnownThere {
 }
 export const KNOWN_PEOPLE_ID = 'known-people';
 const KNOWN_SHOWN = 3;
-const SIZE_ID = 'company-size';
 
 /**
  * The pitch as the candidate reviews it: the three documents as they will read, who they
@@ -188,8 +188,7 @@ export function PitchReview({
   ];
   const files = documents && !isLocked ? [documents.caseStudy, documents.resume] : [];
   // With somebody to write to there is one line. Without, what is missing stands open.
-  const isPeopleNeeded =
-    !isLocked && !applyOnPage && (!pitch.plan?.to || (!pitch.sizeTier && asksForSize(pitch)));
+  const isPeopleNeeded = !isLocked && !applyOnPage && !pitch.plan.to;
   return (
     <PitchWorkspace
       pitchId={pitch.id}
@@ -250,10 +249,11 @@ export function PitchReview({
             ) : (
               <Step no={1} title={PITCH_STEPS[0]}>
                 <RecipientFold
-                  label={pitch.plan?.to ? 'Change' : 'Add someone'}
-                  openTitle={pitch.plan?.to ? 'Everyone on this pitch' : undefined}
+                  label={pitch.plan.to ? 'Change' : 'Add someone'}
+                  openTitle={pitch.plan.to ? 'Everyone on this pitch' : undefined}
                   isNeeded={isPeopleNeeded}
                   line={<Recipients pitch={pitch} hasPage={applyOnPage !== null} />}
+                  aside={<SwapFirst pitch={pitch} />}
                 >
                   <PeoplePanel
                     pitch={pitch}
@@ -340,8 +340,6 @@ export function PitchReview({
   );
 }
 
-const asksForSize = (pitch: PitchView) => pitch.approval.blockers.includes(SIZE_BLOCKER);
-
 /** One of the three steps. `no` is null once it has gone: there is nothing left to do then. */
 function Step({
   no,
@@ -369,9 +367,23 @@ function Step({
   );
 }
 
+/** One press puts the person who has the copy first. */
+function SwapFirst({ pitch }: { pitch: PitchView }) {
+  const { to, cc } = pitch.plan;
+  if (!to || !cc) return null;
+  return (
+    <SwapFirstButton
+      pitchId={pitch.id}
+      recipientId={cc.id}
+      name={recipientName(cc)}
+      disabled={pitch.checkStatus === 'running'}
+    />
+  );
+}
+
 /** Who gets the first email, on one line: the name, the address, and who is copied. */
 function Recipients({ pitch: { plan, company }, hasPage }: { pitch: PitchView; hasPage: boolean }) {
-  if (!plan?.to)
+  if (!plan.to)
     return (
       <p className={styles.toWho} data-testid="mail-to">
         <span>
@@ -591,16 +603,15 @@ function Documents({
   const hasNotes =
     areSourcesShown &&
     pitch.claims.some((claim) => isShownOnPage(claim, pitch.company.websiteDomain));
-  const toCheck = (doc: DocumentView) =>
-    doc.notCheckedCount +
+  const notBacked = (doc: DocumentView) =>
     pitch.claims.filter((claim) => claim.doc === doc.kind && claim.status !== 'supported').length;
   const common = (doc: DocumentView) => ({
     pitchId: pitch.id,
     kind: doc.kind,
     title: doc.title,
     body: doc.body,
-    subtitle: docSubtitle(doc),
-    toCheck: toCheck(doc),
+    subtitle: docSubtitle(doc, notBacked(doc)),
+    toCheck: doc.notCheckedCount + notBacked(doc),
     versions: versionLines(doc.versions),
     canEdit: canChange,
   });
@@ -636,10 +647,10 @@ function Documents({
               pitch.sentAt || (isLocked && !pitch.selfSent && !isOnRolish)
                 ? [
                     { label: 'From', value: fromEmail ?? 'Your own mailbox' },
-                    ...(plan?.to
+                    ...(plan.to
                       ? [{ label: 'To', testId: 'mail-to', value: <Person recipient={plan.to} /> }]
                       : []),
-                    ...(plan?.cc ? [{ label: 'CC', value: <Person recipient={plan.cc} /> }] : []),
+                    ...(plan.cc ? [{ label: 'CC', value: <Person recipient={plan.cc} /> }] : []),
                   ]
                 : []
             }
@@ -686,11 +697,15 @@ function Documents({
 const seconds = (value: number | null) =>
   value === null ? '' : `${Math.floor(value / 60)}:${String(value % 60).padStart(2, '0')}`;
 
-function docSubtitle(doc: DocumentView): string {
+function docSubtitle(doc: DocumentView, notBacked: number): string {
   const who = doc.author === 'ai' ? 'Drafted by AI' : 'Edited by you';
   const from = doc.kind === 'resume' ? ' from your profile, nothing added' : '';
-  return doc.notCheckedCount > 0
-    ? `${who} · ${doc.notCheckedCount} not checked`
+  const open = [
+    doc.notCheckedCount > 0 ? `${doc.notCheckedCount} not checked` : null,
+    notBacked > 0 ? `${notBacked} not backed` : null,
+  ].filter(Boolean);
+  return open.length > 0
+    ? [who, ...open].join(' · ')
     : `${who}${doc.author === 'ai' ? from : ''} · every claim checked`;
 }
 
@@ -756,7 +771,7 @@ function FilesPanel({
 // Who it goes to
 // ---------------------------------------------------------------------------
 
-const SLOT_LABEL = { to: 'First email · To', cc: 'First email · CC' };
+const SLOT_LABEL = { to: 'First email · To', cc: 'First email · Copy' };
 
 function slotText(
   step: PlanStep | undefined,
@@ -770,9 +785,7 @@ function slotText(
   }
   if (step) return SLOT_LABEL[step.slot as 'to' | 'cc'];
   if (isSkipped) return 'Not written to at a company this size';
-  return recipient.email
-    ? 'Choose the company size to place them'
-    : 'Needs an address before they can be written to';
+  return 'Needs an address before they can be written to';
 }
 
 function PeoplePanel({
@@ -795,14 +808,13 @@ function PeoplePanel({
 }) {
   const { plan } = pitch;
   const isChecking = pitch.checkStatus === 'running';
-  const steps = plan ? planSteps(plan, pitch.sentAt ?? now) : [];
+  const steps = planSteps(plan, pitch.sentAt ?? now);
   const stepOf = new Map(steps.map((step) => [step.recipient.id, step]));
   const placed = steps.map((step) => step.recipient);
   // In the order they are written to; the rest after them, and not at all once it is sent.
   const people = isLocked
     ? placed
     : [...placed, ...pitch.recipients.filter((recipient) => !stepOf.has(recipient.id))];
-  const size = pitch.sizeTierSource === 'company' && pitch.sizeTier ? pitch.sizeTier : null;
   return (
     <>
       {isLocked || people.length < 2 ? null : (
@@ -811,12 +823,6 @@ function PeoplePanel({
           approve.
         </p>
       )}
-      {/* Asked only when the answer changes who is written to first. */}
-      {!isLocked && !size && (pitch.sizeTier || pitch.approval.blockers.includes(SIZE_BLOCKER)) ? (
-        <div id={SIZE_ID} className={`${styles.section} ${styles.anchor}`}>
-          <SizePicker pitchId={pitch.id} tier={pitch.sizeTier} disabled={isChecking} />
-        </div>
-      ) : null}
       {people.length > 0 ? (
         <ul className={styles.people} aria-label="Who this pitch goes to">
           {people.map((recipient) => (
@@ -829,7 +835,7 @@ function PeoplePanel({
                     {slotText(
                       stepOf.get(recipient.id),
                       recipient,
-                      plan?.skipped.includes(recipient.type) ?? false,
+                      plan.skipped.includes(recipient.type),
                       isLocked,
                     )}
                   </span>
@@ -861,6 +867,14 @@ function PeoplePanel({
                       : ''}
                   </p>
                 </Popover>
+                {!isLocked && plan.cc?.id === recipient.id ? (
+                  <SwapFirstButton
+                    pitchId={pitch.id}
+                    recipientId={recipient.id}
+                    name={recipientName(recipient)}
+                    disabled={isChecking}
+                  />
+                ) : null}
                 {isLocked ? null : (
                   <RemoveRecipientButton
                     pitchId={pitch.id}
@@ -899,22 +913,26 @@ function PeoplePanel({
                 <OtherWays help={pitch.contactHelp} hasPage={!isOnRolish && !hasPageButton} />
               ) : null}
             </div>
-            {plan && plan.missing.length > 0 ? (
+            {plan.missing.length > 0 ? (
               <p className={styles.small} data-testid="recipients-missing">
                 Not known yet:{' '}
                 {plan.missing.map((type) => RECIPIENT_LABELS[type].toLowerCase()).join(', ')}. We
                 never make up a name.
               </p>
             ) : null}
-            {size ? (
+            {pitch.sizeTierSource === 'company' && pitch.sizeTier ? (
               <p className={styles.small}>
-                {SIZE_TIER_LABELS[size]}, from the company facts on file
-                {pitch.company.sizeBand ? ` (${pitch.company.sizeBand} people)` : ''}. The size
-                decides who is first.
+                {pitch.company.sizeBand
+                  ? `${pitch.company.name} has ${pitch.company.sizeBand} people`
+                  : SIZE_TIER_LABELS[pitch.sizeTier]}
+                , from the company facts on file. The size sets this order.
               </p>
+            ) : people.length > 1 ? (
+              // Never asked and never in the way: theirs to say, if they know.
+              <SizePicker pitchId={pitch.id} tier={pitch.sizeTier} disabled={isChecking} />
             ) : null}
           </div>
-          {plan?.to ? (
+          {plan.to ? (
             <div className={styles.section} data-testid="plan">
               <p className={styles.small}>{followUpText(plan, now)}</p>
             </div>
@@ -1254,7 +1272,7 @@ function ApplyBar({ pitch, apply }: { pitch: PitchView; apply: ApplyRoute }) {
 /** The second way for such a role, under the people it would go to. */
 function EmailInstead({ pitch, sendAct }: { pitch: PitchView; sendAct: ReactNode }) {
   // With nobody on it yet, adding someone right above is the only thing to do.
-  if (!pitch.plan?.to) return null;
+  if (!pitch.plan.to) return null;
   return (
     <div className={styles.section} data-testid="email-instead">
       {pitch.approval.blockers.length > 0
@@ -1302,16 +1320,12 @@ function SendingBar({
   sendAct: ReactNode;
 }) {
   const { approval, counts, plan } = pitch;
-  const asksSize = !pitch.sizeTier && asksForSize(pitch);
-  const needsPeople = !asksSize && !plan?.to;
+  const needsPeople = !plan.to;
   // With nobody to write to, their own page is a way that is open today.
   const isByPage = Boolean(applyOnPage) && (needsPeople || tooSoon !== null);
-  const blockers = [
-    ...(tooSoon ? [tooSoon.text] : []),
-    ...approval.blockers.filter((blocker) => blocker !== SIZE_BLOCKER),
-  ];
+  const blockers = [...(tooSoon ? [tooSoon.text] : []), ...approval.blockers];
   const isOpen = counts.notChecked + counts.flagged > 0;
-  const hasMore = isByPage || blockers.length > 0 || asksSize;
+  const hasMore = isByPage || blockers.length > 0;
   return (
     <ApprovalRegion>
       <div className={styles.barText} data-more={hasMore || undefined}>
@@ -1338,14 +1352,6 @@ function SendingBar({
               ))}
             </ul>
           </div>
-        ) : asksSize ? (
-          <>
-            <h2>
-              <StepNo no={3} />
-              One question left
-            </h2>
-            <p>How many people work at {pitch.company.name}?</p>
-          </>
         ) : (
           <>
             <h2>
@@ -1371,8 +1377,6 @@ function SendingBar({
         ) : (
           applyOnPage
         )
-      ) : asksSize && blockers.length === 0 ? (
-        <GoToQuestion id={SIZE_ID}>Choose the size</GoToQuestion>
       ) : needsPeople && blockers.length > 0 ? (
         <GoToQuestion id="recipients">Choose who gets it</GoToQuestion>
       ) : tooSoon ? (

@@ -60,8 +60,6 @@ async function sendPitch(page: Page, browser: Browser, baseURL: string) {
     await people.getByRole('button', { name: 'Add this person' }).click();
     await expect(people.getByTestId('recipient').filter({ hasText: address })).toBeVisible();
   }
-  // Asked only now that the answer decides who is first.
-  await page.getByTestId('recipients').getByLabel('About 50 to 500 people').check();
   await closeSheet(page);
   await sendPitchNow(page);
   await expect(page.getByTestId('sent')).toContainText(to, { timeout: 60_000 });

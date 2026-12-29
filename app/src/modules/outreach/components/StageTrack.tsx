@@ -5,12 +5,11 @@ import { useState, useTransition } from 'react';
 import { setStageAction } from '@/app/actions/outreach';
 import { isUnreached, reach } from '@/components/forms';
 import { Button, Dialog, Icon, TipSlot } from '@/components/ui';
-import { MANUAL_STAGES, OUTREACH_STAGES } from '../constants';
+import { canMoveBack, ENDINGS, settableStages } from '../stage-moves';
 import {
   isEnded as hasEnded,
   STAGE_LABEL,
   stageNames,
-  TRACKER_STAGES,
   type Standing,
   type TrackerStage,
 } from '../types';
@@ -51,16 +50,9 @@ export function StageTrack({ stage, replyCount, team }: Standing) {
   );
 }
 
-/** The ways it can end, each with what it means. */
-const ENDINGS: { stage: TrackerStage; label: string; about: string }[] = [
-  { stage: 'not_a_fit', label: 'They said no', about: 'Moves it to Not a fit' },
-  { stage: 'withdrawn', label: 'I stepped back', about: 'Moves it to Withdrawn' },
-  { stage: 'closed', label: 'It closed', about: 'The job is gone, or nobody answered' },
-];
-
 /**
  * Where one application stands, as steps across the top. The later ones are buttons: a press
- * on a step moves it there, and one that Rolish sets by itself says so and is no button.
+ * on a step moves it there. "Heard back" also sets itself when a reply arrives.
  * How it ended is a choice of its own under them. A move is made at once, with Undo; one that
  * could not be taken back is asked about first.
  */
@@ -75,6 +67,7 @@ export function StageSteps({
   isSelfSent,
   backTo = null,
   openFollowUps,
+  kept = 0,
 }: {
   pitchId: number;
   stages: TrackerStage[];
@@ -90,6 +83,8 @@ export function StageSteps({
   /** The stage it had before the candidate moved it, when it can go back there. */
   backTo?: 'sent' | 'replied' | null;
   openFollowUps: number;
+  /** How many interviews and offers are kept with it: one more, and a move is settled. */
+  kept?: number;
 }) {
   const router = useRouter();
   const [isPending, start] = useTransition();
@@ -98,20 +93,11 @@ export function StageSteps({
     from: TrackerStage;
     to: TrackerStage;
     stopped: number;
+    kept: number;
   } | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const isPast = (stage: TrackerStage) =>
-    reached !== null &&
-    !hasEnded(stage) &&
-    TRACKER_STAGES.indexOf(stage) < TRACKER_STAGES.indexOf(reached);
-  const settable: readonly TrackerStage[] = canSet
-    ? OUTREACH_STAGES.filter(
-        (stage) =>
-          stage === backTo ||
-          ((isSelfSent || (MANUAL_STAGES as readonly TrackerStage[]).includes(stage)) &&
-            !isPast(stage)),
-      )
-    : [];
+  const from = { current, isSelfSent, reached, backTo };
+  const settable = canSet ? settableStages(from) : [];
   const at = stages.indexOf(current);
   const isOver = ENDINGS.some(({ stage }) => stage === current);
   const endings = ENDINGS.filter(({ stage }) => stage !== current && settable.includes(stage));
@@ -126,17 +112,13 @@ export function StageSteps({
       const result = await reach(() => setStageAction(pitchId, to));
       setAsking(null);
       if (!result.ok) setError(result.error);
-      setUndo(result.ok && canUndo ? { from: current, to, stopped: openFollowUps } : null);
+      setUndo(result.ok && canUndo ? { from: current, to, stopped: openFollowUps, kept } : null);
       if (!isUnreached(result)) router.refresh();
     });
   };
   const press = (to: TrackerStage) => {
-    // What Rolish or the hiring team set can be gone back to, unless they are further on.
-    const isOwnToUndo =
-      (current === 'sent' || current === 'replied') &&
-      (reached === null || TRACKER_STAGES.indexOf(reached) <= TRACKER_STAGES.indexOf('replied'));
     if (to === backTo) move(to, false);
-    else if (settable.includes(current) || isOwnToUndo) move(to, true);
+    else if (canMoveBack(from)) move(to, true);
     else setAsking(to);
   };
 
@@ -173,7 +155,6 @@ export function StageSteps({
               key={stage}
               aria-current={isNow ? 'step' : undefined}
               data-state={index < at ? 'done' : isNow ? 'now' : 'next'}
-              data-fixed={(canSet && index > at && !canPress) || undefined}
             >
               {canPress ? (
                 <button
@@ -189,8 +170,6 @@ export function StageSteps({
               )}
               {dates[stage] && index <= at ? (
                 <span className={own.stepDate}>{dates[stage]}</span>
-              ) : canSet && stage === 'replied' && index > at && !canPress ? (
-                <span className={own.stepDate}>Sets itself</span>
               ) : null}
             </li>
           );
@@ -227,7 +206,7 @@ export function StageSteps({
         </p>
       ) : null}
       <div role="status">
-        {undo ? (
+        {undo && undo.kept === kept ? (
           <div className={own.undo} data-bottom-bar>
             <span>
               Moved to {names[undo.to]}.

@@ -197,13 +197,12 @@ test('a candidate drafts a pitch from a match, checks its claims, edits, picks r
   await resumeCard.getByRole('button', { name: 'Save tailored resume' }).click();
   await expect(resumeCard.getByRole('alert')).toContainText('not add to it');
   // Words that are not saved cannot be sent.
-  await expect(approval(page)).toContainText('Save or cancel your edit first');
-  await resumeCard.getByRole('button', { name: 'Cancel' }).click();
+  await expect(approval(page)).toContainText('Save or drop your edit first');
+  await resumeCard.getByRole('button', { name: 'Drop my changes' }).click();
   await expect(resume).toContainText('31% to 22%');
   await fold(page, 'Tailored resume').click();
 
-  // Recipients. Only the careers inbox is known, so the company's size changes nothing and is
-  // not asked for yet.
+  // Recipients. Only the careers inbox is known, and it is ready to go there.
   await expect(page.getByTestId('send-to')).toBeEnabled();
   // The careers inbox came from the company's own website, and says so.
   await openPanel(page, 'People');
@@ -234,17 +233,12 @@ test('a candidate drafts a pitch from a match, checks its claims, edits, picks r
     .getByLabel(/Their work email/)
     .fill('priya.example@tidewater.example');
   await recipients(page).getByRole('button', { name: 'Add this person' }).click();
-  // Now the size decides who is first, and the bar leads to the question.
+  // Nothing is asked: a named person is first, and the pitch is as ready as it was.
   await expect(manager).toContainText('priya.example@tidewater.example');
-  await closeSheet(page);
-  await expect(approval(page)).toContainText('How many people work at');
-  await expect(page.getByTestId('send-to')).toHaveCount(0);
-  await approval(page).getByRole('button', { name: 'Choose the size' }).click();
-  await expect(recipients(page).getByLabel('Under about 50 people')).toBeFocused();
-  await recipients(page).getByLabel('About 50 to 500 people').check();
+  await expect(page.getByTestId('send-to')).toHaveText('Send to Priya Example');
   await expect(manager.getByTestId('recipient-slot')).toHaveText('First email · To');
   await expect(manager.getByTestId('recipient-sources')).toContainText('Address: given by you');
-  await expect(inbox.getByTestId('recipient-slot')).toHaveText('First email · CC');
+  await expect(inbox.getByTestId('recipient-slot')).toHaveText('First email · Copy');
   await expect(approval(page)).toContainText(/Nothing goes until you confirm it/);
   await expectNoSidewaysScroll(page);
 
@@ -252,6 +246,13 @@ test('a candidate drafts a pitch from a match, checks its claims, edits, picks r
   await page.getByTestId('change-recipient').click();
   await expect(page.getByTestId('mail-to')).toContainText('Priya Example');
   await expect(page.getByTestId('mail-to')).toContainText('priya.example@tidewater.example');
+  // One press swaps the two, and another puts them back.
+  const swap = recipients(page).getByRole('button', { name: /^Swap To and Copy/ });
+  await swap.click();
+  await expect(page.getByTestId('mail-to')).toContainText('Copy to Priya Example');
+  await expect(page.getByTestId('send-to')).toHaveText('Send to Careers inbox');
+  await swap.click();
+  await expect(page.getByTestId('send-to')).toHaveText('Send to Priya Example');
 
   // Both files were opened as they are now, so there is nothing to point out about them.
   const sheet = await openSend(page);
@@ -276,6 +277,95 @@ test('a candidate drafts a pitch from a match, checks its claims, edits, picks r
   await page.goto('/matches');
   await openRole(page, ROLE);
   await expect(page.getByRole('link', { name: `Open pitch for ${ROLE}` })).toBeVisible();
+});
+
+test('words typed into the email and not saved are still there after leaving the page', async ({
+  page,
+  browser,
+  baseURL,
+}) => {
+  test.setTimeout(150_000);
+  const email = await signInAsNew(page, browser, baseURL as string, 'pitch-unsaved');
+  seedMatchesFor(email);
+  await startPitchFromJobs(page, ROLE);
+  await expect(status(page)).toHaveText('Needs your review', { timeout: 90_000 });
+  const pitchPath = new URL(page.url()).pathname;
+  const box = emailCard(page).getByLabel('Email text');
+  const back = emailCard(page).getByTestId('unsaved-back');
+  const MINE = 'These are words of my own.';
+  const LATER = 'These are my later words.';
+
+  await emailCard(page).getByRole('button', { name: 'Edit email' }).click();
+  await box.fill(`${await box.inputValue()}\n\n${MINE}`);
+  await expect(back).toHaveCount(0);
+
+  // A press on the menu, and the back button.
+  await page
+    .getByRole('navigation', { name: 'Main' })
+    .getByRole('link', { name: 'Messages' })
+    .click();
+  await expect(page).toHaveURL(/\/messages/);
+  await page.goBack();
+  await expect(box).toHaveValue(new RegExp(MINE));
+  await expect(back).toContainText('not saved yet');
+  await expectNoSidewaysScroll(page);
+  // A reload, and coming back another way.
+  await page.reload();
+  await expect(box).toHaveValue(new RegExp(MINE));
+  await page.goto('/matches');
+  await page.goto(pitchPath);
+  await expect(box).toHaveValue(new RegExp(MINE));
+  // The old words cannot go by mistake.
+  await expect(page.getByTestId('send-to')).toBeDisabled();
+
+  // An empty subject says so at the subject.
+  const subject = emailCard(page).getByLabel('Subject');
+  await subject.fill('');
+  await emailCard(page).getByRole('button', { name: 'Save email' }).click();
+  await expect(subject).toBeFocused();
+  await expect(subject).toHaveAccessibleDescription(/The email needs a subject/);
+  await subject.fill('An idea for you');
+
+  // Saved in another window meanwhile: this one is not written over it, and nothing is lost.
+  const second = await page.context().newPage();
+  await second.goto(pitchPath);
+  const theirs = second.getByTestId('doc-email');
+  await theirs.getByLabel('Email text').fill('Hello,\n\nSaved in the other window.');
+  await theirs.getByRole('button', { name: 'Save email' }).click();
+  await expect(second.getByTestId('email-body')).toContainText('Saved in the other window.');
+  await second.close();
+  await box.fill(`Hello,\n\n${LATER}`);
+  await emailCard(page).getByRole('button', { name: 'Save email' }).click();
+  await expect(emailCard(page).getByRole('alert')).toContainText('nothing is saved yet');
+  await expect(box).toHaveValue(new RegExp(LATER));
+  // Leaving now: the newer version is shown, and the words wait beside it.
+  await page.reload();
+  await expect(page.getByTestId('email-body')).toContainText('Saved in the other window.');
+  const note = emailCard(page).getByTestId('unsaved-note');
+  await expect(note).toContainText('A newer version was saved since');
+  await note.getByRole('button', { name: 'Open my changes' }).click();
+  await expect(box).toHaveValue(new RegExp(LATER));
+  await emailCard(page).getByRole('button', { name: 'Save email' }).click();
+  await expect(page.getByTestId('email-body')).toContainText(LATER);
+  // Saved: nothing is kept any more.
+  await page.reload();
+  await expect(page.getByTestId('email-body')).toContainText(LATER);
+  await expect(box).toHaveCount(0);
+
+  // Dropped on purpose, with a way back; and gone when they sign out.
+  await emailCard(page).getByRole('button', { name: 'Edit email' }).click();
+  await box.fill('Something else.');
+  await emailCard(page).getByRole('button', { name: 'Drop my changes' }).click();
+  await expect(page.getByTestId('email-body')).toContainText(LATER);
+  await page.getByRole('button', { name: 'Undo' }).click();
+  await expect(box).toHaveValue('Something else.');
+  const kept = () =>
+    page.evaluate(() => Object.keys(localStorage).filter((key) => key.includes('unsaved')).length);
+  expect(await kept()).toBe(1);
+  await page.getByRole('button', { name: /^Me/ }).click();
+  await page.getByRole('button', { name: 'Sign out' }).click();
+  await expect(page).toHaveURL(/\/sign-in/);
+  expect(await kept()).toBe(0);
 });
 
 test('another person cannot open, poll or change someone else’s pitch', async ({

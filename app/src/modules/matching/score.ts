@@ -311,6 +311,15 @@ const SKILL_VOCABULARY = [
   'Stakeholder management',
 ];
 
+/** The common skills a text asks for that somebody does not list, under any of their names. */
+export function skillsLacking(text: string, skills: string[]): string[] {
+  const have = new Set(skills.flatMap(namesOf));
+  const lower = text.toLowerCase();
+  return SKILL_VOCABULARY.filter(
+    (skill) => !have.has(skill.toLowerCase()) && mentions(text, lower, skill),
+  );
+}
+
 const list = (values: string[]) => values.join(', ');
 
 // ---------------------------------------------------------------------------
@@ -396,10 +405,7 @@ export function scoreRole(input: ScoreInput): ScoreResult {
       add('skills', 0, 'gap', 'The posting mentions none of the skills in your profile.');
     }
   }
-  const have = new Set(skills.flatMap(namesOf));
-  const lacking = SKILL_VOCABULARY.filter(
-    (skill) => !have.has(skill.toLowerCase()) && mentions(text, lower, skill),
-  ).slice(0, 5);
+  const lacking = skillsLacking(text, skills).slice(0, 5);
   if (lacking.length > 0) {
     reasons.push({
       kind: 'gap',

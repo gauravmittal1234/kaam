@@ -92,6 +92,15 @@
   font: var(--t-label);
   overflow-wrap: anywhere;
 }
+.menu {
+  position: relative;
+  z-index: 1;
+  margin: -6px -6px -6px auto;
+}
+.menu svg {
+  color: var(--ink2);
+  stroke-width: 3;
+}
 .who h3 a::after {
   content: '';
   position: absolute;
@@ -129,7 +138,7 @@
 }
 /* In a narrow column the name needs the room more than its picture. */
 @container (max-width: 210px) {
-  .who > :not(h3) {
+  .who > :not(h3, .menu) {
     display: none;
   }
   .foot {

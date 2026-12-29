@@ -665,3 +665,11 @@
 | 679 | The shared job is remembered in an httpOnly cookie for 7 days at most, until the first steps are done | The person comes back to the job they came for | Yes |
 | 680 | The shared job page is not for search engines | It closes with the job. Job pages for Google are a decision of their own | Yes |
 | 681 | The hiring account has its own page | "Account" opened partway down Company | Yes |
+| 682 | A company of 201 to 1,000 people uses the order for 50 to 500 (changes 51 and 52). An unknown size is not asked: the same order is used, and the size can still be set | The band covers two orders, and the question stopped a pitch that was ready. Waiting for the founder's yes (docs/PENDING.md) | Yes |
+| 683 | "Swap To and Copy" is kept with the recipient (`is_put_first`) | The person's choice must outlive a new sorting | Yes, needs a migration |
+| 684 | Unsaved words in a pitch, case study, resume, follow-up or reply are kept in the browser for 30 days, for each person, and go on saving, dropping, discarding and sign-out. A newer saved version is never written over unseen | It was lost without a word | Yes |
+| 685 | A plain request for a talk is not checked as a claim | It states no fact | Yes |
+| 686 | "Likely fit" stands in place of "Strong fit" when pay is not stated and at most one skill is named. The score does not change | The number stands on few facts | Yes |
+| 687 | A need met in part is marked as part, and says what is missing | It read as a full match | Yes |
+| 688 | "Heard back" can be set by hand from Sent. Follow-ups stop. The plan counts it as heard back, never as a reply that arrived | Rolish cannot see calls and WhatsApp | Yes |
+| 689 | A card on the board is moved in a small window, not by dragging | It works with a keyboard and on a phone | Yes |

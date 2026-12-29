@@ -23,6 +23,7 @@ Things the build cannot do without you. Add to this list during the build; do no
 12. Confirm or change the new rule for careers inboxes: one new pitch a week from each candidate, and at most 10 a day to one inbox from everybody. Before, one candidate closed the inbox for all others for a week. A named person's address keeps one a week.
 13. Whether the Backdoor comparison page should say that we studied Backdoor while building.
 14. A way in from the website. Today every page ends at "Invited? Sign in", and the judge called it a dead end. An "Ask for an invite" form is built and switched off (`INVITE_REQUESTS_ENABLED`). It keeps people's email addresses, so it needs your yes, and points 2 and 3 first. A lawyer should also read the consent words on it.
+15. Your rule for who gets the first email depends on company size: under 50, 50 to 500, over 500. The size we know is often "201 to 1,000", which covers two of them. For now those companies, and the ones of unknown size, use the order for 50 to 500, and the person can swap the two. Say if you want the order for over 500 there.
 
 ## Accounts and keys
 - [x] Google Cloud test project `rolish-518919` with a Gmail login for this computer (values in `.env`). A second, production project is needed before launch.

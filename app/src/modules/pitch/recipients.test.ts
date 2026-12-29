@@ -3,7 +3,6 @@ import {
   findCareersInbox,
   findContactsInPosting,
   planRecipients,
-  sizeThatDoesNotMatter,
   tierForSizeBand,
   type PlanRecipient,
 } from './recipients';
@@ -29,8 +28,13 @@ describe('tierForSizeBand', () => {
     expect(tierForSizeBand('5,000+')).toBe('large');
   });
 
-  it('never guesses: a band that straddles 500, or no band, gives no tier', () => {
-    expect(tierForSizeBand('201-1,000')).toBeNull();
+  it('takes a band that straddles 500 as the smaller tier: the first two are the same in both', () => {
+    expect(tierForSizeBand('201-1,000')).toBe('mid');
+    expect(planRecipients('mid', all).to).toEqual(planRecipients('large', all).to);
+    expect(planRecipients('mid', all).cc).toEqual(planRecipients('large', all).cc);
+  });
+
+  it('gives no tier for no band, or one it cannot read', () => {
     expect(tierForSizeBand(null)).toBeNull();
     expect(tierForSizeBand('lots')).toBeNull();
   });
@@ -161,28 +165,41 @@ describe('findCareersInbox', () => {
   });
 });
 
-describe('sizeThatDoesNotMatter', () => {
-  const person = (
-    id: number,
-    type: 'hiring_manager' | 'recruiter' | 'founder' | 'careers_inbox',
-  ) => ({
-    id,
-    type,
-    email: `p${id}@acme.example`,
+describe('with no size known', () => {
+  const first = (people: PlanRecipient[]) => {
+    const plan = planRecipients(null, people);
+    return [plan.to?.type ?? null, plan.cc?.type ?? null, plan.followUps.length];
+  };
+  it('writes to a named hiring manager first, then the recruiter, the founder and the inbox', () => {
+    expect(first(all)).toEqual(['hiring_manager', 'recruiter', 2]);
+    expect(first([person('careers_inbox'), person('founder')])).toEqual([
+      'founder',
+      'careers_inbox',
+      0,
+    ]);
   });
-  it('is a size when every size writes to the same people in the same order', () => {
-    expect(sizeThatDoesNotMatter([person(1, 'careers_inbox')])).toBe('mid');
-    expect(sizeThatDoesNotMatter([person(1, 'hiring_manager')])).toBe('mid');
+  it('has somebody to write to as long as one address is known', () => {
+    for (const one of all) expect(first([one])).toEqual([one.type, null, 0]);
+    expect(first([])).toEqual([null, null, 0]);
+    expect(first([person('hiring_manager', null)])).toEqual([null, null, 0]);
   });
-  it('is null when the answer decides who is first, or who is left out', () => {
-    expect(
-      sizeThatDoesNotMatter([person(1, 'careers_inbox'), person(2, 'hiring_manager')]),
-    ).toBeNull();
-    // A large company's founder is not written to at all.
-    expect(sizeThatDoesNotMatter([person(1, 'founder')])).toBeNull();
+});
+
+describe('the person puts somebody first', () => {
+  it('goes to them, whatever the size says, and the rest keep their order', () => {
+    const people = all.map((one) => ({ ...one, isPutFirst: one.type === 'recruiter' }));
+    const plan = planRecipients('mid', people);
+    expect(plan.to?.type).toBe('recruiter');
+    expect(plan.cc?.type).toBe('hiring_manager');
+    expect(plan.followUps.map((item) => item.recipient.type)).toEqual(['founder', 'careers_inbox']);
   });
-  it('is null with nobody to write to', () => {
-    expect(sizeThatDoesNotMatter([])).toBeNull();
-    expect(sizeThatDoesNotMatter([{ ...person(1, 'hiring_manager'), email: null }])).toBeNull();
+  it('changes nothing for somebody without an address, or left out at that size', () => {
+    const noAddress = [
+      { ...person('recruiter', null), isPutFirst: true },
+      { ...person('hiring_manager'), isPutFirst: false },
+    ];
+    expect(planRecipients('mid', noAddress).to?.type).toBe('hiring_manager');
+    const founder = all.map((one) => ({ ...one, isPutFirst: one.type === 'founder' }));
+    expect(planRecipients('large', founder).to?.type).toBe('hiring_manager');
   });
 });

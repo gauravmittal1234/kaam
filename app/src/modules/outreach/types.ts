@@ -70,9 +70,14 @@ export const STAGE_LABEL: Record<TrackerStage, string> = {
   withdrawn: 'Withdrawn',
 };
 
+/** In the history: they were called or written to where Rolish cannot see it, and said so. */
+export const HEARD_ELSEWHERE = 'Heard back, away from Rolish';
+
 /** A stage as it was written in the history. The second stage had another word before. */
 export const stageNamed = (label: string | null): TrackerStage | undefined =>
-  label === 'Replied' ? 'replied' : TRACKER_STAGES.find((stage) => STAGE_LABEL[stage] === label);
+  label === 'Replied' || label === HEARD_ELSEWHERE
+    ? 'replied'
+    : TRACKER_STAGES.find((stage) => STAGE_LABEL[stage] === label);
 
 /** What a hiring team on Rolish has done with an application, as its candidate was told. */
 export interface TeamSide {

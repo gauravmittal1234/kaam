@@ -3,8 +3,8 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { Fragment, useEffect, useRef, useState } from 'react';
+import { forgetUnsaved } from '@/components/forms/unsaved';
 import { Avatar, Icon, type IconName } from '@/components/ui';
-import { forgetKeptDrafts } from '@/lib/kept-draft';
 import { isCurrentLink, type NavLink } from './NavTabs';
 import styles from './Shell.module.css';
 
@@ -144,7 +144,7 @@ export function AccountMenu({ user, groups = [], tabs = [], signOut }: AccountMe
             ))}
           </ul>
         ))}
-        <form action={signOut} onSubmit={forgetKeptDrafts} className={styles.group}>
+        <form action={signOut} onSubmit={forgetUnsaved} className={styles.group}>
           <button type="submit">
             <Icon name="exit" />
             Sign out

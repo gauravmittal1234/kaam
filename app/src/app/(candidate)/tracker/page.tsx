@@ -25,11 +25,12 @@ import {
   listTracker,
   STAGE_LABEL,
   stageName,
+  stageNames,
   TRACKER_STAGES,
   type TrackerItem,
   type TrackerStage,
 } from '@/modules/outreach';
-import { StageTrack } from '@/modules/outreach/components';
+import { MoveCard, StageTrack } from '@/modules/outreach/components';
 import { formatDay, plural } from '@/modules/outreach/format';
 import { listPitches, SELF_SENT_TEXT, type PitchStatus } from '@/modules/pitch';
 import { getConfirmedProfile } from '@/modules/profile';
@@ -309,6 +310,10 @@ const hrefOf = (item: TrackerItem, stage: TrackerStage) =>
     ? `/tracker/${item.pitchId}`
     : `/pitches/${item.pitchId}`;
 
+/** Whose stage the candidate says: not of one that only the hiring team here moves. */
+const canMove = (item: TrackerItem) =>
+  item.sentAt !== null || (item.selfSent !== null && item.appliedAt === null);
+
 /** How long nothing has happened, once that is worth saying. */
 function quiet(item: TrackerItem, now: Date): string | null {
   const days = Math.floor((now.getTime() - item.lastAt.getTime()) / 86_400_000);
@@ -379,6 +384,18 @@ function Stages({
                     </Link>
                   }
                   detail={item.isDirect ? `${item.roleTitle} · No posted job` : item.roleTitle}
+                  menu={
+                    canMove(item) ? (
+                      <MoveCard
+                        pitchId={item.pitchId}
+                        about={`${item.roleTitle}, ${item.companyName}`}
+                        names={stageNames({ ...item, stage: key })}
+                        current={key}
+                        isSelfSent={item.selfSent !== null}
+                        reached={item.team?.reached ?? null}
+                      />
+                    ) : null
+                  }
                   foot={
                     <div className={styles.foot} data-yours={step ? '' : undefined}>
                       <span>{step ? step.title : news ? news.title : nowText(entry)}</span>
@@ -463,7 +480,18 @@ function Row({
     item.viewCount > 0 ? plural(item.viewCount, 'page view') : null,
   ].filter(Boolean);
   const isOnTrack = (ON_BOARD as readonly string[]).includes(stage);
-  const text = nowText(entry);
+  // The day it went stands beside it, so what is said first is what it waits for, not "Sent".
+  const waits = stage === 'sent' ? (step?.title ?? 'Waiting for a reply') : null;
+  const text =
+    waits === null
+      ? nowText(entry)
+      : step
+        ? null
+        : item.selfSent
+          ? 'Set the stage when you hear back.'
+          : item.openFollowUps > 0
+            ? `${plural(item.openFollowUps, 'follow-up')} planned`
+            : null;
   const followUp =
     item.nextFollowUpAt && item.nextFollowUpAt > now
       ? `Next follow-up: ${formatDay(item.nextFollowUpAt)}`
@@ -485,8 +513,8 @@ function Row({
       <div className={styles.status}>
         {isOnTrack ? (
           <>
-            {/* Said aloud by the track under it. */}
-            <strong aria-hidden="true">{name}</strong>
+            {/* The name of a stage is said aloud by the track under it. */}
+            <strong aria-hidden={waits === null || undefined}>{waits ?? name}</strong>
             <div className={styles.meter}>
               <StageTrack stage={stage} replyCount={item.replyCount} team={item.team} />
             </div>

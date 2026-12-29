@@ -160,8 +160,8 @@ describe('what happens next on an application', () => {
     expect(html).toContain('I have not sent it');
     expect(html).not.toContain('Review your pitch');
     expect(application({ ...own, stage: 'interview' })).not.toContain('I have not sent it');
-    // A pitch Rolish sent has its replies counted, not typed.
-    expect(application({})).not.toContain('aria-label="Move to Heard back"');
+    // On a pitch Rolish sent too: a call or a message on WhatsApp is not seen here.
+    expect(application({})).toContain('aria-label="Move to Heard back"');
   });
 });
 

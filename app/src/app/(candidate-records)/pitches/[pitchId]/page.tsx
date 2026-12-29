@@ -18,9 +18,9 @@ import {
 } from '@/modules/outreach/components';
 import { getPayView } from '@/modules/pay';
 import { PayCard } from '@/modules/pay/components';
-import { getPitch, SIZE_BLOCKER, type RecipientView } from '@/modules/pitch';
+import { getPitch, type RecipientView } from '@/modules/pitch';
 import { KNOWN_PEOPLE_ID, PitchReview } from '@/modules/pitch/components';
-import { followUpText, recipientName } from '@/modules/pitch/format';
+import { laterText, recipientName } from '@/modules/pitch/format';
 import { uncheckedText } from '@/modules/pitch/types';
 import { getPitchRoute } from '@/modules/pitch-routes';
 import { nextPitchHref } from '@/app/(candidate)/fresh-matches';
@@ -95,22 +95,19 @@ export default async function PitchPage({ params }: { params: Promise<{ pitchId:
     isWaiting && !pitch.company.isOnHold
       ? await tooSoonFor(
           { userId: user.id, pitchId: pitch.id },
-          [pitch.plan?.to?.email, pitch.plan?.cc?.email].filter((email) => !!email) as string[],
+          [pitch.plan.to?.email, pitch.plan.cc?.email].filter((email) => !!email) as string[],
           { now },
         )
       : null;
   // With nobody to write to today, the way on is the page the company gives for this job.
   const email = pitch.documents?.email;
   const isStuck =
-    isWaiting &&
-    !apply &&
-    !pitch.company.isOnHold &&
-    (tooSoon !== null || (!pitch.plan?.to && !pitch.approval.blockers.includes(SIZE_BLOCKER)));
+    isWaiting && !apply && !pitch.company.isOnHold && (tooSoon !== null || !pitch.plan.to);
   const applyUrl = isStuck
     ? ((await getPitchRoute(user.id, pitch.role.id, { now }))?.applyUrl ?? null)
     : null;
   const { fingerprint, blockers } = pitch.approval;
-  const { to = null, cc = null } = pitch.plan ?? {};
+  const { to, cc } = pitch.plan;
   const canSend = isWaiting && !tooSoon && blockers.length === 0;
   // Said before it goes: a sent pitch also appears for the company's verified hiring team on
   // Rolish. Never for a job only the candidate sees: the company has no such role here.
@@ -164,7 +161,7 @@ export default async function PitchPage({ params }: { params: Promise<{ pitchId:
             mail={mail}
             isDevMailbox={getConfig().adapters.mail === 'dev'}
             fingerprint={fingerprint}
-            followUps={followUpText(pitch.plan, now)}
+            followUps={laterText(pitch.plan, now)}
             unchecked={unchecked}
             hasVoiceIntro={pitch.voice.isIncluded}
             rolishNotice={
@@ -193,10 +190,8 @@ export default async function PitchPage({ params }: { params: Promise<{ pitchId:
       }
       aside={
         pay ? (
-          <PayCard
-            view={pay}
-            title={pitch.role.isDirect ? 'Pay for this work' : 'Pay for this role'}
-          />
+          // The drawer it stands in has the title.
+          <PayCard view={pay} title={null} />
         ) : null
       }
       known={known}
