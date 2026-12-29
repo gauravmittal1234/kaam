@@ -11,6 +11,7 @@ import {
 import { errors } from '@/lib/errors';
 import { enqueueUnique } from '@/lib/jobs/queue';
 import { isPlainHttpsLink } from '@/lib/web-link';
+import { takeOne } from '@/modules/plans';
 import {
   getPostedRoleRef,
   lockCompanyRoles,
@@ -268,6 +269,7 @@ export async function postRole(
       toPosting(role, `rolish-${randomUUID()}`, domain, now),
       { now, tx },
     );
+    await takeOne(tx, { companyId: actor.companyId }, 'role_post', `role:${saved.roleId}`, { now });
     await savePosted(
       tx,
       { roleId: saved.roleId, companyId: actor.companyId, userId: actor.userId },

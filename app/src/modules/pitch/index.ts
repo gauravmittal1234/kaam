@@ -13,6 +13,7 @@ import { enqueue } from '@/lib/jobs/queue';
 import { NOTHING_SHARED, type SharedFacts } from '@/lib/shared-facts';
 import { lockCompanyStanding } from '@/modules/companies';
 import { getMatchForRole } from '@/modules/matching';
+import { takeOne } from '@/modules/plans';
 import { getConfirmedProfile, getVoiceIntro } from '@/modules/profile';
 import { getRole } from '@/modules/roles';
 import { approvalHash, type ApprovalContent } from './approval';
@@ -240,6 +241,7 @@ export async function startPitch(
       isDirect: role.isDirect,
       ...(options.sizeTier ? { sizeTier: options.sizeTier, sizeTierSource: 'candidate' } : {}),
     });
+    await takeOne(tx, { userId }, 'pitch', `pitch:${pitch.id}`, { now });
     const runId = await insertRun(tx, {
       pitchId: pitch.id,
       userId,
