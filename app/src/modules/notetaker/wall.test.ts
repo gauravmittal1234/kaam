@@ -28,7 +28,7 @@ const text = (file: string) => readFileSync(file, 'utf8');
 /** Takes a user but asks for no session: for account deletion only, never from a screen. */
 const SYSTEM = ['deleteAllForUser'];
 /** Reads configuration only, or formats a number. */
-const PURE = ['isNotetakerOn', 'formatClock'];
+const PURE = ['isNotetakerOn', 'isRecorderOut', 'recorderStoreUrl', 'formatClock'];
 
 beforeEach(async () => {
   await resetDatabase();
@@ -50,6 +50,7 @@ it('refuses a hiring account in every function that takes a user', async () => {
     listBrowsers: () => notetaker.listBrowsers(h),
     listInterviews: () => notetaker.listInterviews(h),
     listNotes: () => notetaker.listNotes(h),
+    hasNotesPlace: () => notetaker.hasNotesPlace(h),
     removeBrowser: () => notetaker.removeBrowser(h, 100),
     retrySummary: () => notetaker.retrySummary(h, id),
   };
@@ -73,6 +74,8 @@ describe('who can reach the module', () => {
       'app/(candidate-records)/',
       'app/actions/notetaker.ts',
       'app/api/notetaker/v1/',
+      // Whether to show the way in. Candidate accounts only: see openings.test.ts.
+      'modules/openings/',
       'test/notetaker.ts',
       'worker/handlers.ts',
       'worker/main.ts',

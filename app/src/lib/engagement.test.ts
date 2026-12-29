@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { workKindOf } from './engagement';
+import { kindOfWorkText, workKindOf } from './engagement';
 
 const kind = (job: Partial<Parameters<typeof workKindOf>[0]>) =>
   workKindOf({
@@ -57,4 +57,17 @@ describe('the kind of work pay belongs to', () => {
       expect(kind({ payInterval })).toBeNull();
     },
   );
+});
+
+it('says the kind of work in one spelling, whatever the posting wrote', () => {
+  const says = (
+    employmentType: string | null,
+    engagement: 'full_time' | 'contract' | null = null,
+  ) => kindOfWorkText({ employmentType, engagement, contractMonths: engagement ? 3 : null });
+  expect(says('Full-time', 'full_time')).toBe('Full time');
+  expect(says('Full-time')).toBe('Full time');
+  expect(says(null, 'full_time')).toBe('Full time');
+  expect(says('Contract', 'contract')).toBe('Contract for 3 months');
+  expect(says('Part-time')).toBe('Part-time');
+  expect(says(null)).toBeNull();
 });

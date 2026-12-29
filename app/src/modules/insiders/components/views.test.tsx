@@ -24,13 +24,13 @@ describe('booking is said not to be open', () => {
     expect(html).not.toContain('test.');
   });
 
-  it('shows the same three parts on every page, and marks Insiders while booking is off', () => {
+  it('shows the same parts on every page, and Insiders only to those it is open for', () => {
     const hrefs = (html: string) => [...html.matchAll(/href="([^"]+)"/g)].map(([, href]) => href);
     for (const current of ['/network', '/groups', '/insiders'] as const) {
-      const off = renderToStaticMarkup(<NetworkTabs current={current} isBookingOn={false} />);
-      expect(hrefs(off)).toEqual(['/network', '/groups', '/insiders']);
-      expect(off).toContain('Not open yet');
-      const on = renderToStaticMarkup(<NetworkTabs current={current} isBookingOn />);
+      const off = renderToStaticMarkup(<NetworkTabs current={current} hasInsiders={false} />);
+      expect(hrefs(off)).toEqual(['/network', '/groups']);
+      expect(off).not.toContain('Insiders');
+      const on = renderToStaticMarkup(<NetworkTabs current={current} hasInsiders />);
       expect(hrefs(on)).toEqual(['/network', '/groups', '/insiders']);
       expect(on).not.toContain('Not open yet');
     }

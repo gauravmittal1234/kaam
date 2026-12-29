@@ -18,6 +18,20 @@ export const engagementText = (engagement: Engagement, contractMonths: number | 
     ? `Contract for ${monthsText(contractMonths)}`
     : ENGAGEMENT_LABEL[engagement];
 
+/** The kind of work of a posting, in the words used everywhere else. Null: it does not say. */
+export const kindOfWorkText = (role: {
+  engagement: Engagement | null;
+  contractMonths: number | null;
+  employmentType: string | null;
+}): string | null =>
+  role.engagement && role.engagement !== 'full_time'
+    ? engagementText(role.engagement, role.contractMonths)
+    : role.employmentType && !/^full[\s-]?time$/i.test(role.employmentType)
+      ? role.employmentType
+      : role.engagement || role.employmentType
+        ? ENGAGEMENT_LABEL.full_time
+        : null;
+
 export type RatePeriod = 'month' | 'day' | 'project';
 export const RATE_PERIOD_TEXT: Record<RatePeriod, string> = {
   month: 'a month',

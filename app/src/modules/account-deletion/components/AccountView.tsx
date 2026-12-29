@@ -58,12 +58,12 @@ export function AccountView({
   if (kind === 'hiring')
     return (
       <Frame kind="single">
-        <PageHeader title="Your account" />
+        <PageHeader title="Account" />
         {parts}
       </Frame>
     );
   return (
-    <SettingsFrame current="/account" title="Your account">
+    <SettingsFrame current="/account" title="Account">
       {parts}
     </SettingsFrame>
   );
@@ -89,7 +89,7 @@ function Connections({ mailbox, assistants }: AccountConnections) {
       <Connection
         href="/connect-ai"
         mark={<Icon name="plug" />}
-        title="Your AI assistant"
+        title="Connect your AI"
         text={
           first
             ? `${first}${more.length > 0 ? ` and ${more.length} more` : ''}`

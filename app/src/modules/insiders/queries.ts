@@ -495,6 +495,18 @@ export async function loadSessionsOf(userId: number, limit: number): Promise<Ses
   return rows;
 }
 
+/** An insider, or somebody on either side of a session, whatever became of it. */
+export async function loadHasPlace(userId: number): Promise<boolean> {
+  const { rows } = await sqlPool().query<{ has: boolean }>(
+    `SELECT EXISTS (SELECT 1 FROM insider_profiles WHERE user_id = $1 AND deleted_at IS NULL)
+         OR EXISTS (SELECT 1 FROM insider_sessions s
+                    WHERE (s.candidate_user_id = $1 AND (s.status <> 'expired' OR s.charge_id IS NOT NULL))
+                       OR (s.insider_user_id = $1 AND s.status NOT IN ('held', 'expired'))) AS has`,
+    [userId],
+  );
+  return rows[0]?.has ?? false;
+}
+
 export async function insertHold(
   tx: Sql,
   values: {

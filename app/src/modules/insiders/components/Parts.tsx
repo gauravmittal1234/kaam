@@ -1,6 +1,18 @@
 import Link from 'next/link';
 import type { ReactNode } from 'react';
-import { Avatar, Badge, CompanyMark, Icon, TabRow, type BadgeTone } from '@/components/ui';
+import {
+  Avatar,
+  Badge,
+  ButtonLink,
+  Card,
+  CompanyMark,
+  EmptyState,
+  Icon,
+  PageHeader,
+  Stack,
+  TabRow,
+  type BadgeTone,
+} from '@/components/ui';
 import type { InsiderCard } from '../browse';
 import {
   formatPaise,
@@ -23,24 +35,23 @@ const TABS = [
   { href: '/insiders', label: 'Insiders' },
 ] as const;
 
-/** The three parts of Network, the same three on every page of each. */
+/** The parts of Network, the same on every page of each. Insiders only once it is open for them. */
 export function NetworkTabs({
   current,
-  isBookingOn,
+  hasInsiders,
 }: {
   current: (typeof TABS)[number]['href'];
-  isBookingOn: boolean;
+  hasInsiders: boolean;
 }) {
   return (
     <TabRow label="Network" current={current} className={styles.tabs}>
-      {TABS.map((tab) => (
+      {TABS.filter((tab) => hasInsiders || tab.href !== '/insiders').map((tab) => (
         <Link
           key={tab.href}
           href={tab.href}
           aria-current={tab.href === current ? 'page' : undefined}
         >
           {tab.label}
-          {tab.href === '/insiders' && !isBookingOn ? <small>Not open yet</small> : null}
         </Link>
       ))}
     </TabRow>
@@ -67,6 +78,31 @@ export function NotOpenYet({ mode }: { mode: PaymentsMode }) {
         <strong>Booking is not open yet.</strong> {note}
       </span>
     </p>
+  );
+}
+
+/** All there is to see for somebody with a link while booking is shut: one calm card. */
+export function InsidersClosed() {
+  return (
+    <Stack>
+      <PageHeader back={{ href: '/network', label: 'Network' }} title="Insiders" />
+      <Card data-testid="booking-off">
+        <EmptyState
+          art="interview"
+          icon="people"
+          title="Insider calls are not open yet"
+          tall
+          action={
+            <ButtonLink href="/network" variant="primary">
+              Open your network
+            </ButtonLink>
+          }
+        >
+          Later you can book a call with somebody who works where you want to work. For now, see who
+          you know there already.
+        </EmptyState>
+      </Card>
+    </Stack>
   );
 }
 

@@ -2,8 +2,8 @@ import type { Metadata } from 'next';
 import { Card, DrawerButton, Icon, PageHeader, Stack } from '@/components/ui';
 import { requirePageUser } from '@/lib/auth';
 import { getCompanyLogos } from '@/modules/companies';
-import { isBookingOn } from '@/modules/insiders';
 import { NetworkTabs } from '@/modules/insiders/components';
+import { getOpenings } from '@/modules/openings';
 import { listMatchedRoles } from '@/modules/matching';
 import {
   getNetworkOverview,
@@ -128,12 +128,13 @@ export default async function NetworkPage({
   searchParams: Promise<{ companyId?: string | string[] }>;
 }) {
   const user = await requirePageUser('candidate');
+  const { insiders } = await getOpenings(user.id);
   const [overview, profile] = await Promise.all([
     getNetworkOverview(user.id),
     getConfirmedProfile(user.id),
   ]);
   const places = placesOf(profile);
-  const tabs = <NetworkTabs current="/network" isBookingOn={isBookingOn()} />;
+  const tabs = <NetworkTabs current="/network" hasInsiders={insiders} />;
 
   if (overview.total === 0) {
     const seats = await openSeats(user.id, places, [], SEATS_SHOWN);

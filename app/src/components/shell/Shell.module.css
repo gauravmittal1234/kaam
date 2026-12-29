@@ -287,6 +287,15 @@
   justify-content: flex-start;
   font: var(--t-label);
 }
+/* An odd one at the end fills its row, so there is never a hole beside it. */
+.group[data-tiles] li:last-child:nth-child(odd) {
+  grid-column: 1 / -1;
+}
+.group[data-tiles] li:last-child:nth-child(odd) a {
+  flex-direction: row;
+  align-items: center;
+  min-height: 60px;
+}
 .group[data-tiles] small {
   display: block;
   margin-top: 2px;

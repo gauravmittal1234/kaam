@@ -33,8 +33,8 @@ import {
   sizeOf,
   TOPIC_ICON,
 } from '@/modules/groups/components';
-import { isBookingOn } from '@/modules/insiders';
 import { NetworkTabs } from '@/modules/insiders/components';
+import { getOpenings } from '@/modules/openings';
 
 export const metadata: Metadata = { title: 'Groups', robots: { index: false, follow: false } };
 export const dynamic = 'force-dynamic';
@@ -50,6 +50,7 @@ const STARTERS: { topic: GroupTopic; idea: string }[] = [
 
 export default async function GroupsPage() {
   const user = await requirePageUser('candidate');
+  const { insiders } = await getOpenings(user.id);
   const [groups, recent, profile] = await Promise.all([
     listMyGroups(user.id),
     listRecentPosts(user.id, {}),
@@ -62,7 +63,7 @@ export default async function GroupsPage() {
   // A post in a group of one would reach nobody: it is offered once somebody else is there.
   const shared = groups.filter((group) => group.memberCount > 1);
   const [alone] = groups;
-  const tabs = <NetworkTabs current="/groups" isBookingOn={isBookingOn()} />;
+  const tabs = <NetworkTabs current="/groups" hasInsiders={insiders} />;
   const appear = (
     <DrawerButton label="How you appear" title="How you appear">
       <ProfileForm displayName={profile.displayName} isDigestOn={profile.isDigestOn} />

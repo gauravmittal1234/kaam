@@ -142,10 +142,13 @@ test('no insider session can be booked in production, and the screens say so', a
   await expect(page).toHaveURL(/\/home$/);
 
   await page.goto('/insiders');
-  await expect(page.getByTestId('booking-off')).toContainText('nobody can book a session');
-  await page.getByRole('link', { name: /See the profile of Leela/ }).click();
-  await expect(page.getByRole('heading', { level: 1, name: 'Leela' })).toBeVisible();
-  await expect(page.getByText('Not open yet', { exact: true })).toBeVisible();
+  await expect(page.getByTestId('booking-off')).toContainText('not open yet');
+  // Nobody is shown, and nothing leads there, while nobody can be booked.
+  await expect(page.locator('main a[href^="/insiders"]')).toHaveCount(0);
+  await page.goto('/network');
+  await expect(page.locator('a[href^="/insiders"]')).toHaveCount(0);
+  await page.goto('/insiders/sessions');
+  await expect(page.getByTestId('booking-off')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Continue to payment' })).toHaveCount(0);
   await page.goto('/insiders/offer');
   await expect(page.getByTestId('booking-off')).toBeVisible();

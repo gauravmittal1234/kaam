@@ -576,7 +576,7 @@ export function PreferencesForm({
   return (
     <SettingsFrame
       current="/preferences"
-      title="What you want"
+      title="Preferences"
       subtitle="This decides which jobs you are shown."
       sections={SECTIONS}
       aside={fit ? <JobsThatFit fit={fit} isEdited={isEdited} /> : null}

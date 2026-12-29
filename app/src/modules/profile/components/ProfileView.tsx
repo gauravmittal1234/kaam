@@ -322,7 +322,7 @@ function Wanted({ preferences }: { preferences: Preferences }) {
   if (!preferences.isSaved) {
     return (
       <Card>
-        <CardHeader title="What you want" />
+        <CardHeader title="Preferences" />
         <CardBody className={styles.resume}>
           <p className={styles.quiet}>
             Tell us the roles, places and pay you would consider, so we only show you roles worth
@@ -338,7 +338,7 @@ function Wanted({ preferences }: { preferences: Preferences }) {
   return (
     <Card>
       <CardHeader
-        title="What you want"
+        title="Preferences"
         actions={
           <ButtonLink
             href="/preferences"

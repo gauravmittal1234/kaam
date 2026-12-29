@@ -409,7 +409,7 @@ function suggestion({
   return {
     ...move,
     icon: 'sliders',
-    title: 'Widen what you want',
+    title: 'Widen your preferences',
     about: 'More places or titles bring more jobs.',
     action: (
       <ButtonLink href="/preferences" variant={variant}>
