@@ -34,7 +34,7 @@ const Row = ({
 const FOR_CANDIDATES: Part[] = [
   {
     title: 'Jobs that fit find you',
-    text: 'We compare open jobs with your profile and what you want, and say why each one fits.',
+    text: 'We compare open jobs with your profile and preferences, and say why each one fits.',
     picture: (
       <div className={styles.sheet}>
         <strong>A job you would like</strong>
@@ -114,6 +114,26 @@ const FOR_HIRING: Part[] = [
   },
 ];
 
+/** What happens, in three pictures. Also under the first step, when Home has nothing else yet. */
+export function InThree({ who }: { who: 'candidate' | 'hiring' }) {
+  return (
+    <ol className={styles.parts}>
+      {(who === 'candidate' ? FOR_CANDIDATES : FOR_HIRING).map((part, index) => (
+        <li key={part.title}>
+          <div className={styles.picture} aria-hidden="true">
+            {part.picture}
+          </div>
+          <div className={styles.words}>
+            <span aria-hidden="true">{index + 1}</span>
+            <h2>{part.title}</h2>
+            <p>{part.text}</p>
+          </div>
+        </li>
+      ))}
+    </ol>
+  );
+}
+
 /** Rolish in three pictures, to come back to, and the way to see the tips again. */
 export function HowItWorks({
   who,
@@ -133,20 +153,7 @@ export function HowItWorks({
           </ButtonLink>
         }
       />
-      <ol className={styles.parts}>
-        {(isCandidate ? FOR_CANDIDATES : FOR_HIRING).map((part, index) => (
-          <li key={part.title}>
-            <div className={styles.picture} aria-hidden="true">
-              {part.picture}
-            </div>
-            <div className={styles.words}>
-              <span aria-hidden="true">{index + 1}</span>
-              <h2>{part.title}</h2>
-              <p>{part.text}</p>
-            </div>
-          </li>
-        ))}
-      </ol>
+      <InThree who={who} />
       <Card>
         <div className={styles.again}>
           <Icon name="idea" />

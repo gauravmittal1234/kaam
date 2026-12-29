@@ -128,6 +128,31 @@ input[type='checkbox'] {
   flex: none;
 }
 
+/* One sign for everything that folds: a small corner that turns down. The browser's own triangle
+   looks different on every system. A summary with an icon of its own keeps that one. */
+summary {
+  list-style: none;
+}
+summary::-webkit-details-marker {
+  display: none;
+}
+:where(summary:not(:has(svg)))::before {
+  content: '';
+  display: inline-block;
+  flex: none;
+  width: 6px;
+  height: 6px;
+  margin: 0 8px 0 2px;
+  border-right: 1.5px solid currentColor;
+  border-bottom: 1.5px solid currentColor;
+  transform: rotate(-45deg);
+  transition: transform var(--fast);
+  vertical-align: 2px;
+}
+:where(details[open] > summary:not(:has(svg)))::before {
+  transform: rotate(45deg);
+}
+
 textarea:focus,
 select:focus,
 input:focus {

@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { Fit, JobCard, JobCardSkeleton } from '@/components/job-card';
+import { Fit, JobCard } from '@/components/job-card';
 import { Avatar, Badge, Icon } from '@/components/ui';
 import type { MatchList } from '@/modules/matching';
 import { ReasonList } from '@/modules/matching/components';
@@ -30,9 +30,6 @@ export function ExampleJobs() {
           />,
         ]}
       />
-      <div className={styles.after}>
-        <JobCardSkeleton count={1} />
-      </div>
     </div>
   );
 }
@@ -54,31 +51,39 @@ export function PitchPicture({
         company={match.companyName}
         logo={logo}
         title={match.title}
+        place={match.cities.join(', ') || null}
         pay={match.pay}
         fit={<Fit score={match.score} />}
       />
-      <svg className={styles.fan} viewBox="0 0 300 40" aria-hidden="true">
-        <path d="M150 0V40M150 0C150 24 50 16 50 40M150 0C150 24 250 16 250 40" />
-      </svg>
       <ul className={styles.papers} aria-label="What we draft for it">
-        <Paper icon="send">Email</Paper>
-        <Paper icon="idea">Case study</Paper>
-        <Paper icon="file">Resume</Paper>
+        <Paper icon="send" name="Email">
+          To the people hiring
+        </Paper>
+        <Paper icon="idea" name="Case study">
+          One idea, worked out
+        </Paper>
+        <Paper icon="file" name="Resume">
+          Ordered for this job
+        </Paper>
       </ul>
     </div>
   );
 }
 
-function Paper({ icon, children }: { icon: 'send' | 'idea' | 'file'; children: string }) {
+function Paper({
+  icon,
+  name,
+  children,
+}: {
+  icon: 'send' | 'idea' | 'file';
+  name: string;
+  children: string;
+}) {
   return (
     <li>
       <Icon name={icon} />
-      {children}
-      <span aria-hidden="true">
-        <i />
-        <i />
-        <i />
-      </span>
+      <b>{name}</b>
+      <small>{children}</small>
     </li>
   );
 }

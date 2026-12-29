@@ -1,9 +1,11 @@
 .toast {
   position: fixed;
-  left: 50%;
-  top: 68px;
+  /* At the foot, in the corner: over no title, no step bar and no menu. `--toast-lift` is the
+     height of whatever is pinned to the foot at that moment; Toast.tsx measures it. */
+  left: 24px;
+  bottom: calc(24px + var(--toast-lift, 0px));
   z-index: 80;
-  transform: translate(-50%, -12px);
+  transform: translateY(12px);
   opacity: 0;
   visibility: hidden;
   pointer-events: none;
@@ -20,10 +22,10 @@
     transform 0.3s var(--ease),
     opacity 0.2s,
     visibility 0.2s;
-  max-width: calc(100vw - 32px);
+  max-width: min(440px, calc(100vw - 48px));
 }
 .show {
-  transform: translate(-50%, 0);
+  transform: none;
   opacity: 1;
   visibility: visible;
   pointer-events: auto;
@@ -39,20 +41,14 @@
 }
 @media (max-width: 960px) {
   .toast {
-    /* Over the top bar, which is not needed for the moment it shows: the title of the page and
-       the buttons at the bottom both stay clear. */
-    top: 4px;
+    bottom: calc(8px + max(var(--foot-h), var(--toast-lift, 0px)));
     left: 12px;
     right: 12px;
     min-height: 44px;
     padding: 0 4px 0 16px;
-    transform: translateY(-8px);
     max-width: none;
     font-size: 13px;
     line-height: 17px;
-  }
-  .show {
-    transform: none;
   }
   .toast > span {
     flex: 1;

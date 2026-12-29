@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { Stack } from '@/components/ui';
 import {
   getApplication,
   getHiringAccount,
@@ -7,7 +8,7 @@ import {
   listArrivals,
 } from '@/modules/hiring';
 import { getHiringGuide, isFinished } from '@/modules/guide';
-import { PathFinished, PathLine, PathSteps, PathView } from '@/modules/guide/components';
+import { InThree, PathFinished, PathLine, PathSteps, PathView } from '@/modules/guide/components';
 import { CompanyOnHold, HiringHomeView, VerifyFirst } from '@/modules/hiring/components';
 import { listUpcomingForCompany } from '@/modules/interviews';
 import { UpcomingInterviewsCard } from '@/modules/interviews/components';
@@ -70,15 +71,19 @@ export default async function HiringHomePage() {
               ) : isLine ? (
                 <PathLine path={guide.path} next={linkOfHiringStep(guide.path)} />
               ) : (
-                <PathView
-                  path={guide.path}
-                  panels={hiringPanels({
-                    facts: guide.facts,
-                    name: account.displayName ?? user.email,
-                    roleHref: openRole ? `/hiring/roles/${openRole.roleId}` : '/hiring/roles',
-                  })}
-                  canHide
-                />
+                <Stack>
+                  <PathView
+                    path={guide.path}
+                    panels={hiringPanels({
+                      facts: guide.facts,
+                      name: account.displayName ?? user.email,
+                      roleHref: openRole ? `/hiring/roles/${openRole.roleId}` : '/hiring/roles',
+                    })}
+                    canHide
+                  />
+                  {/* With no role there is nothing else here yet: what one leads to. */}
+                  {home.roles.length === 0 ? <InThree who="hiring" /> : null}
+                </Stack>
               ),
             }
           : undefined

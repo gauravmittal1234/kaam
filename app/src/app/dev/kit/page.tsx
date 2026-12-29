@@ -32,7 +32,7 @@ import {
 } from '@/components/ui';
 import { getConfig } from '@/lib/config';
 import { signOutNobody } from './actions';
-import { ComposerSample, OverlaySamples, ReorderSample, StepSample } from './samples';
+import { ComposerSample, OverlaySamples, ReorderSample, StepSample, ToastButton } from './samples';
 
 export const metadata: Metadata = { title: 'Kit', robots: { index: false, follow: false } };
 export const dynamic = 'force-dynamic';
@@ -91,7 +91,7 @@ export default async function KitPage({
             <LongText />
             <ActionBar note="Goes to one person.">
               <ButtonLink href="/dev/kit">Go back</ButtonLink>
-              <Button variant="primary">Send</Button>
+              <ToastButton />
             </ActionBar>
           </Stack>
         ) : null}

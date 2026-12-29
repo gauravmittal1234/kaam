@@ -74,7 +74,7 @@ export function PathPanel({
     <div className={styles.panel} {...data}>
       <div className={styles.words}>
         {note ? (
-          <p className={styles.note}>
+          <p className={styles.note} data-icon={note.icon}>
             <Icon name={note.icon} size="sm" />
             {note.text}
           </p>

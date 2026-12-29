@@ -7,7 +7,7 @@ import { StepMark } from './PathParts';
 import styles from './path.module.css';
 
 /**
- * The way to the first win, on Home: one step open, the others in a line under it. A step that
+ * The way to the first win, on Home: the steps in a line, and one of them open under it. A step that
  * can be done now can be opened with a press; the ticks come from the records alone.
  */
 export function PathView({
@@ -41,9 +41,6 @@ export function PathView({
         </p>
         {canHide ? <HidePath /> : null}
       </header>
-      <div key={current} className={styles.open} data-testid="next-steps">
-        {panels[current]}
-      </div>
       <ol className={styles.steps} data-count={steps.length} aria-label="Steps">
         {steps.map((step, index) => {
           const inside = <StepMark step={step} index={index} />;
@@ -66,6 +63,9 @@ export function PathView({
           );
         })}
       </ol>
+      <div key={current} className={styles.open} data-testid="next-steps">
+        {panels[current]}
+      </div>
     </section>
   );
 }

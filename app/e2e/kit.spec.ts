@@ -124,3 +124,25 @@ test('every section is in reach, and none runs past the edge of a phone', async 
   }).toPass();
   await expect(sheet.getByRole('link')).toHaveCount(3);
 });
+
+test('a toast stands above the bar at the foot and covers no button', async ({ page }) => {
+  await page.goto('/dev/kit?view=bar&nav=sections');
+  const send = page.getByRole('button', { name: 'Send' });
+  const toast = page.getByRole('status').filter({ hasText: 'Sent.' });
+  await expect(async () => {
+    await send.click();
+    await expect(toast).toBeVisible({ timeout: 1000 });
+  }).toPass();
+  await expect(async () => {
+    const [bar, box] = [
+      await send.evaluate((element) => {
+        let at: Element | null = element;
+        while (at && getComputedStyle(at).position !== 'sticky') at = at.parentElement;
+        return at!.getBoundingClientRect().top;
+      }),
+      (await toast.boundingBox())!,
+    ];
+    expect(box.y + box.height).toBeLessThanOrEqual(bar);
+    expect(box.y).toBeGreaterThan(page.viewportSize()!.height / 2);
+  }).toPass();
+});
