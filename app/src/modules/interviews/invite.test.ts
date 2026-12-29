@@ -47,6 +47,6 @@ describe('the week a picker shows', () => {
     expect(mondayOf('2026-12-28')).toBe('2026-12-28');
     expect(spanOfDays('2026-12-28', '2027-01-03')).toBe('28 Dec to 3 Jan');
     expect(TIMES[0]).toBe('09:00');
-    expect(TIMES.at(-1)).toBe('18:30');
+    expect(TIMES.at(-1)).toBe('20:30');
   });
 });
