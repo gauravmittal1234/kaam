@@ -319,11 +319,10 @@ export async function RoleDetail({
     </div>
   );
   const flags =
-    !role.isOpen || isAdded || match.isOutsidePreferences || match.state === 'dismissed' ? (
+    !role.isOpen || isAdded || match.state === 'dismissed' ? (
       <div className={styles.roleBadges}>
         {!role.isOpen ? <Badge tone="red">{isAdded ? 'Removed' : 'No longer listed'}</Badge> : null}
         {isAdded ? <Badge tone="indigo">Added by you</Badge> : null}
-        {match.isOutsidePreferences ? <Badge tone="amber">Outside your preferences</Badge> : null}
         {match.state === 'dismissed' ? <Badge>Not for me</Badge> : null}
       </div>
     ) : null;
@@ -411,7 +410,11 @@ export async function RoleDetail({
           </div>
           {inPane ? null : knownLink}
         </div>
-        {match.isOutsidePreferences ? null : <Fit score={match.score} />}
+        {match.isOutsidePreferences ? (
+          <Badge tone="amber">Outside your preferences</Badge>
+        ) : (
+          <Fit score={match.score} />
+        )}
       </div>
       <div className={own.pay}>
         <div className={own.amount}>

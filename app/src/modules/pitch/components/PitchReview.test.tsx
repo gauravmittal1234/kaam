@@ -164,10 +164,10 @@ describe('a pitch for a role that takes applications through Rolish', () => {
   it('has applying as its main button, and email as the second choice', () => {
     const out = render(pitchOf(), { apply, sendAct: <button>Email Priya Example</button> });
     expect(out).toContain('Apply through Rolish');
-    expect(out).toContain('Send it by email instead');
+    expect(out).toContain('By email instead');
     // Folded away with the people, not beside the main button.
     expect(out.indexOf('Email Priya Example')).toBeLessThan(out.indexOf('apply-bar'));
-    expect(out).toContain('The hiring team at Tidewater Pay, on Rolish');
+    expect(out).toContain('Their hiring team, on Rolish');
     expect(out).not.toContain('People, needs you');
   });
 

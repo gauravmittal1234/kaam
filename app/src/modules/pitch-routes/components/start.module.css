@@ -124,6 +124,13 @@
   .steps {
     padding-block: 14px;
   }
+  .steps li {
+    flex: none;
+    white-space: nowrap;
+  }
+  .steps li:not(:last-child) {
+    margin-right: auto;
+  }
   .to {
     grid-template-columns: 40px minmax(0, 1fr);
     gap: 12px;

@@ -9,16 +9,19 @@ export function ConnectPanel({
   returnTo,
   address,
   title,
+  isInSheet = false,
 }: {
   /** The page to come back to. */
   returnTo: string;
   /** Set when a mailbox was connected and Google has ended it. */
   address?: string | null;
   title?: string;
+  /** In a sheet the button stands at its foot, always in sight, and there is no drawing. */
+  isInSheet?: boolean;
 }) {
   return (
     <div className={styles.panel} data-testid="connect-panel">
-      <Between isEnded={Boolean(address)} />
+      {isInSheet ? null : <Between isEnded={Boolean(address)} />}
       <div className={styles.lead}>
         <h3>{title ?? (address ? 'Reconnect your Gmail' : 'Connect your Gmail to send')}</h3>
         {address ? (
@@ -63,12 +66,14 @@ export function ConnectPanel({
           ))}
         </div>
       </div>
-      <div className={styles.row}>
-        <ConnectButton returnTo={returnTo}>
-          {address ? 'Reconnect Gmail' : 'Connect Gmail'}
-        </ConnectButton>
-        <p className={styles.small}>You can disconnect at any time in Preferences.</p>
-      </div>
+      {isInSheet ? null : (
+        <div className={styles.row}>
+          <ConnectButton returnTo={returnTo}>
+            {address ? 'Reconnect Gmail' : 'Connect Gmail'}
+          </ConnectButton>
+          <p className={styles.small}>You can disconnect at any time in Preferences.</p>
+        </div>
+      )}
     </div>
   );
 }

@@ -44,6 +44,14 @@
   gap: 6px;
   min-width: 0;
 }
+/* It may take two lines here: the sign stands with the first. */
+.do [data-route] {
+  align-items: flex-start;
+  line-height: 20px;
+}
+.do [data-route] svg {
+  margin-top: 2px;
+}
 .pay {
   display: flex;
   flex-wrap: wrap;

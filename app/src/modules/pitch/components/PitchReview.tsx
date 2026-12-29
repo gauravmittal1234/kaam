@@ -229,15 +229,15 @@ export function PitchReview({
             ) : apply ? (
               <Step no={1} title={PITCH_STEPS[0]}>
                 <RecipientFold
-                  label="Send it by email instead"
+                  label="By email instead"
                   openLabel="Close"
                   testId="by-email"
                   line={
                     <p className={styles.toWho} data-testid="mail-to">
                       <CompanyMark name={pitch.company.name} size="sm" logo={logo} />
                       <span>
-                        <b>The hiring team at {pitch.company.name}, on Rolish</b>
-                        <span>They take applications here, so no address is needed.</span>
+                        <b>Their hiring team, on Rolish</b>
+                        <span>They take applications here.</span>
                       </span>
                     </p>
                   }
@@ -434,6 +434,9 @@ function Head({
         <h1 className="visually-hidden">Pitch for {pitch.role.title}</h1>
       </header>
     );
+  // On a phone the steps below say it, and the room goes to the email.
+  const isInSteps =
+    pitch.role.isOpen && !appliedAt && !pitch.sentAt && !pitch.selfSent && !isSending;
   return (
     <header className={styles.head}>
       <BackLink href="/tracker" label="Applications" />
@@ -459,7 +462,7 @@ function Head({
             ) : null}
           </p>
         </div>
-        <div className={styles.headState}>
+        <div className={styles.headState} data-in-steps={isInSteps || undefined}>
           {!pitch.role.isOpen ? (
             <Badge tone="red">
               {pitch.role.isPrivate ? 'Removed from your jobs' : 'Role no longer listed'}
@@ -1320,9 +1323,7 @@ function SendingBar({
             </h2>
             {isOpen ? <OpenClaims counts={counts} before="apply" /> : null}
             <p data-testid="approval-blockers">
-              {tooSoon
-                ? tooSoon.text
-                : 'Your pitch is ready to use on their own page today, or add somebody in step 1.'}
+              {tooSoon ? tooSoon.text : 'Use it on their own page today, or add somebody.'}
             </p>
           </>
         ) : blockers.length > 0 ? (

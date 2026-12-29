@@ -4,10 +4,10 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { sendPitchAction } from '@/app/actions/outreach';
 import { Problem, useRun } from '@/components/forms';
 import { Avatar, Badge, Button, Dialog, Icon, type IconName } from '@/components/ui';
+import { ConnectButton, ConnectPanel } from '@/modules/mailbox/components';
 import { UnopenedNote, useWorkspace } from '@/modules/pitch/components/Workspace';
 import { OUTREACH_SENDS_PER_DAY, type MailStatus } from '../types';
 import { useSettled } from './OutreachControls';
-import { MailNotice } from './parts';
 import styles from './outreach.module.css';
 
 export interface SendTo {
@@ -43,7 +43,7 @@ export interface SendButtonProps {
  * connecting it stands in the same place, and comes back to it.
  */
 export function SendButton(props: SendButtonProps) {
-  const { to, isSecond, isChecking, mail, fingerprint } = props;
+  const { pitchId, to, isSecond, isChecking, mail, fingerprint } = props;
   const [isOpen, setIsOpen] = useState(false);
   // Named when this opened. What changes behind it has not been read.
   const [seen, setSeen] = useState(fingerprint);
@@ -97,7 +97,11 @@ export function SendButton(props: SendButtonProps) {
                 sending={sending}
                 onSent={close}
               />
-            ) : null}
+            ) : mail.state === 'off' ? null : (
+              <ConnectButton returnTo={`/pitches/${pitchId}`}>
+                {mail.address ? 'Reconnect Gmail' : 'Connect Gmail'}
+              </ConnectButton>
+            )}
             <Button variant="quiet" data-autofocus disabled={sending.pending} onClick={close}>
               Go back
             </Button>
@@ -170,6 +174,14 @@ function Sheet({
   rolishNotice,
   onLeave,
 }: SendButtonProps & { onLeave: () => void }) {
+  // First the mailbox. The rest is said when they are back, with Send now under it.
+  if (mail.state === 'not_connected' || mail.state === 'needs_reconnect') {
+    return (
+      <div className={styles.sheet} data-testid="mail-state">
+        <ConnectPanel returnTo={`/pitches/${pitchId}`} address={mail.address} isInSheet />
+      </div>
+    );
+  }
   return (
     <div className={styles.sheet}>
       <dl className={styles.envelope} data-testid="send-envelope">
@@ -203,9 +215,7 @@ function Sheet({
           <Icon name="info" size="sm" />
           <span>Sending is switched off right now. Your pitch is kept as it is.</span>
         </p>
-      ) : (
-        <MailNotice mail={mail} returnTo={`/pitches/${pitchId}`} />
-      )}
+      ) : null}
       {mail.state === 'ready' ? (
         <details className={styles.with} data-testid="sent-with">
           <summary>

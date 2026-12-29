@@ -1360,6 +1360,18 @@
   }
 }
 @media (max-width: 640px) {
+  /* Read out, not drawn: step 3 says the same, and the email is what the first screen is for. */
+  .headState[data-in-steps] {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  /* "Change" beside who gets it does the same. */
+  .twoActs > :last-child {
+    display: none;
+  }
   .document {
     --pad: 16px;
   }

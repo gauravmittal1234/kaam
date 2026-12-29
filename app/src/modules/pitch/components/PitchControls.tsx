@@ -711,7 +711,7 @@ export function AddRecipientForm({
         hint={
           isFinderOff
             ? undefined
-            : 'Leave it empty and we look for one. You see where it came from before you approve.'
+            : 'Leave it empty and we look for one. You see where it came from before you send.'
         }
       />
       <Problem error={error} />
