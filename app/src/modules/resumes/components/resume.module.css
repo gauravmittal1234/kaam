@@ -636,7 +636,7 @@
   display: none;
 }
 @media (max-width: 960px) {
-  /* The resume first, then what to do with it, and then what can be changed. */
+  /* What is wrong with it in one line, the resume, and then what can be changed. */
   .studio {
     display: contents;
   }
@@ -645,9 +645,6 @@
   }
   .desk {
     order: 1;
-  }
-  .review {
-    order: 2;
   }
   .sides,
   .strip,

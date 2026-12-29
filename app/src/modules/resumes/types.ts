@@ -102,6 +102,11 @@ export const resumeSettingsSchema = z.object({
   skillOrder: z.array(z.string().trim().min(1).max(80)).max(80),
   contact: z.object({
     email: blankOr(z.email('Check the email address.').max(255)),
+    /**
+     * They took the email off. Set where settings are saved, never by a screen. Without it an
+     * empty email means that none was typed, and the address they sign in with is shown.
+     */
+    isEmailOff: z.boolean().optional(),
     phone: blankOr(
       z
         .string()

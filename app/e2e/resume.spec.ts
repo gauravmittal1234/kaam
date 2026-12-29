@@ -164,6 +164,9 @@ test('a resume is set up, downloaded, and put on the web and taken down', async 
   await expect(web.locator('.wr-metro')).toBeVisible();
   await page.getByRole('button', { name: 'Publish' }).click();
   await expect(page.getByTestId('web-link')).toHaveAttribute('href', `${baseURL}/r/${address}`);
+  // They are brought to it, wherever they pressed.
+  await expect(page.getByTestId('web-link')).toBeFocused();
+  await expect(page.getByTestId('web-link')).toBeInViewport();
   // A long address does not push the page, and the bar under it, off a phone.
   await expectNoSidewaysScroll(page);
 

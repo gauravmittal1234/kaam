@@ -21,19 +21,28 @@ import {
 export async function getResumeSettings(userId: number): Promise<ResumeSettings> {
   // Settings from before a change of shape fall back to the defaults: nothing is lost but a choice.
   const stored = resumeSettingsSchema.safeParse(await loadSettings(userId));
-  return stored.success ? stored.data : DEFAULT_SETTINGS;
+  const settings = stored.success ? stored.data : DEFAULT_SETTINGS;
+  const { contact } = settings;
+  if (contact.email || contact.isEmailOff) return settings;
+  // Nobody could answer a resume without an address, so the one they sign in with stands on it
+  // until they change it or take it off. The page on the web shows only what is ticked there.
+  return { ...settings, contact: { ...contact, email: (await loadSignInEmail(userId)) ?? '' } };
 }
 
+/** As they are kept. A screen always shows the email that counts, so an empty one was taken off. */
+export const toStore = (settings: ResumeSettings): ResumeSettings => ({
+  ...settings,
+  contact: { ...settings.contact, isEmailOff: settings.contact.email === '' },
+});
+
 /**
- * How a company reaches the person from the resume that goes with a pitch: what they typed on
- * the Resume page, with the address they sign in with when they left the email empty. The place
- * is left out: the tailored resume already has it under the name.
+ * How a company reaches the person from the resume that goes with a pitch: the same lines as on
+ * their own resume. The place is left out: the tailored resume already has it under the name.
  */
 export async function getPitchContact(userId: number): Promise<ContactItem[]> {
   const { contact } = await getResumeSettings(userId);
-  const email = contact.email || ((await loadSignInEmail(userId)) ?? '');
   // As words, not links: a file that opens addresses is one a company's mail filter distrusts.
-  return contactItems({ ...contact, email, city: '' }, null).map((item) => ({
+  return contactItems({ ...contact, city: '' }, null).map((item) => ({
     ...item,
     href: null,
   }));
@@ -50,7 +59,7 @@ export async function saveResumeSettings(userId: number, input: unknown): Promis
         : 'Those choices could not be saved. Reload the page and try again.',
     );
   }
-  const settings = parsed.data;
+  const settings = toStore(parsed.data);
   await getDb().transaction(async (tx) => {
     await storeSettings(tx, userId, settings);
     await recordAudit(
