@@ -80,10 +80,39 @@ describe('rupees', () => {
     [{ min: null, max: 400_000, interval: 'month' }, 'Up to ₹4,00,000 a month'],
     [{ min: 9_000, max: 12_000, interval: 'day' }, '₹9,000 to ₹12,000 a day'],
     // Other currencies are never turned into lakh.
-    [{ min: 90_000, max: null, currency: 'USD', interval: 'year' }, 'From US$90,000 a year'],
+    [
+      { min: 5_000, max: 7_500, currency: 'USD', interval: 'month' },
+      'US$5,000 to US$7,500 a month',
+    ],
     [{ min: 50, max: 50, currency: 'EUR', interval: 'hour' }, '€50 an hour'],
   ])('writes %j without losing anything', (range, text) =>
     expect(writeMoney(range)).toEqual({ text, exact: null }),
+  );
+
+  it.each<[MoneyRange, string, string]>([
+    [
+      { min: 90_000, max: 120_000, currency: 'USD', interval: 'year' },
+      'US$90k to 120k a year',
+      'US$90,000 to US$120,000 a year',
+    ],
+    [
+      { min: 90_000, max: null, currency: 'USD', interval: 'year' },
+      'From US$90k a year',
+      'From US$90,000 a year',
+    ],
+    [
+      { min: null, max: 92_500, currency: 'EUR', interval: 'year' },
+      'Up to €92.5k a year',
+      'Up to €92,500 a year',
+    ],
+    [
+      { min: 95_000, max: 95_000, currency: 'GBP', interval: 'year' },
+      '£95k a year',
+      '£95,000 a year',
+    ],
+  ])(
+    'says thousands of another currency short, with every digit beside it: %j',
+    (range, text, exact) => expect(writeMoney(range)).toEqual({ text, exact }),
   );
 
   it.each<[MoneyRange, string, string]>([

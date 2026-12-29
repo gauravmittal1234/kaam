@@ -10,7 +10,7 @@ export interface EvidencePair {
   skill: string;
   need: string;
   /** Null when the skill is only in their list of skills. */
-  yours: { text: string; where: string } | null;
+  yours: { text: string; where: string; title: string; company: string } | null;
 }
 
 interface Person {
@@ -38,7 +38,12 @@ export function evidencePairs(description: string, person: Person, most = 3): Ev
     )
     .filter((line) => line.length <= LONGEST);
   const own = person.experience.flatMap((job) =>
-    job.highlights.map(({ text }) => ({ text, where: `${job.title}, ${job.company}` })),
+    job.highlights.map(({ text }) => ({
+      text,
+      where: `${job.title}, ${job.company}`,
+      title: job.title,
+      company: job.company,
+    })),
   );
   const found = person.skills.flatMap((skill) => {
     const { name } = skill;

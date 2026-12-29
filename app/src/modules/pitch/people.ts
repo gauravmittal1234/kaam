@@ -29,17 +29,6 @@ export function isSendableAddress(email: string): boolean {
 }
 
 /**
- * An address as the same mailbox is known under any "+tag": lower case, tag removed.
- * `farah+jobs@x.example` and `farah@x.example` reach one person.
- */
-export function mailboxOf(email: string): string {
-  return email
-    .trim()
-    .toLowerCase()
-    .replace(/\+[^@]*@/, '@');
-}
-
-/**
  * Whether this address, or its domain, is on the do-not-contact list. An address that
  * cannot be read is treated as listed: the domain is still looked up when there is one, and
  * with no domain to look up the answer is "do not write".

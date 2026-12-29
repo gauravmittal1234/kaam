@@ -260,10 +260,8 @@ async function WhatNext({ userId, now, isNew }: { userId: number; now: Date; isN
     getFunnelView(userId, { now }),
     getMatchReadiness(userId),
   ]);
-  const fresh =
-    readiness.status === 'ready'
-      ? (await freshMatches(userId, now)).fresh.slice(0, ROLES_SHOWN)
-      : [];
+  const matches = readiness.status === 'ready' ? await freshMatches(userId, now) : null;
+  const fresh = matches?.fresh.slice(0, ROLES_SHOWN) ?? [];
   const logos = await getCompanyLogos(fresh.map((item) => item.companyId));
   return (
     <>
@@ -280,7 +278,13 @@ async function WhatNext({ userId, now, isNew }: { userId: number; now: Date; isN
             }
           >
             {fresh.map((item) => (
-              <MatchRow key={item.roleId} item={item} now={now} logo={logos.get(item.companyId)} />
+              <MatchRow
+                key={item.roleId}
+                item={item}
+                now={now}
+                logo={logos.get(item.companyId)}
+                route={matches?.routes.get(item.roleId)}
+              />
             ))}
           </JobsRail>
         </MatchActionsProvider>
@@ -489,7 +493,7 @@ function Row({
           </>
         ) : (
           <strong data-quiet={ENDED.includes(stage) || undefined}>
-            {isBeingWritten ? 'Being written' : name}
+            {isBeingWritten ? 'Being written' : (step?.state ?? name)}
           </strong>
         )}
         {text && stage !== 'drafted' ? <p>{text}</p> : null}

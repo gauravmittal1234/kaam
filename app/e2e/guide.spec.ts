@@ -48,7 +48,7 @@ test('a new candidate is shown one step at a time, and only the records tick the
   await page.reload();
   await expect(count).toHaveText('2 of 6 done');
   await expect(open).toContainText('Pitch your best match');
-  await expect(open.getByRole('button', { name: /^Start pitch/ })).toBeVisible();
+  await expect(open.getByRole('link', { name: /^Start pitch/ })).toBeVisible();
   // Opening a step is not doing it, and a step that waits for another cannot be opened.
   await expect(page.getByTestId('path-send').getByRole('button')).toHaveCount(0);
   await page.getByTestId('path-goal').getByRole('button').click();
@@ -90,7 +90,7 @@ test('a tip shows once beside its control, never in the way, and comes back only
   await page.goto(job);
   await expect(tip).toHaveCount(1);
   await expect(tip).toContainText('Like this job? Write a pitch');
-  const start = page.getByRole('button', { name: /^Start pitch/ }).filter({ visible: true });
+  const start = page.getByRole('link', { name: /^Start pitch/ }).filter({ visible: true });
   const [control, bubble] = [await start.boundingBox(), await tip.boundingBox()];
   // It has a line of its own above or below what it is about, and lies over nothing.
   expect(

@@ -1,0 +1,43 @@
+/** How a pitch for one job can go out today. Safe to import from client components. */
+export interface PitchRoute {
+  /**
+   * rolish: the job takes applications here. person, inbox: an address is known. none: no
+   * address yet. closed: nothing can go to this company, or the job is gone.
+   */
+  kind: 'rolish' | 'person' | 'inbox' | 'none' | 'closed';
+  /** It can go today. */
+  isOpen: boolean;
+  /** Who gets the first email. Null for every other kind. */
+  to: { name: string | null; email: string } | null;
+  /** Only with an address that has had its pitches for now: from when, and why. */
+  opensOn: Date | null;
+  reason: string | null;
+  /** The company's own page for this job, where there is one. */
+  applyUrl: string | null;
+}
+
+/** "5 Jan": the year is only in the way for a wait of days. */
+export const shortDay = (date: Date): string =>
+  new Intl.DateTimeFormat('en-IN', {
+    day: 'numeric',
+    month: 'short',
+    timeZone: 'Asia/Kolkata',
+  }).format(date);
+
+/** The route in a few words, for a card. */
+export function routeText(route: PitchRoute): string {
+  switch (route.kind) {
+    case 'rolish':
+      return 'Apply on Rolish';
+    case 'person':
+    case 'inbox':
+      if (route.opensOn) return `Email can go from ${shortDay(route.opensOn)}`;
+      return route.kind === 'inbox'
+        ? 'Goes to their careers inbox'
+        : `Goes to ${route.to?.name ?? 'a person there'}`;
+    case 'none':
+      return route.applyUrl ? 'On their site: no address yet' : 'No address yet';
+    case 'closed':
+      return 'Cannot be pitched now';
+  }
+}

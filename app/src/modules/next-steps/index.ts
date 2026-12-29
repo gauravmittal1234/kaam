@@ -7,6 +7,7 @@ import { listOwnInterviews } from '@/modules/interviews';
 import { listOwnOffers } from '@/modules/offers';
 import { listConversations, listTracker, mailState } from '@/modules/outreach';
 import { listPitches } from '@/modules/pitch';
+import { listPitchRoutes } from '@/modules/pitch-routes';
 import { isPrepOn, listPreps } from '@/modules/prep';
 import { listDueReminders } from '@/modules/reminders';
 import { isStanding, nextSteps, type NextStep } from './steps';
@@ -45,8 +46,15 @@ export async function listNextSteps(
     mailState(userId),
     listDueReminders(userId, { now }),
   ]);
+  const unsent = pitches.filter((pitch) => ['needs_review', 'approved'].includes(pitch.status));
+  const routes = await listPitchRoutes(
+    userId,
+    unsent.map((pitch) => pitch.roleId),
+    { now },
+  );
   const steps = nextSteps(
     {
+      routes,
       offers,
       interviews,
       conversations,

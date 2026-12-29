@@ -33,6 +33,10 @@
   }
 }
 @media (max-width: 960px) {
+  /* A note being written has its own button at the foot. The bar keeps its room. */
+  :global(body):has([data-note-pin]) .bar {
+    visibility: hidden;
+  }
   .bar {
     bottom: var(--foot-h);
     flex-wrap: wrap;

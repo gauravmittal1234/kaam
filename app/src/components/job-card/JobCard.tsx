@@ -32,9 +32,9 @@ export interface JobCardProps {
   pay?: MoneyRange | null;
   /** `<Fit>`: the verdict, at the edge of the line with the pay. */
   fit?: ReactNode;
-  /** Strongest first. Without pay the first one takes the place of the pay. */
+  /** Strongest first. In a row without pay the first one takes the place of the pay. */
   reasons?: ReactNode[];
-  /** One badge at the edge: where it stands, or something to know about it. */
+  /** Where it stands, or something to know about it: a badge, or a few words. */
   status?: ReactNode;
   /** How far an application has got, step by step. */
   track?: ReactNode;
@@ -78,8 +78,17 @@ export function JobCard({
   ...data
 }: JobCardProps) {
   const Title = level === null ? 'p' : (`h${level}` as const);
-  const lead = pay ? <Pay {...pay} /> : reasons[0];
-  const rest = pay ? reasons : reasons.slice(1);
+  // On a card every fact has a line of its own, also when there is none to give: cards beside
+  // each other then line up.
+  const isPayLine = look === 'card' && pay !== undefined;
+  const lead = pay ? (
+    <Pay {...pay} />
+  ) : isPayLine ? (
+    <p className={styles.noAmount}>Pay not stated</p>
+  ) : (
+    reasons[0]
+  );
+  const rest = pay || isPayLine ? reasons : reasons.slice(1);
   // With neither, the badge starts that line, so that no line holds the verdict alone.
   const isStatusHigh = !lead && Boolean(fit) && look === 'card';
   const badge = status ? <div className={styles.status}>{status}</div> : null;
@@ -106,7 +115,9 @@ export function JobCard({
             {place ? <span className={styles.place}>{place}</span> : null}
             {kind ? <span>{kind}</span> : null}
             {detail ? <span>{detail}</span> : null}
-            {pay === null ? <span className={styles.noPay}>Pay not stated</span> : null}
+            {pay === null && !isPayLine ? (
+              <span className={styles.noPay}>Pay not stated</span>
+            ) : null}
           </div>
         </div>
         {lead || fit ? (

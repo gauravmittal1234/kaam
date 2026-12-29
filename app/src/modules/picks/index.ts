@@ -18,6 +18,7 @@ import {
 import { whereText } from '@/modules/matching/format';
 import { listAppliedRoleIds } from '@/modules/outreach';
 import { listPitchedJobs } from '@/modules/pitch';
+import { openRoutesFirst } from '@/modules/pitch-routes';
 import { NoticeInDoubt } from '@/ports/notify';
 import { getPorts } from '@/ports/registry';
 import {
@@ -184,7 +185,9 @@ async function choose(userId: number, now: Date): Promise<Pick[]> {
     jobs.add(jobKey(companyId, title));
   }
   const chosen: Pick[] = [];
-  for (const item of fits) {
+  // A job whose pitch can go today is worth more in the morning than one that has to wait.
+  const { jobs: inOrder } = await openRoutesFirst(userId, fits, { now });
+  for (const item of inOrder) {
     const key = jobKey(item.companyId, item.title);
     if (roles.has(item.roleId) || jobs.has(key)) continue;
     const reason = await strongestReason(userId, item.roleId);

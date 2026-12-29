@@ -73,7 +73,7 @@ test('a candidate adds a job they found, sees the warning and the fit, and takes
   ).toBeVisible();
   await expect(page.getByText('Added by you')).toBeVisible();
   await expect(page.getByTestId('cautions')).toContainText('registration fee');
-  await expect(page.getByRole('button', { name: /Start pitch/ }).first()).toBeVisible();
+  await expect(page.getByRole('link', { name: /Start pitch/ }).first()).toBeVisible();
   const address = page.url();
 
   // Nobody else can open it.

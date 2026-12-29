@@ -125,6 +125,33 @@ describe('the morning email', () => {
     );
   });
 
+  it('puts a job whose pitch can go today before one with no address yet', async () => {
+    await role('Senior Product Manager, Checkout');
+    const reachable = await addCompany('Harbourline (fictional)');
+    await getPool().query(
+      `UPDATE companies SET website_domain = 'harbourline.example' WHERE id = $1`,
+      [reachable],
+    );
+    await getPool().query(
+      `INSERT INTO company_research_pages (company_id, url, kind, text, contact_emails, fetched_at)
+       VALUES ($1, 'https://harbourline.example/careers', 'careers', 'x', '{careers@harbourline.example}', now())`,
+      [reachable],
+    );
+    // Older, so it would come second on the score and the date alone.
+    await addOpenRole({
+      companyId: reachable,
+      title: 'Senior Product Manager, Freight',
+      postedAt: at('01:00', 26),
+    });
+    await recompute();
+    await setPicksOn(asha, true, { now: EVENING_BEFORE });
+    await runMorningPicks({ now: at('08:05') });
+    expect(await titles(at('10:00'))).toEqual([
+      'Senior Product Manager, Freight',
+      'Senior Product Manager, Checkout',
+    ]);
+  });
+
   it('goes once a day, however often the worker runs or two run at once', async () => {
     await role('Senior Product Manager, Checkout');
     await recompute();

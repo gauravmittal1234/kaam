@@ -27,6 +27,34 @@ const tracked = { pitchId: 9, ...JOB, draftsToApprove: 0, sentAt: null, appliedA
 const keys = (some: Record<string, unknown>) => nextSteps(facts(some), NOW).map((s) => s.key);
 
 describe('nextSteps', () => {
+  it('never asks to send what cannot go today', () => {
+    const route = { kind: 'inbox', isOpen: true, to: null, opensOn: null, applyUrl: null };
+    const titleWith = (some: Record<string, unknown>) =>
+      nextSteps(
+        facts({
+          pitches: [{ ...pitch, roleId: 4 }],
+          routes: new Map([[4, { ...route, ...some }]]),
+        }),
+        NOW,
+      )[0]?.title;
+    expect(titleWith({})).toBe('Review your pitch');
+    expect(titleWith({ isOpen: false, opensOn: new Date('2027-01-05T06:00:00Z') })).toBe(
+      'Your pitch can go from 5 Jan',
+    );
+    expect(
+      nextSteps(
+        facts({
+          pitches: [{ ...pitch, roleId: 4 }],
+          routes: new Map([[4, { ...route, opensOn: new Date('2027-01-05T06:00:00Z') }]]),
+        }),
+        NOW,
+      )[0]?.state,
+    ).toBe('Can go from 5 Jan');
+    expect(titleWith({ kind: 'none', isOpen: false, applyUrl: 'https://jobs.example/4' })).toBe(
+      'Your pitch is ready to apply with on their page',
+    );
+  });
+
   it('is empty when nothing waits', () => {
     expect(nextSteps(NONE, NOW)).toEqual([]);
   });

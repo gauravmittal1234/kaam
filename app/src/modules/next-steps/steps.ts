@@ -6,6 +6,7 @@ import type { OwnOffer } from '@/modules/offers';
 import type { ConversationSummary, TrackerItem } from '@/modules/outreach';
 import { isEnded, RECONNECT_PATH } from '@/modules/outreach/types';
 import type { PitchSummary } from '@/modules/pitch';
+import { shortDay, type PitchRoute } from '@/modules/pitch-routes/types';
 import type { PrepSummary } from '@/modules/prep';
 import type { Reminder } from '@/modules/reminders';
 
@@ -22,6 +23,8 @@ export interface NextStep {
   pitchId: number | null;
   icon: IconName;
   title: string;
+  /** Where the application stands, in a few words, when "Needs your review" would mislead. */
+  state?: string;
   /** The role and the company. Untrusted text: shown as text only. */
   about: string;
   /** A deadline or a time, when there is one. */
@@ -38,6 +41,8 @@ export interface Facts {
   applications: OwnApplication[];
   tracked: TrackerItem[];
   pitches: PitchSummary[];
+  /** How each pitch that has not gone can go, by role. Left out: nothing is known of it. */
+  routes?: ReadonlyMap<number, PitchRoute>;
   preps: PrepSummary[];
   /** Those whose day has come. */
   reminders: Reminder[];
@@ -334,19 +339,36 @@ export function nextSteps(facts: Facts, now: Date): NextStep[] {
   const waiting = facts.pitches
     .filter((pitch) => !went.has(pitch.id))
     .map((pitch) => ({ ...pitch, pitchId: pitch.id }));
+  // Never "send it" for one that cannot go today: from when, or where they can send it.
+  const inTheWay = (
+    pitch: PitchSummary,
+  ): { title: string; state: string; action: string } | null => {
+    const route = facts.routes?.get(pitch.roleId);
+    if (route?.opensOn)
+      return {
+        title: `Your pitch can go from ${shortDay(route.opensOn)}`,
+        state: `Can go from ${shortDay(route.opensOn)}`,
+        action: 'Read it',
+      };
+    return route?.kind === 'none' && route.applyUrl
+      ? {
+          title: 'Your pitch is ready to apply with on their page',
+          state: 'Apply on their page',
+          action: 'Open it',
+        }
+      : null;
+  };
   for (const pitch of waiting.filter((item) => item.status === 'approved')) {
     pitchStep(pitch, 'send', {
       icon: 'send',
-      title: 'Send the pitch you approved',
-      action: 'Open and send',
+      ...(inTheWay(pitch) ?? { title: 'Send the pitch you approved', action: 'Open and send' }),
       href: `/pitches/${pitch.id}`,
     });
   }
   for (const pitch of waiting.filter((item) => item.status === 'needs_review')) {
     pitchStep(pitch, 'review', {
       icon: 'text',
-      title: 'Review your pitch',
-      action: 'Review',
+      ...(inTheWay(pitch) ?? { title: 'Review your pitch', action: 'Review' }),
       href: `/pitches/${pitch.id}`,
     });
   }

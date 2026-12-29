@@ -1,13 +1,15 @@
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { Fit, JobCard } from '@/components/job-card';
-import { Badge } from '@/components/ui';
+import { Badge, Icon } from '@/components/ui';
 import { engagementText } from '@/lib/engagement';
 import { isOldPosting, postedShort, whereText } from '../format';
 import type { MatchListItem } from '../types';
+import { routeText, type PitchRoute } from '@/modules/pitch-routes/types';
 import { NotForMeButton, SaveButton } from './MatchActions';
 import { PickLink } from './PickLink';
 import { ReasonList } from './Reasons';
+import styles from './matches.module.css';
 
 /** One open role in a list. `brief` is a row among a few: one reason at most, and no saving. */
 export function MatchRow({
@@ -15,6 +17,8 @@ export function MatchRow({
   now,
   action,
   flag,
+  route,
+  isNew = false,
   brief,
   pane,
   logo,
@@ -26,6 +30,10 @@ export function MatchRow({
   action?: ReactNode;
   /** Where the candidate's own pitch for it stands. */
   flag?: ReactNode;
+  /** How a pitch for it can go out. Not said once there is a pitch. */
+  route?: PitchRoute | null;
+  /** One of this morning's picks. */
+  isNew?: boolean;
   brief?: boolean;
   /** In the list with a job open beside it: where a click goes, and whether this is the one. */
   pane?: { href: string; isPicked: boolean };
@@ -35,6 +43,7 @@ export function MatchRow({
 }) {
   const href = `/matches/${item.roleId}`;
   const isOld = isOldPosting(item.postedAt, now);
+  const posted = postedShort(item.postedAt, now);
   // Among a few there is room for one, where the pay would be.
   const reasons = brief ? (item.pay ? [] : item.topReasons.slice(0, 1)) : item.topReasons;
   const misses = isMissNamed ? reasons.filter((reason) => reason.kind === 'outside') : [];
@@ -65,9 +74,9 @@ export function MatchRow({
       }
       detail={
         <>
-          {item.isAddedByYou
-            ? 'Added by you'
-            : (postedShort(item.postedAt, now) ?? 'No date given')}
+          {isNew ? <span className={styles.fresh}>New today</span> : null}
+          {isNew && posted && posted !== 'Today' ? `, posted ${posted}` : null}
+          {isNew ? null : item.isAddedByYou ? 'Added by you' : (posted ?? 'No date given')}
           {isOld ? ', may be filled' : ''}
           {misses.map((reason) => (
             <span key={reason.text} className="visually-hidden">
@@ -76,7 +85,7 @@ export function MatchRow({
           ))}
         </>
       }
-      hasLongDetail={isOld}
+      hasLongDetail={isOld || isNew}
       pay={item.pay}
       fit={item.isOutsidePreferences ? null : <Fit score={item.score} />}
       reasons={reasons
@@ -84,7 +93,13 @@ export function MatchRow({
         .map((reason) => (
           <ReasonList key={`${reason.dimension}:${reason.text}`} reasons={[reason]} isBrief />
         ))}
-      status={item.isCompanyReviewed ? flag : <Badge tone="amber">Company not reviewed</Badge>}
+      status={
+        !item.isCompanyReviewed ? (
+          <Badge tone="amber">Company not reviewed</Badge>
+        ) : (
+          (flag ?? (route && !brief ? <RouteNote route={route} /> : undefined))
+        )
+      }
       actions={
         brief ? (
           action
@@ -99,5 +114,28 @@ export function MatchRow({
         )
       }
     />
+  );
+}
+
+const ROUTE_ICON = {
+  rolish: 'check',
+  person: 'user',
+  inbox: 'send',
+  none: 'external',
+  closed: 'lock',
+} as const;
+
+/** How a pitch would go out, in a few words, before anybody writes one. */
+export function RouteNote({ route }: { route: PitchRoute }) {
+  return (
+    <p
+      className={styles.route}
+      data-route={route.kind}
+      data-open={route.isOpen || undefined}
+      data-testid="pitch-route"
+    >
+      <Icon name={ROUTE_ICON[route.kind]} size="sm" />
+      <span>{routeText(route)}</span>
+    </p>
   );
 }

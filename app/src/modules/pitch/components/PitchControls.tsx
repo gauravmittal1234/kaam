@@ -86,35 +86,39 @@ export function StartPitchButton({
   size?: ButtonSize;
   variant?: ButtonVariant;
 }) {
+  // A new one opens on the step that says who it goes to: nothing is written before that is read.
+  const { href, label } =
+    pitchId === null
+      ? { href: `/pitches/new?role=${roleId}`, label: 'Start pitch' }
+      : isApplied
+        ? { href: `/tracker/${pitchId}`, label: 'Open application' }
+        : { href: `/pitches/${pitchId}`, label: 'Open pitch' };
+  return (
+    <ButtonLink href={href} size={size} variant={variant}>
+      {label}
+      <span className="visually-hidden"> for {roleTitle}</span>
+    </ButtonLink>
+  );
+}
+
+/** On the first step, once they have seen who it goes to: write it now. */
+export function WritePitchButton({ roleId }: { roleId: number }) {
   const router = useRouter();
   const toast = useToast();
   const [pending, start] = useTransition();
-  if (pitchId !== null) {
-    return (
-      <ButtonLink
-        href={isApplied ? `/tracker/${pitchId}` : `/pitches/${pitchId}`}
-        size={size}
-        variant={variant}
-      >
-        {isApplied ? 'Open application' : 'Open pitch'}
-        <span className="visually-hidden"> for {roleTitle}</span>
-      </ButtonLink>
-    );
-  }
   return (
     <Button
-      size={size}
-      variant={variant}
+      variant="primary"
       busy={pending}
       onClick={() =>
         start(async () => {
           const result = await reach(() => startPitchAction(roleId));
           if (!result.ok) toast(result.error);
-          else router.push(`/pitches/${result.pitchId}`);
+          else router.replace(`/pitches/${result.pitchId}`);
         })
       }
     >
-      Start pitch<span className="visually-hidden"> for {roleTitle}</span>
+      Write my pitch
     </Button>
   );
 }
@@ -345,8 +349,9 @@ const BODY_LABEL: Record<DocKind, string> = {
 };
 
 /**
- * A document of the pitch under its tab: the read view (made on the server) with an Edit
- * button, the editor, and the version history with restore.
+ * A document of the pitch: the read view (made on the server) with an Edit button, the editor,
+ * and the version history with restore. The email stands open; the two files under it open on a
+ * press, and stay in the page, so that an open editor is not lost.
  */
 export function DocumentPanel({
   pitchId,
@@ -354,6 +359,7 @@ export function DocumentPanel({
   title,
   body,
   subtitle,
+  toCheck,
   versions,
   canEdit,
   children,
@@ -363,6 +369,8 @@ export function DocumentPanel({
   title: string | null;
   body: string;
   subtitle: string;
+  /** Sentences in it that are not backed or not checked. */
+  toCheck: number;
   versions: VersionLine[];
   canEdit: boolean;
   /** The read view. */
@@ -396,106 +404,134 @@ export function DocumentPanel({
       () => setEditing(false),
     );
 
+  const isEmail = kind === 'email';
+  const isOpen = isEmail || workspace.open.includes(kind);
+  const count =
+    toCheck > 0 ? (
+      <span className={styles.tabCount}>
+        {toCheck}
+        <span className="visually-hidden"> to check</span>
+      </span>
+    ) : null;
   return (
-    <div
-      role="tabpanel"
-      id={`panel-${kind}`}
-      aria-labelledby={`tab-${kind}`}
-      hidden={workspace.open !== kind}
+    <section
+      id={`doc-${kind}`}
+      className={styles.doc}
       data-testid={`doc-${kind}`}
+      aria-label={label}
     >
-      <div className={styles.docBar}>
-        <h2 className="visually-hidden">{label}</h2>
-        <p className={styles.small}>{subtitle}</p>
-        {!editing && canEdit ? (
-          <Button size="sm" variant="quiet" onClick={open}>
-            <Icon name="edit" size="sm" />
-            Edit<span className="visually-hidden"> {label.toLowerCase()}</span>
-          </Button>
-        ) : null}
-      </div>
-      {editing ? (
-        <form
-          className={styles.editor}
-          onSubmit={(event) => {
-            event.preventDefault();
-            save();
-          }}
-        >
-          {kind !== 'resume' ? (
-            <Field
-              name="title"
-              label={kind === 'email' ? 'Subject' : 'Title'}
-              value={draftTitle}
-              maxLength={DOC_LIMITS.title}
-              onChange={(event) => setDraftTitle(event.target.value)}
-            />
-          ) : null}
-          <TextAreaField
-            name="body"
-            label={BODY_LABEL[kind]}
-            value={draftBody}
-            maxLength={DOC_LIMITS[kind]}
-            className={kind === 'resume' ? styles.mono : undefined}
-            onChange={(event) => setDraftBody(event.target.value)}
-            hint={
-              kind === 'resume'
-                ? 'You can re-order and re-word. A new employer, title, date, skill or number is refused: add it to your profile first.'
-                : 'Sentences you add or change are marked “not checked” until you ask for a re-check.'
-            }
-          />
-          <Problem error={error} />
-          <div className={styles.row}>
-            <Button type="submit" variant="primary" busy={pending}>
-              Save<span className="visually-hidden"> {label.toLowerCase()}</span>
-            </Button>
-            <Button variant="ghost" disabled={pending} onClick={() => setEditing(false)}>
-              Cancel
-            </Button>
-          </div>
-        </form>
-      ) : (
-        <>
-          {children}
-          <div className={styles.docFoot}>
-            <details className={styles.history}>
-              <summary>
-                Version history ({versions.length})
-                <span className="visually-hidden"> of the {label.toLowerCase()}</span>
-              </summary>
-              <ol>
-                {versions.map((version) => (
-                  <li key={version.versionNo}>
-                    <span>
-                      {version.label}
-                      {version.note ? <span> · {version.note}</span> : null}
-                      {version.versionNo === current ? <span> · current</span> : null}
-                    </span>
-                    {version.versionNo !== current && canEdit ? (
-                      <Button
-                        size="sm"
-                        variant="ghost"
-                        disabled={pending}
-                        onClick={() =>
-                          run(() => restorePitchVersionAction(pitchId, kind, version.versionNo))
-                        }
-                      >
-                        Restore
-                        <span className="visually-hidden">
-                          {' '}
-                          version {version.versionNo} of the {label.toLowerCase()}
-                        </span>
-                      </Button>
-                    ) : null}
-                  </li>
-                ))}
-              </ol>
-            </details>
-            <Problem error={error} />
-          </div>
-        </>
+      {isEmail ? null : (
+        <h3 className={styles.docName}>
+          <button
+            type="button"
+            aria-expanded={isOpen}
+            aria-controls={`words-${kind}`}
+            onClick={() => workspace.setOpen(kind, !isOpen)}
+          >
+            <Icon name="file" size="sm" />
+            {label}
+            {count}
+            <Icon name="down" size="sm" />
+          </button>
+        </h3>
       )}
-    </div>
+      <div id={`words-${kind}`} hidden={!isOpen}>
+        <div className={styles.docBar}>
+          {isEmail ? <h3 className="visually-hidden">{label}</h3> : null}
+          <p className={styles.small}>
+            {subtitle}
+            {isEmail ? count : null}
+          </p>
+          {!editing && canEdit ? (
+            <Button size="sm" variant="quiet" onClick={open}>
+              <Icon name="edit" size="sm" />
+              Edit<span className="visually-hidden"> {label.toLowerCase()}</span>
+            </Button>
+          ) : null}
+        </div>
+        {editing ? (
+          <form
+            className={styles.editor}
+            onSubmit={(event) => {
+              event.preventDefault();
+              save();
+            }}
+          >
+            {kind !== 'resume' ? (
+              <Field
+                name="title"
+                label={kind === 'email' ? 'Subject' : 'Title'}
+                value={draftTitle}
+                maxLength={DOC_LIMITS.title}
+                onChange={(event) => setDraftTitle(event.target.value)}
+              />
+            ) : null}
+            <TextAreaField
+              name="body"
+              label={BODY_LABEL[kind]}
+              value={draftBody}
+              maxLength={DOC_LIMITS[kind]}
+              className={kind === 'resume' ? styles.mono : undefined}
+              onChange={(event) => setDraftBody(event.target.value)}
+              hint={
+                kind === 'resume'
+                  ? 'You can re-order and re-word. A new employer, title, date, skill or number is refused: add it to your profile first.'
+                  : 'Sentences you add or change are marked “not checked” until you ask for a re-check.'
+              }
+            />
+            <Problem error={error} />
+            <div className={styles.row}>
+              <Button type="submit" variant="primary" busy={pending}>
+                Save<span className="visually-hidden"> {label.toLowerCase()}</span>
+              </Button>
+              <Button variant="ghost" disabled={pending} onClick={() => setEditing(false)}>
+                Cancel
+              </Button>
+            </div>
+          </form>
+        ) : (
+          <>
+            {children}
+            <div className={styles.docFoot}>
+              <details className={styles.history}>
+                <summary>
+                  Version history ({versions.length})
+                  <span className="visually-hidden"> of the {label.toLowerCase()}</span>
+                </summary>
+                <ol>
+                  {versions.map((version) => (
+                    <li key={version.versionNo}>
+                      <span>
+                        {version.label}
+                        {version.note ? <span> · {version.note}</span> : null}
+                        {version.versionNo === current ? <span> · current</span> : null}
+                      </span>
+                      {version.versionNo !== current && canEdit ? (
+                        <Button
+                          size="sm"
+                          variant="ghost"
+                          disabled={pending}
+                          onClick={() =>
+                            run(() => restorePitchVersionAction(pitchId, kind, version.versionNo))
+                          }
+                        >
+                          Restore
+                          <span className="visually-hidden">
+                            {' '}
+                            version {version.versionNo} of the {label.toLowerCase()}
+                          </span>
+                        </Button>
+                      ) : null}
+                    </li>
+                  ))}
+                </ol>
+              </details>
+              <Problem error={error} />
+            </div>
+          </>
+        )}
+      </div>
+    </section>
   );
 }
 

@@ -168,7 +168,7 @@ test('an approved pitch is sent, a reply arrives, the tracker shows it and follo
   await expect(page.getByTestId('tracker-stage')).toHaveText('Sent');
   await expect(page.getByTestId('follow-up')).toHaveCount(2);
   await expect(page.getByTestId('follow-up').first()).toHaveAttribute('data-status', 'planned');
-  await page.getByRole('button', { name: 'People and files' }).click();
+  await page.getByRole('button', { name: /^People/ }).click();
   await expect(page.getByTestId('page-views')).toHaveText(/^1 view, the latest on /);
   await expect(page.getByTestId('pitch-page-card')).toContainText(
     'A view may be an automated scanner, not a person',
@@ -323,7 +323,7 @@ test('an approved pitch is sent, a reply arrives, the tracker shows it and follo
 
   // The owner turns the page off: the link is gone for everyone.
   await page.goto(`/tracker/${pitchId}`);
-  await page.getByRole('button', { name: 'People and files' }).click();
+  await page.getByRole('button', { name: /^People/ }).click();
   await page.getByTestId('page-toggle').click();
   await expect(page.getByTestId('page-off')).toBeVisible();
   expect((await stranger.goto(pageUrl))?.status()).toBe(404);

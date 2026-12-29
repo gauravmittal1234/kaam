@@ -406,6 +406,24 @@
   font: var(--t-meta);
 }
 
+.notePin {
+  display: none;
+}
+@media (max-width: 960px) {
+  .noteWide {
+    display: none;
+  }
+  .notePin {
+    position: fixed;
+    inset: auto 0 var(--foot-h);
+    z-index: 6;
+    display: grid;
+    padding: 12px var(--gutter);
+    border-top: 1px solid var(--line);
+    background: var(--surface);
+  }
+}
+
 /* ---- search and filters ---- */
 .filters {
   padding: 16px var(--pad);

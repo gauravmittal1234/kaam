@@ -12,6 +12,7 @@ export function Popover({
   icon = 'info',
   isIconOnly,
   title,
+  isAtEnd,
   children,
 }: {
   label?: string;
@@ -19,6 +20,8 @@ export function Popover({
   /** Only the icon shows; the label is its name. */
   isIconOnly?: boolean;
   title?: string;
+  /** The link stands at the end of its column: the words open back over it, not past it. */
+  isAtEnd?: boolean;
   children: ReactNode;
 }) {
   const id = useId();
@@ -35,7 +38,14 @@ export function Popover({
         <Icon name={icon} size="sm" />
         {isIconOnly ? null : label}
       </button>
-      <div id={id} popover="auto" role="group" aria-label={title ?? label} className={styles.pop}>
+      <div
+        id={id}
+        popover="auto"
+        role="group"
+        aria-label={title ?? label}
+        className={styles.pop}
+        data-at-end={isAtEnd || undefined}
+      >
         {title ? <p className={styles.title}>{title}</p> : null}
         <div className={styles.words}>{children}</div>
       </div>

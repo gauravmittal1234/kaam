@@ -1,17 +1,25 @@
 import type { Page } from '@playwright/test';
 
-/** What stands behind the buttons beside a pitch: `recipients`, `claims` and the files. */
+/** Who it goes to is the first step of the page; the rest stands in drawers under "About this pitch". */
 export type PitchPanel = 'People' | 'Proof' | 'Files' | 'Pay';
 
-/** Open one. On a wide screen it stands beside the pitch; on a phone it is a sheet over it. */
+/** Bring one on screen. The drawers lie over the page at every width. */
 export async function openPanel(page: Page, name: PitchPanel): Promise<void> {
-  const button = page
+  if (name === 'People') {
+    // A job that takes applications on Rolish keeps the way by email folded.
+    const byEmail = page.getByTestId('by-email');
+    if ((await byEmail.count()) > 0 && (await byEmail.getAttribute('open')) === null) {
+      await byEmail.locator('summary').click();
+    }
+    return;
+  }
+  await page
     .getByRole('group', { name: 'About this pitch' })
-    .getByRole('button', { name: new RegExp(`^${name}`) });
-  if ((await button.getAttribute('aria-expanded')) !== 'true') await button.click();
+    .getByRole('button', { name: new RegExp(`^${name}`) })
+    .click();
 }
 
-/** Put the sheet away, as a person on a phone must before they can go on. Nothing to do on a wide screen. */
+/** Put the drawer away, as a person must before they can go on. Nothing to do when none is open. */
 export async function closeSheet(page: Page): Promise<void> {
   const sheet = page.getByRole('dialog');
   if ((await sheet.count()) === 0) return;

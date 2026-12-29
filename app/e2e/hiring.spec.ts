@@ -7,6 +7,7 @@ import {
   readSignInCode,
   signInAsNew,
   startPitchFromJobs,
+  startPitchHere,
 } from './helpers';
 import { closeSheet, openPanel } from './pitch-panels';
 
@@ -191,7 +192,8 @@ test('a hiring user checks their work email, posts a role, and a candidate finds
   await expectNoSidewaysScroll(page);
 
   // Draft a pitch, read exactly what would go, approve it, and apply. No email is sent.
-  await page.getByRole('button', { name: `Start pitch for ${title}` }).click();
+  await expect(page.getByTestId('pitch-route').first()).toHaveText('Apply on Rolish');
+  await startPitchHere(page, title);
   await expect(page).toHaveURL(/\/pitches\/\d+$/);
   const pitchId = new URL(page.url()).pathname.split('/').pop() as string;
   await expect(page.getByTestId('pitch-status')).toHaveText('Needs your review', {
@@ -211,6 +213,11 @@ test('a hiring user checks their work email, posts a role, and a candidate finds
   await expect(
     page.getByRole('heading', { level: 1, name: 'You applied through Rolish' }),
   ).toBeVisible();
+  // The way on is the application, and the next pitch; what was sent is folded away.
+  await expect(page.getByRole('link', { name: 'See your application' })).toHaveAttribute(
+    'href',
+    `/tracker/${pitchId}`,
+  );
   // Every list says it went, though no email did.
   await page.goto('/tracker');
   const tracked = page.getByTestId('tracker-row').filter({ hasText: title });

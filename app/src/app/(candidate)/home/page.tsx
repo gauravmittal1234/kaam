@@ -77,6 +77,7 @@ export default async function CandidateHomePage() {
     match: best,
     logo: best ? (logos.get(best.companyId) ?? null) : null,
     isFirst: steps.length === 0 && prepare === null,
+    isOpen: best !== null && matches?.routes.get(best.roleId)?.isOpen === true,
     hasMatches: matches !== null && matches.counts.fits > 0,
     isReady: matches !== null,
   });
@@ -206,6 +207,7 @@ export default async function CandidateHomePage() {
                 item={item}
                 now={now}
                 logo={logos.get(item.companyId)}
+                route={matches.routes.get(item.roleId)}
               />
             ))}
           </JobsRail>
@@ -343,12 +345,15 @@ function suggestion({
   match,
   logo,
   isFirst,
+  isOpen,
   hasMatches,
   isReady,
 }: {
   match: MatchList['items'][number] | null;
   logo: string | null;
   isFirst: boolean;
+  /** A pitch for it can go today. */
+  isOpen: boolean;
   hasMatches: boolean;
   isReady: boolean;
 }): Move {
@@ -363,25 +368,26 @@ function suggestion({
     return {
       ...move,
       icon: 'star',
-      title: 'Pitch your best match',
+      title: isOpen ? 'Pitch your best match' : 'Look at your best match',
       about: (
         <>
           <Link href={`/matches/${match.roleId}`}>{match.title}</Link> · {match.companyName}
         </>
       ),
-      action: isPitchDraftingOn() ? (
-        <StartPitchButton
-          roleId={match.roleId}
-          roleTitle={match.title}
-          pitchId={null}
-          size="md"
-          variant={variant}
-        />
-      ) : (
-        <ButtonLink href={`/matches/${match.roleId}`} variant={variant}>
-          See the job
-        </ButtonLink>
-      ),
+      action:
+        isOpen && isPitchDraftingOn() ? (
+          <StartPitchButton
+            roleId={match.roleId}
+            roleTitle={match.title}
+            pitchId={null}
+            size="md"
+            variant={variant}
+          />
+        ) : (
+          <ButtonLink href={`/matches/${match.roleId}`} variant={variant}>
+            See the job
+          </ButtonLink>
+        ),
     };
   }
   if (!isReady || hasMatches) {

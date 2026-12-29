@@ -114,8 +114,8 @@ async function DraftFirst({ step, items }: { step: NextStep; items: TrackerItem[
 /** The best job with no pitch yet: the same one Home suggests. */
 async function BestJob({ userId, now }: { userId: number; now: Date }) {
   const { status } = await getMatchReadiness(userId);
-  const { fresh } = status === 'ready' ? await freshMatches(userId, now) : { fresh: [] };
-  const best = fresh.find((item) => item.isCompanyReviewed);
+  const matches = status === 'ready' ? await freshMatches(userId, now) : null;
+  const best = matches?.fresh.find((item) => item.isCompanyReviewed);
   if (!best) {
     return (
       <NextJob
@@ -130,18 +130,20 @@ async function BestJob({ userId, now }: { userId: number; now: Date }) {
       />
     );
   }
+  // Nothing here promises a pitch that has nowhere to go today.
+  const isOpen = matches?.routes.get(best.roleId)?.isOpen === true;
   const logo = (await getCompanyLogos([best.companyId])).get(best.companyId) ?? null;
   return (
     <NextJob
       company={{ name: best.companyName, logo }}
-      title="Pitch this one next"
+      title={isOpen ? 'Pitch this one next' : 'Look at this one next'}
       about={
         <>
           <Link href={`/matches/${best.roleId}`}>{best.title}</Link> · {best.companyName}
         </>
       }
       action={
-        isPitchDraftingOn() ? (
+        isOpen && isPitchDraftingOn() ? (
           <StartPitchButton
             roleId={best.roleId}
             roleTitle={best.title}

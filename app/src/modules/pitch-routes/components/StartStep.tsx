@@ -1,0 +1,171 @@
+import type { ReactNode } from 'react';
+import { Card, Icon, PageHeader, Stack, type IconName } from '@/components/ui';
+import { WritePitchButton } from '@/modules/pitch/components';
+import { shortDay, type PitchRoute } from '../types';
+import styles from './start.module.css';
+
+interface Role {
+  id: number;
+  title: string;
+  companyName: string;
+}
+
+/** What the first step says for each way: where it goes, whether that is open, and what it means. */
+function say(
+  route: PitchRoute,
+  { companyName }: Role,
+  looksForPeople: boolean,
+): { icon: IconName; title: string; state: string; text: ReactNode } {
+  // Only where it is so: with the finder off no name is looked for.
+  const andLook = looksForPeople
+    ? ' While it is written we also look for a person to name. You choose who gets it.'
+    : '';
+  switch (route.kind) {
+    case 'rolish':
+      return {
+        icon: 'check',
+        title: `The hiring team at ${companyName}, on Rolish`,
+        state: 'Open today',
+        text: 'They take applications here, so no email address is needed.',
+      };
+    case 'person':
+    case 'inbox': {
+      const { name, email } = route.to ?? { name: null, email: '' };
+      return {
+        icon: route.kind === 'inbox' ? 'send' : 'user',
+        title: route.kind === 'inbox' ? 'Their careers inbox' : (name ?? 'A person there'),
+        state: route.opensOn ? `Can go from ${shortDay(route.opensOn)}` : 'Open today',
+        // The reason names the address itself.
+        text: route.reason ?? (
+          <>
+            <b>{email}</b>
+            {`. It goes from your own mailbox, after you approve it.${andLook}`}
+          </>
+        ),
+      };
+    }
+    case 'none':
+      return {
+        icon: 'external',
+        title: route.applyUrl ? 'Their own page' : 'Nobody yet',
+        state: 'No address yet',
+        text: route.applyUrl
+          ? 'We know no address there. While it is written we look on their site for one. If there is none, you apply on their page with this pitch.'
+          : 'We know no address there. While it is written we look on their site for one. If there is none, you can add somebody or copy the pitch and send it yourself.',
+      };
+    case 'closed':
+      return {
+        icon: 'lock',
+        title: 'It cannot go out now',
+        state: 'Closed',
+        text: 'The job is no longer open, or the company is on hold while Rolish checks it. Nothing can be sent there for now.',
+      };
+  }
+}
+
+/** The first of the three steps of a pitch, asked before anything is written. */
+export function StartStep({
+  role,
+  route,
+  knownCount,
+  canDraft,
+  looksForPeople,
+}: {
+  role: Role;
+  route: PitchRoute;
+  /** People the candidate knows at the company. */
+  knownCount: number;
+  canDraft: boolean;
+  looksForPeople: boolean;
+}) {
+  const { icon, title, state, text } = say(route, role, looksForPeople);
+  const isWaiting = route.opensOn !== null;
+  const others: { key: string; icon: IconName; text: ReactNode }[] = [];
+  if (knownCount > 0)
+    others.push({
+      key: 'known',
+      icon: 'people',
+      text: (
+        <>
+          You know {knownCount.toLocaleString('en-IN')} {knownCount === 1 ? 'person' : 'people'}{' '}
+          there. <a href={`/matches/${role.id}#known-people`}>Write them a note</a>
+        </>
+      ),
+    });
+  if (route.kind !== 'rolish' && route.kind !== 'closed') {
+    if (route.applyUrl && route.kind !== 'none')
+      others.push({
+        key: 'page',
+        icon: 'external',
+        text: isWaiting
+          ? 'Apply on their own page with it today, without waiting.'
+          : 'Apply on their own page with it instead.',
+      });
+    others.push({
+      key: 'add',
+      icon: 'plus',
+      text: 'Add somebody whose work email you know, once it is written.',
+    });
+  }
+  return (
+    <div className={styles.column}>
+      <Stack>
+        <PageHeader
+          title={`Pitch for ${role.title}`}
+          subtitle={role.companyName}
+          back={{ href: `/matches/${role.id}`, label: 'The job' }}
+        />
+        <Card className={styles.start} data-testid="start-step">
+          <ol className={styles.steps} aria-label="The steps of a pitch">
+            {['To', 'Read', 'Send'].map((name, index) => (
+              <li key={name} aria-current={index === 0 ? 'step' : undefined}>
+                <span aria-hidden="true">{index + 1}</span>
+                {name}
+              </li>
+            ))}
+          </ol>
+          <section className={styles.to} data-kind={route.kind} data-testid="start-route">
+            <span className={styles.icon} aria-hidden="true">
+              <Icon name={icon} />
+            </span>
+            <div>
+              <p className={styles.state} data-open={route.isOpen || undefined}>
+                {state}
+              </p>
+              <h2>{title}</h2>
+              <p>{text}</p>
+            </div>
+          </section>
+          {others.length > 0 ? (
+            <section className={styles.others} aria-labelledby="start-others">
+              <h3 id="start-others">Other ways</h3>
+              <ul>
+                {others.map((other) => (
+                  <li key={other.key}>
+                    <Icon name={other.icon} size="sm" />
+                    <span>{other.text}</span>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ) : null}
+          {route.kind === 'closed' ? null : (
+            <div className={styles.go}>
+              {canDraft ? (
+                <>
+                  <WritePitchButton roleId={role.id} />
+                  <p>
+                    {isWaiting ? 'It waits here until then. ' : ''}Usually a minute or two. Nothing
+                    is sent until you have read it.
+                  </p>
+                </>
+              ) : (
+                <p>Drafting is switched off right now. Nothing is wrong on your side.</p>
+              )}
+            </div>
+          )}
+        </Card>
+      </Stack>
+    </div>
+  );
+}
