@@ -1,8 +1,17 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { ButtonLink, Card, EmptyState, PageHeader, Stack } from '@/components/ui';
+import { ButtonLink, Card, PageHeader, Stack } from '@/components/ui';
 import { requirePageUser } from '@/lib/auth';
+import { indiaDate, writeDay } from '@/lib/india-time';
 import { getCompanyLogos } from '@/modules/companies';
+import { listDebriefs } from '@/modules/debrief';
+import {
+  DebriefList,
+  debriefStyles as own,
+  OpenPromises,
+  SampleDebrief,
+  WriteNow,
+} from '@/modules/debrief/components';
 import { listOwnInterviews } from '@/modules/interviews';
 import { listNotes } from '@/modules/notetaker';
 import {
@@ -23,10 +32,24 @@ export const metadata: Metadata = {
 };
 export const dynamic = 'force-dynamic';
 
+const DAY_MS = 24 * 60 * 60 * 1000;
+/** After this long, nobody remembers what was asked. */
+const FRESH_MS = 14 * DAY_MS;
+
 export default async function NotetakerPage() {
   const user = await requirePageUser('candidate');
   const { interviewNotes } = await getOpenings(user.id);
-  if (!interviewNotes) return <NotesClosed />;
+  if (!interviewNotes) {
+    return (
+      <Stack>
+        <PageHeader
+          title="Interview notes"
+          subtitle="What they asked, how it went and what was promised."
+        />
+        <OwnNotes userId={user.id} isOpen={false} />
+      </Stack>
+    );
+  }
   const [items, coming] = await Promise.all([listNotes(user.id), comingInterviews(user.id)]);
   const [nearest] = coming;
   const logos = await getCompanyLogos(
@@ -46,6 +69,7 @@ export default async function NotetakerPage() {
     return (
       <Stack>
         <PageHeader title="Interview notes" actions={<HowItWorks />} />
+        <OwnNotes userId={user.id} isOpen />
         {next}
         <section className={next ? `${styles.first} ${styles.quiet}` : styles.first}>
           <div>
@@ -67,6 +91,7 @@ export default async function NotetakerPage() {
         subtitle="Only you can see them."
         actions={<HowItWorks />}
       />
+      <OwnNotes userId={user.id} isOpen />
       {next}
       <Card>
         <NotesList items={items} label="Your recordings" />
@@ -85,28 +110,54 @@ export default async function NotetakerPage() {
   );
 }
 
-/** All there is to see for somebody with a link while the recorder cannot be added. */
-function NotesClosed() {
+/** Their own notes: what to write now, what is still promised, and every note so far. */
+async function OwnNotes({ userId, isOpen }: { userId: number; isOpen: boolean }) {
+  const now = new Date();
+  const today = indiaDate(now);
+  const [notes, interviews] = await Promise.all([listDebriefs(userId), listOwnInterviews(userId)]);
+  const written = new Set(notes.map((note) => note.interviewId));
+  const fresh = interviews
+    .filter((each) => each.status === 'booked' && each.hasStarted && !written.has(each.id))
+    .filter((each) => each.startsAt && now.getTime() - each.startsAt.getTime() < FRESH_MS)
+    .sort((a, b) => (b.startsAt as Date).getTime() - (a.startsAt as Date).getTime())
+    .map((each) => {
+      const day = indiaDate(each.startsAt as Date);
+      return {
+        id: each.id,
+        companyName: each.companyName,
+        roleTitle: each.roleTitle,
+        when:
+          day === today
+            ? 'today'
+            : day === indiaDate(new Date(now.getTime() - DAY_MS))
+              ? 'yesterday'
+              : writeDay(day),
+      };
+    });
+  const hasOpen = notes.some((note) => note.promises.some((each) => !each.isDone));
   return (
-    <Stack>
-      <PageHeader title="Interview notes" />
-      <Card data-testid="notes-closed">
-        <EmptyState
-          art="interview"
-          icon="mic"
-          title="Interview notes are not open yet"
-          tall
-          action={
-            <ButtonLink href="/prep" variant="primary">
-              Prepare for an interview
-            </ButtonLink>
-          }
-        >
-          Later you can record a call and get it back as notes. For now, practise the questions they
-          are likely to ask.
-        </EmptyState>
-      </Card>
-    </Stack>
+    <>
+      <WriteNow fresh={fresh} isFirst={notes.length === 0} />
+      {notes.length > 0 ? (
+        <div className={own.two} data-single={!hasOpen || undefined}>
+          <section className={own.sheet}>
+            <header>
+              <h2>Your notes</h2>
+              <span>Only you see them</span>
+            </header>
+            <DebriefList notes={notes} />
+          </section>
+          <OpenPromises notes={notes} today={today} />
+        </div>
+      ) : (
+        <SampleDebrief />
+      )}
+      {isOpen ? null : (
+        <p data-testid="notes-closed" className={styles.small}>
+          Recording a call and getting it back as notes is not open yet.
+        </p>
+      )}
+    </>
   );
 }
 

@@ -2,6 +2,7 @@
  * What waits for the candidate, from every part of Rolish, as one list. It reads other
  * modules through their own indexes and stores nothing. Used by Home and the top bar.
  */
+import { listDuePromises } from '@/modules/debrief';
 import { listOwnApplications } from '@/modules/hiring';
 import { listOwnInterviews } from '@/modules/interviews';
 import { listOwnOffers } from '@/modules/offers';
@@ -35,6 +36,7 @@ export async function listNextSteps(
     preps,
     mail,
     reminders,
+    promises,
   ] = await Promise.all([
     listOwnOffers(userId),
     listOwnInterviews(userId, { now }),
@@ -45,6 +47,7 @@ export async function listNextSteps(
     listPreps(userId),
     mailState(userId),
     listDueReminders(userId, { now }),
+    listDuePromises(userId, { now }),
   ]);
   const unsent = pitches.filter((pitch) => ['needs_review', 'approved'].includes(pitch.status));
   const routes = await listPitchRoutes(
@@ -63,6 +66,7 @@ export async function listNextSteps(
       pitches,
       preps,
       reminders,
+      promises,
       canPrepare: isPrepOn(),
       isGmailLost: mail.state === 'needs_reconnect',
     },

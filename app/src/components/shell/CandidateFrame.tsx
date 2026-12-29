@@ -6,17 +6,15 @@ import { getConfig } from '@/lib/config';
 import { candidateFactsOf, listTips } from '@/modules/guide';
 import { TipHost } from '@/modules/guide/components';
 import { countSteps, listNextSteps } from '@/modules/next-steps';
-import { getOpenings } from '@/modules/openings';
 import { Shell } from './Shell';
 import { TopBar } from './TopBar';
 
 /** Every candidate screen: signed in, and a candidate, inside the candidate's navigation. */
 export async function CandidateFrame({ children }: { children: ReactNode }) {
   const user = await requirePageUser('candidate');
-  const [steps, tips, open] = await Promise.all([
+  const [steps, tips] = await Promise.all([
     listNextSteps(user.id),
     listTips(user, candidateFactsOf(user.id)),
-    getOpenings(user.id),
   ]);
   const waiting = countSteps(steps);
   const interview = steps.find((step) => step.key.startsWith('interview-') && step.when);
@@ -64,16 +62,12 @@ export async function CandidateFrame({ children }: { children: ReactNode }) {
               note: interview?.when?.replace(/^\w+ (.*) \d{4},/, '$1,') ?? 'Practise your answers',
               isLive: Boolean(interview),
             },
-            ...(open.interviewNotes
-              ? [
-                  {
-                    href: '/notetaker',
-                    label: 'Interview notes',
-                    icon: 'text' as const,
-                    note: 'What was said',
-                  },
-                ]
-              : []),
+            {
+              href: '/notetaker',
+              label: 'Interview notes',
+              icon: 'text',
+              note: 'What they asked, what you promised',
+            },
           ],
           [
             { href: '/profile', label: 'Profile', icon: 'user' },

@@ -1,0 +1,124 @@
+/* The interview that comes first, across the page. */
+.next {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 340px;
+  border-radius: 16px;
+  background:
+    radial-gradient(70% 120% at 0% 0%, rgba(59, 63, 216, 0.75), transparent 70%), var(--ink);
+  color: #fff;
+  overflow: hidden;
+}
+.what {
+  display: grid;
+  gap: 24px;
+  align-content: center;
+  padding: 32px;
+}
+.off {
+  font: 600 36px/44px var(--disp);
+  letter-spacing: -0.02em;
+  color: var(--mar);
+}
+.who {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+.who h2 {
+  font: 600 20px/28px var(--disp);
+  overflow-wrap: anywhere;
+}
+.who a {
+  color: inherit;
+  text-decoration: none;
+}
+.who a:hover {
+  text-decoration: underline;
+}
+.who p {
+  color: var(--ind-band);
+}
+.go {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 24px;
+}
+.go > a:first-child {
+  min-height: 48px;
+  padding: 0 28px;
+  border-color: #fff;
+  border-radius: var(--r-full);
+  background: #fff;
+  color: var(--ind-deep);
+  font: var(--t-row);
+}
+.go > a:first-child:hover {
+  background: var(--ind-soft);
+}
+.go > a:not(:first-child) {
+  padding: 8px 0;
+  color: #fff;
+  font: var(--t-label);
+}
+.next :focus-visible {
+  outline-color: var(--mar);
+}
+.list {
+  list-style: none;
+  display: grid;
+  align-content: center;
+  margin: 0;
+  padding: 24px 32px;
+  background: rgba(255, 255, 255, 0.07);
+}
+.list li {
+  position: relative;
+  display: flex;
+  gap: 16px;
+  padding: 14px 0;
+}
+.list li + li::before {
+  content: '';
+  position: absolute;
+  left: 13px;
+  top: -10px;
+  width: 2px;
+  height: 20px;
+  background: rgba(255, 255, 255, 0.24);
+}
+.list i {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  margin-top: 6px;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.4);
+}
+.list [data-done] i {
+  background: var(--mar);
+  box-shadow: none;
+  color: var(--ink);
+}
+.list span {
+  color: var(--ind-band);
+}
+.list b {
+  display: block;
+  font: var(--t-row);
+  color: #fff;
+}
+@media (max-width: 960px) {
+  .next {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .what {
+    gap: 16px;
+    padding: 24px 20px;
+  }
+  .list {
+    padding: 8px 20px;
+  }
+}

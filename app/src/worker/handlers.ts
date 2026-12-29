@@ -3,6 +3,7 @@
  */
 import '@/modules/account-deletion/jobs';
 import '@/modules/companies/jobs';
+import '@/modules/debrief/jobs';
 import '@/modules/groups/jobs';
 import '@/modules/hiring/jobs';
 import '@/modules/insiders/jobs';
@@ -23,6 +24,7 @@ import '@/modules/waitlist/jobs';
 
 // What each module erases when somebody deletes their account.
 import '@/modules/assistant/account';
+import '@/modules/debrief/account';
 import '@/modules/funnel/account';
 import '@/modules/groups/account';
 import '@/modules/guide/account';
