@@ -84,6 +84,6 @@ test('a candidate reads the case study, moves through its plan, changes one part
   await topics.getByRole('button', { name: 'Write it', exact: true }).click();
   await expect(page.getByTestId('pitch-progress')).toBeVisible();
   await expect(status).toHaveText('Needs your review', { timeout: 90_000 });
-  await openStudy();
+  // It is still open, with the new words.
   await expect(card.getByText(/Version history \(3\)/)).toBeVisible();
 });

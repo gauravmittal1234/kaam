@@ -38,7 +38,7 @@ const fold = (page: Page, name: string) =>
   page.getByRole('heading', { name }).getByRole('button', { name });
 /** Counted once each, however many sentences and documents rest on them. */
 const FACTS =
-  'In all three documents: 6 facts about you, each from your profile. 2 about Tidewater Pay (fictional), each with a source.';
+  'In all three documents: 6 facts about you, each from your profile. 3 about Tidewater Pay (fictional), each with a source.';
 const NEW_SENTENCE = 'I led a team of 6 across design and engineering.';
 
 /** Change the email text in the editor and save it. */
