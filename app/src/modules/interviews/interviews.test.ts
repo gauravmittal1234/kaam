@@ -19,6 +19,7 @@ import {
   cancelAsCandidate,
   cancelAsHiring,
   getCalendarFile,
+  joinOutsideInterview,
   listBookedInterviews,
   listForApplication,
   listOwnInterviews,
@@ -541,6 +542,55 @@ describe('interviews arranged elsewhere', () => {
     await expect(
       addOutsideInterview(bela, { ...OUTSIDE, pitchId: world.pitchId }, now),
     ).rejects.toMatchObject({ code: 'not_found' });
+  });
+
+  const SAME = { ...OUTSIDE, companyName: 'tidewater pay', roleTitle: 'SENIOR PRODUCT MANAGER' };
+
+  it('joins the application with the same company and role, and moves it on', async () => {
+    const title = (await getTrackerPitch(world.asha, world.pitchId))!.roleTitle;
+    const added = await addOutsideInterview(
+      world.asha,
+      { ...SAME, roleTitle: title.toUpperCase() },
+      now,
+    );
+    expect(added.joined).toMatchObject({ pitchId: world.pitchId });
+    expect((await own(added.interviewId)).pitchId).toBe(world.pitchId);
+    expect((await getTrackerPitch(world.asha, world.pitchId))?.stage).toBe('interview');
+    const other = await addOutsideInterview(world.asha, OUTSIDE, now);
+    expect(other.joined).toBeNull();
+  });
+
+  it('kept apart until now can be joined: nothing typed is lost, and the stage follows', async () => {
+    const { interviewId } = await addOutsideInterview(
+      world.asha,
+      { ...SAME, roleTitle: 'PM, payments', note: 'Bring the case study.' },
+      now,
+    );
+    expect((await own(interviewId)).pitchId).toBeNull();
+    const bela = await addCandidate('bela');
+    for (const [who, id, pitch] of [
+      [bela, interviewId, world.pitchId],
+      [world.asha, interviewId, 999_999],
+    ] as const) {
+      await expect(joinOutsideInterview(who, id, pitch, now)).rejects.toMatchObject({
+        code: 'not_found',
+      });
+    }
+    await joinOutsideInterview(world.asha, interviewId, world.pitchId, now);
+    expect(await own(interviewId)).toMatchObject({
+      pitchId: world.pitchId,
+      roleTitle: 'PM, payments',
+      note: 'Bring the case study.',
+      startsAt: new Date('2027-01-05T10:30:00Z'),
+    });
+    expect((await getTrackerPitch(world.asha, world.pitchId))?.stage).toBe('interview');
+  });
+
+  it('moves the application on also when it is linked by an edit', async () => {
+    const { interviewId } = await addOutsideInterview(world.asha, OUTSIDE, now);
+    const linked = { ...OUTSIDE, pitchId: world.pitchId };
+    await updateOutsideInterview(world.asha, interviewId, linked, now);
+    expect((await getTrackerPitch(world.asha, world.pitchId))?.stage).toBe('interview');
   });
 
   it('cannot be used to change one arranged on Rolish', async () => {

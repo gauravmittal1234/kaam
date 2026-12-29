@@ -10,6 +10,11 @@ import {
 import { Problem, useRun } from '@/components/forms';
 import { Button, Dialog, Drawer, Field, Icon, TextAreaField, useToast } from '@/components/ui';
 import { indiaDate, writeDay } from '@/lib/india-time';
+import type { ApplicationChoice } from '@/modules/outreach/application-choice';
+import {
+  useWhichApplication,
+  WhichApplicationField,
+} from '@/modules/outreach/components/WhichApplication';
 import { readInvite, type InviteFacts } from '../invite';
 import { CHANGE_NOTE_LIMIT, durationText } from '../types';
 import { clockWords } from '../week';
@@ -166,6 +171,7 @@ export interface OutsideValues extends InterviewFormValues {
 /** An interview arranged elsewhere: add one, or change one already added. */
 export function AddOutsideInterview({
   pitchId,
+  applications,
   current,
   variant = current ? 'ghost' : 'outline',
   label = 'Add an interview',
@@ -173,6 +179,8 @@ export function AddOutsideInterview({
 }: {
   /** The pitch it came from. The names are then known. */
   pitchId?: number;
+  /** Where the pitch is not known: the current ones, to say which it belongs to. */
+  applications?: ApplicationChoice[];
   current?: OutsideValues;
   variant?: 'outline' | 'ghost' | 'primary';
   label?: string;
@@ -183,11 +191,18 @@ export function AddOutsideInterview({
   /** The paste comes first; the fields open from it, or for filling in by hand. */
   const [isOpened, setOpened] = useState(false);
   const hasFields = current !== undefined || isOpened;
+  const which = useWhichApplication({ applications, kind: 'interview', current });
+  const isAsked = pitchId === undefined && applications !== undefined;
   const close = () => {
     sheet.close();
     setOpened(false);
   };
-  const pitch = current?.pitchId ?? pitchId ?? null;
+  const open = () => {
+    // The list may have changed since the page was drawn.
+    which.reset();
+    sheet.open();
+  };
+  const pitch = isAsked ? which.pitchId : (current?.pitchId ?? pitchId ?? null);
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
@@ -203,16 +218,17 @@ export function AddOutsideInterview({
         current
           ? updateOutsideInterviewAction(current.interviewId, input)
           : addOutsideInterviewAction(input),
-      () => {
+      ({ joined }) => {
         close();
         const [day = '', clock = ''] = input.startsAt.split('T');
-        toast(`Interview saved: ${writeDay(day)}, ${clockWords(clock)}.`);
+        const where = isAsked && joined ? ` with your application to ${joined}` : '';
+        toast(`Interview saved${where}: ${writeDay(day)}, ${clockWords(clock)}.`);
       },
     );
   };
   return (
     <>
-      <Button size={size} variant={variant} aria-haspopup="dialog" onClick={sheet.open}>
+      <Button size={size} variant={variant} aria-haspopup="dialog" onClick={open}>
         {current ? null : <Icon name="calendar" size="sm" />}
         {current ? 'Edit' : label}
       </Button>
@@ -235,11 +251,13 @@ export function AddOutsideInterview({
         }
       >
         <form id={sheet.formId} className={styles.form} onSubmit={submit}>
+          {isAsked ? <WhichApplicationField which={which} /> : null}
           <OutsideFields
             current={current}
-            isNamed={pitch !== null}
+            isNamed={isAsked ? !which.isNone : pitch !== null}
             isOpened={hasFields}
             onOpen={() => setOpened(true)}
+            onText={which.readText}
           />
           <p className={styles.private}>
             <Icon name="lock" size="sm" />
@@ -257,11 +275,13 @@ function OutsideFields({
   isNamed,
   isOpened,
   onOpen,
+  onText,
 }: {
   current?: OutsideValues;
   isNamed: boolean;
   isOpened: boolean;
   onOpen: () => void;
+  onText: (text: string) => void;
 }) {
   /** What the paste filled in. The fields start again from it. */
   const [read, setRead] = useState<{ times: number; facts: InviteFacts }>({ times: 0, facts: {} });
@@ -271,6 +291,7 @@ function OutsideFields({
       {current ? null : (
         <PasteInvite
           isAlone={!isOpened}
+          onText={onText}
           onRead={(facts) => {
             if (facts) setRead({ times: read.times + 1, facts });
             onOpen();
@@ -324,8 +345,10 @@ function OutsideFields({
 /** Read here, in the browser: nothing pasted leaves the page until the form is saved. */
 function PasteInvite({
   onRead,
+  onText,
   isAlone,
 }: {
+  onText: (text: string) => void;
   /** Null: nothing was found in it. */
   onRead: (facts: InviteFacts | null) => void;
   /** Nothing else is open yet. */
@@ -337,6 +360,7 @@ function PasteInvite({
       setSaid(null);
       return;
     }
+    onText(text);
     const facts = readInvite(text, indiaDate(new Date()));
     const found = [
       facts.startsAt &&

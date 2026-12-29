@@ -6,6 +6,7 @@ import {
   type OwnApplication,
 } from '@/modules/hiring';
 import { listPitches, type PitchSummary } from '@/modules/pitch';
+import type { ApplicationChoice } from './application-choice';
 import { channelMessage } from './page';
 import {
   countDraftsToApprove,
@@ -295,6 +296,18 @@ export async function listTracker(
       .sort((a, b) => a.name.localeCompare(b.name)),
     filters: { stage: filters.stage ?? null, companyId: filters.companyId ?? null },
   };
+}
+
+/** The caller's applications that have not ended: what an interview or an offer can belong to. */
+export async function listCurrentApplications(userId: number): Promise<ApplicationChoice[]> {
+  return (await listTracker(userId)).items
+    .filter((item) => !isEnded(item.stage))
+    .map(({ pitchId, roleTitle, companyName, stage }) => ({
+      pitchId,
+      roleTitle,
+      companyName,
+      stage,
+    }));
 }
 
 /** Counts per stage for the caller. Counts only: no rates. */

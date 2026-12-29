@@ -271,6 +271,19 @@ export interface TrackerItem {
 export const isEnded = (stage: TrackerStage): boolean =>
   stage === 'closed' || stage === 'not_a_fit' || stage === 'withdrawn';
 
+/**
+ * How far an application has got. An interview or an offer that is there says so, also where
+ * the pitch itself was not moved along. The list, the board and its own page all ask here.
+ */
+export function reachedStage(
+  stage: TrackerStage,
+  has: { interviews: { status: string }[]; offers: { status: string }[] },
+): TrackerStage {
+  if (isEnded(stage) || stage === 'offer') return stage;
+  if (has.offers.some(({ status }) => status === 'open' || status === 'accepted')) return 'offer';
+  return has.interviews.some(({ status }) => status !== 'cancelled') ? 'interview' : stage;
+}
+
 export type Funnel = Record<TrackerStage, number>;
 
 export interface TrackerList {

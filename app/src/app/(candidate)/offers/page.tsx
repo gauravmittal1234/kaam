@@ -28,6 +28,7 @@ import {
   CompareOffers,
   OwnOfferList,
 } from '@/modules/offers/components';
+import { listCurrentApplications } from '@/modules/outreach';
 import { isPrepOn } from '@/modules/prep';
 import { marksOf } from './marks';
 import styles from './offers.module.css';
@@ -38,9 +39,10 @@ export const dynamic = 'force-dynamic';
 export default async function OffersPage() {
   const user = await requirePageUser('candidate');
   // Only the caller's own are ever read.
-  const [offers, interviews] = await Promise.all([
+  const [offers, interviews, applications] = await Promise.all([
     listOwnOffers(user.id),
     listOwnInterviews(user.id),
+    listCurrentApplications(user.id),
   ]);
   const logos = await getCompanyLogos(offers.map((offer) => offer.companyId));
   const isAhead = (item: OwnInterview) => item.status !== 'cancelled' && !item.hasStarted;
@@ -86,6 +88,7 @@ export default async function OffersPage() {
                   others={ahead}
                   withTitle
                   canPrepare={canPrepare}
+                  applications={applications}
                 />
               </div>
             ),
@@ -99,8 +102,8 @@ export default async function OffersPage() {
         title="Interviews and offers"
         actions={
           <>
-            <AddOutsideInterview />
-            <AddOutsideOffer />
+            <AddOutsideInterview applications={applications} />
+            <AddOutsideOffer applications={applications} />
             <Popover isIconOnly label="About what you add">
               Add what was arranged by email or phone, to keep it all in one place. Only you see it.
               All times are India time.
@@ -134,6 +137,7 @@ export default async function OffersPage() {
             others={ahead}
             withTitle
             canPrepare={canPrepare}
+            applications={applications}
           />
         </Card>
       </FromTheStart>
@@ -171,7 +175,12 @@ export default async function OffersPage() {
               Not on the calendar <span>{restCount.toLocaleString('en-IN')}</span>
               <Icon name="down" size="sm" />
             </summary>
-            <OwnInterviewList interviews={others} others={ahead} withTitle />
+            <OwnInterviewList
+              interviews={others}
+              others={ahead}
+              withTitle
+              applications={applications}
+            />
             <OwnOfferList offers={otherOffers} withTitle logos={logos} />
           </details>
         </Card>

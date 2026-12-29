@@ -40,6 +40,7 @@ export {
   getFunnel,
   getTrackerPitch,
   listConversations,
+  listCurrentApplications,
   listTracker,
   markConversationSeen,
   type TrackerFilters,
@@ -55,6 +56,7 @@ export {
   type Channel,
 } from './page';
 export { OUTREACH_CHECK_JOB, OUTREACH_TICK_JOB, queueReplyCheckForThread, runTick } from './tick';
+export { sameApplication, type ApplicationChoice } from './application-choice';
 export * from './types';
 export {
   EVENT_KINDS,

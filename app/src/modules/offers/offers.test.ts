@@ -14,6 +14,7 @@ import {
   addOutsideOffer,
   answerOffer,
   getOwnOffer,
+  joinOutsideOffer,
   listOffersForApplication,
   listOwnOffers,
   makeOffer,
@@ -471,6 +472,34 @@ describe('an offer from elsewhere', () => {
     await expect(
       addOutsideOffer(other, { ...OUTSIDE, pitchId: world.pitchId }, now),
     ).rejects.toMatchObject({ code: 'not_found' });
+  });
+
+  it('joins the application with the same company and role instead of standing beside it', async () => {
+    const title = (await getTrackerPitch(world.asha, world.pitchId))!.roleTitle;
+    const { offerId, joined } = await addOutsideOffer(
+      world.asha,
+      { ...OUTSIDE, companyName: 'Tidewater Pay', roleTitle: title.toLowerCase() },
+      now,
+    );
+    expect(joined?.pitchId).toBe(world.pitchId);
+    expect((await getOwnOffer(world.asha, offerId, now))?.pitchId).toBe(world.pitchId);
+    expect((await getTrackerPitch(world.asha, world.pitchId))?.stage).toBe('offer');
+  });
+
+  it('kept apart until now can be joined, with what was typed kept, and only by its owner', async () => {
+    const { offerId, joined } = await addOutsideOffer(world.asha, OUTSIDE, now);
+    expect(joined).toBeNull();
+    const other = await addCandidate('other');
+    await expect(joinOutsideOffer(other, offerId, world.pitchId, now)).rejects.toMatchObject({
+      code: 'not_found',
+    });
+    await joinOutsideOffer(world.asha, offerId, world.pitchId, now);
+    expect(await getOwnOffer(world.asha, offerId, now)).toMatchObject({
+      pitchId: world.pitchId,
+      roleTitle: 'Group PM',
+      fixedYearly: 4_800_000,
+    });
+    expect((await getTrackerPitch(world.asha, world.pitchId))?.stage).toBe('offer');
   });
 
   it('needs a company and a role', async () => {

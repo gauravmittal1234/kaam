@@ -33,6 +33,11 @@ import {
 } from '@/lib/engagement';
 import { indiaDate } from '@/lib/india-time';
 import { parseLakh, parseRupees, shortRupees } from '@/lib/rupees';
+import type { ApplicationChoice } from '@/modules/outreach/application-choice';
+import {
+  useWhichApplication,
+  WhichApplicationField,
+} from '@/modules/outreach/components/WhichApplication';
 import { doubtsOf, postedForAYear, type PostedTerms } from '../doubts';
 import { readLetter, type LetterFacts } from '../read-letter';
 import {
@@ -553,6 +558,7 @@ type OutsideOffer = OfferFormValues & {
 /** An offer from elsewhere: add one, or change one already added. */
 export function AddOutsideOffer({
   pitchId,
+  applications,
   current,
   variant = 'outline',
   label = 'Add an offer',
@@ -560,6 +566,8 @@ export function AddOutsideOffer({
 }: {
   /** The pitch it came from. The names are then known. */
   pitchId?: number;
+  /** Where the pitch is not known: the current ones, to say which it belongs to. */
+  applications?: ApplicationChoice[];
   current?: OutsideOffer;
   variant?: 'outline' | 'ghost' | 'primary';
   label?: string;
@@ -572,7 +580,9 @@ export function AddOutsideOffer({
   const hasFields = current !== undefined || isOpened;
   const { pending, error, run, setError } = useRun();
   const formId = useId();
-  const pitch = current?.pitchId ?? pitchId ?? null;
+  const which = useWhichApplication({ applications, kind: 'offer', current });
+  const isAsked = pitchId === undefined && applications !== undefined;
+  const pitch = isAsked ? which.pitchId : (current?.pitchId ?? pitchId ?? null);
   const close = () => {
     setIsOpen(false);
     setOpened(false);
@@ -589,15 +599,28 @@ export function AddOutsideOffer({
     };
     run(
       () => (current ? updateOutsideOfferAction(current.id, input) : addOutsideOfferAction(input)),
-      () => {
+      ({ joined }) => {
         close();
-        toast('Offer saved. Only you see it.');
+        toast(
+          isAsked && joined
+            ? `Offer saved with your application to ${joined}. Only you see it.`
+            : 'Offer saved. Only you see it.',
+        );
       },
     );
   };
   return (
     <>
-      <Button size={size} variant={variant} aria-haspopup="dialog" onClick={() => setIsOpen(true)}>
+      <Button
+        size={size}
+        variant={variant}
+        aria-haspopup="dialog"
+        onClick={() => {
+          // The list may have changed since the page was drawn.
+          which.reset();
+          setIsOpen(true);
+        }}
+      >
         {current ? null : <Icon name="rupee" size="sm" />}
         {current ? 'Edit' : label}
       </Button>
@@ -620,11 +643,13 @@ export function AddOutsideOffer({
         }
       >
         <form id={formId} className={styles.form} onSubmit={submit}>
+          {isAsked ? <WhichApplicationField which={which} /> : null}
           <OutsideFields
             current={current}
-            isNamed={pitch !== null}
+            isNamed={isAsked ? !which.isNone : pitch !== null}
             isOpened={hasFields}
             onOpen={() => setOpened(true)}
+            onText={which.readText}
           />
           <p className={styles.private}>
             <Icon name="lock" size="sm" />
@@ -648,16 +673,19 @@ function OutsideFields({
   isNamed,
   isOpened,
   onOpen,
+  onText,
 }: {
   current?: OutsideOffer;
   isNamed: boolean;
   isOpened: boolean;
   onOpen: () => void;
+  onText: (text: string) => void;
 }) {
   /** What the paste filled in. The fields start again from it. */
   const [read, setRead] = useState<{ times: number; facts: LetterFacts }>({ times: 0, facts: {} });
   const [said, setSaid] = useState<string | null>(null);
   const paste = (text: string) => {
+    onText(text);
     const facts = readLetter(text);
     const found = (Object.keys(facts) as (keyof LetterFacts)[]).map(
       (key) => `${FACT[key]} ${shortRupees(facts[key] ?? 0)}`,
