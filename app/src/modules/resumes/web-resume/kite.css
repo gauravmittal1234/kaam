@@ -1,0 +1,671 @@
+@font-face {
+  font-family: 'WR Baloo';
+  font-style: normal;
+  font-weight: 400 700;
+  font-display: swap;
+  src: url('/web-fonts/baloo-2-bold.1.woff2') format('woff2');
+  unicode-range: U+0020-00FF, U+2013-2026, U+20AC, U+20B9, U+2190-2212;
+}
+@font-face {
+  font-family: 'WR Baloo';
+  font-style: normal;
+  font-weight: 400 700;
+  font-display: swap;
+  src: url('/web-fonts/baloo-2-bold-ext.1.woff2') format('woff2');
+  unicode-range: U+0100-024F;
+}
+@font-face {
+  font-family: 'WR Baloo';
+  font-style: normal;
+  font-weight: 800;
+  font-display: swap;
+  src: url('/web-fonts/baloo-2-heavy.1.woff2') format('woff2');
+  unicode-range: U+0020-00FF, U+2013-2026, U+20AC, U+20B9, U+2190-2212;
+}
+@font-face {
+  font-family: 'WR Baloo';
+  font-style: normal;
+  font-weight: 800;
+  font-display: swap;
+  src: url('/web-fonts/baloo-2-heavy-ext.1.woff2') format('woff2');
+  unicode-range: U+0100-024F;
+}
+@font-face {
+  font-family: 'WR Mukta';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('/web-fonts/mukta.1.woff2') format('woff2');
+  unicode-range: U+0020-00FF, U+2013-2026, U+20AC, U+20B9, U+2190-2212;
+}
+@font-face {
+  font-family: 'WR Mukta';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('/web-fonts/mukta-ext.1.woff2') format('woff2');
+  unicode-range: U+0100-024F;
+}
+@font-face {
+  font-family: 'WR Mukta';
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url('/web-fonts/mukta-semibold.1.woff2') format('woff2');
+  unicode-range: U+0020-00FF, U+2013-2026, U+20AC, U+20B9, U+2190-2212;
+}
+@font-face {
+  font-family: 'WR Mukta';
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url('/web-fonts/mukta-semibold-ext.1.woff2') format('woff2');
+  unicode-range: U+0100-024F;
+}
+.wr-kite {
+  --s1: #7cc6f2;
+  --s2: #fdebc8;
+  --e1: #2f7cd0;
+  --e2: #c9ecff;
+  --sun: #ffd45c;
+  --cloud: #fff;
+  --far: #a9cbdc;
+  --h1: #f2785c;
+  --h2: #ffc35a;
+  --h3: #3f8fb5;
+  --h4: #e95a78;
+  --ledge: #fff1da;
+  --window: #24304f;
+  --lit: #ffe9a3;
+  --k1: #f0384a;
+  --k2: #ffd23f;
+  --k3: #1b9c85;
+  --deep: #1d2747;
+  --ink: #17224a;
+  --onsky: #17224a;
+  --paper: #fff;
+  --soft: #4d5878;
+  --a: #cf2438;
+  --round:
+    'WR Baloo', 'Noto Sans Devanagari', 'Kohinoor Devanagari', 'Nirmala UI', system-ui, sans-serif;
+  background: var(--s1);
+  color: var(--ink);
+  font:
+    400 19px/1.55 'WR Mukta',
+    'Noto Sans Devanagari',
+    'Kohinoor Devanagari',
+    'Nirmala UI',
+    system-ui,
+    sans-serif;
+}
+.wr-kite-basant {
+  --s1: #ffc22e;
+  --s2: #fff3cf;
+  --e1: #f58a1f;
+  --e2: #ffd9a0;
+  --sun: #fff;
+  --far: #efc277;
+  --h1: #d81e6b;
+  --h2: #1f8f7a;
+  --h3: #f26b3a;
+  --h4: #5b3a99;
+  --window: #3c1230;
+  --k1: #d81e6b;
+  --k2: #fff;
+  --k3: #14806b;
+  --deep: #3c1230;
+  --ink: #3c1230;
+  --onsky: #3c1230;
+  --soft: #75505f;
+  --a: #b9155a;
+}
+.wr-kite-evening {
+  --s1: #ff9d85;
+  --s2: #ffe3b5;
+  --e1: #5b2a86;
+  --e2: #ff8f7a;
+  --sun: #fff0b8;
+  --cloud: #ffd6c4;
+  --far: #d98a8a;
+  --h1: #5b2a86;
+  --h2: #d9486e;
+  --h3: #3c3478;
+  --h4: #f0764f;
+  --ledge: #ffd9b8;
+  --window: #2a1446;
+  --lit: #ffe08a;
+  --k1: #5b2a86;
+  --k2: #ffe08a;
+  --k3: #e0355f;
+  --deep: #2a1446;
+  --ink: #2f1450;
+  --onsky: #2f1450;
+  --soft: #675079;
+  --a: #a8265a;
+}
+.wr-kite-starry {
+  --s1: #14204d;
+  --s2: #4a5aa6;
+  --e1: #0a1130;
+  --e2: #2a3778;
+  --sun: #fdf3cf;
+  --cloud: #3a4a92;
+  --far: #2c3b7c;
+  --h1: #1c2a63;
+  --h2: #28387a;
+  --h3: #16224f;
+  --h4: #324489;
+  --ledge: #52649f;
+  --window: #0e1739;
+  --lit: #ffd166;
+  --k1: #ff7aa8;
+  --k2: #ffd166;
+  --k3: #6fe0cf;
+  --deep: #070c24;
+  --ink: #14204d;
+  --onsky: #fff8e6;
+  --soft: #4f5a82;
+  --a: #b52a63;
+}
+.wr-kite ::selection {
+  background: var(--k2);
+  color: var(--deep);
+}
+
+/* The picture stands still behind the page while the page goes by. */
+.ki-sky {
+  position: sticky;
+  z-index: 0;
+  top: 0;
+  height: var(--wr-screen);
+  margin-bottom: calc(var(--wr-screen) * -1);
+  overflow: hidden;
+  background: linear-gradient(var(--s1), var(--s2) 82%);
+}
+.ki-dusk {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(var(--e1), var(--e2) 90%);
+  opacity: calc(var(--p, 0) * 0.92);
+}
+.ki-scene {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.ki-stars {
+  fill: #fff;
+  opacity: 0;
+}
+.wr-kite-starry .ki-stars {
+  opacity: 0.9;
+}
+.wr-kite-evening .ki-stars {
+  opacity: var(--p, 0);
+}
+.ki-sun {
+  fill: var(--sun);
+  transform: translateY(calc(var(--p, 0) * -330px));
+}
+.ki-cloud {
+  fill: var(--cloud);
+  opacity: 0.92;
+}
+.ki-far {
+  transform: translateY(calc(var(--p, 0) * 420px));
+}
+.ki-near {
+  transform: translateY(calc(var(--p, 0) * 900px));
+}
+.ki-h0 {
+  fill: var(--far);
+}
+.ki-h1 {
+  fill: var(--h1);
+}
+.ki-h2 {
+  fill: var(--h2);
+}
+.ki-h3 {
+  fill: var(--h3);
+}
+.ki-h4 {
+  fill: var(--h4);
+}
+.ki-ledge {
+  fill: var(--ledge);
+}
+.ki-window {
+  fill: var(--window);
+}
+.ki-lit {
+  fill: var(--lit);
+}
+.ki-tank {
+  fill: var(--deep);
+  stroke: var(--h3);
+  stroke-width: 2;
+}
+.ki-pot {
+  fill: #b5562f;
+}
+.ki-leaf {
+  fill: #2c8a57;
+}
+.ki-line,
+.ki-string,
+.ki-tail,
+.ki-stick,
+.ki-arm {
+  fill: none;
+  stroke: var(--deep);
+  stroke-width: 2.5;
+  stroke-linecap: round;
+}
+.ki-string {
+  stroke: var(--onsky);
+  stroke-width: 1.6;
+  opacity: 0.75;
+}
+.ki-tail {
+  stroke: var(--k1);
+}
+.ki-k1 {
+  fill: var(--k1);
+}
+.ki-k2 {
+  fill: var(--k2);
+}
+.ki-k3 {
+  fill: var(--k3);
+}
+.ki-legs {
+  fill: var(--deep);
+}
+.ki-kurta {
+  fill: var(--k2);
+}
+.wr-kite-basant .ki-kurta {
+  fill: var(--h3);
+}
+.ki-arm {
+  stroke: #a8663f;
+  stroke-width: 8;
+}
+.ki-skin {
+  fill: #a8663f;
+}
+.ki-hair {
+  fill: #201318;
+}
+.ki-spool {
+  fill: var(--k1);
+}
+.ki-flyer {
+  cursor: pointer;
+}
+.is-live:not(.is-still) .ki-flyer,
+.is-live:not(.is-still) .ki-string {
+  transition: none;
+}
+.wr-kite:not(.is-still) .ki-sway {
+  animation: ki-sway 5s ease-in-out infinite alternate;
+}
+@keyframes ki-sway {
+  from {
+    transform: rotate(6deg);
+  }
+  to {
+    transform: rotate(26deg);
+  }
+}
+.is-looping .ki-loop {
+  animation: ki-loop 1.4s cubic-bezier(0.45, 0, 0.3, 1);
+}
+@keyframes ki-loop {
+  30% {
+    transform: translate(-90px, -70px) rotate(-120deg);
+  }
+  65% {
+    transform: translate(-60px, 60px) rotate(-260deg);
+  }
+  to {
+    transform: rotate(-360deg);
+  }
+}
+.wr-kite:not(.is-still) :is(.ki-cloud1, .ki-cloud3) {
+  animation: ki-drift 26s ease-in-out infinite alternate;
+}
+.wr-kite:not(.is-still) :is(.ki-cloud2, .ki-others) {
+  animation: ki-drift 19s ease-in-out infinite alternate-reverse;
+}
+@keyframes ki-drift {
+  from {
+    transform: translateX(-46px);
+  }
+  to {
+    transform: translateX(46px);
+  }
+}
+
+/* Only the papers take the pointer, so the kite behind them can be pressed. */
+.ki-page {
+  position: relative;
+  z-index: 1;
+  padding: 0 clamp(24px, 6cqw, 96px);
+  pointer-events: none;
+}
+.ki-page :is(a, button, .ki-paper, .ki-skills, h1, h2, p, .ki-button) {
+  pointer-events: auto;
+}
+.ki-top {
+  min-height: var(--wr-screen);
+  padding-top: clamp(40px, 9cqw, 104px);
+  color: var(--onsky);
+}
+.ki-name {
+  max-width: 6.4em;
+  font: 800 min(11.4cqw, 62cqw / (var(--n) * 0.56)) / 0.82 var(--round) !important;
+  letter-spacing: -0.045em;
+}
+.ki-headline {
+  max-width: 19em;
+  margin-top: 26px !important;
+  font: 700 30px/1.2 var(--round) !important;
+  text-wrap: balance;
+}
+.ki-note {
+  max-width: 26em;
+  margin-top: 8px !important;
+  font-size: 21px !important;
+}
+.ki-ways {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px 24px;
+  max-width: 660px;
+  margin-top: 26px;
+}
+.ki-button {
+  min-height: 56px !important;
+  padding: 4px 28px 0;
+  border-radius: 28px;
+  background: var(--onsky);
+  color: var(--s1);
+  font: 700 20px/1 var(--round);
+}
+.wr-kite:not(.wr-kite-starry) .ki-button {
+  color: #fff;
+}
+a.ki-button {
+  transition: transform 0.3s cubic-bezier(0.2, 1.6, 0.4, 1);
+}
+a.ki-button:hover {
+  transform: translateY(-3px) rotate(-1.5deg);
+}
+.ki-contact {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 20px;
+  font-weight: 600;
+}
+.ki-paper {
+  position: relative;
+  max-width: 640px;
+  margin-bottom: 96px;
+  padding: 38px 42px 40px;
+  border-radius: 28px;
+  background: var(--paper);
+  box-shadow: 0 24px 44px -26px color-mix(in oklab, var(--deep) 60%, transparent);
+}
+.ki-title {
+  color: var(--a);
+  font: 700 21px/1.3 var(--round) !important;
+}
+.ki-onsky {
+  color: var(--onsky);
+}
+.ki-first {
+  margin-top: 8px !important;
+  font: 700 36px/1.12 var(--round) !important;
+  letter-spacing: -0.02em;
+  text-wrap: pretty;
+}
+.ki-more {
+  margin-top: 14px !important;
+}
+.ki-role {
+  margin-top: 2px !important;
+  font: 700 34px/1.12 var(--round) !important;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+.ki-place {
+  margin-top: 4px !important;
+  color: var(--soft);
+}
+.ki-big {
+  margin-top: 26px !important;
+  color: var(--a);
+  font: 800 116px/0.86 var(--round) !important;
+  letter-spacing: -0.05em;
+}
+.ki-big.is-mid {
+  font-size: 92px !important;
+}
+.ki-big.is-long {
+  font-size: 66px !important;
+}
+.ki-big small {
+  font-size: 0.5em;
+  letter-spacing: -0.02em;
+}
+.ki-lead {
+  margin-top: 8px !important;
+  font-size: 23px !important;
+  line-height: 1.4;
+}
+.ki-points {
+  display: grid;
+  gap: 10px;
+  margin-top: 18px !important;
+}
+.ki-points .wr-fig {
+  font-weight: 600;
+}
+.ki-points li {
+  position: relative;
+  padding-left: 26px !important;
+}
+/* A small kite for each line */
+.ki-points li::before {
+  content: '';
+  position: absolute;
+  top: 9px;
+  left: 1px;
+  width: 11px;
+  height: 11px;
+  border-radius: 1px;
+  background: linear-gradient(135deg, var(--k1) 50%, var(--k3) 50%);
+  transform: rotate(45deg);
+}
+.ki-link {
+  display: inline-block;
+  margin-top: 16px;
+  color: var(--a) !important;
+  font-weight: 600;
+}
+.ki-study + .ki-study {
+  margin-top: 24px;
+}
+.ki-lines {
+  margin-top: 6px !important;
+  font-size: 22px !important;
+}
+.is-small {
+  width: fit-content;
+  min-width: min(420px, 100%);
+}
+
+/* What they can do, pegged on a washing line */
+.ki-washing {
+  max-width: 820px;
+  margin-bottom: 104px;
+}
+.ki-washing .ki-title {
+  display: inline-block;
+  padding: 6px 18px 2px;
+  border-radius: 16px;
+  background: var(--paper);
+  color: var(--a);
+}
+.ki-skills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0;
+  margin-top: 8px !important;
+}
+.ki-skills li {
+  position: relative;
+  padding: 24px 9px 10px;
+}
+.ki-skills li::before {
+  content: '';
+  position: absolute;
+  top: 18px;
+  right: 0;
+  left: 0;
+  border-top: 2px solid var(--onsky);
+}
+.ki-skills span {
+  position: relative;
+  display: block;
+  padding: 16px 20px 11px;
+  border-radius: 3px 3px 12px 12px;
+  background: var(--paper);
+  font: 700 22px/1.1 var(--round);
+  transform-origin: 50% -6px;
+}
+.ki-skills span::before {
+  content: '';
+  position: absolute;
+  top: -13px;
+  left: calc(50% - 4px);
+  width: 8px;
+  height: 22px;
+  border-radius: 3px;
+  background: var(--k1);
+}
+.ki-skills li:nth-child(3n + 2) span {
+  background: var(--k2);
+  color: var(--deep);
+}
+.ki-skills li:nth-child(3n + 2) span::before {
+  background: var(--k3);
+}
+.wr-kite-basant .ki-skills li:nth-child(3n + 2) span {
+  background: #ffe9a8;
+}
+.wr-kite:not(.is-still) .ki-skills span {
+  animation: ki-hang 3.4s ease-in-out infinite alternate;
+}
+.ki-skills li:nth-child(2n) span {
+  animation-delay: -1.3s !important;
+}
+.ki-skills li:nth-child(3n) span {
+  animation-delay: -2.2s !important;
+}
+@keyframes ki-hang {
+  from {
+    transform: rotate(-2.6deg);
+  }
+  to {
+    transform: rotate(2.6deg);
+  }
+}
+.ki-end {
+  padding: 40px 0 12px;
+}
+.ki-write {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px 24px;
+  width: fit-content;
+  max-width: 100%;
+  margin-bottom: 120px;
+  font: 800 min(60px, 76cqw / (var(--n) * 0.56)) / 1 var(--round);
+  letter-spacing: -0.035em;
+}
+.wr .ki-copy {
+  min-height: 48px;
+  padding: 4px 22px 0;
+  border-radius: 24px;
+  background: var(--a);
+  color: #fff;
+  font: 700 18px/1 var(--round);
+  letter-spacing: 0;
+}
+.ki-foot .wr-foot {
+  width: fit-content;
+  padding: 0 18px;
+  border-radius: 20px;
+  background: var(--paper);
+  color: var(--ink);
+}
+@container wr (max-width: 860px) {
+  .ki-page {
+    padding: 0 16px;
+  }
+  .ki-top {
+    padding: 36px 6px 0;
+  }
+  .ki-name {
+    font-size: min(22cqw, 88cqw / (var(--n) * 0.56)) !important;
+  }
+  .ki-headline {
+    margin-top: 14px !important;
+    font-size: 23px !important;
+  }
+  .ki-ways {
+    display: block;
+    margin-top: 14px;
+  }
+  .ki-contact {
+    margin-top: 6px !important;
+    font-size: 17px;
+  }
+  .ki-contact a {
+    padding: 7px 0;
+  }
+  .ki-paper {
+    margin-bottom: 150px;
+    padding: 28px 24px 30px;
+  }
+  .ki-first {
+    font-size: 29px !important;
+  }
+  .ki-role {
+    font-size: 28px !important;
+  }
+  .ki-big {
+    font-size: 23cqw !important;
+  }
+  .ki-big.is-mid {
+    font-size: 18cqw !important;
+  }
+  .ki-big.is-long {
+    font-size: 13.4cqw !important;
+  }
+  .ki-lead {
+    font-size: 20px !important;
+  }
+  .ki-washing {
+    margin-bottom: 140px;
+  }
+  .ki-skills span {
+    font-size: 19px;
+  }
+}

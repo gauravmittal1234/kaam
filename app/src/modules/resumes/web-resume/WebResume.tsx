@@ -5,6 +5,7 @@ import { Bento } from './Bento';
 import { Docs } from './Docs';
 import { Feature } from './Feature';
 import { Index } from './Index';
+import { Kite } from './Kite';
 import { Launch } from './Launch';
 import type { DesignProps } from './parts';
 import { Quiet } from './Quiet';
@@ -21,6 +22,7 @@ const DRAWN: Record<WebDesign, { Design: ComponentType<DesignProps>; pull: Pull 
   docs: { Design: Docs, pull: 'none' },
   bento: { Design: Bento, pull: 'top' },
   quiet: { Design: Quiet, pull: 'none' },
+  kite: { Design: Kite, pull: 'each' },
 } as never;
 
 /**

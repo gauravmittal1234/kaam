@@ -419,4 +419,41 @@ const DESIGNS = {
       for (const plate of plates) plate.classList.toggle('is-now', plate === now);
     };
   },
+  /** A kite on its string: it climbs with the scroll, leans to the pointer and loops when pressed. */
+  kite({ root, on, all, still, later }) {
+    const [scene] = all('.ki-scene');
+    const [flyer] = all('.ki-flyer');
+    const [string] = all('.ki-string');
+    if (!scene || !flyer || !string) return null;
+    let [leanX, leanY] = [0, 0];
+    const draw = () => {
+      const p = Number(root.style.getPropertyValue('--p')) || 0;
+      const box = scene.getBoundingClientRect();
+      // How much of the picture's own width is seen: it is cut at the sides on a phone.
+      const half = Math.min(1440, (box.width / Math.max(1, box.height)) * 900) / 2;
+      const isWide = half > 400;
+      const sway = Math.sin(p * Math.PI * 5);
+      const x = 720 + half * (isWide ? 0.56 + sway * 0.16 : 0.56 + sway * 0.24) + leanX * 40;
+      const y = (isWide ? 330 : 492) - Math.min(1, p * 2.2) * (isWide ? 60 : 250) + leanY * 26;
+      flyer.setAttribute('transform', `translate(${x.toFixed(1)} ${y.toFixed(1)}) scale(${isWide ? 1 : 0.66})`);
+      const hand = 604 + p * 900;
+      string.setAttribute(
+        'd',
+        `M742 ${hand.toFixed(1)}Q${(742 + (x - 742) * 0.62).toFixed(1)} ${(hand - (hand - y) * 0.2).toFixed(1)} ${x.toFixed(1)} ${y.toFixed(1)}`,
+      );
+    };
+    if (!still) {
+      on(root, 'pointermove', (event) => {
+        const box = root.getBoundingClientRect();
+        leanX = (event.clientX - box.left) / box.width - 0.5;
+        leanY = event.clientY / innerHeight - 0.5;
+        requestAnimationFrame(draw);
+      });
+      on(flyer, 'click', () => {
+        flyer.classList.add('is-looping');
+        later(() => flyer.classList.remove('is-looping'), 1500);
+      });
+    }
+    return draw;
+  },
 };
