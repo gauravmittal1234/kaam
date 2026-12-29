@@ -382,6 +382,7 @@ export async function buildPitchView(loaded: Loaded, context: PitchContext): Pro
       voidedAt: pitch.approvalVoidedAt,
       // Not part of `approvalState`: a hold must not cancel an approval the candidate gave.
       blockers: isOnHold ? [PITCH_ON_HOLD, ...state.blockers] : state.blockers,
+      fingerprint: currentHash(state),
     },
   };
 }

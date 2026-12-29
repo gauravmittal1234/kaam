@@ -93,7 +93,7 @@ const pitchOf = (over: Partial<PitchView> = {}): PitchView => ({
   contactHelp: null,
   voice: { isAvailable: true, isIncluded: false, durationSeconds: 30 },
   research: null,
-  approval: { approvedAt: null, voidedAt: null, blockers: [] },
+  approval: { approvedAt: null, voidedAt: null, blockers: [], fingerprint: 'as-shown' },
   ...over,
 });
 
@@ -107,14 +107,19 @@ const render = (
     </ToastProvider>,
   );
 
-const approval = { approvedAt: at, voidedAt: null, blockers: [] };
-const CONTROLS = /<(form|input|select|textarea|fieldset)\b|Approve this pitch|>Restore|>Remove/;
+const approval = { approvedAt: at, voidedAt: null, blockers: [], fingerprint: 'as-shown' };
+/** The one press that sends it, handed in by outreach, and the one that applies, by hiring. */
+const sendAct = <button>Send to Priya Example</button>;
+const applyAct = <button>Apply through Rolish</button>;
+const CONTROLS = /<(form|input|select|textarea|fieldset)\b|Send to Priya|>Restore|>Remove/;
 
 describe('a pitch still in review', () => {
-  it('can be edited and approved', () => {
-    const out = render(pitchOf());
+  it('can be edited and sent, with one button for it', () => {
+    const out = render(pitchOf(), { sendAct });
     expect(out).toMatch(CONTROLS);
-    expect(out).toContain('Approve this pitch');
+    expect(out).toContain('Send to Priya Example');
+    expect(out).toContain('Nothing goes until you confirm it.');
+    expect(out).not.toMatch(/Approve/);
     expect(out).toContain('Needs your review');
   });
 
@@ -155,14 +160,14 @@ describe('a pitch they applied with through Rolish', () => {
 });
 
 describe('a pitch for a role that takes applications through Rolish', () => {
-  const apply = { blockers: [] };
+  const apply = { blockers: [], act: applyAct };
   it('has applying as its main button, and email as the second choice', () => {
-    const out = render(pitchOf(), { apply });
-    expect(out).toMatch(/href="\/apply\/12"[^>]*>Review and apply/);
-    expect(out).not.toContain('Approve this pitch');
-    expect(out).toContain('Send it by email instead');
-    expect(out).toContain('Approve for email');
-    expect(out).toContain('The hiring team at Tidewater Pay, on Rolish');
+    const out = render(pitchOf(), { apply, sendAct: <button>Email Priya Example</button> });
+    expect(out).toContain('Apply through Rolish');
+    expect(out).toContain('By email instead');
+    // Folded away with the people, not beside the main button.
+    expect(out.indexOf('Email Priya Example')).toBeLessThan(out.indexOf('apply-bar'));
+    expect(out).toContain('Their hiring team, on Rolish');
     expect(out).not.toContain('People, needs you');
   });
 
@@ -170,27 +175,30 @@ describe('a pitch for a role that takes applications through Rolish', () => {
     const plan = { ...pitchOf().plan!, to: null };
     const blocked = { ...pitchOf().approval, blockers: ['Add at least one person.'] };
     const out = render(pitchOf({ recipients: [], plan, approval: blocked }), { apply });
-    expect(out).toContain('Review and apply');
-    expect(out).not.toContain('Before you can approve');
-    expect(out).not.toContain('Approve for email');
+    expect(out).toContain('Apply through Rolish');
+    expect(out).not.toContain('Before you can');
+    expect(out).not.toContain('email-instead');
   });
 
   it('says what is in the way instead of leading to a page that refuses', () => {
-    const out = render(pitchOf(), { apply: { blockers: ['Fix the resume first.'] } });
+    const out = render(pitchOf(), {
+      apply: { blockers: ['Fix the resume first.'], act: applyAct },
+    });
     expect(out).toContain('Before you can apply');
     expect(out).toContain('Fix the resume first.');
-    expect(out).not.toContain('href="/apply/12"');
+    expect(out).not.toContain('>Apply through Rolish</button>');
   });
 });
 
 describe('somebody who had a pitch this week', () => {
   it('is said before anything is pressed, with choosing someone else as the way on', () => {
     const out = render(pitchOf(), {
+      sendAct,
       tooSoon: { from: at, text: 'You can write to them from 4 Jan.' },
     });
     expect(out).toContain('You can write to them from 4 Jan.');
     expect(out).toContain('Choose someone else');
-    expect(out).not.toContain('Approve this pitch');
+    expect(out).not.toContain('Send to Priya');
     // The badge gives the day, in place of asking for a review.
     expect(out).toMatch(/data-testid="pitch-status"[^>]*>(<[^>]+>)*Can go from \d{1,2} \w{3}/);
     expect(out).not.toContain('Needs your review');
@@ -198,21 +206,39 @@ describe('somebody who had a pitch this week', () => {
 });
 
 describe('the three steps', () => {
-  it('stand in the order they are done: To, Read, Send', () => {
-    const out = render(pitchOf());
-    const at = ['>To<', '>Read<', 'Send to '].map((words) => out.indexOf(words));
+  it('stand in the order they are done: Who gets it, Read, Send', () => {
+    const out = render(pitchOf(), { sendAct });
+    const at = ['>Who gets it<', '>Read<', 'Send to Priya'].map((words) => out.indexOf(words));
     expect(Math.min(...at)).toBeGreaterThan(-1);
     expect(at).toEqual(at.toSorted((a, b) => a - b));
   });
 
-  it('end on their own page when there is no address, with nothing to approve', () => {
+  it('end on their own page when there is no address, with nothing to send', () => {
     const plan = { ...pitchOf().plan!, to: null };
     const out = render(pitchOf({ recipients: [], plan }), {
+      sendAct,
       applyOnPage: <button>Apply on their page with this pitch</button>,
     });
-    expect(out).toContain('No address there yet');
+    expect(out).toContain('No address found yet');
     expect(out).toContain('Apply on their page with this pitch');
-    expect(out).not.toContain('Approve this pitch');
+    expect(out).not.toContain('Send to Priya');
+  });
+
+  it('keep who gets it on one line, with what changes it folded away', () => {
+    const out = render(pitchOf(), { sendAct });
+    expect(out).toMatch(/data-testid="mail-to"[\s\S]*Priya Example[\s\S]*priya@tidewater.example/);
+    expect(out).toMatch(/aria-expanded="false" aria-controls="recipient-choices"/);
+    expect(out).toMatch(/id="recipient-choices"[^>]* hidden=""/);
+    // With nobody to write to there is nothing to fold.
+    const plan = { ...pitchOf().plan!, to: null };
+    const nobody = render(pitchOf({ recipients: [], plan }));
+    expect(nobody).not.toMatch(/id="recipient-choices"[^>]* hidden=""/);
+  });
+
+  it('say what follows for exactly these people', () => {
+    expect(render(pitchOf())).toContain(
+      'No follow-up is planned: everyone on this pitch gets this email.',
+    );
   });
 });
 
@@ -224,31 +250,32 @@ describe('the email way of a role that takes applications on Rolish', () => {
 
   it('never sends them off to the company’s own page', () => {
     expect(render(pitchOf({ contactHelp: help }))).toContain('Open the application page');
-    expect(render(pitchOf({ contactHelp: help }), { apply: { blockers: [] } })).not.toContain(
-      'Open the application page',
-    );
+    expect(
+      render(pitchOf({ contactHelp: help }), { apply: { blockers: [], act: applyAct } }),
+    ).not.toContain('Open the application page');
   });
 
   it('says a weekly limit there, and does not mark People as theirs to do', () => {
     const out = render(pitchOf(), {
-      apply: { blockers: [] },
+      apply: { blockers: [], act: applyAct },
+      sendAct,
       tooSoon: { from: at, text: 'You can write to them from 4 Jan.' },
     });
     expect(out).toContain('You can write to them from 4 Jan.');
-    expect(out).toContain('Review and apply');
-    expect(out).not.toContain('Approve for email');
+    expect(out).toContain('Apply through Rolish');
+    expect(out).not.toContain('Send to Priya');
     expect(out).not.toContain('needs you');
   });
 });
 
 describe('a pitch with a part missing', () => {
-  it('still shows the parts that did load, with nothing to approve', () => {
+  it('still shows the parts that did load, with nothing to send', () => {
     const email = pitchOf().documents!.email;
-    const out = render(pitchOf({ documents: null, partDocuments: [email] }));
+    const out = render(pitchOf({ documents: null, partDocuments: [email] }), { sendAct });
     expect(out).toContain('data-testid="pitch-unreadable"');
     expect(out).toContain('data-testid="part-document"');
     expect(out).toContain(email.body);
-    expect(out).not.toContain('Approve this pitch');
+    expect(out).not.toContain('Send to Priya');
   });
 });
 
@@ -289,8 +316,8 @@ describe('somebody the candidate knows at the company', () => {
 describe('a pitch that has been sent', () => {
   const sent = pitchOf({ status: 'approved', sentAt: at, approval });
 
-  it('is read-only: no forms, no editing, no approval', () => {
-    const out = render(sent);
+  it('is read-only: no forms, no editing, no sending', () => {
+    const out = render(sent, { sendAct });
     expect(out).not.toMatch(CONTROLS);
     expect(out).not.toMatch(/Edit<span/);
     // What was sent is still all there.
@@ -308,7 +335,7 @@ describe('a pitch that has been sent', () => {
 
 describe('a pitch whose email is on its way', () => {
   it('cannot be changed while it is being sent', () => {
-    const out = render(pitchOf({ status: 'approved', approval }), { isSending: true });
+    const out = render(pitchOf({ status: 'approved', approval }), { isSending: true, sendAct });
     expect(out).not.toMatch(CONTROLS);
   });
 });

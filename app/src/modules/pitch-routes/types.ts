@@ -48,3 +48,24 @@ export function routeText(route: PitchRoute): string {
       return 'Cannot be pitched now';
   }
 }
+
+/** The same in one sentence, on the page of the job: how a pitch for it goes out. */
+export function routeLine(route: PitchRoute, companyName: string): string {
+  switch (route.kind) {
+    case 'rolish':
+      return 'They take applications on Rolish. Your pitch goes straight to the hiring team.';
+    case 'person':
+    case 'inbox': {
+      const who = route.kind === 'inbox' ? 'their careers inbox' : (route.to?.name ?? 'a person');
+      return route.opensOn
+        ? `An email to ${who} can go from ${shortDay(route.opensOn)}. You can write it today.`
+        : `Your pitch goes to ${who} by email, from you.`;
+    }
+    case 'none':
+      return route.applyUrl
+        ? 'We look for an inbox while we write. If there is none, use your pitch on their page.'
+        : 'We look for an inbox while we write. You can also add somebody who works there.';
+    case 'closed':
+      return route.reason ?? `${companyName} cannot be pitched now.`;
+  }
+}

@@ -104,9 +104,9 @@
   gap: 24px 48px;
   align-items: center;
   padding: 40px 48px 0;
-  border-radius: 20px;
-  background: var(--ink);
-  color: #fff;
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  background: linear-gradient(110deg, var(--surface) 30%, var(--ind-soft));
   overflow: hidden;
 }
 .draft {
@@ -115,6 +115,7 @@
   padding: 40px 44px;
   border-radius: 14px 14px 0 0;
   background: var(--surface);
+  box-shadow: var(--shadow-pop);
 }
 .draft i {
   display: block;
@@ -257,7 +258,7 @@
   text-wrap: balance;
 }
 .writing .small {
-  color: var(--line2);
+  color: var(--mute);
   font-variant-numeric: tabular-nums;
 }
 .steps {
@@ -272,11 +273,11 @@
   position: relative;
   height: 6px;
   border-radius: 3px;
-  background: var(--ink2);
+  background: var(--line2);
   overflow: hidden;
 }
 .steps li[data-state='done'] {
-  background: var(--mar);
+  background: var(--ind);
 }
 .steps li[data-state='now']::after {
   content: '';
@@ -284,7 +285,7 @@
   inset: 0;
   width: 50%;
   border-radius: 3px;
-  background: var(--mar);
+  background: var(--ind);
   animation: run 1.4s ease-in-out infinite;
 }
 @keyframes run {
@@ -307,9 +308,10 @@
   align-items: center;
   gap: 14px;
   padding: 12px 16px;
-  border: 1px solid var(--ink2);
+  border: 1px solid var(--line);
   border-radius: 12px;
-  color: var(--line2);
+  background: var(--surface);
+  color: var(--mute);
   overflow-wrap: anywhere;
   transition:
     background-color var(--move),
@@ -331,8 +333,8 @@
 }
 .writing[data-stage='research'] li:is([data-source='post'], [data-source='site']),
 .writing:is([data-stage='writing'], [data-stage='checking']) .sourceCards li {
-  border-color: var(--mar);
-  background: var(--mar);
+  border-color: var(--ind);
+  background: var(--ind-soft);
   color: var(--ink);
 }
 @media (prefers-reduced-motion: reduce) {
@@ -385,10 +387,25 @@
 .page {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: 32px;
+  gap: 24px;
   width: 100%;
   max-width: 800px;
   margin-inline: auto;
+}
+/* What became of it: as wide as the pitch beneath it. */
+.sending {
+  width: 100%;
+  max-width: 800px;
+  margin-inline: auto;
+  scroll-margin-top: 80px;
+}
+.stepLine {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  min-height: 32px;
 }
 .step {
   display: grid;
@@ -419,44 +436,108 @@
   margin-right: 10px;
   vertical-align: middle;
 }
-/* The first step is a card of its own; the second is the letter. */
+/* The first step is one line; the second is the letter. */
 .to {
   --pad: 24px;
   border-radius: 14px;
   background: var(--surface);
   overflow: clip;
+  scroll-margin-top: 80px;
 }
-.onRolish {
+.toLine {
   display: flex;
-  gap: 10px;
-  padding: 16px 24px;
-  border-radius: 14px;
-  background: var(--surface);
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  min-height: 64px;
+  padding: 8px 12px 8px var(--pad);
+}
+.toLine > button {
+  flex: none;
+}
+.toLine + div {
+  border-top: 1px solid var(--line);
+}
+.toWho {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+.toWho > :first-child:not(:only-child) {
+  flex: none;
+}
+.toWho > :last-child {
+  min-width: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 10px;
+  overflow-wrap: anywhere;
+}
+.toWho b {
+  font: var(--t-row);
+}
+.toWho > :last-child > span {
   color: var(--ink2);
 }
-.onRolish svg {
-  flex: none;
-  margin-top: 2px;
+.toWho small {
+  flex-basis: 100%;
+  font: var(--t-meta);
+  color: var(--mute);
+}
+/* The two files, named beside the step in which they are read. */
+.toRead {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.toRead button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 36px;
+  padding: 0 14px 0 12px;
+  border: 1px solid var(--line2);
+  border-radius: var(--r-full);
+  background: var(--surface);
+  font: var(--t-label);
+  transition:
+    background-color var(--fast),
+    border-color var(--fast);
+}
+.toRead button:hover {
+  border-color: var(--ind);
+  background: var(--ind-soft);
+}
+.toRead button > svg {
+  color: var(--mute);
+}
+.openedMark {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font: var(--t-meta);
+  color: var(--mute);
+}
+.openedMark[data-opened] {
   color: var(--green);
 }
-.onRolish b {
-  color: var(--ink);
+.openedMark svg {
+  width: 14px;
+  height: 14px;
+  color: inherit;
+}
+.unopened {
+  color: var(--ink2);
+}
+.unopened button {
+  padding: 4px 0;
+  color: var(--ind);
   font-weight: 600;
 }
-.instead > summary {
-  width: max-content;
-  padding: 10px 0;
-  list-style: none;
-  color: var(--ind);
-  font: var(--t-label);
-  cursor: pointer;
-}
-.instead > summary::-webkit-details-marker {
-  display: none;
-}
-.instead > .section {
-  --pad: 0px;
-  border: 0;
+.unopened button:hover {
+  text-decoration: underline;
 }
 /* Everything that is not a step, on one quiet line. */
 .more {
@@ -558,11 +639,22 @@
   flex: none;
   color: var(--mute);
 }
-.docName svg:last-child {
+.docName .openedMark {
+  margin-left: auto;
+}
+.docName .openedMark svg {
+  margin: 0;
+  transform: none !important;
+  color: inherit;
+}
+.docName button > .openedMark + svg:last-child {
+  margin-left: 0;
+}
+.docName button > svg:last-child {
   margin-left: auto;
   transition: transform var(--menu);
 }
-.docName button[aria-expanded='true'] svg:last-child {
+.docName button[aria-expanded='true'] > svg:last-child {
   transform: rotate(180deg);
 }
 .tabCount {
@@ -625,7 +717,7 @@
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .docName svg:last-child {
+  .docName button > svg:last-child {
     transition: none;
   }
   .page[data-arrived] .mail > *,
@@ -665,18 +757,6 @@
 }
 .chip span {
   color: var(--ink2);
-}
-a.chip:hover {
-  border-color: var(--ind);
-  background: var(--ind-soft);
-  text-decoration: none !important;
-}
-.chip[data-empty] {
-  padding-left: 12px;
-  border: 1px dashed var(--mar-text);
-  background: var(--mar-soft);
-  color: var(--mar-text) !important;
-  font-weight: 600 !important;
 }
 .withVoice {
   display: flex;
@@ -1254,10 +1334,6 @@ a.chip:hover {
   font: var(--t-row);
   color: var(--ink);
 }
-.barShort,
-.approveNote {
-  display: none;
-}
 .barText ul {
   margin: 0;
   padding-left: 18px;
@@ -1272,41 +1348,6 @@ a.chip:hover {
   gap: 4px;
   max-width: 260px;
 }
-.ready {
-  border-radius: 20px;
-  background: var(--surface);
-  overflow: clip;
-}
-.readyHead {
-  padding: 24px 24px 0;
-}
-.readyHead h2 {
-  display: flex;
-  align-items: center;
-  font: var(--t-section);
-}
-.readyHead p {
-  max-width: 72ch;
-  margin-top: 8px;
-  color: var(--ink2);
-}
-.readyHead a {
-  color: var(--ind);
-  font-weight: 600;
-}
-.send {
-  padding: 20px 24px 24px;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 16px;
-}
-/* The notice about Rolish comes as a card of its own; here it is already in one. */
-.send > [data-testid='also-on-rolish'],
-.send > [data-testid='also-on-rolish'] > div {
-  border: 0;
-  padding: 0;
-}
-
 @media (max-width: 960px) {
   .document {
     --pad: 24px;
@@ -1321,6 +1362,18 @@ a.chip:hover {
   }
 }
 @media (max-width: 640px) {
+  /* Read out, not drawn: step 3 says the same, and the email is what the first screen is for. */
+  .headState[data-in-steps] {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  /* "Change" beside who gets it does the same. */
+  .twoActs > :last-child {
+    display: none;
+  }
   .document {
     --pad: 16px;
   }
@@ -1336,17 +1389,13 @@ a.chip:hover {
     padding: 6px 12px 6px 6px;
     border-radius: 12px;
   }
-  .chip:not([data-empty]) > * {
+  .chip > * {
     grid-column: 2;
   }
-  .chip:not([data-empty]) > :first-child {
+  .chip > :first-child {
     grid-area: 1 / 1 / 4 / 2;
   }
-  .chip[data-empty] {
-    display: inline-flex;
-    padding: 0 14px;
-  }
-  /* One line: who it goes to, and the button. What approving means stands above the words. */
+  /* The button alone, as wide as the screen. What is in the way comes above it. */
   .bar {
     gap: 12px;
     padding-block: 8px;
@@ -1362,41 +1411,54 @@ a.chip:hover {
   .barMore {
     display: none;
   }
-  .barShort {
-    display: block;
+  .barText:not([data-more], :has(.barWarning)) {
+    display: none;
   }
-  .approveNote {
-    display: flex;
-    gap: 8px;
-    padding: 0 4px;
-    color: var(--ink2);
+  .barText:not([data-more]) h2 {
+    display: none;
   }
-  .approveNote svg {
-    flex: none;
-    margin-top: 2px;
+  .bar > :last-child:not(.barText),
+  .bar > :last-child button {
+    width: 100%;
+  }
+  .toLine {
+    min-height: 56px;
+    padding-right: 4px;
+  }
+  .toWho > :last-child {
+    display: grid;
+  }
+  .toRead {
+    flex: 1 0 100%;
+    flex-wrap: nowrap;
+  }
+  .toRead button {
+    flex: 1 1 auto;
+    min-width: 0;
+    min-height: 44px;
+    justify-content: center;
+    padding: 0 10px;
+    white-space: nowrap;
+  }
+  .toRead button > svg {
+    display: none;
   }
   /* What is in the way needs its whole width. */
-  .bar:is(:has(.barText ul), :has(.twoActs)) {
+  .bar:is(:has([data-more]), :has(.barWarning)) {
     flex-direction: column;
     align-items: stretch;
   }
   .approve {
     max-width: none;
   }
-  .readyHead {
-    padding: 20px 16px 0;
-  }
-  .send {
-    padding: 16px;
-  }
   .page {
-    gap: 24px;
+    gap: 16px;
+  }
+  .step {
+    gap: 8px;
   }
   .to {
     --pad: 16px;
-  }
-  .onRolish {
-    padding: 14px 16px;
   }
   .desk {
     padding: 0;

@@ -10,7 +10,7 @@ import {
   startPitchFromJobs,
   startPitchHere,
 } from './helpers';
-import { closeSheet, openPanel } from './pitch-panels';
+import { closeSheet, openPanel, openSend } from './pitch-panels';
 
 const APP_DIR = path.resolve(__dirname, '..');
 const SAMPLE_ROLE = 'Senior Product Manager, Checkout';
@@ -192,15 +192,16 @@ test('a hiring user checks their work email, posts a role, and a candidate finds
   });
   await page.goto(`/matches/${roleId}`);
   await expect(page.getByRole('heading', { level: 1, name: title })).toBeVisible();
-  await expect(page.getByText('Posted on Rolish', { exact: true })).toBeVisible();
-  await expect(page.getByRole('main')).toContainText('On site');
+  await expect(page.getByTestId('role-meta')).toContainText('Posted on Rolish');
+  await expect(page.getByTestId('role-meta')).toContainText('On site');
   await expect(page.getByTestId('role-description')).toContainText('<script>');
   expect(await page.evaluate(() => '__posted' in window)).toBe(false);
-  await expect(page.getByTestId('apply-rolish-card')).toContainText('Start a pitch for this role');
   await expectNoSidewaysScroll(page);
 
-  // Draft a pitch, read exactly what would go, approve it, and apply. No email is sent.
-  await expect(page.getByTestId('pitch-route').first()).toHaveText('Apply on Rolish');
+  // Draft a pitch, read exactly what would go, and apply with it. No email is sent.
+  await expect(page.getByTestId('pitch-route').first()).toContainText(
+    'They take applications on Rolish',
+  );
   await startPitchHere(page, title);
   await expect(page).toHaveURL(/\/pitches\/\d+$/);
   const pitchId = new URL(page.url()).pathname.split('/').pop() as string;
@@ -209,14 +210,20 @@ test('a hiring user checks their work email, posts a role, and a candidate finds
   });
   await page.goto(`/matches/${roleId}`);
   await page
-    .getByTestId('apply-rolish-card')
-    .getByRole('link', { name: 'Review and apply' })
+    .getByRole('link', { name: `Open pitch for ${title}` })
+    .filter({ visible: true })
+    .first()
     .click();
-  await expect(page).toHaveURL(new RegExp(`/apply/${pitchId}$`));
-  await expect(page.getByTestId('apply-content')).toContainText('An idea for your checkout team');
-  await expect(page.getByTestId('apply-content')).toContainText('Asha Sample');
+  await expect(page).toHaveURL(new RegExp(`/pitches/${pitchId}$`));
+  // Read once: the old address of the second reading leads back here.
+  await page.goto(`/apply/${pitchId}`);
+  await expect(page).toHaveURL(new RegExp(`/pitches/${pitchId}$`));
+  await expect(page.getByTestId('email-body')).toContainText('Asha Sample');
+  await page.getByTestId('apply-open').click();
+  const apply = page.getByRole('dialog', { name: /^Apply to / });
+  await expect(apply).toContainText('No email is sent');
   await expectNoSidewaysScroll(page);
-  await page.getByTestId('apply-through-rolish').click();
+  await apply.getByTestId('apply-through-rolish').click();
   await expect(page.getByTestId('applied-notice')).toBeVisible();
   await expect(
     page.getByRole('heading', { level: 1, name: 'You applied through Rolish' }),
@@ -269,7 +276,6 @@ test('a hiring user checks their work email, posts a role, and a candidate finds
   await eventually(page, async () => {
     await expect(page.getByText('No longer listed')).toBeVisible({ timeout: 1000 });
   });
-  await expect(page.getByTestId('apply-rolish-card')).toHaveCount(0);
   await hiring.close();
 });
 
@@ -318,11 +324,10 @@ test('a sent pitch reaches the hiring team without any pay, and a stage change s
   // Asked only now that the answer decides who is first.
   await page.getByTestId('recipients').getByLabel('About 50 to 500 people').check();
   await closeSheet(page);
-  await page.getByTestId('approval').getByRole('button', { name: 'Approve this pitch' }).click();
-  await expect(page.getByTestId('approved')).toContainText('Nothing has been sent');
+  const sheet = await openSend(page);
   // Before Send, the candidate is told the company's hiring team on Rolish will see it too.
-  await expect(page.getByTestId('also-on-rolish')).toContainText('they also see it on Rolish');
-  await page.getByTestId('send-pitch').click();
+  await expect(sheet.getByTestId('also-on-rolish')).toContainText('also see it on Rolish');
+  await sheet.getByTestId('send-pitch').click();
   await expect(page.getByTestId('sent')).toContainText(to, { timeout: 60_000 });
 
   // The worker's look takes it in: the candidate's tracker says the hiring team has it.
@@ -631,7 +636,7 @@ test('a company its own hiring user added takes no applications until Rolish rev
   await page.goto(`/matches/${roleId}`);
   await expect(page.getByTestId('not-reviewed')).toBeVisible();
   await expect(page.getByTestId('not-reviewed')).toContainText(domain);
-  await expect(page.getByTestId('apply-rolish-card')).toContainText(/not reviewed/i);
+  await expect(page.getByRole('link', { name: /^Start pitch for/ })).toHaveCount(0);
   await expectNoSidewaysScroll(page);
 
   // Someone at another domain who types the same name does not get a company.
@@ -667,7 +672,9 @@ test('a company its own hiring user added takes no applications until Rolish rev
   await expect(owner.page.getByTestId('waiting-for-review')).toHaveCount(0);
   await page.reload();
   await expect(page.getByTestId('not-reviewed')).toHaveCount(0);
-  await expect(page.getByTestId('apply-rolish-card')).toContainText('Start a pitch for this role');
+  await expect(page.getByTestId('pitch-route').first()).toContainText(
+    'They take applications on Rolish',
+  );
 
   // Leaves the sample matches as the other tests expect them.
   await owner.page.goto(`/hiring/roles/${roleId}`);

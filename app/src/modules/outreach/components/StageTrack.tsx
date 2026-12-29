@@ -61,8 +61,8 @@ const ENDINGS: { stage: TrackerStage; label: string; about: string }[] = [
 /**
  * Where one application stands, as steps across the top. The later ones are buttons: a press
  * on a step moves it there, and one that Rolish sets by itself says so and is no button.
- * How it ended is a choice of its own under them. A move that can be taken back is made at once, with Undo; one that
- * cannot is asked about first, because it also stops the follow-ups that have not gone.
+ * How it ended is a choice of its own under them. A move is made at once, with Undo; one that
+ * could not be taken back is asked about first.
  */
 export function StageSteps({
   pitchId,
@@ -73,6 +73,7 @@ export function StageSteps({
   dates,
   canSet,
   isSelfSent,
+  backTo = null,
   openFollowUps,
 }: {
   pitchId: number;
@@ -86,19 +87,30 @@ export function StageSteps({
   dates: Partial<Record<TrackerStage, string>>;
   canSet: boolean;
   isSelfSent: boolean;
+  /** The stage it had before the candidate moved it, when it can go back there. */
+  backTo?: 'sent' | 'replied' | null;
   openFollowUps: number;
 }) {
   const router = useRouter();
   const [isPending, start] = useTransition();
   const [asking, setAsking] = useState<TrackerStage | null>(null);
-  const [undo, setUndo] = useState<{ from: TrackerStage; to: TrackerStage } | null>(null);
+  const [undo, setUndo] = useState<{
+    from: TrackerStage;
+    to: TrackerStage;
+    stopped: number;
+  } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const isPast = (stage: TrackerStage) =>
     reached !== null &&
     !hasEnded(stage) &&
     TRACKER_STAGES.indexOf(stage) < TRACKER_STAGES.indexOf(reached);
   const settable: readonly TrackerStage[] = canSet
-    ? (isSelfSent ? OUTREACH_STAGES : MANUAL_STAGES).filter((stage) => !isPast(stage))
+    ? OUTREACH_STAGES.filter(
+        (stage) =>
+          stage === backTo ||
+          ((isSelfSent || (MANUAL_STAGES as readonly TrackerStage[]).includes(stage)) &&
+            !isPast(stage)),
+      )
     : [];
   const at = stages.indexOf(current);
   const isOver = ENDINGS.some(({ stage }) => stage === current);
@@ -114,12 +126,17 @@ export function StageSteps({
       const result = await reach(() => setStageAction(pitchId, to));
       setAsking(null);
       if (!result.ok) setError(result.error);
-      setUndo(result.ok && canUndo ? { from: current, to } : null);
+      setUndo(result.ok && canUndo ? { from: current, to, stopped: openFollowUps } : null);
       if (!isUnreached(result)) router.refresh();
     });
   };
   const press = (to: TrackerStage) => {
-    if (settable.includes(current) && openFollowUps === 0) move(to, true);
+    // What Rolish or the hiring team set can be gone back to, unless they are further on.
+    const isOwnToUndo =
+      (current === 'sent' || current === 'replied') &&
+      (reached === null || TRACKER_STAGES.indexOf(reached) <= TRACKER_STAGES.indexOf('replied'));
+    if (to === backTo) move(to, false);
+    else if (settable.includes(current) || isOwnToUndo) move(to, true);
     else setAsking(to);
   };
 
@@ -138,9 +155,15 @@ export function StageSteps({
               <span className={own.stepName} data-testid={isNow ? 'tracker-stage' : undefined}>
                 {names[stage]}
               </span>
-              {canPress && index > at ? (
+              {canPress && (index > at || stage === backTo) ? (
                 <span className={own.stepSet} aria-hidden="true">
-                  Move<i> here</i>
+                  {index > at ? (
+                    <>
+                      Move<i> here</i>
+                    </>
+                  ) : (
+                    'Move back'
+                  )}
                 </span>
               ) : null}
             </>
@@ -156,7 +179,7 @@ export function StageSteps({
                 <button
                   type="button"
                   disabled={isPending}
-                  aria-label={`Move to ${names[stage]}`}
+                  aria-label={`Move ${index < at ? 'back ' : ''}to ${names[stage]}`}
                   onClick={() => press(stage)}
                 >
                   {words}
@@ -206,7 +229,12 @@ export function StageSteps({
       <div role="status">
         {undo ? (
           <div className={own.undo} data-bottom-bar>
-            <span>Moved to {names[undo.to]}.</span>
+            <span>
+              Moved to {names[undo.to]}.
+              {undo.stopped > 0
+                ? ` ${undo.stopped === 1 ? 'The follow-up is' : `${undo.stopped} follow-ups are`} stopped.`
+                : ''}
+            </span>
             <Button
               size="sm"
               variant="quiet"
@@ -249,12 +277,7 @@ export function StageSteps({
           </>
         }
       >
-        <p>
-          {openFollowUps > 0
-            ? `This stops ${openFollowUps === 1 ? 'the follow-up' : `the ${openFollowUps} follow-ups`} that ${openFollowUps === 1 ? 'has' : 'have'} not gone out. `
-            : ''}
-          {settable.includes(current) ? '' : `You cannot move it back to ${names[current]}.`}
-        </p>
+        <p>You cannot move it back to {asking ? names[current] : ''}.</p>
       </Dialog>
     </>
   );

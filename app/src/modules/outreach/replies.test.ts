@@ -1,5 +1,5 @@
 import { afterAll, afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { closeDb, getPool } from '@/lib/db';
+import { closeDb, getDb, getPool } from '@/lib/db';
 import { LlmError } from '@/ports/llm';
 import { resetPorts } from '@/ports/registry';
 import {
@@ -16,6 +16,7 @@ import {
   checkReplies,
   discardDraft,
   dismissAnswer,
+  followStage,
   getAttention,
   getConversation,
   getTrackerPitch,
@@ -31,6 +32,7 @@ import {
   setStage,
   UNREADABLE_REPLY,
 } from './index';
+import { listEvents } from './queries';
 
 let world: OutreachWorld;
 let threadId: string;
@@ -247,6 +249,7 @@ describe('stages after "replied"', () => {
   beforeEach(async () => {
     world = await setUpOutreachWorld();
     await sendPitch(world, NOW);
+    threadId = (await messagesOf(world.pitchId))[0]!.provider_thread_id!;
   });
 
   it('are set by the candidate, recorded on the timeline, and stop pending follow-ups', async () => {
@@ -258,6 +261,54 @@ describe('stages after "replied"', () => {
     expect(view.timeline[0]).toMatchObject({ kind: 'stage_changed', detail: 'Interview' });
     await setStage(world.asha, world.pitchId, 'offer', { now: LATER });
     expect(await stage()).toBe('offer');
+  });
+
+  it('can be taken back to what truly happened, and the follow-ups wait again', async () => {
+    await setStage(world.asha, world.pitchId, 'interview', { now: LATER });
+    expect((await getTrackerPitch(world.asha, world.pitchId))!.backTo).toBe('sent');
+    await expect(setStage(world.asha, world.pitchId, 'replied')).rejects.toMatchObject({
+      code: 'validation',
+    });
+    await setStage(world.asha, world.pitchId, 'sent', { now: LATER });
+    expect(await stage()).toBe('sent');
+    expect(await statuses()).toEqual(['sent', 'planned', 'planned']);
+    const view = (await getTrackerPitch(world.asha, world.pitchId))!;
+    expect(view.backTo).toBeNull();
+    // Taken back at once it was a slip: the record stays, and the timeline does not tell it.
+    expect((await listEvents(world.pitchId)).map((event) => event.kind)).toContain(
+      'follow_ups_restored',
+    );
+    expect(view.timeline.map((event) => event.kind)).not.toContain('stage_changed');
+    // How it ended is a choice of theirs as well. A change of mind an hour later is told.
+    await setStage(world.asha, world.pitchId, 'withdrawn', { now: LATER });
+    const anHourLater = new Date(LATER.getTime() + 60 * 60_000);
+    await setStage(world.asha, world.pitchId, 'sent', { now: anHourLater });
+    expect(await stage()).toBe('sent');
+    expect(
+      (await getTrackerPitch(world.asha, world.pitchId))!.timeline.map((event) => event.kind),
+    ).toEqual(expect.arrayContaining(['stage_changed', 'follow_ups_restored']));
+  });
+
+  it('go back to a real reply, never past it', async () => {
+    await receive('Let us talk.');
+    await setStage(world.asha, world.pitchId, 'offer', { now: LATER });
+    await expect(setStage(world.asha, world.pitchId, 'sent')).rejects.toMatchObject({
+      code: 'validation',
+    });
+    await setStage(world.asha, world.pitchId, 'replied', { now: LATER });
+    expect(await stage()).toBe('replied');
+    expect(await statuses()).toEqual(['sent', 'cancelled', 'cancelled']);
+  });
+
+  it('that followed an interview or an offer are not taken back by hand', async () => {
+    await getDb().transaction((tx) =>
+      followStage(tx, world.asha, world.pitchId, 'interview', LATER),
+    );
+    expect((await getTrackerPitch(world.asha, world.pitchId))!.backTo).toBeNull();
+    await expect(setStage(world.asha, world.pitchId, 'sent')).rejects.toMatchObject({
+      code: 'validation',
+    });
+    expect(await stage()).toBe('interview');
   });
 
   it('cannot be set on another person’s pitch, on a pitch that is not sent, or to a made-up stage', async () => {

@@ -5,7 +5,6 @@ import { z } from 'zod';
 import { errors } from '@/lib/errors';
 import {
   addRecipient,
-  approvePitch,
   chooseOtherPerson,
   FOUND_TYPES,
   listOtherPeople,
@@ -164,16 +163,6 @@ export async function setPitchVoiceIntroAction(
   return asCandidate('pitch.set_voice_failed', async (user) => {
     const id = pitchIdOf(pitchId);
     await setVoiceIntroIncluded(user.id, id, include);
-    refresh(id);
-    return {};
-  });
-}
-
-/** Approve exactly what the pitch holds now. Nothing is sent. */
-export async function approvePitchAction(pitchId: unknown): Promise<ActionResult> {
-  return asCandidate('pitch.approve_failed', async (user) => {
-    const id = pitchIdOf(pitchId);
-    await approvePitch(user.id, id);
     refresh(id);
     return {};
   });

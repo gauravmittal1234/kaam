@@ -221,13 +221,14 @@ test('a candidate sees ranked matches with reasons, filters, saves, dismisses wi
   const facts = page.getByTestId('role-facts');
   if (isPhone) await page.getByRole('button', { name: 'About the company' }).click();
   await expect(facts).toContainText('Fintech');
-  await facts.getByRole('button', { name: 'Where this comes from' }).click();
-  await expect(facts.getByText('Sample data. This company is made up.')).toHaveCount(1);
+  const meta = page.getByTestId('role-meta');
+  await meta.getByRole('button', { name: 'Where this comes from' }).click();
+  await expect(meta.getByText('Sample data. This company is made up.')).toHaveCount(1);
   await page.keyboard.press('Escape');
-  await expect(page.getByText('Posted', { exact: true })).toBeVisible();
+  await expect(meta).toContainText(/ · Posted /);
   // Said in one line with the facts, each with its own day.
-  await expect(facts).toContainText(/First seen by us \d{1,2} \w{3,4} \d{4}/);
-  await expect(facts).toContainText(/Last checked \d{1,2} \w{3,4} \d{4}/);
+  await expect(meta).toContainText(/First seen by us \d{1,2} \w{3,4} \d{4}/);
+  await expect(meta).toContainText(/Last checked \d{1,2} \w{3,4} \d{4}/);
   // The description, as text.
   await expect(page.getByTestId('role-description').getByRole('listitem').first()).toHaveText(
     'Decide what the checkout team builds next and why',

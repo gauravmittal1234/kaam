@@ -285,6 +285,14 @@
   color: var(--ink2);
   max-width: 64ch;
 }
+/* Two ways on, under the words. */
+.ways {
+  grid-column: 2 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+}
 .nextNote {
   padding: 0 var(--pad) 16px calc(var(--pad) + 64px);
   color: var(--ink2);
@@ -520,6 +528,12 @@
   .nextMark {
     width: 40px;
     height: 40px;
+  }
+  .ways {
+    grid-column: 1 / -1;
+  }
+  .ways button {
+    flex: 1 1 auto;
   }
   .next > :is(a, button) {
     grid-column: 1 / -1;

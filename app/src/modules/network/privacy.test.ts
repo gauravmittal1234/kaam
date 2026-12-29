@@ -42,6 +42,8 @@ const MAY_IMPORT = [
   // Who a pitch can go to, before it is written: only how many people they know there.
   'app/(candidate)/pitches/new/page.tsx',
   'app/(candidate-records)/pitches/[pitchId]/page.tsx',
+  // An application that went to a shared inbox: who they know there, to write to next.
+  'app/(candidate-records)/tracker/[pitchId]/page.tsx',
   'app/actions/network.ts',
   'app/api/network/',
   // The side panel beside LinkedIn: the candidate's own browser, connected by the candidate.

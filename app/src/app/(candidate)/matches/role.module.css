@@ -27,6 +27,31 @@
   margin-top: 2px;
   color: var(--ink2);
 }
+.meta {
+  font: var(--t-meta);
+  color: var(--ink2);
+}
+/* The sign stands behind the last word, wherever the line breaks. */
+.meta > :last-child {
+  display: inline-block;
+  margin-block: -8px;
+  vertical-align: middle;
+}
+/* The button, and under it how a pitch goes out. */
+.do {
+  display: grid;
+  justify-items: end;
+  gap: 6px;
+  min-width: 0;
+}
+/* It may take two lines here: the sign stands with the first. */
+.do [data-route] {
+  align-items: flex-start;
+  line-height: 20px;
+}
+.do [data-route] svg {
+  margin-top: 2px;
+}
 .pay {
   display: flex;
   flex-wrap: wrap;
@@ -85,7 +110,7 @@
 .hero[data-pane] .who h2 {
   font: var(--t-section);
 }
-.hero[data-pane] .amount > p {
+.hero[data-pane] .amount > p:not([data-none]) {
   font: 600 20px/28px var(--disp);
 }
 .pane > :not(.hero, .hero + .paneBody) {
@@ -99,8 +124,12 @@
   padding: 14px var(--pad);
   justify-items: start;
 }
-.paneLine {
-  color: var(--ink2);
+.paneBody:empty {
+  display: none;
+}
+.hero[data-pane] .do {
+  justify-items: start;
+  width: 100%;
 }
 
 /* ---- why you ---- */
@@ -234,10 +263,6 @@
   align-items: center;
   gap: 4px 12px;
 }
-/* At the end of its line, so what it opens stays inside the column. */
-.about > :last-child {
-  margin-left: auto;
-}
 .payMore {
   margin-left: -8px;
 }
@@ -318,6 +343,10 @@
   /* The bar at the foot has it. */
   .hero:not([data-pane]) .pitch {
     display: none;
+  }
+  .do {
+    justify-items: start;
+    width: 100%;
   }
 }
 @media (max-width: 640px) {

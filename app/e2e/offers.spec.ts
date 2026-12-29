@@ -8,7 +8,7 @@ import {
   signInAsNew,
   startPitchFromJobs,
 } from './helpers';
-import { closeSheet, openPanel } from './pitch-panels';
+import { closeSheet, openPanel, sendPitchNow } from './pitch-panels';
 
 const APP_DIR = path.resolve(__dirname, '..');
 const SAMPLE_ROLE = 'Senior Product Manager, Checkout';
@@ -93,8 +93,7 @@ async function sendPitch(page: Page): Promise<{ pitchId: string; applicationId: 
   // Asked only now that the answer decides who is first.
   await page.getByTestId('recipients').getByLabel('About 50 to 500 people').check();
   await closeSheet(page);
-  await page.getByTestId('approval').getByRole('button', { name: 'Approve this pitch' }).click();
-  await page.getByTestId('send-pitch').click();
+  await sendPitchNow(page);
   await expect(page.getByTestId('sent')).toBeVisible({ timeout: 60_000 });
   await page.goto(`/tracker/${pitchId}`);
   const card = page.getByTestId('hiring-application-card');

@@ -7,6 +7,7 @@ import { enqueueIn } from '@/lib/jobs/queue';
 import { getLogger } from '@/lib/logger';
 import {
   APPLIED_LOCKED,
+  approvePitch,
   freeDay,
   getApprovedFollowUps,
   getApprovedPitch,
@@ -22,6 +23,7 @@ import {
   mayPitchTo,
   notYet,
   notYetText,
+  PITCH_CHANGED,
   PITCH_ON_HOLD,
   recordRolishNotice,
   releasePitchSendLock,
@@ -100,6 +102,8 @@ export const SEND_MESSAGES = {
   needsReconnect: CONNECTION_ENDED,
   otherMailbox:
     'Your mailbox changed after you pressed Send, so nothing was sent. Check the address it goes from and press Send again.',
+  otherAddress:
+    'The mailbox this goes from changed after you opened the pitch, so nothing was sent. Check the address and send it again.',
   settledNotSent: 'You checked your Sent folder and it was not there. Press Send to send it again.',
   notApproved:
     'Approve this pitch before sending. If you changed something after approving, approve it again.',
@@ -349,6 +353,34 @@ export async function assertMaySend(
   }
 }
 
+export interface SeenBeforeSend {
+  fingerprint: string;
+  /** The address the screen said it goes from. Null: it named none. */
+  from: string | null;
+}
+
+/**
+ * One deliberate press: the candidate has read who it goes to and approves exactly that, and
+ * it is sent. The approval is recorded as it always is, for the words, identity and people on
+ * the screen, and the send reads it again. If the send is refused, the approval stands and
+ * nothing has gone. Only a screen that showed all of it may call this.
+ */
+export async function approveAndSend(
+  userId: number,
+  pitchId: number,
+  options: {
+    now?: Date;
+    seen: SeenBeforeSend;
+    rolishNoticeShown?: boolean;
+    sourcesNoticeShown?: boolean;
+  },
+): Promise<{ messageId: number }> {
+  // Nothing is approved that could not go anyway.
+  await assertMailReady(userId);
+  await approvePitch(userId, pitchId, { now: options.now, seen: options.seen.fingerprint });
+  return requestSend(userId, pitchId, options);
+}
+
 /**
  * The candidate presses Send on an approved pitch. Checks what can be checked now, makes
  * the pitch's page and its first message, and queues the send. Pressing it again while
@@ -363,6 +395,8 @@ export async function requestSend(
     rolishNoticeShown?: boolean;
     /** The screen said the page shows where its facts about the company were read. */
     sourcesNoticeShown?: boolean;
+    /** What was on the screen: the words and people by their fingerprint, and the mailbox. */
+    seen?: SeenBeforeSend;
   } = {},
 ): Promise<{ messageId: number }> {
   const now = options.now ?? new Date();
@@ -372,6 +406,9 @@ export async function requestSend(
   if (pitch.selfSent) throw errors.conflict(SELF_SENT_LOCKED);
   if (await isAppliedWith(pitchId)) throw errors.conflict(APPLIED_LOCKED);
   const mailboxId = await assertMailReady(userId);
+  if (options.seen && (await mailState(userId)).address !== options.seen.from) {
+    throw errors.conflict(SEND_MESSAGES.otherAddress);
+  }
   const profile = await getConfirmedProfile(userId);
 
   const result = await inTransaction(async (tx) => {
@@ -384,6 +421,9 @@ export async function requestSend(
     // Read under the pitch's lock, which is held until this transaction ends.
     const approved = await getApprovedPitch(userId, pitchId, tx);
     if (!approved || !profile) return { messageId: 0, queue: false };
+    if (options.seen && approved.hash !== options.seen.fingerprint) {
+      throw errors.conflict(PITCH_CHANGED);
+    }
     const { content } = approved;
     await recordRolishNotice(userId, pitchId, options.rolishNoticeShown === true, tx);
     const caseStudy = content.attachments.find((file) => file.kind === 'case_study');

@@ -3,7 +3,6 @@
 import { useRouter } from 'next/navigation';
 import { useEffect, useState, useTransition } from 'react';
 import {
-  applyThroughRolishAction,
   dismissHiringAnswerAction,
   markApplicationThreadSeenAction,
   markStageSeenAction,
@@ -539,24 +538,4 @@ export function StageSeenMarker({
     };
   }, [applicationId, eventId, router]);
   return null;
-}
-
-/** The candidate approves exactly what they were shown, named by its fingerprint. */
-export function ApplyButton({ pitchId, fingerprint }: { pitchId: number; fingerprint: string }) {
-  const { pending, error, run } = useRun();
-  return (
-    <div className={styles.stack}>
-      <div className={styles.row}>
-        <Button
-          variant="primary"
-          busy={pending}
-          data-testid="apply-through-rolish"
-          onClick={() => run(() => applyThroughRolishAction(pitchId, fingerprint))}
-        >
-          Approve and apply through Rolish
-        </Button>
-      </div>
-      <Problem error={error} />
-    </div>
-  );
 }

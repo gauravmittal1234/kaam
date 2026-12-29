@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { cache } from 'react';
-import { Card, CardHeader } from '@/components/ui';
+import { Card, CardHeader, DrawerButton } from '@/components/ui';
 import { requirePageUser } from '@/lib/auth';
 import { listAssistantDrafts } from '@/modules/assistant';
 import { getCompanyLogos } from '@/modules/companies';
@@ -23,7 +23,12 @@ import { PayCard } from '@/modules/pay/components';
 import { listPitches } from '@/modules/pitch';
 import { findPrepIdForRole, isPrepOn } from '@/modules/prep';
 import { PrepareForRoleButton } from '@/modules/prep/components';
-import { ApplicationReminder } from '@/modules/reminders/components';
+import { linkTo, listConnectionsAtCompany, placesOf } from '@/modules/network';
+import { AddPerson } from '@/modules/network/components';
+import { getConfirmedProfile } from '@/modules/profile';
+import { getReminder } from '@/modules/reminders';
+import { ApplicationReminder, RemindInAWeek } from '@/modules/reminders/components';
+import { WordIn } from '../../../(candidate)/matches/WordIn';
 
 export const dynamic = 'force-dynamic';
 
@@ -95,6 +100,13 @@ export default async function ApplicationPage({
         ? 'interview'
         : view.stage;
 
+  // A shared inbox is nobody: the ways on are people there, and coming back to it.
+  const isAlone =
+    view.sentAt !== null &&
+    stage === 'sent' &&
+    ![view.first, ...view.followUps].some((message) => message?.toName);
+  const hasReminder = isAlone && (await getReminder(user.id, pitchId)) !== null;
+
   return (
     <TrackerDetail
       view={view}
@@ -115,13 +127,28 @@ export default async function ApplicationPage({
       }
       // While nobody has answered, pay is on the page of the job.
       foot={
-        isOver ? null : (
+        isOver || (isAlone && !hasReminder) ? null : (
           <ApplicationReminder
             userId={user.id}
             pitchId={pitchId}
             about={`${view.roleTitle}, ${view.companyName}`}
           />
         )
+      }
+      ways={
+        isAlone ? (
+          <Ways
+            userId={user.id}
+            pitchId={pitchId}
+            hasReminder={hasReminder}
+            role={{
+              id: roleId,
+              title: view.roleTitle,
+              companyId: view.companyId,
+              companyName: view.companyName,
+            }}
+          />
+        ) : null
       }
       aside={pay && isAnswered ? <PayCard view={pay} /> : null}
     >
@@ -170,6 +197,53 @@ export default async function ApplicationPage({
         </TimelineItem>
       ) : null}
     </TrackerDetail>
+  );
+}
+
+/** With nobody there known by name: somebody the candidate knows there, and a reminder. */
+async function Ways({
+  userId,
+  pitchId,
+  hasReminder,
+  role,
+}: {
+  userId: number;
+  pitchId: number;
+  hasReminder: boolean;
+  role: { id: number | null; title: string; companyId: number; companyName: string };
+}) {
+  const { id, companyName } = role;
+  const known = await listConnectionsAtCompany(userId, role.companyId);
+  const first = known.people[0];
+  if (first && id !== null) {
+    return (
+      <>
+        <DrawerButton
+          title={`People you know at ${companyName}`}
+          label={known.total === 1 ? `Write to ${first.firstName}` : 'Write to someone you know'}
+          variant="primary"
+        >
+          <WordIn userId={userId} role={{ ...role, id, isOpen: true }} known={known} />
+        </DrawerButton>
+        {hasReminder ? null : <RemindInAWeek pitchId={pitchId} variant="outline" />}
+      </>
+    );
+  }
+  // A company that shares its name cannot be matched to anybody.
+  const places = known.companyKey ? placesOf(await getConfirmedProfile(userId)) : null;
+  return (
+    <>
+      {hasReminder ? null : <RemindInAWeek pitchId={pitchId} />}
+      {places ? (
+        <AddPerson
+          label="Add someone you know there"
+          company={companyName}
+          at={linkTo(companyName, places)?.place}
+          places={places}
+          size="md"
+        />
+      ) : null}
+    </>
   );
 }
 

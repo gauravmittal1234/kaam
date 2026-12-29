@@ -6,6 +6,10 @@
   grid-template-columns: minmax(0, 1fr);
   gap: 16px;
 }
+/* What was typed is matched as a list below it. The browser's own black arrow is no part of it. */
+.form input::-webkit-calendar-picker-indicator {
+  display: none !important;
+}
 .form > button {
   justify-self: start;
 }

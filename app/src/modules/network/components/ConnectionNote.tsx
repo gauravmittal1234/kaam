@@ -20,6 +20,14 @@ export interface NoteTarget {
   profileUrl: string | null;
 }
 
+/** A note that has just opened: on screen as a whole where it fits, ready to type in. */
+export function showNote(note: HTMLDivElement | null) {
+  if (!note) return;
+  const isStill = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  note.querySelector('textarea')?.focus({ preventScroll: true });
+  note.closest('li')?.scrollIntoView({ block: 'nearest', behavior: isStill ? 'auto' : 'smooth' });
+}
+
 /**
  * A note the candidate sends on LinkedIn themselves. Rolish drafts it, copies it and opens
  * the connection's profile in a new tab; it sends nothing and never signs in to LinkedIn.

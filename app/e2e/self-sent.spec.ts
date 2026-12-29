@@ -125,20 +125,22 @@ test('with no address there, the pitch says so before it is written and goes by 
   const card = page.getByTestId('match-row').filter({ hasText: title });
   await expect(card.getByTestId('pitch-route')).toHaveText('Apply on their site');
   await openRole(page, title);
-  await expect(page.getByTestId('pitch-route').first()).toHaveText('Apply on their site');
+  await expect(page.getByTestId('pitch-route').first()).toContainText(
+    'If there is none, use your pitch on their page.',
+  );
   await page
     .getByRole('link', { name: `Start pitch for ${title}` })
     .filter({ visible: true })
     .click();
   await expect(page).toHaveURL(/\/pitches\/new\?role=\d+$/);
-  await expect(page.getByTestId('start-route')).toContainText('No address');
+  await expect(page.getByTestId('start-route')).toContainText('We look for the right inbox');
   await settled(page, 'start-no-address');
   await page.getByRole('button', { name: 'Write my pitch' }).click();
   await expect(page).toHaveURL(/\/pitches\/\d+$/);
 
   const apply = page.getByTestId('apply-on-page');
   await expect(apply).toBeVisible({ timeout: 90_000 });
-  await expect(page.getByRole('button', { name: 'Approve this pitch' })).toHaveCount(0);
+  await expect(page.getByTestId('send-to')).toHaveCount(0);
   await expect(apply).toHaveAttribute('target', '_blank');
   await apply.click();
   await expect(page.getByTestId('apply-on-page-steps')).toContainText(

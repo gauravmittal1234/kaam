@@ -52,8 +52,8 @@ Open **http://localhost:3100** and not `127.0.0.1:3100`. Google sends you back t
 1. Start a pitch for any role and wait for the draft.
 2. **Before approving, look at "Who it goes to".** Rolish may have added a real careers inbox from the company's website. Press **Remove** on every person and inbox there.
 3. Add one person: any name, and an address **you own**. A different account from the connected one makes the reply easier to try.
-4. In the Email card, check that **To** is your own address and that there is **no CC**. Then approve.
-5. Check that the text above the button names your connected address, and press **Send now**. It should say "Sent" within a minute.
+4. Press **Send to ...**. In the sheet, check that **To** is your own address and that there is **no Copy** line.
+5. Check that **From** is your connected address, and press **Send now**. It should say "Sent" within a minute.
 6. Look in the Sent folder of the connected account and in the inbox you wrote to. The link in the email opens only on this computer.
 
 ## 6. Reply, then disconnect

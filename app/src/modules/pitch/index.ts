@@ -61,6 +61,7 @@ import {
 import {
   PITCH_GENERATIONS_PER_DAY,
   PITCH_NAME_LOOKUPS_PER_DAY,
+  PITCH_CHANGED,
   PITCH_ON_HOLD,
   PITCH_RECHECKS_PER_DAY,
   type OtherPerson,
@@ -143,6 +144,7 @@ export {
   DOC_LIMITS,
   PITCH_GENERATIONS_PER_DAY,
   PITCH_NAME_LOOKUPS_PER_DAY,
+  PITCH_CHANGED,
   PITCH_ON_HOLD,
   PITCH_RECHECKS_PER_DAY,
   SELF_SENT_LABEL,
@@ -551,15 +553,23 @@ export async function setVoiceIntroIncluded(
 export async function approvePitch(
   userId: number,
   pitchId: number,
-  options: { now?: Date } = {},
+  options: {
+    now?: Date;
+    /** The fingerprint of what was on the screen. Anything else is not approved. */
+    seen?: string;
+  } = {},
 ): Promise<{ approvedAt: Date; hash: string }> {
   const now = options.now ?? new Date();
+  const assertSeen = (hash: string) => {
+    if (options.seen !== undefined && options.seen !== hash) throw errors.conflict(PITCH_CHANGED);
+  };
   return inTransaction(async (tx) => {
     const pitch = await lockOwnPitch(tx, userId, pitchId);
     if (!pitch) throw errors.notFound(NOT_FOUND);
     if (pitch.selfSentOn) throw errors.conflict(SELF_SENT_LOCKED);
     if (await isAppliedWith(pitchId, tx)) throw errors.conflict(APPLIED_LOCKED);
     if (pitch.status === 'approved' && pitch.approvedAt && pitch.approvedHash) {
+      assertSeen(pitch.approvedHash);
       return { approvedAt: pitch.approvedAt, hash: pitch.approvedHash };
     }
     if (pitch.status !== 'needs_review')
@@ -573,6 +583,8 @@ export async function approvePitch(
     if (state.blockers.length > 0 || !state.content || !state.plan?.to) {
       throw errors.conflict(state.blockers[0] ?? 'This pitch is not ready to approve.');
     }
+    const hash = approvalHash(state.content);
+    assertSeen(hash);
 
     const first = [state.plan.to, state.plan.cc].filter((item) => item !== null);
     // Locks are taken in a fixed order so two approvals cannot wait on each other.
@@ -585,7 +597,6 @@ export async function approvePitch(
       if (wait) throw errors.conflict(notYetText(wait));
     }
 
-    const hash = approvalHash(state.content);
     const slots: { recipientId: number; slot: ApprovedSlot }[] = [
       { recipientId: state.plan.to.id, slot: 'to' },
       ...(state.plan.cc ? [{ recipientId: state.plan.cc.id, slot: 'cc' as const }] : []),

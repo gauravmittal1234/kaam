@@ -30,7 +30,7 @@ import {
 } from '@/components/ui';
 import { ROLE_GROUP_LABEL, ROLE_GROUPS, type KnownFrom, type RoleGroup } from '../constants';
 import { knownText } from '../message';
-import { ConnectionNote, type NoteRole } from './ConnectionNote';
+import { ConnectionNote, showNote, type NoteRole } from './ConnectionNote';
 import styles from './network.module.css';
 
 export interface BrowserItem {
@@ -311,7 +311,9 @@ export function ConnectionsBrowser({
           )}
         </div>
         {panel === 'note' ? (
-          <ConnectionNote target={item} role={role} onOpened={() => load(filter)} />
+          <div ref={showNote}>
+            <ConnectionNote target={item} role={role} onOpened={() => load(filter)} />
+          </div>
         ) : null}
         {panel === 'edit' ? (
           <div className={styles.composer}>

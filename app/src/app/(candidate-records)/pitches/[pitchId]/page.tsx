@@ -10,13 +10,21 @@ import { AlsoOnRolishNotice } from '@/modules/hiring/components';
 import { listConnectionsAtCompany } from '@/modules/network';
 import { KnownPeopleCard } from '@/modules/network/components';
 import { getTrackerPitch, mailState, tooSoonFor } from '@/modules/outreach';
-import { ApplyOnTheirPage, OwnWayCard, SendCard } from '@/modules/outreach/components';
+import {
+  ApplyOnTheirPage,
+  OwnWayCard,
+  SendButton,
+  SendStatus,
+} from '@/modules/outreach/components';
 import { getPayView } from '@/modules/pay';
 import { PayCard } from '@/modules/pay/components';
-import { getPitch, PITCH_ON_HOLD, SIZE_BLOCKER } from '@/modules/pitch';
+import { getPitch, SIZE_BLOCKER, type RecipientView } from '@/modules/pitch';
 import { KNOWN_PEOPLE_ID, PitchReview } from '@/modules/pitch/components';
+import { followUpText, recipientName } from '@/modules/pitch/format';
+import { uncheckedText } from '@/modules/pitch/types';
 import { getPitchRoute } from '@/modules/pitch-routes';
 import { nextPitchHref } from '@/app/(candidate)/fresh-matches';
+import { ApplyButton } from './ApplySheet';
 
 export const dynamic = 'force-dynamic';
 
@@ -36,6 +44,12 @@ export async function generateMetadata({
   return { title: own ? 'Pitch' : 'Pitch not found' };
 }
 
+const sendTo = (recipient: RecipientView) => ({
+  name: recipientName(recipient),
+  email: recipient.email ?? '',
+  isUnverified: recipient.emailSource === 'finder' && !recipient.isEmailVerified,
+});
+
 /** From here on the first email is with the mailbox: the pitch cannot be changed. */
 const SENDING = ['queued', 'sending', 'sent'];
 
@@ -43,14 +57,8 @@ export default async function PitchPage({ params }: { params: Promise<{ pitchId:
   const user = await requirePageUser('candidate');
   const pitch = await loadOwn((await params).pitchId);
   if (!pitch) notFound();
-  // Sending follows approval, and belongs to outreach: it is handed in as a slot.
+  // Sending belongs to outreach: what became of it, and the button for it, are handed in.
   const outreach = pitch.status === 'approved' ? await getTrackerPitch(user.id, pitch.id) : null;
-  // Said before Send: a sent pitch also appears for the company's verified hiring team on Rolish.
-  const alsoOnRolish =
-    // Never for a job only the candidate sees: the company has no such role here.
-    outreach && !pitch.sentAt && !pitch.role.isPrivate
-      ? await canReceiveOnRolish(pitch.company.id)
-      : false;
   const appliedAt = (await mapAppliedPitches(user.id)).get(pitch.id)?.at ?? null;
   // The caller's own connections at this company, for a note they send on LinkedIn themselves.
   const mail = await mailState(user.id);
@@ -64,7 +72,25 @@ export default async function PitchPage({ params }: { params: Promise<{ pitchId:
   // A role posted here takes the pitch on Rolish itself: that way comes first.
   const isWaiting = !hasGone && !isSending && pitch.documents !== null;
   const route = isWaiting && !pitch.role.isDirect ? await getApplyPreview(user.id, pitch.id) : null;
-  const apply = route?.isRouteOpen ? { blockers: route.blockers } : null;
+  const isChecking = pitch.checkStatus === 'running';
+  const unchecked = uncheckedText(pitch.counts.notChecked, pitch.counts.flagged);
+  const apply = route?.isRouteOpen
+    ? {
+        blockers: route.blockers,
+        act: (
+          <ApplyButton
+            pitchId={pitch.id}
+            fingerprint={route.fingerprint}
+            companyName={route.companyName}
+            companyDomain={route.companyDomain}
+            isCompanyReviewed={route.isCompanyReviewed}
+            hasVoiceIntro={route.includesVoiceIntro}
+            unchecked={unchecked}
+            isChecking={isChecking}
+          />
+        ),
+      }
+    : null;
   const tooSoon =
     isWaiting && !pitch.company.isOnHold
       ? await tooSoonFor(
@@ -79,11 +105,17 @@ export default async function PitchPage({ params }: { params: Promise<{ pitchId:
     isWaiting &&
     !apply &&
     !pitch.company.isOnHold &&
-    pitch.status === 'needs_review' &&
     (tooSoon !== null || (!pitch.plan?.to && !pitch.approval.blockers.includes(SIZE_BLOCKER)));
   const applyUrl = isStuck
     ? ((await getPitchRoute(user.id, pitch.role.id, { now }))?.applyUrl ?? null)
     : null;
+  const { fingerprint, blockers } = pitch.approval;
+  const { to = null, cc = null } = pitch.plan ?? {};
+  const canSend = isWaiting && !tooSoon && blockers.length === 0;
+  // Said before it goes: a sent pitch also appears for the company's verified hiring team on
+  // Rolish. Never for a job only the candidate sees: the company has no such role here.
+  const isAlsoOnRolish =
+    canSend && !pitch.role.isPrivate ? await canReceiveOnRolish(pitch.company.id) : false;
   return (
     <PitchReview
       pitch={pitch}
@@ -109,29 +141,43 @@ export default async function PitchPage({ params }: { params: Promise<{ pitchId:
       isSending={isSending}
       // Before it goes, the page as it will be. Once it has gone, what its sender was told then.
       areSourcesShown={hasGone || isSending ? (outreach?.page?.areSourcesShown ?? false) : true}
+      hasFailed={first?.status === 'failed'}
       sendSlot={
-        outreach ? (
-          <>
-            {alsoOnRolish ? (
-              <AlsoOnRolishNotice
-                companyName={pitch.company.name}
-                hasVoiceIntro={pitch.voice.isIncluded}
-              />
-            ) : null}
-            <SendCard
-              pitchId={pitch.id}
-              mail={mail}
-              isDevMailbox={getConfig().adapters.mail === 'dev'}
-              first={outreach.first}
-              sentAt={pitch.sentAt}
-              hasVoiceIntro={pitch.voice.isIncluded}
-              rolishNoticeShown={alsoOnRolish}
-              holdText={pitch.company.isOnHold ? PITCH_ON_HOLD : (tooSoon?.text ?? null)}
-              since={outreach}
-              nextHref={pitch.sentAt ? await nextPitchHref(user.id, now) : null}
-              now={now}
-            />
-          </>
+        outreach && (isSending || pitch.sentAt || first?.status === 'failed') ? (
+          <SendStatus
+            pitchId={pitch.id}
+            mail={mail}
+            first={outreach.first}
+            sentAt={pitch.sentAt}
+            since={outreach}
+            nextHref={pitch.sentAt ? await nextPitchHref(user.id, now) : null}
+            now={now}
+          />
+        ) : null
+      }
+      sendAct={
+        canSend && fingerprint && to ? (
+          <SendButton
+            pitchId={pitch.id}
+            to={sendTo(to)}
+            cc={cc && sendTo(cc)}
+            mail={mail}
+            isDevMailbox={getConfig().adapters.mail === 'dev'}
+            fingerprint={fingerprint}
+            followUps={followUpText(pitch.plan, now)}
+            unchecked={unchecked}
+            hasVoiceIntro={pitch.voice.isIncluded}
+            rolishNotice={
+              isAlsoOnRolish ? (
+                <AlsoOnRolishNotice
+                  companyName={pitch.company.name}
+                  hasVoiceIntro={pitch.voice.isIncluded}
+                />
+              ) : null
+            }
+            isSecond={apply !== null}
+            isChecking={isChecking}
+          />
         ) : null
       }
       ownWay={

@@ -638,3 +638,9 @@
 | 652 | "Closest" jobs show only when a filter is on | Without a filter they looked like wrong results | Yes |
 | 653 | Short messages stand at the foot, above any fixed bar | They covered the steps and the header | Yes |
 | 654 | On a phone the resume comes before its controls | People come to see it | Yes |
+| 655 | One press in the confirm sheet records the approval and sends. The approval holds only for the exact words, people and sending address on screen | One deliberate act; nothing leaves without approval, and nothing unseen is approved | Yes |
+| 656 | Follow-ups and replies keep their own approval and their own send | Product rule | No |
+| 657 | Which files were opened is kept in the browser only, for each version. Not having opened one is said once and stops nothing | A reading aid, not a record; a choice, not a nag | Yes |
+| 658 | A stage set by hand can go back, only to Sent or Heard back, and never past an interview, an offer or a stage the team set | Slips happen; real events stay true | Yes |
+| 659 | A stage taken back within 10 minutes is left off the timeline; the records stay | The timeline tells what happened | Yes |
+| 660 | Applying on Rolish is confirmed in a sheet; the second reading page is gone, and the Rolish card is part of the job's header | The same text was read twice | Yes |

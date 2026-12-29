@@ -5,6 +5,7 @@ import { redirect } from 'next/navigation';
 import { z } from 'zod';
 import { errors } from '@/lib/errors';
 import {
+  approveAndSend,
   approveDraft,
   cancelFollowUps,
   discardDraft,
@@ -15,7 +16,6 @@ import {
   OUTREACH_STAGES,
   REPLY_CATEGORIES,
   requestDraft,
-  requestSend,
   saveDraft,
   saveReplyDraft,
   sendDraft,
@@ -68,22 +68,32 @@ function refresh(pitchId?: number): void {
   }
 }
 
+const sendInput = z.object({
+  fingerprint: z.string().regex(/^[0-9a-f]{64}$/),
+  from: z.string().max(255).nullable(),
+  /** True only from a screen that said the pitch also goes to the hiring team on Rolish. */
+  isRolishNoticeShown: z.boolean(),
+  /** The same, for the notes on the page that say where its facts were read. */
+  isSourcesNoticeShown: z.boolean(),
+});
+
 /**
- * Send the caller's approved pitch. Queues the send; the job checks everything again.
- * `rolishNoticeShown` is true only from a screen that said the pitch also goes to the
- * hiring team on Rolish; without it, it never does. `sourcesNoticeShown`, the same way, for
- * the notes on the page that say where its facts about the company were read.
+ * Approve the caller's pitch as it was on their screen, and send it. `fingerprint` names the
+ * exact words and people they were shown, `from` the address: if anything differs now, nothing
+ * is approved and nothing goes. Queues the send; the job checks everything again.
  */
-export async function sendPitchAction(
-  pitchId: unknown,
-  rolishNoticeShown?: unknown,
-  sourcesNoticeShown?: unknown,
-): Promise<ActionResult> {
+export async function sendPitchAction(pitchId: unknown, shown: unknown): Promise<ActionResult> {
   return asCandidate('outreach.send_failed', async (user) => {
     const id = pitchIdOf(pitchId);
-    await requestSend(user.id, id, {
-      rolishNoticeShown: rolishNoticeShown === true,
-      sourcesNoticeShown: sourcesNoticeShown === true,
+    const { fingerprint, from, isRolishNoticeShown, isSourcesNoticeShown } = parse(
+      sendInput,
+      shown,
+      'Read the pitch again, then send it.',
+    );
+    await approveAndSend(user.id, id, {
+      seen: { fingerprint, from },
+      rolishNoticeShown: isRolishNoticeShown,
+      sourcesNoticeShown: isSourcesNoticeShown,
     });
     refresh(id);
     return {};
