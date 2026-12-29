@@ -5,6 +5,7 @@ import { useEffect, useRef, useState, useTransition, type ReactNode } from 'reac
 import { submitResumeTextAction } from '@/app/actions/profile';
 import { reach } from '@/components/forms';
 import { Button, Icon, PageHeader, TextAreaField } from '@/components/ui';
+import { OLD_WORD, RESUME_TYPES } from '@/modules/preview/choices';
 import { LIMITS } from '../types';
 import { PastedSheet } from './PastedSheet';
 import { SetupStep } from './SetupStep';
@@ -16,7 +17,23 @@ const sizeOf = (bytes: number) =>
     ? `${Math.max(1, Math.round(bytes / 1024))} KB`
     : `${(bytes / 1024 / 1024).toFixed(1)} MB`;
 
-/** The first step: give Rolish a resume as a PDF or as pasted text, or skip to typing. */
+const isWord = (file: File) => /\.docx$/i.test(file.name);
+
+/** What can be told before sending it. The server looks at what is in the file. */
+function problemWith(file: File): string | null {
+  if (/\.doc$/i.test(file.name)) return OLD_WORD;
+  const isKnown = RESUME_TYPES.split(',').some((each) =>
+    each.startsWith('.') ? file.name.toLowerCase().endsWith(each) : file.type === each,
+  );
+  // A phone may hand over a file with no type at all.
+  if (!isKnown && file.type)
+    return 'Add your resume as a PDF or a Word file (.docx), or paste the text.';
+  if (file.size > LIMITS.resumeFileBytes)
+    return 'That file is over 5 MB. Add a smaller one, or paste the text.';
+  return null;
+}
+
+/** The first step: give Rolish a resume as a file or as pasted text, or skip to typing. */
 export function ResumeIntake({
   hasProfile,
   isSetup = false,
@@ -43,14 +60,10 @@ export function ResumeIntake({
   function choose(candidate: File | null | undefined): File | null {
     setFileError(null);
     if (!candidate) return null;
-    if (candidate.type !== 'application/pdf') {
+    const problem = problemWith(candidate);
+    if (problem) {
       setFile(null);
-      setFileError('Upload your resume as a PDF file, or paste its text instead.');
-      return null;
-    }
-    if (candidate.size > LIMITS.resumePdfBytes) {
-      setFile(null);
-      setFileError('That file is over 5 MB. Upload a smaller PDF.');
+      setFileError(problem);
       return null;
     }
     setFile(candidate);
@@ -180,8 +193,8 @@ export function ResumeIntake({
               className="visually-hidden"
               type="file"
               name="file"
-              accept="application/pdf,.pdf"
-              aria-label="Resume PDF"
+              accept={RESUME_TYPES}
+              aria-label="Resume file"
               aria-describedby={fileError ? 'resume-file-error' : 'resume-file-hint'}
               onChange={(event) => choose(event.target.files?.[0])}
             />
@@ -202,7 +215,9 @@ export function ResumeIntake({
                 )}
               </b>
               <span className={styles.quiet} id="resume-file-hint">
-                {file ? `PDF, ${sizeOf(file.size)}` : 'PDF only, up to 5 MB'}
+                {file
+                  ? `${isWord(file) ? 'Word' : 'PDF'}, ${sizeOf(file.size)}`
+                  : 'PDF or Word (.docx), up to 5 MB'}
               </span>
             </span>
             <span className={styles.browse}>{file ? 'Choose another' : 'Choose a file'}</span>

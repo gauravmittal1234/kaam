@@ -3,15 +3,18 @@ import { errors } from '@/lib/errors';
 import { getLogger } from '@/lib/logger';
 import { setDisplayName } from '@/modules/accounts';
 import { getPorts } from '@/ports/registry';
+import { isNeeded, uncheckedIn, withoutLines, type CheckAnswers } from './checks';
 import {
   getOwnResumeFile,
   loadConfirmedCandidateIds,
   loadProfile,
+  writeCheckProgress,
   writeProfile,
   type ProfileWrite,
 } from './queries';
 import type { ItemOrigin } from './schema';
 import {
+  checkProgressSchema,
   firstIssue,
   profileInputSchema,
   resumeDraftSchema,
@@ -93,7 +96,8 @@ export function profileToForm(profile: ConfirmedProfile): {
 } {
   const sources: Record<string, string | null> = {};
   const note = (ref: string, item: { origin: ItemOrigin; sourceQuote: string | null }) => {
-    if (item.origin === 'resume') sources[ref] = item.sourceQuote;
+    // A line without its place was asked about before it was confirmed. It is not asked twice.
+    if (item.origin === 'resume' && item.sourceQuote) sources[ref] = item.sourceQuote;
     return ref;
   };
   const input: ProfileInput = {
@@ -254,20 +258,64 @@ function withProvenance(data: ProfileData, baseline: Map<string, Baseline>): Pro
   };
 }
 
+/** Keep how far the person got with checking a draft, so that they can leave and come back. */
+export async function saveCheckProgress(
+  userId: number,
+  resumeFileId: number,
+  progress: unknown,
+): Promise<void> {
+  const parsed = checkProgressSchema.safeParse(progress);
+  if (!parsed.success) throw errors.validation('That could not be kept.');
+  if (!(await writeCheckProgress(userId, resumeFileId, parsed.data))) throw errors.notFound();
+}
+
+/**
+ * The part of a draft that may become a profile: every line that was not found in the resume has
+ * to have been checked, rewritten or left out. This is the check that counts; the screen only
+ * makes it easy to pass.
+ */
+function settleDraft(
+  data: ProfileData,
+  draft: ResumeDraft,
+  answers: CheckAnswers,
+  isRestLeftOut: boolean,
+): { data: ProfileData; leftOut: number } {
+  const read = { input: draftToInput(draft), sources: draftSources(draft) };
+  const open = uncheckedIn(data, read, answers);
+  if (open.some(isNeeded)) throw errors.validation('Check your name first. It cannot be left out.');
+  if (open.length > 0 && !isRestLeftOut) {
+    throw errors.validation(
+      open.length === 1
+        ? 'One line is still to be checked.'
+        : `${open.length} lines are still to be checked.`,
+    );
+  }
+  const out = new Set([...open, ...Object.keys(answers).filter((ref) => answers[ref] === 'out')]);
+  return { data: withoutLines(data, read, out), leftOut: out.size };
+}
+
 /**
  * Save the candidate's profile. With `fromResumeFileId` this confirms the draft read
  * from that resume (which must be the caller's own, read successfully and not yet
  * confirmed). Without it, this edits the existing profile, or creates one typed in by hand.
+ * A line of the draft that was not found in the resume must have been answered in `check`, or
+ * nothing is saved; `isRestLeftOut` is the person's word to leave out what they did not check.
  * With `onlyOver` nothing is saved if the profile was changed after that moment.
  */
 export async function saveProfile(
   userId: number,
   input: unknown,
-  options: { fromResumeFileId?: number; onlyOver?: Date },
+  options: {
+    fromResumeFileId?: number;
+    check?: { answers: CheckAnswers; isRestLeftOut?: boolean };
+    onlyOver?: Date;
+  },
 ): Promise<ConfirmedProfile> {
   const parsed = profileInputSchema.safeParse(input);
   if (!parsed.success) throw errors.validation(firstIssue(parsed.error));
 
+  let { data } = parsed;
+  let leftOut = 0;
   let baseline: Map<string, Baseline>;
   if (options.fromResumeFileId !== undefined) {
     const file = await getOwnResumeFile(userId, options.fromResumeFileId);
@@ -276,12 +324,18 @@ export async function saveProfile(
       throw errors.notFound();
     }
     baseline = baselineFromDraft(draft.data);
+    ({ data, leftOut } = settleDraft(
+      data,
+      draft.data,
+      options.check?.answers ?? {},
+      options.check?.isRestLeftOut ?? false,
+    ));
   } else {
     const existing = await loadProfile(userId);
     baseline = existing ? baselineFromProfile(existing) : new Map();
   }
 
-  const write = withProvenance(parsed.data, baseline);
+  const write = withProvenance(data, baseline);
   write.fromResumeFileId = options.fromResumeFileId ?? null;
   const { created, discardedKeys } = await writeProfile(userId, write, undefined, options.onlyOver);
   await setDisplayName(userId, write.header.fullName);
@@ -301,6 +355,7 @@ export async function saveProfile(
       experience: write.experience.length,
       education: write.education.length,
       skills: write.skills.length,
+      ...(leftOut > 0 ? { leftOut } : {}),
     },
   });
 

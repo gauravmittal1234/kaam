@@ -2,11 +2,13 @@
 
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
+import { errors } from '@/lib/errors';
 import { requestMatchRecompute } from '@/modules/matching';
 import {
   deleteVoiceIntro,
   discardPendingResume,
   getPreferences,
+  saveCheckProgress,
   savePreferences,
   saveProfile,
   submitResumeText,
@@ -42,18 +44,42 @@ export async function discardResumeAction(): Promise<ActionResult> {
 
 const resumeIdSchema = z.number().int().positive().max(2_147_483_647).nullable();
 
+/** Keep how far they got with checking a resume. Looked at again when they confirm. */
+export async function saveCheckProgressAction(
+  resumeFileId: unknown,
+  progress: unknown,
+): Promise<ActionResult> {
+  return asCandidate('profile.check_not_kept', async (user) => {
+    const id = resumeIdSchema.safeParse(resumeFileId);
+    if (!id.success || id.data === null) throw errors.notFound();
+    await saveCheckProgress(user.id, id.data, progress);
+    // Coming back shows what is kept now, not the page as it was first sent.
+    revalidatePath('/onboarding');
+    return {};
+  });
+}
+
+const checkSchema = z.object({
+  answers: z.record(z.string().max(40), z.enum(['right', 'out'])),
+  isRestLeftOut: z.boolean(),
+});
+
 /**
  * Confirm or edit the profile. `fromResumeFileId` confirms the draft read from that
- * resume; the service checks it belongs to the caller. Returns where to go next.
+ * resume; the service checks it belongs to the caller, and that every doubtful line in it was
+ * answered in `check`. Returns where to go next.
  */
 export async function saveProfileAction(
   input: unknown,
   fromResumeFileId: unknown,
+  check?: unknown,
 ): Promise<ActionResult<{ next: '/preferences' | '/profile' }>> {
   return asCandidate('profile.save_failed', async (user) => {
     const resumeId = resumeIdSchema.safeParse(fromResumeFileId ?? null);
+    const answered = checkSchema.safeParse(check);
     await saveProfile(user.id, input, {
       fromResumeFileId: resumeId.success ? (resumeId.data ?? undefined) : undefined,
+      ...(answered.success ? { check: answered.data } : {}),
     });
     const preferences = await getPreferences(user.id);
     await requestMatchRecompute(user.id);

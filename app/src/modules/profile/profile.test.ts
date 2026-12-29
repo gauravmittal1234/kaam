@@ -15,8 +15,10 @@ import {
   getConfirmedResumeText,
   listConfirmedCandidateIds,
   profileToForm,
+  saveCheckProgress,
   saveProfile,
 } from './profile';
+import type { CheckAnswers } from './checks';
 import { getOnboardingState, parseResumeFile, submitResumeText } from './resume';
 import type { ProfileInput, ResumeDraft } from './types';
 
@@ -35,9 +37,10 @@ afterAll(() => closeDb());
 
 async function parsedResume(
   forUser = userId,
+  reading = FICTIONAL_AI_RESUME,
 ): Promise<{ resumeFileId: number; draft: ResumeDraft }> {
   const { resumeFileId } = await submitResumeText(forUser, FICTIONAL_RESUME_TEXT);
-  llm.script(FICTIONAL_AI_RESUME);
+  llm.script(reading);
   await parseResumeFile(resumeFileId);
   const state = await getOnboardingState(forUser);
   if (state.stage !== 'review') throw new Error(`stage was ${state.stage}`);
@@ -368,5 +371,135 @@ describe('listConfirmedCandidateIds', () => {
     expect(await listConfirmedCandidateIds()).toEqual([]);
     await saveProfile(userId, { fullName: 'Asha Sample' }, {});
     expect(await listConfirmedCandidateIds()).toEqual([userId]);
+  });
+});
+
+describe('lines that were not found in the resume', () => {
+  /** The headline, the second job, one line of the first and a skill are nowhere in its words. */
+  const DOUBTFUL = (() => {
+    const reading = structuredClone(FICTIONAL_AI_RESUME);
+    const lost = 'not in the resume at all';
+    reading.headline = { value: 'Vice President', source: lost };
+    reading.experience[0]!.highlights[0] = { text: 'Doubled revenue in a week.', source: lost };
+    reading.experience[1]!.source = lost;
+    reading.skills.push({ name: 'Juggling', source: lost });
+    return reading;
+  })();
+  const everything = async () => JSON.stringify(await getConfirmedProfile(userId));
+
+  it('are not saved while they are unchecked, whatever the screen sends', async () => {
+    const { resumeFileId, draft } = await parsedResume(userId, DOUBTFUL);
+    const input = draftToInput(draft);
+    const save = (check?: Parameters<typeof saveProfile>[2]['check']) =>
+      saveProfile(userId, input, { fromResumeFileId: resumeFileId, ...(check ? { check } : {}) });
+
+    await expect(save()).rejects.toThrow('4 lines are still to be checked.');
+    await expect(
+      save({ answers: { headline: 'right', 'exp-0-0': 'out', 'exp-1': 'right' } }),
+    ).rejects.toThrow('One line is still to be checked.');
+    expect(await getConfirmedProfile(userId)).toBeNull();
+    expect((await getOnboardingState(userId)).stage).toBe('review');
+  });
+
+  it('are left out when the person says so, a job with all that is under it', async () => {
+    const { resumeFileId, draft } = await parsedResume(userId, DOUBTFUL);
+    const saved = await saveProfile(userId, draftToInput(draft), {
+      fromResumeFileId: resumeFileId,
+      check: { answers: { headline: 'out' }, isRestLeftOut: true },
+    });
+    expect(saved.headline).toBeNull();
+    expect(saved.experience).toHaveLength(1);
+    expect(saved.experience[0]?.highlights.length).toBe(draft.experience[0]!.highlights.length - 1);
+    expect(saved.skills.map((skill) => skill.name)).toEqual([
+      'SQL',
+      'Experiment design',
+      'Pricing',
+    ]);
+    for (const gone of [
+      'Vice President',
+      'Doubled revenue',
+      'Juggling',
+      draft.experience[1]!.company,
+    ])
+      expect(await everything()).not.toContain(gone);
+  });
+
+  it('are saved when the person says they are right, or writes them anew', async () => {
+    const { resumeFileId, draft } = await parsedResume(userId, DOUBTFUL);
+    const input = draftToInput(draft);
+    input.headline = 'Senior Product Manager';
+    input.experience![0]!.highlights![0]!.text = 'Doubled sign-ups in a year.';
+    const saved = await saveProfile(userId, input, {
+      fromResumeFileId: resumeFileId,
+      check: { answers: { 'exp-1': 'right', 'skill-3': 'right' } },
+    });
+    expect(saved.headline).toBe('Senior Product Manager');
+    expect(saved.experience).toHaveLength(2);
+    expect(saved.experience[0]?.highlights[0]).toMatchObject({
+      text: 'Doubled sign-ups in a year.',
+      origin: 'candidate',
+    });
+    expect(saved.skills.map((skill) => skill.name)).toContain('Juggling');
+  });
+
+  it('never leave out the name: it has to be confirmed or changed', async () => {
+    const reading = structuredClone(FICTIONAL_AI_RESUME);
+    reading.fullName = { value: 'Asha S', source: 'nowhere' };
+    const { resumeFileId, draft } = await parsedResume(userId, reading);
+    for (const answers of [{}, { fullName: 'out' }] as CheckAnswers[])
+      await expect(
+        saveProfile(userId, draftToInput(draft), {
+          fromResumeFileId: resumeFileId,
+          check: { answers, isRestLeftOut: true },
+        }),
+      ).rejects.toThrow('Check your name first');
+    const saved = await saveProfile(
+      userId,
+      { ...draftToInput(draft), fullName: 'Asha Sample' },
+      { fromResumeFileId: resumeFileId },
+    );
+    expect(saved.fullName).toBe('Asha Sample');
+  });
+
+  it('keep their answers when the person leaves and comes back', async () => {
+    const { resumeFileId, draft } = await parsedResume(userId, DOUBTFUL);
+    const input = { ...draftToInput(draft), location: '', headline: 'Half a hea' };
+    const progress = { answers: { 'exp-1': 'right', 'exp-0-0': 'out' }, input };
+    await saveCheckProgress(userId, resumeFileId, progress);
+    expect(await getOnboardingState(userId)).toMatchObject({ stage: 'review', draft, progress });
+    expect(await getConfirmedProfile(userId)).toBeNull();
+
+    const other = await createTestUser('ravi');
+    await expect(saveCheckProgress(other, resumeFileId, progress)).rejects.toMatchObject({
+      code: 'not_found',
+    });
+    await expect(
+      saveCheckProgress(userId, resumeFileId, { ...progress, answers: { x: 'maybe' } }),
+    ).rejects.toMatchObject({ code: 'validation' });
+    // Once confirmed there is nothing left to answer.
+    await saveProfile(userId, draftToInput(draft), {
+      fromResumeFileId: resumeFileId,
+      check: { answers: {}, isRestLeftOut: true },
+    });
+    await expect(saveCheckProgress(userId, resumeFileId, progress)).rejects.toMatchObject({
+      code: 'not_found',
+    });
+  });
+
+  it('that were confirmed before this rule stay in the profile, and through an edit', async () => {
+    const { resumeFileId, draft } = await parsedResume(userId, DOUBTFUL);
+    await saveProfile(userId, draftToInput(draft), {
+      fromResumeFileId: resumeFileId,
+      check: {
+        answers: { headline: 'right', 'exp-0-0': 'right', 'exp-1': 'right', 'skill-3': 'right' },
+      },
+    });
+    const before = (await getConfirmedProfile(userId))!;
+    const { input } = profileToForm(before);
+    const after = await saveProfile(userId, { ...input, headline: 'Product lead' }, {});
+    expect(after.experience.map((job) => job.highlights.length)).toEqual(
+      before.experience.map((job) => job.highlights.length),
+    );
+    expect(after.skills.map((skill) => skill.name)).toContain('Juggling');
   });
 });

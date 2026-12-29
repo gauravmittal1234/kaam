@@ -35,8 +35,8 @@ export default async function ResumePage() {
               </>
             }
           >
-            A PDF, pasted text or your LinkedIn export. Once you have checked it, you can pick from
-            14 templates, download it and put it on the web.
+            A PDF or Word file, pasted text or your LinkedIn export. Once you have checked it, you
+            can pick from 14 templates, download it and put it on the web.
           </EmptyState>
         </Card>
       </Stack>

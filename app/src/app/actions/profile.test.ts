@@ -77,6 +77,7 @@ describe('profile actions', () => {
         actions.submitResumeTextAction(FICTIONAL_RESUME_TEXT),
         actions.discardResumeAction(),
         actions.saveProfileAction({ fullName: 'X' }, null),
+        actions.saveCheckProgressAction(1, { answers: {}, input: { fullName: 'X' } }),
         actions.savePreferencesAction(PREFERENCES),
         actions.deleteVoiceIntroAction(),
       ]);
