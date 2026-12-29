@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, inArray, isNull, notInArray, or, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, inArray, isNull, notInArray, or, sql, type SQL } from 'drizzle-orm';
 import { getDb, type DbOrTx } from '@/lib/db';
 import { companies } from '@/lib/db/schema';
 import type { Engagement } from '@/lib/engagement';
@@ -587,6 +587,24 @@ export async function findSharedRole(by: {
  * remote in India, or remote with no country named.
  */
 export async function loadMatchableRoles(afterId: number, limit: number): Promise<MatchableRole[]> {
+  return loadForMatching(sql`
+    WHERE r.closed_at IS NULL AND r.duplicate_of_role_id IS NULL AND r.id > ${afterId}
+      AND r.owner_user_id IS NULL
+      AND (g.is_in_india OR g.is_remote_unclear)
+    ORDER BY r.id
+    LIMIT ${limit}`);
+}
+
+/** These open roles as matching reads them, wherever in the world they are. */
+export async function loadSharedRolesById(ids: number[]): Promise<MatchableRole[]> {
+  if (ids.length === 0) return [];
+  return loadForMatching(sql`
+    WHERE r.id = ANY(${sql.param(ids)}::int[]) AND r.closed_at IS NULL
+      AND r.duplicate_of_role_id IS NULL AND r.owner_user_id IS NULL AND r.provider <> 'direct'
+    ORDER BY r.id`);
+}
+
+async function loadForMatching(which: SQL): Promise<MatchableRole[]> {
   const result = await getDb().execute<{
     id: number;
     company_id: number;
@@ -606,11 +624,16 @@ export async function loadMatchableRoles(afterId: number, limit: number): Promis
     is_in_india: boolean;
     is_remote_india: boolean;
     is_remote_unclear: boolean;
+    places: string[] | null;
   }>(sql`
     SELECT r.id, r.company_id, r.title, r.department, r.employment_type, r.engagement,
            r.contract_months, r.description_text,
            r.content_hash, r.posted_at, r.pay_min, r.pay_max, r.pay_currency, r.pay_interval,
-           g.india_cities, g.is_in_india, g.is_remote_india, g.is_remote_unclear
+           g.india_cities, g.is_in_india, g.is_remote_india, g.is_remote_unclear,
+           -- Named only for a role that is nowhere near India: the others go by their cities.
+           CASE WHEN g.is_in_india OR g.is_remote_unclear THEN NULL ELSE coalesce(
+             (SELECT array_agg(l.name ORDER BY l.position) FROM role_locations l
+               WHERE l.role_id = r.id AND l.deleted_at IS NULL), '{}') END AS places
     FROM roles r
     INNER JOIN companies c ON c.id = r.company_id AND c.deleted_at IS NULL
     CROSS JOIN LATERAL (
@@ -627,11 +650,7 @@ export async function loadMatchableRoles(afterId: number, limit: number): Promis
       FROM roles m
       WHERE (m.id = r.id OR m.duplicate_of_role_id = r.id) AND m.closed_at IS NULL
     ) g
-    WHERE r.closed_at IS NULL AND r.duplicate_of_role_id IS NULL AND r.id > ${afterId}
-      AND r.owner_user_id IS NULL
-      AND (g.is_in_india OR g.is_remote_unclear)
-    ORDER BY r.id
-    LIMIT ${limit}`);
+    ${which}`);
   return result.rows.map((row) => ({
     id: row.id,
     companyId: row.company_id,
@@ -653,6 +672,7 @@ export async function loadMatchableRoles(afterId: number, limit: number): Promis
     isInIndia: row.is_in_india,
     isRemoteIndia: row.is_remote_india,
     isRemoteUnclear: row.is_remote_unclear,
+    ...(row.places ? { namedPlaces: row.places } : {}),
   }));
 }
 

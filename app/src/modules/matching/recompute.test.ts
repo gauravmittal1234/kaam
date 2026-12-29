@@ -349,16 +349,28 @@ describe('saving and dismissing', () => {
     expect((await getMatchForRole(ravi, blr))?.state).toBe('dismissed');
   });
 
-  it('refuses an unknown state or a role with no match', async () => {
+  it('refuses an unknown state or a role that is not there, and saves one no list had', async () => {
     await ready();
     await seedRoles();
     await recompute();
     await expect(setMatchState(asha, await roleId('pm-blr'), 'starred')).rejects.toMatchObject({
       code: 'validation',
     });
-    await expect(setMatchState(asha, await roleId('pm-us'), 'saved')).rejects.toMatchObject({
+    await expect(setMatchState(asha, 2_000_000_000, 'saved')).rejects.toMatchObject({
       code: 'not_found',
     });
+    // Abroad: never worked out for anybody, until somebody saves it from the list of all jobs.
+    const abroad = await roleId('pm-us');
+    expect(await getMatchForRole(asha, abroad)).toBeNull();
+    await setMatchState(asha, abroad, 'saved');
+    expect(await getMatchForRole(asha, abroad)).toMatchObject({
+      state: 'saved',
+      isOutsidePreferences: true,
+    });
+    await recompute();
+    expect((await listMatches(asha, { view: 'saved' })).items.map((item) => item.roleId)).toEqual([
+      abroad,
+    ]);
   });
 });
 
@@ -817,7 +829,7 @@ describe('recomputes that overlap or change nothing', () => {
     ).toEqual([changed]);
   });
 
-  it('takes a role off the list when it is no longer one to consider, and keeps what was saved on it', async () => {
+  it('takes a role that moved abroad off the list, and keeps it only where it was saved', async () => {
     await recomputeMatchesForUser(asha, { now: NOW, explain: false });
     const role = await roleId('pm-blr');
     await setMatchState(asha, role, 'saved');
@@ -825,12 +837,16 @@ describe('recomputes that overlap or change nothing', () => {
 
     // The posting moves abroad: still open, no longer a role in India.
     await getPool().query(`UPDATE roles SET india_fit = 'elsewhere' WHERE id = $1`, [role]);
+    await getPool().query(
+      `UPDATE role_locations SET name = 'Lisbon', india_city = NULL, is_india = false WHERE role_id = $1`,
+      [role],
+    );
     const before = await stamps();
     await recomputeMatchesForUser(asha, { now: new Date(NOW.getTime() + 1000), explain: false });
     expect((await listMatches(asha, {})).items.map((item) => item.title)).toEqual([
       'Product Manager, Growth',
     ]);
-    expect((await listMatches(asha, { view: 'saved' })).total).toBe(0);
+    expect((await listMatches(asha, { view: 'saved' })).total).toBe(1);
     // Only that one row was touched.
     const after = await stamps();
     expect(

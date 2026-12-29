@@ -579,6 +579,50 @@ export async function writeAddedMatch(
     );
 }
 
+export async function loadSavedRoleIds(userId: number): Promise<number[]> {
+  const rows = await getDb()
+    .select({ roleId: roleMatches.roleId })
+    .from(roleMatches)
+    .where(and(eq(roleMatches.userId, userId), eq(roleMatches.state, 'saved')));
+  return rows.map((row) => row.roleId);
+}
+
+/** Keep one match that no recompute has written, so that it can be saved or put aside. */
+export async function writeOneMatch(
+  userId: number,
+  match: ComputedMatch,
+  now: Date,
+): Promise<void> {
+  await getDb().transaction(async (tx) => {
+    await lockCandidateMatches(tx, userId);
+    await insertMatches(tx, userId, [match], now);
+  });
+}
+
+export interface OwnScore {
+  score: number;
+  isOutside: boolean;
+  state: MatchState;
+}
+
+/** The candidate's current score for every job that has one, for a list of all jobs. */
+export async function loadOwnScores(userId: number): Promise<Map<number, OwnScore>> {
+  const { rows } = await getDb().execute<{
+    role_id: number;
+    score: number;
+    is_outside: boolean;
+    state: MatchState;
+  }>(sql`
+    SELECT m.role_id, ${COLUMNS.own.score} AS score, ${COLUMNS.own.isOutside} AS is_outside, m.state
+    FROM role_matches m WHERE m.user_id = ${userId} AND m.is_current`);
+  return new Map(
+    rows.map((row) => [
+      row.role_id,
+      { score: row.score, isOutside: row.is_outside, state: row.state },
+    ]),
+  );
+}
+
 /** Returns the state it had before, or null when this candidate has no such match. */
 export async function updateMatchState(
   userId: number,

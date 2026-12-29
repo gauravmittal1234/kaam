@@ -7,6 +7,7 @@ import {
   loadAddedRoles,
   loadMatchableRoles,
   loadRole,
+  loadSharedRolesById,
   loadSyncRuns,
   loadSyncSummary,
 } from './queries';
@@ -51,6 +52,11 @@ export async function listAddedRoles(userId: number, tx?: DbOrTx): Promise<Match
 /** Open roles to score, one per group of identical postings, in id order after `afterId`. */
 export async function listMatchableRoles(afterId: number, limit: number): Promise<MatchableRole[]> {
   return loadMatchableRoles(afterId, limit);
+}
+
+/** These open roles as matching reads them, wherever in the world the work is. */
+export async function listSharedRolesById(ids: number[]): Promise<MatchableRole[]> {
+  return loadSharedRolesById(ids);
 }
 
 export async function listSyncRuns(companyId: number): Promise<SyncRun[]> {

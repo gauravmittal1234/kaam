@@ -38,6 +38,8 @@ import '@/modules/outreach/account';
 import '@/modules/panel/account';
 import '@/modules/pay/account';
 import '@/modules/email-rules/account';
+import '@/modules/job-search/account';
+import '@/modules/job-search/jobs';
 import '@/modules/picks/account';
 import '@/modules/reminders/account';
 import '@/modules/reminders/jobs';

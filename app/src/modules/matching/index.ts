@@ -21,12 +21,16 @@ import {
   loadFilterFacts,
   loadJobsNamed,
   loadMatchList,
+  loadOwnScores,
   loadMatchWithoutPay,
   loadNewFits,
   loadSummary,
   updateMatchState,
+  writeOneMatch,
   type MatchedRole,
+  type OwnScore,
 } from './queries';
+import { scoreSharedRoles } from './recompute';
 import {
   DEFAULT_FILTERS,
   MATCH_SORTS,
@@ -39,12 +43,25 @@ import {
   type MatchList,
   type MatchListItem,
   type MatchReadiness,
+  type MatchReason,
   type MatchState,
   type MatchWithoutPay,
 } from './types';
 
 /** What kind of work and which level a title names: the same reading the matches use. */
-export { LEVEL_NAMES, levelOf, namesSkillUnkept, postedPayVerdict, roleFamilyOf } from './score';
+export {
+  commonSkillsIn,
+  LEVEL_NAMES,
+  levelOf,
+  namesOf,
+  namesSkillUnkept,
+  postedPayVerdict,
+  readSkills,
+  roleFamilyOf,
+  scoreRole,
+  type ScoreInput,
+  type SkillReading,
+} from './score';
 export {
   evidencePairs,
   postingSections,
@@ -54,7 +71,7 @@ export {
   type EvidencePair,
 } from './evidence';
 export { countFacets, setFilters, withoutFacet, type FacetCounts, type SetFilter } from './facets';
-export { lockCandidateMatches, topReasons } from './queries';
+export { lockCandidateMatches, topReasons, type OwnScore } from './queries';
 export { matchAddedRole, recomputeMatchesForUser, type RecomputeResult } from './recompute';
 export {
   DEFAULT_FILTERS,
@@ -195,6 +212,42 @@ export async function getMatchForRole(userId: number, roleId: number): Promise<M
   return loadMatch(userId, roleId);
 }
 
+/** The same, and for any other open job on Rolish the match worked out now, without keeping it. */
+export async function getMatchOrScore(userId: number, roleId: number): Promise<MatchDetail | null> {
+  const stored = await loadMatch(userId, roleId);
+  if (stored) return stored;
+  const [scored] = await scoreSharedRoles(userId, [roleId]);
+  if (!scored) return null;
+  const { score, isOutsidePreferences, reasons } = scored;
+  return {
+    score,
+    isOutsidePreferences,
+    reasons,
+    aiAdjustment: 0,
+    aiNote: null,
+    state: 'new',
+    computedAt: new Date(),
+  };
+}
+
+/** The candidate's own score for every job that has one. */
+export async function getOwnScores(userId: number): Promise<Map<number, OwnScore>> {
+  return loadOwnScores(userId);
+}
+
+/** Verdicts worked out now for jobs that `getOwnScores` has none for. Pay is in them: own screens only. */
+export async function scoreNow(
+  userId: number,
+  roleIds: number[],
+): Promise<Map<number, { score: number; isOutside: boolean; reasons: MatchReason[] }>> {
+  return new Map(
+    (await scoreSharedRoles(userId, roleIds)).map((each) => [
+      each.roleId,
+      { score: each.score, isOutside: each.isOutsidePreferences, reasons: each.reasons },
+    ]),
+  );
+}
+
 /**
  * The same two, for a connected assistant. Nothing they return depends on the candidate's
  * private pay: a role that is outside for pay alone is listed like any other, unmarked.
@@ -223,7 +276,16 @@ export async function setMatchState(
 ): Promise<{ previous: MatchState }> {
   const parsed = z.enum(MATCH_STATES).safeParse(state);
   if (!parsed.success) throw errors.validation('Choose save, dismiss or undo.');
-  const previous = await updateMatchState(userId, roleId, parsed.data, new Date());
+  const now = new Date();
+  let previous = await updateMatchState(userId, roleId, parsed.data, now);
+  if (!previous) {
+    // Found in the list of all jobs, where most were never kept with a candidate.
+    const [scored] = await scoreSharedRoles(userId, [roleId]);
+    if (scored) {
+      await writeOneMatch(userId, scored, now);
+      previous = await updateMatchState(userId, roleId, parsed.data, now);
+    }
+  }
   if (!previous) throw errors.notFound('That role is not in your matches.');
   return { previous };
 }

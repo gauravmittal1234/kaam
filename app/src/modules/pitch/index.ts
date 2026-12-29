@@ -12,7 +12,7 @@ import { errors } from '@/lib/errors';
 import { enqueue } from '@/lib/jobs/queue';
 import { NOTHING_SHARED, type SharedFacts } from '@/lib/shared-facts';
 import { lockCompanyStanding } from '@/modules/companies';
-import { getMatchForRole } from '@/modules/matching';
+import { getMatchOrScore } from '@/modules/matching';
 import { getConfirmedProfile, getVoiceIntro } from '@/modules/profile';
 import { getRole } from '@/modules/roles';
 import { approvalHash, type ApprovalContent } from './approval';
@@ -214,7 +214,7 @@ export async function startPitch(
   const existing = await findPitchForRole(userId, roleId);
   if (existing) return { pitchId: existing.id, created: false };
   const role = await getRole(roleId, userId);
-  if (!role || !(role.isDirect || (await getMatchForRole(userId, roleId))))
+  if (!role || !(role.isDirect || (await getMatchOrScore(userId, roleId))))
     throw errors.notFound('That role is not in your matches.');
   if (!role.isOpen)
     throw errors.conflict('This role is no longer listed, so a pitch cannot be started.');

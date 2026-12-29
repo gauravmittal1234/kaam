@@ -12,6 +12,7 @@ import { GROUPS_DIGEST_JOB, GROUPS_UPKEEP_JOB } from '@/modules/groups';
 import { HIRING_ALERTS_EVERY_MS, HIRING_ALERTS_JOB, HIRING_INTAKE_JOB } from '@/modules/hiring';
 import { INSIDER_UPKEEP_JOB } from '@/modules/insiders';
 import { INTERVIEW_UPKEEP_JOB } from '@/modules/interviews';
+import { JOB_MAIL_JOB, READ_POSTINGS_JOB } from '@/modules/job-search';
 import { NOTETAKER_UPKEEP_JOB } from '@/modules/notetaker';
 import { PANEL_UPKEEP_EVERY_MS, PANEL_UPKEEP_JOB } from '@/modules/panel';
 import { OUTREACH_TICK_JOB } from '@/modules/outreach';
@@ -34,6 +35,7 @@ const WAITLIST_UPKEEP_EVERY_MS = 60 * 60 * 1000;
 const ACCOUNT_UPKEEP_EVERY_MS = 60 * 60 * 1000;
 const PEOPLE_UPKEEP_EVERY_MS = 6 * 60 * 60 * 1000;
 const MORNING_PICKS_EVERY_MS = 5 * 60 * 1000;
+const JOB_SEARCH_EVERY_MS = 5 * 60 * 1000;
 const REMINDERS_EVERY_MS = 5 * 60 * 1000;
 const LOGOS_SWEEP_EVERY_MS = 24 * 60 * 60 * 1000;
 const NOTETAKER_EVERY_MS = 10 * 60 * 1000;
@@ -119,6 +121,16 @@ async function main(): Promise<void> {
   };
   const waitlistTimer = setInterval(waitlist, WAITLIST_UPKEEP_EVERY_MS);
   waitlist();
+  // All jobs: read postings that are new, and send the email about new ones.
+  const jobSearch = () => {
+    for (const kind of [READ_POSTINGS_JOB, JOB_MAIL_JOB]) {
+      enqueueUnique(kind, {}, { maxAttempts: 1 }).catch((error: unknown) =>
+        logger.warn('job_search.not_queued', { err: error }),
+      );
+    }
+  };
+  const jobSearchTimer = setInterval(jobSearch, JOB_SEARCH_EVERY_MS);
+  jobSearch();
   // Interview notes: delete audio on time, close lost recordings, find lost jobs.
   const notetaker = () => {
     enqueueUnique(NOTETAKER_UPKEEP_JOB, {}, { maxAttempts: 1 }).catch((error: unknown) =>
@@ -230,6 +242,7 @@ async function main(): Promise<void> {
     clearInterval(insidersTimer);
     clearInterval(alertsTimer);
     clearInterval(hiringAlertsTimer);
+    clearInterval(jobSearchTimer);
     clearInterval(waitlistTimer);
     clearInterval(notetakerTimer);
     clearInterval(spokenTimer);

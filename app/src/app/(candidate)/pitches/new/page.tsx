@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import { notFound, redirect } from 'next/navigation';
 import { requirePageUser } from '@/lib/auth';
-import { getMatchForRole } from '@/modules/matching';
+import { getMatchOrScore } from '@/modules/matching';
 import { listConnectionsAtCompany } from '@/modules/network';
 import { getPitchIdsForRoles, isFinderOn, isPitchDraftingOn } from '@/modules/pitch';
 import { getPitchRoute } from '@/modules/pitch-routes';
@@ -24,7 +24,7 @@ export default async function NewPitchPage({
   const started = (await getPitchIdsForRoles(user.id, [roleId])).get(roleId);
   if (started) redirect(`/pitches/${started}`);
   const [match, role, route] = await Promise.all([
-    getMatchForRole(user.id, roleId),
+    getMatchOrScore(user.id, roleId),
     getRole(roleId, user.id),
     getPitchRoute(user.id, roleId),
   ]);
