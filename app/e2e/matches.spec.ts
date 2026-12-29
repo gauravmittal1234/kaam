@@ -57,6 +57,8 @@ test('a candidate sees ranked matches with reasons, filters, saves, dismisses wi
   browser,
   baseURL,
 }) => {
+  // A long walk through one page: it took 25 to 33 seconds where the checks run.
+  test.setTimeout(90_000);
   const email = await signInAsNew(page, browser, baseURL as string, 'matches');
   seedMatchesFor(email);
 

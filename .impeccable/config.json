@@ -26,6 +26,15 @@
         ],
         "createdAt": "2026-12-27T20:54:20.132Z",
         "reason": "agent: false positive on .blank, a word to fill in inside a sentence; the thick bottom border is its underline, corners are square, and only the focus outline is rounded"
+      },
+      {
+        "rule": "broken-image",
+        "value": "*",
+        "files": [
+          "site/site.js"
+        ],
+        "createdAt": "2026-12-29T08:01:56.305Z",
+        "reason": "agent: false positive; the picture sits in a closed dialog and gets its src before the dialog is shown"
       }
     ]
   }
