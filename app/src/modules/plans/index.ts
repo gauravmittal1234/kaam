@@ -24,6 +24,8 @@ export {
   buyPass,
   checkPass,
   finishPassReturn,
+  getOpenPurchase,
+  heardOfPayment,
   getPass,
   isOnSale,
   isWaitingForRefund,
@@ -40,6 +42,21 @@ export {
   type RefundAnswer,
   type RefundChoices,
 } from './passes';
+export {
+  acceptFounding,
+  END_REASONS,
+  endFounding,
+  getFoundingOffer,
+  listFounding,
+  loadReplies,
+  setFoundingNaming,
+  type FoundingOffer,
+  type FoundingPlace,
+  type FoundingRow,
+  type Replies,
+} from './founding';
+export { listMade, type Made } from './made';
+export { workAt } from './plans';
 export { loadPlanLine } from './plan-line';
 export { formatRupees, lastDayOf, planName, testMark, testNote } from './words';
 

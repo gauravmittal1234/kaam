@@ -2,7 +2,7 @@
  * What is free, what a pass adds and what it costs. The one place to change any of it.
  * Safe to import from client components.
  *
- * EVERY PRICE AND EVERY LIMIT HERE IS A PROPOSAL. The founder has to confirm them before
+ * The prices are settled for this build (30 December 2026); the founder can still change them before
  * PLANS_OPEN_FROM is set. The reasons and the prices of others: docs/research/17-pricing.md.
  *
  * - A pass is paid for once and ends by itself. Nothing renews: a repeating payment needs an
@@ -168,7 +168,7 @@ export interface Plan {
   extras: Extras;
 }
 
-/** PROPOSED. A unit test refuses any plan whose full use could cost more than it brings in. */
+/** A unit test refuses any plan whose full use could cost more than it brings in. */
 export const PLANS: readonly Plan[] = [
   {
     key: 'candidate-30',
@@ -211,7 +211,7 @@ export const PLANS: readonly Plan[] = [
  */
 export const TAX_LINE: string | null = null;
 
-/** PROPOSED refund rule. Staff decide each one; see `/staff/plans`. */
+/** Decision 723. Staff decide each one; see `/staff/plans`. */
 export const REFUND_LINE =
   'Changed your mind? Ask within 7 days, before you use anything from the pass, and all of it comes back. After that, ask anyway: a person at Rolish reads it and answers.';
 
@@ -238,6 +238,55 @@ export const ALWAYS_FREE: Record<Audience, { title: string; text: string }[]> = 
 
 export const REMIND_DAYS_BEFORE = 5;
 
+/**
+ * The founding offer: what one 90-day team pass adds, twice, over six months, for nothing. The
+ * number of places is also a check in the database (`founding_places`): change both or neither.
+ */
+export const FOUNDING = {
+  places: 100,
+  months: 6,
+  plan: 'hiring-90',
+  /** Six months hold two passes of 90 days. */
+  passes: 2,
+  /** Working days, Monday to Friday, in which each applicant gets an answer. */
+  replyDays: 5,
+  /** Longer than for a bought pass: a team has to plan for it. */
+  remindDaysBefore: 14,
+} as const;
+
+export function foundingExtras(): Extras {
+  const extras = planOf(FOUNDING.plan)?.extras ?? {};
+  return Object.fromEntries(
+    Object.entries(extras).map(([key, count]) => [key, count * FOUNDING.passes]),
+  );
+}
+
+// --- the way back to the work ------------------------------------------------------------
+
+/** Where work can stop at a limit. Any other path is dropped: it comes from the address bar. */
+const WORK_PATHS: { path: RegExp; label: string }[] = [
+  { path: /^\/pitches\/new\?role=[1-9]\d{0,9}$/, label: 'Go on with your pitch' },
+  { path: /^\/prep\/new$/, label: 'Go on with your preparation' },
+  { path: /^\/prep\/practice$/, label: 'Go on practising' },
+  { path: /^\/resume\/linkedin$/, label: 'Go on with your LinkedIn profile' },
+  { path: /^\/hiring\/roles\/new$/, label: 'Go on with your role' },
+  { path: /^\/hiring\/people(\?role=[1-9]\d{0,9})?$/, label: 'Go on finding people' },
+  { path: /^\/hiring\/roles\/[1-9]\d{0,9}$/, label: 'Go on with your scorecard' },
+];
+
+export function workAt(path: unknown): { href: string; label: string } | null {
+  if (typeof path !== 'string') return null;
+  const work = WORK_PATHS.find((one) => one.path.test(path));
+  return work ? { href: path, label: work.label } : null;
+}
+
+export const plansHome = (audience: Audience): string =>
+  audience === 'hiring' ? '/hiring/plans' : '/plans';
+
+/** The page to choose on, which keeps the way back to the work. */
+export const choosePath = (audience: Audience, back?: string): string =>
+  `${plansHome(audience)}/choose${workAt(back) ? `?back=${encodeURIComponent(back as string)}` : ''}`;
+
 // --- reading the lists -------------------------------------------------------------
 
 export const readyFeatures = (audience: Audience): Feature[] =>
@@ -253,6 +302,13 @@ export const plansFor = (audience: Audience): Plan[] =>
   PLANS.filter((plan) => plan.audience === audience);
 
 export const planOf = (key: string): Plan | undefined => PLANS.find((plan) => plan.key === key);
+
+/** "12 pitches", "5 preparations": what a pass adds, in the order of the page. */
+export const addsOf = (audience: Audience, extras: Extras): string[] =>
+  readyFeatures(audience).flatMap((feature) => {
+    const count = extras[feature.key] ?? 0;
+    return count > 0 ? [countOf(feature, count)] : [];
+  });
 
 export const countOf = (feature: Pick<Feature, 'one' | 'many'>, count: number): string =>
   `${count} ${count === 1 ? feature.one : feature.many}`;

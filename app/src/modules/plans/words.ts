@@ -8,8 +8,10 @@ import { planOf } from './plans';
 export const formatRupees = (paise: number): string =>
   `₹${(paise / 100).toLocaleString('en-IN', { maximumFractionDigits: 2 })}`;
 
-export const planName = (pass: { plan: string; days: number }): string =>
-  planOf(pass.plan)?.name ?? `${pass.days}-day pass`;
+export const FOUNDING_NAME = 'Founding offer';
+
+export const planName = (pass: { plan: string; days: number; kind?: string }): string =>
+  pass.kind === 'granted' ? FOUNDING_NAME : (planOf(pass.plan)?.name ?? `${pass.days}-day pass`);
 
 /** It ends at midnight, so the last day is the one before. */
 export const lastDayOf = (pass: { endsAt: Date | null }): string =>

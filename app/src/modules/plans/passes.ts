@@ -8,11 +8,12 @@ import { enqueueUnique } from '@/lib/jobs/queue';
 import { getLogger } from '@/lib/logger';
 import { isPaidElsewhere, paymentsMode } from '@/lib/payments-mode';
 import { postTransaction } from '@/modules/ledger';
+import { settleProblem } from '@/modules/payment-problems';
 import type { Charge, Checkout, NeedsBuyer } from '@/ports/payments';
 import { getPorts } from '@/ports/registry';
 import { arePlansOn, audienceOf, ownerKey, type Owner } from './allowance';
 import { tellPaid, tellRefundAnswer, tellReturned } from './notices';
-import { planOf, type Extras } from './plans';
+import { planOf, plansHome, workAt, type Extras } from './plans';
 
 /**
  * Buying a pass, once and only once. Nothing is on until the payment service's own records show
@@ -25,6 +26,8 @@ export const CHECK_PASS_JOB = 'plans.check_pass';
 export const DAY_MS = 24 * 60 * 60_000;
 export const NOT_ON_SALE = 'Passes are not on sale yet.';
 const PASS_NOT_FOUND = 'That pass was not found.';
+/** New purchases one person or team can start in 24 hours. Pressing again is the same one. */
+const PURCHASES_PER_DAY = 10;
 
 export type PassStatus = 'started' | 'active' | 'returned' | 'refunded' | 'closed';
 
@@ -32,6 +35,8 @@ export interface PassRow {
   id: number;
   userId: number;
   companyId: number | null;
+  /** granted: given by Rolish for nothing. It is never paid, refunded or earned. */
+  kind: 'bought' | 'granted';
   plan: string;
   days: number;
   pricePaise: number;
@@ -47,14 +52,17 @@ export interface PassRow {
   refundAskedAt: Date | null;
   refundAnsweredAt: Date | null;
   refundPaise: number | null;
+  /** The screen the buyer was working on. Read it through `workAt`. */
+  backTo: string | null;
+  lookedAt: Date | null;
 }
 
-export const PASS_COLUMNS = `id, user_id AS "userId", company_id AS "companyId", plan, days,
+export const PASS_COLUMNS = `id, user_id AS "userId", company_id AS "companyId", kind, plan, days,
   price_paise AS "pricePaise", extras, is_live AS "isLive", status,
   payment_started_at AS "paymentStartedAt", charge_id AS "chargeId", paid_at AS "paidAt",
   starts_at AS "startsAt", ends_at AS "endsAt", earned_at AS "earnedAt",
   refund_asked_at AS "refundAskedAt", refund_answered_at AS "refundAnsweredAt",
-  refund_paise AS "refundPaise"`;
+  refund_paise AS "refundPaise", back_to AS "backTo", payment_looked_at AS "lookedAt"`;
 
 interface At {
   now?: Date;
@@ -69,6 +77,9 @@ const ownerOf = (pass: PassRow): Owner =>
 const mine = (owner: Owner) =>
   'userId' in owner ? 'user_id = $1 AND company_id IS NULL' : 'company_id = $1';
 const ownerId = (owner: Owner) => ('userId' in owner ? owner.userId : owner.companyId);
+
+/** A grant counts beside test passes and real ones alike: `$2` is whether payments are live. */
+const COUNTS = `(kind = 'granted' OR is_live = $2)`;
 
 const isLiveNow = () => paymentsMode() === 'live';
 
@@ -97,6 +108,8 @@ const buySchema = z.object({
   plan: z.string().max(40),
   /** The price on the button that was pressed. */
   pricePaise: z.number().int().positive(),
+  /** Where they were working, to bring them back to it. */
+  back: z.string().max(80).nullish(),
 });
 
 export interface Buying {
@@ -126,27 +139,57 @@ export async function buyPass(
   }
   const companyId = 'companyId' in owner ? owner.companyId : null;
   const extras = JSON.stringify(plan.extras);
+  const backTo = workAt(wanted.data.back)?.href ?? null;
   const passId = await inSqlTransaction(async (tx) => {
     await lockKey(tx, ownerKey(owner));
     const open = first(
       await tx.query<{ id: number }>(
-        `UPDATE plan_passes SET payment_started_at = $1, updated_at = now()
+        `UPDATE plan_passes SET payment_started_at = $1, back_to = $9, updated_at = now()
          WHERE id = (SELECT id FROM plan_passes
            WHERE status = 'started' AND user_id = $2 AND company_id IS NOT DISTINCT FROM $3
              AND plan = $4 AND price_paise = $5 AND days = $6 AND extras = $7::jsonb
              AND is_live = $8
            ORDER BY id DESC LIMIT 1)
          RETURNING id`,
-        [now, buyerId, companyId, plan.key, plan.pricePaise, plan.days, extras, isLiveNow()],
+        [
+          now,
+          buyerId,
+          companyId,
+          plan.key,
+          plan.pricePaise,
+          plan.days,
+          extras,
+          isLiveNow(),
+          backTo,
+        ],
       ),
     );
     if (open) return open.id;
+    const { rowCount: today } = await tx.query(
+      `SELECT 1 FROM plan_passes WHERE ${mine(owner)} AND kind = 'bought' AND created_at > $2`,
+      [ownerId(owner), new Date(now.getTime() - DAY_MS)],
+    );
+    if ((today ?? 0) >= PURCHASES_PER_DAY) {
+      throw errors.rateLimited(
+        `You have started ${PURCHASES_PER_DAY} purchases in 24 hours. Come back tomorrow, or write to us if something is wrong.`,
+      );
+    }
     const made = first(
       await tx.query<{ id: number }>(
         `INSERT INTO plan_passes
-           (user_id, company_id, plan, price_paise, days, extras, is_live, payment_started_at)
-         VALUES ($1, $2, $3, $4, $5, $6::jsonb, $7, $8) RETURNING id`,
-        [buyerId, companyId, plan.key, plan.pricePaise, plan.days, extras, isLiveNow(), now],
+           (user_id, company_id, plan, price_paise, days, extras, is_live, payment_started_at, back_to)
+         VALUES ($1, $2, $3, $4, $5, $6::jsonb, $7, $8, $9) RETURNING id`,
+        [
+          buyerId,
+          companyId,
+          plan.key,
+          plan.pricePaise,
+          plan.days,
+          extras,
+          isLiveNow(),
+          now,
+          backTo,
+        ],
       ),
     );
     return (made as { id: number }).id;
@@ -179,9 +222,22 @@ export async function buyPass(
 }
 
 export const passPath = (passId: number, companyId: number | null) =>
-  `${companyId === null ? '' : '/hiring'}/plans/passes/${passId}`;
+  `${plansHome(companyId === null ? 'candidate' : 'hiring')}/passes/${passId}`;
 
 export const lookAtPassLater = (passId: number) => enqueueUnique(CHECK_PASS_JOB, { passId });
+
+/**
+ * A signed message says that a pass was paid. That is no proof, so it only books a look; but when
+ * the records never show the money, a person has to know (`upkeep.ts`).
+ */
+export async function heardOfPayment(passId: number, { now = new Date() }: At = {}) {
+  await sqlPool().query(
+    `UPDATE plan_passes SET payment_heard_at = coalesce(payment_heard_at, $2), updated_at = now()
+     WHERE id = $1 AND charge_id IS NULL AND kind = 'bought'`,
+    [passId, now],
+  );
+  await lookAtPassLater(passId);
+}
 
 /** Look for the payment of a pass and write down what is found. */
 export async function checkPass(
@@ -190,13 +246,13 @@ export async function checkPass(
 ): Promise<'active' | 'returned' | 'already' | 'none'> {
   const pass = await loadPass(passId);
   // A test purchase is not looked for with the real keys, nor the other way round.
-  if (!pass || !isOnSale() || pass.isLive !== isLiveNow()) return 'none';
+  if (!pass || pass.kind !== 'bought' || !isOnSale() || pass.isLive !== isLiveNow()) return 'none';
   const charge = await getPorts().payments.findCharge(referenceOf(passId));
   return charge?.status === 'succeeded' ? recordPassCharge(passId, charge, now) : 'none';
 }
 
 /** The pass runs to the end of its last day in India, so nothing stops in the middle of one. */
-function endOf(days: number, now: Date, latestEnd: Date | null): Date {
+export function endOf(days: number, now: Date, latestEnd: Date | null): Date {
   if (latestEnd && latestEnd > now) return new Date(latestEnd.getTime() + days * DAY_MS);
   const today = fromIndiaClock(`${indiaDate(now)}T00:00`) as Date;
   return new Date(today.getTime() + (days + 1) * DAY_MS);
@@ -258,7 +314,7 @@ export async function recordPassCharge(
     const latest = first(
       await tx.query<{ endsAt: Date | null }>(
         `SELECT max(ends_at) AS "endsAt" FROM plan_passes
-         WHERE ${mine(owner)} AND status = 'active' AND is_live = $2`,
+         WHERE ${mine(owner)} AND status = 'active' AND ${COUNTS}`,
         [ownerId(owner), row.isLive],
       ),
     );
@@ -280,6 +336,7 @@ export async function recordPassCharge(
     await tellPaid(pass);
   }
   if (outcome === 'returned') await tellReturned(pass);
+  await settleProblem('paid_no_pass', referenceOf(passId), 'by_itself', 'system', now);
   return outcome;
 }
 
@@ -309,7 +366,7 @@ export async function finishPassReturn(
   } catch (error) {
     getLogger().error('plans.check_failed', { passId, err: error });
   }
-  await lookAtPassLater(passId);
+  await heardOfPayment(passId);
   return to('checking');
 }
 
@@ -326,14 +383,35 @@ export async function getPass(owner: Owner, passId: number): Promise<PassRow | n
   return isTheirs ? pass : null;
 }
 
-/** What they paid for, newest first. One they turned back from is not a purchase. */
+/** What they paid for or were given, newest first. One they turned back from is neither. */
 export async function listPasses(owner: Owner): Promise<PassRow[]> {
   const { rows } = await sqlPool().query<PassRow>(
     `SELECT ${PASS_COLUMNS} FROM plan_passes
-     WHERE ${mine(owner)} AND charge_id IS NOT NULL ORDER BY id DESC LIMIT 50`,
+     WHERE ${mine(owner)} AND (charge_id IS NOT NULL OR kind = 'granted')
+     ORDER BY id DESC LIMIT 50`,
     [ownerId(owner)],
   );
   return rows;
+}
+
+/**
+ * The purchase they went to pay for in the last day and that nobody has seen paid yet: the page
+ * was closed on the way back, or they turned back. Null once a later one was paid.
+ */
+export async function getOpenPurchase(
+  owner: Owner,
+  { now = new Date() }: At = {},
+): Promise<PassRow | null> {
+  if (!isPaidElsewhere()) return null;
+  const last = first(
+    await sqlPool().query<PassRow>(
+      `SELECT ${PASS_COLUMNS} FROM plan_passes
+       WHERE ${mine(owner)} AND kind = 'bought' AND is_live = $2 AND payment_started_at > $3
+       ORDER BY payment_started_at DESC, id DESC LIMIT 1`,
+      [ownerId(owner), isLiveNow(), new Date(now.getTime() - DAY_MS)],
+    ),
+  );
+  return last?.status === 'started' ? last : null;
 }
 
 /** How many of each thing were taken from a pass. */
@@ -355,7 +433,9 @@ export async function askForRefund(
   if (!(await getPass(owner, passId))) throw errors.notFound(PASS_NOT_FOUND);
   await inSqlTransaction(async (tx) => {
     const pass = await lockPass(tx, passId);
-    if (pass?.status !== 'active') throw errors.conflict('This pass has no payment to give back.');
+    if (pass?.status !== 'active' || pass.kind !== 'bought') {
+      throw errors.conflict('This pass has no payment to give back.');
+    }
     if (pass.refundAskedAt && !pass.refundAnsweredAt) return;
     if (pass.refundAnsweredAt) {
       throw errors.conflict(
@@ -370,19 +450,29 @@ export async function askForRefund(
 }
 
 /** The whole days of a pass that nothing else covers yet, from `now` on. */
-async function daysLeft(tx: Sql, pass: PassRow, now: Date): Promise<number> {
+export async function daysLeft(tx: Sql, pass: PassRow, now: Date): Promise<number> {
   if (!pass.endsAt || pass.endsAt <= now) return 0;
   const owner = ownerOf(pass);
   const before = first(
     await tx.query<{ endsAt: Date | null }>(
       `SELECT max(ends_at) AS "endsAt" FROM plan_passes
-       WHERE ${mine(owner)} AND status = 'active' AND is_live = $2 AND id <> $3
+       WHERE ${mine(owner)} AND status = 'active' AND ${COUNTS} AND id <> $3
          AND (ends_at, id) < ($4, $3)`,
       [ownerId(owner), pass.isLive, pass.id, pass.endsAt],
     ),
   )?.endsAt;
   const from = before && before > now ? before : now;
   return Math.min(pass.days, Math.floor((pass.endsAt.getTime() - from.getTime()) / DAY_MS));
+}
+
+/** The passes that were to run after this one start as many days earlier. */
+export async function moveUpAfter(tx: Sql, pass: PassRow, days: number): Promise<void> {
+  const owner = ownerOf(pass);
+  await tx.query(
+    `UPDATE plan_passes SET ends_at = ends_at - make_interval(hours => $4), updated_at = now()
+     WHERE ${mine(owner)} AND status = 'active' AND ${COUNTS} AND (ends_at, id) > ($5, $3)`,
+    [ownerId(owner), pass.isLive, pass.id, days * 24, pass.endsAt],
+  );
 }
 
 /** For the days that are left, in whole rupees. */
@@ -423,7 +513,9 @@ export async function answerRefund(
     const owner = ownerOf(seen);
     await lockKey(tx, ownerKey(owner));
     const row = (await lockPass(tx, passId)) as PassRow;
-    if (row.status !== 'active') throw errors.conflict('This pass is not one to refund.');
+    if (row.status !== 'active' || row.kind !== 'bought') {
+      throw errors.conflict('This pass is not one to refund.');
+    }
     if (answer === 'none') {
       if (!row.refundAskedAt || row.refundAnsweredAt) {
         throw errors.conflict('Nobody is waiting for an answer about this pass.');
@@ -457,11 +549,7 @@ export async function answerRefund(
             { account: 'revenue', amountPaise: amount - row.pricePaise },
           ],
     });
-    await tx.query(
-      `UPDATE plan_passes SET ends_at = ends_at - make_interval(hours => $4), updated_at = now()
-       WHERE ${mine(owner)} AND status = 'active' AND is_live = $2 AND (ends_at, id) > ($5, $3)`,
-      [ownerId(owner), row.isLive, passId, left * 24, row.endsAt],
-    );
+    await moveUpAfter(tx, row, left);
     await tx.query(
       `UPDATE plan_passes SET status = 'refunded', refund_paise = $2, refund_answered_at = $3,
          earned_at = coalesce(earned_at, $3), ends_at = least(ends_at, $3), updated_at = now()
