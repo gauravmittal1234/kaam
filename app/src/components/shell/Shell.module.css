@@ -23,19 +23,14 @@
   letter-spacing: -0.02em;
 }
 .mark {
-  width: 28px;
-  height: 28px;
-  border-radius: 8px;
-  background: var(--mar);
-  display: grid;
-  place-items: center;
+  width: 23px;
+  height: 26px;
+  flex: none;
 }
-.mark::after {
-  content: '';
-  width: 9px;
-  height: 9px;
-  border-radius: 50%;
-  background: var(--ink);
+.word {
+  width: 78px;
+  height: 21px;
+  flex: none;
 }
 .spacer {
   flex: 1;

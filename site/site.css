@@ -50,9 +50,8 @@ section:not(.tint)+section:not(.tint){padding-top:clamp(12px,2vw,24px)}
 .skip{position:absolute;left:-9999px;top:8px;z-index:50;background:var(--ink);color:#fff;padding:12px 18px;border-radius:10px}.skip:focus{left:12px}
 .nav{position:sticky;top:0;z-index:40;height:var(--nav);background:var(--paper);border-bottom:1px solid var(--line)}
 .nav-in{height:100%;display:flex;align-items:center;gap:36px}
-.brand{display:flex;align-items:center;gap:10px;font-size:21px;line-height:1;font-weight:600;letter-spacing:-.03em}
-.brand i{width:28px;height:28px;border-radius:8px;background:var(--mar);display:grid;place-items:center}
-.brand i::after{content:"";width:9px;height:9px;border-radius:50%;background:var(--ink)}
+.brand{display:flex;align-items:center}
+.brand img{display:block;width:120px;height:26px}
 .links{display:flex;align-items:center;gap:4px;margin-right:auto;font-size:16px}
 .links>a,.more summary{padding:10px 12px;border-radius:10px;color:var(--ink2)}
 .links>a:hover,.more summary:hover{color:var(--ink);background:var(--ground)}
@@ -346,7 +345,7 @@ footer{border-top:1px solid var(--line);background:var(--ground);padding:clamp(4
   .faq p{padding-right:0}.split{gap:20px}
   .links{padding:8px 20px 32px}
 }
-@media (max-width:380px){.nav .brand{font-size:19px}.nav .btn.small{padding:4px 12px}.pick label{font-size:15px}}
+@media (max-width:380px){.nav .brand img{width:102px;height:22px}.nav .btn.small{padding:4px 12px}.pick label{font-size:15px}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;animation:none!important}html{scroll-behavior:auto}}
 /* content pages: a mail to copy, a sample resume, sources (see marks.py) */
 .letter mark{background:var(--mar-soft);color:inherit;border-radius:4px;padding:1px 2px;box-decoration-break:clone;-webkit-box-decoration-break:clone}

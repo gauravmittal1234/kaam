@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { signOutAction } from '@/app/actions/auth';
 import { AccountMenu, type MenuLink } from './AccountMenu';
 import type { FindItems, Place } from './find-places';
+import { Mark, Wordmark } from './Logo';
 import { NavTabs, type NavLink } from './NavTabs';
 import { QuickSearch } from './QuickSearch';
 import styles from './Shell.module.css';
@@ -9,8 +10,8 @@ import styles from './Shell.module.css';
 export function Brand({ appName, href }: { appName: string; href: string }) {
   return (
     <Link className={styles.brand} href={href} aria-label={`${appName} home`}>
-      <span className={styles.mark} aria-hidden="true" />
-      {appName}
+      <Mark className={styles.mark} />
+      {appName === 'Rolish' ? <Wordmark className={styles.word} /> : appName}
     </Link>
   );
 }

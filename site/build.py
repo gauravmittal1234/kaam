@@ -324,6 +324,7 @@ def page(address, title, desc, body, changed='', trail=(), schema=(), head='', s
 <meta property="og:site_name" content="Rolish">
 <meta name="theme-color" content="#FFFFFF">
 <link rel="icon" href="/img/icon.svg" type="image/svg+xml">
+<link rel="icon" href="/img/icon.svg" type="image/svg+xml">
 <link rel="icon" href="/img/icon-96.png" sizes="96x96" type="image/png">
 <link rel="apple-touch-icon" href="/img/icon-180.png">
 <link rel="preload" href="/img/fonts/inter.woff2" as="font" type="font/woff2" crossorigin>
@@ -334,7 +335,7 @@ def page(address, title, desc, body, changed='', trail=(), schema=(), head='', s
 <a class="skip" href="#main">Skip to content</a>
 <header class="nav">
   <div class="wrap nav-in">
-    <a class="brand" href="/" aria-label="Rolish home"><i></i>Rolish</a>
+    <a class="brand" href="/"><img src="/img/logo.svg" alt="Rolish home" width="120" height="26"></a>
     <nav class="links" id="links" aria-label="Main">{links}</nav>
     <a class="btn small" href="{cta}">{cta_label}</a>
     <button class="menu js-only" type="button" aria-label="Menu" aria-controls="links" aria-expanded="false">{ic('menu', 'open')}{ic('x', 'shut')}</button>
@@ -347,7 +348,7 @@ def page(address, title, desc, body, changed='', trail=(), schema=(), head='', s
 <footer>
   <div class="wrap">
     <div class="foot-g">
-      <div class="foot-b"><a class="brand" href="/"><i></i>Rolish</a><p class="big-only">Helps people in India apply for jobs with an idea, not just a resume.</p></div>
+      <div class="foot-b"><a class="brand" href="/"><img src="/img/logo.svg" alt="Rolish home" width="120" height="26"></a><p class="big-only">Helps people in India apply for jobs with an idea, not just a resume.</p></div>
       <div><h2>Rolish</h2><a href="/">Job seekers</a><a href="/hiring.html">Hiring teams</a><a href="/insiders.html">Insiders</a><a href="/pricing.html">Pricing</a></div>
       {resources}<div><h2>Trust</h2><a href="/trust.html">How it works</a><a href="/trust.html#data">Your data</a><a href="/start.html">{'Private testing' if IS_PRIVATE else 'Early access'}</a>{more}</div>
     </div>
