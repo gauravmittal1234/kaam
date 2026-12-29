@@ -222,7 +222,7 @@
 }
 .cr-bar > span {
   font-size: 14px;
-  opacity: 0.8;
+  opacity: 0.9;
 }
 .cr-bar.is-thin > * {
   display: none;
@@ -306,10 +306,17 @@
   padding-top: 32px;
   border-top: 1px solid var(--line);
 }
-.cr-panel .cr-kind {
+.cr-panel header > .cr-kind:first-child {
   margin-bottom: 4px;
   color: var(--soft);
-  font-size: 14px;
+  font-size: 15px;
+  font-weight: 400;
+  letter-spacing: 0;
+}
+.cr-kind + * {
+  font-size: 22px;
+  font-weight: 600;
+  line-height: 28px;
 }
 .cr-opening {
   max-width: 42em;
@@ -424,6 +431,10 @@
 }
 @media print {
   .wr.wr .cr-panel[hidden] {
-    display: block !important;
+    display: grid !important;
+  }
+  .wr.wr .cr-panel {
+    padding: 14px 0;
+    break-inside: avoid;
   }
 }

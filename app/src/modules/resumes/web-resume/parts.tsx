@@ -182,22 +182,16 @@ export function Words({
     const from = words.indexOf(line.figure);
     add(from, from + line.figure.length, (figure) => <strong className="wr-fig">{figure}</strong>);
   }
-  let end = 0;
+  spans.sort((a, b) => a.from - b.from);
   return (
     <>
-      {spans
-        .sort((a, b) => a.from - b.from)
-        .map(({ from, to, draw }) => {
-          const before = words.slice(end, from);
-          end = to;
-          return (
-            <Fragment key={from}>
-              {before}
-              {draw(words.slice(from, to))}
-            </Fragment>
-          );
-        })}
-      {words.slice(end)}
+      {spans.map(({ from, to, draw }, index) => (
+        <Fragment key={from}>
+          {words.slice(spans[index - 1]?.to ?? 0, from)}
+          {draw(words.slice(from, to))}
+        </Fragment>
+      ))}
+      {words.slice(spans.at(-1)?.to ?? 0)}
     </>
   );
 }

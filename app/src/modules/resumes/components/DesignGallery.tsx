@@ -114,7 +114,7 @@ function DesignCard({
 }) {
   const info = DESIGN[design];
   const card = useRef<HTMLLabelElement>(null);
-  // A page is drawn when its card comes near, and moves only while it is pointed at.
+  // A page is drawn when its card comes near, and is read through while it is pointed at.
   const [isNear, setIsNear] = useState(false);
   const [isPlaying, setIsPlaying] = useState(false);
   useEffect(() => {
@@ -150,13 +150,7 @@ function DesignCard({
       />
       <span className={styles.mini} aria-hidden="true" inert>
         {isNear ? (
-          <PageScreen
-            document={document}
-            look={look}
-            on="card"
-            isMoving={isPlaying}
-            isPlaying={isPlaying}
-          />
+          <PageScreen document={document} look={look} on="card" isPlaying={isPlaying} />
         ) : (
           <span className={styles.screen} data-on="card" />
         )}

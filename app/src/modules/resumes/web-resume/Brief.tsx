@@ -28,7 +28,7 @@ export function Brief({ doc, level, isPage, downloadHref, foot }: DesignProps) {
   const skills = doc.skills?.proven ?? [];
   const facts = [
     doc.now ? [doc.now.title, doc.now.company].filter(Boolean).join(' at ') : null,
-    doc.worked ? `${doc.worked} of work` : null,
+    doc.worked ? `${doc.worked} of work`.replaceAll(' ', '\u00a0') : null,
     cityOf(doc),
   ].filter((fact) => fact !== null);
 

@@ -206,7 +206,8 @@ export function Career({ doc, level, isPage, downloadHref, foot }: DesignProps) 
       ))}
     </div>
   ) : null;
-  let isCareerDrawn = false;
+  // Jobs and studies are one map, where the first of the two stands.
+  const careerAt = doc.order.find((name) => name === 'jobs' || name === 'studies');
   return (
     <div className="cr-page">
       <header className="cr-who">
@@ -218,7 +219,7 @@ export function Career({ doc, level, isPage, downloadHref, foot }: DesignProps) 
               doc.now
                 ? `Now ${[doc.now.title, doc.now.company].filter(Boolean).join(' at ')}`
                 : null,
-              doc.worked ? `${doc.worked} of work` : null,
+              doc.worked ? `${doc.worked} of work`.replaceAll(' ', '\u00a0') : null,
               city,
             ]
               .filter(Boolean)
@@ -254,9 +255,7 @@ export function Career({ doc, level, isPage, downloadHref, foot }: DesignProps) 
       {inOrder(doc, (name) => {
         if (name === 'opening' && isOpeningFirst) return null;
         if (name === 'jobs' || name === 'studies') {
-          if (isCareerDrawn) return null;
-          isCareerDrawn = true;
-          return career;
+          return name === careerAt ? career : null;
         }
         const list = listAt(doc, name);
         return (

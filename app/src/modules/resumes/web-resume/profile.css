@@ -340,3 +340,20 @@
   font-size: 25px !important;
   line-height: 31px !important;
 }
+@media print {
+  .wr.wr .pr-page {
+    display: block;
+    max-width: none;
+    padding: 0;
+  }
+  .wr.wr .pr-stay {
+    max-height: none;
+    padding: 0 0 28px;
+    overflow: visible;
+  }
+  .wr.wr .pr-facts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 40px;
+  }
+}

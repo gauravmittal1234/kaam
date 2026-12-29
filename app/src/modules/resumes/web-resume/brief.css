@@ -250,36 +250,48 @@
   text-decoration: underline;
 }
 /* One minute: every line that is not needed for it is folded away. */
-[data-read='one'] :is(.br-more, .br-skills .wr-proof p:not(.wr-others), .br-skills li small) {
-  display: none;
-}
-[data-read='one'] .br-skills .wr-proof {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0 16px;
-  align-items: baseline;
-}
-[data-read='one'] .br-skills .wr-proof ul {
-  display: contents;
-}
-[data-read='one'] .br-skills .wr-proof li {
-  display: block;
-  padding: 0;
-  border: 0;
-}
-[data-read='one'] .br-skills .wr-proof .wr-skill {
-  min-height: 32px;
-}
-[data-read='one'] .br-skills .wr-others {
-  padding: 0;
-  border: 0;
-}
-[data-read='five'] .br-full {
-  display: none;
+@media screen {
+  [data-read='one'] :is(.br-more, .br-skills .wr-proof p:not(.wr-others), .br-skills li small) {
+    display: none;
+  }
+  [data-read='one'] .br-skills .wr-proof {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 16px;
+    align-items: baseline;
+  }
+  [data-read='one'] .br-skills .wr-proof ul {
+    display: contents;
+  }
+  [data-read='one'] .br-skills .wr-proof li {
+    display: block;
+    padding: 0;
+    border: 0;
+  }
+  [data-read='one'] .br-skills .wr-proof .wr-skill {
+    min-height: 32px;
+  }
+  [data-read='one'] .br-skills .wr-others {
+    padding: 0;
+    border: 0;
+  }
+  [data-read='five'] .br-full {
+    display: none;
+  }
 }
 .br-page > .wr-foot {
   margin-top: 12px;
   color: var(--soft);
+}
+@container wr (max-width: 900px) {
+  .br-job > summary,
+  .br-line {
+    grid-template-columns: 24px minmax(0, 1fr) auto;
+  }
+  .br-place {
+    grid-row: 2;
+    grid-column: 2 / -1;
+  }
 }
 @container wr (max-width: 760px) {
   .br-page {
@@ -339,5 +351,22 @@
   .wr-word .br-name {
     font-size: 25px;
     line-height: 31px;
+  }
+}
+@media print {
+  .wr.wr .br-job > summary {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+  }
+  /* Beside its part and not above it, so it holds nothing back from the next sheet. */
+  .wr.wr .br-row > :first-child {
+    break-after: auto;
+  }
+  .wr.wr .br-did {
+    padding-left: 0;
+  }
+  .wr.wr .br-page,
+  .wr.wr .br-sheet {
+    max-width: none;
+    padding: 0;
   }
 }

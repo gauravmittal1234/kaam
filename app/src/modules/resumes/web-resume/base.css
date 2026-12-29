@@ -188,11 +188,25 @@
   color: var(--ink);
   font-weight: 600;
 }
+/* The app draws an arrow here, and the page is shown inside the app as well. */
+.wr summary::before {
+  width: auto;
+  height: auto;
+  margin: 0;
+  border: 0;
+  transform: none;
+}
+.wr :not(.br-job) > summary::before {
+  content: none;
+}
 .wr-when {
   color: var(--soft);
   font-variant-numeric: tabular-nums;
 }
-.wr-when small::before {
+.wr-when > * {
+  display: inline-block;
+}
+.wr-when > span:not(:last-child)::after {
   content: '\00b7';
   margin: 0 7px;
 }
@@ -256,7 +270,7 @@
 }
 .wr-proof li {
   display: grid;
-  grid-template-columns: 168px minmax(0, 1fr) 150px;
+  grid-template-columns: minmax(96px, 0.28fr) minmax(0, 1fr) minmax(88px, 0.25fr);
   gap: 0 24px;
   align-items: baseline;
   padding: 6px 0;
@@ -516,108 +530,50 @@
   }
 }
 
-/* On paper: black on white, in one column, with nothing that only makes sense on a screen. */
+/* On paper: the same page, smaller, in black, without what can only be pressed. */
 @media print {
+  .wr.wr {
+    zoom: 0.76;
+  }
   .wr.wr,
   .wr.wr * {
-    position: static !important;
-    float: none !important;
-    width: auto !important;
-    min-height: 0 !important;
-    height: auto !important;
-    overflow: visible !important;
-    clip-path: none !important;
-    color: #111 !important;
     background: none !important;
-    border-color: #999 !important;
-    border-radius: 0 !important;
+    color: #111 !important;
     box-shadow: none !important;
-    transform: none !important;
+    opacity: 1 !important;
     animation: none !important;
-    font-size: 11pt !important;
-    text-indent: 0 !important;
-    text-align: left !important;
-    line-height: 1.45 !important;
-    margin-left: 0 !important;
-    margin-right: 0 !important;
-    padding: 0 !important;
+    transition: none !important;
   }
-  .wr.wr {
-    container-type: normal;
+  .wr.wr :is(header, div) {
+    position: static !important;
   }
-  .wr.wr *::before,
-  .wr.wr *::after {
+  /* The paper has its own edges. */
+  .wr.wr > div {
+    max-width: none;
+    padding: 0;
+  }
+  .wr.wr :is(nav, button, .wr-button, .wr-live, .wr-foot, [aria-hidden='true']) {
     display: none !important;
   }
-  .wr.wr *::first-letter {
-    float: none !important;
-    margin: 0 !important;
-    padding: 0 !important;
-    color: #111 !important;
-    font: inherit !important;
+  .wr.wr summary::before,
+  .wr.wr summary::after {
+    content: none !important;
   }
-  .wr.wr :is(div, section, article, header, main, aside, ul, ol) {
-    display: block !important;
-    max-width: none !important;
-    margin-left: 0 !important;
-    margin-right: 0 !important;
-    padding: 0 !important;
-    columns: auto !important;
-  }
-  .wr.wr li {
-    padding: 0 !important;
-    border: 0 !important;
-  }
-  .wr.wr .wr-wait {
-    opacity: 1 !important;
+  /* A skill is a button on the page and a word on paper. */
+  .wr.wr .wr-skill {
+    display: inline-block !important;
+    min-height: 0;
+    border: 0;
+    text-decoration: none;
   }
   .wr.wr details::details-content {
     block-size: auto !important;
     content-visibility: visible !important;
   }
-  .wr.wr [class*='skills'] li {
-    display: inline-block !important;
-    margin: 0 14pt 0 0 !important;
-  }
-  .wr.wr .wr-contact > * {
-    display: inline-block !important;
-    margin: 0 14pt 0 0 !important;
-  }
-  .wr.wr :is(section, article, header, aside) {
-    margin: 0 0 12pt !important;
-    border: 0 !important;
-  }
-  .wr.wr h1,
-  .wr.wr h1 * {
-    font-size: 26pt !important;
-    font-weight: 700 !important;
-    line-height: 1.15 !important;
-  }
-  .wr.wr h2,
-  .wr.wr h2 * {
-    font-size: 14pt !important;
-    line-height: 1.3 !important;
-    margin: 0 0 4pt !important;
-  }
-  .wr.wr h3 {
-    font-weight: 700 !important;
-  }
-  .wr.wr
-    :is(
-      svg,
-      nav,
-      canvas,
-      button,
-      input,
-      .wr-button,
-      .wr-live,
-      .wr-end,
-      .wr-foot,
-      [aria-hidden='true']
-    ) {
-    display: none !important;
-  }
-  .wr.wr article {
+  .wr.wr :is(article, li, summary) {
     break-inside: avoid;
+  }
+  .wr.wr :is(h2, h3) {
+    break-after: avoid;
   }
 }
