@@ -1,12 +1,29 @@
 import { execFileSync } from 'node:child_process';
 import path from 'node:path';
-import { expect, test } from '@playwright/test';
-import { expectNoSidewaysScroll, readSignInCode, signInAsNew } from './helpers';
+import { expect, test, type Browser } from '@playwright/test';
+import {
+  closeRole,
+  expectNoSidewaysScroll,
+  readSignInCode,
+  signInAsNew,
+  startPitchHere,
+} from './helpers';
 
 /** A candidate chooses to be found, a team invites them unseen, and a yes opens the talk. */
 
 const DATABASE_URL = process.env.TEST_DATABASE_URL ?? 'postgres://localhost/kaam_test';
 const COMPANY = 'Tidewater Pay (fictional)';
+/** The sample role's words, so the made-up AI answers still quote the posting. */
+const POSTING = [
+  'Own the checkout that small businesses use to take payments.',
+  'What you will do:',
+  '• Decide what the checkout team builds next and why',
+  '• Run pricing and experiment design for new payment methods',
+  '• Work in SQL every week to see what merchants actually do',
+  'What we look for:',
+  '• Five or more years in product, some of it in payments',
+  '• Comfort with A/B testing and user research',
+].join('\n');
 const unique = () => `${Date.now()}${Math.floor(Math.random() * 1e4)}`;
 
 function seedCandidate(email: string): void {
@@ -24,18 +41,9 @@ function seedCandidate(email: string): void {
   });
 }
 
-test('a candidate chooses to be found, a team invites them without a name, and a yes opens the conversation', async ({
-  page,
-  browser,
-  baseURL,
-}) => {
-  test.setTimeout(240_000);
-  const base = baseURL as string;
-  const email = await signInAsNew(page, browser, base, 'findable');
-  seedCandidate(email);
-
-  // The team, with its work email checked and one open role.
-  const context = await browser.newContext({ baseURL });
+/** Somebody hiring at the sample company, on the form for a role. */
+async function checkedTeam(browser: Browser, base: string) {
+  const context = await browser.newContext({ baseURL: base });
   const team = await context.newPage();
   await signInAsNew(team, browser, base, 'finder', 'hiring');
   await team.goto('/hiring/verify');
@@ -51,6 +59,21 @@ test('a candidate chooses to be found, a team invites them without a name, and a
   await code.getByLabel('Code from the email').fill(await readSignInCode(browser, base, workEmail));
   await code.getByRole('button', { name: 'Check my work email' }).click();
   await expect(team).toHaveURL(/\/hiring\/roles\/new$/);
+  return { team, context };
+}
+
+test('a candidate chooses to be found, a team invites them without a name, and a yes opens the conversation', async ({
+  page,
+  browser,
+  baseURL,
+}) => {
+  test.setTimeout(240_000);
+  const base = baseURL as string;
+  const email = await signInAsNew(page, browser, base, 'findable');
+  seedCandidate(email);
+
+  // The team, with its work email checked and one open role.
+  const { team, context } = await checkedTeam(browser, base);
 
   const title = `Senior Product Manager, Payouts ${unique()}`;
   const form = team.getByTestId('role-form');
@@ -139,5 +162,77 @@ test('a candidate chooses to be found, a team invites them without a name, and a
   await team.goto(`/hiring/people?role=${roleId}`);
   await expect(team.getByRole('heading', { level: 1 })).toBeVisible();
   await expect(team.getByTestId('person-row')).toHaveCount(0);
+  await team.goto(`/hiring/roles/${roleId}`);
+  await closeRole(team);
+  await context.close();
+});
+
+test('a role asks a question, the candidate answers it from their profile, and the team reads it', async ({
+  page,
+  browser,
+  baseURL,
+}) => {
+  test.setTimeout(240_000);
+  const base = baseURL as string;
+  const email = await signInAsNew(page, browser, base, 'answering');
+  seedCandidate(email);
+  const { team, context } = await checkedTeam(browser, base);
+
+  const title = `Senior Product Manager, Refunds ${unique()}`;
+  const form = team.getByTestId('role-form');
+  await form.getByLabel('Role title').fill(title);
+  await form.getByLabel('Where the work happens').selectOption('onsite');
+  await form.getByLabel('Location').fill('Bengaluru');
+  await form.getByLabel('Description').fill(POSTING);
+  await form.getByLabel('Skills').fill('Payments, SQL');
+  // What may not be asked is refused, with the reason.
+  await form.getByRole('button', { name: 'Write your own' }).click();
+  const question = form.getByTestId('role-question').first();
+  await question.getByRole('textbox').first().fill('Are you married?');
+  await expect(question).toContainText('You cannot ask about marriage or family');
+  await question.getByRole('textbox').first().fill('Have you worked in SQL?');
+  await question.getByRole('combobox').selectOption('yes_no');
+  await form.getByRole('button', { name: /Pick from good ones/ }).click();
+  await form
+    .getByRole('button', { name: /How many years have you done this kind of work/ })
+    .click();
+  await expect(form.getByTestId('role-question')).toHaveCount(2);
+  await expectNoSidewaysScroll(team);
+  await form.getByRole('button', { name: 'Post role' }).click();
+  await expect(team).toHaveURL(/\/hiring\/roles\/\d+\?posted=1$/, { timeout: 30_000 });
+  const roleId = new URL(team.url()).pathname.split('/').pop() as string;
+
+  await page.goto(`/matches/${roleId}`);
+  await startPitchHere(page, title);
+  await page.waitForURL(/\/pitches\/\d+/, { timeout: 60_000 });
+  const open = page.getByTestId('apply-open');
+  await expect(open).toBeEnabled({ timeout: 60_000 });
+  await open.click();
+  const sheet = page.getByRole('dialog', { name: /^Apply to / });
+  const asks = sheet.getByTestId('answer-fields');
+  // Nothing is filled in for them, and a missing answer is asked for where it is.
+  await expect(asks.getByRole('radio', { checked: true })).toHaveCount(0);
+  await sheet.getByTestId('apply-through-rolish').click();
+  await expect(asks).toContainText('This one needs an answer.');
+  await asks.getByRole('radio', { name: 'Yes' }).check();
+  await asks.getByTestId('use-suggestion').last().click();
+  await expectNoSidewaysScroll(page);
+  await sheet.getByTestId('apply-through-rolish').click();
+  await expect(page.getByTestId('applied-notice')).toBeVisible();
+
+  await team.goto(`/hiring/applicants?role=${roleId}`);
+  // On a phone the list comes first, and the application opens over it.
+  await team.getByTestId('applicant-row').getByRole('link').first().click();
+  await team
+    .locator('main a[href^="/hiring/applications/"]')
+    .filter({ visible: true })
+    .first()
+    .click();
+  const read = team.getByTestId('application-answers');
+  await expect(read).toContainText('Have you worked in SQL?');
+  await expect(read).toContainText('Yes');
+  await expectNoSidewaysScroll(team);
+  await team.goto(`/hiring/roles/${roleId}`);
+  await closeRole(team);
   await context.close();
 });

@@ -5,7 +5,6 @@ import {
   Board,
   BoardCard,
   ButtonLink,
-  Card,
   DotLine,
   DrawerButton,
   EmptyState,

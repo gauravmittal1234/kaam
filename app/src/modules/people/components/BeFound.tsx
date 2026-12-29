@@ -111,7 +111,9 @@ export function HiddenFrom({
             <li key={each}>
               <Icon name="lock" size="sm" />
               <span>{each}</span>
-              <small>Where you work now</small>
+              <small>
+                {each.startsWith('Anyone at ') ? 'From your email' : 'Where you work now'}
+              </small>
             </li>
           ))}
           {blocked.map((each) => (

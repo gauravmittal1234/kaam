@@ -447,7 +447,7 @@ function WhoSeesWhat({ companyName }: { companyName: string }) {
     <Card>
       <CardHeader
         title="Who sees what"
-        subtitle={`Everybody at ${companyName} can do the same things. No other company sees any of it.`}
+        subtitle={`Everybody at ${companyName} can do the same. No other company sees it.`}
       />
       <table className={styles.seen}>
         <caption className="visually-hidden">Who can read each thing</caption>
@@ -534,7 +534,7 @@ export function TeamView({
                         : null}
                     </>
                   ) : (
-                    <span className={styles.quiet}>None</span>
+                    <span className={styles.quiet}>No open role</span>
                   )}
                 </td>
                 <td data-label="Has done">

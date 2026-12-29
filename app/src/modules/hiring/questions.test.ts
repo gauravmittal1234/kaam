@@ -5,7 +5,6 @@ import { deleteAccount, requestDeletionCode } from '@/modules/account-deletion';
 import { eraseClosedAccount } from '@/modules/account-deletion/erase';
 import { recomputeMatchesForUser } from '@/modules/matching';
 import { runPitchGeneration, startPitch } from '@/modules/pitch';
-import { getConfirmedProfile, getPreferences } from '@/modules/profile';
 import { resetPorts } from '@/ports/registry';
 import { captureNotices, codeIn, loadUser } from '@/test/hiring';
 import { setUpApplicationWorld, type ApplicationWorld } from '@/test/applications';

@@ -1,7 +1,7 @@
 import { and, eq, gt } from 'drizzle-orm';
 import { getDb } from '@/lib/db';
 import { errors } from '@/lib/errors';
-import { ENGAGEMENTS, type Engagement } from '@/lib/engagement';
+import { ENGAGEMENTS } from '@/lib/engagement';
 import {
   getCompanyRole,
   listCompanyRoles,
