@@ -10,7 +10,7 @@ import { addVerifiedHiringUser, type VerifiedHiring } from '@/test/hiring';
 import { addCandidate } from '@/test/pitch';
 import { untilSomeoneWaits, whileHolding } from '@/test/locks';
 import { useTestPorts } from '@/test/ports';
-import { readPay } from './posted-pay';
+import { readPay } from '@/lib/pay-figures';
 import { listRolesForStaff } from './review';
 import {
   getCompanyRole,
@@ -153,7 +153,7 @@ describe('posting a role', () => {
   });
 
   it('keeps pay typed in lakh to the rupee, and gives the form back the same figure', async () => {
-    for (const typed of ['42', '42.5', '33.33333', '0.99999']) {
+    for (const typed of ['42', '42.5', '33.33333', '1.99999']) {
       const rupees = readPay('year', typed);
       const { roleId } = await postRole(meera.actor, {
         ...ROLE,

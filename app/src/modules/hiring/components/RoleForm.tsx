@@ -30,7 +30,7 @@ import {
 } from '@/lib/engagement';
 import { lakhOf } from '@/lib/rupees';
 import type { ApplyMethod, WorkMode } from '../constants';
-import { payProblem, payReadBack, readPay } from '../posted-pay';
+import { payProblem, payReadBack, readPay } from '@/lib/pay-figures';
 import { checkRole, type RolePlace } from '../role-check';
 import { DESCRIPTION_LIMIT, MAX_SKILLS, WORK_MODE_LABEL } from '../types';
 import styles from './role-form.module.css';

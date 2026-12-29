@@ -20,7 +20,7 @@ import {
 } from '@/modules/roles';
 import type { FeedPay, FeedRole } from '@/ports/job-feed';
 import type { HiringActor } from './access';
-import { payProblem } from './posted-pay';
+import { payProblem } from '@/lib/pay-figures';
 import { composeDescription } from './posted-text';
 import { inTransaction, loadCompanyIdentity, lockKey } from './queries';
 import {

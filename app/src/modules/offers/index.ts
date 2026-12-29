@@ -10,8 +10,12 @@ import { recordAudit } from '@/lib/audit';
 import type { DbOrTx } from '@/lib/db';
 import { errors } from '@/lib/errors';
 import { indiaDate } from '@/lib/india-time';
+import { outsidePosted } from '@/lib/pay-figures';
+import { moneyInWords } from '@/lib/rupees';
 import { askToNotify, notifyWithLeave } from '@/modules/application-notices';
 import {
+  callOffInterviews,
+  hasOpenInterviews,
   moveStageForward,
   notifyHiringTeam,
   openReplies,
@@ -20,7 +24,7 @@ import {
   type HiringActor,
 } from '@/modules/hiring';
 import { followStage } from '@/modules/outreach';
-import { readOffer, readOutsideOffer } from './input';
+import { readChoices, readOffer, readOutsideOffer, type OfferChoices } from './input';
 import {
   countOutside,
   insertOffer,
@@ -46,6 +50,7 @@ import {
 } from './types';
 
 export { breakdownOf, NOT_A_CONTRACT } from './types';
+export type { OfferChoices } from './input';
 export type { Breakdown, Offer, OfferTerms, OwnOffer, TeamOffer } from './types';
 
 interface Clock {
@@ -66,14 +71,22 @@ async function audit(tx: DbOrTx, actorUserId: number, action: string, offerId: n
 /**
  * Record an offer. To change the terms of an open one, name it in `replaces`: the old
  * terms are kept as they were and can no longer be accepted.
+ *
+ * Two things are never decided for the team: pay outside the range the role itself posts, and
+ * interviews that are still to come. Each is refused until `choices` says what is meant.
  */
 export async function makeOffer(
   actor: HiringActor,
   applicationId: number,
   input: unknown,
-  { now = new Date(), replaces }: Clock & { replaces?: number } = {},
+  {
+    now = new Date(),
+    replaces,
+    choices,
+  }: Clock & { replaces?: number; choices?: OfferChoices } = {},
 ): Promise<{ offerId: number }> {
   const terms = readOffer(input, now);
+  const { isOutsidePostedMeant, interviews } = readChoices(choices ?? {});
   const made = await withCompanyApplication(actor, applicationId, async (tx, application) => {
     if (application.stage === 'hired' || application.stage === 'not_moving_forward') {
       throw errors.conflict('This application is closed. Move it back to a stage first.');
@@ -87,6 +100,18 @@ export async function makeOffer(
     }
     if (total >= MAX_OFFERS_PER_APPLICATION) {
       throw errors.conflict('This application has as many offers as Rolish can hold.');
+    }
+    const side = outsidePosted(terms.fixedYearly, application.postedYearly);
+    if (side && !isOutsidePostedMeant) {
+      const { low, high } = application.postedYearly as { low: number; high: number };
+      throw errors.validation(
+        `The fixed pay is ${side} than the ${moneyInWords({ min: low, max: high, interval: 'year' })} on the role. Confirm that you mean it.`,
+      );
+    }
+    if (interviews === null && (await hasOpenInterviews(tx, applicationId, now))) {
+      throw errors.conflict(
+        'An interview with them is still open. Choose whether to keep or cancel it.',
+      );
     }
     if (live) await updateOffer(tx, live.id, { status: 'replaced' }, now);
     const offerId = await insertOffer(tx, {
@@ -106,18 +131,25 @@ export async function makeOffer(
     await moveStageForward(tx, application, 'offer', actor.userId, now);
     await followStage(tx, application.candidateUserId, application.pitchId, 'offer', now);
     await audit(tx, actor.userId, live ? 'changed' : 'made', offerId);
+    const off =
+      interviews === 'cancel'
+        ? await callOffInterviews(tx, applicationId, actor.userId, 'offer_made', now)
+        : null;
     return {
       offerId,
       candidateUserId: application.candidateUserId,
       isChange: live !== null,
-      leave: await askToNotify(tx, applicationId, { now }),
+      off: off?.notice ?? '',
+      leave: await askToNotify(tx, applicationId, { now, isTimeLost: off?.isBooked }),
     };
   });
   await notifyWithLeave(made.leave, made.candidateUserId, {
     subject: made.isChange ? 'a hiring team changed its offer' : 'a hiring team made you an offer',
-    body: made.isChange
-      ? 'A hiring team has changed the terms of its offer. The earlier terms no longer stand. Open it to read the new ones.'
-      : 'A hiring team has recorded an offer for you. Open it to read the terms. It is not a signed contract.',
+    body: `${
+      made.isChange
+        ? 'A hiring team has changed the terms of its offer. The earlier terms no longer stand. Open it to read the new ones.'
+        : 'A hiring team has recorded an offer for you. Open it to read the terms. It is not a signed contract.'
+    } ${made.off}`.trim(),
     path: `/offers/${made.offerId}`,
   });
   return { offerId: made.offerId };

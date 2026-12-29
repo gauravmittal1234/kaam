@@ -5,7 +5,6 @@ import { errors } from '@/lib/errors';
 import { readVoiceIntro } from '@/modules/profile';
 import type { HiringActor } from './access';
 import {
-  cancelInterviewsOf,
   companyOwnsRole,
   countMessagesSince,
   countNotesSince,
@@ -24,6 +23,7 @@ import {
 import type { ApplicationState } from './next-move';
 import { notifyCandidateOfApplication } from './notify';
 import { inTransaction, lockKey } from './queries';
+import { callOffInterviews } from './together';
 import { assertNotOnHold, lockActorCompany, mayReadApplicants } from './standing';
 import {
   APPLICATION_STAGES,
@@ -259,31 +259,15 @@ export async function moveStage(
       },
       tx,
     );
-    const ended = CLOSED_STAGES.includes(to)
-      ? await cancelInterviewsOf(tx, applicationId, now)
-      : [];
-    for (const { id } of ended) {
-      await recordAudit(
-        {
-          actorUserId: actor.userId,
-          action: 'interview.cancelled',
-          subjectType: 'interview',
-          subjectId: id,
-          detail: { side: 'hiring', because: 'application_closed' },
-        },
-        tx,
-      );
-    }
+    const off = CLOSED_STAGES.includes(to)
+      ? await callOffInterviews(tx, applicationId, actor.userId, 'application_closed', now)
+      : null;
     // An interview that is off is always news, however many emails went today.
-    return ended.length > 0 || (visible && told < STAGE_NOTICES_PER_DAY)
+    return off?.notice || (visible && told < STAGE_NOTICES_PER_DAY)
       ? {
           candidateUserId: row.candidateUserId,
           pitchId: row.pitchId,
-          interview: ended.some((each) => each.startsAt)
-            ? INTERVIEW_OFF
-            : ended.length
-              ? TIMES_OFF
-              : '',
+          interview: off?.notice ?? '',
         }
       : null;
   });
@@ -295,11 +279,6 @@ export async function moveStage(
     });
   }
 }
-
-const INTERVIEW_OFF =
-  'The interview planned with them will not go ahead, so you do not need to prepare for it or join. Thank you for the time you gave it. ';
-const TIMES_OFF =
-  'The interview times they offered no longer stand, so you do not need to choose one. ';
 
 /** Add a note. Notes are for verified hiring users of this company only; candidates never see them. */
 export async function addNote(

@@ -207,6 +207,14 @@ export async function updateStage(
     .where(eq(applications.id, applicationId));
 }
 
+/** Waiting for an answer, or booked and not begun. */
+const openInterviewsOf = (applicationId: number, now: Date) =>
+  and(
+    eq(interviews.applicationId, applicationId),
+    sql`(${interviews.status} IN ('proposed', 'change_asked')
+      OR (${interviews.status} = 'booked' AND ${interviews.startsAt} > ${now}))`,
+  );
+
 /**
  * End the interviews of an application that is closing: the ones waiting for an answer and
  * the booked ones that have not begun. The caller has locked the application.
@@ -220,14 +228,22 @@ export async function cancelInterviewsOf(tx: DbOrTx, applicationId: number, now:
       sequence: sql`${interviews.sequence} + 1`,
       updatedAt: now,
     })
-    .where(
-      and(
-        eq(interviews.applicationId, applicationId),
-        sql`(${interviews.status} IN ('proposed', 'change_asked')
-          OR (${interviews.status} = 'booked' AND ${interviews.startsAt} > ${now}))`,
-      ),
-    )
+    .where(openInterviewsOf(applicationId, now))
     .returning({ id: interviews.id, startsAt: interviews.startsAt });
+}
+
+/** Whether `cancelInterviewsOf` would find anything: an interview that is still to come. */
+export async function hasOpenInterviews(
+  tx: DbOrTx,
+  applicationId: number,
+  now: Date,
+): Promise<boolean> {
+  const [row] = await tx
+    .select({ id: interviews.id })
+    .from(interviews)
+    .where(openInterviewsOf(applicationId, now))
+    .limit(1);
+  return row !== undefined;
 }
 
 export async function insertStageEvent(

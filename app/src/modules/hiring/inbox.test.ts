@@ -86,7 +86,10 @@ async function askedForOtherTimes(): Promise<number> {
 }
 
 async function answered(answer: 'accepted' | 'declined'): Promise<void> {
-  const { offerId } = await makeOffer(world.priya.actor, world.applicationId, OFFER, at('08:00'));
+  const { offerId } = await makeOffer(world.priya.actor, world.applicationId, OFFER, {
+    ...at('08:00'),
+    choices: { interviews: 'keep' },
+  });
   await answerOffer(world.asha, offerId, answer, at('08:10'));
 }
 
