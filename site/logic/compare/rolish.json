@@ -36,7 +36,7 @@
    "source": "home"
   },
   "price": {
-   "say": "Free today. No price has been set for later",
+   "say": "Free today. When plans open, a free plan stays, and a pass is ₹999 for 30 days or ₹2,499 for 90, paid once",
    "source": "price"
   },
   "runs": {
@@ -120,7 +120,7 @@
    "source": "how"
   },
   "employers": {
-   "say": "Free today for hiring teams too",
+   "say": "Free today for hiring teams too. Later a free plan stays, and a pass is ₹2,999 for 30 days",
    "source": "price"
   },
   "chat": {

@@ -1,0 +1,24 @@
+{
+ "read": "2026-12-29",
+ "sources": {
+  "backdoor": { "name": "its own pricing page", "url": "https://backdoorai.app/pricing" },
+  "gravity": { "name": "a guide by Gravity", "url": "https://gravity.fast/blog/ai-job-search-tools-for-freshers-india/" },
+  "flexiple": { "name": "Flexiple", "url": "https://flexiple.com/alternatives/flexiple-vs-indeed" },
+  "productgrowth": { "name": "productgrowth.in" },
+  "betterteam": { "name": "Betterteam", "url": "https://www.betterteam.com/in/hirist-tech" }
+ },
+ "seekers": [
+  { "name": "Kaabil", "from": 199, "to": 599, "what": "A month" },
+  { "name": "Arya", "from": 849, "to": 849, "what": "30 days" },
+  { "name": "Naukri Pro", "from": 635, "to": 1429, "what": "1 month, on the web or on iPhone" },
+  { "name": "Job Scout", "from": 1499, "to": 1499, "what": "A month" },
+  { "name": "Careerflow", "from": 999, "to": 1999, "what": "A month" },
+  { "name": "Backdoor", "from": 1999, "to": 1999, "what": "30 days, paid once" }
+ ],
+ "hiring": [
+  { "name": "Naukri", "price": "₹0", "what": "A free job post" },
+  { "name": "Naukri", "price": "₹1,650", "what": "One Hot Vacancy post" },
+  { "name": "apna", "price": "₹1,949", "what": "Credits for 30 days, before tax" },
+  { "name": "Hirist", "price": "₹3,000", "what": "One premium credit" }
+ ]
+}

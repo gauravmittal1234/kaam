@@ -289,7 +289,7 @@ class Marks:
         return '<dl class="pick-u">' + ''.join(f'<div><dt>{esc(l.split("|")[0].strip())}</dt><dd>{link(l.split("|")[1])}</dd></div>' for l in words.split('\n') if l.strip()) + '</dl>'
     def open(self):
         who = f' We are not connected to {esc(COMPARE[self.product]["name"])}.' if self.product else ' We are not connected to any of the others.'
-        return f'<p class="note"><b>Rolish is ours, and it is not open yet.</b> It is in private testing, by invitation, with no sign-up today. It is free and no price has been set.{who}</p>'
+        return f'<p class="note"><b>Rolish is ours, and it is not open yet.</b> It is in private testing, by invitation, with no sign-up today. It is free today. <a href="/pricing.html">What a pass will cost later</a> is on our pricing page.{who}</p>'
     def choose(self, words):
         lists = []
         for line in filter(None, (l.strip() for l in words.split('\n'))):
