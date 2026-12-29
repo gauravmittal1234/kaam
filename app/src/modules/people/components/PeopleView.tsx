@@ -117,6 +117,7 @@ export function PeopleView({
   isOpen,
   companyName,
   left,
+  note = null,
   waiting,
 }: {
   roles: { roleId: number; title: string }[];
@@ -128,6 +129,8 @@ export function PeopleView({
   isOpen: boolean;
   companyName: string;
   left: number;
+  /** Shown in place of the invite button when this month’s are used. */
+  note?: ReactNode;
   /** Sent invitations with something new in them. */
   waiting: number;
 }) {
@@ -165,6 +168,7 @@ export function PeopleView({
             <h1>Find people</h1>
             {tabs}
           </div>
+          {note}
           <PeopleFilters
             roles={roles}
             roleId={roleId}
@@ -237,18 +241,22 @@ export function PeopleView({
           foot={
             <div className={styles.foot}>
               <p>
-                {left > 0
-                  ? 'They read your note and decide. You hear only yes or no.'
-                  : 'You can invite more people tomorrow.'}
+                {note
+                  ? 'This month’s invitations are used. You can still look and read.'
+                  : left > 0
+                    ? 'They read your note and decide. You hear only yes or no.'
+                    : 'You can invite more people tomorrow.'}
               </p>
-              <InviteButton
-                roleId={roleId}
-                personKey={open.key}
-                title={open.card.title}
-                roleTitle={list.role.title}
-                companyName={companyName}
-                left={left}
-              />
+              {note ? null : (
+                <InviteButton
+                  roleId={roleId}
+                  personKey={open.key}
+                  title={open.card.title}
+                  roleTitle={list.role.title}
+                  companyName={companyName}
+                  left={left}
+                />
+              )}
             </div>
           }
         >

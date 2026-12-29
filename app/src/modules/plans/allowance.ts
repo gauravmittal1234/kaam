@@ -139,6 +139,10 @@ function allowanceFrom(feature: Feature, standing: Standing | null, now: Date): 
 interface At {
   now?: Date;
 }
+interface Taking extends At {
+  /** For something already under way that must be finished: with none left it goes on, uncounted. */
+  mayGoOver?: boolean;
+}
 
 /** For a screen. It counts nothing. */
 export async function getAllowance(
@@ -168,6 +172,14 @@ export function noneLeftText({ feature, free, passes, freeAgainOn }: Allowance):
 }
 
 /**
+ * Before work that costs money and is counted only when it is done: why there is none left, or null.
+ */
+export async function whyNoneLeft(owner: Owner, key: FeatureKey, at: At = {}) {
+  const allowance = await getAllowance(owner, key, at);
+  return allowance.isAllowed ? null : noneLeftText(allowance);
+}
+
+/**
  * Count one, or refuse with words for the screen. Call it inside the transaction that makes the
  * thing, after the module's own checks: when that is rolled back, nothing was used. `reference`
  * names the thing ("pitch:12"), and the same one is never counted twice.
@@ -179,7 +191,7 @@ export async function takeOne(
   owner: Owner,
   key: FeatureKey,
   reference: string,
-  { now = new Date() }: At = {},
+  { now = new Date(), mayGoOver = false }: Taking = {},
 ): Promise<void> {
   const feature = featureOf(key);
   if (!arePlansOn(now) || !feature.isReady) return;
@@ -194,7 +206,10 @@ export async function takeOne(
   if (earlier.rows.length > 0) return;
   const allowance = allowanceFrom(feature, await loadStanding(tx, owner, now), now);
   if (allowance.left === null) return;
-  if (!allowance.isAllowed) throw errors.rateLimited(noneLeftText(allowance));
+  if (!allowance.isAllowed) {
+    if (mayGoOver) return;
+    throw errors.rateLimited(noneLeftText(allowance));
+  }
   const pass = allowance.free.left > 0 ? null : allowance.passes.find((one) => one.left > 0);
   await tx.execute(sql`
     INSERT INTO plan_uses (user_id, company_id, feature, reference, pass_id, used_at)

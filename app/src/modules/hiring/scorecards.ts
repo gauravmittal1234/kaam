@@ -11,6 +11,7 @@ import {
   users,
 } from '@/lib/db/schema';
 import { errors } from '@/lib/errors';
+import { takeOne } from '@/modules/plans';
 import type { HiringActor } from './access';
 import { refusedBecause } from './question-rules';
 import {
@@ -143,6 +144,11 @@ export async function setRoleCriteria(
       );
     }
     const before = await loadCriteria(actor.companyId, roleId, tx);
+    if (before.length === 0) {
+      await takeOne(tx, { companyId: actor.companyId }, 'scorecard_role', `role:${roleId}`, {
+        now,
+      });
+    }
     // A draft may already point at one of these: the same name stays the same thing.
     await tx
       .update(roleCriteria)

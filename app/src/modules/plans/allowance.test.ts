@@ -1,11 +1,11 @@
-import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterAll, afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 import { resetConfig } from '@/lib/config';
 import { closeDb, getDb, getPool } from '@/lib/db';
 import { eraseSteps } from '@/modules/account-deletion/steps';
 import { resetDatabase } from '@/test/db';
 import '@/worker/handlers';
 import { arePlansOn, getAllowance, listAllowances, takeOne, type Owner } from './allowance';
-import type { FeatureKey } from './plans';
+import { featureOf, type FeatureKey } from './plans';
 import { days, joinedAt, makeCompany, NOW, openPlans } from './testing';
 
 let asha: number;
@@ -102,12 +102,17 @@ describe('what is free', () => {
   });
 
   it('does not touch what is not ready yet', async () => {
+    const feature = featureOf('practice_answer');
+    feature.isReady = false;
+    onTestFinished(() => {
+      feature.isReady = true;
+    });
     for (let n = 0; n < 30; n += 1) {
       await take({ userId: asha }, 'practice_answer', `practice:${n}`);
     }
     expect(await uses()).toEqual([]);
     const shown = await listAllowances({ userId: asha }, { now: NOW });
-    expect(shown.map((one) => one.feature.key)).toEqual(['pitch', 'prep']);
+    expect(shown.map((one) => one.feature.key)).toEqual(['pitch', 'prep', 'linkedin_rewrite']);
   });
 });
 

@@ -1,10 +1,12 @@
-import { afterAll, afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import '@/worker/handlers';
 import { deleteAccount, requestDeletionCode } from '@/modules/account-deletion';
 import { eraseClosedAccount } from '@/modules/account-deletion/erase';
+import { resetConfig } from '@/lib/config';
 import { closeDb, getPool } from '@/lib/db';
 import { holdCompany } from '@/modules/companies';
 import { markCompanyReviewed, postRole, setRoleOpen, type RoleInput } from '@/modules/hiring';
+import { openPlans } from '@/modules/plans/testing';
 import { savePreferences, saveProfile } from '@/modules/profile';
 import { resetPorts } from '@/ports/registry';
 import type { Notice } from '@/ports/notify';
@@ -103,7 +105,11 @@ beforeEach(async () => {
   asha = await addPerson('asha');
   notices = captureNotices();
 });
-afterEach(() => resetPorts());
+afterEach(() => {
+  vi.unstubAllEnvs();
+  resetConfig();
+  resetPorts();
+});
 afterAll(() => closeDb());
 
 describe('who is found', () => {
@@ -347,6 +353,21 @@ describe('an invitation', () => {
     const tomorrow = new Date(Date.now() + 25 * 3_600_000);
     const [found] = await see(meera, roleId);
     await invitePerson(meera.actor, { roleId, key: found?.key, note: NOTE }, { now: tomorrow });
+  });
+
+  it('counts against the month once passes are open, and a refused one leaves nothing', async () => {
+    openPlans('2020-01-01');
+    const { rows } = await getPool().query<{ company_id: number }>(
+      `INSERT INTO plan_uses (company_id, feature, reference, used_at)
+       SELECT $1, 'people_invite', 'earlier:' || n, now() FROM generate_series(1, 9) n
+       RETURNING company_id`,
+      [meera.actor.companyId],
+    );
+    expect(rows).toHaveLength(9);
+    await addPerson('one more');
+    await invite(meera, roleId);
+    await expect(invite(meera, roleId)).rejects.toThrow(/10 free invitations are used/);
+    expect(await listSentInvitations(meera.actor)).toHaveLength(1);
   });
 
   it('taken back, it is gone for the candidate', async () => {

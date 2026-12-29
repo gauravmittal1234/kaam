@@ -52,7 +52,18 @@ export interface LinkedInFacts {
   toImprove: number;
 }
 
-export function LinkedInMakeover({ facts, initial }: { facts: LinkedInFacts; initial: Makeover }) {
+export function LinkedInMakeover({
+  facts,
+  initial,
+  isUsedUp = false,
+  note = null,
+}: {
+  facts: LinkedInFacts;
+  initial: Makeover;
+  /** This month’s are used. `note` says when there is more. */
+  isUsedUp?: boolean;
+  note?: ReactNode;
+}) {
   const { source, wanted, demand } = facts;
   const [makeover, setMakeover] = useState(initial);
   const [choices, setChoices] = useState(initial.choices);
@@ -149,23 +160,26 @@ export function LinkedInMakeover({ facts, initial }: { facts: LinkedInFacts; ini
               <Button
                 variant={written ? 'outline' : 'primary'}
                 busy={isWriting}
-                disabled={makeover.runsLeft === 0}
+                disabled={isUsedUp || makeover.runsLeft === 0}
                 onClick={write}
               >
                 <Icon name="edit" size="sm" />
                 {isWriting ? 'Writing' : written ? 'Write it again' : 'Write it better with AI'}
               </Button>
               <small>
-                {makeover.runsLeft === 0
-                  ? 'Used up for today'
-                  : isEdited
-                    ? 'Replaces your edits here'
-                    : `${makeover.runsLeft} left today`}
+                {isUsedUp
+                  ? 'Used up for this month'
+                  : makeover.runsLeft === 0
+                    ? 'Used up for today'
+                    : isEdited
+                      ? 'Replaces your edits here'
+                      : `${makeover.runsLeft} left today`}
               </small>
             </div>
           ) : null
         }
       />
+      {note}
       <nav ref={steps} className={styles.steps} aria-label="Parts of your profile">
         <ol>
           {STEPS.map((each) => {

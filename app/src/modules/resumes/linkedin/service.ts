@@ -6,6 +6,7 @@ import { errors } from '@/lib/errors';
 import { indiaDate } from '@/lib/india-time';
 import { getLogger } from '@/lib/logger';
 import { hasAiBudgetFor } from '@/modules/ai-spend';
+import { takeOne, whyNoneLeft } from '@/modules/plans';
 import { LlmError } from '@/ports/llm';
 import { linkedinMakeovers } from '../schema';
 import { getResumeSource } from '../settings';
@@ -77,6 +78,8 @@ export async function writeMakeover(
   const source = await getResumeSource(userId);
   if (!source) throw errors.conflict('Set up your profile first.');
   if (!isLinkedInWriterOn() || !(await hasAiBudgetFor(TASK))) throw spent();
+  const noneLeft = await whyNoneLeft({ userId }, 'linkedin_rewrite', { now });
+  if (noneLeft) throw errors.rateLimited(noneLeft);
   const today = indiaDate(now);
   const claimed = await getDb()
     .insert(linkedinMakeovers)
@@ -104,20 +107,25 @@ export async function writeMakeover(
     throw errors.conflict('The AI could not write it just now. Try again in a minute.');
   }
   const before = await getMakeover(userId, source, wanted, now);
-  await getDb()
-    .update(linkedinMakeovers)
-    .set({
-      written: { ...written, source: sourceKey(source, wanted) },
-      // The new words are what they asked for. What they pasted and ticked stays.
-      choices: {
-        ...before.choices,
-        headline: 0,
-        headlineText: null,
-        aboutText: null,
-        jobTexts: {},
-      },
-      updatedAt: now,
-    })
-    .where(eq(linkedinMakeovers.userId, userId));
+  // Counted with the words, so that an AI that fails costs nobody their free one.
+  await getDb().transaction(async (tx) => {
+    const reference = `linkedin:${now.getTime()}`;
+    await takeOne(tx, { userId }, 'linkedin_rewrite', reference, { now, mayGoOver: true });
+    await tx
+      .update(linkedinMakeovers)
+      .set({
+        written: { ...written, source: sourceKey(source, wanted) },
+        // The new words are what they asked for. What they pasted and ticked stays.
+        choices: {
+          ...before.choices,
+          headline: 0,
+          headlineText: null,
+          aboutText: null,
+          jobTexts: {},
+        },
+        updatedAt: now,
+      })
+      .where(eq(linkedinMakeovers.userId, userId));
+  });
   return getMakeover(userId, source, wanted, now);
 }

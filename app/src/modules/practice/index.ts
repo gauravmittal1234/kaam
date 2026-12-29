@@ -8,13 +8,14 @@
 import { z } from 'zod';
 import { recordAudit } from '@/lib/audit';
 import { getConfig } from '@/lib/config';
-import { inSqlTransaction, lockKey, type Sql } from '@/lib/db/tx';
+import { builderOn, inSqlTransaction, lockKey, type Sql } from '@/lib/db/tx';
 import { errors } from '@/lib/errors';
 import { enqueueUnique } from '@/lib/jobs/queue';
 import { readInput } from '@/lib/typed-text';
 import { hasAiBudgetFor } from '@/modules/ai-spend';
 import { guessRoleType } from '@/modules/funnel';
 import type { RoleType } from '@/modules/funnel/rates';
+import { takeOne, whyNoneLeft } from '@/modules/plans';
 import { getPrep } from '@/modules/prep';
 import { getConfirmedProfile, getPreferences } from '@/modules/profile';
 import { bankFor, findInBank, type BankQuestion } from './bank';
@@ -83,7 +84,12 @@ export async function canPractice(
   userId: number,
   { now = new Date() }: Clock = {},
 ): Promise<MayPractice> {
-  return mayPractice(await countSessionsSince(userId, dayBefore(now)));
+  const [begun, noneLeft] = await Promise.all([
+    countSessionsSince(userId, dayBefore(now)),
+    whyNoneLeft({ userId }, 'practice_answer', { now }),
+  ]);
+  const may = mayPractice(begun);
+  return may.isAllowed && noneLeft ? { ...may, isAllowed: false, reason: noneLeft } : may;
 }
 function mayPractice(begun: number): MayPractice {
   const left = Math.max(0, SESSIONS_PER_DAY - begun);
@@ -141,6 +147,8 @@ export async function startPractice(
   { now = new Date() }: Clock = {},
 ): Promise<{ sessionId: number }> {
   const typed = readInput(startSchema, input);
+  const noneLeft = await whyNoneLeft({ userId }, 'practice_answer', { now });
+  if (noneLeft) throw errors.rateLimited(noneLeft);
   const [profile, prep, seen] = await Promise.all([
     getConfirmedProfile(userId),
     typed.prepId === null ? null : getPrep(userId, typed.prepId),
@@ -244,9 +252,17 @@ export async function giveAnswer(
     throw errors.conflict('You already answered this one. Reload to go on.');
   }
   if (!isOpen && !canReadAgain(before)) throw tooManyReads();
+  // Before the sound is paid for. A practice that has begun can always be finished.
+  const noneLeft = isOpen ? null : await whyNoneLeft({ userId }, 'practice_answer', { now });
+  if (noneLeft) throw errors.rateLimited(noneLeft);
   const given = await wordsFrom(userId, answer, now);
   await inSqlTransaction(async (tx) => {
     await lockKey(tx, `practice:${userId}`);
+    const reference = `practice:${answerId}${isOpen ? '' : ':again'}`;
+    await takeOne(builderOn(tx), { userId }, 'practice_answer', reference, {
+      now,
+      mayGoOver: isOpen,
+    });
     if (!isOpen) {
       const current = answerIn(await own(userId, sessionId, tx), answerId);
       await replaceAnswer(tx, sessionId, current, given, now);

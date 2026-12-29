@@ -15,9 +15,9 @@ One-time passes on top of a free plan that has no end date. Nothing renews.
 The extra ones are a total for the whole pass, not for each month. Interviews in a person's calendar
 on Rolish can always be prepared for and are never counted.
 
-Four more things have numbers in `app/src/modules/plans/plans.ts` and are not shown or sold until
-their feature asks the function: practice answers, LinkedIn rewrites, invitations to people and
-scorecards.
+Four more things are counted since 30 December, with their numbers in `app/src/modules/plans/plans.ts`:
+practice answers (20 free, then 40 or 110 more), LinkedIn rewrites (1, then 4 or 11), invitations to
+people and roles with a scorecard.
 
 ### Why these numbers
 
@@ -40,7 +40,7 @@ practice answer ₹2, a LinkedIn rewrite ₹5, a posted role ₹5, an invitation
 | Pass | We keep | Everything used, with the four that are not on yet | Left |
 |---|---|---|---|
 | Candidate 30 days | ₹823 | ₹650 | ₹173 |
-| Candidate 90 days | ₹2,059 | ₹1,789 | ₹270 |
+| Candidate 90 days | ₹2,059 | ₹1,794 | ₹265 |
 | Team 30 days | ₹2,482 | ₹165 | ₹2,317 |
 | Team 90 days | ₹6,205 | ₹515 | ₹5,690 |
 

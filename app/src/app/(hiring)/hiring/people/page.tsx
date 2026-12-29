@@ -2,6 +2,8 @@ import type { Metadata } from 'next';
 import { ButtonLink } from '@/components/ui';
 import { getHiringAccount, getHiringPageActor, IN_REVIEW } from '@/modules/hiring';
 import { CompanyOnHold, VerifyFirst } from '@/modules/hiring/components';
+import { getAllowance } from '@/modules/plans';
+import { LimitNote } from '@/modules/plans/components';
 import {
   countInvitesLeft,
   findPeople,
@@ -58,10 +60,11 @@ export default async function FindPeoplePage({
       />
     );
   }
-  const [list, left, sent] = await Promise.all([
+  const [list, left, sent, allowance] = await Promise.all([
     findPeople(actor, role.roleId, query),
     countInvitesLeft(actor),
     listSentInvitations(actor),
+    getAllowance({ companyId: actor.companyId }, 'people_invite'),
   ]);
   const asked = one(query.person);
   const isListed = list.people.some(({ key }) => key === asked);
@@ -80,6 +83,7 @@ export default async function FindPeoplePage({
       isOpen={isListed}
       companyName={account.company.name}
       left={left}
+      note={allowance.isAllowed ? null : <LimitNote allowance={allowance} />}
       waiting={sent.filter((item) => item.unread > 0).length}
     />
   );

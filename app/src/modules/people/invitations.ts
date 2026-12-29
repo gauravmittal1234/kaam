@@ -15,6 +15,7 @@ import {
   withReviewedCompany,
   type HiringActor,
 } from '@/modules/hiring';
+import { takeOne } from '@/modules/plans';
 import { getConfirmedProfile } from '@/modules/profile';
 import { addBlock } from './finding';
 import { isNowHidden, loadFindable } from './gate';
@@ -117,6 +118,9 @@ export async function invitePerson(
       .onConflictDoNothing()
       .returning({ id: peopleInvitations.id });
     if (!row) throw errors.conflict(GONE);
+    await takeOne(tx, { companyId: actor.companyId }, 'people_invite', `invitation:${row.id}`, {
+      now,
+    });
     await recordAudit(
       {
         actorUserId: actor.userId,

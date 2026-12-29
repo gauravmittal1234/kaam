@@ -1,5 +1,7 @@
-import type { QueryResultRow } from 'pg';
-import { getPool, inTransactionPlace } from './index';
+import { drizzle } from 'drizzle-orm/node-postgres';
+import type { PoolClient, QueryResultRow } from 'pg';
+import { getPool, inTransactionPlace, type DbOrTx } from './index';
+import * as schema from './schema';
 
 /**
  * Plain parameterised SQL, for modules whose queries are easier to read as SQL than as
@@ -31,6 +33,9 @@ async function runSqlTransaction<T>(work: (tx: Sql) => Promise<T>): Promise<T> {
     client.release();
   }
 }
+
+/** The same open transaction for a module that uses the query builder. Only inside `inSqlTransaction`. */
+export const builderOn = (tx: Sql): DbOrTx => drizzle(tx as PoolClient, { schema });
 
 /** For single statements outside a transaction. */
 export function sqlPool(): Sql {
