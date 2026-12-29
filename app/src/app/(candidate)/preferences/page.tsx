@@ -4,7 +4,7 @@ import { getCompanyLogos } from '@/modules/companies';
 import { getMailbox, MAILBOX_NOTES, safeReturnPath } from '@/modules/mailbox';
 import { MailboxCard } from '@/modules/mailbox/components';
 import { getMatchReadiness, listMatches } from '@/modules/matching';
-import { mailState } from '@/modules/outreach';
+import { listAppliedRoleIds, mailState } from '@/modules/outreach';
 import { formatDay } from '@/modules/outreach/format';
 import { getPicksChoice } from '@/modules/picks';
 import { MorningCard } from '@/modules/picks/components';
@@ -93,7 +93,11 @@ const COMPANIES_SHOWN = 4;
 /** The count the Jobs page shows, for what is saved. Null while it is not known. */
 async function countThatFit(userId: number) {
   if ((await getMatchReadiness(userId)).status !== 'ready') return null;
-  const { items, counts } = await listMatches(userId, {});
+  const { items, counts } = await listMatches(
+    userId,
+    {},
+    { leaveOut: await listAppliedRoleIds(userId) },
+  );
   const companies = new Map(items.map((item) => [item.companyId, item.companyName]));
   const shown = [...companies].slice(0, COMPANIES_SHOWN);
   const logos = await getCompanyLogos(shown.map(([id]) => id));

@@ -5,7 +5,7 @@ import { Problem, useRun } from '@/components/forms';
 import { Button, Icon, useToast } from '@/components/ui';
 import styles from './picks.module.css';
 
-/** Asked once, above the list of jobs. Either answer takes it away for good. */
+/** Asked once, among the jobs. Either answer takes it away for good. */
 export function MorningAsk() {
   const { pending, error, run } = useRun();
   const toast = useToast();

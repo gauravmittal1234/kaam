@@ -11,7 +11,8 @@ const steps = (
   const list = reachedSteps({
     sent: [
       {
-        pitchId: 1,
+        roleId: 1,
+  pitchId: 1,
         roleTitle: 'Role',
         companyName: 'Company',
         day: '2026-12-01',

@@ -7,6 +7,7 @@ import { stageNamed, type TrackerStage } from './types';
 /** An application that went out, however it went, and every stage it has been at. */
 export interface SentApplication {
   pitchId: number;
+  roleId: number;
   roleTitle: string;
   companyName: string;
   /** The day it went, in India, YYYY-MM-DD. */
@@ -44,6 +45,7 @@ export async function listSentApplications(userId: number): Promise<SentApplicat
       return [
         {
           pitchId: pitch.id,
+          roleId: pitch.roleId,
           roleTitle: pitch.roleTitle,
           companyName: pitch.companyName,
           day,
@@ -53,4 +55,15 @@ export async function listSentApplications(userId: number): Promise<SentApplicat
       ];
     })
     .sort((a, b) => b.day.localeCompare(a.day) || b.pitchId - a.pitchId);
+}
+
+/**
+ * The roles of the caller's that have an application: sent by Rolish, applied with on Rolish or
+ * sent by themself, however it went. A draft is not one. Their place is Applications.
+ */
+export async function listAppliedRoleIds(userId: number): Promise<number[]> {
+  const applied = await mapAppliedPitches(userId);
+  return [
+    ...new Set((await listSentPitches(userId, [...applied.keys()])).map((pitch) => pitch.roleId)),
+  ];
 }

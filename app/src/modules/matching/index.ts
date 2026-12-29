@@ -151,17 +151,22 @@ export function parseMatchFilters(raw: unknown): MatchFilters {
 export async function listFilterFacts(
   userId: number,
   filters: Pick<MatchFilters, 'view' | 'search'>,
+  { leaveOut }: { leaveOut?: number[] } = {},
 ): Promise<FilterFacts[]> {
-  return loadFilterFacts(userId, filters);
+  return loadFilterFacts(userId, filters, leaveOut);
 }
 
-/** One page of the candidate's own matches. `rawFilters` is untrusted. */
+/**
+ * One page of the candidate's own matches. `rawFilters` is untrusted. `leaveOut`: roles that
+ * already have a place of their own, such as an application. They are no job to choose any
+ * more, so neither the lists nor the counts have them; a search and "Saved" still do.
+ */
 export async function listMatches(
   userId: number,
   rawFilters: unknown,
-  options: { now?: Date } = {},
+  { now = new Date(), leaveOut }: { now?: Date; leaveOut?: number[] } = {},
 ): Promise<MatchList> {
-  return loadMatchList(userId, parseMatchFilters(rawFilters), options.now ?? new Date());
+  return loadMatchList(userId, parseMatchFilters(rawFilters), now, 'own', leaveOut);
 }
 
 /** The candidate's own match for a role; null when that role was never scored for them. */

@@ -1,5 +1,27 @@
 /* The Jobs screen: its one toolbar, the list with a job beside it, and the other lists. */
 
+/* ---- the head ---- */
+.wants {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 12px;
+}
+.waysWide {
+  display: flex;
+  gap: 8px;
+}
+.waysPhone {
+  display: none;
+}
+.elsewhere {
+  font: var(--t-meta);
+  color: var(--mute);
+}
+.elsewhere a {
+  color: var(--ind);
+  font-weight: 600;
+}
+
 /* ---- the toolbar ---- */
 .toolbar {
   display: grid;
@@ -529,5 +551,38 @@
   }
   .aside p span {
     display: none;
+  }
+}
+
+@media (max-width: 640px) {
+  .waysWide {
+    display: none;
+  }
+  .waysPhone {
+    display: block;
+  }
+  /* The menu hangs from its own button, not across the page as the one of a job does. */
+  div.waysPhone > div {
+    position: relative;
+  }
+  div.waysPhone > div > div {
+    left: auto;
+    right: 0;
+    width: 240px;
+  }
+  /* What they asked for on one line, and the way to change it always on it. */
+  .wants {
+    flex-wrap: nowrap;
+    /* Its words never make the page wider than the phone. */
+    contain: inline-size;
+  }
+  .wants > span {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .wants > a {
+    flex: none;
   }
 }
