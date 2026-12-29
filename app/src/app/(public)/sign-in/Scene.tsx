@@ -97,7 +97,7 @@ export function HiringScene() {
               <Avatar name="Ishita Rao" />
               <span>
                 <b>Ishita Rao</b>
-                <small>Example, 6 years in product</small>
+                <small>Example, 6 years</small>
               </span>
               <em>
                 <Icon name="check" size="sm" />

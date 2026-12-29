@@ -117,16 +117,20 @@ export default async function SignInPage({ searchParams }: Props) {
             <div className={styles.open} data-for="candidate">
               <p>
                 <b>{openJobs.jobs.toLocaleString('en-IN')} open jobs in India today</b>
-                <span>Read from the job boards of {openJobs.companies} companies</span>
+                <span>
+                  From {openJobs.names.join(', ')} and {openJobs.companies - openJobs.names.length}{' '}
+                  more
+                </span>
               </p>
-              <ul aria-label="Some of the companies">
-                {openJobs.most.map((company) => (
-                  <li key={company.name} title={company.name}>
-                    <CompanyMark name={company.name} logo={company.logo} />
-                    <span className="visually-hidden">{company.name}</span>
-                  </li>
-                ))}
-              </ul>
+              {openJobs.marks.length > 0 ? (
+                <ul aria-hidden="true">
+                  {openJobs.marks.map((company) => (
+                    <li key={company.name}>
+                      <CompanyMark name={company.name} logo={company.logo} />
+                    </li>
+                  ))}
+                </ul>
+              ) : null}
             </div>
           ) : null}
         </aside>
