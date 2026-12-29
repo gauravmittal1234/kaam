@@ -2,11 +2,12 @@ import { indiaDate } from '@/lib/india-time';
 import { mapAppliedPitches } from '@/modules/hiring';
 import { listSentPitches } from '@/modules/pitch';
 import { listOwnOutreach, listOwnRepliedPitchIds, listOwnStageEvents } from './queries';
-import { STAGE_LABEL, TRACKER_STAGES, type TrackerStage } from './types';
+import { stageNamed, type TrackerStage } from './types';
 
 /** An application that went out, however it went, and every stage it has been at. */
 export interface SentApplication {
   pitchId: number;
+  roleId: number;
   roleTitle: string;
   companyName: string;
   /** The day it went, in India, YYYY-MM-DD. */
@@ -16,9 +17,6 @@ export interface SentApplication {
   /** A person wrote back, and Rolish has the reply. */
   hasReply: boolean;
 }
-
-const stageNamed = (label: string | null) =>
-  TRACKER_STAGES.find((stage) => STAGE_LABEL[stage] === label);
 
 /** Every application of the caller that went out, newest first. Drafts are not on it. */
 export async function listSentApplications(userId: number): Promise<SentApplication[]> {
@@ -47,6 +45,7 @@ export async function listSentApplications(userId: number): Promise<SentApplicat
       return [
         {
           pitchId: pitch.id,
+          roleId: pitch.roleId,
           roleTitle: pitch.roleTitle,
           companyName: pitch.companyName,
           day,
@@ -56,4 +55,15 @@ export async function listSentApplications(userId: number): Promise<SentApplicat
       ];
     })
     .sort((a, b) => b.day.localeCompare(a.day) || b.pitchId - a.pitchId);
+}
+
+/**
+ * The roles of the caller's that have an application: sent by Rolish, applied with on Rolish or
+ * sent by themself, however it went. A draft is not one. Their place is Applications.
+ */
+export async function listAppliedRoleIds(userId: number): Promise<number[]> {
+  const applied = await mapAppliedPitches(userId);
+  return [
+    ...new Set((await listSentPitches(userId, [...applied.keys()])).map((pitch) => pitch.roleId)),
+  ];
 }

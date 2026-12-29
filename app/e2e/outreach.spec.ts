@@ -198,7 +198,7 @@ test('an approved pitch is sent, a reply arrives, the tracker shows it and follo
   await expect(page.getByTestId('funnel-sent')).toHaveCount(0);
   await expect(page.getByTestId('tracker-row')).toContainText('1 reply');
   await page.goto(`/tracker/${pitchId}`);
-  await expect(page.getByTestId('tracker-stage')).toHaveText('Replied');
+  await expect(page.getByTestId('tracker-stage')).toHaveText('Heard back');
   const followUps = page.getByTestId('follow-up');
   await expect(followUps).toHaveCount(2);
   for (const item of await followUps.all()) {
@@ -294,10 +294,10 @@ test('an approved pitch is sent, a reply arrives, the tracker shows it and follo
 
   // The candidate sets a later stage by hand.
   await page.getByRole('button', { name: 'Move to Interview' }).click();
-  // “Replied” sets itself, so it asks before leaving it.
+  // “Heard back” sets itself, so it asks before leaving it.
   await page.getByRole('button', { name: 'Move it' }).click();
   await expect(page.getByTestId('tracker-stage')).toHaveText('Interview');
-  await page.goto('/home');
+  await page.goto('/tracker');
   await expect(page.getByTestId('home-funnel').getByTestId('funnel-step-interview')).toContainText(
     '1',
   );

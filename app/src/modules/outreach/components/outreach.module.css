@@ -79,7 +79,7 @@
 }
 
 /* ---- applications ---- */
-/* Sent, Replied, Interview, Offer. The bar is over the words; the current step is also named. */
+/* Sent, Heard back, Interview, Offer. The bar is over the words; the current step is also named. */
 .track {
   list-style: none;
   margin: 4px 0;

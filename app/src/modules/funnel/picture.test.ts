@@ -15,7 +15,7 @@ describe('the picture of a search', () => {
       title: '24 pitches sent',
       run: '3 weeks in a row',
       day: '29 December 2026',
-      alt: 'My job search, 29 December 2026: Sent 24, Replied 6, Interview 2, Offer 0. 3 weeks in a row. Rolish.',
+      alt: 'My job search, 29 December 2026: Sent 24, Heard back 6, Interview 2, Offer 0. 3 weeks in a row. Rolish.',
     });
     expect(pictureWords(facts).steps.map((step) => step.count)).toEqual([24, 6, 2, 0]);
   });

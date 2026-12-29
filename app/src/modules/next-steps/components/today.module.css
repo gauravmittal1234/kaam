@@ -1,0 +1,105 @@
+/* What to do today: one card, a line for each. */
+.today {
+  min-width: 0;
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  background: var(--surface);
+  overflow: hidden;
+}
+.today header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 56px;
+  padding: 8px var(--pad);
+}
+.today h2 {
+  font: var(--t-section);
+}
+.today header a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 40px;
+  font: var(--t-label);
+  color: var(--ind);
+}
+.today ol {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.today li {
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1fr);
+  align-items: center;
+  gap: 12px;
+  min-height: 72px;
+  padding: 12px var(--pad);
+  border-top: 1px solid var(--line);
+}
+.icon {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: var(--r-md);
+  background: var(--ind-soft);
+  color: var(--ind);
+}
+.line {
+  display: flex;
+  align-items: center;
+  gap: 8px 16px;
+}
+.words {
+  flex: 1;
+  min-width: 0;
+}
+.action {
+  flex: none;
+}
+.words h3 {
+  font: var(--t-row);
+  overflow-wrap: anywhere;
+}
+.words p {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 12px;
+  font: var(--t-meta);
+  color: var(--mute);
+  overflow-wrap: anywhere;
+}
+.words p b {
+  font-weight: 600;
+  color: var(--ink2);
+}
+.today [data-urgent] .words b {
+  color: var(--red);
+}
+@media (max-width: 640px) {
+  .today header {
+    padding: 4px 16px;
+  }
+  .today header a {
+    min-height: 44px;
+  }
+  .today li {
+    align-items: start;
+    padding: 12px 16px;
+  }
+  /* A long button goes under the words, a short one stays beside them. */
+  .line {
+    flex-wrap: wrap;
+  }
+  .words {
+    flex-basis: 152px;
+  }
+  .words h3 {
+    font: var(--t-label);
+  }
+  .action > :is(a, button) {
+    min-height: 44px;
+    padding-inline: 12px;
+  }
+}

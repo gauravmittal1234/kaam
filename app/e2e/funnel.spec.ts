@@ -31,22 +31,34 @@ test('the funnel starts empty, fills with what was sent, and moves with the pace
 
   await page.goto('/home');
   const card = page.getByTestId('home-funnel');
-  await expect(card.getByTestId('funnel-headline')).toContainText('Send your first');
+  await expect(card.getByTestId('funnel-week')).toContainText('0 of 10 sent');
   await expect(card.getByRole('link', { name: 'See your plan' })).toBeVisible();
-  await expect(card.getByTestId('funnel-action')).toHaveCount(0);
+  await expectNoSidewaysScroll(page);
+
+  // Nothing is booked, so the calendar is the real fortnight with nothing on it.
+  await page.goto('/offers');
+  const calendar = page.getByRole('region', { name: 'Your calendar' });
+  await expect(calendar.getByRole('listitem')).toHaveCount(14);
+  await expect(calendar).not.toContainText(/Example|A company|10:30 am/);
+  await expect(page.getByText('Nothing booked or offered yet')).toBeVisible();
   await expectNoSidewaysScroll(page);
 
   run('e2e-seed-funnel.ts', email, '24', '3', '1', '0');
   await page.goto('/home');
-  await expect(card.getByTestId('funnel-headline')).toHaveText(
-    '4 more applications to your next likely interview',
-  );
-  // Home has one line of it: the counts, and the way to the plan.
-  await expect(card.getByTestId('funnel-step-applied')).toContainText('24');
-  await expect(card.getByTestId('funnel-step-interview')).toContainText('1');
+  // Home has one line of it: this week, and the way to the plan.
+  await expect(card.getByTestId('funnel-week')).toContainText(/[1-9]\d* of 10 sent/);
+  await expect(card.getByTestId('next-interview')).toHaveCount(0);
   await expectNoSidewaysScroll(page);
   await card.getByRole('link', { name: 'See your plan' }).click();
   await expect(page).toHaveURL(/\/progress$/);
+
+  // This week and one job come first. Where the pace leads waits behind a press.
+  await expect(page.getByTestId('funnel-headline')).toHaveText(/^[1-9]\d* sent, /);
+  await expect(
+    page.getByTestId('plan-next').getByRole('button', { name: /^Start pitch/ }),
+  ).toBeVisible();
+  await expect(page.getByTestId('funnel-pace')).toBeHidden();
+  await page.getByText('Where this pace leads').click();
 
   // The pointer is still where the link was, and resting on a step chooses it.
   await page.mouse.move(0, 0);
@@ -80,7 +92,7 @@ test('the funnel starts empty, fills with what was sent, and moves with the pace
   await page.mouse.up();
   await expect(slider).toHaveValue('20');
   await slider.fill('30');
-  await expect(page.getByTestId('funnel-headline')).toContainText('this week');
+  await expect(page.getByTestId('funnel-headline')).toHaveText(/^[1-9]\d* sent, \d+ to go$/);
   await expect(pace).toHaveText('About 5 interviews a month, and an offer in about 3 months');
   await expect(page.getByTestId('funnel-saved')).toHaveText('Saved');
   await page.getByLabel('Role type').selectOption({ label: 'Sales' });
@@ -93,7 +105,27 @@ test('the funnel starts empty, fills with what was sent, and moves with the pace
 
   await page.reload();
   await expect(slider).toHaveValue('30');
+  await page.getByText('Where this pace leads').click();
   await expect(page.getByLabel('Role type')).toHaveValue('sales');
   await page.goto('/home');
   await expect(card.getByTestId('funnel-week')).toContainText('of 30 sent');
+});
+
+test('with a few applications, the page of them says what this week still asks for', async ({
+  page,
+  browser,
+  baseURL,
+}) => {
+  test.setTimeout(120_000);
+  const email = await signInAsNew(page, browser, baseURL as string, 'funnel-few');
+  run('e2e-seed-matches.ts', email);
+  run('e2e-seed-funnel.ts', email, '2', '1', '0', '0');
+  await page.goto('/tracker');
+  const card = page.getByTestId('home-funnel');
+  await expect(card.getByTestId('funnel-headline')).toHaveText(
+    /^\d+ more applications to reach your goal this week$/,
+  );
+  await expect(card.getByTestId('funnel-step-applied')).toContainText('2');
+  await expect(card.getByTestId('funnel-step-replied')).toContainText('1 Heard back');
+  await expectNoSidewaysScroll(page);
 });

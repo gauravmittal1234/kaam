@@ -16,6 +16,7 @@ import {
   type MatchListItem,
 } from '@/modules/matching';
 import { whereText } from '@/modules/matching/format';
+import { listAppliedRoleIds } from '@/modules/outreach';
 import { listPitchedJobs } from '@/modules/pitch';
 import { NoticeInDoubt } from '@/ports/notify';
 import { getPorts } from '@/ports/registry';
@@ -87,8 +88,8 @@ export interface ShownPick {
 }
 
 /**
- * Today's picks as they stand: one that closed, was put aside or no longer fits what they
- * asked for is gone. The page and the email both read this.
+ * Today's picks as they stand: one that closed, was put aside, has an application by now or no
+ * longer fits what they asked for is gone. The page and the email both read this.
  */
 export async function getTodaysPicks(
   userId: number,
@@ -98,13 +99,17 @@ export async function getTodaysPicks(
 }
 
 async function standing(userId: number, picks: Pick[]): Promise<ShownPick[]> {
-  const items = await listMatchesByRole(
-    userId,
-    picks.map((pick) => pick.roleId),
-  );
+  const [items, applied] = await Promise.all([
+    listMatchesByRole(
+      userId,
+      picks.map((pick) => pick.roleId),
+    ),
+    listAppliedRoleIds(userId),
+  ]);
   const shown = await Promise.all(
     picks.map(async ({ roleId }) => {
       const item = items.find((each) => each.roleId === roleId);
+      if (applied.includes(roleId)) return [];
       if (!item || item.isOutsidePreferences || item.score < MIN_SCORE) return [];
       // The one kept with the pick is what was true that morning: the profile may have changed.
       const reason = await strongestReason(userId, roleId);

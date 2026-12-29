@@ -162,7 +162,7 @@ test('your search in one picture: made here, without a name until it is ticked',
   await page.reload();
   await page.getByRole('button', { name: 'Make a picture' }).click();
   const picture = page.getByTestId('search-picture');
-  await expect(picture).toHaveAttribute('aria-label', /^My job search, .*Sent 12, Replied 4/);
+  await expect(picture).toHaveAttribute('aria-label', /^My job search, .*Sent 12, Heard back 4/);
   const [download] = await Promise.all([
     page.waitForEvent('download'),
     page.getByRole('button', { name: 'Save picture' }).click(),

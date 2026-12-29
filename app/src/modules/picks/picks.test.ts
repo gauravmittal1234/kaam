@@ -144,6 +144,26 @@ describe('the morning email', () => {
     expect(sent).toHaveLength(2);
   });
 
+  it('drops a pick once it was sent, applied with or answered, and keeps a draft', async () => {
+    const checkout = await role('Senior Product Manager, Checkout');
+    const billing = await role('Senior Product Manager, Billing');
+    await recompute();
+    await setPicksOn(asha, true, { now: EVENING_BEFORE });
+    await runMorningPicks({ now: at('08:05') });
+    const pitch = (roleId: number, sentOn: string | null) =>
+      getPool().query(
+        `INSERT INTO pitches (user_id, role_id, company_id, status, stage, self_sent_on,
+           self_sent_via, self_sent_stage)
+         VALUES ($1, $2, $3, 'needs_review', 'done', $4::date,
+           CASE WHEN $4::date IS NULL THEN NULL ELSE 'linkedin' END,
+           CASE WHEN $4::date IS NULL THEN NULL ELSE 'not_a_fit' END)`,
+        [asha, roleId, company, sentOn],
+      );
+    await pitch(checkout, '2026-12-28');
+    await pitch(billing, null);
+    expect(await titles(at('10:00'))).toEqual(['Senior Product Manager, Billing']);
+  });
+
   it('leaves out old, saved, dismissed, closed, pitched and repeated jobs', async () => {
     await role('Senior Product Manager, Old', at('08:00', 10));
     const saved = await role('Senior Product Manager, Saved');

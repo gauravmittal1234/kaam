@@ -16,13 +16,6 @@
 .head h2 {
   font: var(--t-section);
 }
-.sample {
-  padding: 2px 10px;
-  border: 1px dashed var(--control);
-  border-radius: var(--r-full);
-  font: var(--t-small);
-  color: var(--mute);
-}
 .keys {
   display: flex;
   flex-wrap: wrap;
@@ -123,9 +116,6 @@
 }
 :is(a, button).mark:hover {
   transform: translateY(-1px);
-}
-.month[data-sample] .mark {
-  opacity: 0.85;
 }
 @media (max-width: 640px) {
   .head {

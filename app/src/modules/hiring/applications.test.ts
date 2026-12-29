@@ -1,6 +1,7 @@
 import { afterAll, afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { closeDb, getPool } from '@/lib/db';
 import { recomputeMatchesForUser } from '@/modules/matching';
+import { listNextSteps } from '@/modules/next-steps';
 import {
   getConversation,
   getTrackerPitch,
@@ -548,7 +549,7 @@ describe('apply through Rolish', () => {
     await sendHiringMessage(priya.actor, applicationId, 'Could we talk this week?');
     const item = (await listTracker(world.asha)).items.find((each) => each.pitchId === pitchId)!;
     expect(item.stage).toBe('replied');
-    expect(stageName(item)).toBe('Replied');
+    expect(stageName(item)).toBe('Heard back');
   });
 
   it('keeps a pitch they stepped back from as withdrawn, whatever the team does', async () => {
@@ -588,6 +589,22 @@ describe('apply through Rolish', () => {
     expect((await own()).unseenStage).toBeNull();
     await moveStage(priya.actor, applicationId, 'offer');
     expect((await own()).unseenStage?.stage).toBe('offer');
+  });
+
+  it('stays on Home as a shortlist once seen, until the stage changes', async () => {
+    const applicationId = await sentApplication();
+    await moveStage(priya.actor, applicationId, 'shortlisted');
+    const { eventId } = (await listOwnApplications(world.asha))[0]!.unseenStage!;
+    const onHome = async () =>
+      (await listNextSteps(world.asha, { withStanding: true })).map((step) => step.key);
+    expect(await onHome()).toContain(`news-${applicationId}`);
+    await markStageSeen(world.asha, applicationId, eventId);
+    expect(await onHome()).toContain(`shortlist-${applicationId}`);
+    // Everywhere else its own row says it, so it is no step and counts on no badge.
+    const elsewhere = await listNextSteps(world.asha);
+    expect(elsewhere.map((step) => step.key)).not.toContain(`shortlist-${applicationId}`);
+    await moveStage(priya.actor, applicationId, 'interview');
+    expect(await onHome()).not.toContain(`shortlist-${applicationId}`);
   });
 
   it('does not email a pitch that was approved first and then applied with', async () => {

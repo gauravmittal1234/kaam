@@ -14,6 +14,7 @@ import {
   getMatchForRole,
   getMatchReadiness,
   getMatchWithoutPay,
+  listFilterFacts,
   listMatches,
   listMatchesWithoutPay,
   recomputeMatchesForUser,
@@ -171,6 +172,32 @@ describe('recomputeMatchesForUser', () => {
     expect(await recompute()).toMatchObject({ status: 'skipped', considered: 0 });
     const { rows } = await getPool().query('SELECT id FROM role_matches');
     expect(rows).toHaveLength(0);
+  });
+
+  it('leaves out what has an application, whichever posting it was for, but a search finds it', async () => {
+    await ready();
+    await seedRoles();
+    await recompute();
+    const [first, second] = (await listMatches(asha, {})).items;
+    const leaveOut = [first!.roleId];
+    const list = await listMatches(asha, {}, { leaveOut });
+    expect(list.items.map((item) => item.roleId)).toEqual([second!.roleId]);
+    expect(list).toMatchObject({ total: 1, counts: { fits: 1, outside: 2 } });
+    expect(await listFilterFacts(asha, { view: 'fits', search: '' }, { leaveOut })).toHaveLength(1);
+    // Looked for by name, and kept on purpose: both still show it.
+    const found = await listMatches(asha, { q: 'checkout' }, { leaveOut });
+    expect(found.items.map((item) => item.roleId)).toEqual(leaveOut);
+    expect(
+      await listFilterFacts(asha, { view: 'fits', search: 'checkout' }, { leaveOut }),
+    ).toHaveLength(1);
+    await setMatchState(asha, first!.roleId, 'saved');
+    expect((await listMatches(asha, { view: 'saved' }, { leaveOut })).total).toBe(1);
+    // Applied with through its posting for another city: the same job.
+    await getPool().query(`UPDATE roles SET duplicate_of_role_id = $1 WHERE id = $2`, [
+      first!.roleId,
+      second!.roleId,
+    ]);
+    expect((await listMatches(asha, {}, { leaveOut: [second!.roleId] })).items).toEqual([]);
   });
 
   it('scores every open role in India, best first, and keeps the ones outside preferences apart', async () => {

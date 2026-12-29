@@ -71,7 +71,7 @@ const FOR_CANDIDATES: Part[] = [
     picture: (
       <ol className={styles.track}>
         <li data-done>Sent</li>
-        <li data-done>Replied</li>
+        <li data-done>Heard back</li>
         <li>Interview</li>
         <li>Offer</li>
       </ol>

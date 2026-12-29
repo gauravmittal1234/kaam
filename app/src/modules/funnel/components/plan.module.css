@@ -1,12 +1,15 @@
-/* ---- the funnel is the page ---- */
+/* ---- this week, and the one job to go on with ---- */
 .hero {
-  padding: 24px var(--pad) 12px;
+  padding: 24px var(--pad);
+}
+.week {
+  font: var(--t-label);
+  color: var(--mute);
 }
 .head {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 340px;
   gap: 16px 48px;
-  margin-bottom: 8px;
 }
 .say h2 {
   font: var(--t-page);
@@ -14,7 +17,6 @@
   text-wrap: balance;
 }
 .pace {
-  margin-top: 6px;
   font: var(--t-read);
   color: var(--ink2);
   text-wrap: balance;
@@ -23,7 +25,7 @@
   display: inline-flex;
   align-items: flex-start;
   gap: 8px;
-  margin-top: 12px;
+  margin: 12px 0;
   padding: 8px 14px;
   border-radius: var(--r-md);
   background: var(--ind-soft);
@@ -125,6 +127,74 @@
 .role {
   flex: none;
   width: 220px;
+}
+
+/* ---- where the pace leads, behind a press ---- */
+.forecast summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 56px;
+  padding: 8px var(--pad);
+  list-style: none;
+  font: var(--t-meta);
+  color: var(--mute);
+  cursor: pointer;
+}
+.forecast summary::-webkit-details-marker {
+  display: none;
+}
+.forecast summary:focus-visible {
+  outline-offset: -2px;
+  border-radius: var(--r-lg);
+}
+.forecast summary b {
+  display: block;
+  font: var(--t-row);
+  color: var(--ink);
+}
+.forecast summary svg {
+  flex: none;
+  margin-left: auto;
+  transition: transform var(--menu);
+}
+.forecast[open] summary svg {
+  transform: rotate(180deg);
+}
+.inside {
+  padding: 8px var(--pad) 12px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .forecast summary svg {
+    transition: none;
+  }
+}
+
+/* ---- the next job ---- */
+.next {
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 4px 12px;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+}
+.next > svg {
+  justify-self: center;
+  color: var(--ind);
+}
+.next h3 {
+  font: var(--t-row);
+}
+.next p {
+  overflow-wrap: anywhere;
+}
+.about {
+  font: var(--t-meta);
+  color: var(--ink2);
+}
+.about a {
+  color: inherit;
 }
 
 /* ---- under it: the days, and what is at the chosen step ---- */
@@ -267,7 +337,15 @@
 }
 @media (max-width: 640px) {
   .hero {
-    padding-top: 16px;
+    padding-block: 16px;
+  }
+  .next {
+    align-items: start;
+  }
+  .next > :last-child {
+    grid-column: 2;
+    justify-self: start;
+    margin-top: 4px;
   }
   .names,
   .weekRows li {
