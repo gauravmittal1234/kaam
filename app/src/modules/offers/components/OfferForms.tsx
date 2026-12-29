@@ -32,9 +32,9 @@ import {
   type RatePeriod,
 } from '@/lib/engagement';
 import { indiaDate } from '@/lib/india-time';
-import { parseLakh, parseRupees, shortRupees } from '@/lib/rupees';
+import { parseLakh, parseRupees } from '@/lib/rupees';
 import { doubtsOf, postedForAYear, type PostedTerms } from '../doubts';
-import { readLetter, type LetterFacts } from '../read-letter';
+import { readLetter, sayLetter, type LetterFact, type LetterFacts } from '../read-letter';
 import {
   answerByProblem,
   ESOP_LIMIT,
@@ -637,11 +637,19 @@ export function AddOutsideOffer({
   );
 }
 
-const FACT: Record<keyof LetterFacts, string> = {
-  fixedYearly: 'fixed pay',
-  variableYearly: 'variable',
-  joiningBonus: 'joining bonus',
-};
+/** The boxes a paste can fill. */
+const FILLS = [
+  'company',
+  'role',
+  'fixedYearly',
+  'variableYearly',
+  'joiningBonus',
+  'startDate',
+  'answerBy',
+] as const satisfies LetterFact[];
+type Filled = { company: string; role: string } & OfferFormValues;
+
+const isFigure = (value: unknown) => typeof value !== 'number' || Number.isFinite(value);
 
 function OutsideFields({
   current,
@@ -655,21 +663,39 @@ function OutsideFields({
   onOpen: () => void;
 }) {
   /** What the paste filled in. The fields start again from it. */
-  const [read, setRead] = useState<{ times: number; facts: LetterFacts }>({ times: 0, facts: {} });
+  const [read, setRead] = useState<{
+    times: number;
+    facts: LetterFacts;
+    values: Partial<Filled>;
+  }>({ times: 0, facts: {}, values: {} });
   const [said, setSaid] = useState<string | null>(null);
-  const paste = (text: string) => {
-    const facts = readLetter(text);
-    const found = (Object.keys(facts) as (keyof LetterFacts)[]).map(
-      (key) => `${FACT[key]} ${shortRupees(facts[key] ?? 0)}`,
-    );
-    setSaid(
-      !text.trim()
-        ? null
-        : found.length > 0
-          ? `Filled in ${found.join(', ')}. Check it below.`
-          : 'No figure that says what it is. Fill it in below.',
-    );
-    if (found.length > 0) setRead({ times: read.times + 1, facts });
+  const paste = (text: string, form: HTMLFormElement | null) => {
+    const facts = readLetter(text, indiaDate(new Date()));
+    // What was typed by hand stays; what an earlier paste filled in gives way.
+    const values: Record<string, unknown> = {};
+    if (isOpened && form) {
+      const data = new FormData(form);
+      const typed = {
+        ...termsFrom(data),
+        company: String(data.get('company') ?? ''),
+        role: String(data.get('role') ?? ''),
+      };
+      for (const [name, value] of Object.entries(typed)) if (isFigure(value)) values[name] = value;
+    }
+    const isYearly = !values.engagement || values.engagement === 'full_time';
+    const filled: LetterFact[] = [];
+    let hasChanged = false;
+    for (const fact of FILLS) {
+      if (isNamed && (fact === 'company' || fact === 'role')) continue;
+      if (!isYearly && typeof facts[fact] === 'number') continue;
+      const was = values[fact] || null;
+      if (was && was !== read.facts[fact]) continue;
+      values[fact] = facts[fact] ?? null;
+      if (facts[fact]) filled.push(fact);
+      if (values[fact] !== was) hasChanged = true;
+    }
+    setSaid(text.trim() ? sayLetter(facts, filled) : null);
+    setRead({ times: read.times + (hasChanged ? 1 : 0), facts, values });
     if (text.trim()) onOpen();
   };
   return (
@@ -681,8 +707,8 @@ function OutsideFields({
             name="letter"
             rows={2}
             maxLength={20_000}
-            placeholder="The email or letter. We pick out the fixed, variable and bonus figures."
-            onChange={(event) => paste(event.target.value)}
+            placeholder="The email or letter. We pick out the company, the role, the pay and the dates."
+            onChange={(event) => paste(event.target.value, event.target.form)}
           />
           <p role="status" className={styles.found} hidden={!said}>
             <Icon name="idea" size="sm" />
@@ -693,26 +719,26 @@ function OutsideFields({
       {isOpened ? (
         <>
           {isNamed ? null : (
-            <div className={styles.pair}>
+            <div className={styles.pair} key={`names-${read.times}`}>
               <Field
                 label="Company"
                 name="company"
                 required
                 maxLength={200}
-                defaultValue={current?.companyName}
+                defaultValue={current?.companyName ?? read.values.company}
               />
               <Field
                 label="Role"
                 name="role"
                 required
                 maxLength={300}
-                defaultValue={current?.roleTitle}
+                defaultValue={current?.roleTitle ?? read.values.role}
               />
             </div>
           )}
           <TermFields
             key={read.times}
-            initial={{ ...current, ...read.facts }}
+            initial={{ ...current, ...read.values }}
             startWith="full_time"
             side="candidate"
           />
