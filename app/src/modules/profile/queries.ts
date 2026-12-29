@@ -18,6 +18,7 @@ import {
 } from './schema';
 import {
   LIMITS,
+  type CheckProgress,
   type ConfirmedProfile,
   type Preferences,
   type Provenance,
@@ -117,7 +118,6 @@ export async function getPendingResumeFile(userId: number): Promise<ResumeFileRo
   return row ?? null;
 }
 
-/** Submissions since a time, including ones since discarded: this is a spending limit. */
 /**
  * One writer at a time per candidate and kind of record, until the transaction ends.
  * Used where a limit is counted and then a row is added: without it, requests arriving
@@ -133,6 +133,7 @@ export async function lockForUser(
   );
 }
 
+/** Submissions since a time, including ones since discarded: this is a spending limit. */
 export async function countResumeFilesSince(
   userId: number,
   since: Date,
@@ -160,6 +161,33 @@ export async function updateResumeParse(
     .update(resumeFiles)
     .set({ ...values, updatedAt: new Date() })
     .where(and(eq(resumeFiles.id, id), isNull(resumeFiles.deletedAt)));
+  return result.rowCount === 1;
+}
+
+/**
+ * Keep how far the owner got with checking a draft, beside the draft. False when it is not
+ * theirs, or not waiting to be checked any more.
+ */
+export async function writeCheckProgress(
+  userId: number,
+  id: number,
+  progress: CheckProgress,
+): Promise<boolean> {
+  const result = await getDb()
+    .update(resumeFiles)
+    .set({
+      parsedDraft: sql`jsonb_set(${resumeFiles.parsedDraft}, '{check}', ${JSON.stringify(progress)}::jsonb)`,
+      updatedAt: new Date(),
+    })
+    .where(
+      and(
+        eq(resumeFiles.id, id),
+        eq(resumeFiles.userId, userId),
+        eq(resumeFiles.parseStatus, 'parsed'),
+        isNull(resumeFiles.confirmedAt),
+        isNull(resumeFiles.deletedAt),
+      ),
+    );
   return result.rowCount === 1;
 }
 

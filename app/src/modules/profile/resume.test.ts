@@ -5,6 +5,7 @@ import { resetConfig } from '@/lib/config';
 import { closeDb, getPool } from '@/lib/db';
 import { registeredHandlers, runOnce } from '@/lib/jobs/worker';
 import { createLogger } from '@/lib/logger';
+import { writeZip } from '@/lib/zip';
 import { LlmError } from '@/ports/llm';
 import { overridePorts, resetPorts } from '@/ports/registry';
 import { resetDatabase } from '@/test/db';
@@ -20,8 +21,9 @@ import {
   getOnboardingState,
   isResumeReadingOn,
   parseResumeFile,
+  readPendingResumeText,
   readResumeFile,
-  submitResumePdf,
+  submitResumeFile,
   submitResumeText,
 } from './resume';
 
@@ -37,6 +39,16 @@ beforeEach(async () => {
 });
 afterEach(() => resetPorts());
 afterAll(() => closeDb());
+
+const docx = (lines: string[]) =>
+  writeZip([
+    {
+      name: 'word/document.xml',
+      content: `<w:document><w:body>${lines
+        .map((line) => `<w:p><w:r><w:t>${line.replace(/&/g, '&amp;')}</w:t></w:r></w:p>`)
+        .join('')}</w:body></w:document>`,
+    },
+  ]);
 
 const row = async (id: number) =>
   (await pool.query('SELECT * FROM resume_files WHERE id = $1', [id])).rows[0] as Record<
@@ -73,26 +85,61 @@ describe('submitting a resume', () => {
     expect(storage.files.size).toBe(0);
   });
 
-  it('accepts a PDF and refuses other types, disguised files and files over 5 MB', async () => {
+  it('accepts a PDF by what is in it, and says plainly what is wrong with other files', async () => {
     const pdf = makePdf(['Asha Sample']);
-    const { resumeFileId } = await submitResumePdf(userId, pdf, 'application/pdf');
+    const { resumeFileId } = await submitResumeFile(userId, pdf);
     expect(await row(resumeFileId)).toMatchObject({ source: 'pdf', byte_size: pdf.length });
 
-    await expect(submitResumePdf(userId, pdf, 'image/png')).rejects.toMatchObject({
-      code: 'validation',
-    });
-    const disguised = new TextEncoder().encode('<html>not a pdf</html>');
-    await expect(submitResumePdf(userId, disguised, 'application/pdf')).rejects.toMatchObject({
-      code: 'validation',
-    });
     const huge = new Uint8Array(5 * 1024 * 1024 + 1);
     huge.set(pdf);
-    await expect(submitResumePdf(userId, huge, 'application/pdf')).rejects.toMatchObject({
-      code: 'validation',
-    });
-    await expect(
-      submitResumePdf(userId, new Uint8Array(0), 'application/pdf'),
-    ).rejects.toMatchObject({ code: 'validation' });
+    for (const [bytes, message] of [
+      [new TextEncoder().encode('<html>not a pdf</html>'), 'PDF or a Word file (.docx)'],
+      [new Uint8Array(0), 'PDF or a Word file (.docx)'],
+      [new TextEncoder().encode('%PDF-1.7 and nothing of the kind'), 'could not open that PDF'],
+      [huge, 'over 5 MB'],
+      [writeZip([{ name: 'a.txt', content: 'x' }]), 'could not open that Word file'],
+      [docx(['Asha Sample']), 'only a few words'],
+      // The old format is told apart, with how to save it as a new one.
+      [new Uint8Array([0xd0, 0xcf, 0x11, 0xe0, 1, 2]), 'choose File, then Save As'],
+    ] as const)
+      await expect(submitResumeFile(userId, bytes)).rejects.toMatchObject({
+        code: 'validation',
+        message: expect.stringContaining(message),
+      });
+    // What was refused left nothing behind, and the PDF is still the one waiting.
+    expect(storage.files.size).toBe(1);
+    expect(await getOnboardingState(userId)).toMatchObject({ resumeFileId });
+  });
+
+  it('keeps a Word file as it came, reads only its words, and gives the same file back', async () => {
+    const word = docx(FICTIONAL_RESUME_TEXT.split('\n'));
+    const { resumeFileId } = await submitResumeFile(userId, word);
+    const saved = await row(resumeFileId);
+    expect(saved).toMatchObject({ source: 'docx', byte_size: word.length });
+    expect(saved.storage_key).toMatch(/\.docx$/);
+    expect(saved.text_storage_key).toMatch(/\.txt$/);
+
+    llm.script(FICTIONAL_AI_RESUME);
+    await parseResumeFile(resumeFileId);
+    // The file itself goes nowhere: only its words are read.
+    expect(llm.requests).toHaveLength(1);
+    expect(llm.requests[0]).toMatchObject({ kind: 'structured', task: 'profile.parse_resume' });
+    expect(llm.requests[0]?.data?.[0]?.text).toContain('Cut checkout drop-off from 31% to 22%');
+    const state = await getOnboardingState(userId);
+    if (state.stage !== 'review') throw new Error(`stage was ${state.stage}`);
+    expect(state.draft.experience[0]?.highlights[0]?.source).toContain('Cut checkout drop-off');
+    expect(await readPendingResumeText(userId, resumeFileId)).toContain('Lantern Labs');
+    const other = await createTestUser('ravi');
+    expect(await readPendingResumeText(other, resumeFileId)).toBeNull();
+
+    const back = await readResumeFile(userId, resumeFileId);
+    expect(back?.fileName).toBe('resume.docx');
+    expect(back?.contentType).toContain('wordprocessingml.document');
+    expect(Buffer.from(back?.bytes ?? [])).toEqual(Buffer.from(word));
+
+    // Taken back: the file and its words are both gone.
+    await discardPendingResume(userId);
+    expect(storage.files.size).toBe(0);
   });
 
   it('limits how many resumes one person can submit in a day', async () => {
@@ -142,7 +189,7 @@ describe('reading a resume with the AI', () => {
 
   it('reads a PDF, keeps the text the AI read from it and checks quotes against that text', async () => {
     const pdf = makePdf(FICTIONAL_RESUME_TEXT.split('\n'));
-    const { resumeFileId } = await submitResumePdf(userId, pdf, 'application/pdf');
+    const { resumeFileId } = await submitResumeFile(userId, pdf);
     llm.script({
       ...FICTIONAL_AI_RESUME,
       resumeText: FICTIONAL_RESUME_TEXT,
@@ -163,10 +210,9 @@ describe('reading a resume with the AI', () => {
   });
 
   it('leaves no text behind when the account is deleted while the PDF is being read', async () => {
-    const { resumeFileId } = await submitResumePdf(
+    const { resumeFileId } = await submitResumeFile(
       userId,
       makePdf(FICTIONAL_RESUME_TEXT.split('\n')),
-      'application/pdf',
     );
     const kept: string[] = [];
     const put = storage.put.bind(storage);
@@ -184,7 +230,7 @@ describe('reading a resume with the AI', () => {
   });
 
   it('says so when nothing could be read, such as a scanned page', async () => {
-    const { resumeFileId } = await submitResumePdf(userId, makePdf([]), 'application/pdf');
+    const { resumeFileId } = await submitResumeFile(userId, makePdf([]));
     llm.script({
       readable: false,
       resumeText: '',
@@ -205,7 +251,7 @@ describe('reading a resume with the AI', () => {
   });
 
   it('treats a PDF the AI service rejects as unreadable', async () => {
-    const { resumeFileId } = await submitResumePdf(userId, makePdf(['x']), 'application/pdf');
+    const { resumeFileId } = await submitResumeFile(userId, makePdf(['x']));
     llm.scriptError(new LlmError('rejected_input', 'status 400', 400));
     await parseResumeFile(resumeFileId);
     expect(await getOnboardingState(userId)).toMatchObject({ stage: 'unreadable' });
@@ -326,9 +372,9 @@ describe('with the AI switched off', () => {
       code: 'conflict',
       message: expect.stringMatching(/switched off/),
     });
-    await expect(
-      submitResumePdf(userId, makePdf(['Asha Sample']), 'application/pdf'),
-    ).rejects.toMatchObject({ code: 'conflict' });
+    await expect(submitResumeFile(userId, makePdf(['Asha Sample']))).rejects.toMatchObject({
+      code: 'conflict',
+    });
     expect(storage.files.size).toBe(0);
     expect((await pool.query('SELECT id FROM resume_files')).rows).toHaveLength(0);
     expect((await pool.query('SELECT id FROM jobs')).rows).toHaveLength(0);

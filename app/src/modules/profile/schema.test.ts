@@ -93,7 +93,7 @@ describe('profile tables', () => {
     const userId = await newUser('resume@example.test');
     await expect(
       pool.query(
-        `INSERT INTO resume_files (user_id, source, storage_key, byte_size) VALUES ($1, 'docx', 'resumes/x/a', 10)`,
+        `INSERT INTO resume_files (user_id, source, storage_key, byte_size) VALUES ($1, 'rtf', 'resumes/x/a', 10)`,
         [userId],
       ),
     ).rejects.toThrow(/resume_files_source_valid/);

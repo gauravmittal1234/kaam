@@ -11,6 +11,7 @@ import {
   suggestAddress,
 } from '@/modules/resumes';
 import { WebPageManager } from '@/modules/resumes/components';
+import { countToImprove } from '../review/aim-jobs';
 
 export const metadata: Metadata = { title: 'Web resume' };
 export const dynamic = 'force-dynamic';
@@ -32,6 +33,8 @@ export default async function WebResumePage() {
       base={pageAddressUrl('')}
       publishedOn={state.publishedAt ? writeMoment(state.publishedAt) : null}
       reportTo={grievanceOfficer?.email ?? null}
+      toImprove={await countToImprove(user.id)}
+      ownEmail={user.email}
       canBeListed={invitedEmails === null}
     />
   );

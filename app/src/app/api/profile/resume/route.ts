@@ -1,23 +1,23 @@
 import { requireRole } from '@/lib/auth';
 import { errors } from '@/lib/errors';
 import { assertSameOrigin, errorResponse, json, readUpload } from '@/lib/http/api';
-import { LIMITS, submitResumePdf } from '@/modules/profile';
+import { LIMITS, submitResumeFile } from '@/modules/profile';
 
-const TOO_BIG = 'That file is over 5 MB. Upload a smaller PDF.';
+const TOO_BIG = 'That file is over 5 MB. Add a smaller one, or paste the text.';
 
-/** Upload a resume PDF. The file's own name is ignored; its type and size are checked. */
+/** Upload a resume, PDF or Word. Its name and declared type are ignored: its content decides. */
 export async function POST(request: Request): Promise<Response> {
   try {
     assertSameOrigin(request);
     const user = await requireRole('candidate');
     const { file } = await readUpload(request, 'file', {
       // Room for the multipart wrapping around a file of the largest allowed size.
-      maxBytes: LIMITS.resumePdfBytes + 64 * 1024,
+      maxBytes: LIMITS.resumeFileBytes + 64 * 1024,
       tooBig: TOO_BIG,
     });
-    if (!file) throw errors.validation('Choose a PDF file to upload.');
-    if (file.size > LIMITS.resumePdfBytes) throw errors.validation(TOO_BIG);
-    await submitResumePdf(user.id, new Uint8Array(await file.arrayBuffer()), file.type);
+    if (!file) throw errors.validation('Choose a PDF or Word file to upload.');
+    if (file.size > LIMITS.resumeFileBytes) throw errors.validation(TOO_BIG);
+    await submitResumeFile(user.id, new Uint8Array(await file.arrayBuffer()));
     return json({ ok: true }, 201);
   } catch (error) {
     return errorResponse(error, 'resume.upload_failed');

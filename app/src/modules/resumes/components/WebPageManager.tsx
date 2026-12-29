@@ -1,8 +1,9 @@
 'use client';
 
-import { useMemo, useState, useSyncExternalStore } from 'react';
+import Link from 'next/link';
+import { useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { publishWebPageAction, takeDownWebPageAction } from '@/app/actions/resume';
-import { ResumeTabs } from '@/components/ResumeTabs';
+import { ResumeHeader } from '@/components/ResumeHeader';
 import { ConfirmButton, Problem, useRun } from '@/components/forms';
 import {
   Badge,
@@ -13,13 +14,12 @@ import {
   CardHeader,
   Field,
   Icon,
-  PageHeader,
   Segmented,
   Stack,
   useToast,
 } from '@/components/ui';
 import { ADDRESS_MAX, addressProblem } from '../address';
-import { publicDocument } from '../public-copy';
+import { canBeReached, NOBODY_CAN_REACH, publicDocument } from '../public-copy';
 import {
   BLOCK_REASON_LABEL,
   type PageContact,
@@ -42,9 +42,9 @@ import styles from './web-editor.module.css';
 
 const LINES: { key: keyof PageContact; label: string }[] = [
   { key: 'email', label: 'Email' },
+  { key: 'links', label: 'Links' },
   { key: 'phone', label: 'Phone' },
   { key: 'city', label: 'City' },
-  { key: 'links', label: 'Links' },
 ];
 
 /** Put the resume on the web, bring it up to date, take it down. */
@@ -57,6 +57,8 @@ export function WebPageManager({
   publishedOn,
   reportTo,
   canBeListed,
+  toImprove,
+  ownEmail,
 }: {
   source: ResumeSource;
   settings: ResumeSettings;
@@ -68,6 +70,10 @@ export function WebPageManager({
   /** Who to write to about a page that was taken down. */
   reportTo: string | null;
   canBeListed: boolean;
+  /** For the count on the Review tab. */
+  toImprove: number;
+  /** The address they sign in with, offered where the resume has none. */
+  ownEmail: string;
 }) {
   const toast = useToast();
   const { pending, error, run } = useRun();
@@ -83,6 +89,12 @@ export function WebPageManager({
   const [address, setAddress] = useState(state.address ?? suggested);
   const [contact, setContact] = useState(state.contact);
   const [isListed, setIsListed] = useState(state.isListed);
+  // A page that is up without a way to reach them says so; a new one has to be told.
+  const [isUnreachable, setUnreachable] = useState(
+    state.isLive && !LINES.some(({ key }) => key !== 'city' && state.contact[key]),
+  );
+  const [isAsked, setAsked] = useState(false);
+  const reach = useRef<HTMLFieldSetElement>(null);
   const document = useMemo(
     () => publicDocument(source, settings, contact),
     [source, settings, contact],
@@ -117,16 +129,32 @@ export function WebPageManager({
   const ticked = LINES.filter(({ key }) => contact[key]).map(({ key }) => key);
   const whole = `/resume/web/preview?${new URLSearchParams({ ...look, show: ticked.join('.') }).toString()}`;
 
-  const publish = () =>
+  const isReached = canBeReached(document);
+  const mustAsk = !isReached && !isUnreachable;
+  const publish = () => {
+    if (mustAsk) {
+      setAsked(true);
+      reach.current
+        ?.querySelector<HTMLElement>('input:not(:disabled)')
+        ?.focus({ preventScroll: true });
+      reach.current?.scrollIntoView({ block: 'center' });
+      return;
+    }
     run(
       async () => {
         if (!settings.web && !state.isLive) choose(look);
         return (await flush())
-          ? publishWebPageAction({ address, contact, isListed })
+          ? publishWebPageAction({
+              address,
+              contact,
+              isListed,
+              isUnreachable: !isReached,
+            })
           : { ok: false as const, error: 'The design was not saved. Try again.' };
       },
       () => toast(state.isLive ? 'Your page is up to date.' : 'Your page is live.'),
     );
+  };
   async function copy() {
     if (!url) return;
     try {
@@ -178,22 +206,59 @@ export function WebPageManager({
           onChange={(event) => setAddress(event.target.value.toLowerCase().replace(/\s+/g, '-'))}
         />
       </div>
-      <fieldset className={styles.choices}>
-        <legend>Contact details to show</legend>
-        {LINES.map(({ key, label }) => (
-          <label key={key} className={styles.check}>
+      <fieldset
+        ref={reach}
+        className={styles.choices}
+        aria-describedby={isAsked && mustAsk ? 'reach-problem' : undefined}
+      >
+        <legend>How can people reach you?</legend>
+        <p className={styles.reachNote}>Anyone with the link sees what you tick.</p>
+        {LINES.map(({ key, label }) => {
+          // Their own sign-in address is at hand, and is put on the resume only when ticked.
+          const isOwn = key === 'email' && values.email === '' && ownEmail !== '';
+          const value = isOwn ? ownEmail : values[key];
+          return (
+            <label key={key} className={styles.check} data-key={key}>
+              <input
+                type="checkbox"
+                checked={contact[key] && values[key] !== ''}
+                disabled={value === ''}
+                onChange={(event) => {
+                  if (isOwn && event.target.checked)
+                    change((now) => ({ ...now, contact: { ...now.contact, email: ownEmail } }));
+                  setContact({ ...contact, [key]: event.target.checked });
+                }}
+              />
+              <span>
+                {label}
+                <small>
+                  {value || 'Not on your resume'}
+                  {isOwn ? '. Goes on your resume too.' : null}
+                </small>
+              </span>
+            </label>
+          );
+        })}
+        {values.phone === '' || values.links === '' ? (
+          <p className={styles.reachNote}>
+            <Link href="/resume">Add a phone number or a link to your resume</Link>
+          </p>
+        ) : null}
+        {isReached ? null : (
+          <label className={`${styles.check} ${styles.nobody}`}>
             <input
               type="checkbox"
-              checked={contact[key] && values[key] !== ''}
-              disabled={values[key] === ''}
-              onChange={(event) => setContact({ ...contact, [key]: event.target.checked })}
+              checked={isUnreachable}
+              onChange={(event) => setUnreachable(event.target.checked)}
             />
-            <span>
-              {label}
-              <small>{values[key] || 'Not added'}</small>
-            </span>
+            <span>Nobody can contact me from this page</span>
           </label>
-        ))}
+        )}
+        {isAsked && mustAsk ? (
+          <p id="reach-problem" role="alert" className={styles.reachProblem}>
+            {NOBODY_CAN_REACH}
+          </p>
+        ) : null}
       </fieldset>
       <label className={`${styles.check} ${styles.listed}`}>
         <input
@@ -228,9 +293,10 @@ export function WebPageManager({
 
   return (
     <Stack>
-      <PageHeader
-        title="Resume"
-        subtitle="What people see: this and the PDF. Nothing else from Rolish."
+      <ResumeHeader
+        current="web"
+        toImprove={toImprove}
+        subtitle="People see this page and its PDF, nothing else."
         actions={
           state.isLive && url && !state.blocked ? (
             <div className={styles.live}>
@@ -249,7 +315,6 @@ export function WebPageManager({
           ) : undefined
         }
       />
-      <ResumeTabs current="web" />
       {state.blocked ? (
         <Card>
           <CardHeader title="Taken down" actions={<Badge tone="red">Not public</Badge>} />

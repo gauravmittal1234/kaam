@@ -2,7 +2,7 @@
 
 import { useId, useRef, useState } from 'react';
 import { LIMITS, type ProfileInput } from '../types';
-import { FIELD, listChecks, type Sources } from './review';
+import { FIELD, listMissing, type Sources } from './review';
 
 /** What is being written in a profile before it is saved. Every screen that edits one uses it. */
 
@@ -190,8 +190,7 @@ export function useProfileDraft(initial: ProfileInput, sources: Sources) {
     agree: (...refs: (string | null)[]) =>
       setAgreed((list) => new Set([...list, ...refs.filter((ref) => ref !== null)])),
     isUnsure: (ref: string | null) => ref !== null && sources[ref] === null && !agreed.has(ref),
-    listChecks: () =>
-      listChecks({ ...about, experience: jobs, education: schools, skills }, sources, agreed),
+    listMissing: () => listMissing({ ...about, experience: jobs, education: schools, skills }),
 
     patchAbout: (patch: Partial<About>) => setAbout((it) => ({ ...it, ...patch })),
     patchJob: (target: string, patch: Partial<Job>) =>

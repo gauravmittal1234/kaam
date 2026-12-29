@@ -12,12 +12,14 @@ const COPY = {
   unreadable: {
     title: 'We could not read that resume',
     pdf: 'The file had no text we could read. That happens with scanned pages, photos, and locked or damaged PDFs.',
+    docx: 'The words in that Word file did not look like a resume.',
     text: 'The text you pasted did not look like a resume.',
     next: 'Try a different file, paste the text instead, or type your profile in.',
   },
   failed: {
     title: 'Reading your resume did not work',
     pdf: 'Something went wrong on our side while reading it. Your file was fine as far as we know.',
+    docx: 'Something went wrong on our side while reading it. Your file was fine as far as we know.',
     text: 'Something went wrong on our side while reading it.',
     next: 'Try again in a minute, or type your profile in.',
   },
@@ -29,7 +31,7 @@ export function ResumeProblem({
   source,
 }: {
   kind: 'unreadable' | 'failed';
-  source: 'pdf' | 'text';
+  source: 'pdf' | 'docx' | 'text';
 }) {
   const router = useRouter();
   const [pending, start] = useTransition();

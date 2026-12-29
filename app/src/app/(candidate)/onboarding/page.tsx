@@ -7,6 +7,7 @@ import {
   getOnboardingState,
   getPreferences,
   isResumeReadingOn,
+  readPendingResumeText,
 } from '@/modules/profile';
 import {
   CheckProfile,
@@ -52,20 +53,36 @@ export default async function OnboardingPage() {
       );
     case 'reading':
       return <ReadingProgress sinceMs={state.since.getTime()} isSetup={isSetup} />;
-    case 'review':
+    case 'review': {
+      const { resumeFileId, source } = state;
       return (
         <CheckProfile
           // A new resume gets a fresh form rather than the last one's edits.
-          key={state.resumeFileId}
-          initial={draftToInput(state.draft)}
-          sources={draftSources(state.draft)}
-          resumeFileId={state.resumeFileId}
+          key={resumeFileId}
+          read={{ input: draftToInput(state.draft), sources: draftSources(state.draft) }}
+          progress={state.progress}
+          text={await readPendingResumeText(user.id, resumeFileId)}
+          file={
+            source === 'pdf' || source === 'docx'
+              ? {
+                  href: `/api/profile/resume/${resumeFileId}`,
+                  name: source === 'pdf' ? 'Download the PDF' : 'Download the Word file',
+                }
+              : null
+          }
+          resumeFileId={resumeFileId}
           isSetup={isSetup}
         />
       );
+    }
     case 'unreadable':
     case 'failed':
-      return <ResumeProblem kind={state.stage} source={state.source === 'pdf' ? 'pdf' : 'text'} />;
+      return (
+        <ResumeProblem
+          kind={state.stage}
+          source={state.source === 'linkedin' ? 'text' : state.source}
+        />
+      );
   }
 }
 

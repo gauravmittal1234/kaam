@@ -6,6 +6,7 @@ import { getDb } from '@/lib/db';
 import { errors } from '@/lib/errors';
 import { enqueue } from '@/lib/jobs/queue';
 import { getLogger } from '@/lib/logger';
+import { openResumeFile } from '@/modules/preview/resume';
 import { LlmError } from '@/ports/llm';
 import { getPorts } from '@/ports/registry';
 import { toResumeDraft } from './draft';
@@ -27,14 +28,15 @@ import {
   LIMITS,
   aiPdfResumeSchema,
   aiResumeSchema,
+  checkProgressSchema,
   resumeDraftSchema,
+  type CheckProgress,
   type ResumeDraft,
 } from './types';
 
 /** Taking in a resume, reading it with the AI in the background, and who may see it. */
 
 export const PARSE_RESUME_JOB = 'profile.parse_resume';
-const PDF_MAGIC = '%PDF-';
 const DAY_MS = 24 * 60 * 60 * 1000;
 const PARSE_MAX_OUTPUT_TOKENS = 16_000;
 /**
@@ -50,10 +52,29 @@ class ResumeReadStopped extends Error {
   }
 }
 
+/** What each kind of resume is stored and handed back as. */
+const KEPT_AS = {
+  pdf: { extension: 'pdf', contentType: 'application/pdf' },
+  docx: {
+    extension: 'docx',
+    contentType: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+  },
+  text: { extension: 'txt', contentType: 'text/plain; charset=utf-8' },
+  linkedin: { extension: 'txt', contentType: 'text/plain; charset=utf-8' },
+} as const satisfies Record<ResumeSource, object>;
+
 export type OnboardingState =
   | { stage: 'start'; hasProfile: boolean }
   | { stage: 'reading'; hasProfile: boolean; resumeFileId: number; since: Date }
-  | { stage: 'review'; hasProfile: boolean; resumeFileId: number; draft: ResumeDraft }
+  | {
+      stage: 'review';
+      hasProfile: boolean;
+      resumeFileId: number;
+      source: ResumeSource;
+      draft: ResumeDraft;
+      /** How far they got the last time, if they had begun to check it. */
+      progress: CheckProgress | null;
+    }
   | {
       stage: 'unreadable' | 'failed';
       hasProfile: boolean;
@@ -61,7 +82,7 @@ export type OnboardingState =
       source: ResumeSource;
     };
 
-const newKey = (userId: number, extension: 'pdf' | 'txt') =>
+const newKey = (userId: number, extension: 'pdf' | 'docx' | 'txt') =>
   `resumes/${userId}/${randomBytes(16).toString('hex')}.${extension}`;
 
 async function removeFiles(keys: string[]): Promise<void> {
@@ -84,12 +105,15 @@ export function isResumeReadingOn(): boolean {
   return getConfig().adapters.llm !== 'off';
 }
 
-/** Keep what was given as the person's waiting resume. `draft` is there when it is already read. */
+/**
+ * Keep what was given as the person's waiting resume. `text`: its words, where they are already
+ * known and the file is not text itself. `draft` is there when it is already read.
+ */
 async function store(
   userId: number,
   source: ResumeSource,
   bytes: Uint8Array,
-  draft?: ResumeDraft,
+  { text, draft }: { text?: string; draft?: ResumeDraft } = {},
 ): Promise<number> {
   const since = new Date(Date.now() - DAY_MS);
   const overLimit = () =>
@@ -97,13 +121,21 @@ async function store(
   // A first look, to turn most extra requests away before storing anything.
   if ((await countResumeFilesSince(userId, since)) >= LIMITS.resumesPerDay) throw overLimit();
 
-  const storageKey = newKey(userId, source === 'pdf' ? 'pdf' : 'txt');
-  await getPorts().storage.put(storageKey, bytes, {
-    contentType: source === 'pdf' ? 'application/pdf' : 'text/plain; charset=utf-8',
-  });
+  const { extension, contentType } = KEPT_AS[source];
+  const storageKey = newKey(userId, extension);
+  const textStorageKey =
+    text !== undefined ? newKey(userId, 'txt') : extension === 'txt' ? storageKey : null;
+  const newKeys = textStorageKey ? [...new Set([storageKey, textStorageKey])] : [storageKey];
+  const { storage } = getPorts();
   let resumeFileId: number;
   let replacedKeys: string[];
   try {
+    await storage.put(storageKey, bytes, { contentType });
+    if (text !== undefined && textStorageKey) {
+      await storage.put(textStorageKey, new TextEncoder().encode(text), {
+        contentType: KEPT_AS.text.contentType,
+      });
+    }
     // The count that decides, the replacing of the waiting resume and the new row happen
     // together under a per-candidate lock, so requests arriving at once cannot all pass.
     ({ resumeFileId, replacedKeys } = await getDb().transaction(async (tx) => {
@@ -117,7 +149,7 @@ async function store(
           userId,
           source,
           storageKey,
-          textStorageKey: source === 'pdf' ? null : storageKey,
+          textStorageKey,
           byteSize: bytes.length,
           ...(draft ? { parseStatus: 'parsed', parsedDraft: draft, parsedAt: new Date() } : {}),
         },
@@ -126,7 +158,7 @@ async function store(
       return { resumeFileId: id, replacedKeys: replaced };
     }));
   } catch (error) {
-    await removeFiles([storageKey]);
+    await removeFiles(newKeys);
     throw error;
   }
   await removeFiles(replacedKeys);
@@ -140,17 +172,22 @@ async function store(
   return resumeFileId;
 }
 
-async function submit(
-  userId: number,
-  source: ResumeSource,
-  bytes: Uint8Array,
-): Promise<{ resumeFileId: number }> {
+function assertReadingOn(): void {
   if (!isResumeReadingOn()) {
     throw errors.conflict(
       'Reading resumes is switched off right now. Type your profile in instead.',
     );
   }
-  const resumeFileId = await store(userId, source, bytes);
+}
+
+async function submit(
+  userId: number,
+  source: ResumeSource,
+  bytes: Uint8Array,
+  text?: string,
+): Promise<{ resumeFileId: number }> {
+  assertReadingOn();
+  const resumeFileId = await store(userId, source, bytes, text === undefined ? {} : { text });
   // The job carries only the id: resume content never sits in the queue.
   await enqueue(PARSE_RESUME_JOB, { resumeFileId }, { maxAttempts: 2 });
   return { resumeFileId };
@@ -169,12 +206,9 @@ export async function submitLinkedInExport(
   const draft = toResumeDraft(reading, kept);
   if (!draft) throw errors.validation('That export has no name, job, school or skill in it.');
   return {
-    resumeFileId: await store(
-      userId,
-      'linkedin',
-      new TextEncoder().encode(kept),
-      resumeDraftSchema.parse(draft),
-    ),
+    resumeFileId: await store(userId, 'linkedin', new TextEncoder().encode(kept), {
+      draft: resumeDraftSchema.parse(draft),
+    }),
   };
 }
 
@@ -195,20 +229,35 @@ export async function submitResumeText(
   return submit(userId, 'text', new TextEncoder().encode(cleaned));
 }
 
-export async function submitResumePdf(
+/**
+ * A resume as a file: a PDF or a Word file (.docx). What it is and whether it can be opened is
+ * found out here, by the reader the public preview uses too, never by its name or declared type.
+ * Only the words of a Word file go on to be read; the file itself stays in our storage.
+ */
+export async function submitResumeFile(
   userId: number,
   bytes: Uint8Array,
-  declaredType: string,
 ): Promise<{ resumeFileId: number }> {
-  const isPdf =
-    declaredType.split(';')[0]?.trim().toLowerCase() === 'application/pdf' &&
-    new TextDecoder('latin1').decode(bytes.subarray(0, 1024)).includes(PDF_MAGIC);
-  if (!isPdf)
-    throw errors.validation('Upload your resume as a PDF file, or paste its text instead.');
-  if (bytes.length > LIMITS.resumePdfBytes) {
-    throw errors.validation('That file is over 5 MB. Upload a smaller PDF.');
+  if (bytes.length > LIMITS.resumeFileBytes) {
+    throw errors.validation('That file is over 5 MB. Add a smaller one, or paste the text.');
   }
-  return submit(userId, 'pdf', bytes);
+  assertReadingOn();
+  const file = await openResumeFile(bytes);
+  // A PDF without words may be a scan, which the reading may still make out from the page itself.
+  if (file.kind === 'pdf') return submit(userId, 'pdf', bytes);
+  const text = file.lines
+    .join('\n')
+    .replace(/\u0000/g, '')
+    .trim();
+  if (text.length < LIMITS.resumeTextMinChars) {
+    throw errors.validation(
+      'We found only a few words in that file, too few for a resume. Add the whole resume, or paste its text.',
+    );
+  }
+  if (text.length > LIMITS.resumeTextMaxChars) {
+    throw errors.validation('That file is longer than a resume. Add the resume only.');
+  }
+  return submit(userId, 'docx', bytes, text);
 }
 
 /**
@@ -233,7 +282,10 @@ export async function parseResumeFile(
 
   const { llm, storage } = getPorts();
   try {
-    const bytes = await storage.get(file.storageKey);
+    // A Word file is read from its words, taken out when it came in.
+    const bytes = await storage.get(
+      file.source === 'docx' ? (file.textStorageKey ?? '') : file.storageKey,
+    );
     if (!bytes) {
       await updateResumeParse(file.id, { parseStatus: 'failed', parseError: 'missing_file' });
       return;
@@ -241,7 +293,7 @@ export async function parseResumeFile(
 
     let draft: ResumeDraft | null;
     let textStorageKey: string | undefined;
-    if (file.source === 'text') {
+    if (file.source !== 'pdf') {
       const resumeText = new TextDecoder().decode(bytes);
       const read = await llm.generateStructured({
         task: 'profile.parse_resume',
@@ -315,10 +367,32 @@ export async function getOnboardingState(userId: number): Promise<OnboardingStat
   }
   if (file.parseStatus === 'parsed') {
     const draft = resumeDraftSchema.safeParse(file.parsedDraft);
-    if (draft.success) return { stage: 'review', ...base, draft: draft.data };
+    if (draft.success) {
+      const kept = checkProgressSchema.safeParse(
+        (file.parsedDraft as { check?: unknown } | null)?.check,
+      );
+      return {
+        stage: 'review',
+        ...base,
+        source: file.source,
+        draft: draft.data,
+        progress: kept.success ? kept.data : null,
+      };
+    }
     return { stage: 'failed', ...base, source: file.source };
   }
   return { stage: file.parseStatus, ...base, source: file.source };
+}
+
+/** The words of the resume waiting to be checked, for its owner to compare with. */
+export async function readPendingResumeText(
+  userId: number,
+  resumeFileId: number,
+): Promise<string | null> {
+  const file = await getOwnResumeFile(userId, resumeFileId);
+  if (!file?.textStorageKey || file.confirmedAt) return null;
+  const bytes = await getPorts().storage.get(file.textStorageKey);
+  return bytes ? new TextDecoder().decode(bytes) : null;
 }
 
 /** Throw away the resume the candidate submitted but did not confirm, with its files. */
@@ -335,7 +409,6 @@ export async function readResumeFile(
   if (!file) return null;
   const bytes = await getPorts().storage.get(file.storageKey);
   if (!bytes) return null;
-  return file.source === 'pdf'
-    ? { bytes, contentType: 'application/pdf', fileName: 'resume.pdf' }
-    : { bytes, contentType: 'text/plain; charset=utf-8', fileName: 'resume.txt' };
+  const { extension, contentType } = KEPT_AS[file.source];
+  return { bytes, contentType, fileName: `resume.${extension}` };
 }

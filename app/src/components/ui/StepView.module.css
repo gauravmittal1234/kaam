@@ -3,7 +3,6 @@
   flex-direction: column;
   width: 100%;
   max-width: 600px;
-  min-height: min(640px, calc(100dvh - var(--nav-h) - 120px));
   margin: 0 auto;
 }
 .progress {
@@ -37,6 +36,7 @@
 }
 .foot {
   position: sticky;
+  /* Right under the answer, and at the foot of the window only when the answer is longer. */
   bottom: 0;
   display: grid;
   gap: 12px;

@@ -6,6 +6,7 @@ import { getResumeSettings, getResumeSource, getWebPage, pageAddressUrl } from '
 import { ResumeStudio } from '@/modules/resumes/components';
 import { isSpokenOn } from '@/modules/spoken';
 import { SetUpLink } from '../SetUpLink';
+import { getAimedJob } from './review/aim-jobs';
 
 export const metadata: Metadata = { title: 'Resume' };
 export const dynamic = 'force-dynamic';
@@ -35,8 +36,8 @@ export default async function ResumePage() {
               </>
             }
           >
-            A PDF, pasted text or your LinkedIn export. Once you have checked it, you can pick from
-            14 templates, download it and put it on the web.
+            A PDF or Word file, pasted text or your LinkedIn export. Once you have checked it, you
+            can pick from 14 templates, download it and put it on the web.
           </EmptyState>
         </Card>
       </Stack>
@@ -49,6 +50,7 @@ export default async function ResumePage() {
       initial={settings}
       ownEmail={user.email}
       today={new Date().getTime()}
+      aim={await getAimedJob(user.id, source.skills, settings)}
       web={{
         isLive: web.isLive,
         hasChanged: web.hasChanged,

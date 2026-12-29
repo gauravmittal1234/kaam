@@ -1,11 +1,14 @@
 import { LIMITS, type AiResume, type ResumeDraft } from './types';
 
+const TOP_LINES = 5;
+
 /**
  * Turn the AI's reading of a resume into the draft a candidate checks.
  *
  * The AI's output is untrusted: every string is trimmed and cut to length, blank items
  * are dropped, impossible dates become "not known", and each quote is kept only if it
- * really appears in the resume text.
+ * really appears in the resume text. An item whose quote is wrong, but which a line of the
+ * resume says word for word, is given that line.
  */
 
 /** Fold away differences that do not matter when looking for a quote. */
@@ -45,13 +48,29 @@ export function toResumeDraft(ai: AiResume, resumeText: string): ResumeDraft | n
     const folded = foldForMatch(candidate);
     return folded.length >= 3 && haystack.includes(folded) ? candidate : null;
   };
+  const lines = resumeText.split('\n').map((line) => ({ line, folded: foldForMatch(line) }));
+  /** The resume's own line that says exactly this, as whole words. Then it is not in doubt. */
+  const lineSaying = (value: string | null, among = lines): string | null => {
+    const wanted = foldForMatch(value ?? '');
+    if (!wanted) return null;
+    const isLetter = (letter: string | undefined) => /[\p{L}\p{N}+#]/u.test(letter ?? '');
+    const has = (folded: string) => {
+      for (let at = folded.indexOf(wanted); at >= 0; at = folded.indexOf(wanted, at + 1))
+        if (!isLetter(folded[at - 1]) && !isLetter(folded[at + wanted.length])) return true;
+      return false;
+    };
+    return cleanBlock(among.find(({ folded }) => has(folded))?.line, LIMITS.quote);
+  };
+  // A fact about the person counts only where a resume says it: at the top. The city of an old
+  // job further down is not where they live.
+  const top = lines.filter(({ folded }) => folded !== '').slice(0, TOP_LINES);
   const field = (
     input: { value: string; source: string } | null,
     max: number,
     block = false,
   ): { value: string; source: string | null } | null => {
     const value = block ? cleanBlock(input?.value, max) : clean(input?.value, max);
-    return value && input ? { value, source: quote(input.source) } : null;
+    return value && input ? { value, source: quote(input.source) ?? lineSaying(value, top) } : null;
   };
 
   const experience: ResumeDraft['experience'] = [];
@@ -69,7 +88,7 @@ export function toResumeDraft(ai: AiResume, resumeText: string): ResumeDraft | n
       highlights.push({
         key: `${key}-${highlights.length}`,
         text,
-        source: quote(highlight.source),
+        source: quote(highlight.source) ?? lineSaying(text),
       });
     }
     const startYear = year(entry.startYear);
@@ -112,7 +131,11 @@ export function toResumeDraft(ai: AiResume, resumeText: string): ResumeDraft | n
     const name = clean(skill.name, 80);
     if (!name || seen.has(name.toLowerCase())) continue;
     seen.add(name.toLowerCase());
-    skills.push({ key: `skill-${skills.length}`, name, source: quote(skill.source) });
+    skills.push({
+      key: `skill-${skills.length}`,
+      name,
+      source: quote(skill.source) ?? lineSaying(name),
+    });
   }
 
   const draft: ResumeDraft = {

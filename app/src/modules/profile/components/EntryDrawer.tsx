@@ -11,11 +11,17 @@ export function EntryDrawer({
   draft,
   entry,
   onClose,
+  onDone,
+  onRemove,
 }: {
   draft: ProfileDraft;
   /** The job or school that is open. */
   entry: string | null;
   onClose: () => void;
+  /** Done was pressed, not only the drawer closed. */
+  onDone?: (entry: string) => void;
+  /** Where taking it away can be taken back. True: dealt with here, and the draft keeps it. */
+  onRemove?: (entry: string) => boolean;
 }) {
   // What it showed last, while it slides away.
   const [last, setLast] = useState(entry);
@@ -30,7 +36,13 @@ export function EntryDrawer({
       onClose={onClose}
       actions={
         <>
-          <Button variant="primary" onClick={onClose}>
+          <Button
+            variant="primary"
+            onClick={() => {
+              onClose();
+              if (last) onDone?.(last);
+            }}
+          >
             Done
           </Button>
           <Button
@@ -38,6 +50,7 @@ export function EntryDrawer({
             className={styles.push}
             onClick={() => {
               onClose();
+              if (last && onRemove?.(last)) return;
               if (job) draft.removeJob(job.uid);
               if (school) draft.removeSchool(school.uid);
             }}

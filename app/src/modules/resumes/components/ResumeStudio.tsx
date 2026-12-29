@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { useEffect, useMemo, useRef, useState, type MouseEvent } from 'react';
 import { flushSync } from 'react-dom';
-import { ResumeTabs } from '@/components/ResumeTabs';
+import { ResumeHeader } from '@/components/ResumeHeader';
 import {
   Badge,
   Button,
@@ -11,7 +11,6 @@ import {
   CardBody,
   CardHeader,
   Icon,
-  PageHeader,
   Segmented,
   Stack,
   type IconName,
@@ -19,6 +18,7 @@ import {
 import { buildResume } from '../build';
 import { estimatePages } from '../estimate';
 import { reviewResume } from '../review/engine';
+import type { AimJob } from '../review/types';
 import { TEMPLATE } from '../templates';
 import { RESUME_SECTIONS, SECTION_LABEL, type ResumeSettings, type ResumeSource } from '../types';
 import { ContactFields } from './ContactFields';
@@ -76,6 +76,7 @@ export function ResumeStudio({
   web,
   today,
   ownEmail,
+  aim,
 }: {
   source: ResumeSource;
   initial: ResumeSettings;
@@ -83,6 +84,8 @@ export function ResumeStudio({
   /** Milliseconds, from the server, so both sides count the same months. */
   today: number;
   ownEmail: string;
+  /** The job the resume is aimed at, so that the review counts the same here as on its own page. */
+  aim: AimJob | null;
 }) {
   const { settings, change, flush, status, error } = useResumeSettings(initial);
   const [part, setPart] = useState<Part | null>(null);
@@ -93,8 +96,8 @@ export function ResumeStudio({
   const [isFetching, setIsFetching] = useState<string | null>(null);
   const document = useMemo(() => buildResume(source, settings), [source, settings]);
   const toImprove = useMemo(
-    () => reviewResume({ source, settings, today: new Date(today) }).open,
-    [source, settings, today],
+    () => reviewResume({ source, settings, job: aim, today: new Date(today) }).open,
+    [source, settings, aim, today],
   );
   const problems = contactProblems(settings);
   const pages = estimatePages(document, settings.format);
@@ -155,8 +158,9 @@ export function ResumeStudio({
 
   return (
     <Stack>
-      <PageHeader
-        title="Resume"
+      <ResumeHeader
+        current="design"
+        toImprove={toImprove.length}
         subtitle={
           <>
             Made from <Link href="/profile">your profile</Link>.{' '}
@@ -188,7 +192,6 @@ export function ResumeStudio({
           </div>
         }
       />
-      <ResumeTabs current="design" toImprove={toImprove.length} />
       <ReviewEntry open={toImprove} />
       <div className={styles.studio} data-side={side}>
         <div className={styles.sides}>
