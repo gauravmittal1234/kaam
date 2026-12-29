@@ -693,3 +693,11 @@
 | 707 | A reply is approved and sent with one press in the window that shows all of it. Follow-ups keep two steps. Changes 656 for replies | Three presses to answer somebody | Yes |
 | 708 | What to do stands in "Now and next"; the timeline is only what happened. After an answer there is no more advice to write to people on LinkedIn | The app gave advice that was out of date | Yes |
 | 709 | A time a person proposes in a reply can be added with one press, only when the day and the hour are certain | A wrong time costs an interview | Yes |
+| 710 | Offers to answer are always listed. With two or more they stand side by side, and a browser test adds two and looks for both | The page hid every offer once there were two | Yes |
+| 711 | The number on Applicants counts exactly the people the list marks as waiting, those who only need a reply included | A number that does not match its list is not believed | Yes |
+| 712 | What has a date goes by that date on Home, whether an interview or an offer. An offer with no date to answer by comes first | The order said nothing | Yes |
+| 713 | A reply with no name on it is shown under the name the candidate's own email to that address used. Never for an address they did not write to by name | People were shown as addresses | Yes |
+| 714 | Where a posting says too little to compare, the score keeps its number and "Few details" stands in place of the fit word. Changes 695 to 698 where they set the word | No strong fit on thin evidence | Yes |
+| 715 | A time proposed in the last reply can be kept from the application as well, with the name of who wrote filled in. Adds to 709 | The two pages about one conversation offered different things | Yes |
+| 716 | A job with the same company and title as an offer they have is not suggested on Home | It was advice to apply for a job already offered | Yes |
+| 717 | A job with no address yet says "We look for an address", not "Apply on their site" | Rolish can still pitch it | Yes |
