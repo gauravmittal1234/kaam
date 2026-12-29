@@ -291,6 +291,26 @@
   padding: 0 0 4px;
   font: var(--t-label);
 }
+.reachNote,
+.nobody,
+.reachProblem {
+  grid-column: 1 / -1;
+}
+.reachNote {
+  font: var(--t-meta);
+  color: var(--mute);
+}
+.reachNote a {
+  color: var(--ind);
+  font-weight: 600;
+}
+.reachNote a:hover {
+  text-decoration: underline;
+}
+.reachProblem {
+  color: var(--red);
+  font: var(--t-meta);
+}
 .check {
   display: flex;
   align-items: flex-start;

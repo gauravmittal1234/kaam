@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { ResumeTabs } from '@/components/ResumeTabs';
+import { ResumeHeader } from '@/components/ResumeHeader';
 import { ButtonLink, Card, EmptyState, Frame, Icon, PageHeader, Stack } from '@/components/ui';
 import { requirePageUser } from '@/lib/auth';
 import {
@@ -12,6 +12,7 @@ import {
 import { ProfileView } from '@/modules/profile/components';
 import { getSpokenState, isSpokenOn, isThin } from '@/modules/spoken';
 import { TellMore } from '@/modules/spoken/components';
+import { countToImprove } from '../resume/review/aim-jobs';
 import { SetUpLink } from '../SetUpLink';
 
 export const metadata: Metadata = { title: 'Profile' };
@@ -56,8 +57,11 @@ export default async function ProfilePage() {
   }
   return (
     <Stack>
-      <PageHeader title="Resume" />
-      <ResumeTabs current="profile" />
+      <ResumeHeader
+        current="profile"
+        toImprove={await countToImprove(user.id)}
+        subtitle="Your resume and your pitches are made from this."
+      />
       {isSpokenOn() && (spoken.stage !== 'start' || isThin(profile)) ? (
         <TellMore isWaiting={spoken.stage !== 'start'} />
       ) : null}

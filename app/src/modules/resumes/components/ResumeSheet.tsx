@@ -13,7 +13,16 @@ function partOf(section: ResumeDocSection): string {
  * A resume drawn as its page, at whatever width it is given. The sizes are the PDF's own, in
  * points of an A4 sheet, so what is on screen is what comes out of the file.
  */
-export function ResumeSheet({ document, look }: { document: ResumeDocument; look: ResumeLook }) {
+export function ResumeSheet({
+  document,
+  look,
+  contactNote,
+}: {
+  document: ResumeDocument;
+  look: ResumeLook;
+  /** Said where the contact details go while there are none. Only the review asks for it. */
+  contactNote?: string;
+}) {
   const { format } = look;
   const hasSide = format === 'modern' || format === 'studio';
   const isSide = (section: ResumeDocSection) =>
@@ -26,18 +35,34 @@ export function ResumeSheet({ document, look }: { document: ResumeDocument; look
   const contact = document.contact.map((item) => (
     <span key={`${item.kind}-${item.text}`}>{item.text}</span>
   ));
+  if (contact.length === 0 && contactNote) {
+    contact.push(
+      <span key="note" className={styles.note}>
+        {contactNote}
+      </span>,
+    );
+  }
   return (
     <div className={styles.box}>
       <div className={join(styles.sheet, styles[format], styles[look.accent])}>
-        <div className={styles.head} data-part="contact">
+        <div className={styles.head} data-part="contact" data-dark={hasSide || undefined}>
           <p
             className={styles.name}
+            data-spot="name"
             data-long={document.name.length > (format === 'studio' ? 26 : 22) || undefined}
           >
             {document.name}
           </p>
-          {document.headline ? <p className={styles.headline}>{document.headline}</p> : null}
-          {!hasSide && contact.length > 0 ? <p className={styles.contact}>{contact}</p> : null}
+          {document.headline ? (
+            <p className={styles.headline} data-spot="headline">
+              {document.headline}
+            </p>
+          ) : null}
+          {!hasSide && contact.length > 0 ? (
+            <p className={styles.contact} data-spot="contact">
+              {contact}
+            </p>
+          ) : null}
         </div>
         <div className={styles.main}>
           {main.map((section, index) => (
@@ -45,11 +70,13 @@ export function ResumeSheet({ document, look }: { document: ResumeDocument; look
           ))}
         </div>
         {hasSide && (side.length > 0 || contact.length > 0) ? (
-          <div className={styles.side}>
+          <div className={styles.side} data-dark={format === 'studio' || undefined}>
             {contact.length > 0 ? (
               <div className={styles.section} data-part="contact">
                 <p className={styles.heading}>Contact</p>
-                <div className={styles.list}>{contact}</div>
+                <div className={styles.list} data-spot="contact">
+                  {contact}
+                </div>
               </div>
             ) : null}
             {side.map((section, index) => (
@@ -97,7 +124,7 @@ function Body({ section, format, isSide }: SectionProps) {
           {section.items.map((item, index) => (
             <div key={index}>
               {item.figure ? <p className={styles.figure}>{item.figure}</p> : null}
-              <p>{item.text}</p>
+              <p data-spot="line">{item.text}</p>
               <p className={styles.from}>{item.from}</p>
             </div>
           ))}
@@ -111,7 +138,8 @@ function Body({ section, format, isSide }: SectionProps) {
           <ul>
             {skill.points.map((item, index) => (
               <li key={index}>
-                {item.text} <span className={styles.from}>{item.from}</span>
+                <span data-spot="line">{item.text}</span>{' '}
+                <span className={styles.from}>{item.from}</span>
               </li>
             ))}
           </ul>
@@ -186,9 +214,15 @@ function Job({ job, format }: { job: ResumeJob; format: ResumeLook['format'] }) 
   return (
     <div className={styles.job}>
       <div className={styles.jobHead}>
-        <p className={styles.title}>{isEmployerFirst ? job.company : job.title}</p>
+        <p className={styles.title} data-spot={isEmployerFirst ? undefined : 'job'}>
+          {isEmployerFirst ? job.company : job.title}
+        </p>
         {isEmployerFirst && job.location ? <p className={styles.place}>{job.location}</p> : null}
-        {where ? <p className={styles.where}>{where}</p> : null}
+        {where ? (
+          <p className={styles.where} data-spot={isEmployerFirst ? 'job' : undefined}>
+            {where}
+          </p>
+        ) : null}
         {job.dates ? <p className={styles.dates}>{job.dates}</p> : null}
       </div>
       {job.link ? <p className={styles.link}>{job.link.text}</p> : null}

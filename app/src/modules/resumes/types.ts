@@ -302,6 +302,8 @@ export const publishSchema = z.object({
   address: z.string().trim().toLowerCase().max(80),
   contact: pageContactSchema,
   isListed: z.boolean(),
+  /** They know that the page shows no way to reach them, and want it so. */
+  isUnreachable: z.boolean().default(false),
 });
 export type PublishInput = z.infer<typeof publishSchema>;
 

@@ -66,6 +66,11 @@
   font-size: calc(11.5 * var(--pt));
   color: #3d4256;
 }
+/* Where the contact details go, while there are none. */
+.note {
+  opacity: 0.75;
+  font-style: italic;
+}
 .contact {
   display: flex;
   flex-wrap: wrap;
