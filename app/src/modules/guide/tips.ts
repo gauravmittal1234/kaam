@@ -54,15 +54,6 @@ export const TIPS: readonly Tip[] = [
     isUsed: () => false,
   },
   {
-    id: 'plan-goal',
-    who: 'candidate',
-    path: '/progress',
-    anchor: '[data-tip="plan-goal"]',
-    title: 'Set your own pace',
-    text: 'Drag the slider to how many pitches a week suit you.',
-    isUsed: (facts) => facts.hasGoal,
-  },
-  {
     id: 'role-found',
     who: 'hiring',
     path: '/hiring/roles/:id',

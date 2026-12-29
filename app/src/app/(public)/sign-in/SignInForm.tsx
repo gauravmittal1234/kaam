@@ -69,7 +69,7 @@ export function SignInForm({
             <input type="hidden" name="accountKind" value="candidate" />
           ) : (
             <fieldset className={styles.kinds}>
-              <legend>New here? You are</legend>
+              <legend>First time here? Choose one</legend>
               <div className={styles.cards}>
                 {KINDS.map((kind) => (
                   <label key={kind.value}>
