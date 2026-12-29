@@ -78,18 +78,14 @@
 .to .state[data-open] {
   color: var(--green);
 }
+.to .state[data-quiet] {
+  color: var(--ind-press);
+}
 .others {
-  padding: 20px var(--pad);
-  border-top: 1px solid var(--line);
-}
-.others h3 {
-  margin-bottom: 4px;
-  font: var(--t-label);
-}
-.others ul {
   list-style: none;
   margin: 0;
-  padding: 0;
+  padding: 14px var(--pad);
+  border-top: 1px solid var(--line);
 }
 .others li {
   display: flex;
@@ -114,8 +110,7 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 12px 20px;
-  padding: 20px var(--pad);
-  border-top: 1px solid var(--line);
+  padding: 0 var(--pad) 28px calc(var(--pad) + 64px);
 }
 .go p {
   flex: 1 1 260px;
@@ -137,6 +132,9 @@
   .icon {
     width: 40px;
     height: 40px;
+  }
+  .go {
+    padding: 0 var(--pad) 20px;
   }
   .go button {
     width: 100%;

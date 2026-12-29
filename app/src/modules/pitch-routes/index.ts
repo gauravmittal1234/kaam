@@ -9,7 +9,7 @@ import { knownRecipients, mailboxOf, notYetText } from '@/modules/pitch';
 import { loadRouteRoles } from './queries';
 import { canStartToday, type PitchRoute } from './types';
 
-export { canStartToday, routeText, shortDay, type PitchRoute } from './types';
+export { canStartToday, routeLine, routeText, shortDay, type PitchRoute } from './types';
 
 interface Clock {
   now?: Date;

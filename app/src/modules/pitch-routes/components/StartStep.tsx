@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { Card, Icon, PageHeader, Stack, type IconName } from '@/components/ui';
 import { WritePitchButton } from '@/modules/pitch/components';
+import { PITCH_STEPS } from '@/modules/pitch/types';
 import { shortDay, type PitchRoute } from '../types';
 import styles from './start.module.css';
 
@@ -18,7 +19,7 @@ function say(
 ): { icon: IconName; title: string; state: string; text: ReactNode } {
   // Only where it is so: with the finder off no name is looked for.
   const andLook = looksForPeople
-    ? ' While it is written we also look for a person to name. You choose who gets it.'
+    ? ' While we write, we also look for a person to name. You choose who gets it.'
     : '';
   switch (route.kind) {
     case 'rolish':
@@ -39,19 +40,21 @@ function say(
         text: route.reason ?? (
           <>
             <b>{email}</b>
-            {`. It goes from your own mailbox, after you approve it.${andLook}`}
+            {`. It goes from your own mailbox, once you have read it.${andLook}`}
           </>
         ),
       };
     }
     case 'none':
       return {
-        icon: 'external',
-        title: route.applyUrl ? 'Their own page' : 'Nobody yet',
-        state: 'No address yet',
-        text: route.applyUrl
-          ? 'We know no address there. While it is written we look on their site for one. If there is none, you apply on their page with this pitch.'
-          : 'We know no address there. While it is written we look on their site for one. If there is none, you can add somebody or copy the pitch and send it yourself.',
+        icon: 'search',
+        title: 'We look for the right inbox',
+        state: 'While we write',
+        text: `We read ${companyName}’s own site for an address. ${
+          route.applyUrl
+            ? 'If there is none, your pitch is ready to use on their application page.'
+            : 'If there is none, you can add somebody, or copy your pitch and send it yourself.'
+        }`,
       };
     case 'closed':
       return {
@@ -92,19 +95,20 @@ export function StartStep({
         </>
       ),
     });
-  if (route.kind !== 'rolish' && route.kind !== 'closed') {
-    if (route.applyUrl && route.kind !== 'none')
+  // With no address yet, the words above already say what else there is.
+  if (route.to) {
+    if (route.applyUrl)
       others.push({
         key: 'page',
         icon: 'external',
         text: isWaiting
-          ? 'Apply on their own page with it today, without waiting.'
-          : 'Apply on their own page with it instead.',
+          ? 'Use it on their own page today, without waiting.'
+          : 'Or use it on their own page.',
       });
     others.push({
       key: 'add',
       icon: 'plus',
-      text: 'Add somebody whose work email you know, once it is written.',
+      text: 'Or add somebody whose work email you know, once it is written.',
     });
   }
   return (
@@ -117,7 +121,7 @@ export function StartStep({
         />
         <Card className={styles.start} data-testid="start-step">
           <ol className={styles.steps} aria-label="The steps of a pitch">
-            {['To', 'Read', 'Send'].map((name, index) => (
+            {PITCH_STEPS.map((name, index) => (
               <li key={name} aria-current={index === 0 ? 'step' : undefined}>
                 <span aria-hidden="true">{index + 1}</span>
                 {name}
@@ -129,34 +133,25 @@ export function StartStep({
               <Icon name={icon} />
             </span>
             <div>
-              <p className={styles.state} data-open={route.isOpen || undefined}>
+              <p
+                className={styles.state}
+                data-open={route.isOpen || undefined}
+                data-quiet={route.kind === 'none' || undefined}
+              >
                 {state}
               </p>
               <h2>{title}</h2>
               <p>{text}</p>
             </div>
           </section>
-          {others.length > 0 ? (
-            <section className={styles.others} aria-labelledby="start-others">
-              <h3 id="start-others">Other ways</h3>
-              <ul>
-                {others.map((other) => (
-                  <li key={other.key}>
-                    <Icon name={other.icon} size="sm" />
-                    <span>{other.text}</span>
-                  </li>
-                ))}
-              </ul>
-            </section>
-          ) : null}
           {route.kind === 'closed' ? null : (
             <div className={styles.go}>
               {canDraft ? (
                 <>
                   <WritePitchButton roleId={role.id} />
                   <p>
-                    {isWaiting ? 'It waits here until then. ' : ''}Usually a minute or two. Nothing
-                    is sent until you have read it.
+                    {isWaiting ? 'It waits here until then. ' : ''}A minute or two. Nothing is sent
+                    until you have read it.
                   </p>
                 </>
               ) : (
@@ -164,6 +159,16 @@ export function StartStep({
               )}
             </div>
           )}
+          {others.length > 0 ? (
+            <ul className={styles.others} aria-label="Other ways">
+              {others.map((other) => (
+                <li key={other.key}>
+                  <Icon name={other.icon} size="sm" />
+                  <span>{other.text}</span>
+                </li>
+              ))}
+            </ul>
+          ) : null}
         </Card>
       </Stack>
     </div>

@@ -125,8 +125,8 @@ const ROUTE_ICON = {
   closed: 'lock',
 } as const;
 
-/** How a pitch would go out, in a few words, before anybody writes one. */
-export function RouteNote({ route }: { route: PitchRoute }) {
+/** How a pitch would go out, before anybody writes one: a few words, or the sentence given. */
+export function RouteNote({ route, text }: { route: PitchRoute; text?: string }) {
   return (
     <p
       className={styles.route}
@@ -135,7 +135,7 @@ export function RouteNote({ route }: { route: PitchRoute }) {
       data-testid="pitch-route"
     >
       <Icon name={ROUTE_ICON[route.kind]} size="sm" />
-      <span>{routeText(route)}</span>
+      <span>{text ?? routeText(route)}</span>
     </p>
   );
 }
