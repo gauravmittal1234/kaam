@@ -481,7 +481,7 @@ def hero(h, lede, below, photo='', caption=''):
 LEAF = '<svg class="leaf" viewBox="0 0 40 50" aria-hidden="true"><path class="leaf-p" d="M0 0h40v50H0z"/><path d="M7 11h17M7 20h26M7 28h26M7 36h15"/></svg>'
 
 # What anyone can use on this site today, with no account: address, and the words of its link.
-FREE = [('/resume-templates/', 'Resume templates', 'Fourteen, in Word and PDF'), ('/tools/resume-checker/', 'Resume checker', 'Finds the lines with a number missing'),
+FREE = [('/resume-templates/', 'Resume templates', 'Thirty types, in Word and PDF'), ('/tools/resume-checker/', 'Resume checker', 'Finds the lines with a number missing'),
         ('/tools/interview-questions/', 'Interview questions', 'Drawn from the job post you paste'), ('/tools/in-hand-salary-calculator/', 'In-hand salary', 'CTC to monthly pay, two offers compared')]
 def free_links(): return '<ul class="free">' + ''.join(f'<li><a href="{to}"><b>{name}</b><span>{what}</span></a></li>' for to, name, what in FREE) + '</ul>'
 
@@ -553,12 +553,16 @@ NEVER_ON = [
 def switches():
     return (''.join(f'<li><button class="swt" type="button" role="switch" aria-checked="{"true" if on else "false"}" aria-labelledby="sw{i}" aria-describedby="sd{i}" data-on="{esc(yes)}" data-off="{esc(no)}" disabled></button><div><b id="sw{i}">{name}</b><p id="sd{i}" aria-live="polite">{yes if on else no}</p></div></li>' for i, (name, on, yes, no) in enumerate(YOURS))
           + ''.join(f'<li><button class="swt never" type="button" role="switch" aria-checked="false" aria-labelledby="sn{i}" aria-describedby="nd{i}" data-no="{esc(tried)}" disabled><i></i></button><div><b id="sn{i}">{name}</b><p id="nd{i}" aria-live="polite">{true}</p></div></li>' for i, (name, true, tried) in enumerate(NEVER_ON)))
-# The resumes to turn through: file in site/img, name, whom it suits. The first six are free to download on /resume-templates/.
-PAPERS = [('templates/metrics', 'Metrics', 'product'), ('templates/engineer', 'Engineer', 'tech and data'), ('templates/studio', 'Studio', 'design'), ('templates/consulting', 'Consulting', 'business'), ('templates/leader', 'Leader', 'senior roles'), ('templates/classic', 'Classic', 'online forms')]
-WEBS = [('w-print', 'Block print', 'a designer'), ('w-tiles', 'Tiles', 'a product manager'), ('w-editor', 'Code editor', 'an engineer')]
-def looks(items, first=False):
-    return ''.join(f'<label><input type="radio" name="look" value="{name}"{" checked" if first and i == 0 else ""}><span>{name}<small>{who}</small></span></label>' for i, (f, name, who) in enumerate(items))
-def rack(): return ''.join(f'<figure{c} data-l="{name}">{picture(f, f"A resume in the {name} design, made for {who}", "")}</figure>' for c, items in (('', PAPERS), (' class="w"', WEBS)) for f, name, who in items)
+# The resumes to turn through on the home page, on paper and on the web: change logic/looks.json and nothing else.
+with open(os.path.join(HERE, 'logic', 'looks.json'), encoding='utf-8') as f: LOOKS = json.load(f)
+def looks(kind):
+    return ''.join(f'<label><input type="radio" name="look" value="{esc(l["name"])}"{" checked" if kind == "paper" and i == 0 else ""}><span>{esc(l["name"])}<small>{esc(l["who"])}</small></span></label>' for i, l in enumerate(LOOKS[kind]))
+def rack():
+    def one(kind, l):
+        words = f'A resume of the type {l["name"]}, for {l["who"]}' if kind == 'paper' else f'A resume on the web in the {l["name"]} design, made for {l["who"]}'
+        small = l['file'] + '-m' if os.path.exists(os.path.join(HERE, 'img', l['file'] + '-m.webp')) else None
+        return f'<figure{" class=w" if kind == "web" else ""} data-l="{esc(l["name"])}">{picture(l["file"], words, "", small)}</figure>'
+    return ''.join(one(kind, l) for kind in ('paper', 'web') for l in LOOKS[kind])
 def pay_now(ctc=1500000):
     """The same sum as logic/salary.mjs for the first figure shown; pages.test.mjs checks it."""
     return {'hand': '₹1,08,599', 'pf': '₹9,005', 'tax': '₹7,397'}
@@ -612,7 +616,7 @@ def home():
       'door': door(), 'opens': OPENS, 'board': board(), 'proofs': proofs('Five things you can check yourself', CHECKED),
       'works': radios('work', [(k, p['label']) for k, p in pages.PITCHES['people'].items()]), 'companies': radios('company', [(k, c['label']) for k, c in pages.PITCHES['companies'].items()]),
       'ways': ''.join(f'<button type="button" role="tab" id="t-{k}" aria-controls="way-{k}" aria-selected="{"true" if i == 0 else "false"}">{l}</button>' for i, (k, l) in enumerate([('email', 'Email'), ('linkedin', 'LinkedIn'), ('whatsapp', 'WhatsApp'), ('letter', 'Cover letter')])),
-      'wave': wave(), 'switches': switches(), 'papers': looks(PAPERS, True), 'webs': looks(WEBS), 'rack': rack(), 'faq': questions(FAQ), **pay_now()}, sample)
+      'wave': wave(), 'switches': switches(), 'papers': looks('paper'), 'webs': looks('web'), 'rack': rack(), 'faq': questions(FAQ), **pay_now()}, sample)
     tool = part_tool('/tools/resume-checker/')
     return words.replace('id="check"', f'id="check" data-tool="{tool}"') + ends()
 def part_tool(address):

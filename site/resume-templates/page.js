@@ -25,7 +25,11 @@ function firstOnes(list, first, say) {
 // The choice above the resume templates: which ones suit it, best first, and how that is said.
 /** The ids to show for a choice, in order. No choice, or one that is not known, shows all in their own order. */
 const suited = (all, choices, choice) => choices.find((c) => c.id === choice)?.best.filter((id) => all.includes(id)) ?? all;
-const sayShown = (shown, all) => (shown === all ? `${all} templates` : `${shown} of ${all} templates, best first`);
+const sayShown = (shown, all) => (shown === all ? `${all} types` : `${shown} of ${all} types, best first.`);
+// The choices this page had before the thirty types. A link kept from then opens the nearest story.
+const BEFORE = { switch: 'change', sales: 'numbers', product: 'numbers', business: 'steady', tech: 'making', design: 'making', lead: 'leading' };
+/** The choice that a link asks for: "#for-sales" gives "numbers". */
+const askedFor = (hash) => { const id = hash.replace(/^#for-/, ''); return hash === id ? null : BEFORE[id] ?? id; };
 
 // The style sheet hides what does not suit, with or without this script. This adds the order and the count.
 const list = document.getElementById('templates'), shown = document.getElementById('shown'), choices = [...document.querySelectorAll('.g-c input')];
@@ -33,7 +37,7 @@ const cards = new Map([...list.children].map((li) => [li.dataset.id, li])), all 
 const best = JSON.parse(list.dataset.best);
 
 // On a phone each one takes most of a screen.
-const more = matchMedia('(max-width: 700px)').matches ? firstOnes(list, 6, (n) => `Show all ${n} templates`) : null;
+const more = matchMedia('(max-width: 700px)').matches ? firstOnes(list, 6, (n) => `Show all ${n} types`) : null;
 
 const show = () => {
   const some = suited(all, best, choices.find((c) => c.checked)?.value);
@@ -42,8 +46,8 @@ const show = () => {
   more?.(some.map((id) => cards.get(id)));
 };
 document.querySelector('.g-c').addEventListener('change', show);
-// A link from another page can ask for a choice: /resume-templates/#for-sales
-const asked = () => { const one = choices.find((c) => `#${c.id}` === location.hash); if (one) { one.checked = true; show(); } };
+// A link from another page can ask for a choice: /resume-templates/#for-first
+const asked = () => { const one = choices.find((c) => c.value === askedFor(location.hash)); if (one) { one.checked = true; show(); } };
 addEventListener('hashchange', asked);
 show(); asked();
 })();

@@ -9,7 +9,7 @@
   @sources                        every source the page used, as a list; put it last
   @resume(key)                    a full sample resume from logic/resumes.json, with its files
   @filled(key)                    a table or a mail made by the tools themselves: see logic/filled.mjs
-  @gallery                        the fourteen resume templates with their files, from logic/templates.json
+  @gallery                        the thirty types of resume with their files, from logic/templates.json
   @sample(product-manager)        a full sample resume for a role, from the same file, with pictures and files
   ```fix                          weak line | the question to ask | strong line; the strong line must be in the sample
   - Weak | Question | Strong
@@ -187,24 +187,31 @@ def template_files(path, name):
         if not os.path.exists(os.path.join(HERE, 'content', 'files', f'{path}.{end}')): raise SystemExit(f'The site was not built. content/files/{path}.{end} is missing: see logic/make-templates.ts.')
         return f'<a class="btn line" href="/files/{path}.{end}" download="{esc(name)}.{end}">{kind}<span class="sr">, {esc(name)}</span></a>'
     return f'<p class="g-f">{one("Word", "docx")}{one("PDF", "pdf")}</p>'
-# The names of the templates in the app, and which are one plain column there: a test compares them with its code.
-NAMES = {'classic': 'Classic', 'modern': 'Modern', 'compact': 'Compact', 'impact': 'Impact', 'engineer': 'Engineer', 'metrics': 'Metrics', 'statement': 'Statement', 'studio': 'Studio',
-         'consulting': 'Consulting', 'leader': 'Leader', 'timeline': 'Timeline', 'skills': 'Skills first', 'starter': 'First job', 'campus': 'Campus'}
-SIDE_BY_SIDE = ('modern', 'metrics', 'statement', 'studio', 'timeline')
+# The names of the types in the app, and which are one plain column there: a test compares both with its code.
+NAMES = {'classic': 'Classic', 'harvard': 'Campus classic', 'sidebar': 'Side column', 'timeline': 'Timeline', 'combination': 'Results, then jobs', 'targeted': 'Made for one job',
+         'skills': 'By skill', 'returner': 'Coming back', 'defence': 'Leaving the services', 'starter': 'First steps', 'campus': 'Placement', 'bschool': 'Business school grid',
+         'metrics': 'Big numbers', 'scorecard': 'Targets and results', 'charts': 'Drawn', 'stories': 'Three or four stories', 'projects': 'Project list', 'freelance': 'For hire',
+         'engineer': 'Engineer', 'columns': 'Two columns', 'portfolio': 'Portfolio cover', 'leader': 'For a board', 'biography': 'Biography', 'academic': 'Academic CV',
+         'licence': 'Licence first', 'biodata': 'Government bio-data', 'european': 'European CV', 'gulf': 'Gulf CV', 'handbill': 'One-page flyer', 'letter': 'Letter and resume'}
+PLAIN = ('classic', 'harvard', 'engineer', 'gulf', 'letter')
+def pages(path):
+    with open(os.path.join(HERE, 'content', 'files', path + '.pdf'), 'rb') as f: return len(re.findall(rb'/Type /Page\b(?!s)', f.read()))
 def gallery():
     """All of them stand on the page. The choice is a set of radio buttons that the style sheet reads, so it works with no script."""
+    low = lambda words: esc(words if words[1].isupper() else words[0].lower() + words[1:]).removesuffix('.')
     def card(i, t):
-        w, h = webp(t['id']); name = NAMES[t['id']]
-        kinds = ' '.join(c['id'] for c in TEMPLATES['choices'] if t['id'] in c['best'])
-        load = 'fetchpriority="high"' if i == 0 else 'decoding="async"' if i < 3 else 'loading="lazy" decoding="async"'
-        layout = 'Has parts side by side. Better sent to a person.' if t['id'] in SIDE_BY_SIDE else 'One column. The safer kind for online forms.'
-        return (f'<li data-id="{t["id"]}" data-for="{kinds}"><a class="g-p" data-large="{name}" href="/files/templates/{t["id"]}.pdf"><img src="/img/templates/{t["id"]}.webp" width="{w}" height="{h}" alt="Open {name} large. {esc(t["shows"])}" {load}><span class="g-o" aria-hidden="true">See it large</span></a>'
-                f'<h2 class="g-n">{name}</h2><p><b>For:</b> {esc(t["suits"][0].lower() + t["suits"][1:])}.</p><p><b>Skip it if</b> {esc(t["skip"][0].lower() + t["skip"][1:])}.</p><p class="g-l">{layout}</p>'
-                f'{template_files("templates/" + t["id"], name + " resume template")}</li>')
+        key = t['id']; w, h = webp(key); name = NAMES[key]; isPlain = key in PLAIN; count = pages('templates/' + key)
+        kinds = ' '.join(c['id'] for c in TEMPLATES['choices'] if key in c['best'])
+        load = 'decoding="async"' if i < 4 else 'loading="lazy" decoding="async"'
+        layout = 'Safe for online forms' if isPlain else 'Best sent to a person'
+        return (f'<li data-id="{key}" data-for="{kinds}"><a class="g-p" data-large="{name}" data-does="{esc(t["does"])}" data-pages="{count}" href="/files/templates/{key}.pdf"><img src="/img/templates/{key}.webp" width="{w}" height="{h}" alt="Open {name} large. {esc(t["shows"])}" {load}><span class="g-o" aria-hidden="true">See it large</span></a>'
+                f'<h2 class="g-n">{name}</h2><p class="g-l{" is-ok" if isPlain else ""}">{layout}</p><div class="g-i"><p><b>For</b> {low(t["suits"])}.</p><p><b>Not when</b> {low(t["skip"])}.</p></div>'
+                f'{template_files("templates/" + key, name + " resume template")}</li>')
     pick = lambda i, label, on='': f'<label><input type="radio" name="for" value="{i}" id="for-{i}"{on}><span>{esc(label)}</span></label>'
-    return (f'<div class="g"><fieldset class="g-c"><legend>What is it for?</legend><div>{pick("all", "All", " checked")}{"".join(pick(c["id"], c["label"]) for c in TEMPLATES["choices"])}</div></fieldset>'
-            f'<p class="g-s js-only" id="shown" role="status">{len(TEMPLATES["templates"])} templates</p>'
-            f'<ul class="g-all" id="templates" data-best="{html.escape(json.dumps(TEMPLATES["choices"]))}">{"".join(card(i, t) for i, t in enumerate(TEMPLATES["templates"]))}</ul></div>')
+    tip = lambda i, words: f'<span data-tip="{i}">{esc(words)}</span>'
+    return (f'<div class="g"><fieldset class="g-c"><legend>Which story is yours?</legend><div>{pick("all", "All", " checked")}{"".join(pick(c["id"], c["label"]) for c in TEMPLATES["choices"])}</div></fieldset>'
+            f'<p class="g-s"><b class="js-only" id="shown" role="status">{len(TEMPLATES["templates"])} types</b> <span class="g-t">{tip("all", "Pick the one that sounds like you, and fewer will be left.")}{"".join(tip(c["id"], c["tip"]) for c in TEMPLATES["choices"])}</span></p>'
+            f'<ul class="g-all" id="templates" data-best="{html.escape(json.dumps([{"id": c["id"], "best": c["best"]} for c in TEMPLATES["choices"]]))}">{"".join(card(i, t) for i, t in enumerate(TEMPLATES["templates"]))}</ul></div>')
 
 MONTHS = 'Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec'.split()
 def sample(key):

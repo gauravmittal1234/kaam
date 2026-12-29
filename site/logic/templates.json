@@ -63,7 +63,20 @@
     "Roadmaps",
     "UPI and payments",
     "Figma"
-   ]
+   ],
+   "aim": {
+    "title": "Lead Product Manager",
+    "company": "Example Wallet",
+    "asks": [
+     "Checkout",
+     "Payments",
+     "UPI",
+     "Sellers",
+     "SQL",
+     "Refunds",
+     "Lending"
+    ]
+   }
   },
   "imran": {
    "name": "Imran Sample",
@@ -130,7 +143,29 @@
    "languages": [
     "Hindi, first language",
     "English, spoken and written"
-   ]
+   ],
+   "special": {
+    "targets": [
+     {
+      "period": "2025-26",
+      "goal": "₹96 lakh",
+      "got": "₹103.7 lakh",
+      "note": "First of 14 in the region"
+     },
+     {
+      "period": "2024-25",
+      "goal": "₹84 lakh",
+      "got": "₹86.5 lakh",
+      "note": "31 new shops"
+     },
+     {
+      "period": "2023-24, nine months",
+      "goal": "₹54 lakh",
+      "got": "₹51.8 lakh",
+      "note": "New route, started from 60 shops"
+     }
+    ]
+   }
   },
   "kavya": {
    "name": "Kavya Sample",
@@ -448,7 +483,23 @@
    ],
    "achievements": [
     "Taught a two-day course on paper prototypes to 30 students, 2025"
-   ]
+   ],
+   "special": {
+    "stories": [
+     {
+      "title": "Medicine strip labels that older people can read",
+      "problem": "Names on strips are tiny, and morning and night tablets look the same.",
+      "action": "Sat with 12 older people as they sorted a week of tablets. Drew larger names and one mark for day and one for night, and printed three rounds on paper first.",
+      "result": "In the last round, 11 of the 12 sorted the week with no mistake."
+     },
+     {
+      "title": "Bus stop signs for one ward",
+      "problem": "People asked the tea seller which bus to take, because the sign listed 14 numbers with no places.",
+      "action": "Stood at 5 stops for two mornings and wrote down what people asked. Put places first and numbers second.",
+      "result": "Shown at a city open day. The ward office asked for the drawings."
+     }
+    ]
+   }
   },
   "harish": {
    "name": "Harish Sample",
@@ -514,7 +565,10 @@
     "Marathi",
     "Hindi",
     "English"
-   ]
+   ],
+   "special": {
+    "next": "Owners of online shops who still pack in the back room and have run out of space."
+   }
   },
   "dev": {
    "name": "Dev Sample",
@@ -576,9 +630,28 @@
     "Market sizing"
    ],
    "achievements": [
-    "Won the school case contest, first of 42 teams, 2022",
-    "Treasurer of the finance club, budget of ₹4 lakh, 2022"
-   ]
+    "Won the school case contest, first of 42 teams, 2022"
+   ],
+   "special": {
+    "schooling": [
+     {
+      "exam": "Class 12, Commerce",
+      "board": "Sample Board",
+      "year": "2016",
+      "marks": "93.4%"
+     },
+     {
+      "exam": "Class 10",
+      "board": "Sample Board",
+      "year": "2014",
+      "marks": "95.0%"
+     }
+    ],
+    "responsibilities": [
+     "Treasurer of the finance club, budget of ₹4 lakh, 2022",
+     "Student member, admissions panel, 2022-23"
+    ]
+   }
   },
   "farah": {
    "name": "Farah Sample",
@@ -646,7 +719,16 @@
     "Hiring and training",
     "Vendor contracts",
     "Service quality"
-   ]
+   ],
+   "special": {
+    "responsibilities": [
+     "Independent director, Example Skills Foundation, since 2023",
+     "Member, hiring panel, Sample Institute of Management, 2021 to 2024"
+    ],
+    "publications": [
+     "Paying workers on the day: what we learnt in 19 cities. Example Service Review, 2025"
+    ]
+   }
   },
   "meera": {
    "name": "Meera Sample",
@@ -701,7 +783,17 @@
    ],
    "certificates": [
     "Customer success basics, Example Online Academy, 2026"
-   ]
+   ],
+   "aim": {
+    "title": "Customer Success Associate",
+    "company": "Example Bookings"
+   },
+   "special": {
+    "letter": {
+     "to": "Ms. Reader, Head of Customer Success, Example Bookings",
+     "body": "Your job post says that small hotels leave in their third month. I have been on their side of the desk for seven years, and I think I know why some of them go.\n\nAt Sample Heritage Hotel I run the front office. I have learnt two booking tools there, and taught both to people who did not want a new one. The ones who stayed with it had one person to call in the first two weeks.\n\nI would like to be that person for your hotels. I have finished a course in customer success this year, and I can start after 30 days. May I show you how I would spend a new hotel’s first month?"
+    }
+   }
   },
   "nikhil": {
    "name": "Nikhil Sample",
@@ -765,14 +857,18 @@
      ]
     }
    ],
-   "achievements": [
-    "Treasurer, commerce week 2026: budget of ₹60,000, with a bill for every expense"
-   ],
+   "achievements": [],
    "languages": [
     "Marathi, first language",
     "Hindi, fluent",
     "English, good"
-   ]
+   ],
+   "special": {
+    "next": "Free to start this month.",
+    "responsibilities": [
+     "Treasurer, commerce week 2026: kept a bill for every rupee of a ₹60,000 budget"
+    ]
+   }
   },
   "pooja": {
    "name": "Pooja Sample",
@@ -845,13 +941,634 @@
     }
    ],
    "achievements": [
-    "2nd of 64 teams, college hardware contest, 2025",
-    "Coordinator, electronics club, 2025-26: 5 workshops, about 40 students each"
+    "2nd of 64 teams, college hardware contest, 2025"
    ],
    "languages": [
     "Hindi, first language",
     "English, fluent"
+   ],
+   "special": {
+    "next": "A graduate engineer role from July 2027, in hardware or embedded software.",
+    "responsibilities": [
+     "Coordinator, electronics club, 2025-26: 5 workshops, about 40 students each",
+     "Class representative, 2024-25"
+    ]
+   }
+  },
+  "neel": {
+   "name": "Neel Sample",
+   "headline": "Data analyst, delivery and stock",
+   "city": "Ahmedabad",
+   "email": "neel@example.com",
+   "phone": "98XXX XXXXX",
+   "link": "example.com/neel",
+   "summary": "Data analyst with five years in delivery and retail. I check where a number comes from before I draw it.",
+   "jobs": [
+    {
+     "title": "Senior Data Analyst",
+     "company": "Example Deliveries",
+     "location": "Ahmedabad",
+     "start": "2024-01",
+     "end": null,
+     "lines": [
+      "Cut late deliveries from 14% to 9% by showing each hub its own three worst routes",
+      "Raised the share of orders packed on time from 71% to 88% with a daily page for shift leads",
+      "Look after 26 reports and closed 40 that nobody opened"
+     ]
+    },
+    {
+     "title": "Data Analyst",
+     "company": "Sample Grocers",
+     "location": "Vadodara",
+     "start": "2021-06",
+     "end": "2023-12",
+     "lines": [
+      "Brought unsold fresh stock down from 11% to 7% by ordering from the last eight weeks of sales",
+      "Taught 25 store managers to read their own numbers in Excel",
+      "Found a double count that had made returns look 2,300 orders larger than they were"
+     ]
+    }
+   ],
+   "education": [
+    {
+     "degree": "B.Sc",
+     "field": "Statistics",
+     "place": "Sample College of Science, Ahmedabad",
+     "start": 2018,
+     "end": 2021
+    }
+   ],
+   "skills": [
+    "SQL",
+    "Python",
+    "Excel",
+    "Power BI",
+    "Forecasting",
+    "Survey design"
+   ],
+   "languages": [
+    "Gujarati",
+    "Hindi",
+    "English"
    ]
+  },
+  "sunita": {
+   "name": "Sunita Sample",
+   "headline": "Accounts executive, returning to work",
+   "city": "Lucknow",
+   "email": "sunita@example.com",
+   "phone": "98XXX XXXXX",
+   "summary": "Accounts executive with six years in billing, GST returns and vendor payments.",
+   "jobs": [
+    {
+     "title": "Senior Accounts Executive",
+     "company": "Sample Furniture Works",
+     "location": "Lucknow",
+     "start": "2018-04",
+     "end": "2022-03",
+     "lines": [
+      "Closed the monthly books by the 4th, down from the 9th",
+      "Filed GST returns for 3 branches for four years with no late fee",
+      "Paid 120 vendors a month and settled 34 old disputes"
+     ]
+    },
+    {
+     "title": "Accounts Executive",
+     "company": "Example Paper Mart",
+     "location": "Kanpur",
+     "start": "2016-01",
+     "end": "2018-03",
+     "lines": [
+      "Raised about 600 bills a month and matched them to the bank each week",
+      "Recovered ₹8.4 lakh from customers who had not paid for over 90 days"
+     ]
+    }
+   ],
+   "education": [
+    {
+     "degree": "M.Com",
+     "field": null,
+     "place": "Sample University College, Kanpur",
+     "start": 2013,
+     "end": 2015
+    },
+    {
+     "degree": "B.Com",
+     "field": null,
+     "place": "Sample College of Commerce, Kanpur",
+     "start": 2010,
+     "end": 2013
+    }
+   ],
+   "skills": [
+    "Tally",
+    "GST returns",
+    "Bank reconciliation",
+    "Vendor payments",
+    "Excel"
+   ],
+   "certificates": [
+    "Tally with GST, refresher course, Example Institute of Accounts, 2026"
+   ],
+   "languages": [
+    "Hindi",
+    "English"
+   ],
+   "special": {
+    "next": "I want a full-time accounts role in Lucknow, and can start within two weeks.",
+    "pause": {
+     "dates": "2022 to 2026",
+     "reason": "Full-time care of my two young children",
+     "points": [
+      "Kept the accounts of our housing society of 64 flats, with a clean audit each year",
+      "Finished a refresher course in Tally and the current GST rules in 2026"
+     ]
+    }
+   }
+  },
+  "vikram": {
+   "name": "Vikram Sample",
+   "headline": "Logistics leader, leaving the Army after 11 years",
+   "city": "Pune",
+   "email": "vikram@example.com",
+   "phone": "98XXX XXXXX",
+   "summary": "I have moved people, fuel and food to places without roads, on time, for eleven years. I now want to run supply for a company.",
+   "jobs": [
+    {
+     "title": "Major, Supply Company Commander",
+     "company": "Example Supply Battalion",
+     "location": "Leh",
+     "start": "2021-07",
+     "end": null,
+     "lines": [
+      "Kept 1,400 people supplied through two winters with the road shut for 5 months",
+      "Ran 86 vehicles and raised the number fit for use from 78% to 93%",
+      "Lead 140 people, and wrote the yearly report on each of 12 leaders"
+     ]
+    },
+    {
+     "title": "Captain, Transport Officer",
+     "company": "Sample Transport Regiment",
+     "location": "Jodhpur",
+     "start": "2016-08",
+     "end": "2021-06",
+     "lines": [
+      "Planned 300 convoys with no serious accident",
+      "Cut fuel lost in storage by a third by changing how tanks were checked"
+     ]
+    },
+    {
+     "title": "Lieutenant",
+     "company": "Sample Transport Regiment",
+     "location": "Jodhpur",
+     "start": "2015-06",
+     "end": "2016-07",
+     "lines": [
+      "Led a platoon of 36 and trained 50 drivers for hill roads"
+     ]
+    }
+   ],
+   "education": [
+    {
+     "degree": "B.Tech",
+     "field": "Mechanical Engineering",
+     "place": "Sample Institute of Technology, Pune",
+     "start": 2011,
+     "end": 2015
+    }
+   ],
+   "skills": [
+    "Supply planning",
+    "Fleet upkeep",
+    "Leading large teams",
+    "Budgets",
+    "Safety"
+   ],
+   "languages": [
+    "Hindi",
+    "English"
+   ],
+   "special": {
+    "next": "I want to run supply or fleet operations for a company with sites across India. Free to join from March 2027.",
+    "responsibilities": [
+     "Head of the unit safety board, 2022 to 2025",
+     "Coach of the regiment hockey team, 2017 to 2020"
+    ],
+    "service": [
+     {
+      "was": "Company Commander",
+      "means": "Head of a site with 140 people, its budget, its stores and its safety"
+     },
+     {
+      "was": "Transport Officer",
+      "means": "Fleet manager for 86 vehicles, their drivers, upkeep and routes"
+     },
+     {
+      "was": "Court of inquiry member",
+      "means": "Investigator who finds the cause of a loss and writes the report"
+     }
+    ]
+   }
+  },
+  "yusuf": {
+   "name": "Yusuf Sample",
+   "headline": "Civil site engineer, buildings and roads",
+   "city": "Hyderabad",
+   "email": "yusuf@example.com",
+   "phone": "98XXX XXXXX",
+   "summary": "Site engineer with eight years on housing, road and hospital work. I keep the daily record that settles arguments later.",
+   "jobs": [
+    {
+     "title": "Senior Site Engineer",
+     "company": "Example Constructions",
+     "location": "Hyderabad",
+     "start": "2022-02",
+     "end": null,
+     "lines": [
+      "Two housing towers of 18 floors: concrete and steel work, with 160 workers on site",
+      "Car park slab under the towers: finished 11 days early by casting it in four parts",
+      "District hospital, new block of 90 beds: set out the building and checked steel on every floor",
+      "Kept 412 days without an accident that stopped work"
+     ]
+    },
+    {
+     "title": "Site Engineer",
+     "company": "Sample Roads and Bridges",
+     "location": "Kurnool",
+     "start": "2018-07",
+     "end": "2022-01",
+     "lines": [
+      "State road, 24 km: checked levels and layers from first cut to last coat",
+      "14 small bridges on the same road: cut wasted concrete from 6% to 3% by ordering against measured shutters"
+     ]
+    }
+   ],
+   "education": [
+    {
+     "degree": "B.E.",
+     "field": "Civil Engineering",
+     "place": "Sample College of Engineering, Hyderabad",
+     "start": 2014,
+     "end": 2018
+    }
+   ],
+   "skills": [
+    "AutoCAD",
+    "Quantity take-off",
+    "Concrete and steel checks",
+    "Total station",
+    "Site safety",
+    "Contractor bills"
+   ],
+   "projects": [
+    {
+     "title": "Rain water tank for our lane of 22 houses",
+     "dates": "2024",
+     "lines": [
+      "Drew it, priced it and stood on site at weekends. It fills in two nights of rain."
+     ]
+    }
+   ],
+   "certificates": [
+    "Site safety officer course, Example Safety Institute, 2023"
+   ],
+   "languages": [
+    "English, fluent",
+    "Hindi, fluent",
+    "Urdu, first language",
+    "Arabic, basic"
+   ],
+   "special": {
+    "personal": {
+     "nationality": "Indian",
+     "born": "14 May 1996",
+     "visa": "Needs a work visa. Can join in 45 days",
+     "driving": "Indian licence, car"
+    }
+   }
+  },
+  "mohit": {
+   "name": "Mohit Sample",
+   "headline": "Freelance video editor for teaching and food channels",
+   "city": "Chandigarh",
+   "email": "mohit@example.com",
+   "phone": "98XXX XXXXX",
+   "link": "example.com/mohit",
+   "summary": "I edit lessons and recipes so that people watch to the end. Working for myself since 2022.",
+   "jobs": [
+    {
+     "title": "Video Editor, freelance",
+     "company": "Self-employed, Example Edits",
+     "location": "Chandigarh",
+     "start": "2022-05",
+     "end": null,
+     "lines": [
+      "Edit 14 to 16 videos a month for five regular clients",
+      "Raised the average time watched on a maths channel from 3 min 10 sec to 5 min 25 sec",
+      "Hand over each video with captions in Hindi and English"
+     ]
+    },
+    {
+     "title": "Junior Editor",
+     "company": "Sample Wedding Films",
+     "location": "Ludhiana",
+     "start": "2020-02",
+     "end": "2022-04",
+     "lines": [
+      "Cut 70 wedding films, each within the promised 30 days",
+      "Built the folder system that the whole studio still uses"
+     ]
+    }
+   ],
+   "education": [
+    {
+     "degree": "B.A.",
+     "field": "Mass Communication",
+     "place": "Sample College of Media, Chandigarh",
+     "start": 2017,
+     "end": 2020
+    }
+   ],
+   "skills": [
+    "Premiere Pro",
+    "DaVinci Resolve",
+    "Captions",
+    "Sound clean-up",
+    "Colour"
+   ],
+   "languages": [
+    "Punjabi",
+    "Hindi",
+    "English"
+   ],
+   "projects": [
+    {
+     "title": "A 40-part course on fractions",
+     "link": "example.com/fractions",
+     "dates": "2025",
+     "lines": [
+      "Example Maths Channel. Cut from 62 hours of footage in ten weeks."
+     ]
+    },
+    {
+     "title": "Street food series, 12 films",
+     "link": "example.com/street-food",
+     "dates": "2024",
+     "lines": [
+      "Sample Kitchen Stories. Edited and captioned in two languages."
+     ]
+    }
+   ],
+   "special": {
+    "next": "Long videos cut for people who are learning: lessons, recipes, how-to films. From one film to a weekly series.",
+    "clients": [
+     "Example Maths Channel, 40-part course, 2025",
+     "Sample Kitchen Stories, street food series, 2024",
+     "Example Yoga Studio, weekly class, 2023 to 2026",
+     "Sample Seeds, films for farmers, 2023"
+    ]
+   }
+  },
+  "leela": {
+   "name": "Leela Sample",
+   "headline": "Assistant professor of botany",
+   "city": "Mysuru",
+   "email": "leela@example.com",
+   "phone": "98XXX XXXXX",
+   "summary": "Botanist who studies how millets take up water in poor soil. I teach first-year and masters students.",
+   "jobs": [
+    {
+     "title": "Assistant Professor of Botany",
+     "company": "Sample University",
+     "location": "Mysuru",
+     "start": "2022-08",
+     "end": null,
+     "lines": [
+      "Teach four courses a year to about 180 students",
+      "Guide 2 doctoral and 5 masters students",
+      "Run a trial plot of 1.2 acres with 38 kinds of millet"
+     ]
+    },
+    {
+     "title": "Postdoctoral Fellow",
+     "company": "Example Institute of Plant Science",
+     "location": "Bengaluru",
+     "start": "2020-03",
+     "end": "2022-07",
+     "lines": [
+      "Measured root growth in 12 kinds of finger millet over three seasons",
+      "Wrote the shared method the group still follows for soil samples"
+     ]
+    }
+   ],
+   "education": [
+    {
+     "degree": "Ph.D.",
+     "field": "Plant Physiology",
+     "place": "Sample Agricultural University, Dharwad",
+     "start": 2015,
+     "end": 2020
+    },
+    {
+     "degree": "M.Sc",
+     "field": "Botany",
+     "place": "Sample University, Mysuru",
+     "start": 2013,
+     "end": 2015,
+     "marks": "First class, rank 2"
+    }
+   ],
+   "skills": [
+    "Plant physiology",
+    "Field trials",
+    "R",
+    "Scientific writing"
+   ],
+   "achievements": [
+    "Example Science Foundation grant for young researchers, ₹18 lakh, 2024",
+    "Best poster, Sample Congress of Plant Science, 2019"
+   ],
+   "languages": [
+    "Kannada",
+    "English",
+    "Hindi"
+   ],
+   "special": {
+    "research": "How roots of millets find water when the soil is thin, and which kinds a farmer with no pump should sow. The work joins field plots, root pictures and simple soil measures.",
+    "publications": [
+     "Sample, L. (2025). Root depth and yield in finger millet on thin soil. Example Journal of Plant Science, 14(2), 101 to 118.",
+     "Sample, L. and Example, R. (2023). A low-cost way to picture roots in the field. Sample Methods in Botany, 8, 33 to 47.",
+     "Sample, L. (2020). Water use in twelve kinds of finger millet. Example Journal of Dry Farming, 5(1), 12 to 29."
+    ],
+    "teaching": [
+     "Plant Physiology, masters, 2022 to now",
+     "Introduction to Botany, first year, 2022 to now",
+     "Field Methods, masters, 2023 to now"
+    ],
+    "responsibilities": [
+     "Reviewer, Example Journal of Dry Farming, since 2023",
+     "In charge of the university herbarium, since 2024"
+    ]
+   }
+  },
+  "anita": {
+   "name": "Anita Sample",
+   "headline": "Registered nurse, intensive care",
+   "city": "Kochi",
+   "email": "anita@example.com",
+   "phone": "98XXX XXXXX",
+   "summary": "Intensive care nurse with seven years in adult wards. Calm in the first ten minutes, careful in the hours after.",
+   "jobs": [
+    {
+     "title": "Staff Nurse, Intensive Care",
+     "company": "Example Hospital",
+     "location": "Kochi",
+     "start": "2021-09",
+     "end": null,
+     "lines": [
+      "Care for 2 patients on ventilators each shift in a unit of 16 beds",
+      "Led the change to a written handover; missed medicine times fell from 9 to 2 a month",
+      "Trained 11 new nurses in their first eight weeks"
+     ]
+    },
+    {
+     "title": "Staff Nurse, Medical Ward",
+     "company": "Sample Mission Hospital",
+     "location": "Kottayam",
+     "start": "2019-08",
+     "end": "2021-08",
+     "lines": [
+      "Looked after 8 to 10 patients a shift in a ward of 40 beds",
+      "Kept the emergency trolley checked and complete for 18 months"
+     ]
+    }
+   ],
+   "education": [
+    {
+     "degree": "B.Sc",
+     "field": "Nursing",
+     "place": "Sample College of Nursing, Kottayam",
+     "start": 2015,
+     "end": 2019
+    }
+   ],
+   "skills": [
+    "Ventilator care",
+    "Medicine safety",
+    "Wound care",
+    "Patient records",
+    "Training new nurses"
+   ],
+   "certificates": [
+    "Infection control, Example Nurses Forum, 2024",
+    "Wound care, Sample Mission Hospital, 2020"
+   ],
+   "languages": [
+    "Malayalam, first language",
+    "English, C1",
+    "German, B1",
+    "Hindi, B1"
+   ],
+   "special": {
+    "licences": [
+     {
+      "name": "Registered Nurse and Midwife",
+      "number": "SAMPLE 000000",
+      "issuer": "Sample State Nursing Council",
+      "until": "December 2029"
+     },
+     {
+      "name": "Advanced life support",
+      "number": "SAMPLE 0000",
+      "issuer": "Example Heart Institute",
+      "until": "June 2028"
+     }
+    ],
+    "personal": {
+     "nationality": "Indian",
+     "born": "",
+     "visa": "Needs a work visa for Germany",
+     "driving": ""
+    }
+   }
+  },
+  "suresh": {
+   "name": "Suresh Sample",
+   "headline": "Section officer, records and stores",
+   "city": "New Delhi",
+   "email": "suresh@example.com",
+   "phone": "98XXX XXXXX",
+   "summary": "",
+   "jobs": [
+    {
+     "title": "Section Officer",
+     "company": "Sample Department of Records",
+     "location": "New Delhi",
+     "start": "2019-04",
+     "end": null,
+     "lines": [
+      "In charge of a section of 9 people, its files and its stores",
+      "Moved 41,000 paper files to the digital system in 14 months",
+      "Answer about 30 information requests a month within the time allowed"
+     ]
+    },
+    {
+     "title": "Assistant Section Officer",
+     "company": "Sample Department of Records",
+     "location": "New Delhi",
+     "start": "2012-07",
+     "end": "2019-03",
+     "lines": [
+      "Prepared notes and drafts on pay and leave cases",
+      "Kept the stock register for 3 floors with no difference at audit"
+     ]
+    }
+   ],
+   "education": [
+    {
+     "degree": "B.A.",
+     "field": "Public Administration",
+     "place": "Sample College, New Delhi",
+     "start": 2008,
+     "end": 2011,
+     "marks": "64%"
+    }
+   ],
+   "skills": [
+    "Office procedure",
+    "Purchase through the government portal",
+    "Records",
+    "Hindi and English typing"
+   ],
+   "certificates": [
+    "Office procedure and noting, Sample Training Institute, 2020"
+   ],
+   "languages": [
+    "Hindi",
+    "English"
+   ],
+   "special": {
+    "personal": {
+     "nationality": "Indian",
+     "born": "2 February 1990",
+     "visa": "",
+     "driving": ""
+    },
+    "schooling": [
+     {
+      "exam": "Class 12",
+      "board": "Sample Board",
+      "year": "2008",
+      "marks": "71%"
+     },
+     {
+      "exam": "Class 10",
+      "board": "Sample Board",
+      "year": "2006",
+      "marks": "76%"
+     }
+    ]
+   }
   }
  },
  "templates": [
@@ -859,213 +1576,395 @@
    "id": "classic",
    "person": "kavya",
    "accent": "ink",
-   "suits": "Almost anyone, and any form on a company website",
-   "skip": "You want the page itself to show some style",
-   "shows": "One column, black on white, with a thin line under each heading."
+   "does": "Newest job first, one plain column.",
+   "suits": "Anyone with a steady run of jobs, and every company website.",
+   "skip": "Your best work was long ago, or your last job is not what you want next.",
+   "shows": "One plain column in black: name, summary, jobs with the newest first, then education and skills."
   },
   {
-   "id": "starter",
-   "person": "nikhil",
-   "accent": "green",
-   "suits": "A first job, with studies and projects in place of work",
-   "skip": "You already have two or more jobs to show",
-   "shows": "A large name, green headings, and education and projects above the internship."
-  },
-  {
-   "id": "campus",
-   "person": "pooja",
-   "accent": "navy",
-   "suits": "Campus hiring, when your college gives no format of its own",
-   "skip": "Your placement cell has its own format. Use that one",
-   "shows": "Marks for each year in rows at the top, and headings on pale bands."
-  },
-  {
-   "id": "engineer",
-   "person": "rohan",
-   "accent": "navy",
-   "suits": "Software, data and other jobs that ask for tools by name",
-   "skip": "Tools are not what gets you hired",
-   "shows": "Skills in four named rows near the top, then jobs, then projects."
-  },
-  {
-   "id": "metrics",
-   "person": "asha",
-   "accent": "ink",
-   "suits": "Product, growth and marketing, with three results in numbers",
-   "skip": "You have fewer than two results with a number",
-   "shows": "Three large figures in a row under the name, then the jobs."
-  },
-  {
-   "id": "impact",
-   "person": "asha",
-   "accent": "plum",
-   "suits": "People whose best results are spread over several jobs",
-   "skip": "Most of your lines have no number",
-   "shows": "Four results in bold beside a purple line, above the jobs."
-  },
-  {
-   "id": "statement",
-   "person": "imran",
-   "accent": "wine",
-   "suits": "Sales and marketing, when a person will read it",
-   "skip": "You are filling in a company’s online form",
-   "shows": "A very large red name, headings at the left, and two large figures."
-  },
-  {
-   "id": "studio",
-   "person": "tara",
-   "accent": "teal",
-   "suits": "Design work, sent together with a portfolio",
-   "skip": "You are filling in a company’s online form",
-   "shows": "A dark green side with the name, contact and skills, and the work beside it."
-  },
-  {
-   "id": "modern",
-   "person": "zoya",
-   "accent": "plum",
-   "suits": "Marketing, product and design, sent by email",
-   "skip": "You have long lists of skills or many jobs",
-   "shows": "The name on a purple band, and contact, skills and education in a side column."
-  },
-  {
-   "id": "consulting",
+   "id": "harvard",
    "person": "dev",
    "accent": "ink",
-   "suits": "Consulting, finance and business school graduates",
-   "skip": "Your studies are not a strong point",
-   "shows": "A centred name in book letters, education first, and the employer in bold."
+   "does": "Study at the top, centred headings, employer before title.",
+   "suits": "Consulting, finance and banks, and people a few years out of college.",
+   "skip": "Your degree is old or says little about the job.",
+   "shows": "A centred name in book letters, two degrees first, then each employer above the job title."
+  },
+  {
+   "id": "sidebar",
+   "person": "neel",
+   "accent": "teal",
+   "does": "A coloured side holds contact, skills and study. Work runs beside it.",
+   "suits": "A page a person opens from an email.",
+   "skip": "An online form will read it: a machine can mix the two columns.",
+   "shows": "A dark green side with contact, skills and education, and the jobs beside it."
   },
   {
    "id": "timeline",
    "person": "harish",
    "accent": "green",
-   "suits": "Steady growth: promotions, or long years in one field",
-   "skip": "You have gaps you do not want to show first",
-   "shows": "Dates down the left, with a dot for each job on a green line."
+   "does": "Years down the left, joined by a line.",
+   "suits": "Showing growth, year after year, without gaps.",
+   "skip": "There is a gap you would rather explain in words.",
+   "shows": "Large green years down the left, joined by a line, with a job or a degree at each."
   },
   {
-   "id": "leader",
-   "person": "farah",
-   "accent": "navy",
-   "suits": "Heads of teams, cities or departments",
-   "skip": "You are in your first few years of work",
-   "shows": "A large name in book letters, an opening statement, then four results."
+   "id": "licence",
+   "person": "anita",
+   "accent": "teal",
+   "does": "Registrations with numbers and dates before anything else.",
+   "suits": "Nurses, pharmacists, teachers, pilots, electricians and drivers.",
+   "skip": "Your work needs no licence.",
+   "shows": "A pale green panel with two registrations, their numbers and end dates, above the hospitals."
+  },
+  {
+   "id": "targeted",
+   "person": "asha",
+   "accent": "plum",
+   "does": "A table: what they ask for, and where you have done it.",
+   "suits": "One job you really want.",
+   "skip": "You will send the same file to many companies.",
+   "shows": "The job wanted at the top right, and a table that sets what they ask beside where she did it."
+  },
+  {
+   "id": "combination",
+   "person": "zoya",
+   "accent": "plum",
+   "does": "Your strongest lines and skills in a panel, then the history.",
+   "suits": "People with proof from more than one job for the same kind of role.",
+   "skip": "You have only one job to draw from.",
+   "shows": "A pale purple panel with four strong results and the skills, then the jobs."
   },
   {
    "id": "skills",
    "person": "meera",
    "accent": "teal",
-   "suits": "A new field, or a return to work",
-   "skip": "Your last job is the same as the one you want",
-   "shows": "Four skills, each with a line of work under it, above a short job list."
+   "does": "Work told under each skill. Jobs become a short table.",
+   "suits": "Moving to a new field with skills that carry over.",
+   "skip": "Your last job is close to the one you want. Many recruiters look for dates first.",
+   "shows": "Four skills as headings, each with the work that shows it, above a short table of jobs."
   },
   {
-   "id": "compact",
-   "person": "rohan",
+   "id": "returner",
+   "person": "sunita",
+   "accent": "green",
+   "does": "Says you are ready first, and gives the break its own dated entry.",
+   "suits": "Returning after care, study, health or travel.",
+   "skip": "The gap was only a few months.",
+   "shows": "A green panel that says she is ready to start, then the career break with its own dates."
+  },
+  {
+   "id": "defence",
+   "person": "vikram",
+   "accent": "navy",
+   "does": "Each service role beside what it means in a company.",
+   "suits": "Officers and soldiers moving to a company.",
+   "skip": "You are applying inside the services.",
+   "shows": "A table of three service roles beside what each one means in a company, then the postings."
+  },
+  {
+   "id": "letter",
+   "person": "meera",
    "accent": "ink",
-   "suits": "Many jobs or projects that must fit on one page",
-   "skip": "You have little to show. Small type looks empty",
-   "shows": "Small type and tight lines, with three jobs and two projects in half a page."
+   "does": "A short letter, then the plain resume behind it.",
+   "suits": "A named person, or a job that asks for a cover letter.",
+   "skip": "The form has its own box for the letter.",
+   "shows": "The first of two pages: a letter of four short paragraphs to a named person."
+  },
+  {
+   "id": "starter",
+   "person": "nikhil",
+   "accent": "green",
+   "does": "A wide head, study and skills at the left, projects before jobs.",
+   "suits": "Students and people in their first year of work.",
+   "skip": "You have three years of work or more.",
+   "shows": "A wide pale head, marks and skills at the left, projects at the right above the internship."
+  },
+  {
+   "id": "campus",
+   "person": "pooja",
+   "accent": "navy",
+   "does": "Marks in a table, then positions of responsibility, on one page.",
+   "suits": "Campus placements and internships.",
+   "skip": "Your college gives its own form. Use that one.",
+   "shows": "A table of marks for each year at the top, then short lists under pale bands."
+  },
+  {
+   "id": "metrics",
+   "person": "asha",
+   "accent": "ink",
+   "does": "Three large figures across the top.",
+   "suits": "Product, growth and operations people with clear results.",
+   "skip": "Fewer than two of your lines have a number.",
+   "shows": "A dark band with three large figures from her work, then the jobs."
+  },
+  {
+   "id": "scorecard",
+   "person": "imran",
+   "accent": "wine",
+   "does": "Target, result and share met, period by period.",
+   "suits": "Sales, collections and account managers.",
+   "skip": "Your targets are confidential.",
+   "shows": "Three periods with target, result and share met as bars, then a list of results."
+  },
+  {
+   "id": "charts",
+   "person": "neel",
+   "accent": "navy",
+   "does": "Your years as bars, and your changes as small charts.",
+   "suits": "Analysts, and roles where showing data is the job.",
+   "skip": "An online form will read it: charts are pictures to a machine.",
+   "shows": "Jobs drawn as bars over the years, and three changes drawn as pairs of bars."
+  },
+  {
+   "id": "bschool",
+   "person": "dev",
+   "accent": "ink",
+   "does": "One ruled grid: labels at the left, years at the right.",
+   "suits": "MBA placements, and anyone asked for one page of facts.",
+   "skip": "You want room to explain.",
+   "shows": "One ruled grid: marks at the top, then work, posts held and skills in boxes."
+  },
+  {
+   "id": "engineer",
+   "person": "rohan",
+   "accent": "navy",
+   "does": "Tools sorted by kind at the top, then work and projects, tight.",
+   "suits": "Software, data and hardware roles.",
+   "skip": "Your tools are not what you are hired for.",
+   "shows": "A small table of tools by kind under the name, then jobs and projects set close."
+  },
+  {
+   "id": "stories",
+   "person": "tara",
+   "accent": "plum",
+   "does": "A few pieces of work told whole: the problem, what you did, what came of it.",
+   "suits": "Roles where how you think matters more than how many jobs you had.",
+   "skip": "You are asked for a full history.",
+   "shows": "Two pieces of work told as problem, what I did and what came of it, then the jobs."
+  },
+  {
+   "id": "projects",
+   "person": "yusuf",
+   "accent": "ink",
+   "does": "A numbered list of work, with who it was for and when.",
+   "suits": "Civil, site and IT services people who move from project to project.",
+   "skip": "You did one steady job.",
+   "shows": "Numbered pieces of site work in a table, with who each was for and when."
+  },
+  {
+   "id": "freelance",
+   "person": "mohit",
+   "accent": "wine",
+   "does": "What you are hired for, who has hired you, then each engagement.",
+   "suits": "Freelancers, consultants and contractors.",
+   "skip": "You want a permanent job and never worked for yourself.",
+   "shows": "What he can be hired for as the headline, a list of clients, then each engagement."
+  },
+  {
+   "id": "portfolio",
+   "person": "tara",
+   "accent": "wine",
+   "does": "A very large name, your links, and each job as a numbered plate.",
+   "suits": "Designers, writers and film people with work to show.",
+   "skip": "You have no link to show.",
+   "shows": "A very large red name and five numbered plates of work, each under a thick line."
+  },
+  {
+   "id": "columns",
+   "person": "pooja",
+   "accent": "teal",
+   "does": "Narrow facts at the left, work at the right, thin letters.",
+   "suits": "Early engineers and designers with many small facts.",
+   "skip": "An online form will read it.",
+   "shows": "A thin centred name, education and skills in a narrow left column, work at the right."
+  },
+  {
+   "id": "leader",
+   "person": "farah",
+   "accent": "navy",
+   "does": "Posts held, selected results, then the career, in ruled rows.",
+   "suits": "Heads, directors and founders.",
+   "skip": "You lead no one yet.",
+   "shows": "An opening statement in large book letters, posts held, then four selected results."
+  },
+  {
+   "id": "biography",
+   "person": "farah",
+   "accent": "ink",
+   "does": "One page in sentences, as someone else would introduce you.",
+   "suits": "Speakers, board seats, partners and event pages.",
+   "skip": "A job asks for a resume. Send this beside one.",
+   "shows": "A centred name and three paragraphs in the third person, like a page for an event."
+  },
+  {
+   "id": "handbill",
+   "person": "harish",
+   "accent": "plum",
+   "does": "Three results, what to ask you about, and how to reach you.",
+   "suits": "Job fairs, meetups and a friend who offers to pass it on.",
+   "skip": "A job asks for a resume.",
+   "shows": "A flyer with three large purple results, what to ask about, and a box with contact details."
+  },
+  {
+   "id": "academic",
+   "person": "leela",
+   "accent": "green",
+   "does": "Every post, paper and course, as long as it needs to be.",
+   "suits": "Research, teaching and fellowships.",
+   "skip": "You want a company job. Use a one or two page type.",
+   "shows": "Research interests, degrees, appointments, three papers in full, courses taught and grants."
+  },
+  {
+   "id": "biodata",
+   "person": "suresh",
+   "accent": "ink",
+   "does": "Numbered fields, oldest job first, a declaration and a place to sign.",
+   "suits": "Deputation and public sector posts that ask for a bio-data.",
+   "skip": "The notice has its own form. Copy these answers into it.",
+   "shows": "Ten numbered fields with tables for exams and posts, a declaration and a line to sign."
+  },
+  {
+   "id": "european",
+   "person": "anita",
+   "accent": "navy",
+   "does": "Labels in a left margin, language levels in a table.",
+   "suits": "Jobs and study in Europe.",
+   "skip": "They ask for the official Europass file. This is not it.",
+   "shows": "Labels in a left margin, jobs beside them, and a table of language levels."
+  },
+  {
+   "id": "gulf",
+   "person": "yusuf",
+   "accent": "green",
+   "does": "Nationality, visa and languages under your name, then the work.",
+   "suits": "The Emirates, Saudi Arabia, Qatar and nearby.",
+   "skip": "The company says to leave personal details out.",
+   "shows": "Nationality, visa, languages and licence in rows under the name, then skills and jobs."
   }
  ],
  "choices": [
   {
-   "id": "first",
-   "label": "First job",
+   "id": "steady",
+   "label": "Steady career",
+   "tip": "One job led to the next. Let the dates do the work.",
    "best": [
-    "starter",
-    "campus",
-    "compact",
-    "classic"
+    "classic",
+    "harvard",
+    "sidebar",
+    "timeline",
+    "licence",
+    "targeted",
+    "combination",
+    "letter",
+    "engineer"
    ]
   },
   {
-   "id": "switch",
-   "label": "New field",
+   "id": "change",
+   "label": "Change or comeback",
+   "tip": "A new field, or time away. Lead with what carries over.",
    "best": [
+    "targeted",
+    "combination",
     "skills",
-    "classic"
+    "returner",
+    "defence",
+    "letter"
+   ]
+  },
+  {
+   "id": "first",
+   "label": "First job",
+   "tip": "Study, projects and marks before work.",
+   "best": [
+    "starter",
+    "campus",
+    "harvard",
+    "bschool",
+    "columns"
+   ]
+  },
+  {
+   "id": "numbers",
+   "label": "Showing numbers",
+   "tip": "You can count what you did, so it is counted first.",
+   "best": [
+    "metrics",
+    "scorecard",
+    "charts",
+    "bschool",
+    "stories"
+   ]
+  },
+  {
+   "id": "making",
+   "label": "Things I made",
+   "tip": "The work itself is the argument.",
+   "best": [
+    "engineer",
+    "stories",
+    "projects",
+    "freelance",
+    "portfolio",
+    "columns",
+    "charts",
+    "handbill"
+   ]
+  },
+  {
+   "id": "academic",
+   "label": "Research and teaching",
+   "tip": "Publications, posts and teaching, in full.",
+   "best": [
+    "academic",
+    "biography"
+   ]
+  },
+  {
+   "id": "leading",
+   "label": "Leading people",
+   "tip": "Posts held and results, for a board to read.",
+   "best": [
+    "leader",
+    "biography",
+    "handbill",
+    "stories",
+    "combination"
+   ]
+  },
+  {
+   "id": "government",
+   "label": "Government forms",
+   "tip": "Numbered, complete and signed.",
+   "best": [
+    "biodata",
+    "classic",
+    "defence"
+   ]
+  },
+  {
+   "id": "abroad",
+   "label": "Going abroad",
+   "tip": "What employers outside India expect to see.",
+   "best": [
+    "european",
+    "gulf",
+    "licence",
+    "classic",
+    "harvard"
    ]
   },
   {
    "id": "form",
-   "label": "Online form",
+   "label": "Safe for online forms",
+   "tip": "One plain column that hiring software can read from top to bottom.",
    "best": [
     "classic",
     "engineer",
-    "compact",
-    "impact",
-    "consulting",
-    "leader",
-    "skills",
-    "starter",
-    "campus"
-   ]
-  },
-  {
-   "id": "sales",
-   "label": "Sales, marketing",
-   "best": [
-    "statement",
-    "metrics",
-    "studio",
-    "modern",
-    "classic"
-   ]
-  },
-  {
-   "id": "business",
-   "label": "Support, operations",
-   "best": [
-    "consulting",
-    "timeline",
-    "impact",
-    "compact",
-    "classic"
-   ]
-  },
-  {
-   "id": "product",
-   "label": "Product",
-   "best": [
-    "metrics",
-    "impact",
-    "modern",
-    "leader",
-    "classic"
-   ]
-  },
-  {
-   "id": "tech",
-   "label": "Tech",
-   "best": [
-    "engineer",
-    "compact",
-    "metrics",
-    "classic",
-    "skills"
-   ]
-  },
-  {
-   "id": "design",
-   "label": "Design",
-   "best": [
-    "studio",
-    "statement",
-    "modern",
-    "timeline",
-    "classic"
-   ]
-  },
-  {
-   "id": "lead",
-   "label": "Team lead",
-   "best": [
-    "leader",
-    "consulting",
-    "timeline",
-    "impact",
-    "classic"
+    "harvard",
+    "gulf",
+    "letter"
    ]
   }
  ],
@@ -1082,7 +1981,7 @@
    "person": "imran",
    "label": "sales executive",
    "files": [
-    "statement",
+    "scorecard",
     "classic"
    ]
   },
