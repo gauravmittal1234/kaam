@@ -403,6 +403,30 @@
   }
 }
 @media (max-width: 640px) {
+  /* The way back to where they came from takes the logo's place: see BackLink. */
+  :global(body):has([data-back]) .brand {
+    display: none;
+  }
+  /* The picture says it. The words stay for whoever hears the page. */
+  .menuWord {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .menuButton {
+    min-width: 44px;
+    justify-content: center;
+  }
+  .menuButton[data-current]::after {
+    content: none;
+  }
+  .menuButton[data-current] > :first-child {
+    box-shadow:
+      0 0 0 2px var(--surface),
+      0 0 0 4px var(--ind);
+  }
   .panel {
     position: fixed;
     top: calc(var(--nav-h) + 4px);

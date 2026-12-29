@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import type { ReactNode } from 'react';
-import { Avatar, Badge, Icon, PageHeader } from '@/components/ui';
+import { Avatar, Badge, ButtonLink, Icon, PageHeader } from '@/components/ui';
 import type { AccountKind } from '@/lib/db/schema';
 import { SettingsFrame } from '@/modules/accounts/components';
 import { DeleteAccount } from './DeleteAccount';
@@ -24,7 +24,7 @@ export interface AccountConnections {
   plan?: { text: string; isOnPass: boolean } | null;
 }
 
-/** The person's own account: who they are to Rolish, what is connected, what is held, the way out. */
+/** The person's own account: who they are to Rolish, who sees what, what is connected, the way out. */
 export function AccountView({
   email,
   name = null,
@@ -32,6 +32,7 @@ export function AccountView({
   kind,
   connections,
   held,
+  about,
   hasComingBooking = false,
 }: {
   email: string;
@@ -42,58 +43,85 @@ export function AccountView({
   connections?: AccountConnections;
   /** Candidates only: what Rolish holds about them. */
   held?: Held[];
+  /** Candidates only: how their profile introduces them. */
+  about?: { headline: string | null; place: string | null; hasPhoto: boolean };
   /** They paid for an insider session that is still to come. */
   hasComingBooking?: boolean;
 }) {
   const parts = (
     <div className={styles.page}>
-      <header className={styles.who}>
-        <Avatar name={name ?? email} size="lg" />
-        <div className={styles.text}>
-          <h2>{name ?? email}</h2>
-          <p>
-            {name ? <span>{email}</span> : null}
-            {joinedOn ? <span>On Rolish since {SINCE.format(joinedOn)}</span> : null}
-          </p>
-          <p className={styles.how}>
-            <Icon name="lock" size="sm" />A code sent to this address signs you in. There is no
-            password to lose.
-          </p>
+      <section className={styles.card} aria-label="You">
+        <div className={styles.band} aria-hidden="true" />
+        <div className={styles.who}>
+          {about?.hasPhoto ? (
+            // The person's own picture, read by nobody but them. Nothing for next/image to add.
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src="/api/resume/photo" alt="" width={96} height={96} className={styles.photo} />
+          ) : (
+            <Avatar name={name ?? email} size="xl" />
+          )}
+          <div className={styles.text}>
+            <h2>{name ?? email}</h2>
+            {about?.headline ? <p className={styles.headline}>{about.headline}</p> : null}
+            <p className={styles.small}>
+              {about?.place ? <span>{about.place}</span> : null}
+              {joinedOn ? <span>On Rolish since {SINCE.format(joinedOn)}</span> : null}
+            </p>
+          </div>
+          {kind === 'candidate' ? (
+            <ButtonLink href="/profile">
+              <Icon name="edit" size="sm" />
+              Edit profile
+            </ButtonLink>
+          ) : null}
         </div>
-        <SignOutButton />
-      </header>
+      </section>
+      {held ? (
+        <section className={styles.part}>
+          <h2>Who can see what</h2>
+          <Holds held={held} />
+        </section>
+      ) : null}
       {connections ? (
         <section className={styles.part}>
           <h2>Connected</h2>
           <Connections {...connections} />
         </section>
       ) : null}
-      {held ? (
-        <section className={styles.part}>
-          <div className={styles.partTop}>
-            <h2>What Rolish holds about you</h2>
+      <section className={styles.rest} aria-label="Signing in and leaving">
+        <div className={styles.line}>
+          <div className={styles.text}>
+            <h2>Signing in</h2>
+            <p>
+              We send a code to <b>{email}</b>. There is no password to lose.
+            </p>
+          </div>
+          <SignOutButton />
+        </div>
+        {held ? (
+          <div className={styles.line}>
+            <div className={styles.text}>
+              <h2>A copy of your data</h2>
+              <p>Your own words, not other people’s details. It opens in any text editor.</p>
+            </div>
             <a href="/account/download" download className={styles.copy}>
               <Icon name="download" size="sm" />
               Download my data
             </a>
           </div>
-          <Holds held={held} />
-          <p className={styles.note}>
-            The file has your words, not other people’s details. It opens in any text editor.
-          </p>
-        </section>
-      ) : null}
-      <section className={styles.leave} data-testid="delete-account">
-        <div className={styles.text}>
-          <h2>Delete my account</h2>
-          <p>You see what goes and what stays before anything happens.</p>
+        ) : null}
+        <div className={styles.line} data-testid="delete-account">
+          <div className={styles.text}>
+            <h2>Delete my account</h2>
+            <p>You see what goes and what stays before anything happens.</p>
+          </div>
+          <DeleteAccount
+            email={email}
+            kind={kind}
+            hasComingBooking={hasComingBooking}
+            hasPass={connections?.plan?.isOnPass}
+          />
         </div>
-        <DeleteAccount
-          email={email}
-          kind={kind}
-          hasComingBooking={hasComingBooking}
-          hasPass={connections?.plan?.isOnPass}
-        />
       </section>
     </div>
   );
