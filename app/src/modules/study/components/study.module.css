@@ -12,6 +12,8 @@
   --st-figure: 32px;
   --st-gap: 40px;
   container-type: inline-size;
+  /* What is there for screen readers only stays inside, also in a pane that scrolls. */
+  position: relative;
   color: var(--ink);
   overflow-wrap: anywhere;
 }
@@ -675,18 +677,18 @@
     padding: 36px;
   }
 }
-@container (min-width: 680px) {
+@container (min-width: 600px) {
   .short dl {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
   .options > li {
-    grid-template-columns: minmax(0, 1fr) minmax(180px, 32%);
+    grid-template-columns: minmax(0, 1fr) minmax(160px, 32%);
   }
   .options > li[data-picked] {
     padding: 24px;
   }
   .steps > li {
-    grid-template-columns: 130px minmax(0, 1fr) minmax(160px, 30%);
+    grid-template-columns: minmax(100px, 18%) minmax(0, 1fr) minmax(150px, 30%);
   }
   .part > header {
     flex-direction: row;
