@@ -42,6 +42,21 @@ test('a resume is improved one line at a time', async ({ page, browser, baseURL 
 
   // Nobody can reach them yet, so that comes first. Their own address is one press.
   await expect(finding(page)).toContainText('Add your email and phone');
+  // A wrong number is said at its field, where nothing covers it.
+  const put = finding(page).getByRole('button', { name: 'Put it on my resume' });
+  await finding(page).getByLabel('Phone').fill('98');
+  await put.click();
+  const alert = finding(page).getByRole('alert');
+  await expect(alert).toHaveText('Check the phone number.');
+  await expect
+    .poll(() =>
+      alert.evaluate((node) => {
+        const { left, top, height } = node.getBoundingClientRect();
+        return node.contains(document.elementFromPoint(left + 4, top + height / 2));
+      }),
+    )
+    .toBe(true);
+  await finding(page).getByLabel('Phone').fill('');
   await finding(page)
     .getByRole('button', { name: `Use ${email}` })
     .click();

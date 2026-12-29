@@ -1,6 +1,6 @@
 'use client';
 
-import { useId, useRef, useState, type FormEvent, type Ref } from 'react';
+import { useEffect, useId, useRef, useState, type FormEvent, type Ref } from 'react';
 import { Button, ButtonLink, Icon, TextAreaField } from '@/components/ui';
 import { blankProblem, sentenceOf, wordsEdit, type Values } from '../../review/change';
 import type { ReviewInput } from '../../review/engine';
@@ -139,6 +139,13 @@ export function FindingCard({
         ? option.label
         : 'Put it on my resume';
   const alert = problem?.text ?? error;
+  // On a phone the bar with the button covers the end of a form: what is wrong comes into view.
+  useEffect(() => {
+    if (!problem && !error) return;
+    form.current
+      ?.querySelector('[role="alert"], [aria-invalid="true"]')
+      ?.scrollIntoView({ block: 'center' });
+  }, [problem, error]);
   const arrow = (by: 1 | -1) => (
     <Button
       variant="ghost"

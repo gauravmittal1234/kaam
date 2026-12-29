@@ -611,5 +611,6 @@
 | 625 | "Start pitch" opens a step that says who it goes to. Writing starts with "Write my pitch" | The same | Yes |
 | 626 | The review of a pitch is one page: To, Read, Send. Everything else opens as a drawer | Four ways to move around at once before | Yes |
 | 627 | Applying on the company's own page counts as sent only after the person says so | Rolish cannot see it happen | Yes |
-| 628 | Suggestions put jobs whose pitch can go today first, then those with no address yet, then the rest. A job with no address is still offered as a pitch: it can be used on the company's own page | Most outside jobs have no known address until one is looked up; playing them down would leave a new user with nothing to do | Yes |
+| 628 | Suggestions put jobs whose pitch can go today first, then those with no address yet, then the rest. A job with no address is still offered as a pitch: it can be used on the company's own page | Most outside jobs have no known address until one is looked up; playing them down would leave a new user with nothing to do | Changed by 630 |
 | 629 | A note to a friend leaves out the candidate's full name | They send it to somebody who knows them | Yes |
+| 630 | Suggested jobs come best fit first everywhere, as on the Jobs page. Only a job nothing can be started for today (its inbox had its pitches, or the company is on hold) goes last. Replaces the order in 628 | A 77 was offered as "your best match" above a 100, which nobody can trust | Yes |
