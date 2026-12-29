@@ -83,6 +83,7 @@ const verifiedCalls = (): [string, () => Promise<{ ok: boolean; error?: string }
   ['send a message', () => actions.sendHiringMessageAction(applicationId, 'Hello')],
   ['mark a thread seen', () => actions.markHiringThreadSeenAction(applicationId)],
   ['leave the company', () => actions.leaveCompanyAction()],
+  ['look for a person', () => actions.findInHiringAction('Asha')],
 ];
 
 beforeEach(async () => {
@@ -187,6 +188,25 @@ describe('a verified hiring user', () => {
     expectNoCandidatePay([results, detail]);
     expect(await actions.moveStageAction(applicationId, 'nonsense')).toMatchObject({ ok: false });
     expect(await actions.addNoteAction(applicationId, { body: 'x' })).toMatchObject({ ok: false });
+  });
+
+  it('finds its own applicants first and then its roles, and refuses what is not words', async () => {
+    const result = await actions.findInHiringAction('asha');
+    expect(result).toMatchObject({
+      ok: true,
+      found: [{ href: `/hiring/applications/${applicationId}`, label: 'Asha Sample' }],
+    });
+    expectNoCandidatePay(result);
+    expect(await actions.findInHiringAction('ledger')).toMatchObject({
+      ok: true,
+      found: [{ href: `/hiring/roles/${roleId}`, hint: 'Role' }],
+    });
+    for (const nonsense of [null, { a: 1 }, 'x'.repeat(101)]) {
+      expect(await actions.findInHiringAction(nonsense)).toMatchObject({ ok: false });
+    }
+    signedIn = zed.user;
+    expect(await actions.findInHiringAction('asha')).toEqual({ ok: true, found: [] });
+    expect(await actions.findInHiringAction('ledger')).toEqual({ ok: true, found: [] });
   });
 
   it('leaves the company and can no longer act', async () => {

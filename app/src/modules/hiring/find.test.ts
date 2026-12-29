@@ -1,0 +1,68 @@
+import { afterAll, afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { closeDb, getPool } from '@/lib/db';
+import { resetPorts } from '@/ports/registry';
+import { putOnHold, setUpApplicationWorld, type ApplicationWorld } from '@/test/applications';
+import { expectNoCandidatePay } from '@/test/hiring';
+import { findForCompany } from './find';
+import { markCompanyReviewed } from './verify';
+
+/** The hiring search: people and roles of the caller's own company, and of no other. */
+
+let world: ApplicationWorld;
+beforeEach(async () => {
+  world = await setUpApplicationWorld();
+});
+afterEach(() => resetPorts());
+afterAll(() => closeDb());
+
+const find = (words: string, who = world.priya) => findForCompany(who.actor, words);
+
+describe('the hiring search', () => {
+  it('finds an applicant by the start of any word of their name, whatever its case', async () => {
+    for (const words of ['asha', 'SAM', 'asha sam', 'sample  Ash']) {
+      expect((await find(words)).applicants, words).toEqual([
+        {
+          applicationId: world.applicationId,
+          name: 'Asha Sample',
+          roleTitle: expect.stringContaining('Product Manager'),
+        },
+      ]);
+    }
+    for (const words of ['mple', 'a', '', '   ', '%%', '__', 'asha zed']) {
+      expect((await find(words)).applicants, words).toEqual([]);
+    }
+    expectNoCandidatePay(await find('asha'));
+  });
+
+  it('finds the company’s roles by their title', async () => {
+    const { roles } = await find('product man');
+    expect(roles.length).toBeGreaterThan(0);
+    expect(roles.every((role) => /product man/i.test(role.title))).toBe(true);
+  });
+
+  it('never finds another company’s applicants or roles', async () => {
+    expect(await find('asha', world.zed)).toEqual({ applicants: [], roles: [] });
+    expect(await find('product', world.zed)).toEqual({ applicants: [], roles: [] });
+  });
+
+  it('never finds a job a candidate added for themself', async () => {
+    const before = (await find('product')).roles.length;
+    await getPool().query(
+      `UPDATE roles SET india_fit = 'elsewhere', provider = 'added', owner_user_id = $1 WHERE company_id = $2`,
+      [world.asha, world.priya.companyId],
+    );
+    expect(before).toBeGreaterThan(0);
+    expect((await find('product')).roles).toEqual([]);
+  });
+
+  it('finds nobody while the company is on hold or not reviewed', async () => {
+    await getPool().query('UPDATE companies SET created_by_user_id = $1 WHERE id = $2', [
+      world.priya.user.id,
+      world.priya.companyId,
+    ]);
+    await markCompanyReviewed(world.priya.companyId, false);
+    expect((await find('asha')).applicants).toEqual([]);
+    await putOnHold(world.priya);
+    await expect(find('asha')).rejects.toThrow('on hold');
+  });
+});

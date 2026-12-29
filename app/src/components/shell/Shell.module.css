@@ -130,6 +130,20 @@
   position: static;
   margin-left: auto;
 }
+/* The way in, on a page that is open to anyone. */
+.signIn {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 12px;
+  border-radius: var(--r-md);
+  font: var(--t-label);
+  color: var(--ink2);
+}
+.signIn:hover {
+  background: var(--sunken);
+  color: var(--ink);
+}
 /* ---- the menu under the person's picture ---- */
 .menu {
   position: relative;
@@ -154,6 +168,19 @@
 .menuButton[aria-expanded='true'] {
   background: var(--sunken);
   color: var(--ink);
+}
+/* They are on a page that is in this menu and under no tab: the same line as under a tab. */
+.menuButton[data-current] {
+  color: var(--ink);
+  font-weight: 600;
+}
+.menuButton[data-current]::after {
+  content: '';
+  position: absolute;
+  inset: auto 0 0 12px;
+  height: 3px;
+  border-radius: 3px 3px 0 0;
+  background: var(--ink);
 }
 .menuWord {
   display: inline-flex;
