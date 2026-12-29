@@ -138,7 +138,7 @@
 .weeks {
   display: flex;
   flex-wrap: wrap;
-  gap: 16px;
+  gap: 8px;
   padding-right: 40px;
 }
 .weeks label {
@@ -149,7 +149,7 @@
   font: var(--t-label);
 }
 .weeks select {
-  width: 64px;
+  width: 56px;
   min-height: var(--ctl);
   padding: 0 10px;
   border: 1px solid var(--control);
