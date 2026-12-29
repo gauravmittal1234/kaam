@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { ButtonLink, Card, EmptyState, Frame, Icon, PageHeader, Stack } from '@/components/ui';
 import { PAY_PERIODS_FOR, type PostedPayPeriod } from '@/lib/engagement';
 import { roleDraftName, valuesFromListed } from '../role-draft';
@@ -34,6 +35,7 @@ export function RoleFormView({
   company,
   logo,
   isFirst = false,
+  usedUp,
 }: {
   role?: CompanyRoleDetail;
   /** A new one starts filled in with this one, from the company's own job board. */
@@ -45,6 +47,8 @@ export function RoleFormView({
   logo?: string | null;
   /** Nobody at the company has posted here yet. */
   isFirst?: boolean;
+  /** Said above the form when no new role is left this month. The form can still be filled in. */
+  usedUp?: ReactNode;
 }) {
   const posted = role?.posted;
   return (
@@ -74,6 +78,7 @@ export function RoleFormView({
           </span>
         </p>
       ) : null}
+      {usedUp}
       <RoleForm
         company={company}
         logo={logo}

@@ -5,6 +5,8 @@ import { Card, CardBody, Frame, PageHeader, Stack } from '@/components/ui';
 import { requirePageUser } from '@/lib/auth';
 import { getCompanyLogos } from '@/modules/companies';
 import { listOwnInterviews } from '@/modules/interviews';
+import { getAllowance } from '@/modules/plans';
+import { LeftLine, LimitNote } from '@/modules/plans/components';
 import { findPrepIdForInterview, isPrepOn } from '@/modules/prep';
 import { InterviewPicks, StartPrepForm, WhatYouGet } from '@/modules/prep/components';
 
@@ -28,7 +30,12 @@ export default async function NewPrepPage({
   const coming = own.filter((it) => it === interview || (!it.hasStarted && !it.isOnHold));
   // Nearest first; one with no time yet comes last.
   coming.sort((a, b) => (a.startsAt?.getTime() ?? Infinity) - (b.startsAt?.getTime() ?? Infinity));
-  const logos = await getCompanyLogos(coming.map((it) => it.companyId));
+  const [logos, allowance] = await Promise.all([
+    getCompanyLogos(coming.map((it) => it.companyId)),
+    getAllowance({ userId: user.id }, 'prep'),
+  ]);
+  // An interview that was picked is never counted.
+  const isUsedUp = !interview && !allowance.isAllowed;
   return (
     <Stack>
       <PageHeader
@@ -44,34 +51,39 @@ export default async function NewPrepPage({
             now={new Date()}
           />
         ) : null}
-        <Card>
-          <CardBody>
-            {isPrepOn() ? (
-              <StartPrepForm
-                key={interview?.id ?? 'other'}
-                interview={
-                  interview
-                    ? {
-                        id: interview.id,
-                        hasRole: interview.pitchId !== null,
-                        about: [
-                          interview.note,
-                          interview.attendees ? `With: ${interview.attendees}` : '',
-                        ]
-                          .filter(Boolean)
-                          .join('\n')
-                          .slice(0, 1000),
-                      }
-                    : null
-                }
-              />
-            ) : (
-              <p className={styles.notice} role="status">
-                Interview preparation is switched off right now.
-              </p>
-            )}
-          </CardBody>
-        </Card>
+        {isUsedUp && isPrepOn() ? (
+          <LimitNote allowance={allowance} />
+        ) : (
+          <Card>
+            <CardBody>
+              {interview ? null : <LeftLine allowance={allowance} />}
+              {isPrepOn() ? (
+                <StartPrepForm
+                  key={interview?.id ?? 'other'}
+                  interview={
+                    interview
+                      ? {
+                          id: interview.id,
+                          hasRole: interview.pitchId !== null,
+                          about: [
+                            interview.note,
+                            interview.attendees ? `With: ${interview.attendees}` : '',
+                          ]
+                            .filter(Boolean)
+                            .join('\n')
+                            .slice(0, 1000),
+                        }
+                      : null
+                  }
+                />
+              ) : (
+                <p className={styles.notice} role="status">
+                  Interview preparation is switched off right now.
+                </p>
+              )}
+            </CardBody>
+          </Card>
+        )}
       </Frame>
     </Stack>
   );

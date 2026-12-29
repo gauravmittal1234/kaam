@@ -4,6 +4,7 @@ import { getConfig } from '@/lib/config';
 import { inSqlTransaction, lockKey, type Sql } from '@/lib/db/tx';
 import { errors } from '@/lib/errors';
 import { getLogger } from '@/lib/logger';
+import { isPaidElsewhere, paymentsMode } from '@/lib/payments-mode';
 import type { Charge, Checkout, NeedsBuyer } from '@/ports/payments';
 import { getPorts } from '@/ports/registry';
 import {
@@ -19,7 +20,6 @@ import {
   HOLDS_PER_DAY,
   kindFor,
   NOTE_MAX,
-  type PaymentsMode,
   SESSION_KINDS,
 } from './constants';
 import { parseInput } from './input';
@@ -60,15 +60,7 @@ const HOLD_OVER = 'The time to pay ran out, so the slot was let go. Pick a time 
 /** Can anyone book? Not where no payment service is set up, which includes production today. */
 export const isBookingOn = (): boolean => getConfig().adapters.payments !== 'off';
 
-export function paymentsMode(): PaymentsMode {
-  const { adapters, razorpay } = getConfig();
-  if (adapters.payments === 'off') return 'off';
-  if (adapters.payments === 'fake') return 'stand_in';
-  return razorpay?.isLive ? 'live' : 'test';
-}
-
-/** The candidate pays on a page of the payment service, and may turn back or start over. */
-export const isPaidElsewhere = (): boolean => ['test', 'live'].includes(paymentsMode());
+export { isPaidElsewhere, paymentsMode };
 
 const assertBookingOn = () => {
   if (!isBookingOn()) throw errors.conflict(BOOKING_OFF);

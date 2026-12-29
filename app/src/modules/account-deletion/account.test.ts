@@ -442,6 +442,7 @@ it('every column that names a person is either erased or kept on purpose', async
     'insider_sessions.insider_user_id',
     'insider_reports.about_user_id',
     'insider_reports.reporter_user_id',
+    'plan_passes.user_id',
     'ledger_entries.user_id',
     'dev_payments.user_id',
   ];

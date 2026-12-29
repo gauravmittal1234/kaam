@@ -1,3 +1,5 @@
+import type { PaymentsMode } from '@/lib/payments-mode';
+
 /** Words, prices and limits for insider sessions. Safe to import from client components. */
 
 /**
@@ -87,11 +89,7 @@ export type InsiderTerm = keyof typeof INSIDER_TERMS;
 export const CANDIDATE_TERMS =
   'I am buying a conversation. It is not a referral, an interview or a job, and nobody has promised me one. I will not ask for confidential information or interview questions, and I will not record.';
 
-/**
- * off: no payment service. stand_in: entries in our own database. test: Razorpay's test mode, its
- * real pages with pretend money. live: real money.
- */
-export type PaymentsMode = 'off' | 'stand_in' | 'test' | 'live';
+export type { PaymentsMode };
 
 /** Said wherever a price or a payout is shown. Null once money is real. */
 export const PAYMENTS_NOTE: Record<PaymentsMode, string | null> = {

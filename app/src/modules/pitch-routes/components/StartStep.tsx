@@ -73,6 +73,8 @@ export function StartStep({
   knownCount,
   canDraft,
   looksForPeople,
+  left,
+  usedUp,
 }: {
   role: Role;
   route: PitchRoute;
@@ -80,6 +82,10 @@ export function StartStep({
   knownCount: number;
   canDraft: boolean;
   looksForPeople: boolean;
+  /** How many more they can start, where that is counted. */
+  left?: ReactNode;
+  /** Shown instead of the button when none is left. */
+  usedUp?: ReactNode;
 }) {
   const { icon, title, state, text } = say(route, role, looksForPeople);
   const isWaiting = route.opensOn !== null;
@@ -119,6 +125,7 @@ export function StartStep({
           subtitle={role.companyName}
           back={{ href: `/matches/${role.id}`, label: 'The job' }}
         />
+        {route.kind === 'closed' ? null : usedUp}
         <Card className={styles.start} data-testid="start-step">
           <ol className={styles.steps} aria-label="The steps of a pitch">
             {PITCH_STEPS.map((name, index) => (
@@ -144,7 +151,7 @@ export function StartStep({
               <p>{text}</p>
             </div>
           </section>
-          {route.kind === 'closed' ? null : (
+          {route.kind === 'closed' || usedUp ? null : (
             <div className={styles.go}>
               {canDraft ? (
                 <>
@@ -153,6 +160,7 @@ export function StartStep({
                     {isWaiting ? 'It waits here until then. ' : ''}A minute or two. Nothing is sent
                     until you have read it.
                   </p>
+                  {left}
                 </>
               ) : (
                 <p>Drafting is switched off right now. Nothing is wrong on your side.</p>

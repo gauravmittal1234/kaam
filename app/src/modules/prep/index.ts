@@ -19,6 +19,7 @@ import { getCompany } from '@/modules/companies';
 import { listOwnInterviews } from '@/modules/interviews';
 import { getMatchForRole } from '@/modules/matching';
 import { getPitchIdsForRoles } from '@/modules/pitch';
+import { takeOne } from '@/modules/plans';
 import { getConfirmedProfile } from '@/modules/profile';
 import { getRole } from '@/modules/roles';
 import {
@@ -222,6 +223,14 @@ async function claimBrief(
   return { briefId, isReady: false };
 }
 
+/** An interview they have is always prepared for, however they came to it. */
+async function isForInterview(userId: number, { roleId, interviewId }: Target): Promise<boolean> {
+  if (interviewId !== null || roleId === null) return interviewId !== null;
+  const pitchId = (await getPitchIdsForRoles(userId, [roleId])).get(roleId);
+  const own = pitchId ? await listOwnInterviews(userId) : [];
+  return own.some((one) => one.pitchId === pitchId && one.status !== 'cancelled');
+}
+
 /** Prepare for a role, an interview or a company typed in, or return the pack already there. */
 export async function startPrep(
   userId: number,
@@ -235,6 +244,7 @@ export async function startPrep(
       'Confirm your profile first. Your questions and answers are written from it.',
     );
   }
+  const isAlwaysFree = await isForInterview(userId, target);
   return inTransaction(async (tx) => {
     await lockKey(tx, `prep-runs:${userId}`);
     const existing =
@@ -253,6 +263,7 @@ export async function startPrep(
       createdAt: now,
       updatedAt: now,
     });
+    if (!isAlwaysFree) await takeOne(tx, { userId }, 'prep', `prep:${prepId}`, { now });
     await insertRun(tx, { userId, prepId, createdAt: now });
     if (isReady) await enqueueIn(tx, PREP_WRITE_JOB, { prepId, briefId }, { maxAttempts: 2 });
     await recordAudit(

@@ -72,7 +72,7 @@ export async function loadTotals(): Promise<{ sumPaise: number; unbalanced: numb
   return { sumPaise: Number(row?.total ?? 0), unbalanced: row?.unbalanced ?? 0 };
 }
 
-export async function loadRefundsToSend(limit: number) {
+export async function loadRefundsToSend(about: string, limit: number) {
   const { rows } = await sqlPool().query<{
     transactionId: number;
     reference: string;
@@ -81,10 +81,11 @@ export async function loadRefundsToSend(limit: number) {
     `SELECT t.id AS "transactionId", t.reference, -e.amount_paise AS "amountPaise"
      FROM ledger_entries e JOIN ledger_transactions t ON t.id = e.ledger_transaction_id
      WHERE e.account = 'refunds_due' AND e.amount_paise < 0
+       AND split_part(t.reference, ':', 1) = $1
        AND NOT EXISTS (SELECT 1 FROM ledger_transactions p
                        WHERE p.idempotency_key = 'refund:' || t.id || ':paid')
-     ORDER BY t.id LIMIT $1`,
-    [limit],
+     ORDER BY t.id LIMIT $2`,
+    [about, limit],
   );
   return rows;
 }

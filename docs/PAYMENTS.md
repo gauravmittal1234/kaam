@@ -1,6 +1,7 @@
 # Payments
 
-Candidates pay for insider sessions through Razorpay. Today it can only run in Razorpay's test
+Candidates pay for insider sessions through Razorpay, and people and teams for passes once plans are
+open (below). Today it can only run in Razorpay's test
 mode: no money moves. Insiders are not paid out by the system yet, only credited in the ledger.
 
 ## Turning test mode on
@@ -27,6 +28,31 @@ mode: no money moves. Insiders are not paid out by the system yet, only credited
 - **Refunds** are asked for once, whatever is retried: each carries our reference, and Razorpay is
   asked for its list first. A refund that Razorpay reports as failed is logged as an error
   (`payments.refund_failed`) and a person has to look in the dashboard.
+
+## Passes
+
+Off until `PLANS_OPEN_FROM` holds a date (`2027-02-01`). While it is empty the pages do not exist and
+nothing is counted against anybody. The plans, prices and counts are in
+`app/src/modules/plans/plans.ts`; the reasons are in `docs/research/17-pricing.md`.
+
+- Passes use the same order, return and notice as sessions. The reference says which it is
+  (`plan-pass:`), and the return address is `/api/payments/razorpay/pass/ID`.
+- A payment that arrives after its order was let go is sent back whole. A second payment, a notice
+  sent twice, or a refund asked for twice changes nothing.
+- A pass bought while another runs starts when that one ends, but its uses can be spent at once.
+- Refunds are decided at `/staff/plans`: all of it, the days left, or none. The worker sends the money.
+- The worker writes to the buyer five days before the last pass ends. Nothing renews.
+- A pass bought in test mode stops counting when real payments start.
+- Receipts stay readable after plans are switched off.
+
+To open them:
+
+1. Settle the four decisions at the end of `docs/research/17-pricing.md`, and the refund policy and
+   price page on the website.
+2. Raise `AI_DOLLARS_PER_DAY`. At $5 a day about 16 pitches use up everyone's AI, paid for or not.
+3. Finish "Before real money" below.
+4. Set `PLANS_OPEN_FROM` to a coming date and restart the app and the worker. People who joined
+   before it keep what they had. Do not move the date later afterwards: it decides who those are.
 
 ## Before real money
 

@@ -3,8 +3,9 @@ import { requirePageUser } from '@/lib/auth';
 import { AccountView } from '@/modules/account-deletion/components';
 import { DeleteAccount } from '@/modules/account-deletion/components/DeleteAccount';
 import { SignOutButton } from '@/modules/account-deletion/components/SignOutButton';
-import { getHiringAccount } from '@/modules/hiring';
+import { getHiringAccount, getHiringPageActor } from '@/modules/hiring';
 import { CompanyFrame, HiringAccountView } from '@/modules/hiring/components';
+import { loadPlanLine } from '@/modules/plans';
 
 export const metadata: Metadata = { title: 'Your account' };
 export const dynamic = 'force-dynamic';
@@ -13,10 +14,12 @@ export const dynamic = 'force-dynamic';
 export default async function HiringAccountPage() {
   const user = await requirePageUser('hiring');
   if (user.isWorkEmailVerified && user.companyId !== null) {
+    const { isOnHold: isHeld } = await getHiringPageActor();
     return (
       <HiringAccountView
         account={await getHiringAccount(user)}
         signInEmail={user.email}
+        plan={isHeld ? null : await loadPlanLine({ companyId: user.companyId })}
         signOut={<SignOutButton />}
         deletion={<DeleteAccount email={user.email} kind="hiring" hasComingBooking={false} />}
       />

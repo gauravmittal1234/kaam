@@ -6,6 +6,8 @@ import {
   getHiringPageActor,
   listCompanyRoles,
 } from '@/modules/hiring';
+import { getAllowance } from '@/modules/plans';
+import { LimitNote } from '@/modules/plans/components';
 import { CompanyOnHold, RoleFormView, VerifyFirst } from '@/modules/hiring/components';
 
 export const metadata: Metadata = { title: 'Post a role' };
@@ -23,6 +25,7 @@ export default async function NewRolePage({
   if (!actor) return <VerifyFirst title="Post a role" account={await getHiringAccount(user)} />;
   if (isOnHold) return <CompanyOnHold title="Post a role" isDeclined={isDeclined} />;
   const fromId = idOf((await searchParams).from);
+  const allowance = await getAllowance({ companyId: actor.companyId }, 'role_post');
   const [account, roles, logos, from] = await Promise.all([
     getHiringAccount(user),
     listCompanyRoles(actor),
@@ -37,6 +40,14 @@ export default async function NewRolePage({
       person={user.id}
       from={from && !from.isEditable ? from : undefined}
       isFirst={!roles.some((role) => role.isEditable)}
+      usedUp={
+        allowance.isAllowed ? null : (
+          <LimitNote
+            allowance={allowance}
+            also="You can write this one now: your draft waits here in this browser until you can post it."
+          />
+        )
+      }
     />
   );
 }

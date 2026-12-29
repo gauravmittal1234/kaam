@@ -31,6 +31,7 @@ import {
   suspendInsider,
 } from '@/modules/insiders';
 import { formatPaise } from '@/modules/insiders/constants';
+import { answerRefund, formatRupees } from '@/modules/plans';
 import { allowPublicPage, BLOCK_REASONS, blockPublicPage } from '@/modules/public-pages';
 import {
   deleteWaitlistByEmail,
@@ -545,4 +546,44 @@ export async function allowPageAction(
       return `Page ${pageId} may be published again.`;
     },
   });
+}
+
+// --- passes ------------------------------------------------------------------------
+
+const paise = z
+  .string()
+  .regex(/^\d{1,9}$/, 'That amount is not right.')
+  .transform(Number);
+
+export async function answerRefundAction(
+  _previous: StaffFormState,
+  formData: FormData,
+): Promise<StaffFormState> {
+  return runDecision(
+    z.object({
+      passId: id,
+      answer: z.enum(['whole', 'share', 'none'], 'Choose an answer.'),
+      // What the page showed. The module refuses when it is another amount by now.
+      wholePaise: paise,
+      sharePaise: paise,
+    }),
+    formData,
+    {
+      needsConfirmation: true,
+      entry: ({ passId, answer }) => ({
+        action: 'plan_pass.refund',
+        subjectType: 'plan_pass',
+        subjectId: passId,
+        detail: { answer },
+      }),
+      work: async ({ passId, answer, wholePaise, sharePaise }) => {
+        const { refundPaise } = await answerRefund(passId, answer, {
+          expectPaise: answer === 'whole' ? wholePaise : sharePaise,
+        });
+        return refundPaise > 0
+          ? `${formatRupees(refundPaise)} goes back for pass ${passId}.`
+          : `Pass ${passId} stays on. The answer was sent.`;
+      },
+    },
+  );
 }

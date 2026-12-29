@@ -12,6 +12,8 @@ export interface AccountConnections {
   mailbox: { address: string; isEnded: boolean } | null;
   /** The names of the assistants that may use Rolish as them. */
   assistants: string[];
+  /** What they have and what is left. Null while there are no plans. */
+  plan?: { text: string; isOnPass: boolean } | null;
 }
 
 /** The person's own account: who they are signed in as, what is connected, and the way out. */
@@ -51,7 +53,12 @@ export function AccountView({
           <h2>Delete my account</h2>
           <p>You see what goes and what stays before anything happens.</p>
         </div>
-        <DeleteAccount email={email} kind={kind} hasComingBooking={hasComingBooking} />
+        <DeleteAccount
+          email={email}
+          kind={kind}
+          hasComingBooking={hasComingBooking}
+          hasPass={connections?.plan?.isOnPass}
+        />
       </div>
     </Card>
   );
@@ -69,10 +76,23 @@ export function AccountView({
   );
 }
 
-function Connections({ mailbox, assistants }: AccountConnections) {
+function Connections({ mailbox, assistants, plan }: AccountConnections) {
   const [first, ...more] = assistants;
   return (
     <ul className={styles.connections} aria-label="Connected to Rolish">
+      {plan ? (
+        <Connection
+          href="/plans"
+          mark={<Icon name="rupee" />}
+          title="Your plan"
+          text={plan.text}
+          state={
+            <Badge tone={plan.isOnPass ? 'green' : 'neutral'}>
+              {plan.isOnPass ? 'Pass' : 'Free'}
+            </Badge>
+          }
+        />
+      ) : null}
       <Connection
         href="/preferences#mailbox"
         mark={<Envelope />}

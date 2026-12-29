@@ -702,3 +702,8 @@
 | 716 | A job with the same company and title as an offer they have is not suggested on Home | It was advice to apply for a job already offered | Yes |
 | 717 | A job with no address yet says "We look for an address", not "Apply on their site" | Rolish can still pitch it | Yes |
 | 718 | With the founder's yes, commit `5185b96` was delivered to the server by hand, without GitHub's checks. Each such delivery needs its own yes | GitHub's build time was used up until 1 January, and the live version hid offers and could send 48 as ₹48 a year | Yes: `sudo rolish rollback` |
+| 719 | Plans are a free plan and one-time passes of 30 and 90 days. Nothing renews. Off until `PLANS_OPEN_FROM` holds a date | Repeating payments need their own approval in India, and a job hunt ends | Yes |
+| 720 | The prices (₹999 and ₹2,499 for a person, ₹2,999 and ₹7,499 for a team) are proposals. A test stops any that could lose money at full use | The founder sets prices; the AI cost sets the floor | Yes |
+| 721 | People and teams that joined before plans open keep what they had, with no monthly count | Nothing they rely on is taken away | Hard after opening |
+| 722 | An interview in the calendar on Rolish can always be prepared for. Work already started is never stopped or counted again | A limit must not meet someone the day before an interview | Yes |
+| 723 | Refund of a pass: all of it within 7 days if nothing from it was used; after that a person at Rolish decides | One rule people can read, and no refund by accident | Yes |

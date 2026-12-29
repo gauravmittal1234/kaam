@@ -17,6 +17,7 @@ import { PANEL_UPKEEP_EVERY_MS, PANEL_UPKEEP_JOB } from '@/modules/panel';
 import { OUTREACH_TICK_JOB } from '@/modules/outreach';
 import { MORNING_PICKS_JOB } from '@/modules/picks';
 import { PEOPLE_UPKEEP_JOB } from '@/modules/pitch';
+import { PLANS_UPKEEP_JOB } from '@/modules/plans';
 import { PREP_RESEARCH_JOB, PREP_WRITE_JOB } from '@/modules/prep';
 import { REMINDERS_JOB } from '@/modules/reminders';
 import { ensureSyncScheduled } from '@/modules/roles/jobs';
@@ -100,6 +101,17 @@ async function main(): Promise<void> {
     Math.min(INSIDERS_EVERY_MS, getConfig().outreachTickSeconds * 1000),
   );
   insiders();
+  // Passes: find lost payments, remind, book what is earned and send refunds.
+  const plans = () => {
+    enqueueUnique(PLANS_UPKEEP_JOB, {}, { maxAttempts: 1 }).catch((error: unknown) =>
+      logger.warn('plans.upkeep_not_queued', { err: error }),
+    );
+  };
+  const plansTimer = setInterval(
+    plans,
+    Math.min(INSIDERS_EVERY_MS, getConfig().outreachTickSeconds * 1000),
+  );
+  plans();
   // Staff alerts: what is new in a queue, and time limits about to run out.
   const alerts = () => {
     enqueueUnique(STAFF_ALERTS_JOB, {}, { maxAttempts: 1 }).catch((error: unknown) =>
@@ -228,6 +240,7 @@ async function main(): Promise<void> {
     clearInterval(digestTimer);
     clearInterval(upkeepTimer);
     clearInterval(insidersTimer);
+    clearInterval(plansTimer);
     clearInterval(alertsTimer);
     clearInterval(hiringAlertsTimer);
     clearInterval(waitlistTimer);
