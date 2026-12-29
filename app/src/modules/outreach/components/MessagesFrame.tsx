@@ -92,8 +92,11 @@ export function MessagesFrame({
                   isAboutShown={isTwice(item.companyName)}
                   at={item.lastAt}
                   last={
-                    item.lastReplyPreview ?? (item.heard ? HEARD_TEXT[item.heard] : 'No reply yet')
+                    item.ownLastPreview ??
+                    item.lastReplyPreview ??
+                    (item.heard ? HEARD_TEXT[item.heard] : 'No reply yet')
                   }
+                  isLastMine={item.ownLastPreview !== null}
                   unread={item.unreadCount}
                   needsAnswer={item.needsAnswer}
                   isCurrent={current === `/messages/${item.pitchId}`}

@@ -251,7 +251,7 @@ export function CheckProfile({
                   ? 'You have looked at every line we could not find. Confirm when all of it is right.'
                   : [
                       foundCount > 0
-                        ? `We found ${plural(foundCount, 'detail')} in your resume: one press at the end confirms them.`
+                        ? `We found ${plural(foundCount, 'detail')} in your resume: one press at the end confirms ${foundCount === 1 ? 'it' : 'them'}.`
                         : 'We could not find these lines in your resume.',
                       toLookAt(open.length, steps.length, foundCount > 0),
                     ].join(' ')

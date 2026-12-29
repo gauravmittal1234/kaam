@@ -72,7 +72,6 @@ export default async function OffersPage() {
   const next = ahead
     .filter((item) => item.status === 'booked' && isOnDay(item))
     .sort((a, b) => Number(a.startsAt) - Number(b.startsAt))[0];
-  const isAnswered = toAnswer.length === 0 && !interviews.some(isAsked);
   const marks = marksOf(ahead, offers, today, () => '#interviews').map((mark) => {
     const item = ahead.find((each) => mark.key.startsWith(`${each.id}-`));
     return !item || isAsked(item)
@@ -129,7 +128,7 @@ export default async function OffersPage() {
           </EmptyState>
         </Card>
       ) : null}
-      <FromTheStart isShown={isAnswered && next !== undefined}>
+      <FromTheStart isShown={next !== undefined}>
         <Card data-testid="next-interview">
           <CardHeader title="Next interview" />
           <OwnInterviewList

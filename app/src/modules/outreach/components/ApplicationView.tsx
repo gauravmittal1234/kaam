@@ -129,10 +129,14 @@ interface NextUp {
   isAlone?: boolean;
   /** The thing to do is to add what was arranged: its form comes from the page, as `adds`. */
   adds?: 'interview' | 'offer';
+  /** A time they suggested, when there is one: its form comes from the page as well. */
+  isTime?: boolean;
   /** The thing to do is to write to them another way: its button opens the drawer for that. */
   isWriting?: boolean;
   testId?: string;
 }
+
+const KEEP_TIME = 'Once a time is agreed, keep it here with Add.';
 
 /** Why no reply can be seen right now, with what to do about it. Null: Rolish can see them. */
 function blind(view: TrackerPitch, mail: MailStatus): Pick<NextUp, 'text' | 'action'> | null {
@@ -309,9 +313,8 @@ function standing(
     return {
       icon: 'chat',
       title: `You answered ${view.companyName}`,
-      text:
-        unseen?.text ??
-        'It is their turn. We tell you when they write again. Once a time is agreed, keep it here with Add.',
+      text: unseen?.text ?? `It is their turn. We tell you when they write again. ${KEEP_TIME}`,
+      isTime: !unseen,
       action: unseen?.action ?? {
         label: 'Open the conversation',
         href: conversation,
@@ -324,8 +327,9 @@ function standing(
       icon: 'chat',
       title: `${view.companyName} wrote back`,
       text: view.needsAnswer
-        ? 'Answer from the conversation. Once a time is agreed, keep it here with Add.'
-        : 'Nothing is waiting for you. Once a time is agreed, keep it here with Add.',
+        ? `Answer from the conversation. ${KEEP_TIME}`
+        : `Nothing is waiting for you. ${KEEP_TIME}`,
+      isTime: true,
       action: { label: 'Open the conversation', href: conversation, isMain: view.needsAnswer },
     };
   }
@@ -408,12 +412,14 @@ function NextMove({
   next,
   ways,
   adds,
+  time,
 }: {
   view: TrackerPitch;
   isYours: boolean;
   next: NextUp;
   ways: ReactNode;
   adds: Adds;
+  time: ReactNode;
 }) {
   return (
     <div data-testid={next.testId ?? 'next-step'} className={own.nextBand}>
@@ -424,6 +430,7 @@ function NextMove({
         <div className={own.nextWords}>
           <h2>{next.title}</h2>
           {next.text ? <p>{next.text}</p> : null}
+          {next.isTime && time ? <div className={own.nextTime}>{time}</div> : null}
         </div>
         {next.action ? (
           <ButtonLink href={next.action.href} variant={next.action.isMain ? 'primary' : 'outline'}>
@@ -744,6 +751,7 @@ export function TrackerDetail({
   children,
   add,
   adds,
+  time,
   aside,
   foot,
   ways,
@@ -766,6 +774,8 @@ export function TrackerDetail({
   add?: ReactNode;
   /** The same forms, for the card that asks for one of them. */
   adds?: Adds;
+  /** The time their last reply suggests, to keep with one press once it is agreed. */
+  time?: ReactNode;
   /** More for the drawer, under the people and the files. */
   aside?: ReactNode;
   /** What can be done while nobody there is known by name. */
@@ -864,16 +874,9 @@ export function TrackerDetail({
             {sent ? (
               <ButtonLink href={`/messages/${view.pitchId}`}>
                 <Icon name="chat" size="sm" />
-                {view.replyCount > 0 ? (
-                  <span>
-                    Messages {view.replyCount.toLocaleString('en-IN')}
-                    <span className="visually-hidden">
-                      {view.replyCount === 1 ? ' reply' : ' replies'}
-                    </span>
-                  </span>
-                ) : (
-                  'Messages'
-                )}
+                Messages
+                {/* A number here reads as something new. */}
+                {view.needsAnswer ? <span className="visually-hidden">, one to answer</span> : null}
               </ButtonLink>
             ) : null}
             {add}
@@ -894,6 +897,7 @@ export function TrackerDetail({
         <NextMove
           ways={ways}
           adds={adds}
+          time={time}
           view={{ ...view, stage }}
           isYours={step !== null}
           next={next}

@@ -366,6 +366,3 @@
   color: var(--ink2);
   overflow-wrap: anywhere;
 }
-.notice {
-  composes: notice from '../../../components/ui/Notice.module.css';
-}

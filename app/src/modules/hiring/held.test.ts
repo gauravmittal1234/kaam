@@ -96,6 +96,7 @@ const APPLICANT_DATA: Record<string, () => Promise<unknown>> = {
 const ANSWERS_EMPTY: Record<string, () => Promise<unknown>> = {
   listForApplication: () =>
     interviews.listForApplication(world.priya.actor, world.applicationId, now),
+  listPlannedForCompany: () => interviews.listPlannedForCompany(world.priya.actor, now),
   listUpcomingForCompany: () => interviews.listUpcomingForCompany(world.priya.actor, now),
   listTeamBusy: () => interviews.listTeamBusy(world.priya.actor, now),
   getCalendarFile: () =>

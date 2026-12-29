@@ -42,10 +42,15 @@ export async function HiringFrame({ children }: { children: ReactNode }) {
         menu={[
           [
             {
+              href: '/hiring/verify',
+              label: 'Company',
+              icon: 'briefcase',
+              words: 'settings website logo domain review',
+            },
+            {
               href: '/hiring/team',
               label: 'Team',
               icon: 'people',
-              also: ['/hiring/verify'],
               words: 'invite colleague settings',
             },
             {
@@ -59,15 +64,7 @@ export async function HiringFrame({ children }: { children: ReactNode }) {
         ]}
         pages={
           actor && !isOnHold
-            ? [
-                {
-                  href: '/hiring/verify',
-                  label: 'Company',
-                  icon: 'briefcase',
-                  words: 'settings website logo domain review',
-                },
-                { href: '/hiring/roles/new', label: 'Post a role', icon: 'plus', words: 'new job' },
-              ]
+            ? [{ href: '/hiring/roles/new', label: 'Post a role', icon: 'plus', words: 'new job' }]
             : []
         }
         search={

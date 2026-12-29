@@ -151,7 +151,7 @@ test('a hiring user checks their work email, posts a role, and a candidate finds
   // What the company does, in its own words.
   const about = `We help small shops take payments. ${unique()}`;
   await hiring.page.goto('/hiring/verify');
-  await hiring.page.getByTestId('company-about').getByRole('button', { name: 'Edit' }).click();
+  await hiring.page.getByRole('button', { name: 'Edit company' }).click();
   await hiring.page.getByRole('textbox', { name: 'What you do' }).fill(about);
   await hiring.page.getByRole('button', { name: 'Save' }).click();
   await expect(hiring.page.getByTestId('company-about')).toContainText(about);

@@ -254,16 +254,19 @@ export function CompanyView({
                 {company.domain ? <span>{company.domain}</span> : null}
               </p>
             </div>
-            {team.length > 0 ? (
-              <Link href="/hiring/team" className={styles.faces}>
-                <span aria-hidden="true">
-                  {team.slice(0, 3).map((member, index) => (
-                    <Avatar key={index} name={member.name} />
-                  ))}
-                </span>
-                {plural(team.length, 'person', 'people')}
-              </Link>
-            ) : null}
+            <div className={styles.side}>
+              {team.length > 0 ? (
+                <Link href="/hiring/team" className={styles.faces}>
+                  <span aria-hidden="true">
+                    {team.slice(0, 3).map((member, index) => (
+                      <Avatar key={index} name={member.name} />
+                    ))}
+                  </span>
+                  {plural(team.length, 'person', 'people')}
+                </Link>
+              ) : null}
+              {own ? <EditCompany facts={own} /> : null}
+            </div>
           </div>
           {facts.length > 0 ? (
             <dl className={styles.facts}>
@@ -287,7 +290,6 @@ export function CompanyView({
                     : null}
                 </p>
               </div>
-              <EditCompany facts={own} />
             </div>
           ) : null}
           {company.isOnHold ? null : (

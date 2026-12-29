@@ -587,10 +587,6 @@ const isIn = (states: ApplicationState[], now: Date) =>
     CASE WHEN ${UNANSWERED_AT} IS NULL THEN 'false' ELSE 'true' END)
     = ANY(${sql.param(states.map(stateKey))}::text[]))`;
 const WAITING = ALL_STATES.filter((state) => needsOf(state).length > 0);
-/** Something other than a reply to a message: those have a badge of their own. */
-const WAITING_FOR_A_DECISION = WAITING.filter((state) =>
-  needsOf(state).some((need) => need !== 'unanswered_message'),
-);
 
 const UNREAD_FROM_CANDIDATE = sql<number>`(SELECT count(*)::int FROM application_messages m
   WHERE m.application_id = "applications"."id" AND m.sender_side = 'candidate'
@@ -739,7 +735,7 @@ export async function countWaiting(
 ): Promise<{ applicants: number; messages: number }> {
   const [row] = await getDb()
     .select({
-      applicants: sql<number>`(count(*) FILTER (WHERE ${isIn(WAITING_FOR_A_DECISION, now)}))::int`,
+      applicants: sql<number>`(count(*) FILTER (WHERE ${isIn(WAITING, now)}))::int`,
       messages: sql<number>`(count(*) FILTER (WHERE ${UNREAD_FROM_CANDIDATE} > 0))::int`,
     })
     .from(applications)

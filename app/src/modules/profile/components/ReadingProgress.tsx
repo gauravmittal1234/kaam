@@ -4,7 +4,7 @@ import { useRouter } from 'next/navigation';
 import { useEffect, useState, useTransition } from 'react';
 import { discardResumeAction } from '@/app/actions/profile';
 import { Problem, reach } from '@/components/forms';
-import { Button, ButtonLink, Icon } from '@/components/ui';
+import { Button, ButtonLink, Icon, PageHeader } from '@/components/ui';
 import { SetupStep } from './SetupStep';
 import styles from './intake.module.css';
 
@@ -73,6 +73,13 @@ export function ReadingProgress({
 
   return (
     <div className={styles.reading}>
+      <div className={`${styles.top} ${styles.readingTop}`}>
+        {isSetup ? <SetupStep step="resume" part={0.5} /> : null}
+        <PageHeader
+          title="Reading your resume"
+          subtitle="You can leave this page. It will be here when you come back."
+        />
+      </div>
       <div className={styles.sheet} aria-hidden="true">
         {LINES.map((part, at) => (
           <div key={at}>
@@ -84,12 +91,10 @@ export function ReadingProgress({
         <b />
       </div>
       <div className={styles.readingWords}>
-        {isSetup ? <SetupStep step="resume" part={0.5} /> : null}
-        <h1>Reading your resume</h1>
         <p role="status">
           {slow
             ? 'This is taking longer than usual. You can keep waiting, or type your profile in instead.'
-            : 'This usually takes under a minute. You can leave this page; it will be here when you come back.'}
+            : 'This usually takes under a minute.'}
         </p>
         <ol className={styles.steps}>
           <li data-state="done">

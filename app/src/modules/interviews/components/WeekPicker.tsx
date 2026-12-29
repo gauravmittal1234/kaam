@@ -20,7 +20,7 @@ import styles from './plan.module.css';
 /** A day with fewer free times than this is not the one to open on. */
 const ENOUGH_TIMES = 6;
 
-const KIND = { booked: 'Booked', offered: 'On offer' } as const;
+const KIND = { booked: 'Booked', offered: 'Time offered' } as const;
 
 const MOVES: Record<string, [days: number, times: number]> = {
   ArrowLeft: [-1, 0],
@@ -109,7 +109,7 @@ export function WeekPicker({
               .filter((kind) => inWeek.some((each) => each.kind === kind))
               .map((kind) => (
                 <li key={kind} data-busy={kind}>
-                  {kind === 'booked' ? 'Booked' : 'On offer'}
+                  {kind === 'booked' ? 'Booked' : 'Time offered'}
                 </li>
               ))}
           </ul>
@@ -178,7 +178,7 @@ export function WeekPicker({
                 const first = taken.find((each) => each.kind === 'booked') ?? taken[0];
                 const said = taken.map(
                   (each) =>
-                    `${each.kind === 'booked' ? 'booked with' : 'on offer to'} ${each.candidateName}`,
+                    `${each.kind === 'booked' ? 'booked with' : 'offered to'} ${each.candidateName}`,
                 );
                 return (
                   <button

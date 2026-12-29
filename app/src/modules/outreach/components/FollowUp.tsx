@@ -76,7 +76,7 @@ export function FollowUp({
       {status === 'planned' ? (
         <>
           <p className={styles.small}>
-            {message.dueAt ? `Drafted for you on ${formatDay(message.dueAt)}. ` : ''}
+            {message.dueAt ? `Rolish drafts it on ${formatDay(message.dueAt)}. ` : ''}
             {areRepliesUnseen
               ? 'It waits until Rolish can see replies to this pitch.'
               : 'It is never sent without your approval.'}

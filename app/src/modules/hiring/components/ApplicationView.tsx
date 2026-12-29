@@ -177,13 +177,13 @@ export function ApplicationView({
           <Avatar name={candidateName} size="xl" />
           <div>
             <h1 data-testid="candidate-name">{candidateName}</h1>
-            {headline ? (
-              <DotLine className={styles.headline} items={headline.split(' · ')} />
-            ) : null}
             {background.length > 0 ? (
               <p className={styles.background} data-testid="background">
                 {background.join(' · ')}
               </p>
+            ) : headline ? (
+              // What they call themselves, only where the resume gives no job to say.
+              <DotLine className={styles.headline} items={headline.split(' · ')} />
             ) : null}
             <div className={styles.shared} data-testid="shared-facts">
               <DotLine items={sharedTextInFull(application.shared)} />
@@ -191,6 +191,7 @@ export function ApplicationView({
             <DotLine
               className={styles.quiet}
               items={[
+                `Applied for ${application.roleTitle}`,
                 SOURCE_TEXT[application.source],
                 <time key="day" dateTime={application.receivedAt.toISOString()}>
                   {formatDayTime(application.receivedAt)}

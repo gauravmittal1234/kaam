@@ -1,4 +1,5 @@
 import { listMatches, type MatchList } from '@/modules/matching';
+import { listOwnOffers } from '@/modules/offers';
 import { listAppliedRoleIds } from '@/modules/outreach';
 import { getPitchIdsForRoles } from '@/modules/pitch';
 import { getTodaysPicks } from '@/modules/picks';
@@ -25,14 +26,19 @@ export async function freshMatches(
   best: MatchList['items'][number] | null;
 }> {
   const fresh: MatchList['items'] = [];
-  const leaveOut = await listAppliedRoleIds(userId);
+  const [leaveOut, offers] = await Promise.all([listAppliedRoleIds(userId), listOwnOffers(userId)]);
+  // One they have an offer for, added by hand, has no pitch to know it by: its company and title do.
+  const jobOf = (company: string, title: string) => `${company}|${title}`.trim().toLowerCase();
+  const offered = new Set(offers.map((offer) => jobOf(offer.companyName, offer.roleTitle)));
+  const isOffered = (item: MatchList['items'][number]) =>
+    offered.has(jobOf(item.companyName, item.title));
   let list = await listMatches(userId, {}, { now, leaveOut });
   for (let page = 1; ; page += 1) {
     const pitched = await getPitchIdsForRoles(
       userId,
       list.items.map((item) => item.roleId),
     );
-    fresh.push(...list.items.filter((item) => !pitched.has(item.roleId)));
+    fresh.push(...list.items.filter((item) => !pitched.has(item.roleId) && !isOffered(item)));
     const isEnough = fresh.length >= ROLES_SHOWN && fresh.some((item) => item.isCompanyReviewed);
     if (isEnough || page >= Math.min(list.pageCount, PAGES_READ)) break;
     list = await listMatches(userId, { page: page + 1 }, { now, leaveOut });
@@ -42,7 +48,7 @@ export async function freshMatches(
     userId,
     today.map((item) => item.roleId),
   );
-  const picks = today.filter((item) => !pitched.has(item.roleId));
+  const picks = today.filter((item) => !pitched.has(item.roleId) && !isOffered(item));
   const picked = new Set(picks.map((item) => item.roleId));
   const jobs = [...picks, ...fresh.filter((item) => !picked.has(item.roleId))];
   const routes = await listPitchRoutes(

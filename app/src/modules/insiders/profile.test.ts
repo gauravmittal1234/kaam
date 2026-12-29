@@ -184,7 +184,9 @@ describe('the work-email check', () => {
       const refused = await rejection(
         confirmInsiderWorkCode(ira, codeIn(notices[0]), { now: NOW }),
       );
-      expect(refused.message).toBe('That code is not right or has expired. Request a new one.');
+      expect(refused.message).toBe(
+        'That code is not right or has expired. Check it, or ask for a new one.',
+      );
     }
     expect(await getOwnInsider(ira, { now: NOW })).toMatchObject({ state: 'needs_check' });
     expect(await getOwnInsider(ira, { now: hours(1) })).toMatchObject({ isCodePending: false });
@@ -195,7 +197,7 @@ describe('the work-email check', () => {
     const code = codeIn(notices[0]);
     await addInsider('first', WORK);
     expect((await rejection(confirmInsiderWorkCode(ira, code, { now: NOW }))).message).toBe(
-      'That code is not right or has expired. Request a new one.',
+      'That code is not right or has expired. Check it, or ask for a new one.',
     );
   });
 

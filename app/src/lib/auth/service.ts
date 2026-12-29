@@ -58,7 +58,7 @@ export const FAILURE_WINDOW_MS = 24 * 60 * 60 * 1000;
 /** Wrong guesses per email per FAILURE_WINDOW_MS before its codes drop to one try each. */
 export const MAX_FAILURES_PER_EMAIL = 10;
 
-const INVALID_CODE = 'That code is not right or has expired. Request a new one.';
+const INVALID_CODE = 'That code is not right or has expired. Check it, or ask for a new one.';
 const TOO_MANY_CODES = 'Too many codes requested. Wait 15 minutes and try again.';
 
 export const emailSchema = z

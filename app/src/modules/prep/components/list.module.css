@@ -201,6 +201,7 @@
   white-space: nowrap;
 }
 .picks b {
+  white-space: normal;
   font: var(--t-label);
 }
 .picks small {

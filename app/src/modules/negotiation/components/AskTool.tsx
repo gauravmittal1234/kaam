@@ -227,7 +227,7 @@ export function AskBar() {
             inputMode="decimal"
             autoComplete="off"
             maxLength={16}
-            placeholder={offeredJoining ? lakhOf(offeredJoining) : 'None offered'}
+            placeholder={offeredJoining ? lakhOf(offeredJoining) : 'None'}
             hint={wantedJoining === null ? 'In lakh, paid once' : formatRupees(wantedJoining)}
             value={joining}
             error={

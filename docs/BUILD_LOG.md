@@ -1121,3 +1121,11 @@ maestro -p web test --headless --screen-size 1440x900 -e APP=http://localhost:31
 - Decisions 661 to 709.
 - Not done: Safari and Firefox, real voices, a real assistant, the edited Maestro flow, the wording of the same-person follow-up with the real AI.
 - Checked on the joined version: 4,881 unit tests; browser tests, 110 on a computer size and 109 on a phone size, one skipped; 6 Gmail, 11 on the production build, 3 for the extension, 80 for the website.
+
+## 29 December 2026: the faults of the strict review 20
+
+- Two new judges scored the joined version 7.8 and 7.9 for candidates (computer and phone), 8.5 and 8 for hiring (`docs/reviews/20-panel.md`). All thirty points were worked on. Not scored again yet.
+- Most important: with two or more offers, the page for interviews and offers showed none of them. The version that is live still has this fault; the offers are saved.
+- Decisions 710 to 717. No migration.
+- Checked: 4,886 unit tests; 6 Gmail, 11 on the production build, 3 for the extension, 80 for the website. Browser tests: 106 of 110 on a computer size and 106 of 109 on a phone size, one more skipped. The seven failures were out-of-date steps in the tests; they were corrected and their three files run again, 13 of 13 on each size.
+- Not done: Safari and Firefox, real voices, a real assistant, the edited Maestro flow.

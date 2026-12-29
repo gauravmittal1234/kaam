@@ -57,7 +57,8 @@ import {
  * who asked for it.
  */
 
-export const INVALID_CODE = 'That code is not right or has expired. Request a new one.';
+export const INVALID_CODE =
+  'That code is not right or has expired. Check it, or ask for a new one.';
 export const NOT_WORK =
   'Use your work email. Personal addresses (Gmail, Outlook, Yahoo and similar) and temporary addresses cannot be used.';
 const TOO_MANY = 'Too many codes requested. Wait 15 minutes and try again.';

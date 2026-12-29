@@ -425,7 +425,7 @@ test('contract work is posted, found, filtered and chosen, and its rate is never
     await expect(row).toBeVisible({ timeout: 1000 });
   }).toPass({ timeout: 60_000, intervals: [1000, 2000, 3000] });
   await expect(row).toContainText('Contract for 3 months');
-  await expect(page.getByRole('link', { name: 'Remove Contract' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Remove Contract', exact: true })).toBeVisible();
   await expectNoSidewaysScroll(page);
   await shot(page, 'contract-filter');
   await page.goto('/matches?work=project');
@@ -501,4 +501,24 @@ test('a pasted offer fills in what it says for certain, and a CTC is never taken
   await paste.fill('Role: Senior Product Manager\nFixed pay: 40 lakh\nVariable pay: 8 lakh');
   await expect(drawer.getByLabel('Fixed pay for a year')).toHaveValue('40');
   await expect(drawer.getByLabel('Role')).toHaveValue('Product Lead');
+
+  // The new text names no company, so the one read before is gone and is asked for.
+  await drawer.getByLabel('Company').fill('Lantern Labs (fictional)');
+
+  // One offer is listed. With a second they stand side by side, and neither is ever lost.
+  await drawer.getByRole('button', { name: 'Save offer' }).click();
+  await expect(drawer).toBeHidden();
+  await expect(page.getByTestId('own-offer')).toContainText('Product Lead');
+  await page.getByRole('button', { name: 'Add an offer' }).first().click();
+  await paste.fill(
+    'Company: Orchard Labs (fictional)\nRole: Group Product Manager\nFixed pay: 44 lakh\nPlease answer by 9 January 2030.',
+  );
+  await drawer.getByRole('button', { name: 'Save offer' }).click();
+  await expect(drawer).toBeHidden();
+  const both = page.getByTestId('compare-offers');
+  await expect(both).toBeVisible();
+  await expect(both).toContainText('Lantern Labs');
+  await expect(both).toContainText('Orchard Labs');
+  await expectNoSidewaysScroll(page);
+  await shot(page, 'two-offers');
 });

@@ -218,6 +218,22 @@
 .line {
   padding: 8px 0;
 }
+.said {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  color: var(--ink2);
+}
+.forRole {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.act {
+  width: 128px;
+}
 .all {
   display: block;
   width: 100%;
@@ -360,8 +376,8 @@
   }
 }
 @media (max-width: 640px) {
-  /* Where a button says what is waited for, the room goes to the name. */
-  .line li:not([data-plain]) [data-tone] {
+  /* The whole row opens the same place, and the words at its edge say why. */
+  .act {
     display: none;
   }
   .strip {

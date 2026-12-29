@@ -31,6 +31,10 @@
   white-space: normal;
   text-wrap: pretty;
 }
+.about[data-card] {
+  -webkit-line-clamp: 4;
+  color: var(--ink);
+}
 .forRole {
   display: block;
   overflow: hidden;
@@ -90,7 +94,7 @@
   margin-top: 8px;
   padding-inline: 32px;
 }
-.read [role='tabpanel'] > div {
+.read [data-page] {
   padding-inline: 32px;
 }
 .facts {
@@ -150,7 +154,7 @@
     margin-inline: 16px;
   }
   .read [role='tablist'],
-  .read [role='tabpanel'] > div {
+  .read [data-page] {
     padding-inline: 16px;
   }
   .read h3 {

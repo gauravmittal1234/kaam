@@ -365,7 +365,13 @@ export function OfferForm({
         {label}
       </Button>
       <Dialog
-        title={checked ? `What ${candidateName} will read` : label}
+        title={
+          checked
+            ? `What ${candidateName} will read`
+            : current
+              ? `Change the terms for ${candidateName}`
+              : `Make an offer to ${candidateName}`
+        }
         isOpen={isOpen}
         isLocked={pending}
         onClose={close}

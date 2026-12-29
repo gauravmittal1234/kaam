@@ -75,7 +75,7 @@ describe('roles nobody came for', () => {
   });
   it('from a job board can be posted here, and a closed one asks for nothing', () => {
     expect(table([role({ source: 'feed', isEditable: false })])).toContain(
-      'Post it here to take applications',
+      'Post it on Rolish to take applications',
     );
     expect(table([role({ isOpen: false })])).not.toContain('Add the pay');
   });

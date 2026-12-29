@@ -1,4 +1,18 @@
-import { and, asc, desc, eq, gt, gte, inArray, isNull, lt, lte, sql, type SQL } from 'drizzle-orm';
+import {
+  and,
+  asc,
+  desc,
+  eq,
+  gt,
+  gte,
+  inArray,
+  isNull,
+  lt,
+  lte,
+  or,
+  sql,
+  type SQL,
+} from 'drizzle-orm';
 import { getDb, type DbOrTx } from '@/lib/db';
 import { applications, companies, pitches, roles, users } from '@/lib/db/schema';
 import { CLOSED_STAGES, COMPANY_MAY_ACT } from '@/modules/hiring';
@@ -317,6 +331,21 @@ export const loadUpcomingForCompany = (companyId: number, now: Date) =>
     now,
     and(eq(interviews.status, 'booked'), gt(interviews.endsAt, now), companyMayAct()),
     [asc(interviews.startsAt)],
+  );
+
+/** The same, with the ones that wait for a time: whoever asked for others, and whoever has not answered. */
+export const loadPlannedForCompany = (companyId: number, now: Date) =>
+  loadTeam(
+    companyId,
+    now,
+    and(
+      or(
+        inArray(interviews.status, ['proposed', 'change_asked']),
+        and(eq(interviews.status, 'booked'), gt(interviews.endsAt, now)),
+      ),
+      companyMayAct(),
+    ),
+    [asc(interviews.startsAt), asc(interviews.updatedAt)],
   );
 
 /** Everything a company has booked or on offer that is still to come, soonest first. */

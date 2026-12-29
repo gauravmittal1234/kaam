@@ -23,7 +23,7 @@ import { getPorts } from '@/ports/registry';
 
 const PURPOSE = 'delete_account';
 const MAX_CODES = 3;
-const INVALID = 'That code is not right or has expired. Ask for a new one.';
+const INVALID = 'That code is not right or has expired. Check it, or ask for a new one.';
 
 /** The purpose is part of what is hashed, so one code can never stand in for another. */
 const subject = (email: string) => `${PURPOSE}:${email}`;

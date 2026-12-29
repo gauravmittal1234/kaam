@@ -249,11 +249,16 @@ export function PitchReview({
             ) : (
               <Step no={1} title={PITCH_STEPS[0]}>
                 <RecipientFold
-                  label={pitch.plan.to ? 'Change' : 'Add someone'}
+                  label={pitch.plan.to && !pitch.contactHelp ? 'Change' : 'Add someone'}
                   openTitle={pitch.plan.to ? 'Everyone on this pitch' : undefined}
                   isNeeded={isPeopleNeeded}
                   line={<Recipients pitch={pitch} hasPage={applyOnPage !== null} />}
                   aside={<SwapFirst pitch={pitch} />}
+                  hint={
+                    pitch.contactHelp && pitch.plan.to && !apply
+                      ? contactHelpText(pitch.contactHelp, true)
+                      : null
+                  }
                 >
                   <PeoplePanel
                     pitch={pitch}

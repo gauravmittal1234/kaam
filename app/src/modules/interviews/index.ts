@@ -42,6 +42,7 @@ import {
   loadOwn,
   loadOwnPitch,
   loadSlot,
+  loadPlannedForCompany,
   loadUpcomingForCompany,
   lockInterview,
   lockKey,
@@ -228,7 +229,7 @@ async function slotsFor(
     const [first] = clashes;
     if (first && !proposal.isOverlapMeant) {
       throw errors.conflict(
-        `${writeMoment(startsAt)} is ${first.kind === 'booked' ? 'booked with' : 'on offer to'} ${first.candidateName}. Say that you mean it, or choose another time.`,
+        `${writeMoment(startsAt)} is ${first.kind === 'booked' ? 'booked with' : 'offered to'} ${first.candidateName}. Say that you mean it, or choose another time.`,
       );
     }
     return { startsAt, mayOverlap: clashes.some((each) => each.isYours && each.kind === 'booked') };
@@ -419,6 +420,14 @@ export async function listUpcomingForCompany(
   { now = new Date() }: Clock = {},
 ): Promise<TeamInterview[]> {
   return loadUpcomingForCompany(actor.companyId, now);
+}
+
+/** Those, and the ones with no time yet: asked for others, or not answered. */
+export async function listPlannedForCompany(
+  actor: HiringActor,
+  { now = new Date() }: Clock = {},
+): Promise<TeamInterview[]> {
+  return loadPlannedForCompany(actor.companyId, now);
 }
 
 // --- the candidate ---------------------------------------------------------------

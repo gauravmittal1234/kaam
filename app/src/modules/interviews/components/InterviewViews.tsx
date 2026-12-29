@@ -2,6 +2,7 @@ import Link from 'next/link';
 import type { ApplicationChoice } from '@/modules/outreach/application-choice';
 import { panelStyles as styles } from '@/components/forms';
 import {
+  Avatar,
   Badge,
   ButtonLink,
   Card,
@@ -13,7 +14,7 @@ import {
   RecordRow,
   type BadgeTone,
 } from '@/components/ui';
-import { indiaClock, indiaDate, writeDay, writeMoment, writeTime } from '@/lib/india-time';
+import { indiaClock, indiaDate, writeMoment, writeTime } from '@/lib/india-time';
 import { hostOfLink } from '@/lib/web-link';
 import {
   durationText,
@@ -571,28 +572,61 @@ export function TeamInterviewsCard({
   );
 }
 
-/** What is booked for the company, as rows for a drawer that says what they are. India time. */
-export function UpcomingInterviewsList({ interviews }: { interviews: TeamInterview[] }) {
-  return (
-    <RecordList label="Booked with your team, India time">
-      {interviews.map(({ id, applicationId, candidateName, roleTitle, format, ...interview }) => {
-        const startsAt = interview.startsAt as Date;
-        const [day = '', month = ''] = SHORT_DAY.format(startsAt).split(' ');
-        return (
-          <RecordRow
-            key={id}
-            href={`/hiring/applications/${applicationId}`}
-            picture={<DateMark day={day} month={month} />}
-            title={candidateName}
-            hiddenTitle={`${roleTitle}, ${writeDay(indiaDate(startsAt))}`}
-            detail={FORMAT_LABEL[format]}
-            value={writeTime(startsAt)}
-            valueTone="strong"
-          />
-        );
-      })}
+/** Every interview of the company that is not over, for a drawer: whose turn it is comes first. */
+export function PlannedInterviews({ interviews }: { interviews: TeamInterview[] }) {
+  const row = (interview: TeamInterview) => {
+    const { id, applicationId, candidateName, roleTitle, format, status, changeNote } = interview;
+    const { startsAt, endsAt, place, slots } = interview;
+    const [day = '', month = ''] = startsAt ? SHORT_DAY.format(startsAt).split(' ') : [];
+    const isLink = format === 'video' && place && hostOfLink(place);
+    return (
+      <RecordRow
+        key={id}
+        data-testid="planned-interview"
+        href={`/hiring/applications/${applicationId}#interviews`}
+        picture={startsAt ? <DateMark day={day} month={month} /> : <Avatar name={candidateName} />}
+        title={candidateName}
+        detail={
+          <>
+            <span className={own.when}>
+              {startsAt && endsAt
+                ? spanText(startsAt, endsAt)
+                : status === 'change_asked'
+                  ? changeNote
+                    ? `“${changeNote}”`
+                    : 'Did not say which times'
+                  : slots.length === 1
+                    ? '1 time to choose from'
+                    : `${slots.length} times to choose from`}
+            </span>
+            <span className={own.about}>
+              {roleTitle} · {FORMAT_LABEL[format]}
+            </span>
+          </>
+        }
+        action={
+          startsAt && isLink ? (
+            <a className={own.join} href={place} target="_blank" rel="noopener noreferrer">
+              Join
+              <span className="visually-hidden"> the call with {candidateName}</span>
+            </a>
+          ) : null
+        }
+      />
+    );
+  };
+  const parts = [
+    { title: 'They asked for other times', status: 'change_asked' },
+    { title: 'Booked, India time', status: 'booked' },
+    { title: 'Waiting for their answer', status: 'proposed' },
+  ]
+    .map(({ title, status }) => ({ title, list: interviews.filter((it) => it.status === status) }))
+    .filter(({ list }) => list.length > 0);
+  return parts.map(({ title, list }) => (
+    <RecordList key={title} title={title}>
+      {list.map(row)}
     </RecordList>
-  );
+  ));
 }
 
 /** On the hiring home: what is booked for the company, soonest first. */

@@ -23,6 +23,13 @@
 .name > div {
   min-width: 0;
 }
+/* The title takes the line; what can be done with the offer goes under it. */
+.name > div:nth-child(2) {
+  flex: 1;
+}
+.name > .own {
+  flex-basis: 100%;
+}
 .name h1 {
   font: var(--t-page);
   letter-spacing: -0.01em;
