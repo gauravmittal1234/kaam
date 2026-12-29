@@ -24,19 +24,15 @@ Choose Rolish if you were invited and
 - You do not want another monthly bill.
 ```
 
+## How Premium Career and Rolish work
+
+@paths
+
 ## Side by side
 
 @versus
 
 @open
-
-## How Premium Career works
-
-@steps(s1,s2,s3,s4)
-
-## How Rolish works
-
-@steps(rolish.s1,rolish.s2,rolish.s3,rolish.s4,rolish.s5)
 
 ## The sums on InMail
 

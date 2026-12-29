@@ -24,19 +24,15 @@ Choose Rolish if you were invited and
 - You want to see each word before the company does.
 ```
 
+## How Jack & Jill and Rolish work
+
+@paths
+
 ## Side by side
 
 @versus
 
 @open
-
-## How Jack & Jill works
-
-@steps(s1,s2,s3,s4)
-
-## How Rolish works
-
-@steps(rolish.s1,rolish.s2,rolish.s3,rolish.s4,rolish.s5)
 
 ## Is it for people in India?
 

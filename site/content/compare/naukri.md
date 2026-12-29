@@ -24,15 +24,9 @@ Choose Rolish if you were invited and
 - You would rather write to a person than join a list of applicants.
 ```
 
-## Side by side
+## How Naukri and Rolish work
 
-@versus
-
-@open
-
-## How Naukri works
-
-@steps(s1,s2,s3,s4)
+@paths
 
 The fourth step is the one people forget. @f(size) @f(found) So the profile matters more than any single application.
 
@@ -40,9 +34,11 @@ The fourth step is the one people forget. @f(size) @f(found) So the profile matt
 - **Skills:** the names used in job posts. "Tally" and "GST returns" will be searched. "Hard worker" will not.
 - **Notice period and city:** keep them true and current. Our [notice period calculator](/tools/notice-period-calculator/) gives the date.
 
-## How Rolish works
+## Side by side
 
-@steps(rolish.s1,rolish.s2,rolish.s3,rolish.s4,rolish.s5)
+@versus
+
+@open
 
 ## What Naukri Pro costs
 

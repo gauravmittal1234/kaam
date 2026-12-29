@@ -345,8 +345,7 @@ def page(address, title, desc, body, changed='', trail=(), schema=(), head='', s
 <link rel="icon" href="/img/icon.svg" type="image/svg+xml">
 <link rel="icon" href="/img/icon-96.png" sizes="96x96" type="image/png">
 <link rel="apple-touch-icon" href="/img/icon-180.png">
-<link rel="preload" href="/img/fonts/inter.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="preload" href="/img/fonts/bricolage.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/img/fonts/figtree.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="{CSS}">{f'<link rel="stylesheet" href="{files["css"]}">' if 'css' in files else ''}
 <script src="{JS}" defer></script>{f'<script src="{files["js"]}" defer></script>' if 'js' in files else ''}{f'<script src="{script}" defer></script>' if script else ''}{head}
 </head>
@@ -754,7 +753,7 @@ page('/trust.html', 'How Rolish works: what it does and what it never does',
  f'''<div class="wrap page-h">{crumbs([('/trust.html', 'How it works')])}<h1>How Rolish works, and where you decide</h1><p class="lede">Rolish does the reading and the first draft. Anything that reaches another person waits for you.</p>
  <nav class="jump" aria-label="On this page"><a href="#map-s">Follow one thing</a><a href="#does">What it does</a><a href="#waits">What waits for you</a><a href="#never">What it never does</a><a href="#data">Your data</a><a href="#teams">Hiring teams</a></nav></div>'''.replace('<nav class="jump"', '<nav class="jump js-jump"') + the_map() + WHO_DOES
  + f'''<section id="does"><div class="wrap">{head('What it does')}<ol class="does">{''.join(f'<li><h3>{h}</h3><p>{p}</p>{drawn(k)}</li>' for k, h, p in DOES)}</ol></div></section>'''
- + f'''<section class="waits" id="waits"><div class="wrap waits-g"><div>{head('What waits for you')}<dl>{''.join(f'<div><dt>{h}</dt><dd>{p}</dd></div>' for h, p in WAITS)}</dl></div><div id="approve">{APPROVE()}<p class="waits-n">The screen every pitch waits on. Approving fixes the words. A second press, on Send, makes it leave.</p></div></div></section>'''
+ + f'''<section class="waits" id="waits"><div class="wrap waits-g"><div>{head('What waits for you')}<dl>{''.join(f'<div><dt>{h}</dt><dd>{p}</dd></div>' for h, p in WAITS)}</dl></div><div id="approve">{APPROVE()}<p class="waits-n">Approving fixes the words. A second press, on Send, makes it leave.</p></div></div></section>'''
  + f'''<section class="never" id="never"><div class="wrap">{head('What it never does')}<dl>{''.join(f'<div><dt>{h}</dt><dd>{p}</dd></div>' for h, p in NEVER)}</dl></div></section>'''
  + f'''<section id="data"><div class="wrap"><div class="bighead"><h2>What happens to your data</h2><p>Rolish does not sell it, or use it for advertising.</p></div>
   <div class="mail-d">{INBOX}<div><h3>{DATA['gmail'][0]}</h3><p>{DATA['gmail'][1]}</p></div></div>
@@ -786,7 +785,7 @@ page('/pricing.html', f'Rolish pricing: free during {STAGE}',
   <div class="week"><ul class="lim">{''.join(f'<li><label for="w-{k}"><b><i class="key {c}" aria-hidden="true"></i><output class="js-only" id="n-{k}" for="w-{k}">{n}</output> {l}</b></label><input class="js-only" id="w-{k}" type="range" min="0" max="{m}" value="{n}"><p>{p}</p></li>' for k, c, l, n, m, p in WEEK)}</ul>
   <div class="days js-only" id="days" aria-hidden="true">{''.join(f'<div class="day"><div class="day-b"></div><b>{d}</b></div>' for d in ['Mon', 'Tue', 'Wed', 'Thu', 'Fri'])}</div></div>
   <p class="week-s js-only" id="weekSay" role="status"></p>
-  <p class="one-w"><b>One address gets one new pitch a week,</b> whoever is sending, so nobody’s inbox is flooded through Rolish. Replies in a conversation are not held back.</p></div></section>
+  <p class="one-w">One address gets one new pitch a week, whoever is sending, so nobody’s inbox is flooded through Rolish. Replies in a conversation are not held back.</p></div></section>
 <section class="tint"><div class="wrap split">{head('What could cost money later?', f'Nothing is priced yet. Here is what we can say today. Another question? Write to {MAIL}.')}{questions([
   ('What happens after testing?', 'No price has been set. Rolish holds no card details from you, so nothing can be charged without asking you first.'),
   ('What will be paid for?', 'Insider sessions, one at a time, when they open. They are not open yet.'),
@@ -810,7 +809,7 @@ if IS_PRIVATE:
     page('/start.html', 'Rolish is in private testing', 'Who can use Rolish today, how to sign in if you were invited, and what the first visit is like.',
      hero('Rolish is in private testing',
        ('A few invited people use the app today, and more are let in a few at a time. You can ask for an invite. Until then, a good part of this site works for anyone.' if HAS_INVITES
-        else 'A few invited people use the app today, and <b>new people are not taken yet</b>. A good part of this site works for anyone, though, with no account and no email address.'), '')
+        else 'A few invited people use the app today, and new people are not taken yet. A good part of this site works for anyone, though, with no account and no email address.'), '')
      + f'''<section class="me-s"><div class="wrap me"><div class="me-t js-only" role="tablist" aria-label="Which is you?" aria-orientation="vertical">{''.join(f'<button type="button" role="tab" id="t-{k}" aria-controls="{k}" aria-selected="{"true" if i == 0 else "false"}">{l}</button>' for i, (k, l) in enumerate([('not-yet', 'I have no invitation'), ('invited', 'I was invited'), ('hire', 'I am hiring')]))}</div>
   <div><div class="me-p" id="not-yet" role="tabpanel" aria-labelledby="t-not-yet"><h2>{'Ask, and use these meanwhile' if HAS_INVITES else 'Use these meanwhile'}</h2><p>{'Leave your address in the app, and we write to you when there is a place. Asking does not open an account.' if HAS_INVITES else 'There is no list to join today. The free tools below ask for no name and no email, and what you type stays in your browser.'}</p><div class="cta">{f'<a class="btn" href="{INVITE}">Ask for an invite</a>' if HAS_INVITES else ''}<a class="btn{' line' if HAS_INVITES else ''}" href="#now">See the free tools</a></div></div>
   <div class="me-p" id="invited" role="tabpanel" aria-labelledby="t-invited"><h2>Sign in with the address you were invited at</h2><p>Rolish sends a code to it, and there is no password.</p>{STEPS}<div class="cta"><a class="btn" href="{SIGN_IN}">{'Invited? Sign in' if HAS_INVITES else 'Sign in'}</a></div></div>

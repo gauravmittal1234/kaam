@@ -23,19 +23,15 @@ Choose Rolish if you were invited and
 - You want the person to see how you think, and you can give it an hour.
 ```
 
+## How Easy Apply and Rolish work
+
+@paths
+
 ## Side by side
 
 @versus
 
 @open
-
-## How Easy Apply works
-
-@steps(s1,s2,s3,s4)
-
-## How Rolish works
-
-@steps(rolish.s1,rolish.s2,rolish.s3,rolish.s4,rolish.s5)
 
 ## The daily limit
 

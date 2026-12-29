@@ -24,21 +24,17 @@ Choose Rolish if you were invited and
 - The job is won by how you think, such as product, marketing, design or engineering.
 ```
 
+## How Apna and Rolish work
+
+@paths
+
+@f(early) A steady habit helps: a few good matches each morning, and a message to the ones from last week that went quiet.
+
 ## Side by side
 
 @versus
 
 @open
-
-## How Apna works
-
-@steps(s1,s2,s3,s4)
-
-@f(early) A steady habit helps: a few good matches each morning, and a message to the ones from last week that went quiet.
-
-## How Rolish works
-
-@steps(rolish.s1,rolish.s2,rolish.s3,rolish.s4,rolish.s5)
 
 ## Is it free, and is it safe?
 

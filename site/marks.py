@@ -23,6 +23,7 @@ product, content/compare/<name>.md, a fact is called by its name; elsewhere by n
 
   @f(price) or @f(naukri.price)   the fact, with the number of its source
   @steps(s1,s2) @facts(a,b)       facts as a numbered list, and as a plain list
+  @paths                          the steps of that product beside those of Rolish, drawn, and what the company gets
   @versus                         the table of that product beside Rolish, from "rows"
   @hub(india)                     the table of every product in a group
   @open                           who we are, that Rolish is not open, and that we are not connected
@@ -245,6 +246,15 @@ class Marks:
         n = self.cited.index((slug, f['source'])) + 1
         end = '' if f['say'][-1] in '.?!' else '.'
         return f'{esc(f["say"])}{end}<sup class="cite"><a href="#source-{n}" aria-label="Source {n}">{n}</a></sup>'
+    def paths(self):
+        """The two ways, step by step, and what lands at the end of each. Every word is a fact with a source."""
+        p = COMPARE[self.product]
+        gets = next((r['them'] for r in p['rows'] if r['label'] in ('What the company gets', 'What they receive', 'What the employer reads', 'What the startup gets')), None)
+        steps = lambda keys: '<ol>' + ''.join(f'<li>{self.fact(k)}</li>' for k in keys) + '</ol>'
+        lands = lambda kind, papers, key: f'<div class="lands {kind}"><div class="papers-d" aria-hidden="true">{papers}</div><p><b>What the company gets</b>{self.fact(key)}</p></div>'
+        one = '<i class="pa"><u></u><u></u><u></u></i>'
+        return (f'<div class="ways"><div class="way-t"><h3>{esc(p["name"])}</h3>{steps(["s1", "s2", "s3", "s4"])}{lands("them", one, gets) if gets else ""}</div>'
+                f'<div class="way-r"><h3>Rolish</h3>{steps([f"rolish.s{n}" for n in range(1, 6)])}{lands("us", one + one + "<i class=pa><u></u><u></u><u></u><u></u></i>", "rolish.send") if gets else ""}</div></div>')
     def versus(self):
         """The five rows that decide it, then the others in a part that opens."""
         p = COMPARE[self.product]
@@ -295,6 +305,7 @@ class Marks:
         words = re.sub(r'^@sample\(([\w-]+)\)$', lambda m: self.keep(sample(m[1])), words, flags=re.M)
         words = re.sub(r'^@open$', lambda m: self.keep(self.open()), words, flags=re.M)
         words = re.sub(r'^@raised$', lambda m: self.keep(raised()), words, flags=re.M)
+        words = re.sub(r'^@paths$', lambda m: self.keep(self.paths()), words, flags=re.M)
         words = re.sub(r'^@versus$', lambda m: self.keep(self.versus()), words, flags=re.M)
         words = re.sub(r'^@hub\((\w+)\)$', lambda m: self.keep(self.hub(m[1])), words, flags=re.M)
         for mark, tag in (('steps', 'ol'), ('facts', 'ul')):
@@ -307,7 +318,7 @@ class Marks:
         words = re.sub(r'^@questions$', lambda m: self.keep(questions()), words, flags=re.M)
         words = re.sub(r'@pay\((\d+)\)', lambda m: FILLED['inHand'][m[1]], words)
         # The hub has so many that they stand in a part that opens. A link to one of them opens it: see site.js.
-        def folded(html): return f'<details class="bank all-src"><summary>All {len(self.cited)} sources <span>with dates</span></summary>{html}</details>' if '@hub(' in asked else html
+        def folded(html): return f'<details class="bank all-src"><summary>All {len(self.cited)} sources <span>with dates</span></summary>{html}</details>' if '@hub(' in asked or self.product else html
         return re.sub(r'^@sources$', lambda m: self.keep(folded('<ul class="sources">' + ''.join(
             f'<li><a href="{html.escape(SOURCES[k]["url"])}">{esc(SOURCES[k]["name"])}</a><span>Checked {day(SOURCES[k]["checked"])}</span></li>' for k in self.used) + '</ul>' if self.used else '<ol class="sources">' + ''.join(
             f'<li id="source-{n}"><a href="{html.escape(COMPARE[p]["sources"][k]["url"])}">{esc(COMPARE[p]["sources"][k]["name"])}</a> <span>Checked {day(COMPARE[p]["sources"][k]["checked"])}</span></li>' for n, (p, k) in enumerate(self.cited, 1)) + '</ol>')), words, flags=re.M)

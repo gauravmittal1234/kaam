@@ -24,21 +24,17 @@ Choose Rolish if you were invited and
 - You would rather keep your job search in your own email.
 ```
 
+## How Day and Rolish work
+
+@paths
+
+@f(ask)
+
 ## Side by side
 
 @versus
 
 @open
-
-## How Day works
-
-@steps(s1,s2,s3,s4)
-
-@f(ask)
-
-## How Rolish works
-
-@steps(rolish.s1,rolish.s2,rolish.s3,rolish.s4,rolish.s5)
 
 ## What to know before you say Hi
 
