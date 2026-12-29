@@ -189,6 +189,29 @@ describe('publishing', () => {
     expect((await getWebPage(asha)).hasChanged).toBe(false);
   });
 
+  it('asks nothing either when they have stories that their old design had no place for', async () => {
+    const stories = [{ title: 'The slow desk', problem: '', action: 'Moved it', result: '' }];
+    await saveResumeSettings(asha, {
+      ...DEFAULT_SETTINGS,
+      contact: CONTACT,
+      special: { ...DEFAULT_SETTINGS.special, stories },
+      web: { design: 'cases', palette: 'leaf' },
+    });
+    await publishWebPage(asha, form());
+    const copy = publicCopyOf(
+      (await getResumeSource(asha))!,
+      await getResumeSettings(asha),
+      NO_CONTACT,
+    );
+    const { stories: _, ...page } = copy.page;
+    const web = { design: 'feature', palette: 'bottle' };
+    const hash = createHash('sha256')
+      .update(JSON.stringify([page, copy.file, copy.look, web, copy.special].filter(Boolean)))
+      .digest('hex');
+    await getPool().query('UPDATE resume_pages SET content_hash = $1', [hash]);
+    expect((await getWebPage(asha)).hasChanged).toBe(false);
+  });
+
   it('asks nothing of the owner of a page whose design we replaced', async () => {
     const settings = {
       ...DEFAULT_SETTINGS,

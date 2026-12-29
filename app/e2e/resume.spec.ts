@@ -268,7 +268,8 @@ test('staff take a page down, and its owner is told and cannot put it back', asy
 
 test('a LinkedIn export becomes a draft to check', async ({ page, browser, baseURL }) => {
   await signInAsNew(page, browser, baseURL!, 'resume-linkedin');
-  await page.goto('/onboarding');
+  // A file given before the page's script is up is not seen by it.
+  await page.goto('/onboarding', { waitUntil: 'networkidle' });
   const input = page.getByTestId('linkedin-file');
   await input.setInputFiles({
     name: 'x.zip',

@@ -8,6 +8,7 @@ import {
   type ResumeSettings,
   type ResumeSource,
 } from './types';
+import { lookOf } from './web-resume/designs';
 
 const SOURCE: ResumeSource = {
   fullName: 'Asha Sample',
@@ -88,5 +89,27 @@ describe('what they look for', () => {
     expect(resumeSettingsSchema.parse(old).page).toEqual(DEFAULT_SETTINGS.page);
     const odd = { ...old, page: { note: 'x', order: ['gone'], hidden: [] } };
     expect(resumeSettingsSchema.parse(odd).page).toEqual(DEFAULT_SETTINGS.page);
+  });
+});
+
+describe('stories told as cases', () => {
+  const story = { title: 'The slow desk', problem: 'A long queue', action: 'Moved it', result: '' };
+  const told = (design: 'cases' | 'profile') =>
+    publicDocument(
+      SOURCE,
+      {
+        ...SETTINGS,
+        special: {
+          ...SETTINGS.special,
+          stories: [story, { title: 'Only a name', problem: '', action: '', result: '' }],
+        },
+        web: lookOf(design),
+      },
+      NO_CONTACT,
+    ).stories;
+
+  it('go on the page only in the design that tells them, and only when there is something to tell', () => {
+    expect(told('cases')).toEqual([story]);
+    expect(told('profile')).toBeUndefined();
   });
 });
