@@ -33,6 +33,7 @@ import {
   type MessageView,
 } from '@/modules/outreach/types';
 import { getPitch, listPitches, startPitch } from '@/modules/pitch';
+import { getPitchRoute, routeText } from '@/modules/pitch-routes';
 import { getConfirmedProfile, getPreferences } from '@/modules/profile';
 import { getRole, INDIA_CITIES } from '@/modules/roles';
 import {
@@ -793,9 +794,12 @@ export const TOOLS: Tool[] = [
     },
     run: async (input, { userId, now }) => {
       const { pitchId, created } = await startPitch(userId, input.role_id, { now });
+      const route = await getPitchRoute(userId, input.role_id, { now });
       return {
         data: {
           pitch_id: pitchId,
+          // Said with the draft, so that nobody waits for words that have nowhere to go.
+          how_it_can_go: route && routeText(route),
           already_existed: !created,
           next_step: created
             ? 'Rolish is drafting it, which takes a few minutes. The person then reviews and approves it in Rolish. Nothing was sent.'

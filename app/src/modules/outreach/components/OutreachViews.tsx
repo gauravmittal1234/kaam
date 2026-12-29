@@ -29,10 +29,62 @@ export interface SendCardProps {
   holdText?: string | null;
   /** What has happened since it went, and what comes next. */
   since?: Since | null;
+  /** Where the next pitch starts, offered once this one has gone. */
+  nextHref?: string | null;
   now?: Date;
 }
 
 export type Since = Pick<TrackerPitch, 'followUps' | 'page' | 'replyCount' | 'needsAnswer'>;
+
+/**
+ * It has gone, whichever way it went: the one moment worth a picture, with the same two ways on
+ * after an email and after applying on Rolish.
+ */
+export function GonePanel({
+  testId,
+  title,
+  level = 2,
+  href,
+  label,
+  nextHref,
+  story,
+  children,
+}: {
+  testId: string;
+  title: string;
+  level?: 1 | 2;
+  /** Their application. */
+  href: string;
+  label: string;
+  nextHref?: string | null;
+  story?: ReactNode;
+  children: ReactNode;
+}) {
+  const Title = `h${level}` as const;
+  return (
+    <div className={styles.gone} role="status" data-testid={testId}>
+      <div>
+        <Title className={styles.goneTitle}>{title}</Title>
+        <p>{children}</p>
+        <div className={styles.goneActs}>
+          <ButtonLink href={href} variant="outline">
+            {label}
+          </ButtonLink>
+          {nextHref ? (
+            <ButtonLink href={nextHref} variant="ghost">
+              Pitch the next one
+            </ButtonLink>
+          ) : null}
+        </div>
+      </div>
+      <svg className={styles.flight} viewBox="0 0 280 72" aria-hidden="true">
+        <path className={styles.trail} pathLength="1" d="M4 62C70 70 96 22 150 34s70 10 96-12" />
+        <path className={styles.plane} d="M276 6 238 20l14 6 6 14z" />
+      </svg>
+      {story}
+    </div>
+  );
+}
 
 /** Shown under "Approved": what pressing Send does, and the button. */
 export function SendCard({
@@ -45,6 +97,7 @@ export function SendCard({
   rolishNoticeShown = false,
   holdText = null,
   since = null,
+  nextHref = null,
   now,
 }: SendCardProps) {
   // The email can go between two reads of the same screen: the message then says "sent"
@@ -54,29 +107,18 @@ export function SendCard({
     return (
       <>
         {sentAt ? null : <AutoRefresh />}
-        <div className={styles.gone} role="status" data-testid="sent">
-          <div>
-            <p className={styles.goneTitle}>
-              {isFresh(wentAt, now) ? 'Your pitch is on its way' : 'You sent this pitch'}
-            </p>
-            <p>
-              Sent on {formatDayTime(wentAt)}
-              {first ? ` to ${who(first)}` : ''}. This pitch can no longer be changed.
-            </p>
-            <ButtonLink href={`/tracker/${pitchId}`} variant="outline">
-              {since?.needsAnswer ? 'Read the reply' : 'Open the application'}
-            </ButtonLink>
-          </div>
-          <svg className={styles.flight} viewBox="0 0 280 72" aria-hidden="true">
-            <path
-              className={styles.trail}
-              pathLength="1"
-              d="M4 62C70 70 96 22 150 34s70 10 96-12"
-            />
-            <path className={styles.plane} d="M276 6 238 20l14 6 6 14z" />
-          </svg>
-          {since ? <Story since={since} first={first} wentAt={wentAt} /> : null}
-        </div>
+        <GonePanel
+          testId="sent"
+          title={isFresh(wentAt, now) ? 'Your pitch is on its way' : 'You sent this pitch'}
+          href={`/tracker/${pitchId}`}
+          label={since?.needsAnswer ? 'Read the reply' : 'See your application'}
+          // Straight after one, the next. Later the application is what they came for.
+          nextHref={isFresh(wentAt, now) && !since?.needsAnswer ? nextHref : null}
+          story={since ? <Story since={since} first={first} wentAt={wentAt} /> : null}
+        >
+          Sent on {formatDayTime(wentAt)}
+          {first ? ` to ${who(first)}` : ''}. This pitch can no longer be changed.
+        </GonePanel>
         {first?.isSettled ? (
           <p className={styles.notice} data-testid="settled">
             <Icon name="info" size="sm" />

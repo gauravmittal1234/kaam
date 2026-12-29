@@ -33,3 +33,10 @@ export async function freshMatches(
   const { jobs, routes } = await openRoutesFirst(userId, fresh, { now });
   return { counts: list.counts, fresh: jobs, routes };
 }
+
+/** Where the next pitch starts: on a job whose pitch can go today, or else at the jobs. */
+export async function nextPitchHref(userId: number, now: Date): Promise<string> {
+  const { fresh, routes } = await freshMatches(userId, now);
+  const next = fresh.find((item) => item.isCompanyReviewed && routes.get(item.roleId)?.isOpen);
+  return next ? `/pitches/new?role=${next.roleId}` : '/matches';
+}

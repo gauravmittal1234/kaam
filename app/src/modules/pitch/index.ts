@@ -100,7 +100,7 @@ export {
   type PitchToAddress,
 } from './limits';
 export { addDoNotContact, forgetPerson } from './removal';
-export { findPeopleForRole, runCompanyPeopleUpkeep } from './company-people';
+export { findPeopleForRole, isFinderOn, runCompanyPeopleUpkeep } from './company-people';
 export { knownRecipients, type KnownRecipient, type RoleToReach } from './known-recipients';
 export { preferredTitleIn, typesToFind, type FoundType } from './finder-rules';
 export { contactHelpText, contactOptionLabel } from './format';

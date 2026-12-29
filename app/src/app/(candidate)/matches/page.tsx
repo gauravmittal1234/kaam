@@ -49,6 +49,7 @@ import { hasTipAt } from '@/modules/guide';
 import { TodaysPicks } from '@/modules/picks/components';
 import { getPitchIdsForRoles, isPitchDraftingOn } from '@/modules/pitch';
 import { StartPitchButton } from '@/modules/pitch/components';
+import { listPitchRoutes } from '@/modules/pitch-routes';
 import {
   COMPANY_SIZE_BANDS,
   FUNDING_STAGES,
@@ -161,6 +162,11 @@ export default async function MatchesPage({
     pitchIds.size > 0
       ? new Map((await listTracker(user.id)).items.map((item) => [item.pitchId, item]))
       : new Map<number, TrackerItem>();
+  const routes = await listPitchRoutes(
+    user.id,
+    items.filter((item) => !pitchIds.has(item.roleId)).map((item) => item.roleId),
+    { now },
+  );
   const logos = await getCompanyLogos(items.map((item) => item.companyId));
   const canDraft = isPitchDraftingOn();
   const places = [...wants.locations, wants.isOpenToRemote ? 'Remote' : null].filter(Boolean);
@@ -200,6 +206,7 @@ export default async function MatchesPage({
       now={now}
       logo={logos.get(item.companyId)}
       flag={pitchFlag(stages.get(pitchIds.get(item.roleId) ?? 0))}
+      route={routes.get(item.roleId)}
       pane={hasPane ? { href: paneHref(item.roleId), isPicked: item.roleId === picked } : undefined}
       isMissNamed={isMissNamed}
       action={actionFor(item)}

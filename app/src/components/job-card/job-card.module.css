@@ -173,6 +173,11 @@
   letter-spacing: -0.02em;
   color: var(--ink);
 }
+.noAmount {
+  font: var(--t-body);
+  line-height: 24px;
+  color: var(--mute);
+}
 @container (max-width: 599px) {
   /* Said by its absence: there is no room to spare for it, only to hear it. */
   .meta > .noPay {

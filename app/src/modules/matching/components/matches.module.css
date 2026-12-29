@@ -250,3 +250,21 @@
     max-width: none;
   }
 }
+
+/* ---- how a pitch would go out ---- */
+.route {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  font: var(--t-meta);
+  line-height: 24px;
+  color: var(--ink2);
+}
+.route svg {
+  flex: none;
+  color: var(--mute);
+}
+.route[data-open] svg {
+  color: var(--green);
+}

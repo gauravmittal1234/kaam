@@ -72,6 +72,7 @@ export default async function CandidateHomePage() {
   const best = matches?.fresh.find((item) => item.isCompanyReviewed) ?? null;
   const suggested = suggestion({
     match: best,
+    isOpen: best !== null && matches?.routes.get(best.roleId)?.isOpen === true,
     hasMatches: matches !== null && matches.counts.fits > 0,
     isReady: matches !== null,
   });
@@ -158,7 +159,13 @@ export default async function CandidateHomePage() {
             }
           >
             {shown.map((item) => (
-              <MatchRow key={item.roleId} item={item} now={now} logo={logos.get(item.companyId)} />
+              <MatchRow
+                key={item.roleId}
+                item={item}
+                now={now}
+                logo={logos.get(item.companyId)}
+                route={matches.routes.get(item.roleId)}
+              />
             ))}
           </JobsRail>
         ) : (
@@ -289,10 +296,13 @@ function prepareMove(item: TrackerItem, interviews: OwnInterview[]): Move {
 /** With room in the stack: the best job they have not pitched for, or the way to one. */
 function suggestion({
   match,
+  isOpen,
   hasMatches,
   isReady,
 }: {
   match: MatchList['items'][number] | null;
+  /** A pitch for it can go today. */
+  isOpen: boolean;
   hasMatches: boolean;
   isReady: boolean;
 }): Move {
@@ -301,25 +311,26 @@ function suggestion({
     return {
       ...move,
       icon: 'star',
-      title: 'Pitch your best match',
+      title: isOpen ? 'Pitch your best match' : 'Look at your best match',
       about: (
         <>
           <Link href={`/matches/${match.roleId}`}>{match.title}</Link> · {match.companyName}
         </>
       ),
-      action: isPitchDraftingOn() ? (
-        <StartPitchButton
-          roleId={match.roleId}
-          roleTitle={match.title}
-          pitchId={null}
-          size="md"
-          variant="primary"
-        />
-      ) : (
-        <ButtonLink href={`/matches/${match.roleId}`} variant="primary">
-          See the job
-        </ButtonLink>
-      ),
+      action:
+        isOpen && isPitchDraftingOn() ? (
+          <StartPitchButton
+            roleId={match.roleId}
+            roleTitle={match.title}
+            pitchId={null}
+            size="md"
+            variant="primary"
+          />
+        ) : (
+          <ButtonLink href={`/matches/${match.roleId}`} variant="primary">
+            See the job
+          </ButtonLink>
+        ),
     };
   }
   if (!isReady || hasMatches) {

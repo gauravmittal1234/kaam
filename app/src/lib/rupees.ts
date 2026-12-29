@@ -20,7 +20,7 @@ export interface MoneyRange {
 export interface MoneyText {
   /** "₹45 to 60 lakh a year". */
   text: string;
-  /** The same in whole rupees, only when `text` had to round. */
+  /** The same with every digit, only when `text` had to round or says thousands as "k". */
   exact: string | null;
 }
 
@@ -36,13 +36,14 @@ const PERIOD: Record<string, string> = {
 /** Pay for a short time is read in rupees, however large it is. */
 const IN_RUPEES = new Set(['month', 'week', 'day', 'hour']);
 
-function otherCurrency(amount: number, currency: string): string {
+function otherCurrency(amount: number, currency: string, maximumFractionDigits = 0): string {
   try {
-    // In thousands, with a symbol that names the country.
+    // Grouped in thousands, with a symbol that names the country.
     return new Intl.NumberFormat('en-GB', {
       style: 'currency',
       currency,
-      maximumFractionDigits: 0,
+      minimumFractionDigits: 0,
+      maximumFractionDigits,
     }).format(amount);
   } catch {
     // A currency code this runtime does not know.
@@ -73,7 +74,20 @@ export function writeMoney({ min, max, currency = 'INR', interval }: MoneyRange)
     return words && `${words}${period}`;
   };
   if (currency !== 'INR') {
-    return { text: write((amount) => otherCurrency(amount, currency)), exact: null };
+    const whole = write((amount) => otherCurrency(amount, currency));
+    // "US$90k to 120k": from ten thousand up, where the last three noughts say nothing.
+    if ([min, max].some((amount) => amount !== null && amount < 10_000))
+      return { text: whole, exact: null };
+    const thousands = (amount: number) =>
+      `${otherCurrency(Math.round(amount / 100) / 10, currency, 1)}k`;
+    const from = min === null ? null : thousands(min);
+    const to = max === null ? null : thousands(max);
+    const words = join(
+      from,
+      from !== null && from !== to ? (to?.replace(/^\D+/, '') ?? null) : to,
+      false,
+    );
+    return { text: words && `${words}${period}`, exact: whole || null };
   }
   const full = write(formatRupees);
   if (interval && IN_RUPEES.has(interval)) return { text: full, exact: null };

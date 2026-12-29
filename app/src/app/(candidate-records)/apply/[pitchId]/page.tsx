@@ -3,6 +3,7 @@ import { notFound } from 'next/navigation';
 import { cache } from 'react';
 import { requirePageUser } from '@/lib/auth';
 import { getApplyPreview } from '@/modules/hiring';
+import { nextPitchHref } from '@/app/(candidate)/fresh-matches';
 import { ApplyReview } from './ApplyReview';
 
 export const dynamic = 'force-dynamic';
@@ -24,7 +25,9 @@ export async function generateMetadata({
 }
 
 export default async function ApplyPage({ params }: { params: Promise<{ pitchId: string }> }) {
+  const user = await requirePageUser('candidate');
   const preview = await loadOwn((await params).pitchId);
   if (!preview) notFound();
-  return <ApplyReview preview={preview} />;
+  const nextHref = preview.applicationId === null ? null : await nextPitchHref(user.id, new Date());
+  return <ApplyReview preview={preview} nextHref={nextHref} />;
 }

@@ -95,6 +95,30 @@
   overflow: hidden;
   background: var(--surface);
 }
+/* Kept, folded: they have just read it. */
+.sent {
+  max-width: 720px;
+}
+.sent summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: max-content;
+  min-height: 44px;
+  list-style: none;
+  color: var(--ind);
+  font: var(--t-label);
+  cursor: pointer;
+}
+.sent summary::-webkit-details-marker {
+  display: none;
+}
+.sent[open] summary svg {
+  transform: rotate(180deg);
+}
+.sent[open] .content {
+  margin-top: 12px;
+}
 @media (max-width: 1040px) {
   .apply {
     grid-template-columns: 300px minmax(0, 1fr);

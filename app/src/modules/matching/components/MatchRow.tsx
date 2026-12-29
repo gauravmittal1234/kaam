@@ -1,13 +1,15 @@
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { Fit, JobCard } from '@/components/job-card';
-import { Badge } from '@/components/ui';
+import { Badge, Icon } from '@/components/ui';
 import { engagementText } from '@/lib/engagement';
 import { isOldPosting, postedShort, whereText } from '../format';
 import type { MatchListItem } from '../types';
+import { routeText, type PitchRoute } from '@/modules/pitch-routes/types';
 import { NotForMeButton, SaveButton } from './MatchActions';
 import { PickLink } from './PickLink';
 import { ReasonList } from './Reasons';
+import styles from './matches.module.css';
 
 /** One open role in a list. `brief` is a row among a few: one reason at most, and no saving. */
 export function MatchRow({
@@ -15,6 +17,7 @@ export function MatchRow({
   now,
   action,
   flag,
+  route,
   brief,
   pane,
   logo,
@@ -26,6 +29,8 @@ export function MatchRow({
   action?: ReactNode;
   /** Where the candidate's own pitch for it stands. */
   flag?: ReactNode;
+  /** How a pitch for it can go out. Not said once there is a pitch. */
+  route?: PitchRoute | null;
   brief?: boolean;
   /** In the list with a job open beside it: where a click goes, and whether this is the one. */
   pane?: { href: string; isPicked: boolean };
@@ -84,7 +89,13 @@ export function MatchRow({
         .map((reason) => (
           <ReasonList key={`${reason.dimension}:${reason.text}`} reasons={[reason]} isBrief />
         ))}
-      status={item.isCompanyReviewed ? flag : <Badge tone="amber">Company not reviewed</Badge>}
+      status={
+        !item.isCompanyReviewed ? (
+          <Badge tone="amber">Company not reviewed</Badge>
+        ) : (
+          (flag ?? (route && !brief ? <RouteNote route={route} /> : undefined))
+        )
+      }
       actions={
         brief ? (
           action
@@ -99,5 +110,23 @@ export function MatchRow({
         )
       }
     />
+  );
+}
+
+const ROUTE_ICON = {
+  rolish: 'check',
+  person: 'user',
+  inbox: 'send',
+  none: 'external',
+  closed: 'lock',
+} as const;
+
+/** How a pitch would go out, in a few words, before anybody writes one. */
+export function RouteNote({ route }: { route: PitchRoute }) {
+  return (
+    <p className={styles.route} data-open={route.isOpen || undefined} data-testid="pitch-route">
+      <Icon name={ROUTE_ICON[route.kind]} size="sm" />
+      <span>{routeText(route)}</span>
+    </p>
   );
 }
