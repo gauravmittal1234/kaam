@@ -206,7 +206,9 @@ export function PublishCard({
           >
             {!live ? 'Publish' : hasNews ? 'Update the page' : 'Up to date'}
           </Button>
-          {live ? (
+        </div>
+        {live ? (
+          <div>
             <ConfirmButton
               label="Take it down"
               title="Take your page down?"
@@ -215,8 +217,8 @@ export function PublishCard({
               isDestructive
               action={takeDownWebPageAction}
             />
-          ) : null}
-        </div>
+          </div>
+        ) : null}
       </form>
       <SharePart document={shown} look={look} live={live} shown={`${base}${address}`} />
     </Card>

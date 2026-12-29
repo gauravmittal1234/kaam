@@ -142,7 +142,7 @@ export function WebPageManager({
       <ResumeHeader
         current="web"
         toImprove={toImprove}
-        subtitle="Your resume as a page of its own, at an address you can send."
+        subtitle="A page of your own, at an address to send."
         actions={
           state.isLive && !state.blocked ? (
             <Badge tone={state.hasChanged ? 'amber' : 'green'}>
@@ -169,8 +169,8 @@ export function WebPageManager({
       ) : null}
       {!state.blocked && state.isLive && state.hasChanged ? (
         <p className={styles.notice} role="status">
-          Your resume has changed: update the page. Until you do, people see the copy from{' '}
-          {publishedOn}.
+          Your page has changes that people cannot see yet. Until you update it, they see the copy
+          from {publishedOn}.
         </p>
       ) : null}
       <WebStage

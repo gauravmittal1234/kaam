@@ -198,9 +198,9 @@ test('a resume is set up, downloaded, and put on the web and taken down', async 
   await outside.reload();
   await expect(outside.getByRole('heading', { name: 'Summary' })).toBeVisible();
   await page.goto('/resume/web');
-  await expect(page.getByText('Your resume has changed: update the page.')).toBeVisible();
+  await expect(page.getByText('Your page has changes that people cannot see yet.')).toBeVisible();
   await page.getByRole('button', { name: 'Update the page' }).click();
-  await expect(page.getByText('Your resume has changed: update the page.')).toBeHidden();
+  await expect(page.getByText('Your page has changes that people cannot see yet.')).toBeHidden();
   await expect(page.getByRole('button', { name: 'Up to date' })).toBeDisabled();
   await outside.reload();
   await expect(outside.getByRole('heading', { name: 'Summary' })).toHaveCount(0);
