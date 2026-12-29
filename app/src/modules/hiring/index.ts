@@ -121,10 +121,12 @@ export {
   markStageSeen,
   markThreadSeen,
   sendCandidateMessage,
+  threadsOf,
   type AppliedPitch,
   type OwnApplication,
   type OwnStages,
   type OwnThread,
+  type OwnThreadItem,
 } from './candidate';
 export { notifyCandidateOfApplication, notifyHiringTeam } from './notify';
 export {

@@ -3,7 +3,7 @@ import { notFound } from 'next/navigation';
 import { cache } from 'react';
 import { requirePageUser } from '@/lib/auth';
 import { getCompanyLogos } from '@/modules/companies';
-import { getOwnThread, listOwnApplications } from '@/modules/hiring';
+import { getOwnThread, listOwnApplications, threadsOf } from '@/modules/hiring';
 import { OwnThreadView } from '@/modules/hiring/components';
 import { listConversations } from '@/modules/outreach';
 import { MessagesFrame } from '@/modules/outreach/components';
@@ -44,10 +44,7 @@ export default async function HiringThreadPage(props: Props) {
     listConversations(user.id),
     listOwnApplications(user.id),
   ]);
-  const threads = applications.filter(
-    // The one that is open is in the list too, before anyone has written.
-    (item) => item.messageCount > 0 || item.applicationId === thread.applicationId,
-  );
+  const threads = threadsOf(applications, thread.applicationId);
   const logos = await getCompanyLogos([...conversations, ...threads].map((item) => item.companyId));
   const own = applications.find((item) => item.applicationId === thread.applicationId);
   const logo = own ? logos.get(own.companyId) : undefined;
