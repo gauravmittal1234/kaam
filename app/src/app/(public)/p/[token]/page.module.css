@@ -391,62 +391,6 @@
 }
 
 /* On paper: ink on white, one flowing page, nothing that only works on a screen. */
-/* ---- nothing at this address ---- */
-.gone {
-  justify-content: center;
-}
-.gone .in {
-  padding-top: 40px;
-  padding-bottom: 56px;
-}
-.gone svg {
-  display: block;
-  width: min(320px, 72vw);
-  margin-left: -12px;
-}
-.sheet {
-  fill: none;
-  stroke: var(--ink);
-  stroke-width: 2.5;
-  stroke-dasharray: 7 8;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-.bird {
-  fill: var(--ink);
-}
-.gone circle {
-  fill: var(--mar);
-}
-.gone h1 {
-  max-width: 13em;
-  margin: 28px 0 20px;
-  font: 600 clamp(38px, 6vw, 76px) / 1 var(--disp);
-  letter-spacing: -0.04em;
-  text-wrap: balance;
-}
-.gone .reply {
-  max-width: 34em;
-}
-.go {
-  display: inline-flex;
-  align-items: center;
-  min-height: 48px;
-  margin-top: 32px;
-  padding: 0 24px;
-  border-radius: 10px;
-  background: var(--ink);
-  color: #fff;
-  font: 600 16px/24px var(--body);
-  transition: transform var(--fast) var(--ease);
-}
-.go:hover {
-  transform: translateY(-2px);
-}
-.go:active {
-  transform: none;
-}
-
 @media print {
   @page {
     margin: 16mm;
