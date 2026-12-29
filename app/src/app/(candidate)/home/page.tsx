@@ -114,8 +114,9 @@ export default async function CandidateHomePage() {
           }),
         ]),
   ];
-  // Never an empty list: with room left, the best job to pitch for is on it too.
-  const isSuggested = moves.length < MOVES_WANTED;
+  // Never an empty list: with room left, the best job to pitch for is on it too. The jobs that
+  // come close have their own card below, so they are on the list only when it is empty.
+  const isSuggested = moves.length < (isNoneFitting ? 1 : MOVES_WANTED);
   if (isSuggested) moves.push(suggested);
   // A job is offered once on the page: the one on the list is not among those below.
   const shown = (matches?.fresh ?? [])
