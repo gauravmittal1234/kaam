@@ -4,13 +4,13 @@ Things the build cannot do without you. Add to this list during the build; do no
 
 ## Start here (29 December 2026)
 0. **Releases are stopped: GitHub's build time for December is used up.** GitHub says "recent account payments have failed or your spending limit needs to be increased". The project used about 2,090 minutes since 26 December; the free plan has 2,000 a month for a private project. The fixes of review 17 wait for this, the one for offers typed as 48 among them. Choose one:
-   - say yes to one delivery straight to the server, with the package GitHub already built (commit `031142c`; only tests changed after it), or
+   - say yes to one delivery straight to the server, with the package GitHub already built (commit `031142c`). It holds the fixes of review 17 only, not those of reviews 18 and 19, and GitHub deletes it on 30 December at about 1:35 pm India time, or
    - set a small spending limit on GitHub under Settings, Billing and plans, or
    - wait until 1 January, when the free minutes should start again.
 
    One release uses about 100 minutes, so 2,000 are enough for about 20 a month. December had 45 runs, and 27 of them failed or were cut short. From now on there is one release for each round of work, after every check has passed on this computer.
-1. Sign in at https://app.rolish.in and say what looks wrong. The last scores are in `docs/reviews/18-panel.md`: candidate 7.0 on a computer and 6.7 on a phone, hiring 6.5 and 6, public pages 6.5, of 10.
-2. **The name of who runs Rolish and a contact address that may be shown publicly.** The website, the privacy page, the resume comparison and both assistant listings all wait for these. Review 18 named this the strongest reason to distrust the site: nobody stands behind it and nobody can be written to.
+1. Sign in at https://app.rolish.in and say what looks wrong. The last scores are in `docs/reviews/19-panel.md`: candidate 8.4 on a computer and 8.1 on a phone, hiring 8.4 and 8.1, website 8.6, of 10. Those are for a version that is finished but not live yet.
+2. **The name of who runs Rolish and a contact address that may be shown publicly.** The website, the privacy page, the resume comparison and both assistant listings all wait for these. Reviews 18 and 19 named this the strongest reason to distrust the site: nobody stands behind it and nobody can be written to.
 3. A lawyer's yes to the privacy page (`site/policies/privacy.md`). Ask also about placement-agency rules and paid plans (`docs/research/12-seo-strategy.md`).
 4. Switches that are off and can be opened by you: `CHECK_ENABLED` ("Is this job real?"), `PREVIEW_ENABLED` (open jobs without an account), `PREVIEW_RESUME_ENABLED` (after point 3). They are in `/etc/rolish/rolish.env` on the server.
 5. Google Search Console: one DNS record at GoDaddy, so that Google can be asked to read the site.
