@@ -277,7 +277,7 @@ test('an interview and an offer go from the hiring team to the candidate and bac
   await expectNoSidewaysScroll(hiring);
   await shot(hiring, 'offer-form');
   // An interview is still booked: they say what becomes of it.
-  await composer.getByLabel('Keep it').check();
+  await composer.getByLabel('Keep the interview').check();
   await composer.getByRole('button', { name: 'Send this offer' }).click();
   await expect(offerCard).toContainText('Waiting for the candidate');
   await expect(hiring.getByTestId('application-stage')).toHaveText('Offer');

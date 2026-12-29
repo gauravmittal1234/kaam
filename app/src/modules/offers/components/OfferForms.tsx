@@ -323,7 +323,7 @@ export function OfferForm({
   startWith?: Engagement;
   /** What the role's own posting says. Its pay is marked under the bar. */
   posted?: PostedTerms;
-  /** An interview still to come, in a sentence: "Interview times are waiting for their answer." */
+  /** An interview still to come, in a sentence: "An interview is booked for ..." */
   openInterview?: string | null;
   /** The one filled button of its page. */
   isMain?: boolean;
@@ -467,11 +467,11 @@ export function OfferForm({
                 <legend>{openInterview}</legend>
                 <label className={styles.tick}>
                   <input type="radio" name="interviews" value="keep" required />
-                  Keep it
+                  Keep the interview
                 </label>
                 <label className={styles.tick}>
                   <input type="radio" name="interviews" value="cancel" />
-                  Cancel it. They are told that it is off
+                  Cancel the interview. They are told that it is off
                 </label>
               </Fieldset>
             ) : null}

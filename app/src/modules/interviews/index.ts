@@ -86,8 +86,8 @@ export function openInterviewText(interviews: TeamInterview[]): string | null {
     return `An interview is booked for ${writeMoment(only.startsAt)}, India time.`;
   }
   return only.status === 'change_asked'
-    ? 'They asked you for other interview times.'
-    : 'Interview times are waiting for their answer.';
+    ? 'An interview is being planned: they asked for other times.'
+    : 'An interview is being planned: your times wait for their answer.';
 }
 const NOT_FOUND = 'That interview was not found.';
 
