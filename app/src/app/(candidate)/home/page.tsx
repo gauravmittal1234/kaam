@@ -21,6 +21,7 @@ import { listOwnOffers, type OwnOffer } from '@/modules/offers';
 import { breakdownOf } from '@/modules/offers/types';
 import { listTracker, mailState, type TrackerItem } from '@/modules/outreach';
 import { isPitchDraftingOn, listPitches } from '@/modules/pitch';
+import { canStartToday } from '@/modules/pitch-routes';
 import { StartPitchButton } from '@/modules/pitch/components';
 import { findPrepIdForRole, isPrepOn } from '@/modules/prep';
 import { getConfirmedProfile, getPreferences } from '@/modules/profile';
@@ -77,7 +78,7 @@ export default async function CandidateHomePage() {
     match: best,
     logo: best ? (logos.get(best.companyId) ?? null) : null,
     isFirst: steps.length === 0 && prepare === null,
-    isOpen: best !== null && matches?.routes.get(best.roleId)?.isOpen === true,
+    isOpen: best !== null && canStartToday(matches?.routes.get(best.roleId)),
     hasMatches: matches !== null && matches.counts.fits > 0,
     isReady: matches !== null,
   });
@@ -352,7 +353,7 @@ function suggestion({
   match: MatchList['items'][number] | null;
   logo: string | null;
   isFirst: boolean;
-  /** A pitch for it can go today. */
+  /** A pitch for it can be used today. */
   isOpen: boolean;
   hasMatches: boolean;
   isReady: boolean;

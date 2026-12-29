@@ -46,7 +46,7 @@
   scroll-snap-align: start;
 }
 /* Two lines for every title, so that what follows lines up from one card to the next. */
-.rail > ol > li h2 {
+.rail > ol > li[data-look='card'] h2 {
   min-height: 48px;
 }
 .rail > ol[data-arrived] > li {

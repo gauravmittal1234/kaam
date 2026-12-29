@@ -1,7 +1,7 @@
 import { listMatches, type MatchList } from '@/modules/matching';
 import { listAppliedRoleIds } from '@/modules/outreach';
 import { getPitchIdsForRoles } from '@/modules/pitch';
-import { openRoutesFirst, type PitchRoute } from '@/modules/pitch-routes';
+import { canStartToday, openRoutesFirst, type PitchRoute } from '@/modules/pitch-routes';
 
 export const ROLES_SHOWN = 8;
 /** Pages of matches looked through for ones with no pitch yet. */
@@ -36,9 +36,11 @@ export async function freshMatches(
   return { counts: list.counts, fresh: jobs, routes };
 }
 
-/** Where the next pitch starts: on a job whose pitch can go today, or else at the jobs. */
+/** Where the next pitch starts: on a job whose pitch can be used today, or else at the jobs. */
 export async function nextPitchHref(userId: number, now: Date): Promise<string> {
   const { fresh, routes } = await freshMatches(userId, now);
-  const next = fresh.find((item) => item.isCompanyReviewed && routes.get(item.roleId)?.isOpen);
+  const next = fresh.find(
+    (item) => item.isCompanyReviewed && canStartToday(routes.get(item.roleId)),
+  );
   return next ? `/pitches/new?role=${next.roleId}` : '/matches';
 }

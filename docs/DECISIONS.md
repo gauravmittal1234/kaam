@@ -606,3 +606,10 @@
 | 620 | The morning's picks come first in the job list even when another job scores higher | They are that morning's news | Yes |
 | 621 | The long forecast on Your plan is closed on every visit | An average over months says nothing about today | Yes |
 | 622 | The interview calendar shows no example at all | Made-up interviews on real dates mislead | Yes |
+| 623 | A shared inbox such as careers@ takes one new pitch a week from each candidate and at most ten a day in all. A person's own address keeps the older rule | One candidate locked the inbox for everybody. Waiting for the founder's yes (docs/PENDING.md) | Yes |
+| 624 | How a pitch can go out is worked out from stored facts before anything is written, and shown on the card, the job and the first step | It costs nothing, and nobody writes into a dead end | Yes |
+| 625 | "Start pitch" opens a step that says who it goes to. Writing starts with "Write my pitch" | The same | Yes |
+| 626 | The review of a pitch is one page: To, Read, Send. Everything else opens as a drawer | Four ways to move around at once before | Yes |
+| 627 | Applying on the company's own page counts as sent only after the person says so | Rolish cannot see it happen | Yes |
+| 628 | Suggestions put jobs whose pitch can go today first, then those with no address yet, then the rest. A job with no address is still offered as a pitch: it can be used on the company's own page | Most outside jobs have no known address until one is looked up; playing them down would leave a new user with nothing to do | Yes |
+| 629 | A note to a friend leaves out the candidate's full name | They send it to somebody who knows them | Yes |

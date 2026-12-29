@@ -58,7 +58,7 @@ describe('how a pitch can go out, before it is written', () => {
       to: null,
       applyUrl: 'https://jobs.tidewater.example/spm-checkout',
     });
-    expect(routeText(route)).toBe('On their site: no address yet');
+    expect(routeText(route)).toBe('Apply on their site');
     // Nothing was looked up to answer.
     expect(world.web.calls).toHaveLength(0);
   });

@@ -7,9 +7,9 @@
 import { whenEachCanGo } from '@/modules/outreach';
 import { knownRecipients, mailboxOf, notYetText } from '@/modules/pitch';
 import { loadRouteRoles } from './queries';
-import type { PitchRoute } from './types';
+import { canStartToday, type PitchRoute } from './types';
 
-export { routeText, shortDay, type PitchRoute } from './types';
+export { canStartToday, routeText, shortDay, type PitchRoute } from './types';
 
 interface Clock {
   now?: Date;
@@ -74,7 +74,7 @@ export async function getPitchRoute(
 
 /**
  * For "pitch your best match" and the like: the same jobs, those whose pitch can go today
- * first, each part in the order it came in. `routes` says what may be promised of each.
+ * first, then those with no address yet, each part in the order it came in. `routes` says what may be promised of each.
  */
 export async function openRoutesFirst<T extends { roleId: number }>(
   userId: number,
@@ -86,6 +86,9 @@ export async function openRoutesFirst<T extends { roleId: number }>(
     jobs.map((job) => job.roleId),
     clock,
   );
-  const isOpen = (job: T) => routes.get(job.roleId)?.isOpen === true;
-  return { jobs: [...jobs.filter(isOpen), ...jobs.filter((job) => !isOpen(job))], routes };
+  const place = (job: T) => {
+    const route = routes.get(job.roleId);
+    return route?.isOpen ? 0 : canStartToday(route) ? 1 : 2;
+  };
+  return { jobs: [0, 1, 2].flatMap((at) => jobs.filter((job) => place(job) === at)), routes };
 }

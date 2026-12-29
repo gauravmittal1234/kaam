@@ -123,9 +123,9 @@ test('with no address there, the pitch says so before it is written and goes by 
   // On the card, on the job, and on the step before the writing.
   await page.goto('/matches');
   const card = page.getByTestId('match-row').filter({ hasText: title });
-  await expect(card.getByTestId('pitch-route')).toHaveText('On their site: no address yet');
+  await expect(card.getByTestId('pitch-route')).toHaveText('Apply on their site');
   await openRole(page, title);
-  await expect(page.getByTestId('pitch-route').first()).toHaveText('On their site: no address yet');
+  await expect(page.getByTestId('pitch-route').first()).toHaveText('Apply on their site');
   await page
     .getByRole('link', { name: `Start pitch for ${title}` })
     .filter({ visible: true })

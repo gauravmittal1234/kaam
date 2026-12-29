@@ -16,6 +16,13 @@ export interface PitchRoute {
   applyUrl: string | null;
 }
 
+/**
+ * A pitch started today can be used today: by email or on Rolish, or, with no address, with the
+ * application on the company's own page.
+ */
+export const canStartToday = (route: PitchRoute | null | undefined): boolean =>
+  route?.isOpen === true || route?.kind === 'none';
+
 /** "5 Jan": the year is only in the way for a wait of days. */
 export const shortDay = (date: Date): string =>
   new Intl.DateTimeFormat('en-IN', {
@@ -36,7 +43,7 @@ export function routeText(route: PitchRoute): string {
         ? 'Goes to their careers inbox'
         : `Goes to ${route.to?.name ?? 'a person there'}`;
     case 'none':
-      return route.applyUrl ? 'On their site: no address yet' : 'No address yet';
+      return route.applyUrl ? 'Apply on their site' : 'No address yet';
     case 'closed':
       return 'Cannot be pitched now';
   }

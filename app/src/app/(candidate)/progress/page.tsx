@@ -14,6 +14,7 @@ import { getMatchReadiness } from '@/modules/matching';
 import { listNextSteps, type NextStep } from '@/modules/next-steps';
 import { listTracker, stageNames, type TrackerItem } from '@/modules/outreach';
 import { isPitchDraftingOn } from '@/modules/pitch';
+import { canStartToday } from '@/modules/pitch-routes';
 import { StartPitchButton } from '@/modules/pitch/components';
 import { isPrepOn } from '@/modules/prep';
 import { freshMatches } from '../fresh-matches';
@@ -131,7 +132,7 @@ async function BestJob({ userId, now }: { userId: number; now: Date }) {
     );
   }
   // Nothing here promises a pitch that has nowhere to go today.
-  const isOpen = matches?.routes.get(best.roleId)?.isOpen === true;
+  const isOpen = canStartToday(matches?.routes.get(best.roleId));
   const logo = (await getCompanyLogos([best.companyId])).get(best.companyId) ?? null;
   return (
     <NextJob
