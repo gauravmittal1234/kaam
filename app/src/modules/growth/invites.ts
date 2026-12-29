@@ -6,14 +6,13 @@ import { getLogger } from '@/lib/logger';
 import { listClosedAddresses } from '@/modules/account-deletion';
 import { looksAutomated } from '@/modules/outreach/page';
 import { arePlansOn, getAllowance, giveGift } from '@/modules/plans';
+import { GIFT_PITCHES, REWARDED_FRIENDS_A_YEAR } from './limits';
 import {
   firstNameOf,
-  GIFT_PITCHES,
   inboxOf,
   isCode,
   isSomebodyNew,
   newCode,
-  REWARDED_FRIENDS_A_YEAR,
   VISITS_COUNTED_A_DAY,
   yearStart,
 } from './rules';

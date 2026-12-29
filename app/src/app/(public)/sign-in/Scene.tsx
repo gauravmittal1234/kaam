@@ -6,7 +6,11 @@ import styles from './Scene.module.css';
  * What happens on each side, in one picture: a job, the case study written for it, the answer.
  * The name and the company follow what is typed in the form. Examples, and they say so.
  */
-export function CandidateScene() {
+export function CandidateScene({
+  caption = 'An example. The people, the company and the figures are made up.',
+}: {
+  caption?: string;
+}) {
   return (
     <figure className={styles.scene} data-for="candidate">
       <div className={styles.stage} aria-hidden="true">
@@ -61,7 +65,7 @@ export function CandidateScene() {
           </div>
         </div>
       </div>
-      <figcaption>An example. The people, the company and the figures are made up.</figcaption>
+      <figcaption>{caption}</figcaption>
     </figure>
   );
 }

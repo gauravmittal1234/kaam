@@ -18,6 +18,8 @@ import { AddOutsideOffer, OwnOfferList } from '@/modules/offers/components';
 import { getConversation, getTrackerPitch, mailState, reachedStage } from '@/modules/outreach';
 import { DoorsLink } from '@/modules/doors/components/DoorsLink';
 import { AddElsewhere, TrackerDetail, type ApplicationStep } from '@/modules/outreach/components';
+import { giftTerms, mayNudge } from '@/modules/growth';
+import { InviteNudge } from '@/modules/growth/components';
 import { MoreMenu } from '@/modules/matching/components';
 import { TimelineItem } from '@/modules/outreach/components/ApplicationView';
 import { getPayView } from '@/modules/pay';
@@ -108,6 +110,10 @@ export default async function ApplicationPage({
     ![view.first, ...view.followUps].some((message) => message?.toName);
   const hasReminder = isAlone && (await getReminder(user.id, pitchId)) !== null;
 
+  // Once in all, while the good news is fresh.
+  const lastReply = view.timeline.findLast((event) => event.kind === 'reply_received');
+  const isNudged =
+    !isOver && (await mayNudge(user.id, { sentAt: view.sentAt, repliedAt: lastReply?.occurredAt ?? null }));
   return (
     <TrackerDetail
       view={view}
@@ -167,6 +173,11 @@ export default async function ApplicationPage({
               companyName: view.companyName,
             }}
           />
+        ) : null
+      }
+      after={
+        isNudged ? (
+          <InviteNudge isAnswered={lastReply !== undefined} pitches={giftTerms().pitches} />
         ) : null
       }
       aside={pay && isAnswered ? <PayCard view={pay} /> : null}

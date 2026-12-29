@@ -4,13 +4,7 @@ import { redirect } from 'next/navigation';
 import { cache } from 'react';
 import { Brand } from '@/components/shell/TopBar';
 import { CompanyMark } from '@/components/ui';
-import {
-  getCurrentUser,
-  homePathFor,
-  readCameBy,
-  sharedJobId,
-  sharedJobPath,
-} from '@/lib/auth';
+import { getCurrentUser, homePathFor, readCameBy, sharedJobId, sharedJobPath } from '@/lib/auth';
 import { forgetInviteAction } from '@/app/actions/auth';
 import { getCurrentStaff } from '@/lib/auth/staff-request';
 import { getConfig } from '@/lib/config';
@@ -37,14 +31,17 @@ export async function generateMetadata({ searchParams }: Props): Promise<Metadat
   const title = `${job.title} at ${job.companyName}`;
   const facts = [job.place, job.work, job.pay].filter(Boolean).join(' · ');
   const description = `${facts}. See the job and apply on ${appName}.`;
-  const url = `${appUrl}${sharedJobPath(job.roleId)}`;
+  const images = [
+    { url: `${appUrl}/job-picture/${job.roleId}`, width: 1200, height: 630, alt: title },
+  ];
   return {
     title,
     description,
     // A door to one job, not a page to find by searching. It closes with the job.
     robots: { index: false },
-    openGraph: { type: 'website', siteName: appName, title, description, url },
-    twitter: { card: 'summary', title, description },
+    // No address of its own: a site that is given one shares that, and the team member's link is lost.
+    openGraph: { type: 'website', siteName: appName, title, description, images },
+    twitter: { card: 'summary_large_image', title, description, images },
   };
 }
 

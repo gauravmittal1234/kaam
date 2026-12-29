@@ -3,10 +3,6 @@ import { fromIndiaClock, indiaDate } from '@/lib/india-time';
 
 /** The rules of the loops that need no database. */
 
-/** Pitches for each of the two, when a friend sends a first one. */
-export const GIFT_PITCHES = 2;
-/** Friends one person can be given something for in a calendar year, in India. */
-export const REWARDED_FRIENDS_A_YEAR = 10;
 /** Past this many in a day a link is no longer counted: the number is a help, not a meter. */
 export const VISITS_COUNTED_A_DAY = 500;
 

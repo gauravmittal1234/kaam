@@ -5,9 +5,12 @@ import {
   getCompanyRole,
   getHiringAccount,
   getRoleCriteria,
+  getSharedRole,
   listApplicants,
   requireVerifiedHiringPage,
 } from '@/modules/hiring';
+import { getRoleShare, sharePath, shareWords } from '@/modules/growth';
+import { ShareRole } from '@/modules/growth/components';
 import { CompanyOnHold, RoleDetailView } from '@/modules/hiring/components';
 
 export const metadata: Metadata = { title: 'Role' };
@@ -37,6 +40,11 @@ export default async function HiringRolePage({
     searchParams,
     getRoleCriteria(actor, role.roleId),
   ]);
+  const { appUrl } = getConfig();
+  // The same rule as the link itself: only while anybody may read it.
+  const shared = role.isEditable && role.isOpen ? await getSharedRole(role.roleId) : null;
+  const own = shared ? await getRoleShare(actor, role.roleId) : null;
+  const link = own ? `${appUrl}${sharePath(own.code)}` : `${appUrl}/matches/${role.roleId}`;
   return (
     <RoleDetailView
       role={role}
@@ -45,7 +53,21 @@ export default async function HiringRolePage({
       isInReview={!account.company?.isReviewed}
       isJustPosted={posted === '1' && role.total === 0}
       lookFor={lookFor}
-      shareUrl={`${getConfig().appUrl}/matches/${role.roleId}`}
+      shareUrl={link}
+      share={
+        shared && own ? (
+          <ShareRole
+            roleId={role.roleId}
+            title={shared.title}
+            host={new URL(appUrl).host}
+            link={link}
+            words={shareWords(shared, shared.companyName, link)}
+            you={account.displayName ?? 'You'}
+            counts={own.counts}
+            isOnRolish={shared.isOnRolish}
+          />
+        ) : null
+      }
     />
   );
 }

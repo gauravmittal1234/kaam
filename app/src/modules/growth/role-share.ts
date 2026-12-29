@@ -79,10 +79,14 @@ export async function markRoleShared(
 /** The role behind a link, only while anybody may read it. Every other case is the same nothing. */
 export async function openRoleShare(
   code: unknown,
-): Promise<{ shareId: number; roleId: number } | null> {
+): Promise<{ shareId: number; roleId: number; companyId: number } | null> {
   if (!isCode(code)) return null;
   const [share] = await getDb()
-    .select({ shareId: roleShares.id, roleId: roleShares.roleId })
+    .select({
+      shareId: roleShares.id,
+      roleId: roleShares.roleId,
+      companyId: roleShares.companyId,
+    })
     .from(roleShares)
     .where(eq(roleShares.code, code))
     .limit(1);
@@ -133,22 +137,6 @@ export async function settleApplied(roleId: number | null = null): Promise<void>
        AND ($1::int IS NULL OR a.role_id = $1)`,
     [roleId],
   );
-}
-
-/** The words we suggest. The team member changes them, and posts them themself. */
-export function shareWords(
-  role: { title: string; place: string; isOnRolish: boolean },
-  companyName: string,
-  link: string,
-): string {
-  const where = role.place ? ` (${role.place})` : '';
-  return [
-    `We are hiring: ${role.title} at ${companyName}${where}.`,
-    role.isOnRolish
-      ? 'Answer with an idea, not just a resume: what would you do first in this job, and why?'
-      : 'You can read the whole job without an account.',
-    `Read the job and apply: ${link}`,
-  ].join('\n\n');
 }
 
 /** For a caller that has only a number from the browser. */

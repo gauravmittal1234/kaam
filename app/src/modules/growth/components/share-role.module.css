@@ -1,0 +1,185 @@
+/* One surface: what to do at the left, the post itself, as it will look, at the right. */
+.part {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+  margin-top: 8px;
+  border-radius: 20px;
+  background: var(--ind-soft);
+  overflow: hidden;
+}
+.say {
+  display: flex;
+  flex-direction: column;
+  padding: 32px;
+}
+.say h2 {
+  font: 600 28px/34px var(--disp);
+  letter-spacing: -0.025em;
+}
+.say > p {
+  margin-top: 8px;
+  font: var(--t-read);
+  color: var(--ink2);
+  text-wrap: pretty;
+}
+.ways {
+  display: grid;
+  gap: 8px;
+  margin: 24px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.ways li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.ways span {
+  font: var(--t-meta);
+  font-weight: 600;
+  color: var(--green);
+}
+.brought {
+  margin-top: auto;
+  padding-top: 28px;
+}
+.brought h3 {
+  font: var(--t-row);
+}
+.brought p {
+  margin-top: 4px;
+  font: var(--t-meta);
+  color: var(--ink2);
+}
+.brought table {
+  width: 100%;
+  margin-top: 4px;
+  border-collapse: collapse;
+}
+.brought thead th {
+  padding: 4px 0;
+  font: var(--t-small);
+  color: var(--ink2);
+}
+.brought :is(th, td) {
+  text-align: right;
+}
+.brought th:first-child {
+  text-align: left;
+}
+.brought tbody :is(th, td) {
+  padding: 10px 0;
+  border-top: 1px solid var(--ind-band);
+  vertical-align: top;
+}
+.brought tbody th {
+  font: var(--t-label);
+  overflow-wrap: anywhere;
+}
+.brought td {
+  width: 72px;
+  font: 600 16px/20px var(--disp);
+  font-variant-numeric: tabular-nums;
+}
+.brought svg {
+  display: block;
+  width: 100%;
+  height: 6px;
+  margin-top: 6px;
+  border-radius: 3px;
+}
+.brought rect {
+  fill: var(--ind);
+}
+
+/* ---- the post ---- */
+.post {
+  align-self: end;
+  min-width: 0;
+  margin: 32px 32px 0 0;
+  padding: 20px 0 0;
+  border-radius: 16px 16px 0 0;
+  background: var(--surface);
+  box-shadow: var(--shadow-pop);
+}
+.by {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 0 20px;
+}
+.by span {
+  font: var(--t-meta);
+  color: var(--mute);
+}
+.by b {
+  display: block;
+  font: var(--t-label);
+  color: var(--ink);
+}
+.post textarea {
+  display: block;
+  width: calc(100% - 16px);
+  min-height: 176px;
+  margin: 8px;
+  padding: 8px 12px;
+  border: 1px solid transparent;
+  border-radius: var(--r-md);
+  background: none;
+  color: var(--ink);
+  font: 400 16px/22px var(--body);
+  resize: vertical;
+  field-sizing: content;
+  transition: border-color var(--fast);
+}
+.post textarea:hover {
+  border-color: var(--control);
+}
+.post textarea:focus {
+  border-color: var(--ind);
+  outline: 2px solid var(--ind-band);
+}
+.post figure {
+  margin: 0;
+  background: var(--sunken);
+}
+.post img {
+  display: block;
+  width: 100%;
+  height: auto;
+  background: var(--ind);
+}
+.post figcaption {
+  padding: 12px 20px 16px;
+  font: var(--t-meta);
+  color: var(--ink2);
+}
+.post figcaption b {
+  display: block;
+  font: var(--t-label);
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+@media (max-width: 860px) {
+  .part {
+    grid-template-columns: minmax(0, 1fr);
+    border-radius: 16px;
+  }
+  .say {
+    padding: 24px 16px;
+  }
+  .say h2 {
+    font-size: 24px;
+    line-height: 30px;
+  }
+  .ways button {
+    flex: 1;
+  }
+  .post {
+    order: -1;
+    margin: 12px 12px 0;
+    border-radius: 14px;
+    overflow: hidden;
+  }
+}

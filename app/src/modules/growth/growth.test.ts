@@ -47,8 +47,8 @@ import {
   markRoleShared,
   openRoleShare,
   recordShareArrival,
-  shareWords,
 } from './role-share';
+import { shareWords } from './share-rules';
 import { listGrowthWeeks } from './stats';
 import {
   decideVouch,

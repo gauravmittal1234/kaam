@@ -182,7 +182,7 @@ test('a hiring user checks their work email, posts a role, and a candidate finds
   await expect(hiring.page.getByText('Posted on Rolish').first()).toBeVisible();
   // It says that it worked and gives the link; nothing asks to improve what was just written.
   await expect(hiring.page.getByTestId('role-posted')).toContainText('Your role is live');
-  await expect(hiring.page.getByTestId('role-posted')).toContainText(`/matches/${roleId}`);
+  await expect(hiring.page.getByTestId('share-role')).toContainText(title);
   await expect(hiring.page.getByRole('link', { name: 'Improve the role' })).toHaveCount(0);
   // The description is shown as text: the script in it did not run.
   await expect(hiring.page.getByTestId('role-description')).toContainText('<script>');

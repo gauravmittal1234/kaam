@@ -483,15 +483,7 @@ function RoleBoard({ role, applicants }: { role: CompanyRoleDetail; applicants: 
 }
 
 /** Right after posting: that it worked, whether anybody can apply, and the link to send around. */
-function Posted({
-  isInReview,
-  isLink,
-  shareUrl,
-}: {
-  isInReview: boolean;
-  isLink: boolean;
-  shareUrl: string;
-}) {
+function Posted({ isInReview, isLink }: { isInReview: boolean; isLink: boolean }) {
   return (
     <Card data-testid="role-posted">
       <div className={styles.posted} role="status">
@@ -509,16 +501,6 @@ function Posted({
           </p>
         </div>
       </div>
-      {isInReview ? null : (
-        <div className={styles.share}>
-          <div>
-            <b>Share it</b>
-            <p>Whoever opens it sees the role and the pay first, then signs in to apply.</p>
-          </div>
-          <code>{shareUrl.replace(/^https?:\/\//, '')}</code>
-          <CopyLink url={shareUrl} />
-        </div>
-      )}
     </Card>
   );
 }
@@ -576,6 +558,7 @@ export function RoleDetailView({
   isInReview,
   isJustPosted = false,
   shareUrl,
+  share = null,
   lookFor,
 }: {
   role: CompanyRoleDetail;
@@ -586,6 +569,8 @@ export function RoleDetailView({
   isJustPosted?: boolean;
   /** Where a candidate reads it. */
   shareUrl: string;
+  /** The part to share it with, while anybody can apply. */
+  share?: ReactNode;
   /** What the team agreed to look for. */
   lookFor: RoleCriteria;
 }) {
@@ -642,13 +627,11 @@ export function RoleDetailView({
         }
       />
       {isJustPosted && role.isEditable && role.isOpen ? (
-        <Posted
-          isInReview={isInReview}
-          isLink={posted?.applyMethod === 'link'}
-          shareUrl={shareUrl}
-        />
+        <Posted isInReview={isInReview} isLink={posted?.applyMethod === 'link'} />
       ) : null}
       {role.isEditable && role.isOpen && !isJustPosted ? <TipSlot id="role-found" /> : null}
+      {/* With nobody there yet, this is what to do. Later the people come first. */}
+      {role.total === 0 ? share : null}
       <section className={styles.part} data-testid="role-applications">
         <header className={styles.partHead}>
           <h2>
@@ -687,6 +670,7 @@ export function RoleDetailView({
         )}
         <OnlyNewest count={applicants.length} limit={APPLICANTS_SHOWN} what="applicants" />
       </section>
+      {role.total === 0 ? null : share}
       <LookFor roleId={role.roleId} lookFor={lookFor} />
       <section className={styles.part}>
         <h2>What candidates read</h2>

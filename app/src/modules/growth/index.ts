@@ -38,10 +38,10 @@ export {
   recordShareArrival,
   roleIdFrom,
   sharePath,
-  shareWords,
   type RoleShare,
 } from './role-share';
-export { GIFT_PITCHES, REWARDED_FRIENDS_A_YEAR } from './rules';
+export { GIFT_PITCHES, REWARDED_FRIENDS_A_YEAR } from './limits';
+export { shareWords } from './share-rules';
 export { listGrowthWeeks, type GrowthWeek } from './stats';
 export {
   decideVouch,
