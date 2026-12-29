@@ -1,4 +1,4 @@
-import { DEFAULT_FILTERS, OLD_POSTING_DAYS, type MatchFilters } from './types';
+import { DEFAULT_FILTERS, OLD_POSTING_DAYS, type MatchFilters, type MatchReason } from './types';
 
 /** Words for the Matches screens. Plain functions: safe on the server and in the browser. */
 
@@ -57,6 +57,30 @@ export function briefReason(text: string): string {
     .replace(/^Mentions (\d+ of your skills): .*$/, '$1')
     .split('. ')[0]!
     .replace(/\.$/, '');
+}
+
+/** On a card, beside a score that rests on little. `fewDetails` says why, on the job's page. */
+export const FEW_DETAILS = 'Few details in the post';
+
+/**
+ * A score that rests on little: the posting gives no pay and names at most one of their skills,
+ * so mostly the title, the level and the place were compared. The score and the word for it
+ * stand; this is said beside them. Null: there is enough to go on.
+ */
+export function fewDetails({
+  pay,
+  reasons,
+}: {
+  /** What the posting states. */
+  pay: object | null;
+  reasons: Pick<MatchReason, 'kind' | 'dimension' | 'text'>[];
+}): string | null {
+  const skills = reasons.find(({ kind, dimension }) => kind === 'fit' && dimension === 'skills');
+  const named = Number(/^Mentions (\d+) of your skills/.exec(skills?.text ?? '')?.[1] ?? 0);
+  if (pay || named > 1) return null;
+  return `${FEW_DETAILS}: pay is not stated, and it names ${
+    named === 1 ? 'one' : 'none'
+  } of your skills.`;
 }
 
 /** A posting that has been up so long that it may be filled. */

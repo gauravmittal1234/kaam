@@ -8,6 +8,7 @@ import {
   InboxReply,
   InboxThread,
 } from '@/components/ui';
+import { sharedText } from '@/lib/shared-facts';
 import type { OwnApplication, OwnThread } from '../candidate';
 import { formatDayTime, plural, STAGE_TONE } from '../format';
 import { STAGE_LABEL, THREAD_ON_HOLD } from '../types';
@@ -36,7 +37,7 @@ export function AlsoOnRolishNotice({
       <span>
         People at {companyName} whose work email is checked also see it on Rolish: your name, this
         email, the case study and the tailored resume{hasVoiceIntro ? ', and your voice intro' : ''}
-        . Nothing else about you, and never your pay.
+        . Nothing else about you unless you tick it, and never your pay.
       </span>
     </p>
   );
@@ -54,6 +55,7 @@ function StageSeen({ application }: { application: OwnApplication | undefined })
 
 /** On the candidate's tracker page for one pitch: where the application stands with the company. */
 export function OwnApplicationCard({ application }: { application: OwnApplication }) {
+  const shared = sharedText(application.shared);
   return (
     <Card data-testid="hiring-application-card" data-application-id={application.applicationId}>
       <StageSeen application={application} />
@@ -72,10 +74,18 @@ export function OwnApplicationCard({ application }: { application: OwnApplicatio
         {application.timeline.map((event) => (
           <li key={event.id}>
             <span>{event.text}</span>
+            {event.teamLine ? <q>{event.teamLine}</q> : null}
             <span className={styles.small}>{formatDayTime(event.occurredAt)}</span>
           </li>
         ))}
       </ol>
+      {shared.length > 0 ? (
+        <div className={styles.section}>
+          <p className={styles.small} data-testid="also-shared">
+            You also shared: {shared.join(' · ')}
+          </p>
+        </div>
+      ) : null}
       {application.isOnHold ? (
         <div className={styles.section}>
           <p className={styles.small} data-testid="hiring-on-hold">
@@ -111,6 +121,7 @@ function eventsOf({ pitchId, stage, timeline }: OwnApplication): ThreadEvent[] {
     id: `e${event.id}`,
     text: `${event.line}.`,
     at: event.occurredAt,
+    note: event.teamLine,
     open:
       icon && index === timeline.length - 1
         ? { href: `/tracker/${pitchId}`, label: 'See it', icon }

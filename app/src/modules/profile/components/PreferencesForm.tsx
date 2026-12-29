@@ -3,6 +3,7 @@
 import { useRouter } from 'next/navigation';
 import { useEffect, useId, useRef, useState, useTransition, type ReactNode } from 'react';
 import { savePreferencesAction } from '@/app/actions/profile';
+import { takeSharedJobAction } from '@/app/actions/shared-job';
 import { flushSync } from 'react-dom';
 import { reach } from '@/components/forms';
 import {
@@ -15,9 +16,12 @@ import {
   StepView,
   TagInput,
   useToast,
+  withTyped,
   type IconName,
 } from '@/components/ui';
 import { SettingsFrame } from '@/modules/accounts/components';
+import { MOST_POSTED_PAY, payProblem, payReadBack } from '@/lib/pay-figures';
+import { lakhOf, parseLakh } from '@/lib/rupees';
 import { ENGAGEMENT_LABEL, ENGAGEMENTS, type Engagement } from '@/lib/engagement';
 import {
   COMPANY_SIZE_BANDS,
@@ -52,23 +56,12 @@ const CITY_SUGGESTIONS = [
   'Ahmedabad',
 ];
 
-const RUPEES_PER_LAKH = 100_000;
-const toLakhs = (rupees: number | null) =>
-  rupees === null ? '' : String(Math.round((rupees / RUPEES_PER_LAKH) * 100) / 100);
-/** "32" or "32.5" lakhs to whole rupees; null when empty; 'bad' when not a number. */
-function toRupees(lakhs: string): number | null | 'bad' {
-  const trimmed = lakhs.trim();
-  if (trimmed === '') return null;
-  if (!/^\d{1,5}(\.\d{1,2})?$/.test(trimmed)) return 'bad';
-  return Math.round(Number(trimmed) * RUPEES_PER_LAKH);
-}
+const toLakhs = (rupees: number | null) => (rupees === null ? '' : lakhOf(rupees));
 
-/** What was typed, read back in full, so that a wrong figure shows. */
-function readBack(lakhs: string): string {
-  const rupees = toRupees(lakhs);
-  return typeof rupees === 'number'
-    ? `₹${rupees.toLocaleString('en-IN')} a year`
-    : 'In ₹ lakh a year, for example 32';
+/** What is wrong with their own figure. A small one is theirs to say; a huge one is a slip. */
+function wrongPay(rupees: number | null): string | null {
+  if (rupees === null || (rupees >= 0 && rupees <= MOST_POSTED_PAY.year)) return null;
+  return payProblem('year', rupees);
 }
 
 function Toggles<T extends string>({
@@ -115,7 +108,6 @@ function Toggles<T extends string>({
 /** What stopped a save, at the group or field it is about, in the order of the page. */
 type Place = 'roles' | 'places' | 'minimum' | 'current';
 type Wrong = Partial<Record<Place, string>>;
-const NOT_A_NUMBER = 'Enter pay in lakhs a year as a number, like 32 or 32.5.';
 
 export interface PreferencesFormProps {
   initial: Preferences;
@@ -218,13 +210,19 @@ export function PreferencesForm({
   const [notice, setNotice] = useState(
     initial.noticePeriodDays === null ? '' : String(initial.noticePeriodDays),
   );
+  /** Typed and not added: it counts as an answer as soon as they go on. */
+  const [typedRole, setTypedRole] = useState('');
+  const [typedCity, setTypedCity] = useState('');
   const [minimumPay, setMinimumPay] = useState(toLakhs(pay.minimumPayInr));
   const [currentPay, setCurrentPay] = useState(toLakhs(pay.currentPayInr));
 
   const [step, setStep] = useState(0);
+  /** The lists with what still stands in their boxes. */
+  const roleAnswers = withTyped(roleTitles, typedRole, LIMITS.preferenceValues);
+  const placeAnswers = withTyped(locations, typedCity, LIMITS.preferenceValues);
   const answers = JSON.stringify([
-    roleTitles,
-    locations,
+    roleAnswers,
+    placeAnswers,
     isOpenToRemote,
     industries,
     fundingStages,
@@ -236,6 +234,16 @@ export function PreferencesForm({
   ]);
   const [saved, setSaved] = useState(answers);
   const isEdited = answers !== saved;
+  /** What was typed becomes an entry like the others. */
+  function takeTyped() {
+    setRoleTitles(roleAnswers);
+    setLocations(placeAnswers);
+    setTypedRole('');
+    setTypedCity('');
+  }
+  /** An answer that is being changed is not wrong until it is looked at again. */
+  const mend = (place: Place) =>
+    setWrong((now) => Object.fromEntries(Object.entries(now).filter(([key]) => key !== place)));
   // What is filled in is one line each; the first time, every part is open.
   const [opened, setOpened] = useState<readonly PartName[]>(initial.isSaved ? [] : PARTS);
   const toggle = (part: PartName) =>
@@ -252,13 +260,15 @@ export function PreferencesForm({
   }, []);
 
   function check() {
-    const minimum = toRupees(minimumPay);
-    const current = toRupees(currentPay);
+    const minimum = parseLakh(minimumPay);
+    const current = parseLakh(currentPay);
+    const [wrongMinimum, wrongCurrent] = [wrongPay(minimum), wrongPay(current)];
     const found: Wrong = {};
-    if (roleTitles.length === 0) found.roles = 'Add at least one role you want.';
-    if (locations.length === 0 && !isOpenToRemote) found.places = 'Add a city, or choose remote.';
-    if (minimum === 'bad') found.minimum = NOT_A_NUMBER;
-    if (current === 'bad') found.current = NOT_A_NUMBER;
+    if (roleAnswers.length === 0) found.roles = 'Add at least one role you want.';
+    if (placeAnswers.length === 0 && !isOpenToRemote)
+      found.places = 'Add a city, or choose remote.';
+    if (wrongMinimum) found.minimum = wrongMinimum;
+    if (wrongCurrent) found.current = wrongCurrent;
     return { minimum, current, found };
   }
 
@@ -272,6 +282,7 @@ export function PreferencesForm({
 
   /** On the first run: on to the next question, once this one is answered. */
   function next() {
+    takeTyped();
     const here = Object.entries(check().found).filter(
       ([place]) => STEP_OF[place as Place] === step,
     );
@@ -286,9 +297,10 @@ export function PreferencesForm({
 
   function submit() {
     const { minimum, current, found } = check();
+    takeTyped();
     setError(null);
     setWrong(found);
-    if (minimum === 'bad' || current === 'bad' || Object.keys(found).length) {
+    if (Object.keys(found).length > 0) {
       // The first message may be far from the button that was pressed.
       const [first] = Object.keys(found);
       const closed = Object.keys(found).map((place) => PART_OF[place as Place]);
@@ -301,8 +313,8 @@ export function PreferencesForm({
 
   function save(ownPay: OwnPay, done: string) {
     const input: PreferencesInput = {
-      roleTitles,
-      locations,
+      roleTitles: roleAnswers,
+      locations: placeAnswers,
       isOpenToRemote,
       industries,
       fundingStages,
@@ -321,7 +333,9 @@ export function PreferencesForm({
       setSaved(answers);
       setOpened([]);
       toast(done);
-      if (hasProfile) router.push('/matches');
+      // Somebody who came by the link of one job goes on to it.
+      const job = hasProfile ? await reach(() => takeSharedJobAction()) : null;
+      if (hasProfile) router.push(typeof job === 'string' ? job : '/matches');
       router.refresh();
     });
   }
@@ -338,7 +352,12 @@ export function PreferencesForm({
         label="Roles you want"
         noun="role"
         values={roleTitles}
-        onChange={setRoleTitles}
+        onChange={(values) => {
+          mend('roles');
+          setRoleTitles(values);
+        }}
+        typed={typedRole}
+        onTyped={setTypedRole}
         max={LIMITS.preferenceValues}
         placeholder="For example, Product Manager"
         suggestions={fromProfile.roles}
@@ -379,7 +398,12 @@ export function PreferencesForm({
           label={firstRun ? 'Cities' : 'Where'}
           noun="location"
           values={locations}
-          onChange={setLocations}
+          onChange={(values) => {
+            mend('places');
+            setLocations(values);
+          }}
+          typed={typedCity}
+          onTyped={setTypedCity}
           max={LIMITS.preferenceValues}
           placeholder="Type a city"
           suggestions={cities}
@@ -392,13 +416,16 @@ export function PreferencesForm({
         <input
           type="checkbox"
           checked={isOpenToRemote}
-          onChange={(event) => setRemote(event.target.checked)}
+          onChange={(event) => {
+            mend('places');
+            setRemote(event.target.checked);
+          }}
         />
         <i aria-hidden="true" />
       </label>
     </>
   );
-  const typedMinimum = Number(minimumPay);
+  const typedMinimum = (parseLakh(minimumPay) ?? 0) / 100_000;
   const payFields = (
     <>
       <div className={styles.pay}>
@@ -410,21 +437,27 @@ export function PreferencesForm({
             after="lakh a year"
             name="minimumPayLakhs"
             value={minimumPay}
-            onChange={(event) => setMinimumPay(event.target.value)}
+            onChange={(event) => {
+              mend('minimum');
+              setMinimumPay(event.target.value);
+            }}
             inputMode="decimal"
             autoComplete="off"
-            hint={readBack(minimumPay)}
+            hint={payReadBack('year', minimumPay)}
             error={wrong.minimum}
           />
           <input
             type="range"
             aria-label="Minimum pay, by sliding"
-            aria-valuetext={readBack(minimumPay)}
+            aria-valuetext={payReadBack('year', minimumPay)}
             min={0}
             max={SLIDER_END}
             step={1}
             value={Number.isFinite(typedMinimum) ? Math.min(typedMinimum, SLIDER_END) : 0}
-            onChange={(event) => setMinimumPay(event.target.value)}
+            onChange={(event) => {
+              mend('minimum');
+              setMinimumPay(event.target.value);
+            }}
           />
           <p className={styles.ends} aria-hidden="true">
             <span>₹0</span>
@@ -439,10 +472,13 @@ export function PreferencesForm({
           after="lakh a year"
           name="currentPayLakhs"
           value={currentPay}
-          onChange={(event) => setCurrentPay(event.target.value)}
+          onChange={(event) => {
+            mend('current');
+            setCurrentPay(event.target.value);
+          }}
           inputMode="decimal"
           autoComplete="off"
-          hint={readBack(currentPay)}
+          hint={payReadBack('year', currentPay)}
           error={wrong.current}
         />
       </div>
@@ -608,7 +644,7 @@ export function PreferencesForm({
             id="pay"
             title="Pay"
             says={[
-              typeof toRupees(minimumPay) === 'number'
+              parseLakh(minimumPay)
                 ? `At least ₹${minimumPay.trim()} lakh a year`
                 : 'No minimum: every pay is shown',
               'Hidden from hiring teams',

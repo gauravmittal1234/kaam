@@ -644,3 +644,52 @@
 | 658 | A stage set by hand can go back, only to Sent or Heard back, and never past an interview, an offer or a stage the team set | Slips happen; real events stay true | Yes |
 | 659 | A stage taken back within 10 minutes is left off the timeline; the records stay | The timeline tells what happened | Yes |
 | 660 | Applying on Rolish is confirmed in a sheet; the second reading page is gone, and the Rolish card is part of the job's header | The same text was read twice | Yes |
+| 661 | Words still standing in an entry box (role, city, skill) count on Next or Save | People do not press Enter first | Yes |
+| 662 | Reading a failed resume again uses the kept file, and counts as one of the 10 a day | One press, and the cost of the AI stays capped | Yes |
+| 663 | On a line that was not found in the resume, Right, Fix and Leave out have equal weight | An honest default | Yes |
+| 664 | With no job that fits, Home and Jobs show the nearest three and what each misses, with one press to add a city | The way on is a near job, not a form | Yes |
+| 665 | The sign-in email stands on the person's own resume until they remove it, and removing it covers the resume in a pitch too. The web resume still shows only what was ticked (457, 606) | Nobody could answer the resume | Yes |
+| 666 | Top search shows own applications first, then exact names, then the search row, then the rest (changes 651) | Enter should open what was named | Yes |
+| 667 | The list on Home is called "Next for you", and an interview says its day (changes the wording of 617) | It holds things that are not today | Yes |
+| 668 | With a filter on, only the open tab shows a count | The other counts ignored the filter | Yes |
+| 669 | "Your plan" has no tip | It competed with the next step | Yes |
+| 670 | An offer refuses a start date in the past or over a year away, variable pay above twice the fixed, and a joining bonus above a year's fixed. Variable or bonus above half the fixed, a total above the posted range, and unusual figures each need their own "Yes, I mean it". The server checks the same | A slip in an offer is costly, and only fixed pay was guarded | Yes, `offers/doubts.ts` |
+| 671 | The same offer terms cannot be sent twice | It would only confuse | Yes |
+| 672 | Times the team has booked or offered are drawn in the calendar. Offering one again needs a deliberate tick (column `may_overlap`) | Two interviewers may exist; a slip is far more common | Yes |
+| 673 | A half-written role is kept in the browser only, for 30 days, for each person, and goes on posting and sign-out | Nothing unfinished is stored on the server | Yes |
+| 674 | A pay range whose top is more than 2.5 times the bottom is asked about once | It is most often a slip | Yes, one number |
+| 675 | The reject button says "Decline"; the stage stays "Not moving forward" | "Pass" means cleared the round in Indian English | Yes |
+| 676 | Closing a role tells applicants nothing, and leaves them where they are | It is no decision about them | Yes |
+| 677 | A role cannot be shared until the company is reviewed | Nobody could apply | Yes |
+| 678 | A shared link shows the job before sign-in only when it is open, posted on Rolish, and by a reviewed company. Everything else looks like the plain sign-in page | No hint that a closed or private role exists | Yes |
+| 679 | The shared job is remembered in an httpOnly cookie for 7 days at most, until the first steps are done | The person comes back to the job they came for | Yes |
+| 680 | The shared job page is not for search engines | It closes with the job. Job pages for Google are a decision of their own | Yes |
+| 681 | The hiring account has its own page | "Account" opened partway down Company | Yes |
+| 682 | A company of 201 to 1,000 people uses the order for 50 to 500 (changes 51 and 52). An unknown size is not asked: the same order is used, and the size can still be set | The band covers two orders, and the question stopped a pitch that was ready. Waiting for the founder's yes (docs/PENDING.md) | Yes |
+| 683 | "Swap To and Copy" is kept with the recipient (`is_put_first`) | The person's choice must outlive a new sorting | Yes, needs a migration |
+| 684 | Unsaved words in a pitch, case study, resume, follow-up or reply are kept in the browser for 30 days, for each person, and go on saving, dropping, discarding and sign-out. A newer saved version is never written over unseen | It was lost without a word | Yes |
+| 685 | A plain request for a talk is not checked as a claim | It states no fact | Yes |
+| 686 | "Likely fit" stands in place of "Strong fit" when pay is not stated and at most one skill is named. The score does not change | The number stands on few facts | Yes |
+| 687 | A need met in part is marked as part, and says what is missing | It read as a full match | Yes |
+| 688 | "Heard back" can be set by hand from Sent. Follow-ups stop. The plan counts it as heard back, never as a reply that arrived | Rolish cannot see calls and WhatsApp | Yes |
+| 689 | A card on the board is moved in a small window, not by dragging | It works with a keyboard and on a phone | Yes |
+| 690 | While jobs wait to be worked out again, Jobs and Home say so and look again by themselves | After a changed city the old jobs stood there as if they were the answer | Yes |
+| 691 | The link of a role posted on Rolish shows the whole job to anybody who has the link. Signing in is asked only to apply. Search engines are still told not to list it | Nobody gives an email for a job they cannot read. Only what the company published is there | Yes |
+| 692 | Interview times run to 9 pm, and the calendar opens on the first day with at least six free times. On a phone, times that are past are left out | People with a job are often free only in the evening | Yes |
+| 693 | In the list of applicants the idea has two lines of its own, and the role stands under it only when there is more than one role | The idea is what people are chosen by, and it was cut off | Yes |
+| 694 | The website has guides for hiring teams too: a job description format and mails to candidates. Both are linked from the hiring page | Hiring teams had nothing to use while testing is private, and people search for both | Yes |
+| 695 | The number alone picks the fit word: Strong from 80, Good from 60, Partial below. "Few details in the post" stands beside it when pay is not stated and at most one skill is named. Replaces 686 | "85 Likely" beside "84 Strong" contradicted itself | Yes |
+| 696 | Home, Jobs and the morning email use one order: this morning's picks, then best first. A job that must wait says from when. The main suggestion is still the best one that can start today, and the email leaves out a company that cannot be written to yet. Changes 630 | Two orders looked like a mistake | Yes |
+| 697 | A CTC read from a pasted offer is never entered as fixed pay: Rolish says it and asks for the split. Dates like 01/02/2027 are read day first. A day without a year is the next such day, and the filled box shows the year | Never guess in silence about pay | Yes |
+| 698 | Notices have one place and look: bottom centre, white buttons and a cross. A box with a limit says what it cut from a paste and what is left | Two looks; and text was cut in the middle of a word without a word | Yes |
+| 699 | Notice period, city and "open to moving" reach a hiring team only when the candidate ticks each one, on the screen where the pitch goes. They are frozen with the application, and the team reads "not shared" otherwise. Pay is never shared | Teams in India ask for these first; it is the candidate's choice | Yes |
+| 700 | A team can search, sort and filter its own applicants, from six people up. The choices stand in the address. The words of a search do not: they are kept for half an hour in the browser and cleared at sign-out. Changes 92 | Sixty people cannot be read in a row; a name must not land in a log or a shared link | Yes |
+| 701 | A decline can carry the team's own line, up to 400 characters, shown to them first as the candidate will read it, in the app and the email. Changes 93 | Kinder than one fixed sentence | Yes |
+| 702 | A half-written role stays in the browser and is listed on Roles and Home as "Kept in this browser" | Small, and nothing is lost in silence | Yes |
+| 703 | The sample application a new team can open is text in the code, not a record | It can never be counted or taken for a person | Yes |
+| 704 | A checked hiring team can write what the company does and correct industry, funding and size, with "Added by the company's own hiring team" as the source. Reading our own list in again does not undo it. Candidates see the words once the company is reviewed | Every fact keeps a source, and the company knows itself best | Yes |
+| 705 | An interview or offer added by hand starts from "Which application?". The same company and role joins by itself; the same company with another role is asked about. A letter from a company with no application here gets a row of its own | One application was counted twice, or not at all | Yes |
+| 706 | When nobody else is planned, one follow-up goes to the person the first email went to, after 4 days, in the same thread, approved like any other. Never to a shared inbox. Adds to 52 and 68 | A second email to the same person is the most usual next step | Yes |
+| 707 | A reply is approved and sent with one press in the window that shows all of it. Follow-ups keep two steps. Changes 656 for replies | Three presses to answer somebody | Yes |
+| 708 | What to do stands in "Now and next"; the timeline is only what happened. After an answer there is no more advice to write to people on LinkedIn | The app gave advice that was out of date | Yes |
+| 709 | A time a person proposes in a reply can be added with one press, only when the day and the hour are certain | A wrong time costs an interview | Yes |

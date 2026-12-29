@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { ButtonLink, PageHeader, Stack, TipSlot } from '@/components/ui';
+import { ButtonLink, PageHeader, Stack } from '@/components/ui';
 import { requirePageUser } from '@/lib/auth';
 import { indiaDate } from '@/lib/india-time';
 import { getCompanyLogos } from '@/modules/companies';
@@ -66,7 +66,6 @@ export default async function ProgressPage() {
           />
         }
       />
-      <TipSlot id="plan-goal" />
       <Plan
         counts={view.counts}
         roleType={view.roleType}
@@ -116,7 +115,7 @@ async function DraftFirst({ step, items }: { step: NextStep; items: TrackerItem[
 async function BestJob({ userId, now }: { userId: number; now: Date }) {
   const { status } = await getMatchReadiness(userId);
   const matches = status === 'ready' ? await freshMatches(userId, now) : null;
-  const best = matches?.fresh.find((item) => item.isCompanyReviewed);
+  const best = matches?.best;
   if (!best) {
     return (
       <NextJob

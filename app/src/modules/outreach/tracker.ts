@@ -6,6 +6,7 @@ import {
   type OwnApplication,
 } from '@/modules/hiring';
 import { listPitches, type PitchSummary } from '@/modules/pitch';
+import type { ApplicationChoice } from './application-choice';
 import { channelMessage } from './page';
 import {
   countDraftsToApprove,
@@ -29,6 +30,7 @@ import { withoutSlips } from './slips';
 import { staleName } from './bounce';
 import { openReplyDraft } from './drafts';
 import { messageHash } from './hash';
+import { inThread, isSecondEmail } from './second-email';
 import { pageUrl } from './send';
 import { stageToGoBackTo } from './stage-back';
 import {
@@ -43,6 +45,7 @@ import {
   type Conversation,
   type ConversationEntry,
   type ConversationSummary,
+  type HeardBy,
   type Funnel,
   type MessageView,
   type ReplyView,
@@ -118,6 +121,7 @@ function messageView(
   rules: string[] = [],
   others: MessageRow[] = [],
 ): MessageView {
+  const first = others.find((other) => other.kind === 'first');
   const lost = others.find((other) => other.id === row.replacesMessageId);
   return {
     id: row.id,
@@ -148,6 +152,7 @@ function messageView(
           },
         }
       : {}),
+    ...(isSecondEmail(row, first) ? { again: { subject: inThread(first?.subject ?? null) } } : {}),
     draftFailure: row.draftFailure,
     approvedAt: row.approvedAt,
     sentAt: row.sentAt,
@@ -175,6 +180,16 @@ const replyView = (row: ReplyRow): ReplyView => ({
   isUnread: row.seenAt === null && isRealReply(row.category),
   isDeleted: row.bodyDeletedAt !== null,
 });
+
+/** Who says it was answered, when no reply to the email does. */
+function heardBy(
+  stage: TrackerStage,
+  replyCount: number,
+  team: OwnApplication | null | undefined,
+): HeardBy {
+  if (replyCount > 0 || !['replied', 'interview', 'offer'].includes(stage)) return null;
+  return teamStageOf(team) === stage ? 'team' : 'outside';
+}
 
 /** Who wrote last on a pitch somebody replied to, and whether that waits for the candidate. */
 function turnOf(
@@ -297,6 +312,18 @@ export async function listTracker(
   };
 }
 
+/** The caller's applications that have not ended: what an interview or an offer can belong to. */
+export async function listCurrentApplications(userId: number): Promise<ApplicationChoice[]> {
+  return (await listTracker(userId)).items
+    .filter((item) => !isEnded(item.stage))
+    .map(({ pitchId, roleTitle, companyName, stage }) => ({
+      pitchId,
+      roleTitle,
+      companyName,
+      stage,
+    }));
+}
+
 /** Counts per stage for the caller. Counts only: no rates. */
 export async function getFunnel(userId: number): Promise<{ funnel: Funnel; total: number }> {
   const { funnel, total } = await listTracker(userId);
@@ -392,6 +419,7 @@ export async function listConversations(
       stage,
       stageName: stageName({ stage, replyCount: real.length, team: teamSide(team) }),
       lastAt: latest(pitch.sentAt, last?.receivedAt, sent.at(-1)?.sentAt),
+      heard: heardBy(stage, real.length, team),
       lastReplyPreview: last ? clean(readable(last)).replace(/\s+/g, ' ').slice(0, 140) : null,
       unreadCount: real.filter((row) => row.seenAt === null).length,
       replyCount: real.length,
@@ -445,6 +473,7 @@ export async function getConversation(
     companyName: pitch.companyName,
     stage,
     stageName: stageName({ stage, replyCount: real.length, team: teamSide(team) }),
+    heard: heardBy(stage, real.length, team),
     entries,
     draft: draft ? messageView(draft, undefined, rules) : null,
     needsAnswer: turnOf(stage, messages, replies).needsAnswer,

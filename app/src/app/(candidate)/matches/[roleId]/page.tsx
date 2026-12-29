@@ -1,10 +1,12 @@
 import type { Metadata } from 'next';
 import { BackLink, ButtonLink, Stack, StatusPage } from '@/components/ui';
 import { requirePageUser } from '@/lib/auth';
+import { getSharedRole } from '@/modules/hiring';
 import { getMatchForRole } from '@/modules/matching';
 import { MatchActionsProvider } from '@/modules/matching/components';
 import { getRole } from '@/modules/roles';
 import { RoleDetail } from '../RoleDetail';
+import { SharedRoleCard } from '../SharedRoleCard';
 
 export const dynamic = 'force-dynamic';
 
@@ -21,7 +23,11 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const user = await requirePageUser('candidate');
   const roleId = await idFrom(params);
   const isTheirs = roleId !== null && (await getMatchForRole(user.id, roleId)) !== null;
-  const role = isTheirs ? await getRole(roleId, user.id) : null;
+  const role = isTheirs
+    ? await getRole(roleId, user.id)
+    : roleId
+      ? await getSharedRole(roleId)
+      : null;
   return { title: role ? role.title : 'Job not found' };
 }
 
@@ -29,6 +35,9 @@ export default async function RolePage({ params }: Props) {
   const user = await requirePageUser('candidate');
   const roleId = await idFrom(params);
   const detail = roleId ? await RoleDetail({ userId: user.id, roleId }) : null;
+  // A job they were sent the link of, before it has been compared with their profile.
+  const shared = !detail && roleId ? await getSharedRole(roleId) : null;
+  if (shared) return <SharedRoleCard userId={user.id} role={shared} />;
   if (!detail) {
     return (
       <StatusPage

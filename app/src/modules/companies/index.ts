@@ -55,6 +55,7 @@ export {
   savePrivateCompany,
   searchReviewedCompanies,
 } from './private';
+export { OWN_FACT_CHOICES, saveOwnFacts } from './own-words';
 export { FACT_FIELDS, type FactField } from './schema';
 export {
   BOARD_PROVIDERS,

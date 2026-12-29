@@ -14,6 +14,8 @@ import { getHiringPageActor, requireVerifiedHiring, requireVerifiedHiringPage } 
 const jar = vi.hoisted(() => ({ token: undefined as string | undefined }));
 vi.mock('next/headers', () => ({
   cookies: async () => ({ get: () => (jar.token ? { value: jar.token } : undefined) }),
+  // No address on it: a page that is not a job somebody shared.
+  headers: async () => new Headers(),
 }));
 vi.mock('next/navigation', () => ({
   redirect: (to: string) => {

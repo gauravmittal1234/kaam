@@ -23,6 +23,11 @@
   background: var(--red-soft);
   color: var(--red);
 }
+/* A step on from indigo. */
+.deep {
+  background: var(--ind-band);
+  color: var(--ind-deep);
+}
 .indigo {
   background: var(--ind-soft);
   color: var(--ind-press);

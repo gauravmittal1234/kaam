@@ -13,7 +13,7 @@ export function GoalSlider({
 }) {
   const part = (value - WEEKLY_GOAL.min) / (WEEKLY_GOAL.max - WEEKLY_GOAL.min);
   return (
-    <div className={styles.goal} data-tip="plan-goal">
+    <div className={styles.goal}>
       <div className={styles.goalHead}>
         <label htmlFor="weekly-goal">Pitches a week</label>
         <output htmlFor="weekly-goal">{value}</output>

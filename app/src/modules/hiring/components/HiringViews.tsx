@@ -1,5 +1,6 @@
 import { ButtonLink, Card, EmptyState, Frame, Icon, PageHeader, Stack } from '@/components/ui';
 import { PAY_PERIODS_FOR, type PostedPayPeriod } from '@/lib/engagement';
+import { roleDraftName, valuesFromListed } from '../role-draft';
 import type { CompanyRoleDetail } from '../roles';
 import { IN_REVIEW } from '../types';
 import styles from './company.module.css';
@@ -28,11 +29,17 @@ export function CompanyOnHold({ title, isDeclined }: { title: string; isDeclined
 
 export function RoleFormView({
   role,
+  from,
+  person,
   company,
   logo,
   isFirst = false,
 }: {
   role?: CompanyRoleDetail;
+  /** A new one starts filled in with this one, from the company's own job board. */
+  from?: CompanyRoleDetail;
+  /** Who is posting: a new role is kept for them in this browser until it is posted. */
+  person?: number;
   /** Whose role it is, and whether Rolish has reviewed them. */
   company: { name: string; isReviewed: boolean };
   logo?: string | null;
@@ -52,9 +59,11 @@ export function RoleFormView({
         subtitle={
           role
             ? 'Candidates see the change at once.'
-            : isFirst
-              ? `Your work email is checked. This is the first role ${company.name} posts here.`
-              : 'Candidates it fits see it in their jobs, marked as posted on Rolish.'
+            : from
+              ? 'Filled in from your job board. Check it, add what is missing, then post it.'
+              : isFirst
+                ? `Your work email is checked. This is the first role ${company.name} posts here.`
+                : 'Candidates it fits see it in their jobs, marked as posted on Rolish.'
         }
       />
       {!role && !company.isReviewed ? (
@@ -69,6 +78,7 @@ export function RoleFormView({
         company={company}
         logo={logo}
         roleId={role?.roleId}
+        draft={person && !role ? { person, name: roleDraftName(from?.roleId) } : undefined}
         initial={
           role && posted
             ? {
@@ -89,7 +99,9 @@ export function RoleFormView({
                 applyMethod: posted.applyMethod,
                 applyLink: posted.applyLink,
               }
-            : undefined
+            : from
+              ? valuesFromListed(from)
+              : undefined
         }
       />
     </Stack>

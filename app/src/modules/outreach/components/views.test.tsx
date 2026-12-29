@@ -160,8 +160,8 @@ describe('what happens next on an application', () => {
     expect(html).toContain('I have not sent it');
     expect(html).not.toContain('Review your pitch');
     expect(application({ ...own, stage: 'interview' })).not.toContain('I have not sent it');
-    // A pitch Rolish sent has its replies counted, not typed.
-    expect(application({})).not.toContain('aria-label="Move to Heard back"');
+    // On a pitch Rolish sent too: a call or a message on WhatsApp is not seen here.
+    expect(application({})).toContain('aria-label="Move to Heard back"');
   });
 });
 
@@ -296,5 +296,34 @@ describe('an application that went to a shared inbox', () => {
     expect(out).toContain('write to Priya Example on LinkedIn');
     expect(out).toContain('Write on LinkedIn<');
     expect(out).not.toContain('Remind me in a week');
+  });
+});
+
+describe('once somebody has answered', () => {
+  const page = (over: Partial<TrackerPitch>, stage?: TrackerPitch['stage']) =>
+    renderToStaticMarkup(
+      <TrackerDetail
+        view={trackerPitch({ channelText: 'Hi', followUps: [], ...over })}
+        mail={READY}
+        stage={stage}
+      >
+        <li>Your interview</li>
+      </TrackerDetail>,
+    );
+
+  it.each([
+    ['a reply', page({ stage: 'replied', replyCount: 1, lastWriter: 'them' })],
+    ['a stage set by hand', page({ stage: 'replied' })],
+    ['an interview kept with it', page({}, 'interview')],
+    ['an offer', page({ stage: 'offer' })],
+  ])('there is no advice to write on LinkedIn: %s', (_, out) => {
+    expect(out).not.toContain('LinkedIn');
+  });
+
+  it('what is on now stands apart from the timeline, which is what has happened', () => {
+    const [now, history] = page({}).split('data-testid="timeline"');
+    expect(now).toContain('data-testid="now-and-next"');
+    expect(now).toContain('Your interview');
+    expect(history).not.toContain('Your interview');
   });
 });

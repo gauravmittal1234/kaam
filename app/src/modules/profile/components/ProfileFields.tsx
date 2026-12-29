@@ -1,6 +1,5 @@
 'use client';
 
-import { useState } from 'react';
 import { Button, Field, Icon, TextAreaField } from '@/components/ui';
 import { LIMITS } from '../types';
 import { MonthField, RemoveButton, Source, YearField } from './FormParts';
@@ -263,11 +262,7 @@ export function SchoolFields({ draft, school }: { draft: ProfileDraft; school: S
 
 export function SkillFields({ draft }: { draft: ProfileDraft }) {
   const { skills, sources, isUnsure } = draft;
-  const [typed, setTyped] = useState('');
-  const add = () => {
-    draft.addSkills(typed);
-    setTyped('');
-  };
+  const { typedSkill: typed, typeSkill: setTyped, addTypedSkill: add } = draft;
   // Skills usually share one resume line, so each distinct line is shown once.
   const quotes = new Map<string, string[]>();
   for (const skill of skills) {

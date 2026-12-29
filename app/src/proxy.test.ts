@@ -69,3 +69,12 @@ describe('requests a browser makes ahead of time', () => {
     }
   });
 });
+
+describe('the address a page is told', () => {
+  it('is the one that was asked for, whatever the browser says it is', () => {
+    const request = new NextRequest('http://localhost:3100/matches/42?a=b', {
+      headers: { 'x-rolish-path': '/matches/7' },
+    });
+    expect(proxy(request).headers.get('x-middleware-request-x-rolish-path')).toBe('/matches/42');
+  });
+});

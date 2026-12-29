@@ -263,6 +263,15 @@ describe('stages after "replied"', () => {
     expect(await stage()).toBe('offer');
   });
 
+  it('is told in Messages as an answer that came another way, until a reply is read', async () => {
+    expect((await getConversation(world.asha, world.pitchId))!.heard).toBeNull();
+    await setStage(world.asha, world.pitchId, 'replied', { now: LATER });
+    expect((await getConversation(world.asha, world.pitchId))!.heard).toBe('outside');
+    expect((await listConversations(world.asha))[0]!.heard).toBe('outside');
+    await receive('Thanks Asha. Could we talk on Tuesday?', 'wants_call');
+    expect((await getConversation(world.asha, world.pitchId))!.heard).toBeNull();
+  });
+
   it('can be taken back to what truly happened, and the follow-ups wait again', async () => {
     await setStage(world.asha, world.pitchId, 'interview', { now: LATER });
     expect((await getTrackerPitch(world.asha, world.pitchId))!.backTo).toBe('sent');
@@ -287,6 +296,47 @@ describe('stages after "replied"', () => {
     expect(
       (await getTrackerPitch(world.asha, world.pitchId))!.timeline.map((event) => event.kind),
     ).toEqual(expect.arrayContaining(['stage_changed', 'follow_ups_restored']));
+  });
+
+  it('"heard back" is set by hand after a call, stops the follow-ups, and can be undone', async () => {
+    await setStage(world.asha, world.pitchId, 'replied', { now: LATER });
+    expect(await stage()).toBe('replied');
+    expect(await statuses()).toEqual(['sent', 'cancelled', 'cancelled']);
+    let view = (await getTrackerPitch(world.asha, world.pitchId))!;
+    // The history says whose word it is, and that no reply came here.
+    expect(view.timeline[0]).toMatchObject({
+      kind: 'stage_changed',
+      detail: 'Heard back, away from Rolish',
+    });
+    expect(view).toMatchObject({ backTo: 'sent', replyCount: 0, needsAnswer: false });
+
+    // The next look at the mailbox finds nothing, and takes nothing back.
+    await checkReplies(world.pitchId, { now: LATER });
+    expect(await stage()).toBe('replied');
+    expect(await statuses()).toEqual(['sent', 'cancelled', 'cancelled']);
+
+    // Further on and back again, it is still what they said.
+    await setStage(world.asha, world.pitchId, 'interview', { now: LATER });
+    expect((await getTrackerPitch(world.asha, world.pitchId))!.backTo).toBe('replied');
+    await setStage(world.asha, world.pitchId, 'replied', { now: LATER });
+    expect(await stage()).toBe('replied');
+
+    await setStage(world.asha, world.pitchId, 'sent', { now: LATER });
+    expect(await stage()).toBe('sent');
+    expect(await statuses()).toEqual(['sent', 'planned', 'planned']);
+    view = (await getTrackerPitch(world.asha, world.pitchId))!;
+    expect(view.backTo).toBeNull();
+    expect(view.timeline.map((event) => event.kind)).not.toContain('stage_changed');
+  });
+
+  it('a reply that arrives after "heard back" stands behind it, and it cannot be undone', async () => {
+    await setStage(world.asha, world.pitchId, 'replied', { now: LATER });
+    await receive('Let us talk.');
+    const view = (await getTrackerPitch(world.asha, world.pitchId))!;
+    expect(view).toMatchObject({ stage: 'replied', backTo: null, replyCount: 1 });
+    await expect(setStage(world.asha, world.pitchId, 'sent')).rejects.toMatchObject({
+      code: 'validation',
+    });
   });
 
   it('go back to a real reply, never past it', async () => {

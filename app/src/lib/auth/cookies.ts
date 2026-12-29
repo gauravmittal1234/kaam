@@ -66,6 +66,28 @@ export function gmailConnectCookie(config: Config): SessionCookie {
   };
 }
 
+/**
+ * What a hiring team member is looking for among their applicants. It can be a person's name, so
+ * it is kept here and never in an address, where a log or a shared link would hold it.
+ */
+export function applicantSearchCookie(config: Config): SessionCookie {
+  return {
+    name: prefixed(config, 'rolish_applicants'),
+    options: { ...sessionCookie(config).options, maxAge: 30 * 60 },
+  };
+}
+
+/**
+ * The number of the job somebody opened before they had an account, until their first run is
+ * done. It is looked up like any other when they get there, and grants nothing.
+ */
+export function sharedJobCookie(config: Config): SessionCookie {
+  return {
+    name: prefixed(config, 'rolish_job'),
+    options: { ...sessionCookie(config).options, maxAge: 7 * 24 * 60 * 60 },
+  };
+}
+
 /** The session of someone on Rolish's staff. Never the same cookie as an ordinary session. */
 export function staffCookie(config: Config): SessionCookie {
   return {

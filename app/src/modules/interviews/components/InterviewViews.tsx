@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import type { ApplicationChoice } from '@/modules/outreach/application-choice';
 import { panelStyles as styles } from '@/components/forms';
 import {
   Badge,
@@ -20,6 +21,7 @@ import {
   MIN_NOTICE_MINUTES,
   type Interview,
   type OwnInterview,
+  type TeamBusy,
   type TeamInterview,
 } from '../types';
 import own from './interviews.module.css';
@@ -284,12 +286,15 @@ export function OwnInterviewList({
   withTitle,
   canPrepare = false,
   others = interviews,
+  applications,
 }: {
   interviews: OwnInterview[];
   withTitle: boolean;
   /** Offer interview preparation for the ones still to come. */
   canPrepare?: boolean;
   others?: OwnInterview[];
+  /** The current applications, so that one added by hand can be put with one of them. */
+  applications?: ApplicationChoice[];
 }) {
   return interviews.map((interview) => {
     const isOnHold = interview.isOnHold && interview.status !== 'cancelled';
@@ -381,6 +386,7 @@ export function OwnInterviewList({
               {interview.source === 'outside' ? (
                 <span className={own.together}>
                   <AddOutsideInterview
+                    applications={applications}
                     current={{
                       interviewId: interview.id,
                       pitchId: interview.pitchId,
@@ -417,14 +423,22 @@ export function OwnInterviewList({
 
 // --- the hiring team -----------------------------------------------------------------
 
+/** An interview's own earlier times are not in the way of its new ones. */
+const busyBeside = (busy: TeamBusy[], interviewId?: number) =>
+  busy.filter((each) => each.interviewId !== interviewId);
+
 /** The filled button for when planning an interview is the next thing to do on an application. */
 export function InterviewDoor({
   applicationId,
+  candidateName,
   interviews,
+  busy,
   now,
 }: {
   applicationId: number;
+  candidateName: string;
   interviews: TeamInterview[];
+  busy: TeamBusy[];
   now: Date;
 }) {
   const earliest = indiaClock(new Date(now.getTime() + MIN_NOTICE_MINUTES * 60_000));
@@ -435,6 +449,9 @@ export function InterviewDoor({
       label={asked ? 'Offer other times' : 'Plan interview'}
       earliest={earliest}
       initial={asked}
+      candidateName={candidateName}
+      busy={busyBeside(busy, asked?.id)}
+      asked={asked?.changeNote}
       variant="primary"
       size="md"
       block
@@ -445,13 +462,17 @@ export function InterviewDoor({
 /** Interviews of one application, on its page. Its one filled button is `InterviewDoor`. */
 export function TeamInterviewsCard({
   applicationId,
+  candidateName,
   interviews,
+  busy,
   isClosed,
   isDoorShown = false,
   now,
 }: {
   applicationId: number;
+  candidateName: string;
   interviews: TeamInterview[];
+  busy: TeamBusy[];
   /** Hired or not moving forward: nothing new is proposed. */
   isClosed: boolean;
   /** `InterviewDoor` is on the page already: the same button is not shown twice. */
@@ -518,6 +539,9 @@ export function TeamInterviewsCard({
                   label="Offer other times"
                   earliest={earliest}
                   initial={initial}
+                  candidateName={candidateName}
+                  busy={busyBeside(busy, interview.id)}
+                  asked={interview.status === 'change_asked' ? interview.changeNote : null}
                 />
                 <EditDetails interviewId={interview.id} initial={initial} />
                 <CancelInterview interviewId={interview.id} side="hiring" />
@@ -538,6 +562,8 @@ export function TeamInterviewsCard({
             target={{ applicationId }}
             label={interviews.length ? 'Plan another interview' : 'Plan interview'}
             earliest={earliest}
+            candidateName={candidateName}
+            busy={busy}
           />
         </div>
       )}

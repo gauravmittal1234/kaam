@@ -32,13 +32,56 @@
   gap: 8px;
   margin-top: 8px;
 }
-.part h2 {
+.part > h2,
+.partHead h2 {
   font: var(--t-row);
 }
-.part h2 span {
+.part > h2 span,
+.partHead h2 span {
   margin-left: 4px;
   font-weight: 400;
   color: var(--mute);
+}
+/* Begun and not posted: one line each, with the way on. */
+.drafts {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.drafts li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 4px 16px;
+  padding: 12px 12px 12px var(--pad);
+}
+.drafts li + li {
+  border-top: 1px solid var(--line);
+}
+.drafts li > svg {
+  color: var(--mute);
+}
+.drafts h3 {
+  font: var(--t-row);
+  overflow-wrap: anywhere;
+}
+.drafts p {
+  font: var(--t-meta);
+  color: var(--mute);
+}
+.drafts li > :last-child {
+  display: flex;
+  gap: 4px;
+}
+@media (max-width: 640px) {
+  .drafts li {
+    grid-template-columns: auto minmax(0, 1fr);
+    padding-block: 16px;
+  }
+  .drafts li > :last-child {
+    grid-column: 2;
+    margin-top: 8px;
+  }
 }
 .partHead {
   display: flex;
@@ -90,6 +133,10 @@
 .stageBar rect {
   fill: var(--ind);
 }
+/* The step before is the paler of two in one colour. */
+.stageBar [data-stage='shortlisted'] {
+  fill-opacity: 0.45;
+}
 .stageBar [data-stage='new'] {
   fill: var(--mar);
 }
@@ -97,48 +144,21 @@
 .stageBar [data-stage='hired'] {
   fill: var(--green);
 }
+.stageBar [data-stage='offer'] {
+  fill-opacity: 0.55;
+}
 .stageBar [data-stage='not_moving_forward'] {
   fill: var(--line2);
 }
-.counts {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0 16px;
-  font: var(--t-meta);
+.allOf {
+  position: relative;
 }
-.counts a {
-  display: inline-block;
-  padding: 6px 0;
-  color: var(--ink2);
-}
-.counts a::before {
-  content: '';
-  display: inline-block;
-  width: 8px;
-  height: 8px;
-  margin-right: 6px;
-  border-radius: 50%;
-  background: var(--ind);
-}
-.counts [data-stage='new'] a::before {
-  background: var(--mar);
-}
-.counts [data-stage='offer'] a::before,
-.counts [data-stage='hired'] a::before {
-  background: var(--green);
-}
-.counts [data-stage='not_moving_forward'] a::before {
-  background: var(--control);
-}
-.counts a:hover {
+.allOf a {
+  display: grid;
+  place-items: center;
+  min-height: 44px;
+  font: var(--t-label);
   color: var(--ind);
-}
-.counts strong {
-  font-weight: 600;
-  color: var(--ink);
 }
 
 /* ---- one role ---- */
@@ -173,73 +193,6 @@
   margin: 2px 0 0;
   font: var(--t-label);
   overflow-wrap: anywhere;
-}
-/* What asks for an answer, large, before the board. */
-.ideas {
-  padding: 20px var(--pad) var(--pad);
-  border: 1px solid var(--line);
-  border-radius: var(--r-lg);
-  background: var(--surface);
-}
-.ideas h2 {
-  font: var(--t-row);
-}
-.ideas ul {
-  list-style: none;
-  margin: 12px 0 0;
-  padding: 0;
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
-  gap: 12px;
-}
-.ideas li {
-  position: relative;
-  display: grid;
-  align-content: space-between;
-  gap: 16px;
-  padding: 16px;
-  border: 1px solid var(--line);
-  border-radius: var(--r-md);
-  transition: border-color var(--fast);
-}
-.ideas li:hover {
-  border-color: var(--ind);
-}
-.ideas li p {
-  font: 600 16px/24px var(--disp);
-  overflow-wrap: anywhere;
-}
-.ideas a {
-  color: inherit;
-}
-.ideas a::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  border-radius: var(--r-md);
-}
-.ideas a:focus-visible {
-  outline: 0;
-}
-.ideas a:focus-visible::after {
-  outline: 2px solid var(--ind);
-}
-.ideas li > span {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  min-width: 0;
-}
-.ideas li b {
-  flex: 1;
-  min-width: 0;
-  font: var(--t-label);
-  overflow-wrap: anywhere;
-}
-.ideas em {
-  flex: none;
-  font: 600 13px/18px var(--body);
-  color: var(--mar-text);
 }
 .posting {
   display: grid;

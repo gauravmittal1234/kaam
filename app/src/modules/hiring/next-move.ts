@@ -84,7 +84,7 @@ const MOVE: Record<NeedKind, Omit<NextMove, 'isYours'>> = {
     action: { label: 'Go to the offer', href: '#offer' },
   },
   new_application: {
-    text: 'New. Read what they sent and decide.',
+    text: 'Read what they sent and decide.',
     action: { label: 'Shortlist', stage: 'shortlisted' },
   },
   offer_to_make: {

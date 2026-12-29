@@ -10,6 +10,7 @@ import {
   checkedUnits,
   greetingLine,
   loadContext,
+  recordNames,
   trackedUnits,
   type PitchContext,
 } from './context';
@@ -146,14 +147,6 @@ function composeDirect(docs: Docs, draft: PitchDraft, context: PitchContext, now
   };
 }
 
-/** The employers and schools in a profile: a sentence that names one is about the record. */
-function recordNames(profile: PitchContext['profile']): string[] {
-  return [
-    ...profile.experience.map((entry) => entry.company),
-    ...profile.education.map((entry) => entry.institution),
-  ].filter((name): name is string => typeof name === 'string' && name.trim() !== '');
-}
-
 function unitsOf(docs: Partial<Docs>, context: PitchContext, skip: Set<string>): UnitRef[] {
   return DOC_KINDS.flatMap((doc) =>
     checkedUnits(doc, docs[doc] ?? { title: null, body: '' }, context.profile).filter(
@@ -245,7 +238,6 @@ async function readResearch(
 }
 
 function greetingFor(tier: SizeTier | null, recipients: NewRecipient[], isDirect: boolean): string {
-  if (!tier) return 'Hello,';
   const plan = planRecipients(
     tier,
     recipients.map((recipient, index) => ({ ...recipient, id: index })),

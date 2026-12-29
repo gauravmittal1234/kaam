@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import { ForgetUnsaved } from '@/components/forms/unsaved';
 import { Shell } from '@/components/shell/Shell';
 import { TopBar } from '@/components/shell/TopBar';
 import { StatusPage } from '@/components/ui';
@@ -16,6 +17,7 @@ export default function AccountDeletedPage() {
   return (
     <>
       <TopBar appName={appName} homeHref="/" />
+      <ForgetUnsaved />
       <Shell>
         <StatusPage
           title="Your account is deleted"

@@ -163,6 +163,17 @@
   justify-self: end;
 }
 
+/* Two rows that may be one application, and the press that makes them one. */
+.join {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+  margin-top: 4px;
+}
+
 /* ---- a card on the board ---- */
 .foot {
   display: grid;

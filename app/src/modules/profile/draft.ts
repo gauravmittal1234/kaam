@@ -15,12 +15,27 @@ const TOP_LINES = 5;
 export function foldForMatch(value: string): string {
   return value
     .normalize('NFKC')
-    .replace(/[\u2018\u2019\u201B\u2032]/g, "'")
-    .replace(/[\u201C\u201D\u2033]/g, '"')
+    .replace(/[\u2018-\u201B\u2032\u2039\u203A`\u00B4]/g, "'")
+    .replace(/[\u201C-\u201F\u2033\u00AB\u00BB]/g, '"')
     .replace(/[\u2010-\u2015\u2212]/g, '-')
     .replace(/\s+/g, ' ')
     .trim()
     .toLowerCase();
+}
+
+/** A full stop or the like at the end says nothing about whether the words are the resume's. */
+const withoutEnd = (folded: string) => folded.replace(/[\s.,;:!?]+$/, '');
+
+/** Whether these words stand in the text whole: not inside a longer word, and "2" not in "2.5". */
+function hasWords(text: string, wanted: string): boolean {
+  if (!wanted) return false;
+  for (let at = text.indexOf(wanted); at >= 0; at = text.indexOf(wanted, at + 1)) {
+    const isInside =
+      /[\p{L}\p{N}+#]$|\d[.,]$/u.test(text.slice(Math.max(0, at - 2), at)) ||
+      /^(?:[\p{L}\p{N}+#%]|[.,]\d)/u.test(text.slice(at + wanted.length, at + wanted.length + 2));
+    if (!isInside) return true;
+  }
+  return false;
 }
 
 const clean = (value: string | null | undefined, max: number): string | null => {
@@ -46,20 +61,17 @@ export function toResumeDraft(ai: AiResume, resumeText: string): ResumeDraft | n
     const candidate = cleanBlock(value, LIMITS.quote);
     if (!candidate) return null;
     const folded = foldForMatch(candidate);
-    return folded.length >= 3 && haystack.includes(folded) ? candidate : null;
+    if (folded.length < 3) return null;
+    const words = withoutEnd(folded);
+    // Without its full stop "Raised 2." must still not be found in "Raised 2.5 crore".
+    const isThere = words === folded ? haystack.includes(folded) : hasWords(haystack, words);
+    return isThere ? candidate : null;
   };
   const lines = resumeText.split('\n').map((line) => ({ line, folded: foldForMatch(line) }));
   /** The resume's own line that says exactly this, as whole words. Then it is not in doubt. */
   const lineSaying = (value: string | null, among = lines): string | null => {
-    const wanted = foldForMatch(value ?? '');
-    if (!wanted) return null;
-    const isLetter = (letter: string | undefined) => /[\p{L}\p{N}+#]/u.test(letter ?? '');
-    const has = (folded: string) => {
-      for (let at = folded.indexOf(wanted); at >= 0; at = folded.indexOf(wanted, at + 1))
-        if (!isLetter(folded[at - 1]) && !isLetter(folded[at + wanted.length])) return true;
-      return false;
-    };
-    return cleanBlock(among.find(({ folded }) => has(folded))?.line, LIMITS.quote);
+    const wanted = withoutEnd(foldForMatch(value ?? ''));
+    return cleanBlock(among.find(({ folded }) => hasWords(folded, wanted))?.line, LIMITS.quote);
   };
   // A fact about the person counts only where a resume says it: at the top. The city of an old
   // job further down is not where they live.

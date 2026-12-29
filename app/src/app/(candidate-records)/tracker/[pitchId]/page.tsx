@@ -14,7 +14,7 @@ import { listNotes } from '@/modules/notetaker';
 import { TrackerNotesCard } from '@/modules/notetaker/components';
 import { listOwnOffers } from '@/modules/offers';
 import { AddOutsideOffer, OwnOfferList } from '@/modules/offers/components';
-import { getTrackerPitch, mailState, type TrackerStage } from '@/modules/outreach';
+import { getTrackerPitch, mailState, reachedStage } from '@/modules/outreach';
 import { AddElsewhere, TrackerDetail, type ApplicationStep } from '@/modules/outreach/components';
 import { MoreMenu } from '@/modules/matching/components';
 import { TimelineItem } from '@/modules/outreach/components/ApplicationView';
@@ -92,13 +92,7 @@ export default async function ApplicationPage({
   const isAnswered = ['replied', 'interview', 'offer'].includes(view.stage);
   // What is there says how far it has got, even where the pitch itself was not moved along.
   const isOver = ['closed', 'not_a_fit', 'withdrawn'].includes(view.stage);
-  const stage: TrackerStage = isOver
-    ? view.stage
-    : offers.some((offer) => offer.status === 'open' || offer.status === 'accepted')
-      ? 'offer'
-      : view.stage !== 'offer' && interviews.length > 0
-        ? 'interview'
-        : view.stage;
+  const stage = reachedStage(view.stage, { interviews, offers });
 
   // A shared inbox is nobody: the ways on are people there, and coming back to it.
   const isAlone =
@@ -115,8 +109,21 @@ export default async function ApplicationPage({
       assistantDrafts={assistantDrafts}
       step={found ? stepHere(found, pitchId) : null}
       stage={stage}
-      hasInterview={interviews.length > 0}
-      hasOffer={offers.length > 0}
+      interviews={interviews.length}
+      offers={offers.length}
+      adds={{
+        interview: (
+          <AddOutsideInterview
+            pitchId={pitchId}
+            label="Add the time"
+            size="md"
+            variant={view.stage === 'interview' && !view.team ? 'primary' : 'outline'}
+          />
+        ),
+        offer: (
+          <AddOutsideOffer pitchId={pitchId} label="Add the offer" size="md" variant="primary" />
+        ),
+      }}
       add={
         <MoreMenu label="Add" about={view.roleTitle}>
           <AddElsewhere>

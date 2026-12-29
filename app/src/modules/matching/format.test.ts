@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { descriptionBlocks } from '@/lib/description-blocks';
-import { filtersToQuery, formatDay, postedAgo, postedWhen, whereText } from './format';
+import { fewDetails, filtersToQuery, formatDay, postedAgo, postedWhen, whereText } from './format';
 import { DEFAULT_FILTERS } from './types';
 
 describe('dates', () => {
@@ -80,5 +80,25 @@ describe('filtersToQuery', () => {
     expect(filtersToQuery({ ...DEFAULT_FILTERS, page: 4 }, { view: 'saved', page: 1 })).toBe(
       '?view=saved',
     );
+  });
+});
+
+describe('fewDetails', () => {
+  const skills = (count: number) => [
+    {
+      kind: 'fit' as const,
+      dimension: 'skills' as const,
+      text: `Mentions ${count} of your skills: SQL.`,
+    },
+  ];
+  it('speaks up when no pay is stated and at most one skill is named', () => {
+    expect(fewDetails({ pay: null, reasons: skills(1) })).toBe(
+      'Few details in the post: pay is not stated, and it names one of your skills.',
+    );
+    expect(fewDetails({ pay: null, reasons: [] })).toContain('names none of your skills');
+  });
+  it('is quiet when there is something to go on', () => {
+    expect(fewDetails({ pay: null, reasons: skills(2) })).toBeNull();
+    expect(fewDetails({ pay: {}, reasons: [] })).toBeNull();
   });
 });

@@ -4,8 +4,10 @@ import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { z } from 'zod';
 import { errors } from '@/lib/errors';
+import { sharedFactsSchema } from '@/lib/shared-facts';
 import {
   approveAndSend,
+  approveAndSendReply,
   approveDraft,
   cancelFollowUps,
   discardDraft,
@@ -73,6 +75,8 @@ const sendInput = z.object({
   from: z.string().max(255).nullable(),
   /** True only from a screen that said the pitch also goes to the hiring team on Rolish. */
   isRolishNoticeShown: z.boolean(),
+  /** What they ticked to share with that team. */
+  shared: sharedFactsSchema.optional(),
   /** The same, for the notes on the page that say where its facts were read. */
   isSourcesNoticeShown: z.boolean(),
 });
@@ -85,7 +89,7 @@ const sendInput = z.object({
 export async function sendPitchAction(pitchId: unknown, shown: unknown): Promise<ActionResult> {
   return asCandidate('outreach.send_failed', async (user) => {
     const id = pitchIdOf(pitchId);
-    const { fingerprint, from, isRolishNoticeShown, isSourcesNoticeShown } = parse(
+    const { fingerprint, from, isRolishNoticeShown, shared, isSourcesNoticeShown } = parse(
       sendInput,
       shown,
       'Read the pitch again, then send it.',
@@ -93,6 +97,7 @@ export async function sendPitchAction(pitchId: unknown, shown: unknown): Promise
     await approveAndSend(user.id, id, {
       seen: { fingerprint, from },
       rolishNoticeShown: isRolishNoticeShown,
+      shared,
       sourcesNoticeShown: isSourcesNoticeShown,
     });
     refresh(id);
@@ -151,6 +156,21 @@ export async function approveDraftAction(
   return asCandidate('outreach.approve_draft_failed', async (user) => {
     const shown = parse(z.string().length(64), seen, 'Reload the page, then approve again.');
     await approveDraft(user.id, idOf(messageId), { seen: shown });
+    refresh();
+    return {};
+  });
+}
+
+const seenInput = sendInput.pick({ fingerprint: true, from: true });
+
+/**
+ * Approve the caller's reply as it was in the window that showed it, and send it. If who it goes
+ * to, where it goes from or a word of it differs now, nothing is approved and nothing goes.
+ */
+export async function sendReplyAction(messageId: unknown, shown: unknown): Promise<ActionResult> {
+  return asCandidate('outreach.send_reply_failed', async (user) => {
+    const seen = parse(seenInput, shown, 'Read the reply again, then send it.');
+    await approveAndSendReply(user.id, idOf(messageId), { seen });
     refresh();
     return {};
   });

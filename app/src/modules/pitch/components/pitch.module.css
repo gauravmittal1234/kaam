@@ -51,6 +51,9 @@
   gap: var(--sp-2);
   min-width: 0;
 }
+.head[data-wide] {
+  max-width: none;
+}
 .headIn {
   display: flex;
   flex-wrap: wrap;
@@ -452,8 +455,12 @@
   min-height: 64px;
   padding: 8px 12px 8px var(--pad);
 }
-.toLine > button {
+.toLine > button,
+.toAside {
   flex: none;
+}
+.toLine > :first-child {
+  flex: 1;
 }
 .toLine + div {
   border-top: 1px solid var(--line);
@@ -529,7 +536,13 @@
   color: inherit;
 }
 .unopened {
+  display: flex;
+  gap: 8px;
   color: var(--ink2);
+}
+.unopened svg {
+  flex: none;
+  margin-top: 2px;
 }
 .unopened button {
   padding: 4px 0;
@@ -1181,8 +1194,8 @@
 }
 .people li {
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
-  gap: var(--sp-3);
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
+  gap: 0 var(--sp-3);
   align-items: start;
   padding: var(--sp-3) var(--pad);
   overflow-wrap: anywhere;
@@ -1202,7 +1215,12 @@
   font: var(--t-body);
   color: var(--mute);
 }
+.swap {
+  grid-column: 3;
+  margin: -8px -8px 0 0;
+}
 .personActs {
+  grid-column: 4;
   display: flex;
   align-items: center;
   margin: -8px -12px 0 -8px;
@@ -1362,6 +1380,27 @@
   }
 }
 @media (max-width: 640px) {
+  /* The name beside its two small buttons. The address, and what else can be done, have the
+     whole width under them. */
+  .whom {
+    display: contents;
+  }
+  .whom > .person {
+    grid-area: 1 / 2 / auto / span 2;
+  }
+  .whom > :not(.person),
+  .swap {
+    grid-column: 2 / -1;
+  }
+  .people > li > :first-child {
+    grid-row: 1 / span 2;
+  }
+  .swap {
+    margin: 0 0 -8px calc(-1 * var(--sp-3));
+  }
+  .personActs {
+    grid-row: 1;
+  }
   /* Read out, not drawn: step 3 says the same, and the email is what the first screen is for. */
   .headState[data-in-steps] {
     position: absolute;
@@ -1422,8 +1461,15 @@
     width: 100%;
   }
   .toLine {
+    flex-wrap: wrap;
     min-height: 56px;
     padding-right: 4px;
+  }
+  /* Under the names, in line with them. */
+  .toAside {
+    order: 1;
+    flex-basis: 100%;
+    margin: -8px 0 0 32px;
   }
   .toWho > :last-child {
     display: grid;

@@ -169,8 +169,6 @@ test('connect, use every tool, review what it drafted, and remove it', async ({
       await recipients.getByRole('button', { name: 'Add this person' }).click();
       await expect(recipients.getByTestId('recipient').filter({ hasText: address })).toBeVisible();
     }
-    // Asked only now that the answer decides who is first.
-    await page.getByTestId('recipients').getByLabel('About 50 to 500 people').check();
     await closeSheet(page);
     await sendPitchNow(page);
     await expect(page.getByTestId('sent')).toContainText(priya, { timeout: 60_000 });
@@ -240,29 +238,25 @@ test('connect, use every tool, review what it drafted, and remove it', async ({
     await expect(replyCard.getByTestId('send-reply')).toHaveCount(0);
     await expectNoSidewaysScroll(page);
 
-    // The draft changes while the person is looking: approving the old text is refused.
+    // The draft changes while the person is reading it: the text they read cannot be sent.
     await page.waitForLoadState('networkidle');
+    await replyCard.getByTestId('review-reply').click();
+    const letter = page.getByRole('dialog', { name: 'Send this reply?' });
+    await expect(letter.getByTestId('reply-as-sent')).toContainText(
+      'Tuesday at 4 pm works for me.',
+    );
+    await expect(letter.getByTestId('assistant-note')).toBeVisible();
     await assistant.use('save_reply_draft', {
       pitch_id: pitchId,
       body: 'Any day works.',
       replace_existing: true,
     });
-    await replyCard.getByTestId('approve-reply').click();
-    await expect(replyCard.getByRole('alert').first()).toContainText('changed after you opened');
+    await letter.getByTestId('send-reply').click();
+    await expect(letter.getByRole('alert').first()).toContainText('changed after you opened');
+    await expect(letter.getByTestId('reply-as-sent')).toContainText('Any day works.');
+    await expect(letter.getByTestId('send-reply')).toBeDisabled();
+    await letter.getByRole('button', { name: 'Go back' }).click();
     await expect(replyCard.getByTestId('reply-draft-body')).toHaveText('Any day works.');
-    await expect(replyCard.getByTestId('send-reply')).toHaveCount(0);
-    // Send appears where Approve was. A second click meant for Approve must not send.
-    await page.evaluate(() => {
-      const watcher = new MutationObserver(() => {
-        const send = document.querySelector<HTMLElement>('[data-testid="send-reply"]');
-        if (!send) return;
-        watcher.disconnect();
-        send.click();
-      });
-      watcher.observe(document.body, { subtree: true, childList: true, attributes: true });
-    });
-    await replyCard.getByTestId('approve-reply').click();
-    await expect(replyCard.getByTestId('send-reply')).toBeEnabled();
 
     const stage = await assistant.use('set_tracker_stage', {
       pitch_id: pitchId,

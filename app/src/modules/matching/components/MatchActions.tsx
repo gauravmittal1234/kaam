@@ -26,7 +26,7 @@ const ActionsContext = createContext<Actions | null>(null);
 
 /**
  * Wrap a screen that shows matches. Saving and "not for me" go through here, and the
- * last "not for me" can be taken back from a bar that stays until the next one.
+ * last "not for me" can be taken back from a bar that stays until the next one or until it is closed.
  */
 export function MatchActionsProvider({ children }: { children: ReactNode }) {
   const toast = useToast();
@@ -71,6 +71,15 @@ export function MatchActionsProvider({ children }: { children: ReactNode }) {
                 onClick={() => change(undo.roleId, undo.title, undo.previous)}
               >
                 Undo
+              </Button>
+              <Button
+                size="sm"
+                variant="quiet"
+                iconOnly
+                aria-label="Close"
+                onClick={() => setUndo(null)}
+              >
+                <Icon name="x" size="sm" />
               </Button>
             </div>
           ) : null}

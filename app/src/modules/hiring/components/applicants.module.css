@@ -22,12 +22,22 @@
 .views {
   min-width: 152px;
 }
-/* What they do and for how long, then the role and their idea: one line each. */
+/* What they do and for how long, then their idea, which is what they are chosen by. */
 .about {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  white-space: normal;
+  text-wrap: pretty;
+}
+.forRole {
   display: block;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+  font: var(--t-meta);
+  color: var(--mute);
 }
 .background {
   display: flex;
@@ -124,7 +134,6 @@
 .actions {
   flex: none;
   display: flex;
-  flex-direction: row-reverse;
   align-items: center;
   gap: 8px;
 }

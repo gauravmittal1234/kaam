@@ -59,7 +59,7 @@ export function hiringPanels({
         }
         picture={<ApplicantPicture />}
       >
-        Shortlist them, write to them or pass. You read what they will be told before you press.
+        Shortlist them, write to them or decline. You read what they will be told before you press.
       </PathPanel>
     ),
     team: (

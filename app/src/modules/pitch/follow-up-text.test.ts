@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { followUpText } from './format';
+import { followUpText, laterText } from './format';
 import type { PlanView, RecipientView } from './types';
 
 const person = (id: number, fullName: string): RecipientView => ({
@@ -14,6 +14,7 @@ const person = (id: number, fullName: string): RecipientView => ({
   foundReason: null,
   emailProvenance: null,
   foundSourceUrl: null,
+  isPutFirst: false,
 });
 const plan = (...later: RecipientView[]) =>
   ({
@@ -27,8 +28,15 @@ const plan = (...later: RecipientView[]) =>
 const from = new Date('2026-12-29T06:00:00Z');
 
 describe('what is said about follow-ups before sending', () => {
-  it('is that none is planned, when nobody else is on the pitch', () => {
-    expect(followUpText(plan(), from)).toMatch(/^No follow-up is planned/);
+  it('is one more to the same person, when nobody else is on the pitch', () => {
+    expect(followUpText(plan(), from)).toMatch(/drafted for Priya Example about \d/);
+    expect(laterText(plan(), from)).toMatch(/^If nobody answers: Priya Example about 2 Jan/);
+  });
+
+  it('is that none is planned, when it goes to a shared inbox', () => {
+    const inbox = { ...plan(), to: { ...person(1, ''), email: 'careers@tidewater.example' } };
+    expect(followUpText(inbox, from)).toMatch(/^No follow-up is planned/);
+    expect(laterText(inbox, from)).toBeNull();
     expect(followUpText(null, from)).toMatch(/^No follow-up is planned/);
   });
 

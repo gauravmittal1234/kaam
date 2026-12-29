@@ -133,7 +133,7 @@ export function PrepReader({
       ) : null}
       {ready ? <Reader prep={prep} ready={ready} part={part} /> : null}
       {isWorking || isFailed ? null : (
-        <div className={styles.upkeep}>
+        <div className={styles.upkeep} data-wide={(ready && part === 'company') || undefined}>
           <PrepUpkeep
             prepId={prep.id}
             canAddJob={prep.roleId === null}
@@ -207,7 +207,7 @@ function Reader({ prep, ready: stored, part }: { prep: PrepView; ready: Ready; p
       ) : null}
       {part === 'practice' ? <Practice practice={pack.practice} cite={cite} /> : null}
       {part === 'sources' ? <Sources sources={ready.sources} /> : null}
-      <div className={styles.under}>
+      <div className={styles.under} data-wide={part === 'company' || undefined}>
         {part === 'sources' ? null : (
           <CitedHere numbers={numbersIn(part, ready)} sources={ready.sources} />
         )}

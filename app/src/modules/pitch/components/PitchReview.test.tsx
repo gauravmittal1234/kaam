@@ -44,6 +44,7 @@ const priya: RecipientView = {
   foundReason: null,
   emailProvenance: null,
   foundSourceUrl: null,
+  isPutFirst: false,
 };
 
 const pitchOf = (over: Partial<PitchView> = {}): PitchView => ({
@@ -236,8 +237,8 @@ describe('the three steps', () => {
   });
 
   it('say what follows for exactly these people', () => {
-    expect(render(pitchOf())).toContain(
-      'No follow-up is planned: everyone on this pitch gets this email.',
+    expect(render(pitchOf())).toMatch(
+      /If nobody answers, a follow-up is drafted for Priya[^<]* about \d[^<]* only if you approve it\./,
     );
   });
 });

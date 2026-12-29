@@ -29,7 +29,7 @@ export { ToastProvider, useToast, type ToastOptions } from './Toast';
 export { BackLink, Frame, PageHeader, Stack, type PageHeaderProps } from './Page';
 export { Skeleton } from './Skeleton';
 export { FocusKeeper } from './FocusKeeper';
-export { TagInput, type TagInputProps } from './TagInput';
+export { TagInput, withTyped, type TagInputProps } from './TagInput';
 export { OpenNewest } from './OpenNewest';
 export { TabRow, Tabs, useCurrentInView } from './TabRow';
 export { Dialog, Drawer, DrawerButton, type DialogProps, type DrawerProps } from './Overlay';

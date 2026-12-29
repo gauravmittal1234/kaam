@@ -26,7 +26,6 @@ import {
   setFilters,
   withoutFacet,
   type MatchFilters,
-  type MatchList,
   type MatchListItem,
   type SetFilter,
 } from '@/modules/matching';
@@ -37,6 +36,7 @@ import {
   jobStyles as styles,
   JobsToolbar,
   MatchActionsProvider,
+  JobsUpdating,
   MatchesComputing,
   MatchRow,
   matchStyles,
@@ -60,6 +60,7 @@ import {
   INDUSTRIES,
 } from '@/modules/profile';
 import { INDIA_CITIES } from '@/modules/roles';
+import { CloseJobs } from '../CloseJobs';
 import { RoleDetail } from './RoleDetail';
 import { widenAction } from './widen';
 import { SetUpLink } from '../SetUpLink';
@@ -69,6 +70,12 @@ export const dynamic = 'force-dynamic';
 
 /** The question about the morning email comes after this many jobs: the jobs come first. */
 const ASK_AFTER = 3;
+
+/** "A, B and 2 more": both halves of the line are read in full on a phone too. */
+const firstFew = (names: string[], most: number): string =>
+  names.length <= most + 1
+    ? names.join(', ')
+    : `${names.slice(0, most).join(', ')} and ${names.length - most} more`;
 
 export default async function MatchesPage({
   searchParams,
@@ -196,7 +203,7 @@ export default async function MatchesPage({
   );
   const logos = await getCompanyLogos(items.map((item) => item.companyId));
   const canDraft = isPitchDraftingOn();
-  const places = [...wants.locations, wants.isOpenToRemote ? 'Remote' : null].filter(Boolean);
+  const places = [...wants.locations, ...(wants.isOpenToRemote ? ['Remote'] : [])];
 
   // Two or more kept jobs are set side by side; what was put aside is only a line each.
   const isCompared = filters.view === 'saved' && list.items.length > 1;
@@ -245,7 +252,7 @@ export default async function MatchesPage({
           subtitle={
             <span className={styles.wants}>
               <span>
-                {wants.roleTitles.join(', ') || 'Any role'} in {places.join(', ') || 'India'}
+                {firstFew(wants.roleTitles, 2) || 'Any role'} in {firstFew(places, 3) || 'India'}
               </span>
               <Link href="/preferences" className={matchStyles.change}>
                 Change
@@ -274,17 +281,21 @@ export default async function MatchesPage({
         />
         <div className={styles.split} data-pane={picked !== undefined || undefined}>
           <div className={styles.listSide}>
+            {readiness.isUpdating ? <JobsUpdating /> : null}
             {list.items.length === 0 ? (
               <>
-                <Card>
-                  <NothingToShow
-                    filters={filters}
-                    isOn={isOn}
-                    isFiltered={isFiltered}
-                    list={list}
-                    elsewhere={elsewhere}
-                  />
-                </Card>
+                {filters.view === 'fits' && !isFiltered && list.counts.outside > 0 ? (
+                  <CloseJobs userId={user.id} now={now} isMain />
+                ) : (
+                  <Card>
+                    <NothingToShow
+                      filters={filters}
+                      isOn={isOn}
+                      isFiltered={isFiltered}
+                      elsewhere={elsewhere}
+                    />
+                  </Card>
+                )}
                 {closest.length > 0 ? (
                   <section className={styles.closest} aria-label="The closest without filters">
                     <h2>Closest without the filters</h2>
@@ -543,13 +554,11 @@ function NothingToShow({
   filters,
   isOn,
   isFiltered,
-  list,
   elsewhere,
 }: {
   filters: MatchFilters;
   isOn: SetFilter[];
   isFiltered: boolean;
-  list: MatchList;
   /** Jobs outside the preferences that have the words searched for. */
   elsewhere: number;
 }) {
@@ -648,24 +657,16 @@ function NothingToShow({
       title="No open role fits your preferences right now"
       action={
         <div className={styles.offs}>
-          <ButtonLink href="/matches/add" variant="primary">
-            Add a job you found
-          </ButtonLink>
-          <ButtonLink href="/preferences" variant="ghost">
+          <ButtonLink href="/preferences" variant="primary">
             Edit preferences
+          </ButtonLink>
+          <ButtonLink href="/matches/add" variant="ghost">
+            Add a job you found
           </ButtonLink>
         </div>
       }
     >
-      {list.counts.outside > 0 ? (
-        <>
-          {list.counts.outside.toLocaleString('en-IN')} open roles miss something you asked for.
-          They are not hidden: see them under{' '}
-          <Link href="/matches?view=outside">Outside your preferences</Link>.
-        </>
-      ) : (
-        'New roles are read from company job boards through the day. Check back later.'
-      )}
+      New roles are read from company job boards through the day. Check back later.
     </EmptyState>
   );
 }

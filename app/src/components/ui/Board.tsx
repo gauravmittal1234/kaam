@@ -13,6 +13,9 @@ export interface BoardColumn {
   children?: ReactNode;
 }
 
+/** A title of more letters needs a wider column to stay on one line. */
+const LONG_TITLE = 12;
+
 /**
  * Stages side by side, for people or applications that move from one to the next. All of them
  * fit a wide screen: a stage with nobody in it is narrow. On a phone one column fills the screen
@@ -51,6 +54,7 @@ export function Board({
             aria-label={title}
             data-stage={key}
             data-empty={count ? undefined : ''}
+            data-long={title.length > LONG_TITLE || undefined}
           >
             <h2 data-yours={isYours || undefined}>
               <b>{title}</b>
@@ -71,6 +75,7 @@ export function BoardCard({
   lead,
   detail,
   foot,
+  menu,
   ...rest
 }: {
   picture?: ReactNode;
@@ -80,6 +85,8 @@ export function BoardCard({
   lead?: ReactNode;
   detail?: ReactNode;
   foot?: ReactNode;
+  /** A small button at the top right, over the link that the card is. */
+  menu?: ReactNode;
   'data-testid'?: string;
 }) {
   return (
@@ -87,6 +94,7 @@ export function BoardCard({
       <div className={styles.who}>
         {picture}
         <h3>{title}</h3>
+        {menu ? <div className={styles.menu}>{menu}</div> : null}
       </div>
       {lead ? <div className={styles.lead}>{lead}</div> : null}
       {detail ? <p className={styles.detail}>{detail}</p> : null}

@@ -36,6 +36,16 @@ test('a resume is improved one line at a time', async ({ page, browser, baseURL 
   const email = await signInAsNew(page, browser, baseURL!, 'review');
   giveWeakResume(email);
   await page.goto('/resume');
+  // The address they sign in with is there already. They may take it off, and are told what
+  // that means before the resume goes anywhere.
+  await expect(page.getByTestId('resume-preview')).toContainText(email);
+  await page.getByRole('button', { name: 'Content', exact: true }).click();
+  await page.getByRole('button', { name: 'Contact', exact: true }).click();
+  await expect(page.getByLabel('Email')).toHaveValue(email);
+  await page.getByLabel('Email').fill('');
+  await expect(page.getByTestId('resume-preview')).not.toContainText(email);
+  await expect(page.getByTestId('resume-status')).toHaveText('Saved');
+  await expect(page.getByTestId('review-entry')).toContainText('Add your email and phone');
   await page.getByTestId('review-entry').click();
   await expect(page).toHaveURL(/\/resume\/review$/);
   await expectNoSidewaysScroll(page);
@@ -145,7 +155,8 @@ test('the tabs stay where they are with the same count, and marks keep a dark ba
     await expect(page.getByRole('radio', { name, exact: true })).toBeChecked();
     await expect(page.getByTestId('resume-status')).toHaveText('Saved');
     await page.goto('/resume/review');
-    await expect(finding(page)).toContainText('Add your email and phone');
+    await reach(page, 'contact');
+    await expect(finding(page)).toContainText('Add your phone number');
     const mark = page.getByTestId('review-sheet').first().locator('[data-mark="now"]');
     await expect(mark, name).toHaveAttribute('data-spot', 'contact');
     const isDark = await mark.evaluate((element) => element.closest('[data-dark]') !== null);

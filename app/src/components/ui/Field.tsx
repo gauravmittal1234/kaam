@@ -9,6 +9,7 @@ import {
   type TextareaHTMLAttributes,
 } from 'react';
 import { useFieldProblem } from './field-problem';
+import { useLimit } from './limit';
 import styles from './Field.module.css';
 
 interface Common {
@@ -21,6 +22,13 @@ interface Common {
   missing?: string;
   /** Keep the label for screen readers only, e.g. inside a labelled group. */
   hideLabel?: boolean;
+}
+
+interface Limited {
+  /** What was left out of a paste. Said at once. */
+  cut?: string | null;
+  /** How many characters there is still room for, near the end. */
+  left?: string | null;
 }
 
 interface Wiring {
@@ -37,13 +45,17 @@ function Shell({
   hideLabel,
   id,
   className,
+  cut,
+  left,
   children,
-}: Common & { id?: string; className?: string; children: (wiring: Wiring) => ReactNode }) {
+}: Common &
+  Limited & { id?: string; className?: string; children: (wiring: Wiring) => ReactNode }) {
   const generated = useId();
   const { problem, watch } = useFieldProblem(missing);
   const error = given || problem;
   const controlId = id ?? `f${generated}`;
   const hintId = hint ? `${controlId}-hint` : undefined;
+  const leftId = left ? `${controlId}-left` : undefined;
   const errorId = error ? `${controlId}-error` : undefined;
   return (
     <div className={[styles.field, className].filter(Boolean).join(' ')} {...watch}>
@@ -53,12 +65,18 @@ function Shell({
       {children({
         id: controlId,
         'aria-invalid': error ? true : undefined,
-        'aria-describedby': [errorId, hintId].filter(Boolean).join(' ') || undefined,
+        'aria-describedby': [errorId, leftId, hintId].filter(Boolean).join(' ') || undefined,
       })}
       {error ? (
         <p id={errorId} role="alert" className={styles.error}>
           {error}
         </p>
+      ) : null}
+      {cut || left ? (
+        <div className={styles.limit}>
+          {cut ? <p role="alert">{cut}</p> : null}
+          {left ? <span id={leftId}>{left}</span> : null}
+        </div>
       ) : null}
       {hint ? (
         <p id={hintId} className={styles.hint}>
@@ -110,7 +128,7 @@ export interface TextAreaFieldProps extends TextareaHTMLAttributes<HTMLTextAreaE
   name: string;
 }
 
-/** A labelled multi-line input. It grows with its content. */
+/** A labelled multi-line input. It grows with its content, and says so when it is full. */
 export function TextAreaField({
   label,
   hint,
@@ -121,9 +139,29 @@ export function TextAreaField({
   className,
   ...rest
 }: TextAreaFieldProps) {
+  const { value, defaultValue, onPaste, onInput } = rest;
+  const { watch, cut, left } = useLimit(
+    rest.maxLength,
+    value === undefined ? undefined : String(value ?? ''),
+    String(defaultValue ?? ''),
+  );
   return (
-    <Shell {...{ label, hint, error, missing, hideLabel, id, className }}>
-      {(wiring) => <textarea {...rest} {...wiring} className={styles.input} />}
+    <Shell {...{ label, hint, error, missing, hideLabel, id, className, cut, left }}>
+      {(wiring) => (
+        <textarea
+          {...rest}
+          {...wiring}
+          onPaste={(event) => {
+            watch.onPaste?.(event);
+            onPaste?.(event);
+          }}
+          onInput={(event) => {
+            watch.onInput?.(event);
+            onInput?.(event);
+          }}
+          className={styles.input}
+        />
+      )}
     </Shell>
   );
 }

@@ -70,3 +70,24 @@ export function isFirstPerson(text: string): boolean {
     text.replace(/[\u2018\u2019]/g, "'"),
   );
 }
+
+/** Asking for a talk: it opens with the ask itself, and names a way of talking. */
+const ASKS = /^(could|can|would|may|shall|will|do|are|is|when|what)\b/i;
+const TALK =
+  /\b(speak|talk|call|meet|chat|connect|discuss|minutes?|coffee|time|free|available|suits?)\b/i;
+const MAX_ASK_WORDS = 20;
+
+/**
+ * "Could we speak this week?" is a question and not a claim: there is nothing in it to check.
+ * Only a short one that asks for a talk. Any other question can carry a fact inside it.
+ */
+export function isPlainAsk(text: string, entities: string[] = []): boolean {
+  const asked = text.trim();
+  return (
+    asked.endsWith('?') &&
+    ASKS.test(asked) &&
+    TALK.test(asked) &&
+    asked.split(/\s+/).length <= MAX_ASK_WORDS &&
+    !statesFactByRule(asked, entities)
+  );
+}

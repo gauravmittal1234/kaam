@@ -448,6 +448,31 @@
 .closest > h2 {
   font: var(--t-section);
 }
+/* Nothing fits: the nearest few, with what each misses. */
+.close {
+  display: grid;
+  gap: 16px;
+  /* The rows bring their own room at the sides. */
+  padding: 24px 8px;
+}
+.close > ol {
+  gap: 0;
+}
+.close > :is(header, .closeWays) {
+  padding: 0 16px;
+}
+.close h2 {
+  font: var(--t-section);
+}
+.close header p {
+  margin-top: 4px;
+  color: var(--mute);
+}
+.closeWays {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
 .offs {
   display: flex;
   flex-wrap: wrap;
@@ -469,6 +494,12 @@
   }
 }
 @media (max-width: 640px) {
+  .close {
+    padding: 16px 0;
+  }
+  .close button {
+    min-height: 44px;
+  }
   .toolbar .bar {
     gap: 10px 8px;
   }
@@ -576,17 +607,11 @@
   }
   /* What they asked for on one line, and the way to change it always on it. */
   .wants {
-    flex-wrap: nowrap;
     /* Its words never make the page wider than the phone. */
     contain: inline-size;
   }
+  /* The role and the place take the lines they need; the links stand after them. */
   .wants > span {
-    min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-  .wants > a {
-    flex: none;
+    flex-basis: 100%;
   }
 }

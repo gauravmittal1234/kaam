@@ -16,7 +16,15 @@ import {
 import { formatDay, plural } from '../format';
 import { IN_REVIEW } from '../types';
 import type { HiringAccount, TeamMember } from '../verify';
-import { AddWebsite, EditName, Invite, LeaveButton, VerifyForm } from './CompanyControls';
+import {
+  AddWebsite,
+  EditCompany,
+  EditName,
+  Invite,
+  LeaveButton,
+  VerifyForm,
+  type OwnFacts,
+} from './CompanyControls';
 import styles from './settings.module.css';
 
 const PAGES = [
@@ -28,25 +36,20 @@ const PAGES = [
 /** The company, its team and the person's own account: one place, with a list at the side. */
 export function CompanyFrame({
   current,
-  hasAccount,
   children,
 }: {
   current: (typeof PAGES)[number]['href'];
-  /** Before the work email is checked the account is a page of its own. After, it is on Company. */
-  hasAccount?: boolean;
   children: ReactNode;
 }) {
   return (
     <div className={styles.frame}>
       <TabRow label="Company and account" current={current} className={styles.pages}>
-        {PAGES.filter(({ href }) => hasAccount || href !== '/hiring/account').map(
-          ({ href, label, icon }) => (
-            <Link key={href} href={href} aria-current={href === current ? 'page' : undefined}>
-              <Icon name={icon} size="sm" />
-              {label}
-            </Link>
-          ),
-        )}
+        {PAGES.map(({ href, label, icon }) => (
+          <Link key={href} href={href} aria-current={href === current ? 'page' : undefined}>
+            <Icon name={icon} size="sm" />
+            {label}
+          </Link>
+        ))}
       </TabRow>
       <div className={styles.main}>{children}</div>
     </div>
@@ -199,26 +202,23 @@ function StandingBadge({ isDeclined, isOnHold, isReviewed }: Standing) {
 export function CompanyView({
   account,
   facts,
+  own,
   logo,
   website,
   answers,
   team,
-  signInEmail,
-  deletion,
 }: {
   account: HiringAccount;
   /** What Rolish has on file about the company, as candidates read it. */
   facts: { label: string; value: string }[];
+  /** What the team may write and correct. Null while it may not act. */
+  own: OwnFacts | null;
   logo?: string | null;
   /** The domain of its website, from which the logo is read. */
   website: string | null;
   /** How often it answers candidates, from its own module. Null while it may not act. */
   answers: ReactNode;
   team: TeamMember[];
-  /** Where their sign-in codes go. */
-  signInEmail: string;
-  /** The way to delete their account. */
-  deletion: ReactNode;
 }) {
   const { company, held, recheck } = account;
   if (!company) return <VerifyFirst title="Your work email" account={account} />;
@@ -275,6 +275,21 @@ export function CompanyView({
               ))}
             </dl>
           ) : null}
+          {own ? (
+            <div className={styles.site} data-testid="company-about">
+              <div>
+                <h2>What you do</h2>
+                <p>
+                  {own.about ??
+                    'Nothing written yet. Two or three sentences tell a candidate who they would work for.'}
+                  {own.about && !company.isReviewed
+                    ? ' Candidates see this once your company is checked.'
+                    : null}
+                </p>
+              </div>
+              <EditCompany facts={own} />
+            </div>
+          ) : null}
           {company.isOnHold ? null : (
             <CompanySite
               website={website}
@@ -301,52 +316,75 @@ export function CompanyView({
           ) : null}
         </Card>
         {answers}
-        <Card>
-          <div className={styles.you} id="account">
-            <Avatar name={account.displayName ?? account.workEmail ?? '?'} size="lg" />
-            <div>
-              <h2>{account.displayName ?? 'Name not given'}</h2>
-              <p className={styles.quiet}>{account.jobTitle ?? 'Job title not given'}</p>
-            </div>
-            <EditName fullName={account.displayName ?? ''} jobTitle={account.jobTitle ?? ''} />
-          </div>
-          <p className={styles.email}>
-            <b>{account.workEmail}</b>
-            <Badge tone="green">Checked</Badge>
-            <span>
-              {account.verifiedAt ? `On ${formatDay(account.verifiedAt)}` : null}
-              {recheck ? `. Check again by ${formatDay(recheck.by)}` : null}
-            </span>
-          </p>
-        </Card>
-        <Card>
-          <div className={styles.leave}>
-            <div>
-              <h2>Signing in</h2>
-              <p>
-                We send a code to <b>{signInEmail}</b> each time. There is no password.
-              </p>
-            </div>
-          </div>
-          <div className={styles.leave}>
-            <div>
-              <h2>Leave this company</h2>
-              <p>
-                You stop acting for it. If nobody verified is left, its roles posted on Rolish are
-                closed.
-              </p>
-            </div>
-            <LeaveButton companyName={company.name} />
-          </div>
-          <div className={styles.leave} data-testid="delete-account">
-            <div>
-              <h2>Delete my account</h2>
-              <p>You see what goes and what stays before anything happens.</p>
-            </div>
-            {deletion}
-          </div>
-        </Card>
       </div>
+    </CompanyFrame>
+  );
+}
+
+/** The person's own part: how candidates and the team see them, how they sign in, the ways out. */
+export function HiringAccountView({
+  account,
+  signInEmail,
+  signOut,
+  deletion,
+}: {
+  account: HiringAccount;
+  /** Where their sign-in codes go. */
+  signInEmail: string;
+  signOut: ReactNode;
+  /** The way to delete their account. */
+  deletion: ReactNode;
+}) {
+  const { company, recheck } = account;
+  return (
+    <CompanyFrame current="/hiring/account">
+      <PageHeader title="Your account" />
+      <Card>
+        <div className={styles.you}>
+          <Avatar name={account.displayName ?? account.workEmail ?? '?'} size="lg" />
+          <div>
+            <h2>{account.displayName ?? 'Name not given'}</h2>
+            <p className={styles.quiet}>{account.jobTitle ?? 'Job title not given'}</p>
+          </div>
+          <EditName fullName={account.displayName ?? ''} jobTitle={account.jobTitle ?? ''} />
+        </div>
+        <p className={styles.email}>
+          <b>{account.workEmail}</b>
+          <Badge tone="green">Checked</Badge>
+          <span>
+            {account.verifiedAt ? `On ${formatDay(account.verifiedAt)}` : null}
+            {recheck ? `. Check again by ${formatDay(recheck.by)}` : null}
+          </span>
+        </p>
+      </Card>
+      <Card>
+        <div className={styles.leave}>
+          <div>
+            <h2>Signing in</h2>
+            <p>
+              We send a code to <b>{signInEmail}</b> each time. There is no password.
+            </p>
+          </div>
+          {signOut}
+        </div>
+        <div className={styles.leave}>
+          <div>
+            <h2>Leave this company</h2>
+            <p>
+              You stop acting for it. If nobody verified is left, its roles posted on Rolish are
+              closed.
+            </p>
+          </div>
+          <LeaveButton companyName={company?.name ?? 'this company'} />
+        </div>
+        <div className={styles.leave} data-testid="delete-account">
+          <div>
+            <h2>Delete my account</h2>
+            <p>You see what goes and what stays before anything happens.</p>
+          </div>
+          {deletion}
+        </div>
+      </Card>
     </CompanyFrame>
   );
 }

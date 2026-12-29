@@ -135,6 +135,47 @@
   font-weight: 600;
   color: var(--red);
 }
+.found {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px var(--pad);
+  border-bottom: 1px solid var(--line);
+  background: var(--tint);
+  font: var(--t-meta);
+  color: var(--ink2);
+}
+.found span {
+  flex: 1;
+  min-width: 0;
+}
+.draft {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: auto;
+  font: var(--t-meta);
+  color: var(--mute);
+}
+/* A range far apart: asked about once, right under the figures. */
+.wide {
+  display: grid;
+  gap: 8px;
+  margin-top: 8px;
+  padding: 12px 16px;
+  border-radius: var(--r-md);
+  background: var(--mar-soft);
+  color: var(--ink);
+}
+.wide p {
+  font: var(--t-body);
+  text-wrap: pretty;
+}
+.wide > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
 .pair {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -243,5 +284,12 @@
   }
   .starters button {
     min-height: 40px;
+  }
+}
+@media (max-width: 640px) {
+  /* A gap is something to press: never smaller than a finger. */
+  .sentence .blank {
+    min-width: 56px;
+    height: 44px;
   }
 }

@@ -101,6 +101,25 @@
   gap: 16px;
   padding: 20px var(--pad) var(--pad);
 }
+.step[data-asked] {
+  box-shadow: 0 0 0 2px var(--mar);
+}
+.asked {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 0 -8px;
+  padding: 8px 12px;
+  border-radius: var(--r-md);
+  background: var(--mar-soft);
+  color: var(--ink);
+  font: var(--t-label);
+}
+.asked svg {
+  flex: none;
+  margin-top: 1px;
+  color: var(--mar-text);
+}
 .stepTop {
   display: flex;
   align-items: center;

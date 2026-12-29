@@ -159,10 +159,12 @@ describe('a pitch the candidate sent themself', () => {
     expect((await tracked()).selfSent).not.toBeNull();
   });
 
-  it('keeps “Heard back” to itself: a pitch Rolish sent does not take it by hand', async () => {
+  it('counts “Heard back” said by hand on a pitch Rolish sent as no reply', async () => {
     await sendPitch(world);
-    await expect(setStage(world.asha, world.pitchId, 'replied')).rejects.toMatchObject({
-      code: 'validation',
+    await setStage(world.asha, world.pitchId, 'replied');
+    expect(await getTrackerPitch(world.asha, world.pitchId)).toMatchObject({
+      stage: 'replied',
+      replyCount: 0,
     });
   });
 });

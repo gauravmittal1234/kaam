@@ -197,6 +197,11 @@
   margin-top: 10px;
   color: var(--ind-press);
 }
+.found > span,
+.found > span > span {
+  display: grid;
+  gap: 4px;
+}
 .found[hidden] {
   display: none;
 }

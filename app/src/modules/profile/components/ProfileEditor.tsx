@@ -142,7 +142,7 @@ function PartDrawer({
       goToField(trouble.target);
       return;
     }
-    save(draft.build(), 'Changes saved.');
+    save(draft.build(true), 'Changes saved.');
   }
   function remove() {
     const input = draft.build();

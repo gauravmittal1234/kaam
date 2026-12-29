@@ -1,5 +1,5 @@
 export { MatchActionsProvider, NotForMeButton, SaveButton } from './MatchActions';
-export { MatchesComputing } from './MatchesComputing';
+export { JobsUpdating, MatchesComputing } from './MatchesComputing';
 export { ArrowKeys } from './ArrowKeys';
 export { JobsToolbar, type FilterChoices } from './JobsToolbar';
 export { ComparedJobs, DismissedJobs } from './OtherLists';

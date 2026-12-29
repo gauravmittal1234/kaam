@@ -4,11 +4,13 @@ Things the build cannot do without you. Add to this list during the build; do no
 
 ## Start here (29 December 2026)
 0. **Releases are stopped: GitHub's build time for December is used up.** GitHub says "recent account payments have failed or your spending limit needs to be increased". The project used about 2,090 minutes since 26 December; the free plan has 2,000 a month for a private project. The fixes of review 17 wait for this, the one for offers typed as 48 among them. Choose one:
-   - say yes to one delivery straight to the server, with the package GitHub already built (commit `031142c`; only tests changed after it), or
+   - say yes to one delivery straight to the server, with the package GitHub already built (commit `031142c`). It holds the fixes of review 17 only, not those of reviews 18 and 19, and GitHub deletes it on 30 December at about 1:35 pm India time, or
    - set a small spending limit on GitHub under Settings, Billing and plans, or
    - wait until 1 January, when the free minutes should start again.
-1. Sign in at https://app.rolish.in and say what looks wrong. The last scores are in `docs/reviews/17-panel.md`: candidate 7.1 on a computer and 6.7 on a phone, hiring 6.3, public pages 6.9, of 10.
-2. **The name of who runs Rolish and a contact address that may be shown publicly.** The website, the privacy page, the resume comparison and both assistant listings all wait for these.
+
+   One release uses about 100 minutes, so 2,000 are enough for about 20 a month. December had 45 runs, and 27 of them failed or were cut short. From now on there is one release for each round of work, after every check has passed on this computer.
+1. Sign in at https://app.rolish.in and say what looks wrong. The last scores are in `docs/reviews/19-panel.md`: candidate 8.4 on a computer and 8.1 on a phone, hiring 8.4 and 8.1, website 8.6, of 10. Those are for a version that is finished but not live yet.
+2. **The name of who runs Rolish and a contact address that may be shown publicly.** The website, the privacy page, the resume comparison and both assistant listings all wait for these. Reviews 18 and 19 named this the strongest reason to distrust the site: nobody stands behind it and nobody can be written to.
 3. A lawyer's yes to the privacy page (`site/policies/privacy.md`). Ask also about placement-agency rules and paid plans (`docs/research/12-seo-strategy.md`).
 4. Switches that are off and can be opened by you: `CHECK_ENABLED` ("Is this job real?"), `PREVIEW_ENABLED` (open jobs without an account), `PREVIEW_RESUME_ENABLED` (after point 3). They are in `/etc/rolish/rolish.env` on the server.
 5. Google Search Console: one DNS record at GoDaddy, so that Google can be asked to read the site.
@@ -21,6 +23,7 @@ Things the build cannot do without you. Add to this list during the build; do no
 12. Confirm or change the new rule for careers inboxes: one new pitch a week from each candidate, and at most 10 a day to one inbox from everybody. Before, one candidate closed the inbox for all others for a week. A named person's address keeps one a week.
 13. Whether the Backdoor comparison page should say that we studied Backdoor while building.
 14. A way in from the website. Today every page ends at "Invited? Sign in", and the judge called it a dead end. An "Ask for an invite" form is built and switched off (`INVITE_REQUESTS_ENABLED`). It keeps people's email addresses, so it needs your yes, and points 2 and 3 first. A lawyer should also read the consent words on it.
+15. Your rule for who gets the first email depends on company size: under 50, 50 to 500, over 500. The size we know is often "201 to 1,000", which covers two of them. For now those companies, and the ones of unknown size, use the order for 50 to 500, and the person can swap the two. Say if you want the order for over 500 there.
 
 ## Accounts and keys
 - [x] Google Cloud test project `rolish-518919` with a Gmail login for this computer (values in `.env`). A second, production project is needed before launch.

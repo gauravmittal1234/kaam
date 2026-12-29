@@ -246,10 +246,6 @@ kbd {
 ol[data-tipped] {
   outline-offset: -2px;
 }
-/* A label, a number and a slider together: the ring stands clear of all three. */
-[data-tip='plan-goal'][data-tipped] {
-  outline-offset: 10px;
-}
 /* A tab is only its word, and a ring would touch it. The tip stands right above. */
 [role='tab'][data-tipped] {
   outline: none;

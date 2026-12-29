@@ -8,10 +8,20 @@ import {
   confirmWorkEmailCodeAction,
   leaveCompanyAction,
   requestWorkEmailCodeAction,
+  saveCompanyFactsAction,
   saveHiringProfileAction,
 } from '@/app/actions/hiring';
 import { ConfirmButton, useRun, reach } from '@/components/forms';
-import { Button, Card, Dialog, Field, Icon, useToast } from '@/components/ui';
+import {
+  Button,
+  Card,
+  Dialog,
+  Field,
+  Icon,
+  SelectField,
+  TextAreaField,
+  useToast,
+} from '@/components/ui';
 import type { HiringAccount } from '../verify';
 import styles from './settings.module.css';
 
@@ -288,6 +298,101 @@ export function AddWebsite({ domain }: { domain: string }) {
   );
 }
 
+export interface OwnFacts {
+  about: string | null;
+  industry: string | null;
+  fundingStage: string | null;
+  sizeBand: string | null;
+  choices: Record<'industry' | 'fundingStage' | 'sizeBand', readonly string[]>;
+}
+
+/** What the company says about itself, and the facts Rolish may have wrong. */
+export function EditCompany({ facts }: { facts: OwnFacts }) {
+  const [isOpen, setOpen] = useState(false);
+  const { pending, error, run, setError } = useRun();
+  const toast = useToast();
+  const id = useId();
+  const close = () => {
+    setOpen(false);
+    setError(null);
+  };
+  const choices = [
+    { name: 'industry', label: 'Industry', list: facts.choices.industry, now: facts.industry },
+    {
+      name: 'fundingStage',
+      label: 'Funding',
+      list: facts.choices.fundingStage,
+      now: facts.fundingStage,
+    },
+    { name: 'sizeBand', label: 'People', list: facts.choices.sizeBand, now: facts.sizeBand },
+  ];
+  return (
+    <>
+      <Button size="sm" aria-haspopup="dialog" onClick={() => setOpen(true)}>
+        <Icon name="edit" size="sm" />
+        Edit
+      </Button>
+      <Dialog
+        title="About your company"
+        size="small"
+        isOpen={isOpen}
+        isLocked={pending}
+        onClose={close}
+        actions={
+          <>
+            <Button type="submit" form={id} variant="primary" busy={pending}>
+              Save
+            </Button>
+            <Button variant="quiet" disabled={pending} onClick={close}>
+              Cancel
+            </Button>
+          </>
+        }
+      >
+        <form
+          id={id}
+          className={styles.form}
+          onChange={() => setError(null)}
+          onSubmit={(event) => {
+            event.preventDefault();
+            const values = Object.fromEntries(new FormData(event.currentTarget));
+            run(
+              () => saveCompanyFactsAction(values),
+              () => {
+                close();
+                toast('Saved');
+              },
+            );
+          }}
+        >
+          <TextAreaField
+            label="What you do"
+            hint="Two or three sentences. Candidates read them on your roles."
+            name="about"
+            rows={4}
+            maxLength={300}
+            defaultValue={facts.about ?? ''}
+          />
+          {choices.map(({ name, label, list, now }) => (
+            <SelectField key={name} name={name} label={label} defaultValue={now ?? ''}>
+              <option value="">Not given</option>
+              {list.map((each) => (
+                <option key={each} value={each}>
+                  {each}
+                </option>
+              ))}
+            </SelectField>
+          ))}
+          <p className={styles.marked}>
+            What you change is marked “Added by the company’s own hiring team”.
+          </p>
+          <Problem error={error} />
+        </form>
+      </Dialog>
+    </>
+  );
+}
+
 /** Their own name and job title, as the team and candidates read them. */
 export function EditName({ fullName, jobTitle }: { fullName: string; jobTitle: string }) {
   const [isOpen, setOpen] = useState(false);
@@ -324,6 +429,7 @@ export function EditName({ fullName, jobTitle }: { fullName: string; jobTitle: s
         <form
           id={id}
           className={styles.form}
+          onChange={() => setError(null)}
           onSubmit={(event) => {
             event.preventDefault();
             const form = new FormData(event.currentTarget);
@@ -371,9 +477,19 @@ export function Invite({
   isAlone: boolean;
 }) {
   const [said, setSaid] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
   const write = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const to = String(new FormData(event.currentTarget).get('colleague') ?? '').trim();
+    const theirs = to.slice(to.lastIndexOf('@') + 1).toLowerCase();
+    // The same rule as when they join: this domain, or one under it.
+    if (domain && theirs !== domain && !theirs.endsWith(`.${domain}`)) {
+      setSaid(null);
+      setError(
+        `Nobody can join ${companyName} with an address at ${theirs}. Only a work email at ${domain} proves they work there.`,
+      );
+      return;
+    }
     const body = [
       `Join me on the hiring team of ${companyName} on Rolish.`,
       `1. Open ${joinUrl}`,
@@ -404,6 +520,8 @@ export function Invite({
             autoComplete="off"
             maxLength={320}
             placeholder={domain ? `name@${domain}` : undefined}
+            error={error ?? undefined}
+            onChange={() => setError(null)}
             required
           />
           <div className={styles.row}>

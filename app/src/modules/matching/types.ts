@@ -180,4 +180,11 @@ export type MatchReadiness =
   | { status: 'no_preferences' }
   | { status: 'no_sync' }
   | { status: 'computing' }
-  | { status: 'ready'; computedAt: Date; consideredCount: number; lastSyncAt: Date | null };
+  | {
+      status: 'ready';
+      computedAt: Date;
+      consideredCount: number;
+      lastSyncAt: Date | null;
+      /** Something changed since: the list is about to be worked out again. */
+      isUpdating: boolean;
+    };

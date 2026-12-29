@@ -32,7 +32,7 @@ export interface FunnelView {
   weeks: Week[];
   /** Newest first, with the steps each one reached. */
   applications: Reached[];
-  /** Interviews and offers typed in without an application: they are not in the counts. */
+  /** Interviews and offers of no application that went out: they are not in the counts. */
   unlinked: { interviews: number; offers: number };
 }
 
@@ -62,6 +62,9 @@ export async function getFunnelView(
     getDb().select().from(funnelGoals).where(eq(funnelGoals.userId, userId)).limit(1),
   ]);
   const applications = reachedSteps({ sent, hiring, interviews, offers });
+  const counted = new Set(applications.map((item) => item.pitchId));
+  const isCounted = (item: { pitchId: number | null }) =>
+    item.pitchId !== null && counted.has(item.pitchId);
   const known = goals?.roleType ?? guessRoleType(preferences.roleTitles);
   return {
     counts: countSteps(applications),
@@ -76,9 +79,9 @@ export async function getFunnelView(
     ),
     applications,
     unlinked: {
-      interviews: interviews.filter((item) => item.pitchId === null && item.status !== 'cancelled')
+      interviews: interviews.filter((item) => !isCounted(item) && item.status !== 'cancelled')
         .length,
-      offers: offers.filter((item) => item.pitchId === null).length,
+      offers: offers.filter((item) => !isCounted(item)).length,
     },
   };
 }

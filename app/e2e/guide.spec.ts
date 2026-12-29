@@ -120,11 +120,17 @@ test('a tip shows once beside its control, never in the way, and comes back only
   await expect(tip).toHaveCount(0);
 
   // Another page has its own. Using the control closes it, and the press does what it always does.
-  await page.goto('/progress');
-  await expect(tip).toContainText('Set your own pace');
+  await page.goto('/matches');
+  await expect(tip).toContainText('Best fits come first');
   await expect(tip).toHaveAttribute('data-live');
-  await page.locator('input[type="range"]').first().press('ArrowRight');
+  await page.getByTestId('match-row').nth(1).getByRole('link').first().click();
+  await expect(page).toHaveURL(/\/matches(\?.*role=|\/)\d+/);
   await expect(tip).toHaveCount(0);
+
+  // The plan has one next step of its own, and no tip beside it.
+  await page.goto('/progress');
+  await expect(page.locator('input[type="range"]').first()).toBeVisible();
+  await expectNoTip(page);
 });
 
 test('a new hiring manager is shown the way from the work email to a team', async ({
@@ -135,7 +141,7 @@ test('a new hiring manager is shown the way from the work email to a team', asyn
   test.setTimeout(240_000);
   await signInAsNew(page, browser, baseURL as string, 'guide-hiring', 'hiring');
   const steps = page.getByRole('list', { name: 'Get started' });
-  await expect(steps.locator('[aria-current="step"]')).toContainText('Work email');
+  await expect(steps.locator('[aria-current="step"]')).toContainText('Your company');
   await expectNoSidewaysScroll(page);
 
   await page.goto('/hiring/applicants');

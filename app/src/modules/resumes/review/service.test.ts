@@ -120,7 +120,10 @@ describe('putting a change on the resume', () => {
       asha,
       old,
     ]);
-    expect(await getResumeSettings(asha)).toEqual({ ...DEFAULT_SETTINGS, accent: 'wine' });
+    expect(await getResumeSettings(asha)).toMatchObject({
+      review: DEFAULT_SETTINGS.review,
+      accent: 'wine',
+    });
   });
 
   it('writes down that something changed, and never the words', async () => {

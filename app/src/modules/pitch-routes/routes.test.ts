@@ -15,7 +15,7 @@ import {
   setUpPitchWorld,
   type PitchWorld,
 } from '@/test/pitch';
-import { getPitchRoute, listPitchRoutes, startableFirst, routeText } from './index';
+import { getPitchRoute, listPitchRoutes, routeText, waitText } from './index';
 
 const NOW = new Date('2026-12-29T06:00:00Z');
 const DAY = 24 * 60 * 60 * 1000;
@@ -89,6 +89,7 @@ describe('how a pitch can go out, before it is written', () => {
     expect(theirs.opensOn).toEqual(new Date(NOW.getTime() + 6 * DAY));
     expect(theirs.reason).toContain('You wrote to careers@');
     expect(routeText(theirs)).toBe('Email can go from 4 Jan');
+    expect(waitText(theirs)).toBe('Email can go from 4 Jan');
     // Its own pitch never stands in its own way.
     expect((await routeOf(world.roleId, ravi)).isOpen).toBe(true);
   });
@@ -189,16 +190,12 @@ describe('how a pitch can go out, before it is written', () => {
     );
     expect(one).toBeGreaterThan(0);
     expect(all).toBe(one);
-    // A known address does not put a job before a better one with none yet.
-    const sorted = await startableFirst(world.asha, jobs, { now: NOW });
-    expect(sorted.jobs).toEqual(jobs);
-    expect(sorted.routes.get(jobs[0]!.roleId)?.kind).toBe('none');
-    // One nothing can be started for goes last, however well it fits.
-    const best = [{ roleId: world.roleId }, ...jobs.filter((job) => job.roleId !== world.roleId)];
+    // One with no address yet can be started. One nothing can be started for says why.
+    const wait = async (roleId: number) =>
+      waitText(await getPitchRoute(world.asha, roleId, { now: NOW }));
+    expect(await wait(jobs[0]!.roleId)).toBeNull();
     await holdCompany(world.companyId, { reason: 'misuse', by: 'staff:100' });
-    const { jobs: after } = await startableFirst(world.asha, best, { now: NOW });
-    expect(after.at(-1)).toEqual({ roleId: world.roleId });
-    expect(after.slice(0, -1)).toEqual(best.slice(1));
+    expect(await wait(world.roleId)).toBe('Cannot be pitched now');
   });
 
   it('does not answer for a job another candidate added for themselves', async () => {

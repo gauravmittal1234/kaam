@@ -19,9 +19,11 @@ import {
   cancelAsCandidate,
   cancelAsHiring,
   getCalendarFile,
+  joinOutsideInterview,
   listBookedInterviews,
   listForApplication,
   listOwnInterviews,
+  listTeamBusy,
   listUpcomingForCompany,
   proposeInterview,
   proposeNewTimes,
@@ -288,7 +290,7 @@ describe('times under concurrency', () => {
     const { interviewId: forBela } = await proposeInterview(
       world.priya.actor,
       applicationId,
-      { ...PROPOSAL, slots: ['2026-12-28T11:00'] },
+      { ...PROPOSAL, slots: ['2026-12-28T11:00'], isOverlapMeant: true },
       now,
     );
     const belas = (await listOwnInterviews(bela, now))[0]!;
@@ -301,6 +303,62 @@ describe('times under concurrency', () => {
       (results.find((each) => each.status === 'rejected') as PromiseRejectedResult).reason,
     ).toMatchObject({ code: 'conflict', message: expect.stringMatching(/taken/) });
     expect(await listUpcomingForCompany(world.priya.actor, now)).toHaveLength(1);
+  });
+
+  it('says what a time runs into, and offers it only when that is meant', async () => {
+    const { bela, applicationId } = await secondApplication();
+    await propose({ slots: ['2026-12-28T10:30'] });
+    const offer = (slots: string[], isOverlapMeant = false, actor = world.priya.actor) =>
+      proposeInterview(actor, applicationId, { ...PROPOSAL, slots, isOverlapMeant }, now);
+    expect(await listTeamBusy(world.ravi.actor, now)).toMatchObject([
+      { kind: 'offered', from: '2026-12-28T10:30', to: '2026-12-28T11:15', isYours: false },
+    ]);
+    // A teammate is told as well.
+    for (const actor of [world.priya.actor, world.ravi.actor]) {
+      await expect(offer(['2026-12-28T11:00'], false, actor)).rejects.toMatchObject({
+        code: 'conflict',
+        message: expect.stringMatching(/on offer to Asha/),
+      });
+    }
+    expect(await listOwnInterviews(bela, now)).toEqual([]);
+    const { interviewId } = await offer(['2026-12-28T11:15']);
+    await expect(
+      proposeNewTimes(
+        world.priya.actor,
+        interviewId,
+        { ...PROPOSAL, slots: ['2026-12-28T10:45'] },
+        now,
+      ),
+    ).rejects.toMatchObject({ code: 'conflict' });
+    // Its own earlier times are not in its way.
+    await proposeNewTimes(
+      world.priya.actor,
+      interviewId,
+      { ...PROPOSAL, slots: ['2026-12-28T11:30'] },
+      now,
+    );
+  });
+
+  it('books two at one time when somebody else takes the second', async () => {
+    const { bela, applicationId } = await secondApplication();
+    await book(await propose({ slots: ['2026-12-28T10:30'] }));
+    const input = { ...PROPOSAL, slots: ['2026-12-28T10:30'] };
+    await expect(
+      proposeInterview(world.priya.actor, applicationId, input, now),
+    ).rejects.toMatchObject({ message: expect.stringMatching(/booked with Asha/) });
+    const { interviewId } = await proposeInterview(
+      world.priya.actor,
+      applicationId,
+      { ...input, isOverlapMeant: true },
+      now,
+    );
+    const slot = (await listOwnInterviews(bela, now))[0]!.slots[0]!;
+    await acceptSlot(bela, interviewId, slot.id, now);
+    expect(await listUpcomingForCompany(world.priya.actor, now)).toHaveLength(2);
+    expect((await listTeamBusy(world.priya.actor, now)).map((each) => each.kind)).toEqual([
+      'booked',
+      'booked',
+    ]);
   });
 
   it('lets two teammates each hold one at the same time, and back-to-back ones', async () => {
@@ -484,6 +542,55 @@ describe('interviews arranged elsewhere', () => {
     await expect(
       addOutsideInterview(bela, { ...OUTSIDE, pitchId: world.pitchId }, now),
     ).rejects.toMatchObject({ code: 'not_found' });
+  });
+
+  const SAME = { ...OUTSIDE, companyName: 'tidewater pay', roleTitle: 'SENIOR PRODUCT MANAGER' };
+
+  it('joins the application with the same company and role, and moves it on', async () => {
+    const title = (await getTrackerPitch(world.asha, world.pitchId))!.roleTitle;
+    const added = await addOutsideInterview(
+      world.asha,
+      { ...SAME, roleTitle: title.toUpperCase() },
+      now,
+    );
+    expect(added.joined).toMatchObject({ pitchId: world.pitchId });
+    expect((await own(added.interviewId)).pitchId).toBe(world.pitchId);
+    expect((await getTrackerPitch(world.asha, world.pitchId))?.stage).toBe('interview');
+    const other = await addOutsideInterview(world.asha, OUTSIDE, now);
+    expect(other.joined).toBeNull();
+  });
+
+  it('kept apart until now can be joined: nothing typed is lost, and the stage follows', async () => {
+    const { interviewId } = await addOutsideInterview(
+      world.asha,
+      { ...SAME, roleTitle: 'PM, payments', note: 'Bring the case study.' },
+      now,
+    );
+    expect((await own(interviewId)).pitchId).toBeNull();
+    const bela = await addCandidate('bela');
+    for (const [who, id, pitch] of [
+      [bela, interviewId, world.pitchId],
+      [world.asha, interviewId, 999_999],
+    ] as const) {
+      await expect(joinOutsideInterview(who, id, pitch, now)).rejects.toMatchObject({
+        code: 'not_found',
+      });
+    }
+    await joinOutsideInterview(world.asha, interviewId, world.pitchId, now);
+    expect(await own(interviewId)).toMatchObject({
+      pitchId: world.pitchId,
+      roleTitle: 'PM, payments',
+      note: 'Bring the case study.',
+      startsAt: new Date('2027-01-05T10:30:00Z'),
+    });
+    expect((await getTrackerPitch(world.asha, world.pitchId))?.stage).toBe('interview');
+  });
+
+  it('moves the application on also when it is linked by an edit', async () => {
+    const { interviewId } = await addOutsideInterview(world.asha, OUTSIDE, now);
+    const linked = { ...OUTSIDE, pitchId: world.pitchId };
+    await updateOutsideInterview(world.asha, interviewId, linked, now);
+    expect((await getTrackerPitch(world.asha, world.pitchId))?.stage).toBe('interview');
   });
 
   it('cannot be used to change one arranged on Rolish', async () => {

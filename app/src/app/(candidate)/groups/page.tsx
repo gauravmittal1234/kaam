@@ -43,9 +43,9 @@ export const dynamic = 'force-dynamic';
 const OPEN_SHOWN = 5;
 /** Kinds of group people start: each opens the form with its topic ticked. */
 const STARTERS: { topic: GroupTopic; idea: string }[] = [
-  { topic: 'interview_prep', idea: 'Practise with others who have a round coming up' },
-  { topic: 'product', idea: 'Roles and notes from people in the same work' },
-  { topic: 'career_switch', idea: 'Others who are making the same move' },
+  { topic: 'interview_prep', idea: 'For people with a round coming up' },
+  { topic: 'product', idea: 'For people in the same work' },
+  { topic: 'career_switch', idea: 'For people making the same move' },
 ];
 
 export default async function GroupsPage() {
@@ -81,8 +81,9 @@ export default async function GroupsPage() {
           <div>
             <h2>You are not in any group yet</h2>
             <p>
-              Candidates share jobs, interview notes and advice here. Only members read the posts,
-              and hiring teams cannot see any of it.
+              {first
+                ? 'Join one below, or start your own. Only members read the posts, and hiring teams cannot see any of it.'
+                : 'No open group is here to join yet, so the first one is yours to start. Only members read the posts, and hiring teams cannot see any of it.'}
             </p>
           </div>
           <Art name="groups" />
@@ -135,8 +136,11 @@ export default async function GroupsPage() {
         <PartyCard isQuiet={first !== undefined} />
         {/* One button on the page. These are links to the same form, each with its topic ticked. */}
         <Card className={styles.begin}>
-          <h2>Or a group for more people</h2>
-          <p>Open to all, or only for people you invite.</p>
+          <h2>Start a group for more people</h2>
+          <p>
+            You set it up, open to all or only for people you invite. At first you are the only one
+            in it. Ideas to begin with:
+          </p>
           <ul>
             {STARTERS.map(({ topic, idea }) => (
               <li key={topic}>

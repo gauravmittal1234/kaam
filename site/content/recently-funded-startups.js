@@ -1,3 +1,4 @@
+import { firstOnes } from '../logic/more.mjs';
 import { choose, isOld, isStale, sayCount } from '../logic/raised.mjs';
 
 const byId = (id) => document.getElementById(id);
@@ -13,6 +14,7 @@ const rows = [...list.children].map((li) => ({
 byId('stale').hidden = !isStale(form.dataset.checked, today);
 for (const r of rows) r.li.querySelector('.r-old').hidden = !isOld(r.date, today);
 
+const more = firstOnes(list, 10, (n) => `Show all ${n} companies`);
 const show = () => {
   const some = choose(rows, { city: city.value, work: work.value, sort: sort.value });
   for (const r of rows) r.li.hidden = !some.includes(r);
@@ -20,6 +22,7 @@ const show = () => {
   byId('count').textContent = sayCount(some.length, rows.length);
   byId('clear').hidden = !city.value && !work.value;
   byId('none').hidden = some.length > 0;
+  more(some.map((r) => r.li));
 };
 form.addEventListener('change', show);
 form.addEventListener('submit', (e) => e.preventDefault());

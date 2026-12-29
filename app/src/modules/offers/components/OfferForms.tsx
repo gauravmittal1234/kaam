@@ -20,7 +20,9 @@ import {
   Segmented,
   SelectField,
   TextAreaField,
+  useToast,
 } from '@/components/ui';
+import { openDeskPart } from '@/lib/desk-part';
 import {
   ENGAGEMENT_LABEL,
   ENGAGEMENTS,
@@ -29,12 +31,28 @@ import {
   type Engagement,
   type RatePeriod,
 } from '@/lib/engagement';
-import { outsidePosted } from '@/lib/pay-figures';
-import { moneyInWords, parseLakh, parseRupees, shortRupees } from '@/lib/rupees';
-import { readLetter, type LetterFacts } from '../read-letter';
-import { amountsProblem, ESOP_LIMIT, NOTE_LIMIT, partProblem, type OfferTerms } from '../types';
+import { indiaDate } from '@/lib/india-time';
+import { parseLakh, parseRupees } from '@/lib/rupees';
+import type { ApplicationChoice } from '@/modules/outreach/application-choice';
+import {
+  useWhichApplication,
+  WhichApplicationField,
+} from '@/modules/outreach/components/WhichApplication';
+import { doubtsOf, postedForAYear, type PostedTerms } from '../doubts';
+import { readLetter, sayLetter, type LetterFact, type LetterFacts } from '../read-letter';
+import {
+  answerByProblem,
+  ESOP_LIMIT,
+  isSameOffer,
+  NOTE_LIMIT,
+  partProblem,
+  sharesProblem,
+  startProblem,
+  teamOfferProblem,
+  type OfferTerms,
+} from '../types';
 import { OfferSheet } from './OfferSheet';
-import { PayBar, type PostedPay } from './PayBar';
+import { PayBar } from './PayBar';
 import styles from './sheet.module.css';
 
 export interface OfferFormValues extends OfferTerms {
@@ -48,6 +66,35 @@ const PERIODS: Record<Exclude<Engagement, 'full_time'>, RatePeriod[]> = {
   project: ['project', 'day', 'month'],
 };
 
+/** A day that is checked once it has been left. */
+function DayField({
+  value,
+  onDay,
+  check,
+  ...rest
+}: {
+  label: string;
+  name: string;
+  value: string;
+  onDay: (day: string) => void;
+  check: (day: string | null) => string | null;
+}) {
+  const [isLeft, setLeft] = useState(false);
+  return (
+    <Field
+      {...rest}
+      type="date"
+      value={value}
+      error={isLeft ? check(value || null) : null}
+      onBlur={() => setLeft(true)}
+      onChange={(event) => {
+        onDay(event.target.value);
+        setLeft(false);
+      }}
+    />
+  );
+}
+
 function TermFields({
   initial,
   startWith,
@@ -58,9 +105,26 @@ function TermFields({
   startWith: Engagement;
   side: 'hiring' | 'candidate';
   /** What the role was posted with. The hiring team only. */
-  posted?: PostedPay | null;
+  posted?: PostedTerms | null;
 }) {
   const [engagement, setEngagement] = useState(initial?.engagement ?? startWith);
+  const [fixed, setFixed] = useState(initial?.fixedYearly ?? null);
+  const [period, setPeriod] = useState(initial?.ratePeriod ?? null);
+  const [start, setStart] = useState(initial?.startDate ?? '');
+  const [answer, setAnswer] = useState(initial?.answerBy ?? '');
+  const [today] = useState(() => indiaDate(new Date()));
+  const isTeam = side === 'hiring';
+  /** A part beside the fixed pay: a figure of its own, and in proportion to it. */
+  const checkPart = (part: 'variableYearly' | 'joiningBonus') => (rupees: number | null) =>
+    partProblem(part === 'joiningBonus' ? 'joining bonus' : 'variable pay', rupees) ??
+    (isTeam
+      ? sharesProblem({
+          fixedYearly: fixed,
+          variableYearly: null,
+          joiningBonus: null,
+          [part]: rupees,
+        })
+      : null);
   const esop = (
     <TextAreaField
       label="ESOP, if any"
@@ -76,15 +140,22 @@ function TermFields({
     />
   );
   const startDate = (
-    <Field
+    <DayField
       label="Start date"
       name="startDate"
-      type="date"
-      defaultValue={initial?.startDate ?? ''}
+      value={start}
+      onDay={setStart}
+      check={(day) => (isTeam ? startProblem(day, today) : null)}
     />
   );
   const answerBy = (
-    <Field label="Answer by" name="answerBy" type="date" defaultValue={initial?.answerBy ?? ''} />
+    <DayField
+      label="Answer by"
+      name="answerBy"
+      value={answer}
+      onDay={setAnswer}
+      check={(day) => (isTeam ? answerByProblem(day, start || null, today) : null)}
+    />
   );
   const note = (
     <TextAreaField
@@ -95,6 +166,8 @@ function TermFields({
       defaultValue={initial?.note}
     />
   );
+  const periods = engagement === 'full_time' ? [] : PERIODS[engagement];
+  const ratePeriod = period && periods.includes(period) ? period : (periods[0] ?? 'month');
   return (
     <>
       <Segmented
@@ -112,7 +185,11 @@ function TermFields({
       {engagement === 'full_time' ? (
         <>
           {side === 'hiring' ? (
-            <PayBar posted={posted} defaultValue={initial?.fixedYearly ?? null} />
+            <PayBar
+              posted={posted ? postedForAYear(posted) : null}
+              defaultValue={fixed}
+              onAmount={setFixed}
+            />
           ) : (
             <LakhField
               label="Fixed pay for a year"
@@ -127,7 +204,7 @@ function TermFields({
               label="Variable for a year"
               name="variableYearly"
               hint="In lakh, if all targets are met"
-              check={(rupees) => partProblem('variable pay', rupees)}
+              check={checkPart('variableYearly')}
               rupees={initial?.variableYearly}
             />
             <LakhField
@@ -135,7 +212,7 @@ function TermFields({
               name="joiningBonus"
               hint="In lakh, paid once"
               period="once"
-              check={(rupees) => partProblem('joining bonus', rupees)}
+              check={checkPart('joiningBonus')}
               rupees={initial?.joiningBonus}
             />
           </div>
@@ -143,14 +220,21 @@ function TermFields({
       ) : (
         <>
           <div className={styles.pair}>
-            <RupeeField label="Rate (₹)" name="rate" required defaultValue={initial?.rate ?? ''} />
+            <RupeeField
+              label="Rate (₹)"
+              name="rate"
+              required
+              missing="Enter the rate, in rupees."
+              period={ratePeriod}
+              defaultValue={initial?.rate ?? ''}
+            />
             <SelectField
               label="The rate is"
               name="ratePeriod"
-              key={engagement}
-              defaultValue={initial?.ratePeriod ?? PERIODS[engagement][0]}
+              value={ratePeriod}
+              onChange={(event) => setPeriod(event.target.value as RatePeriod)}
             >
-              {PERIODS[engagement].map((each) => (
+              {periods.map((each) => (
                 <option key={each} value={each}>
                   {RATE_PERIOD_TEXT[each]}
                 </option>
@@ -221,6 +305,7 @@ function termsFrom(form: FormData) {
 }
 
 type Typed = ReturnType<typeof termsFrom>;
+const NOTHING_POSTED: PostedTerms = { engagement: null, pay: null };
 
 /**
  * The hiring team records an offer, or changes the terms of the open one. Two steps: the terms,
@@ -231,7 +316,7 @@ export function OfferForm({
   candidateName,
   current,
   startWith = 'full_time',
-  posted = null,
+  posted = NOTHING_POSTED,
   openInterview = null,
   isMain,
 }: {
@@ -241,9 +326,9 @@ export function OfferForm({
   current?: OfferFormValues & { id: number };
   /** What the role was posted as. */
   startWith?: Engagement;
-  /** The pay on the role's own posting, marked under the bar. */
-  posted?: PostedPay | null;
-  /** An interview still to come, in a sentence: "Interview times are waiting for their answer." */
+  /** What the role's own posting says. Its pay is marked under the bar. */
+  posted?: PostedTerms;
+  /** An interview still to come, in a sentence: "An interview is booked for ..." */
   openInterview?: string | null;
   /** The one filled button of its page. */
   isMain?: boolean;
@@ -253,6 +338,7 @@ export function OfferForm({
   const [checked, setChecked] = useState<Typed | null>(null);
   const { pending, error, run, setError } = useRun();
   const formId = useId();
+  const toast = useToast();
   const top = useRef<HTMLDivElement>(null);
   const label = current ? 'Change the terms' : 'Make an offer';
   const close = () => {
@@ -260,7 +346,7 @@ export function OfferForm({
     setChecked(null);
     setError(null);
   };
-  const side = checked ? outsidePosted(checked.fixedYearly, posted) : null;
+  const doubts = checked ? doubtsOf(checked, { posted, current }) : [];
 
   useEffect(() => {
     // The other step takes the place of this one: the keyboard goes with it.
@@ -318,10 +404,16 @@ export function OfferForm({
           aria-label={label}
           // Kept on the page while the offer is checked, so that going back loses nothing.
           hidden={checked !== null}
+          // What was wrong may be right now. It is asked again on the way on.
+          onChange={() => setError(null)}
           onSubmit={(event) => {
             event.preventDefault();
             const typed = termsFrom(new FormData(event.currentTarget));
-            const problem = amountsProblem(typed);
+            const problem =
+              teamOfferProblem(typed, indiaDate(new Date())) ??
+              (current && isSameOffer(current, typed)
+                ? 'These are the terms they already have. Change something first.'
+                : null);
             setError(problem);
             if (!problem) setChecked(typed);
           }}
@@ -340,42 +432,51 @@ export function OfferForm({
               run(
                 () =>
                   makeOfferAction(applicationId, checked, current?.id ?? null, {
-                    isOutsidePostedMeant: chosen.get('isMeant') === 'on',
+                    meant: chosen.getAll('meant').map(String),
                     ...(interviews === null ? {} : { interviews }),
                   }),
-                close,
+                () => {
+                  close();
+                  openDeskPart('offer');
+                  toast(
+                    current
+                      ? `New terms sent to ${candidateName}. The earlier ones no longer stand.`
+                      : `Offer sent to ${candidateName}. You hear when they answer.`,
+                    { duration: 6000 },
+                  );
+                },
               );
             }}
           >
             <div ref={top} tabIndex={-1} className={styles.checked} data-testid="offer-check">
               <OfferSheet offer={{ ...checked, source: 'rolish' }} side="candidate" />
             </div>
-            {side && posted ? (
-              <div className={styles.outside}>
+            {doubts.map((doubt) => (
+              <Fieldset
+                key={doubt.key}
+                className={styles.outside}
+                missing="Tick this if you mean it, or go back and change it."
+              >
                 <p>
                   <Icon name="info" size="sm" />
-                  <span>
-                    {shortRupees(checked.fixedYearly ?? 0)} fixed is {side} than the{' '}
-                    {moneyInWords({ min: posted.low, max: posted.high, interval: 'year' })} you
-                    posted on the role.
-                  </span>
+                  <span>{doubt.text}</span>
                 </p>
                 <label className={styles.tick}>
-                  <input type="checkbox" name="isMeant" required />
-                  Yes, I mean to offer {side} than we posted
+                  <input type="checkbox" name="meant" value={doubt.key} required />
+                  {doubt.meant}
                 </label>
-              </div>
-            ) : null}
+              </Fieldset>
+            ))}
             {openInterview ? (
               <Fieldset className={styles.keep} missing="Choose what happens to the interview.">
                 <legend>{openInterview}</legend>
                 <label className={styles.tick}>
                   <input type="radio" name="interviews" value="keep" required />
-                  Keep it
+                  Keep the interview
                 </label>
                 <label className={styles.tick}>
                   <input type="radio" name="interviews" value="cancel" />
-                  Cancel it. They are told that it is off
+                  Cancel the interview. They are told that it is off
                 </label>
               </Fieldset>
             ) : null}
@@ -457,21 +558,31 @@ type OutsideOffer = OfferFormValues & {
 /** An offer from elsewhere: add one, or change one already added. */
 export function AddOutsideOffer({
   pitchId,
+  applications,
   current,
   variant = 'outline',
+  label = 'Add an offer',
+  size = 'sm',
 }: {
   /** The pitch it came from. The names are then known. */
   pitchId?: number;
+  /** Where the pitch is not known: the current ones, to say which it belongs to. */
+  applications?: ApplicationChoice[];
   current?: OutsideOffer;
-  variant?: 'outline' | 'ghost';
+  variant?: 'outline' | 'ghost' | 'primary';
+  label?: string;
+  size?: 'sm' | 'md';
 }) {
+  const toast = useToast();
   const [isOpen, setIsOpen] = useState(false);
   /** The paste comes first; the fields open from it, or for filling in by hand. */
   const [isOpened, setOpened] = useState(false);
   const hasFields = current !== undefined || isOpened;
   const { pending, error, run, setError } = useRun();
   const formId = useId();
-  const pitch = current?.pitchId ?? pitchId ?? null;
+  const which = useWhichApplication({ applications, kind: 'offer', current });
+  const isAsked = pitchId === undefined && applications !== undefined;
+  const pitch = isAsked ? which.pitchId : (current?.pitchId ?? pitchId ?? null);
   const close = () => {
     setIsOpen(false);
     setOpened(false);
@@ -488,14 +599,30 @@ export function AddOutsideOffer({
     };
     run(
       () => (current ? updateOutsideOfferAction(current.id, input) : addOutsideOfferAction(input)),
-      close,
+      ({ joined }) => {
+        close();
+        toast(
+          isAsked && joined
+            ? `Offer saved with your application to ${joined}. Only you see it.`
+            : 'Offer saved. Only you see it.',
+        );
+      },
     );
   };
   return (
     <>
-      <Button size="sm" variant={variant} aria-haspopup="dialog" onClick={() => setIsOpen(true)}>
+      <Button
+        size={size}
+        variant={variant}
+        aria-haspopup="dialog"
+        onClick={() => {
+          // The list may have changed since the page was drawn.
+          which.reset();
+          setIsOpen(true);
+        }}
+      >
         {current ? null : <Icon name="rupee" size="sm" />}
-        {current ? 'Edit' : 'Add an offer'}
+        {current ? 'Edit' : label}
       </Button>
       <Drawer
         title={current ? 'Edit the offer' : 'Add an offer'}
@@ -516,11 +643,13 @@ export function AddOutsideOffer({
         }
       >
         <form id={formId} className={styles.form} onSubmit={submit}>
+          {isAsked ? <WhichApplicationField which={which} /> : null}
           <OutsideFields
             current={current}
-            isNamed={pitch !== null}
+            isNamed={isAsked ? !which.isNone : pitch !== null}
             isOpened={hasFields}
             onOpen={() => setOpened(true)}
+            onText={(text, company) => (isAsked ? !which.readText(text, company) : pitch !== null)}
           />
           <p className={styles.private}>
             <Icon name="lock" size="sm" />
@@ -533,39 +662,69 @@ export function AddOutsideOffer({
   );
 }
 
-const FACT: Record<keyof LetterFacts, string> = {
-  fixedYearly: 'fixed pay',
-  variableYearly: 'variable',
-  joiningBonus: 'joining bonus',
-};
+/** The boxes a paste can fill. */
+const FILLS = [
+  'company',
+  'role',
+  'fixedYearly',
+  'variableYearly',
+  'joiningBonus',
+  'startDate',
+  'answerBy',
+] as const satisfies LetterFact[];
+type Filled = { company: string; role: string } & OfferFormValues;
+
+const isFigure = (value: unknown) => typeof value !== 'number' || Number.isFinite(value);
 
 function OutsideFields({
   current,
   isNamed,
   isOpened,
   onOpen,
+  onText,
 }: {
   current?: OutsideOffer;
   isNamed: boolean;
   isOpened: boolean;
   onOpen: () => void;
+  /** Says whether the company and role are known from an application, with this text read. */
+  onText: (text: string, company?: string) => boolean;
 }) {
   /** What the paste filled in. The fields start again from it. */
-  const [read, setRead] = useState<{ times: number; facts: LetterFacts }>({ times: 0, facts: {} });
-  const [said, setSaid] = useState<string | null>(null);
-  const paste = (text: string) => {
-    const facts = readLetter(text);
-    const found = (Object.keys(facts) as (keyof LetterFacts)[]).map(
-      (key) => `${FACT[key]} ${shortRupees(facts[key] ?? 0)}`,
-    );
-    setSaid(
-      !text.trim()
-        ? null
-        : found.length > 0
-          ? `Filled in ${found.join(', ')}. Check it below.`
-          : 'No figure that says what it is. Fill it in below.',
-    );
-    if (found.length > 0) setRead({ times: read.times + 1, facts });
+  const [read, setRead] = useState<{
+    times: number;
+    facts: LetterFacts;
+    values: Partial<Filled>;
+  }>({ times: 0, facts: {}, values: {} });
+  const [said, setSaid] = useState<string[]>([]);
+  const paste = (text: string, form: HTMLFormElement | null) => {
+    const facts = readLetter(text, indiaDate(new Date()));
+    const isKnown = onText(text, facts.company);
+    // What was typed by hand stays; what an earlier paste filled in gives way.
+    const values: Record<string, unknown> = {};
+    if (isOpened && form) {
+      const data = new FormData(form);
+      const typed = {
+        ...termsFrom(data),
+        company: String(data.get('company') ?? ''),
+        role: String(data.get('role') ?? ''),
+      };
+      for (const [name, value] of Object.entries(typed)) if (isFigure(value)) values[name] = value;
+    }
+    const isYearly = !values.engagement || values.engagement === 'full_time';
+    const filled: LetterFact[] = [];
+    let hasChanged = false;
+    for (const fact of FILLS) {
+      if (isKnown && (fact === 'company' || fact === 'role')) continue;
+      if (!isYearly && typeof facts[fact] === 'number') continue;
+      const was = values[fact] || null;
+      if (was && was !== read.facts[fact]) continue;
+      values[fact] = facts[fact] ?? null;
+      if (facts[fact]) filled.push(fact);
+      if (values[fact] !== was) hasChanged = true;
+    }
+    setSaid(text.trim() ? sayLetter(facts, filled) : []);
+    setRead({ times: read.times + (hasChanged ? 1 : 0), facts, values });
     if (text.trim()) onOpen();
   };
   return (
@@ -577,38 +736,42 @@ function OutsideFields({
             name="letter"
             rows={2}
             maxLength={20_000}
-            placeholder="The email or letter. We pick out the fixed, variable and bonus figures."
-            onChange={(event) => paste(event.target.value)}
+            placeholder="The email or letter. We pick out the company, the role, the pay and the dates."
+            onChange={(event) => paste(event.target.value, event.target.form)}
           />
-          <p role="status" className={styles.found} hidden={!said}>
+          <p role="status" className={styles.found} hidden={said.length === 0}>
             <Icon name="idea" size="sm" />
-            {said}
+            <span>
+              {said.map((line) => (
+                <span key={line}>{line}</span>
+              ))}
+            </span>
           </p>
         </div>
       )}
       {isOpened ? (
         <>
           {isNamed ? null : (
-            <div className={styles.pair}>
+            <div className={styles.pair} key={`names-${read.times}`}>
               <Field
                 label="Company"
                 name="company"
                 required
                 maxLength={200}
-                defaultValue={current?.companyName}
+                defaultValue={current?.companyName ?? read.values.company}
               />
               <Field
                 label="Role"
                 name="role"
                 required
                 maxLength={300}
-                defaultValue={current?.roleTitle}
+                defaultValue={current?.roleTitle ?? read.values.role}
               />
             </div>
           )}
           <TermFields
             key={read.times}
-            initial={{ ...current, ...read.facts }}
+            initial={{ ...current, ...read.values }}
             startWith="full_time"
             side="candidate"
           />

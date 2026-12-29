@@ -120,6 +120,7 @@ export function AddPerson({
       >
         <form
           className={styles.form}
+          onInput={() => setError(null)}
           onSubmit={(event) => {
             event.preventDefault();
             save();

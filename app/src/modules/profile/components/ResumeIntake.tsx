@@ -37,10 +37,15 @@ function problemWith(file: File): string | null {
 export function ResumeIntake({
   hasProfile,
   isSetup = false,
+  startWith = 'file',
+  isInstead = false,
   other,
 }: {
   hasProfile: boolean;
   isSetup?: boolean;
+  startWith?: 'file' | 'paste';
+  /** Another one did not work: the way back leads to it. */
+  isInstead?: boolean;
   /** Another way in, beside the main one. */
   other?: ReactNode;
 }) {
@@ -53,7 +58,7 @@ export function ResumeIntake({
   const [textError, setTextError] = useState<string | null>(null);
   const [uploading, setUploading] = useState(false);
   const [sending, startPaste] = useTransition();
-  const [isPasting, setPasting] = useState(false);
+  const [isPasting, setPasting] = useState(startWith === 'paste');
   const words = text.trim() ? text.trim().split(/\s+/).length : 0;
 
   /** Check a picked file; remember it if it is usable. Returns it, or null with a message shown. */
@@ -104,6 +109,12 @@ export function ResumeIntake({
     };
   }, []);
 
+  /** On to the reading. The address is the plain one again: "way" was about this page only. */
+  function done() {
+    if (window.location.search) router.replace('/onboarding');
+    router.refresh();
+  }
+
   async function upload() {
     if (!file) return;
     setUploading(true);
@@ -117,7 +128,7 @@ export function ResumeIntake({
         setFileError(answer?.error ?? 'The upload did not work. Try again.');
         return;
       }
-      router.refresh();
+      done();
     } catch {
       setFileError('The upload did not work. Check your connection and try again.');
     } finally {
@@ -134,7 +145,7 @@ export function ResumeIntake({
     startPaste(async () => {
       const result = await reach(() => submitResumeTextAction(text));
       if (!result.ok) setTextError(result.error);
-      else router.refresh();
+      else done();
     });
   }
 
@@ -147,13 +158,25 @@ export function ResumeIntake({
       <div className={styles.top}>
         {isSetup ? <SetupStep step="resume" part={0.25} /> : null}
         <PageHeader
-          title={hasProfile ? 'Replace your resume' : 'Start with your resume'}
+          title={
+            isInstead
+              ? 'Try your resume another way'
+              : hasProfile
+                ? 'Replace your resume'
+                : 'Add your resume'
+          }
           subtitle={
             hasProfile
               ? 'Your current profile stays as it is until you confirm the new one.'
               : 'We read it into a profile, and you check it before anything is used.'
           }
-          back={hasProfile ? { href: '/profile', label: 'Profile' } : undefined}
+          back={
+            isInstead
+              ? { href: '/onboarding', label: 'What went wrong' }
+              : hasProfile
+                ? { href: '/profile', label: 'Profile' }
+                : undefined
+          }
         />
       </div>
 
@@ -164,7 +187,11 @@ export function ResumeIntake({
             label="Resume text"
             name="resumeText"
             value={text}
-            onChange={(event) => setText(event.target.value)}
+            onChange={(event) => {
+              setText(event.target.value);
+              // It was about the words that stood here before.
+              setTextError(null);
+            }}
             placeholder="Paste the whole resume here. The layout does not matter."
             rows={16}
             maxLength={LIMITS.resumeTextMaxChars}
@@ -210,7 +237,7 @@ export function ResumeIntake({
                     <span className={styles.withMouse}>
                       {over ? 'Let go to add it' : 'Drop your resume anywhere here'}
                     </span>
-                    <span className={styles.withTouch}>Add your resume</span>
+                    <span className={styles.withTouch}>Your resume file</span>
                   </>
                 )}
               </b>

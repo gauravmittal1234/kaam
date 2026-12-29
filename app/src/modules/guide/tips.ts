@@ -54,21 +54,12 @@ export const TIPS: readonly Tip[] = [
     isUsed: () => false,
   },
   {
-    id: 'plan-goal',
-    who: 'candidate',
-    path: '/progress',
-    anchor: '[data-tip="plan-goal"]',
-    title: 'Set your own pace',
-    text: 'Drag the slider to how many pitches a week suit you.',
-    isUsed: (facts) => facts.hasGoal,
-  },
-  {
     id: 'role-found',
     who: 'hiring',
     path: '/hiring/roles/:id',
     anchor: 'main a[href$="/edit"]',
     title: 'You can change it any time',
-    text: 'Candidates find this role in their jobs, and read it as it is now.',
+    text: 'Candidates read it as it is now.',
     isUsed: (facts) => facts.applicants > 0,
   },
   {
@@ -77,8 +68,8 @@ export const TIPS: readonly Tip[] = [
     path: '/hiring/applicants',
     query: { name: 'view', value: 'board' },
     anchor: '[data-testid="applicant-card"]',
-    title: 'Open a person to move them',
-    text: 'You choose the stage there, and see what they are told before it happens.',
+    title: 'Move them from their card',
+    text: 'You choose the stage, and see what they are told before it happens.',
     isUsed: () => false,
   },
   {

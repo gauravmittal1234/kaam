@@ -155,7 +155,7 @@ describe('the tips', () => {
   it('drops a tip once the thing it is about was used', () => {
     const used = { ...NEWCOMER, hasPitch: true, sent: 1, hasGoal: true, hasResume: true };
     expect(ids(used, new Set(), today)).not.toContain('job-pitch');
-    expect(ids(used, new Set(), today)).not.toContain('plan-goal');
+    expect(ids(used, new Set(), today)).not.toContain('job-score');
   });
 
   it('knows its page', () => {

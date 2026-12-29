@@ -1,11 +1,12 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
-import { useEffect, useRef, useState, useTransition, type ReactNode } from 'react';
+import { useCallback, useEffect, useRef, useState, useTransition, type ReactNode } from 'react';
 import {
   addPitchRecipientAction,
   choosePitchPersonAction,
   otherPitchPeopleAction,
+  putPitchRecipientFirstAction,
   recheckPitchAction,
   removePitchRecipientAction,
   restorePitchVersionAction,
@@ -16,6 +17,8 @@ import {
   startPitchAction,
 } from '@/app/actions/pitches';
 import { reach } from '@/components/forms';
+import { unsavedAt, useUnsaved } from '@/components/forms/unsaved';
+import { UnsavedBack, UnsavedNote } from '@/components/forms/UnsavedNote';
 import {
   Button,
   ButtonLink,
@@ -27,6 +30,7 @@ import {
   type ButtonSize,
   type ButtonVariant,
 } from '@/components/ui';
+import { withOpening, type Texts } from '@/lib/unsaved';
 import { DIRECT_READING_LABEL, DRAFTING_STEPS } from '../format';
 import { markOpened } from '../read-marks';
 import { SIZE_TIER_LABELS } from '../recipients';
@@ -342,6 +346,9 @@ export interface VersionLine {
   note: string | null;
 }
 
+const BEHIND =
+  'This was changed somewhere else after you began, so nothing is saved yet. Your words are still here. Press Save again to use them; the other version stays in the version history.';
+
 const BODY_LABEL: Record<DocKind, string> = {
   email: 'Email text',
   case_study: 'Case study text',
@@ -351,7 +358,11 @@ const BODY_LABEL: Record<DocKind, string> = {
 /**
  * A document of the pitch: the read view (made on the server) with an Edit button, the editor,
  * and the version history with restore. The email stands open; the two files under it open on a
- * press, and stay in the page, so that an open editor is not lost.
+ * press, and stay in the page.
+ *
+ * What is typed is kept in this browser as it is typed, so leaving the page loses nothing: the
+ * editor opens again with it. Where a newer version was saved since, it waits beside that one
+ * until the person says what they want.
  */
 export function DocumentPanel({
   pitchId,
@@ -377,40 +388,140 @@ export function DocumentPanel({
   children: ReactNode;
 }) {
   const { pending, error, run, setError } = useRun();
+  const router = useRouter();
+  const toast = useToast();
   const workspace = useWorkspace();
+  const { kept, keep, drop } = useUnsaved(`pitch:${pitchId}:${kind}`);
   const [editing, setIsEditing] = useState(false);
-  const setEditing = (value: boolean) => {
-    setIsEditing(value);
-    workspace.setEditing(kind, value);
-  };
+  const { setEditing: tellEditing, setOpen } = workspace;
+  const setEditing = useCallback(
+    (value: boolean) => {
+      setIsEditing(value);
+      tellEditing(kind, value);
+    },
+    [kind, tellEditing],
+  );
   const [draftTitle, setDraftTitle] = useState(title ?? '');
   const [draftBody, setDraftBody] = useState(body);
+  /** A save was refused because of what is missing, and for which box. */
+  const [missing, setMissing] = useState<'title' | 'body' | null>(null);
+  /** When the words in the editor were typed on an earlier visit. */
+  const [backFrom, setBackFrom] = useState<string | null>(null);
   const label = DOC_LABELS[kind];
   const current = versions[0]?.versionNo;
+  /** The version the words in the editor were begun from. */
+  const [begunFrom, setBegunFrom] = useState(current);
+  const form = useRef<HTMLFormElement>(null);
+  /** Somebody saved a newer one while this was open. It has been said, so the next save counts. */
+  const [isBehind, setIsBehind] = useState(false);
+  if (isBehind && begunFrom !== current) {
+    setIsBehind(false);
+    setBegunFrom(current);
+  }
 
+  // Who gets the email can change while it is being edited, and its greeting with them.
+  const opening = body.split('\n')[0] ?? '';
+  const [lastOpening, setLastOpening] = useState(opening);
+  if (lastOpening !== opening) {
+    setLastOpening(opening);
+    if (editing) setDraftBody(withOpening(draftBody, lastOpening, opening));
+  }
+
+  const change = (nextTitle: string, nextBody: string) => {
+    setDraftTitle(nextTitle);
+    setDraftBody(nextBody);
+    setMissing(null);
+    if (nextTitle === (title ?? '') && nextBody === body) drop();
+    else keep({ title: nextTitle, body: nextBody, opening }, String(begunFrom ?? ''));
+  };
   const open = () => {
     setDraftTitle(title ?? '');
     setDraftBody(body);
+    setBegunFrom(current);
+    setBackFrom(null);
+    setMissing(null);
     setError(null);
     setEditing(true);
   };
-  const save = () =>
+  /** Into the editor with what was typed before. */
+  const goOn = useCallback(
+    (texts: Texts, when: string) => {
+      setDraftTitle(texts.title ?? '');
+      setDraftBody(withOpening(texts.body ?? '', texts.opening ?? opening, opening));
+      setBegunFrom(current);
+      setBackFrom(when);
+      setError(null);
+      setOpen(kind, true);
+      setEditing(true);
+    },
+    [current, kind, opening, setEditing, setError, setOpen],
+  );
+  // Asked once, as soon as the browser has answered and the words may be changed.
+  const hasLooked = useRef(false);
+  const isKeptNewest = kept ? kept.base === String(current ?? '') : false;
+  useEffect(() => {
+    if (kept === undefined || !canEdit || hasLooked.current) return;
+    const timer = setTimeout(() => {
+      hasLooked.current = true;
+      if (kept && isKeptNewest) goOn(kept.texts, unsavedAt(kept));
+    });
+    return () => clearTimeout(timer);
+  }, [kept, canEdit, isKeptNewest, goOn]);
+
+  const cancel = () => {
+    const words = kept ?? null;
+    drop();
+    setEditing(false);
+    if (!words) return;
+    toast('Your changes were dropped.', {
+      duration: 10_000,
+      action: {
+        label: 'Undo',
+        onPress: () => {
+          keep(words.texts, words.base);
+          goOn(words.texts, unsavedAt(words));
+        },
+      },
+    });
+  };
+  const save = () => {
+    const isTitleMissing = kind !== 'resume' && draftTitle.trim() === '';
+    if (isTitleMissing || draftBody.trim() === '') {
+      setMissing(isTitleMissing ? 'title' : 'body');
+      form.current
+        ?.querySelector<HTMLElement>(isTitleMissing ? '[name="title"]' : '[name="body"]')
+        ?.focus();
+      return;
+    }
     run(
-      () =>
-        savePitchDocumentAction(pitchId, kind, {
-          title: kind === 'resume' ? null : draftTitle,
-          body: draftBody,
-        }),
-      () => setEditing(false),
+      async () => {
+        const result = await reach(() =>
+          savePitchDocumentAction(pitchId, kind, {
+            title: kind === 'resume' ? null : draftTitle,
+            body: draftBody,
+            fromVersion: begunFrom,
+          }),
+        );
+        if (!result.ok || !result.isBehind) return result;
+        router.refresh();
+        setIsBehind(true);
+        return { ok: false, error: BEHIND };
+      },
+      () => {
+        drop();
+        setEditing(false);
+      },
     );
+  };
 
   const isEmail = kind === 'email';
   const isOpen = isEmail || workspace.open.includes(kind);
   useEffect(() => {
     if (isOpen && !isEmail && current) markOpened(pitchId, kind, current);
   }, [isOpen, isEmail, current, pitchId, kind]);
+  // The line above the email says how many already.
   const count =
-    toCheck > 0 ? (
+    !isEmail && toCheck > 0 ? (
       <span className={styles.tabCount}>
         {toCheck}
         <span className="visually-hidden"> to check</span>
@@ -442,32 +553,50 @@ export function DocumentPanel({
       <div id={`words-${kind}`} hidden={!isOpen}>
         <div className={styles.docBar}>
           {isEmail ? <h3 className="visually-hidden">{label}</h3> : null}
-          <p className={styles.small}>
-            {subtitle}
-            {isEmail ? count : null}
-          </p>
-          {!editing && canEdit ? (
+          <p className={styles.small}>{subtitle}</p>
+          {/* With changes waiting, the first thing is what becomes of them. */}
+          {!editing && !kept && canEdit ? (
             <Button size="sm" variant="quiet" onClick={open}>
               <Icon name="edit" size="sm" />
               Edit<span className="visually-hidden"> {label.toLowerCase()}</span>
             </Button>
           ) : null}
         </div>
+        {kept && !editing ? (
+          <UnsavedNote
+            when={unsavedAt(kept)}
+            what={`the ${label.toLowerCase()}`}
+            text={[kept.texts.title, kept.texts.body].filter(Boolean).join('\n\n')}
+            isOlder={!isKeptNewest}
+            onOpen={canEdit ? () => goOn(kept.texts, unsavedAt(kept)) : null}
+            onDrop={drop}
+          />
+        ) : null}
         {editing ? (
           <form
+            ref={form}
+            noValidate
             className={styles.editor}
             onSubmit={(event) => {
               event.preventDefault();
               save();
             }}
           >
+            {backFrom && kept ? <UnsavedBack when={backFrom} /> : null}
             {kind !== 'resume' ? (
               <Field
                 name="title"
                 label={kind === 'email' ? 'Subject' : 'Title'}
                 value={draftTitle}
                 maxLength={DOC_LIMITS.title}
-                onChange={(event) => setDraftTitle(event.target.value)}
+                error={
+                  missing === 'title'
+                    ? kind === 'email'
+                      ? 'The email needs a subject.'
+                      : 'The case study needs a title.'
+                    : null
+                }
+                onChange={(event) => change(event.target.value, draftBody)}
               />
             ) : null}
             <TextAreaField
@@ -476,7 +605,8 @@ export function DocumentPanel({
               value={draftBody}
               maxLength={DOC_LIMITS[kind]}
               className={kind === 'resume' ? styles.mono : undefined}
-              onChange={(event) => setDraftBody(event.target.value)}
+              error={missing === 'body' ? 'This cannot be empty.' : null}
+              onChange={(event) => change(draftTitle, event.target.value)}
               hint={
                 kind === 'resume'
                   ? 'You can re-order and re-word. A new employer, title, date, skill or number is refused: add it to your profile first.'
@@ -488,8 +618,8 @@ export function DocumentPanel({
               <Button type="submit" variant="primary" busy={pending}>
                 Save<span className="visually-hidden"> {label.toLowerCase()}</span>
               </Button>
-              <Button variant="ghost" disabled={pending} onClick={() => setEditing(false)}>
-                Cancel
+              <Button variant="ghost" disabled={pending} onClick={cancel}>
+                {kept ? 'Drop my changes' : 'Cancel'}
               </Button>
             </div>
           </form>
@@ -543,7 +673,46 @@ export function DocumentPanel({
 // Recipients
 // ---------------------------------------------------------------------------
 
-/** The candidate says how big the company is, when we do not know. */
+/** Whoever has the copy gets the email, and whoever had the email gets the copy. */
+export function SwapFirstButton({
+  pitchId,
+  recipientId,
+  name,
+  disabled,
+}: {
+  pitchId: number;
+  recipientId: number;
+  name: string;
+  disabled: boolean;
+}) {
+  const toast = useToast();
+  const { pending, error, run } = useRun();
+  return (
+    <>
+      <Button
+        size="sm"
+        variant="ghost"
+        busy={pending}
+        disabled={disabled}
+        data-testid="put-first"
+        onClick={() =>
+          run(
+            () => putPitchRecipientFirstAction(pitchId, recipientId),
+            () => toast(`The email goes to ${name} now.`),
+          )
+        }
+      >
+        Swap To and Copy<span className="visually-hidden">: send it to {name}</span>
+      </Button>
+      <Problem error={error} />
+    </>
+  );
+}
+
+/**
+ * How big the company is, where we do not know: it can change who is first. One line that may be
+ * left alone, since there is an order without it too.
+ */
 export function SizePicker({
   pitchId,
   tier,
@@ -558,8 +727,7 @@ export function SizePicker({
   const [error, setError] = useState<string | null>(null);
   // Shows the choice at once; goes back to what is saved if the server refuses it.
   const [chosen, setChosen] = useState(tier);
-  // Asked until it is answered; after that one line, unless this visit is where it was asked.
-  const [isOpen, setIsOpen] = useState(tier === null);
+  const [isOpen, setIsOpen] = useState(false);
   const choose = (value: SizeTier) => {
     setChosen(value);
     setError(null);
@@ -573,12 +741,17 @@ export function SizePicker({
       router.refresh();
     });
   };
-  if (!isOpen && chosen) {
+  if (!isOpen) {
     return (
       <p className={styles.sizeLine} data-testid="size-line">
-        <span>{SIZE_TIER_LABELS[chosen]}</span>
+        <span>
+          {chosen
+            ? `${SIZE_TIER_LABELS[chosen]}. The size sets this order.`
+            : 'We do not know the company’s size, so named people come first.'}
+        </span>
         <Button size="sm" variant="ghost" disabled={disabled} onClick={() => setIsOpen(true)}>
-          Change<span className="visually-hidden"> the company’s size</span>
+          {chosen ? 'Change' : 'Set the size'}
+          {chosen ? <span className="visually-hidden"> the company’s size</span> : null}
         </Button>
       </p>
     );
@@ -601,10 +774,7 @@ export function SizePicker({
           </label>
         ))}
       </div>
-      <p className={styles.small}>
-        {chosen ? '' : 'We could not tell, and we do not guess. '}It decides who gets the first
-        email.
-      </p>
+      <p className={styles.small}>In a small company the founder gets the first email.</p>
       <Problem error={error} />
     </fieldset>
   );

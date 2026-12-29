@@ -16,6 +16,7 @@ import {
   findPublicPage,
   getPublicResume,
   getPublicResumeFile,
+  getPitchContact,
   getResumeSettings,
   getWebPage,
   listPagesTakenDown,
@@ -72,14 +73,39 @@ describe('a person’s own settings', () => {
   it('are kept for them alone, and shape their files', async () => {
     await saveResumeSettings(asha, { ...DEFAULT_SETTINGS, format: 'compact', contact: CONTACT });
     expect((await getResumeSettings(asha)).format).toBe('compact');
-    expect(await getResumeSettings(ben)).toEqual(DEFAULT_SETTINGS);
+    // Nothing chosen yet: as we would set it, with the address they sign in with.
+    expect(await getResumeSettings(ben)).toEqual({
+      ...DEFAULT_SETTINGS,
+      contact: { ...DEFAULT_SETTINGS.contact, email: 'ben@example.test' },
+    });
     const mine = new TextDecoder().decode((await makeResumeFile(asha, 'txt'))?.bytes);
     const his = new TextDecoder().decode((await makeResumeFile(ben, 'txt'))?.bytes);
     expect(mine).toContain(CONTACT.email);
     expect(his).toContain('Ben Sample');
+    expect(his).toContain('ben@example.test');
     expect(his).not.toContain(CONTACT.email);
     expect((await makeResumeFile(asha, 'pdf'))?.name).toBe('Asha Sample - Resume.pdf');
     expect(await makeResumeFile(await createTestUser('new'), 'pdf')).toBeNull();
+  });
+
+  it('leave the email off everywhere once it is taken off, and never put it on the web unasked', async () => {
+    const said = async () => ({
+      file: new TextDecoder().decode((await makeResumeFile(ben, 'txt'))?.bytes),
+      pitch: (await getPitchContact(ben)).map((item) => item.text),
+    });
+    expect((await said()).pitch).toEqual(['ben@example.test']);
+    await publishWebPage(ben, form({ address: 'ben-sample' }));
+    expect((await getPublicResume('ben-sample'))?.document.contact).toEqual([]);
+
+    const now = await getResumeSettings(ben);
+    await saveResumeSettings(ben, { ...now, contact: { ...now.contact, email: '' } });
+    expect((await getResumeSettings(ben)).contact.email).toBe('');
+    const off = await said();
+    expect(off.file).not.toContain('ben@example.test');
+    expect(off.pitch).toEqual([]);
+
+    await saveResumeSettings(ben, { ...now, contact: { ...now.contact, email: 'b@example.test' } });
+    expect((await said()).pitch).toEqual(['b@example.test']);
   });
 
   it('are refused with a sentence about what was typed', async () => {

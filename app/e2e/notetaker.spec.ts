@@ -60,8 +60,6 @@ async function sendPitch(page: Page, browser: Browser, baseURL: string) {
     await people.getByRole('button', { name: 'Add this person' }).click();
     await expect(people.getByTestId('recipient').filter({ hasText: address })).toBeVisible();
   }
-  // Asked only now that the answer decides who is first.
-  await page.getByTestId('recipients').getByLabel('About 50 to 500 people').check();
   await closeSheet(page);
   await sendPitchNow(page);
   await expect(page.getByTestId('sent')).toContainText(to, { timeout: 60_000 });
@@ -158,7 +156,7 @@ test('an interview is recorded, written up, read, and its thank-you note waits f
   await expect(
     page.getByText('Thank you for taking the time to speak with me').first(),
   ).toBeVisible();
-  await expect(page.getByRole('button', { name: /Approve/ })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Review and send' })).toBeVisible();
   await shot(page, 'reply-draft');
   // Nothing went out by itself.
   await page.goto('/dev/mailbox');

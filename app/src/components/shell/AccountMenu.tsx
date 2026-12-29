@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { Fragment, useEffect, useRef, useState } from 'react';
+import { forgetUnsaved } from '@/components/forms/unsaved';
 import { Avatar, Icon, type IconName } from '@/components/ui';
 import { isCurrentLink, type NavLink } from './NavTabs';
 import styles from './Shell.module.css';
@@ -13,6 +14,8 @@ export interface MenuLink {
   icon: IconName;
   /** Another part of the same section, at an address of its own. */
   also?: string[];
+  /** What else the search finds it by. */
+  words?: string;
   /** What waits there, or what it is for. Shown on the tiles only. */
   note?: string;
   /** The note is a thing that is really coming up, not a description. */
@@ -141,7 +144,7 @@ export function AccountMenu({ user, groups = [], tabs = [], signOut }: AccountMe
             ))}
           </ul>
         ))}
-        <form action={signOut} className={styles.group}>
+        <form action={signOut} onSubmit={forgetUnsaved} className={styles.group}>
           <button type="submit">
             <Icon name="exit" />
             Sign out

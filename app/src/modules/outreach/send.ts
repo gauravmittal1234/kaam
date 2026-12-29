@@ -5,6 +5,7 @@ import { getDb, type DbOrTx } from '@/lib/db';
 import { AppError, errors } from '@/lib/errors';
 import { enqueueIn } from '@/lib/jobs/queue';
 import { getLogger } from '@/lib/logger';
+import type { SharedFacts } from '@/lib/shared-facts';
 import {
   APPLIED_LOCKED,
   approvePitch,
@@ -67,7 +68,9 @@ import {
   upsertOutreach,
   type MessageRow,
   type OutreachRow,
+  loadStepMessage,
 } from './queries';
+import { isSecondEmail } from './second-email';
 import { checkReplies } from './replies';
 import {
   CONNECTION_ENDED,
@@ -372,6 +375,7 @@ export async function approveAndSend(
     now?: Date;
     seen: SeenBeforeSend;
     rolishNoticeShown?: boolean;
+    shared?: SharedFacts;
     sourcesNoticeShown?: boolean;
   },
 ): Promise<{ messageId: number }> {
@@ -393,6 +397,8 @@ export async function requestSend(
     now?: Date;
     /** The screen said the pitch would also appear for the hiring team on Rolish. */
     rolishNoticeShown?: boolean;
+    /** What they ticked to share with that team. */
+    shared?: SharedFacts;
     /** The screen said the page shows where its facts about the company were read. */
     sourcesNoticeShown?: boolean;
     /** What was on the screen: the words and people by their fingerprint, and the mailbox. */
@@ -425,7 +431,13 @@ export async function requestSend(
       throw errors.conflict(PITCH_CHANGED);
     }
     const { content } = approved;
-    await recordRolishNotice(userId, pitchId, options.rolishNoticeShown === true, tx);
+    await recordRolishNotice(
+      userId,
+      pitchId,
+      options.rolishNoticeShown === true,
+      tx,
+      options.shared,
+    );
     const caseStudy = content.attachments.find((file) => file.kind === 'case_study');
     const target = {
       userId,
@@ -517,6 +529,17 @@ async function replyThread(message: MessageRow): Promise<{ threadId: string; inR
   };
 }
 
+/** Where a message goes: a reply and a second email to the same person stay in their thread. */
+async function threadFor(message: MessageRow): Promise<{ threadId?: string; inReplyTo?: string }> {
+  if (message.kind === 'reply') return replyThread(message);
+  const first = await loadStepMessage(message.pitchId, 0);
+  if (!isSecondEmail(message, first) || !first?.providerThreadId) return {};
+  return {
+    threadId: first.providerThreadId,
+    ...(first.rfcMessageId ? { inReplyTo: first.rfcMessageId } : {}),
+  };
+}
+
 const keyBase = (message: MessageRow) =>
   (message.step !== null
     ? `pitch-${message.pitchId}-step-${message.step}`
@@ -604,7 +627,7 @@ async function commitToSend(
     }
     content = mailFor(message, outreach, {
       attachments: message.carriesFiles ? await storedFiles(message, outreach) : [],
-      ...(message.kind === 'reply' ? await replyThread(message) : {}),
+      ...(await threadFor(message)),
     });
   }
   await assertMaySend(tx, message, now);
@@ -655,7 +678,7 @@ async function rebuildMail(
     try {
       content = mailFor(message, outreach, {
         attachments: message.carriesFiles ? await storedFiles(message, outreach) : [],
-        ...(message.kind === 'reply' ? await replyThread(message) : {}),
+        ...(await threadFor(message)),
       });
     } catch {
       return null;

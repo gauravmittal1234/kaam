@@ -19,13 +19,16 @@ export function SignInForm({
   heading,
   showDevMailboxLink,
   returnTo,
+  job,
   startAs = 'candidate',
 }: {
   /** The page's title, when the form carries it. It changes with the step. */
-  heading?: { title: string; text: string };
+  heading?: { title: string; text: string; /** Under the title of a job. */ isSecond?: boolean };
   showDevMailboxLink: boolean;
   /** Set when signing in to connect an app, which is for candidates only. */
   returnTo?: string;
+  /** The number of the job whose link they opened. They go on to it, as a candidate. */
+  job?: number;
   /** The side chosen before anything is pressed. A link for hiring teams says `?as=hiring`. */
   startAs?: AccountKind;
 }) {
@@ -41,12 +44,14 @@ export function SignInForm({
   const error = changed === state ? undefined : state.error;
   const onInput = () => setChanged(state);
 
+  const Title = heading?.isSecond ? 'h2' : 'h1';
+
   if (state.step === 'email') {
     return (
       <div className={styles.whole}>
         {heading ? (
           <div className={styles.head}>
-            <h1>{heading.title}</h1>
+            <Title>{heading.title}</Title>
             <p>{heading.text}</p>
           </div>
         ) : null}
@@ -63,13 +68,14 @@ export function SignInForm({
             defaultValue={state.email}
             error={error}
             required
-            autoFocus
+            // Beside a job, the job is read first. On a phone the form stands under it.
+            autoFocus={!job}
           />
-          {returnTo ? (
+          {returnTo || job ? (
             <input type="hidden" name="accountKind" value="candidate" />
           ) : (
             <fieldset className={styles.kinds}>
-              <legend>New here? You are</legend>
+              <legend>First time here? Choose one</legend>
               <div className={styles.cards}>
                 {KINDS.map((kind) => (
                   <label key={kind.value}>
@@ -98,7 +104,7 @@ export function SignInForm({
   return (
     <div className={styles.whole} data-step="code">
       <div className={styles.head}>
-        {heading ? <h1>Check your email</h1> : null}
+        {heading ? <Title>Check your email</Title> : null}
         <p>
           Enter the 8-digit code sent to <b>{state.email}</b>. It works only in this browser.
         </p>
@@ -106,6 +112,7 @@ export function SignInForm({
       <form action={action} onInput={onInput} className={styles.form} noValidate>
         <input type="hidden" name="intent" value="verify" />
         {returnTo ? <input type="hidden" name="returnTo" value={returnTo} /> : null}
+        {job ? <input type="hidden" name="job" value={job} /> : null}
         <input type="hidden" name="email" value={state.email} />
         <input type="hidden" name="accountKind" value={state.accountKind} />
         <CodeField sendsItself error={error} />

@@ -17,6 +17,8 @@ import {
   undoStageMoveAction,
 } from '@/app/actions/hiring';
 import { ConfirmButton, reach } from '@/components/forms';
+import { useKeptText } from '@/components/forms/unsaved';
+import { BackAgain } from '@/components/forms/UnsavedNote';
 import {
   Button,
   Composer,
@@ -30,12 +32,16 @@ import {
 import { APPLICATION_STAGES, type ApplicationStage } from '../constants';
 import {
   CLOSED_STAGES,
+  DECLINE_NOTE_LIMIT,
+  DECLINE_STARTS,
   MESSAGE_LIMIT,
   NOTE_LIMIT,
   STAGE_LABEL,
+  STAGE_NOTICE,
   told,
   UNDO_SECONDS,
 } from '../types';
+import { applicantsHref, type ApplicantsPlace } from './applicants-place';
 import company from './company.module.css';
 import controls from './controls.module.css';
 import styles from './hiring.module.css';
@@ -72,12 +78,71 @@ function Problem({ error }: { error: string | null }) {
 
 // --- roles ---------------------------------------------------------------------
 
-export function RoleOpenButton({ roleId, isOpen }: { roleId: number; isOpen: boolean }) {
+/** Closing asks first and says what becomes of the people in it. Either can be taken back. */
+export function RoleOpenButton({
+  roleId,
+  isOpen,
+  title,
+  inProgress = 0,
+}: {
+  roleId: number;
+  isOpen: boolean;
+  title: string;
+  /** Applicants who are neither hired nor turned down. */
+  inProgress?: number;
+}) {
+  const router = useRouter();
+  const toast = useToast();
   const { pending, error, run } = useRun();
+  const reopen = () =>
+    void reach(() => setRoleOpenAction(roleId, true)).then((result) => {
+      toast(result.ok ? 'Open again.' : result.error);
+      router.refresh();
+    });
+  if (isOpen) {
+    const people = inProgress === 1 ? '1 applicant' : `${inProgress} applicants`;
+    return (
+      <ConfirmButton
+        label="Close role"
+        size="md"
+        title={`Close “${title}”?`}
+        question={
+          <>
+            <p>Candidates stop seeing it in their jobs, and nobody new can apply.</p>
+            {inProgress > 0 ? (
+              <p>
+                {people} still in progress {inProgress === 1 ? 'stays' : 'stay'} here. You can go on
+                writing, interviewing and making offers. Rolish does not tell them that the role is
+                closed.
+              </p>
+            ) : null}
+            <p>You can reopen it whenever you like.</p>
+          </>
+        }
+        confirmLabel="Close role"
+        keepLabel="Keep it open"
+        action={async () => {
+          const result = await setRoleOpenAction(roleId, false);
+          if (result.ok) {
+            toast('Role closed.', { duration: 8000, action: { label: 'Undo', onPress: reopen } });
+          }
+          return result;
+        }}
+      />
+    );
+  }
   return (
     <>
-      <Button busy={pending} onClick={() => run(() => setRoleOpenAction(roleId, !isOpen))}>
-        {isOpen ? 'Close role' : 'Reopen role'}
+      <Button
+        busy={pending}
+        onClick={() =>
+          run(
+            () => setRoleOpenAction(roleId, true),
+            () => toast('Open again. Candidates can find it.'),
+          )
+        }
+      >
+        Reopen role
       </Button>
       <Problem error={error} />
     </>
@@ -93,15 +158,15 @@ const DONE: Record<ApplicationStage, string> = {
   interview: 'Moved to Interview.',
   offer: 'Moved to Offer.',
   hired: 'Marked as hired.',
-  not_moving_forward: 'Passed.',
+  not_moving_forward: 'Declined.',
 };
 
 /** Moves an application, says so, and offers to take it back while the candidate is not told. */
 function useMove(applicationId: number) {
   const router = useRouter();
   const toast = useToast();
-  return async (to: ApplicationStage): Promise<Result> => {
-    const result = await moveStageAction(applicationId, to);
+  return async (to: ApplicationStage, note?: string): Promise<Result> => {
+    const result = await moveStageAction(applicationId, to, note);
     if (!result.ok) return result;
     const { from, isUndoable } = result.move;
     if (from === to) return result;
@@ -144,16 +209,20 @@ export function StageMover({
   applicationId,
   candidateName,
   current,
+  isIcon,
 }: {
   applicationId: number;
   candidateName: string;
   current: ApplicationStage;
+  /** On a card of the board: a small button with only a sign on it. */
+  isIcon?: boolean;
 }) {
   const { pending, error, run, setError } = useRun();
   const move = useMove(applicationId);
   const [isOpen, setOpen] = useState(false);
   const [chosen, setChosen] = useState<ApplicationStage | null>(null);
   const [isAll, setAll] = useState(false);
+  const [line, setLine] = useState('');
   const usual = USUAL_NEXT[current];
   const close = () => {
     setOpen(false);
@@ -165,14 +234,27 @@ export function StageMover({
   const endsInterviews = chosen !== null && CLOSED_STAGES.includes(chosen);
   return (
     <>
-      <Button
-        size="sm"
-        aria-haspopup="dialog"
-        data-tip="applicant-stage"
-        onClick={() => setOpen(true)}
-      >
-        Change stage
-      </Button>
+      {isIcon ? (
+        <button
+          type="button"
+          className={controls.moveIcon}
+          aria-haspopup="dialog"
+          aria-label={`Move ${candidateName} to another stage`}
+          onClick={() => setOpen(true)}
+        >
+          Move
+          <Icon name="next" size="sm" />
+        </button>
+      ) : (
+        <Button
+          size="sm"
+          aria-haspopup="dialog"
+          data-tip="applicant-stage"
+          onClick={() => setOpen(true)}
+        >
+          Change stage
+        </Button>
+      )}
       <Dialog
         title={`Where is ${candidateName} now?`}
         isOpen={isOpen}
@@ -185,10 +267,10 @@ export function StageMover({
               busy={pending}
               disabled={chosen === null}
               onClick={() => {
-                if (chosen) run(() => move(chosen), close);
+                if (chosen) run(() => move(chosen, isEnd ? line : undefined), close);
               }}
             >
-              {isEnd ? 'Pass' : chosen ? `Move to ${STAGE_LABEL[chosen]}` : 'Move'}
+              {isEnd ? 'Decline' : chosen ? `Move to ${STAGE_LABEL[chosen]}` : 'Move'}
             </Button>
             <Button variant="quiet" disabled={pending} onClick={close}>
               Cancel
@@ -219,11 +301,13 @@ export function StageMover({
               Another stage
             </button>
           )}
-          <p aria-live="polite" className={controls.told}>
-            {chosen ? told(chosen) : 'Choose a stage to see what they will read.'}
-            {isEnd ? ' No reason is given.' : null}
-            {endsInterviews ? ' Any interview still to come is cancelled.' : null}
-          </p>
+          {isEnd ? <DeclineLine line={line} setLine={setLine} isBusy={pending} /> : null}
+          {isEnd ? null : (
+            <p aria-live="polite" className={controls.told}>
+              {chosen ? told(chosen) : 'Choose a stage to see what they will read.'}
+              {endsInterviews ? ' Any interview still to come is cancelled.' : null}
+            </p>
+          )}
           <Problem error={error} />
         </div>
       </Dialog>
@@ -258,18 +342,69 @@ export function PassButton({
   candidateName: string;
 }) {
   const move = useMove(applicationId);
+  const [line, setLine] = useState('');
   return (
     <ConfirmButton
-      label="Pass"
+      label="Decline"
       size="md"
       variant="ghost"
-      title={`Pass on ${candidateName}?`}
-      question={`${told('not_moving_forward')} No reason is given. Any interview still to come is cancelled.`}
-      confirmLabel="Pass"
+      title={`Decline ${candidateName}?`}
+      question={<DeclineLine line={line} setLine={setLine} />}
+      confirmLabel="Decline"
       keepLabel="Cancel"
       isDestructive
-      action={() => move('not_moving_forward')}
+      action={() => move('not_moving_forward', line)}
     />
+  );
+}
+
+/** The team's own line with a decline, and everything the candidate will read, as they will. */
+function DeclineLine({
+  line,
+  setLine,
+  isBusy,
+}: {
+  line: string;
+  setLine: (line: string) => void;
+  isBusy?: boolean;
+}) {
+  const typed = line.replace(/\s+/g, ' ').trim();
+  return (
+    <div className={controls.decline} data-testid="decline-line">
+      <TextAreaField
+        label="Add a line of your own (optional)"
+        name="line"
+        rows={2}
+        maxLength={DECLINE_NOTE_LIMIT}
+        value={line}
+        disabled={isBusy}
+        onChange={(event) => setLine(event.target.value)}
+        hint="Keep it kind and about the role. Nothing about age, gender, family, health, religion or where they are from."
+      />
+      <div role="group" aria-label="Start with" className={controls.starts}>
+        {DECLINE_STARTS.map((start) => (
+          <button
+            key={start}
+            type="button"
+            disabled={
+              isBusy || line.includes(start) || typed.length + start.length + 1 > DECLINE_NOTE_LIMIT
+            }
+            onClick={() => setLine(typed ? `${typed} ${start}` : start)}
+          >
+            <Icon name="plus" size="sm" />
+            {start}
+          </button>
+        ))}
+      </div>
+      <figure className={controls.reads}>
+        <figcaption>They will read</figcaption>
+        <p data-testid="decline-preview">
+          {STAGE_NOTICE.not_moving_forward}
+          {typed ? <q>{typed}</q> : null}
+        </p>
+      </figure>
+      <p className={controls.after}>Any interview still to come is cancelled.</p>
+    </div>
   );
 }
 
@@ -298,16 +433,13 @@ export function MoveButton({
 /** Which role's applicants to show. Choosing one goes there at once. */
 export function RoleFilter({
   roles,
-  roleId,
-  stage,
-  view,
+  place,
 }: {
   roles: { roleId: number; title: string; isOpen: boolean; total: number }[];
-  roleId: number | null;
-  stage: ApplicationStage | null;
-  view: 'list' | 'board';
+  place: ApplicantsPlace;
 }) {
   const router = useRouter();
+  const { roleId } = place;
   const isListed = roleId === null || roles.some((role) => role.roleId === roleId);
   return (
     <SelectField
@@ -316,13 +448,14 @@ export function RoleFilter({
       hideLabel
       className={company.roleFilter}
       value={roleId ?? ''}
-      onChange={(event) => {
-        const query = new URLSearchParams();
-        if (event.target.value) query.set('role', event.target.value);
-        if (stage && view === 'list') query.set('stage', stage);
-        if (view === 'board') query.set('view', view);
-        router.push(query.size > 0 ? `/hiring/applicants?${query}` : '/hiring/applicants');
-      }}
+      onChange={(event) =>
+        router.push(
+          applicantsHref({
+            ...place,
+            roleId: event.target.value ? Number(event.target.value) : null,
+          }),
+        )
+      }
     >
       <option value="">All roles</option>
       {isListed ? null : <option value={roleId ?? ''}>This role</option>}
@@ -377,7 +510,7 @@ function TextForm({
   send: (body: string) => Promise<Result>;
   testId: string;
 }) {
-  const { pending, error, run } = useRun();
+  const { pending, error, run, setError } = useRun();
   const [body, setBody] = useState('');
   return (
     <form
@@ -397,7 +530,10 @@ function TextForm({
         rows={3}
         maxLength={limit}
         value={body}
-        onChange={(event) => setBody(event.target.value)}
+        onChange={(event) => {
+          setBody(event.target.value);
+          setError(null);
+        }}
         hint={hint}
         required
       />
@@ -426,27 +562,34 @@ export function NoteForm({ applicationId }: { applicationId: number }) {
 
 /** A message inside Rolish. It goes at once: there is no draft to approve. */
 function MessageComposer({
+  applicationId,
   send,
+  note,
   ...rest
 }: Pick<ComposerProps, 'label' | 'sendLabel' | 'note' | 'testId' | 'placeholder'> & {
+  applicationId: number;
   send: (body: string) => Promise<Result>;
 }) {
-  const { pending, error, run } = useRun();
-  const [body, setBody] = useState('');
+  const { pending, error, run, setError } = useRun();
+  // On the candidate's screens the words are kept as they are typed.
+  const { text, setText, clear, backFrom } = useKeptText(`application-message:${applicationId}`);
   return (
     <Composer
       {...rest}
-      value={body}
-      onChange={setBody}
+      note={
+        <BackAgain when={backFrom} onDrop={clear}>
+          {note}
+        </BackAgain>
+      }
+      value={text}
+      onChange={(typed) => {
+        setText(typed);
+        setError(null);
+      }}
       limit={MESSAGE_LIMIT}
       isBusy={pending}
       error={error}
-      onSend={() =>
-        run(
-          () => send(body),
-          () => setBody(''),
-        )
-      }
+      onSend={() => run(() => send(text), clear)}
     />
   );
 }
@@ -454,6 +597,7 @@ function MessageComposer({
 export function HiringMessageForm({ applicationId }: { applicationId: number }) {
   return (
     <MessageComposer
+      applicationId={applicationId}
       label="Message the candidate"
       placeholder="Write to the candidate"
       note="Stays on Rolish. No email is sent in your name."
@@ -467,6 +611,7 @@ export function HiringMessageForm({ applicationId }: { applicationId: number }) 
 export function CandidateMessageForm({ applicationId }: { applicationId: number }) {
   return (
     <MessageComposer
+      applicationId={applicationId}
       label="Reply to the hiring team"
       placeholder="Write to the hiring team"
       note="Stays on Rolish. The hiring team reads it on their side."

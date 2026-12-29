@@ -46,6 +46,8 @@ export const companies = pgTable('companies', {
   sizeBand: varchar('size_band', { length: 20 }),
   hqLocation: varchar('hq_location', { length: 120 }),
   hasIndiaPresence: boolean('has_india_presence'),
+  // In the words of its own hiring team, and shown as such.
+  about: varchar('about', { length: 300 }),
   boardProvider: varchar('board_provider', { length: 20 }).$type<
     'greenhouse' | 'lever' | 'ashby'
   >(),

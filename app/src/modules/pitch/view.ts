@@ -20,14 +20,13 @@ import {
 import {
   findCareersInbox,
   findContactsInPosting,
+  followUpsFor,
   planRecipients,
-  sizeThatDoesNotMatter,
+  planTier,
   RECIPIENT_LABELS,
-  SIZE_BLOCKER,
-  type RecipientPlan,
 } from './recipients';
 import { guardResumeText, resumeCheckLines } from './resume';
-import { DOC_KINDS, type DocKind, type SizeTier } from './schema';
+import { DOC_KINDS, type DocKind } from './schema';
 import { selfSentOf } from './self-sent';
 import { paragraphsOf, resumeLines, sentencesOf } from './text';
 import {
@@ -58,22 +57,12 @@ export function toRecipientView(row: RecipientRow): RecipientView {
     foundReason: row.foundReason,
     emailProvenance: row.emailProvenance,
     foundSourceUrl: row.foundSourceUrl,
+    isPutFirst: row.isPutFirst,
   };
 }
 
-/** The size on file or as answered, or any size when it changes nothing. Null: ask. */
-const tierToPlanWith = (pitch: PitchRow, recipients: RecipientRow[]): SizeTier | null =>
-  pitch.sizeTier ?? sizeThatDoesNotMatter(recipients, pitch.isDirect);
-
-export function buildPlan(pitch: PitchRow, recipients: RecipientRow[]): PlanView | null {
-  const tier = tierToPlanWith(pitch, recipients);
-  if (!tier) return null;
-  const plan: RecipientPlan<RecipientView> = planRecipients(
-    tier,
-    recipients.map(toRecipientView),
-    pitch.isDirect,
-  );
-  return plan;
+export function buildPlan(pitch: PitchRow, recipients: RecipientRow[]): PlanView {
+  return planRecipients(pitch.sizeTier, recipients.map(toRecipientView), pitch.isDirect);
 }
 
 export interface Loaded {
@@ -146,7 +135,7 @@ export interface ApprovalState {
   /** Why the pitch cannot be approved, in plain words. Empty: it can. */
   blockers: string[];
   content: ApprovalContent | null;
-  plan: PlanView | null;
+  plan: PlanView;
   voiceIntroId: number | null;
 }
 
@@ -173,10 +162,7 @@ export async function approvalState(loaded: Loaded, context: PitchContext): Prom
     blockers.push('The pitch is not drafted yet.');
   if (pitch.isDirect && held.email && !saysNoPosting(held.email.body))
     blockers.push(NO_POSTING_BLOCKER);
-  const tier = tierToPlanWith(pitch, loaded.recipients);
-  // With nobody to write to, the first thing is a person, not the company's size.
-  if (!tier && loaded.recipients.some((recipient) => recipient.email)) blockers.push(SIZE_BLOCKER);
-  else if (!plan?.to) blockers.push('Add someone to send this to, with an address.');
+  if (!plan.to) blockers.push('Add someone to send this to, with an address.');
   if (pitch.isVoiceIntroIncluded && !voice) {
     blockers.push('Your voice intro is no longer saved. Record one again or leave it out.');
   }
@@ -185,11 +171,9 @@ export async function approvalState(loaded: Loaded, context: PitchContext): Prom
       'Your profile changed since this resume was written, and it no longer matches. Edit the tailored resume.',
     );
   }
-  const planned = plan
-    ? [plan.to, plan.cc, ...plan.followUps.map((item) => item.recipient)].filter(
-        (item): item is RecipientView => item !== null,
-      )
-    : [];
+  const planned = [plan.to, plan.cc, ...plan.followUps.map((item) => item.recipient)].filter(
+    (item) => item !== null,
+  );
   for (const recipient of planned) {
     if (recipient.email && (await findDoNotContact(recipient.email))) {
       blockers.push(
@@ -199,7 +183,7 @@ export async function approvalState(loaded: Loaded, context: PitchContext): Prom
   }
 
   const content: ApprovalContent | null =
-    held.email && held.case_study && held.resume && tier && plan?.to
+    held.email && held.case_study && held.resume && plan.to
       ? {
           subject: held.email.title ?? '',
           body: held.email.body,
@@ -209,7 +193,7 @@ export async function approvalState(loaded: Loaded, context: PitchContext): Prom
           ],
           resumeContact: await resumeContactOf(pitch),
           voiceIntroId: voice?.id ?? null,
-          sizeTier: tier,
+          sizeTier: planTier(pitch.sizeTier),
           to: asApprovalRecipient(plan.to),
           cc: plan.cc ? asApprovalRecipient(plan.cc) : null,
           followUps: plan.followUps.map((item) => ({
@@ -230,7 +214,7 @@ export function plannedFollowUps(
   pitch: PitchRow,
   recipients: RecipientRow[],
 ): ApprovalContent['followUps'] {
-  return (buildPlan(pitch, recipients)?.followUps ?? []).map((item) => ({
+  return followUpsFor(buildPlan(pitch, recipients)).map((item) => ({
     ...asApprovalRecipient(item.recipient),
     afterDays: item.afterDays,
   }));

@@ -7,9 +7,9 @@
 import { whenEachCanGo } from '@/modules/outreach';
 import { knownRecipients, mailboxOf, notYetText } from '@/modules/pitch';
 import { loadRouteRoles } from './queries';
-import { canStartToday, type PitchRoute } from './types';
+import type { PitchRoute } from './types';
 
-export { canStartToday, routeLine, routeText, shortDay, type PitchRoute } from './types';
+export { canStartToday, routeLine, routeText, shortDay, waitText, type PitchRoute } from './types';
 
 interface Clock {
   now?: Date;
@@ -70,23 +70,4 @@ export async function getPitchRoute(
   clock: Clock = {},
 ): Promise<PitchRoute | null> {
   return (await listPitchRoutes(userId, [roleId], clock)).get(roleId) ?? null;
-}
-
-/**
- * For "pitch your best match" and the like: the same jobs, in the same order, except
- * that those nothing can be started for today (the inbox had its pitches, the company is on
- * hold) come last. `routes` says what may be promised of each.
- */
-export async function startableFirst<T extends { roleId: number }>(
-  userId: number,
-  jobs: T[],
-  clock: Clock = {},
-): Promise<{ jobs: T[]; routes: Map<number, PitchRoute> }> {
-  const routes = await listPitchRoutes(
-    userId,
-    jobs.map((job) => job.roleId),
-    clock,
-  );
-  const canStart = (job: T) => canStartToday(routes.get(job.roleId));
-  return { jobs: [...jobs.filter(canStart), ...jobs.filter((job) => !canStart(job))], routes };
 }

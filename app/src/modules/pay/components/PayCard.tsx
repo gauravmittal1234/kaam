@@ -10,11 +10,18 @@ const plural = (count: number, one: string, many = `${one}s`) =>
   `${count} ${count === 1 ? one : many}`;
 
 /** What is known about pay for one role, and where each part comes from. Never an estimate. */
-export function PayCard({ view, title = 'Pay' }: { view: PayView; title?: string }) {
+export function PayCard({
+  view,
+  title = 'Pay',
+}: {
+  view: PayView;
+  /** Null where what it stands in has a title already. */
+  title?: string | null;
+}) {
   const { posted, range, licensed, notes } = view;
   return (
     <Card data-testid="pay-card">
-      <CardHeader title={title} />
+      {title === null ? null : <CardHeader title={title} />}
       <div className={styles.posted}>
         <p className={posted ? styles.figure : styles.none}>
           {posted ? <Money {...posted} /> : 'Not stated'}

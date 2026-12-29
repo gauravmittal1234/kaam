@@ -111,22 +111,25 @@ export async function cancelInterviewAction(interviewId: unknown): Promise<Actio
   });
 }
 
-export async function addOutsideInterviewAction(input: unknown): Promise<ActionResult> {
+/** `joined`: the company whose application it was put with. */
+export async function addOutsideInterviewAction(
+  input: unknown,
+): Promise<ActionResult<{ joined: string | null }>> {
   return asCandidate('interviews.add_failed', async (user) => {
-    await addOutsideInterview(user.id, input);
+    const { joined } = await addOutsideInterview(user.id, input);
     refreshOwn();
-    return {};
+    return { joined: joined?.companyName ?? null };
   });
 }
 
 export async function updateOutsideInterviewAction(
   interviewId: unknown,
   input: unknown,
-): Promise<ActionResult> {
+): Promise<ActionResult<{ joined: string | null }>> {
   return asCandidate('interviews.update_failed', async (user) => {
-    await updateOutsideInterview(user.id, idOf(interviewId), input);
+    const { joined } = await updateOutsideInterview(user.id, idOf(interviewId), input);
     refreshOwn();
-    return {};
+    return { joined: joined?.companyName ?? null };
   });
 }
 

@@ -180,7 +180,10 @@ export function AddJob() {
                 maxLength={PASTE_CHARS}
                 value={text}
                 disabled={pending}
-                onChange={(event) => setText(event.target.value)}
+                onChange={(event) => {
+                  setText(event.target.value);
+                  setError(null);
+                }}
                 error={error}
                 hint={
                   needed

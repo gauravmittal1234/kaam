@@ -5,7 +5,8 @@ import type { RecipientType, SizeTier } from './schema';
  *
  * The founder's matrix: the first send has one main recipient and one copy; everyone
  * else is a later follow-up the candidate approves, about four days apart. Who fills
- * each place depends on the size of the company. The size is never guessed.
+ * each place depends on the size of the company. With no size known there is a fixed order, and
+ * nothing is asked; the person can always put somebody else first.
  */
 
 /** "Under about 50 people." */
@@ -46,8 +47,9 @@ const DIRECT_ORDER: Record<SizeTier, RecipientType[]> = {
 const ALL_TYPES: RecipientType[] = ['hiring_manager', 'recruiter', 'founder', 'careers_inbox'];
 
 /**
- * The tier for one of the fixed company-size bands, or null when the band is unknown or
- * straddles a boundary ("201-1,000" could be either side of 500): then the candidate chooses.
+ * The tier for one of the fixed company-size bands, or null when the band is unknown.
+ * "201-1,000" could be either side of 500. It counts as the smaller side: the first email goes
+ * to the same two people in both, and nobody the candidate names is left out.
  */
 export function tierForSizeBand(band: string | null): SizeTier | null {
   const match = /^([\d,]+)(?:-([\d,]+)|\+)$/.exec(band ?? '');
@@ -56,15 +58,22 @@ export function tierForSizeBand(band: string | null): SizeTier | null {
   const high = match[2] ? Number(match[2].replace(/,/g, '')) : Infinity;
   if (high <= SMALL_COMPANY_MAX_PEOPLE) return 'small';
   if (low > LARGE_COMPANY_MIN_PEOPLE) return 'large';
-  if (low > SMALL_COMPANY_MAX_PEOPLE && high <= LARGE_COMPANY_MIN_PEOPLE) return 'mid';
-  return null;
+  return low > SMALL_COMPANY_MAX_PEOPLE ? 'mid' : null;
 }
 
 export interface PlanRecipient {
   id: number;
   type: RecipientType;
   email: string | null;
+  /** The candidate wants the first email to go to them, whatever the size says. */
+  isPutFirst?: boolean;
 }
+
+/** Named people before an inbox, and nobody left out: the order while the size is not known. */
+const TIER_WHEN_UNKNOWN: SizeTier = 'mid';
+
+/** The size a plan is made with. */
+export const planTier = (tier: SizeTier | null): SizeTier => tier ?? TIER_WHEN_UNKNOWN;
 
 export interface RecipientPlan<T extends PlanRecipient> {
   to: T | null;
@@ -78,13 +87,14 @@ export interface RecipientPlan<T extends PlanRecipient> {
 /**
  * Place the known recipients for a company of this size. Only someone with an address
  * can be sent to; when the usual main recipient is unknown, the next in line moves up.
+ * Somebody the candidate put first is first.
  */
 export function planRecipients<T extends PlanRecipient>(
-  tier: SizeTier,
+  tier: SizeTier | null,
   recipients: T[],
   isDirect = false,
 ): RecipientPlan<T> {
-  const order = (isDirect ? DIRECT_ORDER : RECIPIENT_ORDER)[tier];
+  const order = (isDirect ? DIRECT_ORDER : RECIPIENT_ORDER)[planTier(tier)];
   const byType = new Map(recipients.map((recipient) => [recipient.type, recipient]));
   const sendable: T[] = [];
   const needAddress: T[] = [];
@@ -95,6 +105,8 @@ export function planRecipients<T extends PlanRecipient>(
     else if (recipient.email) sendable.push(recipient);
     else needAddress.push(recipient);
   }
+  // The rest keep their order: a stable sort.
+  sendable.sort((a, b) => Number(b.isPutFirst ?? false) - Number(a.isPutFirst ?? false));
   return {
     to: sendable[0] ?? null,
     cc: sendable[1] ?? null,
@@ -108,25 +120,17 @@ export function planRecipients<T extends PlanRecipient>(
   };
 }
 
-const SIZES = Object.keys(RECIPIENT_ORDER) as SizeTier[];
-
 /**
- * The size to plan with when nobody has said it: any, if every size gives the same people in
- * the same order (only the careers inbox is known, say). Null: the answer matters, so ask.
+ * Who hears again when nobody answers. The other people planned, as they are. When there are
+ * none, the one who had the email, once: a person, never an inbox that many people read.
  */
-export function sizeThatDoesNotMatter(
-  recipients: PlanRecipient[],
-  isDirect = false,
-): SizeTier | null {
-  const outcomes = new Set(
-    SIZES.map((tier) => {
-      const plan = planRecipients(tier, recipients, isDirect);
-      return [plan.to, plan.cc, ...plan.followUps.map((item) => item.recipient)]
-        .map((recipient) => recipient?.id ?? '')
-        .join();
-    }),
-  );
-  return outcomes.size === 1 && planRecipients('mid', recipients, isDirect).to ? 'mid' : null;
+export function followUpsFor<T extends PlanRecipient>(
+  plan: Pick<RecipientPlan<T>, 'to' | 'followUps'>,
+): RecipientPlan<T>['followUps'] {
+  if (plan.followUps.length > 0) return plan.followUps;
+  const { to } = plan;
+  if (!to?.email || to.type === 'careers_inbox' || isCareersAddress(to.email)) return [];
+  return [{ recipient: to, afterDays: FOLLOW_UP_GAP_DAYS }];
 }
 
 const EMAIL =
@@ -196,6 +200,3 @@ export function findCareersInbox(emails: string[], companyDomain: string | null)
       .find((email) => onDomain(email, companyDomain) && isCareersAddress(email)) ?? null
   );
 }
-
-/** Answered under Recipients; the approval bar leads there. */
-export const SIZE_BLOCKER = 'Choose the company’s size, so we know who to write to first.';

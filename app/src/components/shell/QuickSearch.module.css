@@ -89,15 +89,17 @@
   cursor: pointer;
 }
 .results li span {
+  /* The name gives way first: what tells it apart is the shorter of the two. */
+  flex: 0 1 auto;
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 .results li small {
-  flex: 0 1 auto;
+  flex: none;
   min-width: 64px;
-  max-width: 50%;
+  max-width: 60%;
   margin-left: auto;
   text-align: right;
   overflow: hidden;

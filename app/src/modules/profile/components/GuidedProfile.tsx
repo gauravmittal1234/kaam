@@ -58,7 +58,7 @@ export function GuidedProfile({ name }: { name: string }) {
     false,
     draft.jobs.every(isBlankJob),
     draft.schools.every(isBlankSchool),
-    draft.skills.length === 0,
+    draft.skills.length === 0 && !draft.typedSkill.trim(),
   ][step];
 
   function next() {
@@ -78,7 +78,7 @@ export function GuidedProfile({ name }: { name: string }) {
       return;
     }
     start(async () => {
-      const result = await reach(() => saveProfileAction(draft.build(), null));
+      const result = await reach(() => saveProfileAction(draft.build(true), null));
       if (!result.ok) {
         setError(result.error);
         return;

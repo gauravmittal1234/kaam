@@ -28,12 +28,16 @@ export interface JobCardProps {
   detail?: ReactNode;
   /** The detail says more than one thing: it may take a second line. */
   hasLongDetail?: boolean;
+  /** One more quiet thing on that line, said in full: "Few details in the post". */
+  note?: string | null;
   /** The clearest thing after the title. Null: the posting gives none. Left out: not the subject. */
   pay?: MoneyRange | null;
   /** `<Fit>`: the verdict, at the edge of the line with the pay. */
   fit?: ReactNode;
   /** Strongest first. In a row without pay the first one takes the place of the pay. */
   reasons?: ReactNode[];
+  /** Why it cannot go today, where it is one of a few: under the pay, or under the reason there. */
+  wait?: ReactNode;
   /** Where it stands, or something to know about it: a badge, or a few words. */
   status?: ReactNode;
   /** How far an application has got, step by step. */
@@ -66,9 +70,11 @@ export function JobCard({
   kind,
   detail,
   hasLongDetail,
+  note,
   pay,
   fit,
   reasons = [],
+  wait,
   status,
   track,
   actions,
@@ -108,7 +114,7 @@ export function JobCard({
           <Title className={styles.title}>{title}</Title>
           <div
             className={styles.meta}
-            data-long={Boolean(companyNote || kind || hasLongDetail) || undefined}
+            data-long={Boolean(companyNote || kind || hasLongDetail || note) || undefined}
           >
             <span className={styles.name}>{company}</span>
             {companyNote ? <span>{companyNote}</span> : null}
@@ -118,11 +124,17 @@ export function JobCard({
             {pay === null && !isPayLine ? (
               <span className={styles.noPay}>Pay not stated</span>
             ) : null}
+            {note ? <span data-testid="few-details">{note}</span> : null}
           </div>
         </div>
-        {lead || fit ? (
+        {lead || wait || fit ? (
           <div className={styles.first}>
-            {lead ? <div className={styles.lead}>{lead}</div> : null}
+            {lead || wait ? (
+              <div className={styles.lead}>
+                {lead}
+                {wait}
+              </div>
+            ) : null}
             {isStatusHigh ? badge : null}
             {fit}
           </div>
@@ -183,9 +195,17 @@ function Pay(range: MoneyRange) {
 }
 
 const bandOf = (score: number) => (score >= 80 ? 'strong' : score >= 60 ? 'good' : 'part');
-const WORD = { strong: 'Strong fit', good: 'Good fit', part: 'Partial fit' } as const;
+const WORD = {
+  strong: 'Strong fit',
+  good: 'Good fit',
+  part: 'Partial fit',
+} as const;
 
-/** How much of what could be compared lines up, out of 100, and what it means: one verdict. */
+/**
+ * How much of what could be compared lines up, out of 100, and what it means. The number alone
+ * picks the word, so that two jobs beside each other never contradict it. That a posting says
+ * little is said apart from it (`note` on the card).
+ */
 export function Fit({ score }: { score: number }) {
   const band = bandOf(score);
   return (

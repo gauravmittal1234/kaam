@@ -68,6 +68,10 @@ test('a candidate sees ranked matches with reasons, filters, saves, dismisses wi
   await expect(
     page.getByRole('list', { name: 'Your best matches' }).getByRole('link').first(),
   ).toHaveText(RANKED[0] as string);
+  // The same jobs in the same order as on Jobs.
+  await expect(
+    page.getByRole('list', { name: 'Your best matches' }).getByRole('heading'),
+  ).toHaveText(RANKED.slice(0, 4) as string[]);
   await expectNoSidewaysScroll(page);
   await page.getByRole('link', { name: 'See all', exact: true }).first().click();
   await expect(page).toHaveURL(/\/matches$/);
@@ -90,6 +94,13 @@ test('a candidate sees ranked matches with reasons, filters, saves, dismisses wi
   await expect(best).toContainText('₹45 to 60 lakh a year');
   // The same role posted for two cities is one row with both places.
   await expect(row(page, RANKED[2] as string)).toContainText('Bengaluru, Pune');
+  // No pay stated and one skill in common: the word follows the number, and beside it stands
+  // that the post says little.
+  await expect(row(page, RANKED[2] as string).getByTestId('match-score')).toContainText(
+    /85.*Strong fit/,
+  );
+  await expect(row(page, RANKED[2] as string)).toContainText('Few details in the post');
+  await expect(best).not.toContainText('Few details');
   await expect(
     page.getByText('These are sample roles: no company job board has been read yet.'),
   ).toBeVisible();
@@ -108,6 +119,10 @@ test('a candidate sees ranked matches with reasons, filters, saves, dismisses wi
   await sheet.getByRole('radio', { name: /^Pune/ }).check();
   await expect(page).toHaveURL(/\/matches\?.*\bcity=Pune(&|$)/);
   await expect(titles(page)).toHaveText([RANKED[2], RANKED[4]] as string[]);
+  // The count on the tab is of the list as it is now.
+  await expect(
+    page.getByRole('navigation', { name: 'Which matches to show' }).locator('a[aria-current]'),
+  ).toHaveText(/^For you\s*2$/);
   // The keyboard is still on the filter, though the list was made anew.
   await expect(sheet.getByRole('radio', { name: /^Pune/ })).toBeFocused();
   await expectNoSidewaysScroll(page);
@@ -142,6 +157,10 @@ test('a candidate sees ranked matches with reasons, filters, saves, dismisses wi
   const found = options.filter({ hasText: 'Quillstack (fictional)' });
   await expect(found).toHaveCount(3);
   await expect(found.last()).toContainText('Product Designer');
+  // A name typed whole stands first, above the search for the words.
+  await box.fill(CHECKOUT);
+  await expect(options.first()).toHaveText(/^Senior Product Manager, Checkout/);
+  await expect(options.first()).toHaveAttribute('aria-selected', 'true');
   await box.press('Escape');
   // Words that no job has: said plainly, with no other job in their place.
   await page.goto('/matches?q=astronaut');
@@ -316,9 +335,64 @@ test('a candidate without a confirmed profile is told why there are no matches',
 });
 
 test('the matches screens send a signed-out visitor to sign-in', async ({ request }) => {
-  for (const address of ['/matches', '/matches/100']) {
+  // The address of one job is remembered by its number, whether or not there is such a job.
+  for (const [address, leadsTo] of [
+    ['/matches', '/sign-in'],
+    ['/matches/100', '/sign-in?job=100'],
+  ] as const) {
     const response = await request.get(address, { maxRedirects: 0 });
     expect(response.status()).toBe(307);
-    expect(response.headers()['location']).toMatch(/\/sign-in$/);
+    const { pathname, search } = new URL(response.headers()['location']!, 'http://rolish.test');
+    expect(`${pathname}${search}`).toBe(leadsTo);
   }
+});
+
+test('with nothing that fits, the jobs that come close are there with one press to add their city', async ({
+  page,
+  browser,
+  baseURL,
+}) => {
+  test.setTimeout(90_000);
+  const email = await signInAsNew(page, browser, baseURL as string, 'close');
+  seedMatchesFor(email);
+  await page.goto('/preferences');
+  await page.getByRole('button', { name: /^Places/ }).click();
+  await page.getByRole('button', { name: 'Remove location Bengaluru' }).click();
+  await page.getByRole('button', { name: 'Remove location Pune' }).click();
+  const remote = page.getByRole('checkbox', { name: 'Open to remote roles' });
+  if (await remote.isChecked()) await remote.uncheck();
+  // Typed and not added: saving takes it.
+  await page.getByLabel('Where', { exact: true }).fill('Kochi');
+  await page.getByRole('button', { name: /^Save/ }).click();
+  // Saving goes on to the jobs. They change by themselves, with no reload.
+  await expect(page).toHaveURL(/\/matches/);
+  await expect(page.getByText(/ in Kochi/).first()).toBeVisible();
+  await expect(page.getByTestId('close-jobs').getByTestId('match-row')).toHaveCount(3, {
+    timeout: 20_000,
+  });
+  await expect(page.getByTestId('jobs-updating')).toHaveCount(0);
+  await page.goto('/preferences');
+  await expect(page.getByRole('button', { name: /^Places/ })).toContainText('Kochi');
+
+  const close = page.getByTestId('close-jobs');
+  for (const path of ['/home', '/matches']) {
+    await expect(async () => {
+      await page.goto(path);
+      await expect(close.getByTestId('match-row')).toHaveCount(3, { timeout: 2_000 });
+    }).toPass({ timeout: 40_000 });
+    await expect(close.getByRole('link', { name: 'See what they miss' })).toHaveAttribute(
+      'href',
+      '/matches?view=outside',
+    );
+    await expectNoSidewaysScroll(page);
+  }
+  await close
+    .getByRole('button', { name: /^Add (Bengaluru|Pune)$/ })
+    .first()
+    .click();
+  await expect(async () => {
+    await page.goto('/matches');
+    await expect(close).toHaveCount(0, { timeout: 2_000 });
+    expect(await rows(page).count()).toBeGreaterThan(0);
+  }).toPass({ timeout: 40_000 });
 });

@@ -2,7 +2,7 @@ import { afterAll, afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { closeDb, getPool } from '@/lib/db';
 import { indiaDate } from '@/lib/india-time';
 import { addOutsideInterview } from '@/modules/interviews';
-import { markSelfSent, setStage, undoSelfSent } from '@/modules/outreach';
+import { listCurrentApplications, markSelfSent, setStage, undoSelfSent } from '@/modules/outreach';
 import { resetPorts } from '@/ports/registry';
 import { sendPitch, setUpOutreachWorld, type OutreachWorld } from '@/test/outreach';
 import { addCandidate } from '@/test/pitch';
@@ -72,6 +72,31 @@ describe('the funnel of one person', () => {
     const view = await getFunnelView(world.asha);
     expect(view.counts.interview).toBe(0);
     expect(view.unlinked).toEqual({ interviews: 1, offers: 0 });
+  });
+
+  it('counts one interview once, with the application it is typed in for', async () => {
+    const roleTitle = (await listCurrentApplications(world.asha))[0]!.roleTitle;
+    const typed = {
+      companyName: 'tidewater pay',
+      roleTitle,
+      startsAt: '2027-01-05T16:00',
+      durationMinutes: 45,
+      format: 'phone',
+      place: '',
+      attendees: '',
+      note: '',
+    };
+    // Not sent through Rolish or marked: it is said beside the counts, not lost.
+    await addOutsideInterview(world.asha, typed);
+    expect(await getFunnelView(world.asha)).toMatchObject({
+      counts: { applied: 0, interview: 0 },
+      unlinked: { interviews: 1, offers: 0 },
+    });
+    await markSent();
+    expect(await getFunnelView(world.asha)).toMatchObject({
+      counts: { applied: 1, interview: 1 },
+      unlinked: { interviews: 0, offers: 0 },
+    });
   });
 
   it('never shows another person’s', async () => {

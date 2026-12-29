@@ -1112,3 +1112,12 @@ maestro -p web test --headless --screen-size 1440x900 -e APP=http://localhost:31
 - Most important: an offer typed as 48 can no longer go out as ₹48 a year; one press reads, approves and sends a pitch, and only the exact words, people and sending address on the screen.
 - Checked on the joined version: 4,702 unit tests, 6 Gmail, 11 on the production build, 3 for the extension, 78 for the website. Browser tests: 102 of 104 on a computer size and 99 of 104 on a phone size, one skipped, while the computer was overloaded. The files of the six that failed were run again alone and all passed (12 on each size).
 - Not done: Safari and Firefox, real voices, a real assistant, the edited Maestro flow.
+
+## 29 December 2026: the faults of the strict reviews 18 and 19
+
+- Review 18 scored 7.0 and 6.7 for candidates (computer and phone), 6.5 and 6 for hiring, 6.5 for the public pages. After its faults were fixed, two new judges gave 8.4 and 8.1 on both sides and 8.6 for the website (`docs/reviews/18-panel.md`, `docs/reviews/19-panel.md`). Other judges, so part of the rise may be taste.
+- Round 19, built in four parts and joined: one application is one row, with a follow-up to the same person and replies in two presses; one fit word for each score and one order of jobs; hiring teams can search and filter, read what a candidate chose to share, and add a line to a no; the shared link of a job shows the whole job; two guides for hiring teams on the website.
+- Five migrations over both rounds: who gets the first email (`20261229_1801`), interviews that overlap on purpose (`20261229_2010`), what a candidate shares (`20261230_0200`), a line with a no (`20261230_0210`), a company's own words (`20261230_0220`).
+- Decisions 661 to 709.
+- Not done: Safari and Firefox, real voices, a real assistant, the edited Maestro flow, the wording of the same-person follow-up with the real AI.
+- Checked on the joined version: 4,881 unit tests; browser tests, 110 on a computer size and 109 on a phone size, one skipped; 6 Gmail, 11 on the production build, 3 for the extension, 80 for the website.

@@ -22,11 +22,12 @@ import { APPLICATION_STAGES } from '../constants';
 import { formatDay, plural, publishedPay, SOURCE_TEXT as CAME_BY } from '../format';
 import type { Applicant } from '../inbox';
 import type { CompanyRoleDetail, CompanyRoleSummary } from '../roles';
-import { APPLICANTS_SHOWN, IN_REVIEW, STAGE_LABEL } from '../types';
+import { APPLICANTS_SHOWN, CLOSED_STAGES, IN_REVIEW, STAGE_LABEL } from '../types';
 import { Clamp } from './Clamp';
 import { BackgroundLine } from './BackgroundLine';
-import { CopyLink, RoleOpenButton } from './HiringControls';
+import { CopyLink, RoleOpenButton, StageMover } from './HiringControls';
 import { NEED } from './needs';
+import { RoleDrafts } from './RoleDrafts';
 import { OnlyNewest } from './parts';
 import styles from './roles.module.css';
 
@@ -87,7 +88,7 @@ function stepFor(role: CompanyRoleSummary, now: Date, isInReview: boolean) {
   if (!role.isOpen || isInReview) return null;
   if (!role.isEditable) {
     return {
-      href: '/hiring/roles/new',
+      href: `/hiring/roles/new?from=${role.roleId}`,
       label: 'Post it here to take applications',
       short: 'Post it here',
     };
@@ -136,11 +137,7 @@ export function RolesTable({
   isInReview?: boolean;
 }) {
   const nobody = (role: CompanyRoleSummary) =>
-    !role.isOpen
-      ? 'Nobody'
-      : isInReview && role.isEditable
-        ? 'Not open to apply yet'
-        : 'Nobody yet';
+    !role.isOpen ? 'Nobody' : isInReview && role.isEditable ? 'Waiting for review' : 'Nobody yet';
   // With nobody in any of them there are no figures to compare, only what to do about it.
   const isEmpty = roles.every((role) => role.total === 0);
   const all: Column<CompanyRoleSummary>[] = [
@@ -249,11 +246,14 @@ export function RolesView({
   arrivals,
   now,
   isInReview,
+  person,
 }: {
   roles: CompanyRoleSummary[];
   arrivals: Map<number, number[]>;
   now: Date;
   isInReview: boolean;
+  /** Whose drafts this browser may show. */
+  person: number;
 }) {
   const open = roles.filter((role) => role.isOpen);
   const closed = roles.filter((role) => !role.isOpen);
@@ -261,6 +261,7 @@ export function RolesView({
     return (
       <Stack>
         <PageHeader title="Roles" />
+        <RoleDrafts person={person} />
         <Card>
           <EmptyState art="hiring" icon="briefcase" title="No roles yet" tall action={postRole}>
             Say what you need. Candidates it fits see it in their jobs.
@@ -294,6 +295,7 @@ export function RolesView({
       <PageHeader title="Roles" actions={postRole} />
       {isInReview ? <ReviewNote /> : null}
       <div className={styles.parts} data-testid="roles-list">
+        <RoleDrafts person={person} />
         {part(
           'Open',
           busiestFirst(open),
@@ -317,21 +319,6 @@ function ReviewNote() {
   );
 }
 
-/** Applications of one role by stage, each the way to its people. */
-function StageCounts({ role }: { role: CompanyRoleSummary }) {
-  return (
-    <ul className={styles.counts} aria-label={`Applications for ${role.title} by stage`}>
-      {APPLICATION_STAGES.filter((stage) => role.counts[stage] > 0).map((stage) => (
-        <li key={stage} data-stage={stage} data-testid={`count-${stage}`}>
-          <Link href={`/hiring/applicants?role=${role.roleId}&stage=${stage}`}>
-            <strong>{role.counts[stage].toLocaleString('en-IN')}</strong> {STAGE_LABEL[stage]}
-          </Link>
-        </li>
-      ))}
-    </ul>
-  );
-}
-
 const experienceText = (min: number | null, max: number | null): string | null => {
   if (min !== null && max !== null)
     return min === max ? plural(min, 'year') : `${min} to ${max} years`;
@@ -339,38 +326,10 @@ const experienceText = (min: number | null, max: number | null): string | null =
   return max !== null ? `Up to ${plural(max, 'year')}` : null;
 };
 
-/** The ideas that wait for an answer, each the way to its application. */
-const IDEAS_SHOWN = 3;
-/** With fewer people than this the board alone says it. */
-const FEW = 4;
+/** In one column. The rest are one press away, so that the page does not end far below them. */
+const CARDS_SHOWN = 6;
 
-function WaitingIdeas({ applicants }: { applicants: Applicant[] }) {
-  const waiting = applicants.filter((item) => item.needs.length > 0).slice(0, IDEAS_SHOWN);
-  if (applicants.length < FEW || waiting.length === 0) return null;
-  return (
-    <section className={styles.ideas} aria-label="Waiting for you" data-testid="role-ideas">
-      <h2>Waiting for you</h2>
-      <ul>
-        {waiting.map((item) => {
-          const [need] = item.needs;
-          return (
-            <li key={item.applicationId}>
-              <p>
-                <Link href={`/hiring/applications/${item.applicationId}`}>{item.idea}</Link>
-              </p>
-              <span>
-                <Avatar name={item.candidateName} size="sm" />
-                <b>{item.candidateName}</b>
-                <em>{need ? NEED[need.kind].short : null}</em>
-              </span>
-            </li>
-          );
-        })}
-      </ul>
-    </section>
-  );
-}
-
+/** Everybody for the role once: by stage, whoever waits first, with what they wait for. */
 function RoleBoard({ role, applicants }: { role: CompanyRoleDetail; applicants: Applicant[] }) {
   return (
     <Board
@@ -382,25 +341,48 @@ function RoleBoard({ role, applicants }: { role: CompanyRoleDetail; applicants: 
           title: STAGE_LABEL[stage],
           count: role.counts[stage],
           isYours: people.some((item) => item.needs.length > 0),
-          children: people.map((item) => (
-            <BoardCard
-              key={item.applicationId}
-              data-testid="application-row"
-              picture={<Avatar name={item.candidateName} size="sm" />}
-              title={
-                <Link href={`/hiring/applications/${item.applicationId}`}>
-                  {item.candidateName}
-                </Link>
-              }
-              lead={<BackgroundLine isCard background={item.background} />}
-              detail={item.idea}
-              foot={
-                <span>
-                  {CAME_BY[item.source]}, {formatDay(item.receivedAt)}
-                </span>
-              }
-            />
-          )),
+          children: (
+            <>
+              {people.slice(0, CARDS_SHOWN).map((item) => {
+                const [need] = item.needs;
+                return (
+                  <BoardCard
+                    key={item.applicationId}
+                    data-testid="application-row"
+                    picture={<Avatar name={item.candidateName} size="sm" />}
+                    title={
+                      <Link href={`/hiring/applications/${item.applicationId}`}>
+                        {item.candidateName}
+                      </Link>
+                    }
+                    lead={<BackgroundLine isCard background={item.background} />}
+                    detail={item.idea}
+                    foot={
+                      <>
+                        <span>
+                          <span className="visually-hidden">{CAME_BY[item.source]}, </span>
+                          {need && need.kind !== 'new_application' ? (
+                            <strong>{NEED[need.kind].short}</strong>
+                          ) : (
+                            formatDay(item.receivedAt)
+                          )}
+                        </span>
+                        <StageMover isIcon {...item} current={item.stage} />
+                      </>
+                    }
+                  />
+                );
+              })}
+              {role.counts[stage] > CARDS_SHOWN ? (
+                <li className={styles.allOf}>
+                  <Link href={`/hiring/applicants?role=${role.roleId}&stage=${stage}`}>
+                    All {role.counts[stage].toLocaleString('en-IN')}
+                    <span className="visually-hidden">: {STAGE_LABEL[stage]}</span>
+                  </Link>
+                </li>
+              ) : null}
+            </>
+          ),
         };
       })}
     />
@@ -424,24 +406,26 @@ function Posted({
           <Icon name={isInReview ? 'clock' : 'check'} />
         </span>
         <div>
-          <h2>{isInReview ? 'Posted. Not open to apply yet' : 'Your role is live'}</h2>
+          <h2>{isInReview ? 'Posted. Waiting for review' : 'Your role is live'}</h2>
           <p>
             {isInReview
-              ? `${IN_REVIEW.title}. ${IN_REVIEW.text}`
+              ? `${IN_REVIEW.title}. ${IN_REVIEW.text} The link to share is here once they can.`
               : isLink
                 ? 'Candidates it fits find it in their jobs. They apply on your own page.'
                 : 'Candidates it fits find it in their jobs. We email you when somebody applies.'}
           </p>
         </div>
       </div>
-      <div className={styles.share}>
-        <div>
-          <b>Share it</b>
-          <p>It opens for candidates who have set up their profile and preferences on Rolish.</p>
+      {isInReview ? null : (
+        <div className={styles.share}>
+          <div>
+            <b>Share it</b>
+            <p>Whoever opens it sees the role and the pay first, then signs in to apply.</p>
+          </div>
+          <code>{shareUrl.replace(/^https?:\/\//, '')}</code>
+          <CopyLink url={shareUrl} />
         </div>
-        <code>{shareUrl.replace(/^https?:\/\//, '')}</code>
-        <CopyLink url={shareUrl} />
-      </div>
+      )}
     </Card>
   );
 }
@@ -467,6 +451,8 @@ export function RoleDetailView({
   const { posted } = role;
   const step = stepFor(role, now, isInReview);
   const isWaiting = isInReview && role.isOpen;
+  /** Posted here, and nobody can find it or apply until Rolish has looked at the company. */
+  const isHeldBack = isWaiting && role.isEditable;
   // The skills and the experience stand beside it: the text is the one that was typed.
   const text = posted?.description ?? role.descriptionText;
   const facts: [string, string | null][] = [
@@ -486,8 +472,8 @@ export function RoleDetailView({
         title={role.title}
         subtitle={
           <span className={styles.state}>
-            <Badge tone={role.isOpen ? 'green' : 'neutral'}>
-              {role.isOpen ? 'Open' : 'Closed'}
+            <Badge tone={!role.isOpen ? 'neutral' : isHeldBack ? 'amber' : 'green'}>
+              {!role.isOpen ? 'Closed' : isHeldBack ? 'Waiting for review' : 'Open'}
             </Badge>
             {SOURCE_TEXT[role.source]}
           </span>
@@ -495,14 +481,21 @@ export function RoleDetailView({
         actions={
           role.isEditable ? (
             <>
-              {role.isOpen && !isJustPosted ? <CopyLink url={shareUrl} /> : null}
+              {role.isOpen && !isJustPosted && !isHeldBack ? <CopyLink url={shareUrl} /> : null}
               {role.isOpen ? (
                 <ButtonLink href={`/hiring/roles/${role.roleId}/edit`}>
                   <Icon name="edit" size="sm" />
                   Edit
                 </ButtonLink>
               ) : null}
-              <RoleOpenButton roleId={role.roleId} isOpen={role.isOpen} />
+              <RoleOpenButton
+                roleId={role.roleId}
+                isOpen={role.isOpen}
+                title={role.title}
+                inProgress={APPLICATION_STAGES.filter(
+                  (stage) => !CLOSED_STAGES.includes(stage),
+                ).reduce((sum, stage) => sum + role.counts[stage], 0)}
+              />
             </>
           ) : undefined
         }
@@ -515,13 +508,16 @@ export function RoleDetailView({
         />
       ) : null}
       {role.isEditable && role.isOpen && !isJustPosted ? <TipSlot id="role-found" /> : null}
-      <WaitingIdeas applicants={applicants} />
       <section className={styles.part} data-testid="role-applications">
         <header className={styles.partHead}>
           <h2>
             Applicants <span>{role.total.toLocaleString('en-IN')}</span>
           </h2>
-          <StageCounts role={role} />
+          {role.total > 0 ? (
+            <ButtonLink href={`/hiring/applicants?role=${role.roleId}`} variant="ghost" size="sm">
+              Read them as a list
+            </ButtonLink>
+          ) : null}
         </header>
         {applicants.length === 0 ? (
           <Card>

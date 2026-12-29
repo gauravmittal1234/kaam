@@ -13,6 +13,7 @@ import { createTestUser } from '@/test/users';
 import {
   getMatchForRole,
   getMatchReadiness,
+  requestMatchRecompute,
   getMatchWithoutPay,
   listFilterFacts,
   listMatches,
@@ -160,7 +161,11 @@ describe('getMatchReadiness', () => {
       status: 'ready',
       computedAt: NOW,
       consideredCount: 4,
+      isUpdating: false,
     });
+    // A change since: the list stands, and says that it is about to be worked out again.
+    await requestMatchRecompute(asha);
+    expect(await getMatchReadiness(asha)).toMatchObject({ status: 'ready', isUpdating: true });
   });
 });
 

@@ -41,7 +41,7 @@
   border-top: 4px solid var(--mar);
   border-radius: var(--r-lg);
   background: var(--surface);
-  overflow: hidden;
+  overflow: clip;
 }
 .read > header {
   display: flex;
@@ -222,6 +222,7 @@
   display: block;
   width: 100%;
   min-height: 44px;
+  text-align: center;
   font: var(--t-label);
   color: var(--ind);
 }
@@ -299,6 +300,9 @@
 }
 .pipeline rect {
   fill: var(--ind-soft);
+}
+.pipeline [data-stage='interview'] rect {
+  fill: var(--ind-band);
 }
 .pipeline [data-stage='new'] rect {
   fill: var(--mar-soft);
@@ -406,8 +410,13 @@
   .idea {
     font: 600 24px/32px var(--disp);
   }
+  /* The decision stays in view above the menu while the rest is read. */
   .read > footer {
-    padding: 12px var(--pad) 16px;
+    position: sticky;
+    bottom: var(--foot-h);
+    z-index: 4;
+    padding: 12px var(--pad);
+    background: var(--surface);
   }
   .read > footer > p {
     text-align: left;
@@ -430,7 +439,7 @@
   }
 }
 
-/* The open step of the path above says it already. */
-:has([data-says-review]) ~ .strip[data-review] {
+/* The open step of the path below says it already. */
+.strip[data-review]:has(~ * [data-says-review]) {
   display: none;
 }

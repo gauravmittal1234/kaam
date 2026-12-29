@@ -6,13 +6,16 @@ import type { AccountKind, User } from '@/lib/db/schema';
 import { clientAddressFrom } from './client-address';
 import {
   deviceCookie,
+  applicantSearchCookie,
   gmailConnectCookie,
   sessionCookie,
+  sharedJobCookie,
   signInCookie,
   type SessionCookie,
 } from './cookies';
-import { SIGN_IN_PATH, assertRole, assertUser, homePathFor } from './guards';
+import { assertRole, assertUser, homePathFor } from './guards';
 import { getSessionUser } from './sessions';
+import { PATH_HEADER, sharedJobId, signInPathFrom } from './shared-job';
 
 /**
  * Request-scoped auth helpers for server components, server actions and route handlers.
@@ -43,12 +46,12 @@ export async function requireRole(kind: AccountKind): Promise<User> {
 }
 
 /**
- * For pages and layouts: nobody signed in goes to sign-in; someone of the other
- * kind goes to their own home.
+ * For pages and layouts: nobody signed in goes to sign-in, which keeps the job when they opened
+ * the link of one; someone of the other kind goes to their own home.
  */
 export async function requirePageUser(kind?: AccountKind): Promise<User> {
   const user = await getCurrentUser();
-  if (!user) redirect(SIGN_IN_PATH);
+  if (!user) redirect(signInPathFrom((await headers()).get(PATH_HEADER)));
   if (kind && user.kind !== kind) redirect(homePathFor(user.kind));
   return user;
 }
@@ -61,6 +64,8 @@ export async function setSessionCookie(token: string): Promise<void> {
 export async function clearSessionCookie(): Promise<void> {
   const { name, options } = sessionCookie(getConfig());
   (await cookies()).set(name, '', { ...options, maxAge: 0 });
+  // The next person on this device does not see who was looked for.
+  await setApplicantSearch('');
 }
 
 type CookieKind = (config: ReturnType<typeof getConfig>) => SessionCookie;
@@ -82,10 +87,20 @@ export const clearSignInToken = () => writeCookie(signInCookie, null);
 export const readDeviceToken = () => readCookie(deviceCookie);
 export const setDeviceToken = (token: string) => writeCookie(deviceCookie, token);
 
+/** What the applicants are searched for. See `applicantSearchCookie`. */
+export const readApplicantSearch = () => readCookie(applicantSearchCookie);
+export const setApplicantSearch = (words: string) =>
+  writeCookie(applicantSearchCookie, words || null);
+
 /** The secret half of a trip to Google. See `@/modules/mailbox/connect`. */
 export const readGmailConnectToken = () => readCookie(gmailConnectCookie);
 export const setGmailConnectToken = (token: string) => writeCookie(gmailConnectCookie, token);
 export const clearGmailConnectToken = () => writeCookie(gmailConnectCookie, null);
+
+/** The job somebody came for before they had an account. See `./shared-job`. */
+export const readSharedJob = async () => sharedJobId(await readCookie(sharedJobCookie));
+export const setSharedJob = (id: number) => writeCookie(sharedJobCookie, String(id));
+export const clearSharedJob = () => writeCookie(sharedJobCookie, null);
 
 /**
  * The caller's address (or address block), for rate limiting only, or null when it is
@@ -97,4 +112,5 @@ export async function clientAddress(): Promise<string | null> {
 }
 
 export { SIGN_IN_PATH, homePathFor } from './guards';
+export { sharedJobId, sharedJobPath } from './shared-job';
 export type { User, AccountKind };

@@ -2,7 +2,7 @@
 
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
-import { clientAddress } from '@/lib/auth';
+import { clientAddress, setApplicantSearch } from '@/lib/auth';
 import { errors } from '@/lib/errors';
 import {
   addCompanyWebsite,
@@ -15,7 +15,9 @@ import {
   moveStage,
   postRole,
   requestWorkEmailCode,
+  saveCompanyFacts,
   saveHiringProfile,
+  searchWords,
   sendHiringMessage,
   setRoleOpen,
   undoStageMove,
@@ -118,10 +120,26 @@ export async function addCompanyWebsiteAction(): Promise<ActionResult> {
   });
 }
 
+export async function saveCompanyFactsAction(input: unknown): Promise<ActionResult> {
+  return asVerifiedHiring('hiring.company_facts_failed', async (actor) => {
+    await saveCompanyFacts(actor, input);
+    refresh(['/hiring/verify']);
+    return {};
+  });
+}
+
 export async function leaveCompanyAction(): Promise<ActionResult> {
   return asVerifiedHiring('hiring.leave_failed', async (actor) => {
     await leaveCompany(actor);
     refresh(['/hiring/verify']);
+    return {};
+  });
+}
+
+/** Kept for half an hour in this browser. What was typed is never put in an address. */
+export async function searchApplicantsAction(typed: unknown): Promise<ActionResult> {
+  return asVerifiedHiring('hiring.search_failed', async () => {
+    await setApplicantSearch(searchWords(parse(z.string().max(200), typed, 'Type a name.')));
     return {};
   });
 }
@@ -140,7 +158,7 @@ export async function findInHiringAction(
         ...applicants.map((item) => ({
           href: `/hiring/applications/${item.applicationId}`,
           label: item.name,
-          hint: item.roleTitle,
+          hint: item.job ?? item.roleTitle,
           icon: 'user' as const,
         })),
         ...roles.map((role) => ({
@@ -187,10 +205,11 @@ export async function setRoleOpenAction(roleId: unknown, isOpen: unknown): Promi
 export async function moveStageAction(
   applicationId: unknown,
   stage: unknown,
+  note?: unknown,
 ): Promise<ActionResult<{ move: StageMove }>> {
   return asVerifiedHiring('hiring.stage_failed', async (actor) => {
     const id = applicationIdOf(applicationId);
-    const move = await moveStage(actor, id, stage, { isUndoable: true });
+    const move = await moveStage(actor, id, stage, { isUndoable: true, note });
     refresh([`/hiring/applications/${id}`]);
     return { move };
   });

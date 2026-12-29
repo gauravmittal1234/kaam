@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { STAFF_COOKIE } from '@/lib/auth/staff-cookie';
+import { PATH_HEADER } from '@/lib/auth/shared-job';
 import { buildCsp, securityHeaders } from '@/lib/security-headers';
 
 /**
@@ -16,6 +17,8 @@ export function proxy(request: NextRequest): NextResponse {
   const requestHeaders = new Headers(request.headers);
   requestHeaders.set('x-nonce', nonce);
   requestHeaders.set('Content-Security-Policy', csp);
+  // Pages and layouts are not told their address: sign-in has to know which job was opened.
+  requestHeaders.set(PATH_HEADER, request.nextUrl.pathname);
 
   // Without a staff cookie the staff desk is answered by the ordinary not-found page, so its
   // code never runs and the answer does not give it away. With one, the pages decide.

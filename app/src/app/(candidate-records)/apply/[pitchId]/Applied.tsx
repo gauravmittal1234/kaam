@@ -1,3 +1,4 @@
+import { sharedText } from '@/lib/shared-facts';
 import { BackLink, Icon, Stack } from '@/components/ui';
 import type { ApplyPreview } from '@/modules/hiring';
 import { GonePanel } from '@/modules/outreach/components';
@@ -19,6 +20,7 @@ export function Applied({
   /** Where the next pitch starts. */
   nextHref: string | null;
 }) {
+  const shared = sharedText(preview.shared);
   return (
     <div className={styles.column}>
       <Stack>
@@ -40,6 +42,11 @@ export function Applied({
             What you sent
             <Icon name="down" size="sm" />
           </summary>
+          {shared.length > 0 ? (
+            <p className={styles.shared} data-testid="also-shared">
+              You also shared: {shared.join(' · ')}
+            </p>
+          ) : null}
           <Words preview={preview} />
         </details>
       </Stack>

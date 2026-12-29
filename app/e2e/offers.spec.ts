@@ -7,6 +7,7 @@ import {
   readSignInCode,
   signInAsNew,
   startPitchFromJobs,
+  closeRole,
 } from './helpers';
 import { closeSheet, openPanel, sendPitchNow } from './pitch-panels';
 
@@ -90,8 +91,6 @@ async function sendPitch(page: Page): Promise<{ pitchId: string; applicationId: 
     await recipients.getByRole('button', { name: 'Add this person' }).click();
     await expect(recipients.getByTestId('recipient').filter({ hasText: address })).toBeVisible();
   }
-  // Asked only now that the answer decides who is first.
-  await page.getByTestId('recipients').getByLabel('About 50 to 500 people').check();
   await closeSheet(page);
   await sendPitchNow(page);
   await expect(page.getByTestId('sent')).toBeVisible({ timeout: 60_000 });
@@ -216,6 +215,9 @@ test('an interview and an offer go from the hiring team to the candidate and bac
   // One arranged elsewhere is added by hand.
   await page.getByRole('button', { name: 'Add an interview' }).click();
   const drawer = page.getByRole('dialog');
+  // It could belong to the one application there is. This one does not.
+  await expect(drawer.getByLabel('Which application?')).not.toHaveValue('none');
+  await drawer.getByLabel('Which application?').selectOption('None of these');
   await drawer.getByLabel('Paste the invite').fill('https://meet.example.test/orchard');
   await expect(drawer.getByLabel('Video link')).toHaveValue('https://meet.example.test/orchard');
   await drawer.getByLabel('Company').fill('Orchard Labs (fictional)');
@@ -233,6 +235,17 @@ test('an interview and an offer go from the hiring team to the candidate and bac
   await expect(booked.getByTestId('own-interview')).toContainText('Added by you');
   await page.keyboard.press('Escape');
   await expect(booked).toBeHidden();
+  // A letter from a company they never wrote to is not put on the application they have.
+  await page.getByRole('button', { name: 'Add an offer' }).click();
+  await expect(drawer.getByLabel('Which application?')).not.toHaveValue('none');
+  await drawer
+    .getByLabel('Paste the offer')
+    .fill('Company: Orchard Labs (fictional)\nRole: Group Product Manager\nCTC: Rs 48,00,000');
+  await expect(drawer.getByLabel('Which application?')).toHaveValue('none');
+  await expect(drawer.getByLabel('Company')).toHaveValue('Orchard Labs (fictional)');
+  await expect(drawer.getByLabel('Role', { exact: true })).toHaveValue('Group Product Manager');
+  await page.keyboard.press('Escape');
+  await expect(drawer).toBeHidden();
   await expectNoSidewaysScroll(page);
   await shot(page, 'offers-list');
 
@@ -278,7 +291,7 @@ test('an interview and an offer go from the hiring team to the candidate and bac
   await expectNoSidewaysScroll(hiring);
   await shot(hiring, 'offer-form');
   // An interview is still booked: they say what becomes of it.
-  await composer.getByLabel('Keep it').check();
+  await composer.getByLabel('Keep the interview').check();
   await composer.getByRole('button', { name: 'Send this offer' }).click();
   await expect(offerCard).toContainText('Waiting for the candidate');
   await expect(hiring.getByTestId('application-stage')).toHaveText('Offer');
@@ -343,10 +356,15 @@ test('an interview and an offer go from the hiring team to the candidate and bac
   // Closing the application cancels the booked interview, and the candidate can clear their calendar.
   await hiring.getByText('Change stage', { exact: true }).click();
   await hiring.getByRole('button', { name: 'Not moving forward' }).click();
-  await hiring.getByRole('dialog').getByRole('button', { name: 'Pass', exact: true }).click();
+  // With a line of their own, read first as the candidate will read it.
+  const line = 'We enjoyed reading your idea.';
+  await hiring.getByRole('dialog').getByRole('button', { name: line }).click();
+  await expect(hiring.getByTestId('decline-preview')).toContainText(line);
+  await hiring.getByRole('dialog').getByRole('button', { name: 'Decline', exact: true }).click();
   await expect(team).toContainText('Cancelled');
   await page.goto(`/tracker/${pitchId}`);
   await expect(mine).toContainText('The hiring team cancelled this');
+  await expect(page.getByTestId('hiring-timeline')).toContainText(line);
   await expect(mine.getByRole('link', { name: 'Get the calendar cancellation' })).toBeVisible();
   await expect(mine.getByRole('link', { name: 'Add to calendar' })).toHaveCount(0);
   await expectNoSidewaysScroll(page);
@@ -443,9 +461,44 @@ test('contract work is posted, found, filtered and chosen, and its rate is never
 
   // Closed again: other tests count the open roles at this sample company.
   await hiring.goto(`/hiring/roles/${roleId}`);
-  await hiring.getByRole('button', { name: 'Close role' }).click();
-  await expect(hiring.getByRole('button', { name: 'Reopen role' })).toBeVisible();
+  await closeRole(hiring);
   await page.goto('/matches?view=outside&work=contract');
   await expect(row).toHaveCount(0);
   await hiring.context().close();
+});
+
+test('a pasted offer fills in what it says for certain, and a CTC is never taken for fixed pay', async ({
+  page,
+  browser,
+  baseURL,
+}) => {
+  await signInAsNew(page, browser, baseURL as string, 'letter');
+  await page.goto('/offers');
+  await page.getByRole('button', { name: 'Add an offer' }).first().click();
+  const drawer = page.getByRole('dialog');
+  const paste = drawer.getByLabel('Paste the offer');
+  await paste.fill(
+    [
+      'Company: Lantern Labs (fictional)',
+      'Role: Senior Product Manager',
+      'CTC: Rs 48,00,000',
+      'Date of joining: 1 February 2030',
+      'Please answer by 5 January 2030.',
+    ].join('\n'),
+  );
+  await expect(drawer.getByLabel('Company')).toHaveValue('Lantern Labs (fictional)');
+  await expect(drawer.getByLabel('Role')).toHaveValue('Senior Product Manager');
+  await expect(drawer.getByLabel('Start date')).toHaveValue('2030-02-01');
+  await expect(drawer.getByLabel('Answer by')).toHaveValue('2030-01-05');
+  await expect(drawer.getByLabel('Fixed pay for a year')).toHaveValue('');
+  await expect(drawer).toContainText('The CTC is ₹48 lakh');
+  await expect(drawer).toContainText('How does it split into fixed and variable?');
+  await expectNoSidewaysScroll(page);
+  await shot(page, 'letter');
+
+  // What was typed by hand stays when the text is pasted again with more in it.
+  await drawer.getByLabel('Role').fill('Product Lead');
+  await paste.fill('Role: Senior Product Manager\nFixed pay: 40 lakh\nVariable pay: 8 lakh');
+  await expect(drawer.getByLabel('Fixed pay for a year')).toHaveValue('40');
+  await expect(drawer.getByLabel('Role')).toHaveValue('Product Lead');
 });

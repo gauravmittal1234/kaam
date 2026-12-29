@@ -3,7 +3,8 @@ import { ENGAGEMENTS, MAX_CONTRACT_MONTHS } from '@/lib/engagement';
 import { errors } from '@/lib/errors';
 import { indiaDate, isDay } from '@/lib/india-time';
 import { readInput, typedText } from '@/lib/typed-text';
-import { ESOP_LIMIT, MAX_AMOUNT, NOTE_LIMIT, amountsProblem } from './types';
+import { DOUBTS } from './doubts';
+import { ESOP_LIMIT, MAX_AMOUNT, NOTE_LIMIT, amountsProblem, teamOfferProblem } from './types';
 
 /** What people type about an offer, checked. Amounts are whole rupees. */
 
@@ -80,9 +81,8 @@ function checkTerms<T extends Terms>(offer: T): T {
 
 export function readOffer(input: unknown, now: Date) {
   const offer = checkTerms(readInput(offerSchema, input));
-  if (offer.answerBy !== null && offer.answerBy < indiaDate(now)) {
-    throw errors.validation('Choose an answer-by date that has not passed.');
-  }
+  const problem = teamOfferProblem(offer, indiaDate(now));
+  if (problem) throw errors.validation(problem);
   return offer;
 }
 
@@ -97,8 +97,8 @@ export function readOutsideOffer(input: unknown) {
 /** What the hiring team decided along with the terms. Asked for only where it matters. */
 const choicesSchema = z.strictObject(
   {
-    /** Pay outside the range on the role's own posting is meant. */
-    isOutsidePostedMeant: z.boolean().default(false),
+    /** What looked like a slip and is meant. See `doubtsOf`. */
+    meant: z.array(z.enum(DOUBTS)).max(DOUBTS.length).default([]),
     /** What becomes of interviews still to come. */
     interviews: z.enum(['keep', 'cancel']).nullable().default(null),
   },

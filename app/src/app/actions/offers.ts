@@ -73,22 +73,25 @@ export async function answerOfferAction(offerId: unknown, answer: unknown): Prom
   });
 }
 
-export async function addOutsideOfferAction(input: unknown): Promise<ActionResult> {
+/** `joined`: the company whose application it was put with. */
+export async function addOutsideOfferAction(
+  input: unknown,
+): Promise<ActionResult<{ joined: string | null }>> {
   return asCandidate('offers.add_failed', async (user) => {
-    await addOutsideOffer(user.id, input);
+    const { joined } = await addOutsideOffer(user.id, input);
     refreshOwn();
-    return {};
+    return { joined: joined?.companyName ?? null };
   });
 }
 
 export async function updateOutsideOfferAction(
   offerId: unknown,
   input: unknown,
-): Promise<ActionResult> {
+): Promise<ActionResult<{ joined: string | null }>> {
   return asCandidate('offers.update_failed', async (user) => {
-    await updateOutsideOffer(user.id, idOf(offerId), input);
+    const { joined } = await updateOutsideOffer(user.id, idOf(offerId), input);
     refreshOwn();
-    return {};
+    return { joined: joined?.companyName ?? null };
   });
 }
 

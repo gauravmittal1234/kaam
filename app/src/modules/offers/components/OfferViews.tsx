@@ -9,7 +9,7 @@ import type { CompanyLogos } from '@/modules/companies';
 import { breakdownOf, type Offer, type OwnOffer, type TeamOffer } from '../types';
 import { OfferForm, WithdrawOffer } from './OfferForms';
 import { OfferSheet } from './OfferSheet';
-import type { PostedPay } from './PayBar';
+import type { PostedTerms } from '../doubts';
 import own from './offers.module.css';
 
 function stateOf(offer: Offer, side: 'hiring' | 'candidate'): { text: string; tone: BadgeTone } {
@@ -147,7 +147,7 @@ export function TeamOffersCard({
   offers: TeamOffer[];
   isClosed: boolean;
   startWith?: Engagement;
-  posted?: PostedPay | null;
+  posted?: PostedTerms;
   openInterview?: string | null;
 }) {
   const live = offers.find((offer) => offer.status === 'open' || offer.status === 'accepted');

@@ -6,7 +6,7 @@ import { useTestPorts } from '@/test/ports';
 import { screenFrom } from '@/adapters/fakes/pitch-responders';
 import { checkUnits } from './claims';
 import { isExemptUnit } from './context';
-import { statesFactByRule } from './screen';
+import { isPlainAsk, statesFactByRule } from './screen';
 import type { ConfirmedProfile } from '@/modules/profile';
 import type { EvidenceSource, UnitRef } from './types';
 
@@ -483,4 +483,20 @@ describe('isExemptUnit', () => {
       expect(isExemptUnit(text, profile), text).toBe(false);
     }
   });
+});
+
+describe('isPlainAsk', () => {
+  it.each([
+    'Could we speak?',
+    'Could we speak for 20 minutes next week?',
+    'Would Thursday at 4 pm suit you?',
+    'Are you free for a call?',
+  ])('has nothing to check: %s', (text) => expect(isPlainAsk(text)).toBe(true));
+  it.each([
+    'We should speak.',
+    'As I led 40 engineers, could we speak?',
+    'Can we talk about the 30% I saved?',
+    'Could we talk about my years at Lantern Labs?',
+    'Do you know your checkout loses buyers?',
+  ])('may hold a fact: %s', (text) => expect(isPlainAsk(text, ['Lantern Labs'])).toBe(false));
 });

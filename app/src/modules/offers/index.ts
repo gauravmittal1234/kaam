@@ -10,8 +10,6 @@ import { recordAudit } from '@/lib/audit';
 import type { DbOrTx } from '@/lib/db';
 import { errors } from '@/lib/errors';
 import { indiaDate } from '@/lib/india-time';
-import { outsidePosted } from '@/lib/pay-figures';
-import { moneyInWords } from '@/lib/rupees';
 import { askToNotify, notifyWithLeave } from '@/modules/application-notices';
 import {
   callOffInterviews,
@@ -23,7 +21,8 @@ import {
   withOwnApplication,
   type HiringActor,
 } from '@/modules/hiring';
-import { followStage } from '@/modules/outreach';
+import { followStage, listCurrentApplications, sameApplication } from '@/modules/outreach';
+import { doubtsOf, postedTerms } from './doubts';
 import { readChoices, readOffer, readOutsideOffer, type OfferChoices } from './input';
 import {
   countOutside,
@@ -39,9 +38,11 @@ import {
   lockKey,
   lockOffer,
   updateOffer,
+  loadOutsidePitchId,
   updateOutside,
 } from './queries';
 import {
+  isSameOffer,
   MAX_OFFERS_PER_APPLICATION,
   OUTSIDE_PER_CANDIDATE,
   type OfferStatus,
@@ -50,6 +51,7 @@ import {
 } from './types';
 
 export { breakdownOf, NOT_A_CONTRACT } from './types';
+export { postedTerms, type PostedTerms } from './doubts';
 export type { OfferChoices } from './input';
 export type { Breakdown, Offer, OfferTerms, OwnOffer, TeamOffer } from './types';
 
@@ -72,7 +74,7 @@ async function audit(tx: DbOrTx, actorUserId: number, action: string, offerId: n
  * Record an offer. To change the terms of an open one, name it in `replaces`: the old
  * terms are kept as they were and can no longer be accepted.
  *
- * Two things are never decided for the team: pay outside the range the role itself posts, and
+ * Two things are never decided for the team: figures that look like a slip (`doubtsOf`), and
  * interviews that are still to come. Each is refused until `choices` says what is meant.
  */
 export async function makeOffer(
@@ -86,7 +88,7 @@ export async function makeOffer(
   }: Clock & { replaces?: number; choices?: OfferChoices } = {},
 ): Promise<{ offerId: number }> {
   const terms = readOffer(input, now);
-  const { isOutsidePostedMeant, interviews } = readChoices(choices ?? {});
+  const { meant, interviews } = readChoices(choices ?? {});
   const made = await withCompanyApplication(actor, applicationId, async (tx, application) => {
     if (application.stage === 'hired' || application.stage === 'not_moving_forward') {
       throw errors.conflict('This application is closed. Move it back to a stage first.');
@@ -101,13 +103,14 @@ export async function makeOffer(
     if (total >= MAX_OFFERS_PER_APPLICATION) {
       throw errors.conflict('This application has as many offers as Rolish can hold.');
     }
-    const side = outsidePosted(terms.fixedYearly, application.postedYearly);
-    if (side && !isOutsidePostedMeant) {
-      const { low, high } = application.postedYearly as { low: number; high: number };
-      throw errors.validation(
-        `The fixed pay is ${side} than the ${moneyInWords({ min: low, max: high, interval: 'year' })} on the role. Confirm that you mean it.`,
-      );
+    const current = live ? await lockOffer(tx, applicationId, live.id) : null;
+    if (current && isSameOffer(current, terms)) {
+      throw errors.validation('These are the terms they already have. Change something first.');
     }
+    const doubt = doubtsOf(terms, { posted: postedTerms(application), current }).find(
+      ({ key }) => !meant.includes(key),
+    );
+    if (doubt) throw errors.validation(`${doubt.text} Confirm that you mean it.`);
     if (interviews === null && (await hasOpenInterviews(tx, applicationId, now))) {
       throw errors.conflict(
         'An interview with them is still open. Choose whether to keep or cancel it.',
@@ -285,18 +288,27 @@ export async function getOwnOffer(
 // --- offers from outside Rolish --------------------------------------------------
 
 async function outsideValues(tx: DbOrTx, userId: number, input: unknown) {
-  const { pitchId, ...typed } = readOutsideOffer(input);
+  const { pitchId: chosen, ...typed } = readOutsideOffer(input);
+  // Never a second row for an application that is here: the same company and role is it.
+  const same =
+    chosen === undefined ? sameApplication(await listCurrentApplications(userId), typed) : null;
+  const pitchId = chosen ?? same?.pitchId;
   const pitch = pitchId === undefined ? null : await loadOwnPitch(tx, userId, pitchId);
   if (pitchId !== undefined && !pitch) throw errors.notFound('That pitch was not found.');
   return { ...typed, ...pitch, pitchId: pitchId ?? null };
 }
+
+/** The application it was put with, chosen or found. */
+type Joined = { pitchId: number; companyName: string };
+const joinedOf = (values: { pitchId: number | null; companyName: string }): Joined | null =>
+  values.pitchId === null ? null : { pitchId: values.pitchId, companyName: values.companyName };
 
 /** Keep a record of an offer from elsewhere. Only the candidate ever sees it. */
 export async function addOutsideOffer(
   userId: number,
   input: unknown,
   { now = new Date() }: Clock = {},
-): Promise<{ offerId: number }> {
+): Promise<{ offerId: number; joined: Joined | null }> {
   return inTransaction(async (tx) => {
     await lockKey(tx, `outside-offers:${userId}`);
     if ((await countOutside(tx, userId)) >= OUTSIDE_PER_CANDIDATE) {
@@ -312,7 +324,7 @@ export async function addOutsideOffer(
     });
     if (values.pitchId) await followStage(tx, userId, values.pitchId, 'offer', now);
     await audit(tx, userId, 'added', offerId);
-    return { offerId };
+    return { offerId, joined: joinedOf(values) };
   });
 }
 
@@ -321,10 +333,32 @@ export async function updateOutsideOffer(
   offerId: number,
   input: unknown,
   { now = new Date() }: Clock = {},
-): Promise<void> {
-  await inTransaction(async (tx) => {
+): Promise<{ joined: Joined | null }> {
+  return inTransaction(async (tx) => {
+    const before = await loadOutsidePitchId(tx, userId, offerId);
     const values = await outsideValues(tx, userId, input);
     if (!(await updateOutside(tx, userId, offerId, values, now))) throw errors.notFound(NOT_FOUND);
+    // Only when it is put there now: a stage they set back themselves stays.
+    if (values.pitchId && values.pitchId !== before) {
+      await followStage(tx, userId, values.pitchId, 'offer', now);
+    }
+    return { joined: joinedOf(values) };
+  });
+}
+
+/** One that stood alone belongs to this application after all. What was typed stays as it is. */
+export async function joinOutsideOffer(
+  userId: number,
+  offerId: number,
+  pitchId: number,
+  { now = new Date() }: Clock = {},
+): Promise<void> {
+  await inTransaction(async (tx) => {
+    if (!(await loadOwnPitch(tx, userId, pitchId))) throw errors.notFound(NOT_FOUND);
+    if (!(await updateOutside(tx, userId, offerId, { pitchId }, now))) {
+      throw errors.notFound(NOT_FOUND);
+    }
+    await followStage(tx, userId, pitchId, 'offer', now);
   });
 }
 

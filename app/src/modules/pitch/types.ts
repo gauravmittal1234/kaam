@@ -150,6 +150,8 @@ export interface RecipientView {
   emailProvenance: AddressProvenance | null;
   /** A public page that shows the address. */
   foundSourceUrl: string | null;
+  /** The candidate put them first, whatever the company's size says. */
+  isPutFirst: boolean;
 }
 
 /** Something the candidate can do themselves when nobody was found to write to. */
@@ -294,7 +296,7 @@ export interface PitchView {
   /** The candidate's own standing rules that the email breaks as it reads now. */
   brokenRules: BrokenRule[];
   recipients: RecipientView[];
-  plan: PlanView | null;
+  plan: PlanView;
   /** Set when no person with an address is on the pitch. */
   contactHelp: ContactHelp | null;
   voice: { isAvailable: boolean; isIncluded: boolean; durationSeconds: number | null };

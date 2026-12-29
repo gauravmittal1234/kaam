@@ -4,7 +4,7 @@ import { errors } from '@/lib/errors';
 import { getConfirmedProfile, profileToForm, saveProfile } from '@/modules/profile';
 import { toResumeSource } from '../build';
 import { storeSettings } from '../queries';
-import { getResumeSettings } from '../settings';
+import { getResumeSettings, toStore } from '../settings';
 import { resumeSettingsSchema, type ResumeSettings, type ResumeSource } from '../types';
 import { applyEdits, type EditState } from './edits';
 import { editsSchema, type Edit } from './types';
@@ -66,7 +66,7 @@ export async function applyReviewEdits(userId: number, input: unknown): Promise<
     : profile;
   await getDb().transaction(async (tx) => {
     if (JSON.stringify(settings.data) !== JSON.stringify(before)) {
-      await storeSettings(tx, userId, settings.data);
+      await storeSettings(tx, userId, toStore(settings.data));
     }
     await recordAudit(
       {

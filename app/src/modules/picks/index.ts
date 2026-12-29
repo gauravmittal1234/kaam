@@ -18,7 +18,7 @@ import {
 import { whereText } from '@/modules/matching/format';
 import { listAppliedRoleIds } from '@/modules/outreach';
 import { listPitchedJobs } from '@/modules/pitch';
-import { startableFirst } from '@/modules/pitch-routes';
+import { listPitchRoutes, waitText } from '@/modules/pitch-routes';
 import { NoticeInDoubt } from '@/ports/notify';
 import { getPorts } from '@/ports/registry';
 import {
@@ -185,9 +185,15 @@ async function choose(userId: number, now: Date): Promise<Pick[]> {
     jobs.add(jobKey(companyId, title));
   }
   const chosen: Pick[] = [];
-  // Best fits first, like the Jobs page. One that has to wait comes after those that need not.
-  const { jobs: inOrder } = await startableFirst(userId, fits, { now });
-  for (const item of inOrder) {
+  const routes = await listPitchRoutes(
+    userId,
+    fits.map((item) => item.roleId),
+    { now },
+  );
+  // Best fits first, like Home and the Jobs page. One whose email has to wait keeps its place,
+  // and says from when. A company that cannot be written to at all is left for another morning.
+  for (const item of fits) {
+    if (routes.get(item.roleId)?.kind === 'closed') continue;
     const key = jobKey(item.companyId, item.title);
     if (roles.has(item.roleId) || jobs.has(key)) continue;
     const reason = await strongestReason(userId, item.roleId);
@@ -221,6 +227,11 @@ async function sendPicks(userId: number, day: string, now: Date): Promise<boolea
   const person = await claimEmail(userId, day, now);
   if (!person) return false;
   const { appName, appUrl } = getConfig();
+  const routes = await listPitchRoutes(
+    userId,
+    picks.map(({ item }) => item.roleId),
+    { now },
+  );
   const count = picks.length === 1 ? '1 new job' : `${picks.length} new jobs`;
   try {
     await getPorts().notify.send({
@@ -236,8 +247,11 @@ async function sendPicks(userId: number, day: string, now: Date): Promise<boolea
             `${oneLine(item.title)}, ${oneLine(item.companyName)}`,
             whereText(item.cities, item.remote),
             `Why: ${reason}`,
+            waitText(routes.get(item.roleId)),
             `${appUrl}/matches/${item.roleId}`,
-          ].join('\n'),
+          ]
+            .filter(Boolean)
+            .join('\n'),
         ),
         'You get this on weekday mornings when something new fits, because you asked for it.',
         `Stop these emails: ${appUrl}/stop-picks/${person.stopToken}`,

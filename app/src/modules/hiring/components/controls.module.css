@@ -76,6 +76,61 @@
   border-radius: var(--r-md);
   background: var(--sunken);
 }
+/* A no: a line of one's own, places to begin, and what they will read. */
+.decline {
+  display: grid;
+  gap: 12px;
+}
+.starts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.starts button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 32px;
+  padding: 4px 12px 4px 8px;
+  border: 1px solid var(--line2);
+  border-radius: 16px;
+  font: var(--t-meta);
+  text-align: left;
+  color: var(--ink);
+}
+.starts button:hover:not(:disabled) {
+  border-color: var(--control);
+  background: var(--tint);
+}
+.starts button:disabled {
+  color: var(--mute);
+  cursor: default;
+}
+.reads {
+  margin: 0;
+  padding: 12px 16px;
+  border-radius: var(--r-md);
+  background: var(--sunken);
+}
+.reads figcaption {
+  margin-bottom: 4px;
+  font: var(--t-meta);
+  color: var(--mute);
+}
+.reads q {
+  display: block;
+  margin-top: 4px;
+  overflow-wrap: anywhere;
+}
+.after {
+  font: var(--t-meta);
+  color: var(--mute);
+}
+@media (max-width: 640px) {
+  .starts button {
+    min-height: 44px;
+  }
+}
 .other {
   justify-self: start;
   min-height: 40px;
@@ -84,4 +139,29 @@
 }
 .other:hover {
   text-decoration: underline;
+}
+
+/* On a card whose whole face is a link: over it, so that a press moves and does not open. */
+.moveIcon {
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  min-height: 32px;
+  margin: -6px -6px -6px auto;
+  padding: 0 6px;
+  border-radius: var(--r-sm);
+  color: var(--ind);
+  font: var(--t-meta);
+  font-weight: 600;
+}
+.moveIcon:hover {
+  background: var(--ind-soft);
+}
+@media (max-width: 960px) {
+  .moveIcon {
+    min-height: 44px;
+    padding: 0 12px;
+  }
 }

@@ -89,4 +89,14 @@ describe('Fit', () => {
     expect(shown).toContain(word);
     expect(shown.replace(/<[^>]+>/g, '')).toContain(`Fit score ${score} of 100`);
   });
+
+  it.each([85, 65, 40])('has the same word for %i when the post says little', (score) => {
+    const fit = html(<Fit score={score} />);
+    const shown = html(
+      <JobCard company="A" title="B" pay={null} fit={<Fit score={score} />} note="Few details" />,
+    );
+    // The band of the number alone picks the word. What the post leaves out is said beside it.
+    expect(shown).toContain(fit);
+    expect(shown.replace(fit, '')).toContain('Few details');
+  });
 });

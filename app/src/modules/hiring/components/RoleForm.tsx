@@ -7,6 +7,7 @@ import {
   useRef,
   useState,
   useTransition,
+  useEffect,
   type FormEvent,
   type InputHTMLAttributes,
   type TextareaHTMLAttributes,
@@ -22,6 +23,7 @@ import {
   SelectField,
   TagInput,
   TextAreaField,
+  useToast,
 } from '@/components/ui';
 import {
   ENGAGEMENTS,
@@ -29,30 +31,21 @@ import {
   type Engagement,
   type PostedPayPeriod,
 } from '@/lib/engagement';
-import { lakhOf } from '@/lib/rupees';
+import { useKeptDraft } from '@/lib/kept-draft';
+import { payProblem, payReadBack, PER_PERIOD, readPay, widePay } from '@/lib/pay-figures';
+import { lakhOf, shortRupees } from '@/lib/rupees';
 import type { ApplyMethod, WorkMode } from '../constants';
-import { payProblem, payReadBack, readPay } from '@/lib/pay-figures';
+import {
+  readTypedRole,
+  startFrom,
+  wrongAsTyped,
+  type RoleFormValues,
+  type TypedRole,
+} from '../role-draft';
 import { checkRole, type RolePlace } from '../role-check';
 import { DESCRIPTION_LIMIT, MAX_SKILLS, WORK_MODE_LABEL } from '../types';
 import styles from './role-form.module.css';
 import { RolePreview } from './RolePreview';
-
-export interface RoleFormValues {
-  title: string;
-  workMode: WorkMode;
-  location: string;
-  description: string;
-  skills: string[];
-  experienceMinYears: number | null;
-  experienceMaxYears: number | null;
-  engagement: Engagement;
-  contractMonths: number | null;
-  payPeriod: PostedPayPeriod;
-  payMinInr: number | null;
-  payMaxInr: number | null;
-  applyMethod: ApplyMethod;
-  applyLink: string | null;
-}
 
 /** The choices as they read inside the sentence. */
 const KIND_WORDS: Record<Engagement, string> = {
@@ -67,7 +60,6 @@ const PERIOD_WORDS: Record<PostedPayPeriod, string> = {
   project: 'for the whole project',
 };
 
-const textOf = (value: number | null | undefined) => (value == null ? '' : String(value));
 const numberOf = (text: string) => (text.trim() === '' ? null : Number(text));
 
 /** One entry per skill, however many were typed or pasted at once. */
@@ -83,32 +75,6 @@ const separate = (skills: string[]): string[] => {
       return true;
     });
 };
-
-/** Everything as it is typed, so that nothing is lost when the server says no. */
-function startFrom(initial: RoleFormValues | undefined) {
-  const inLakh = !initial || initial.payPeriod === 'year';
-  const pay = [initial?.payMinInr ?? null, initial?.payMaxInr ?? null] as const;
-  return {
-    title: initial?.title ?? '',
-    engagement: initial?.engagement ?? ('full_time' as Engagement),
-    workMode: initial?.workMode ?? ('onsite' as WorkMode),
-    contractMonths: textOf(initial?.contractMonths),
-    location: initial?.location ?? '',
-    description: initial?.description ?? '',
-    skills: initial?.skills ?? [],
-    yearsFrom: textOf(initial?.experienceMinYears),
-    yearsTo: textOf(initial?.experienceMaxYears),
-    payPeriod: initial?.payPeriod ?? ('year' as PostedPayPeriod),
-    // Lakh and rupees are kept apart: a figure typed as one is never read as the other.
-    lakhFrom: inLakh && pay[0] !== null ? lakhOf(pay[0]) : '',
-    lakhTo: inLakh && pay[1] !== null ? lakhOf(pay[1]) : '',
-    rupeesFrom: inLakh ? '' : textOf(pay[0]),
-    rupeesTo: inLakh ? '' : textOf(pay[1]),
-    applyMethod: initial?.applyMethod ?? ('kaam' as ApplyMethod),
-    applyLink: initial?.applyLink ?? '',
-  };
-}
-export type TypedRole = ReturnType<typeof startFrom>;
 
 /** A gap in the sentence to type in. It is as wide as what is in it. */
 function Blank({
@@ -215,11 +181,14 @@ const IN_SENTENCE = [
 export function RoleForm({
   roleId,
   initial,
+  draft,
   company,
   logo,
 }: {
   roleId?: number;
   initial?: RoleFormValues;
+  /** Keep what is typed in this browser until it is posted: under which name, and for whom. */
+  draft?: { name: string; person: number };
   company: { name: string; isReviewed: boolean };
   logo?: string | null;
 }) {
@@ -229,8 +198,43 @@ export function RoleForm({
   const [error, setError] = useState<string | null>(null);
   /** The places that stopped the last press. Each says why until it is put right. */
   const [asked, setAsked] = useState<RolePlace[]>([]);
-  const [typed, setTyped] = useState(() => startFrom(initial));
-  const set = (change: Partial<TypedRole>) => setTyped((now) => ({ ...now, ...change }));
+  const [begun] = useState(() => startFrom(initial));
+  const [typed, setTyped] = useState(begun);
+  /** A range far apart is asked about once. One that is posted already was meant. */
+  const [wide, setWide] = useState<'new' | 'asked' | 'meant'>(
+    widePay(initial?.payMinInr ?? null, initial?.payMaxInr ?? null) && roleId ? 'meant' : 'new',
+  );
+  const set = (change: Partial<TypedRole>) => {
+    setTyped((now) => ({ ...now, ...change }));
+    // What the server said was about the form as it was.
+    setError(null);
+    if (Object.keys(change).some((key) => /^(lakh|rupees|payPeriod)/.test(key))) setWide('new');
+  };
+  const toast = useToast();
+  const kept = useKeptDraft({
+    name: draft?.name ?? null,
+    person: draft?.person ?? 0,
+    value: typed,
+    start: begun,
+    read: readTypedRole,
+    restore: (found) => {
+      setTyped(found);
+      // What was typed wrong still is: it says so without being asked again.
+      setAsked(wrongAsTyped(found));
+    },
+  });
+  const startOver = () => {
+    const before = typed;
+    setTyped(begun);
+    setAsked([]);
+    setWide('new');
+    setError(null);
+    kept.clear();
+    toast('Started over.', {
+      duration: 8000,
+      action: { label: 'Undo', onPress: () => setTyped(before) },
+    });
+  };
 
   const work = useRef<HTMLElement>(null);
   const starters = STARTERS.filter((starter) => !typed.description.includes(starter.trim()));
@@ -258,6 +262,15 @@ export function RoleForm({
     .filter((key, index) => ([payMinInr, payMaxInr][index] ?? 0) > 0 && typed[key])
     .map((key) => payReadBack(payPeriod, typed[key]))
     .join(' to ');
+
+  const range = widePay(payMinInr, payMaxInr);
+  const isWideAsked = wide === 'asked' && range !== null;
+  const wideBox = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!isWideAsked) return;
+    wideBox.current?.querySelector('button')?.focus({ preventScroll: true });
+    wideBox.current?.scrollIntoView({ block: 'center' });
+  }, [isWideAsked]);
 
   const problemsWith = (skills: string[]) =>
     checkRole({ ...typed, skills, payFrom: typed[payFromKey], payTo: typed[payToKey] });
@@ -287,6 +300,10 @@ export function RoleForm({
       place?.scrollIntoView({ block: 'center' });
       return;
     }
+    if (range && wide !== 'meant') {
+      setWide('asked');
+      return;
+    }
     const input = {
       title: typed.title,
       workMode: typed.workMode,
@@ -300,6 +317,7 @@ export function RoleForm({
       payPeriod,
       payMinInr,
       payMaxInr,
+      isWidePayMeant: wide === 'meant',
       applyMethod,
       applyLink: applyMethod === 'link' ? typed.applyLink : null,
     };
@@ -311,6 +329,7 @@ export function RoleForm({
       } else {
         const result = await reach(() => postRoleAction(input));
         if (!result.ok) return setError(result.error);
+        kept.clear();
         router.push(`/hiring/roles/${result.roleId}?posted=1`);
       }
       router.refresh();
@@ -335,6 +354,15 @@ export function RoleForm({
   return (
     <form className={styles.form} onSubmit={submit} noValidate data-testid="role-form">
       <Card className={styles.fields}>
+        {kept.isFound ? (
+          <p className={styles.found} role="status">
+            <Icon name="file" size="sm" />
+            <span>This is the draft you left here.</span>
+            <Button size="sm" variant="ghost" onClick={startOver}>
+              Start over
+            </Button>
+          </p>
+        ) : null}
         <section aria-labelledby={`${id}-need`}>
           <h2 id={`${id}-need`} className="visually-hidden">
             The role in a sentence
@@ -492,6 +520,39 @@ export function RoleForm({
               </ul>
             </div>
             {payText ? <p>Pay reads as {payText}.</p> : null}
+            {isWideAsked ? (
+              <div
+                ref={wideBox}
+                className={styles.wide}
+                role="group"
+                aria-labelledby={`${id}-wide`}
+              >
+                <p id={`${id}-wide`}>
+                  The top is {range.times} times the bottom.{' '}
+                  {range.likely
+                    ? `Did you mean ${shortRupees(payMinInr ?? 0)} to ${shortRupees(range.likely)} ${PER_PERIOD[payPeriod]}?`
+                    : 'Did you mean a range this wide?'}
+                </p>
+                <div>
+                  <Button
+                    size="sm"
+                    onClick={() => {
+                      const { likely } = range;
+                      if (likely) set({ [payToKey]: inYears ? lakhOf(likely) : String(likely) });
+                      else {
+                        setWide('new');
+                        document.getElementById(`${id}-payTo`)?.focus();
+                      }
+                    }}
+                  >
+                    {range.likely ? `Yes, up to ${shortRupees(range.likely)}` : 'Change it'}
+                  </Button>
+                  <Button size="sm" variant="ghost" onClick={() => setWide('meant')}>
+                    No, I mean {shortRupees(payMinInr ?? 0)} to {shortRupees(payMaxInr ?? 0)}
+                  </Button>
+                </div>
+              </div>
+            ) : null}
             <p>Years and pay may stay empty. Pay you fill in is shown to candidates.</p>
           </div>
         </section>
@@ -583,6 +644,16 @@ export function RoleForm({
         <ButtonLink href={roleId ? `/hiring/roles/${roleId}` : '/hiring/roles'} variant="ghost">
           Cancel
         </ButtonLink>
+        {kept.isKept ? (
+          <span className={styles.draft}>
+            <span>Draft kept in this browser</span>
+            {kept.isFound ? null : (
+              <Button size="sm" variant="ghost" onClick={startOver}>
+                Start over
+              </Button>
+            )}
+          </span>
+        ) : null}
       </Card>
     </form>
   );

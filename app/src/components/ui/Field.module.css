@@ -1,5 +1,7 @@
 .field {
   display: grid;
+  /* Beside a field with more under it, the box keeps its height. */
+  align-content: start;
   min-width: 0;
 }
 .label {
@@ -26,6 +28,24 @@
   color: var(--red);
   font-weight: 500;
 }
+/* What did not fit, and how much still does. */
+.limit {
+  display: flex;
+  justify-content: space-between;
+  gap: 4px 16px;
+  margin-top: 6px;
+  font: var(--t-meta);
+}
+.limit > p {
+  color: var(--mar-text);
+  font-weight: 500;
+}
+.limit > span {
+  flex: none;
+  margin-left: auto;
+  color: var(--ink2);
+  font-variant-numeric: tabular-nums;
+}
 /* A unit in the box with what is typed. The box is drawn once, round both. */
 .withUnit {
   display: flex;
@@ -47,10 +67,23 @@
   box-shadow: none;
   outline: 0;
 }
+/* Also when it is wrong: the box round both turns red, and there is no second one inside. */
+.withUnit .input[aria-invalid='true']:focus {
+  box-shadow: none;
+}
 .withUnit:focus-within {
   border-color: var(--ind);
   box-shadow: inset 0 0 0 1px var(--ind);
 }
+/* The frame around it goes red, once. */
+.withUnit .input[aria-invalid='true'],
+.withUnit .input[aria-invalid='true']:focus {
+  border: 0;
+  box-shadow: none;
+}
 .withUnit:has([aria-invalid='true']) {
   border-color: var(--red);
+}
+.withUnit:focus-within:has([aria-invalid='true']) {
+  box-shadow: inset 0 0 0 1px var(--red);
 }

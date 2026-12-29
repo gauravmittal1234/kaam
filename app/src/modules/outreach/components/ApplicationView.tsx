@@ -19,6 +19,7 @@ import type { EventKind } from '../constants';
 import { EVENT_LABEL, formatDay, formatDayTime, plural } from '../format';
 import {
   FUNNEL_LINE,
+  HEARD_ELSEWHERE,
   isEnded,
   RECONNECT_PATH,
   stageNames,
@@ -37,11 +38,19 @@ import own from './application.module.css';
 
 const OPEN = ['planned', 'drafting', 'needs_approval', 'approved', 'failed', 'queued'];
 
+/** The day they said that they heard back somewhere Rolish cannot see. */
+const heardElsewhere = (view: TrackerPitch) =>
+  view.timeline.find((event) => event.detail === HEARD_ELSEWHERE)?.occurredAt;
+
 /** The stages to show: the usual line, or, once it has ended, what happened and the end. */
 function stagesOf(view: TrackerPitch): TrackerStage[] {
   // Approving and sending are one press. It is a step of its own only while it has not gone.
   if (isEnded(view.stage)) {
-    const isAnswered = view.replyCount > 0 || view.team?.shortlistedAt || view.team?.hasWritten;
+    const isAnswered =
+      view.replyCount > 0 ||
+      heardElsewhere(view) ||
+      view.team?.shortlistedAt ||
+      view.team?.hasWritten;
     return ['sent', ...(isAnswered ? (['replied'] as const) : []), view.stage];
   }
   return FUNNEL_LINE.filter(
@@ -64,12 +73,16 @@ function Stepper({
   view,
   stage,
   openFollowUps,
+  kept,
 }: {
   view: TrackerPitch;
   stage: TrackerStage;
   openFollowUps: number;
+  kept: number;
 }) {
-  const replied = view.timeline.findLast((event) => event.kind === 'reply_received')?.occurredAt;
+  const replied =
+    view.timeline.findLast((event) => event.kind === 'reply_received')?.occurredAt ??
+    heardElsewhere(view);
   const sent = view.sentAt ?? view.appliedAt ?? (view.selfSent ? new Date(view.selfSent.on) : null);
   // Once a hiring team on Rolish has it, they say where it stands.
   const isSelfSent = view.selfSent !== null && view.appliedAt === null;
@@ -94,6 +107,7 @@ function Stepper({
       isSelfSent={isSelfSent}
       backTo={view.backTo}
       openFollowUps={openFollowUps}
+      kept={kept}
     />
   );
 }
@@ -113,6 +127,8 @@ interface NextUp {
   action?: { label: string; href: string; isMain: boolean };
   /** Nobody there is known by name: the ways on come from the page, as `ways`. */
   isAlone?: boolean;
+  /** The thing to do is to add what was arranged: its form comes from the page, as `adds`. */
+  adds?: 'interview' | 'offer';
   /** The thing to do is to write to them another way: its button opens the drawer for that. */
   isWriting?: boolean;
   testId?: string;
@@ -148,6 +164,10 @@ const hasReached = (view: TrackerPitch) =>
 /** Somebody there by name, whom a message on LinkedIn could go to. A shared inbox is nobody. */
 const personOf = (view: TrackerPitch): string | null =>
   [view.first, ...view.followUps].find((message) => message?.toName)?.toName ?? null;
+
+/** Somebody there is talking to them, or it is over: writing to a stranger there is behind them. */
+const hasHeard = (view: TrackerPitch): boolean =>
+  view.stage !== 'sent' || view.replyCount > 0 || view.team?.hasWritten === true;
 
 /** What happens next when nothing waits for the candidate, or the pitch has not gone. */
 function standing(
@@ -188,7 +208,8 @@ function standing(
     return {
       icon: 'calendar',
       title: 'You moved to the interview stage',
-      text: 'We tell you when the hiring team suggests times or writes to you. If you agreed a time another way, press Add to keep it here.',
+      text: 'We tell you when the hiring team suggests times or writes to you. If you agreed a time another way, add it here.',
+      adds: 'interview',
     };
   }
   if (view.stage === 'offer') {
@@ -197,7 +218,8 @@ function standing(
       title: 'You are talking about an offer',
       text: hasOffer
         ? 'The figures are below. Read what is fixed and what is not before you answer.'
-        : 'Add it below to see what in it is fixed and what is not.',
+        : 'Add it to see what in it is fixed and what is not.',
+      ...(hasOffer ? {} : { adds: 'offer' as const }),
     };
   }
   if (view.stage === 'interview') {
@@ -206,7 +228,8 @@ function standing(
       title: 'You are interviewing',
       text: hasInterview
         ? 'Your interviews are below, with how to join each one.'
-        : 'Add the time below to keep it here and to prepare for it.',
+        : 'Add the time to keep it here and to prepare for it.',
+      ...(hasInterview ? {} : { adds: 'interview' as const }),
     };
   }
   if (view.stage === 'replied' && team?.stage === 'shortlisted' && !view.needsAnswer) {
@@ -247,7 +270,8 @@ function standing(
       ? {
           icon: 'chat',
           title: `${view.companyName} replied to you`,
-          text: 'You set this stage yourself. Once a time is agreed, add the interview below.',
+          text: 'You set this stage yourself. Once a time is agreed, add the interview.',
+          adds: 'interview',
         }
       : {
           icon: 'send',
@@ -271,6 +295,15 @@ function standing(
           action: { label: 'Read and send it', href: pitch, isMain: true },
         };
   }
+  if (view.stage === 'replied' && view.lastWriter === null) {
+    return {
+      icon: 'chat',
+      title: `You heard back from ${view.companyName}`,
+      text: 'You set this yourself, and no follow-up goes out. Once a time is agreed, add the interview.',
+      adds: 'interview',
+      testId: 'heard-elsewhere',
+    };
+  }
   const unseen = blind(view, mail);
   if (view.lastWriter === 'you') {
     return {
@@ -278,7 +311,7 @@ function standing(
       title: `You answered ${view.companyName}`,
       text:
         unseen?.text ??
-        'It is their turn. We tell you when they write again. Once a time is agreed, add the interview below.',
+        'It is their turn. We tell you when they write again. Once a time is agreed, keep it here with Add.',
       action: unseen?.action ?? {
         label: 'Open the conversation',
         href: conversation,
@@ -291,8 +324,8 @@ function standing(
       icon: 'chat',
       title: `${view.companyName} wrote back`,
       text: view.needsAnswer
-        ? 'Answer from the conversation. Once a time is agreed, add the interview below.'
-        : 'Nothing is waiting for you. Once a time is agreed, add the interview below.',
+        ? 'Answer from the conversation. Once a time is agreed, keep it here with Add.'
+        : 'Nothing is waiting for you. Once a time is agreed, keep it here with Add.',
       action: { label: 'Open the conversation', href: conversation, isMain: view.needsAnswer },
     };
   }
@@ -366,16 +399,21 @@ function WriteElsewhere({
   );
 }
 
+/** The forms that add what was arranged elsewhere, each with its button. */
+type Adds = Partial<Record<'interview' | 'offer', ReactNode>> | undefined;
+
 function NextMove({
   view,
   isYours,
   next,
   ways,
+  adds,
 }: {
   view: TrackerPitch;
   isYours: boolean;
   next: NextUp;
   ways: ReactNode;
+  adds: Adds;
 }) {
   return (
     <div data-testid={next.testId ?? 'next-step'} className={own.nextBand}>
@@ -391,6 +429,8 @@ function NextMove({
           <ButtonLink href={next.action.href} variant={next.action.isMain ? 'primary' : 'outline'}>
             {next.action.label}
           </ButtonLink>
+        ) : next.adds && adds?.[next.adds] ? (
+          <div className={own.nextAdd}>{adds[next.adds]}</div>
         ) : next.isWriting && view.channelText ? (
           <WriteElsewhere pitchId={view.pitchId} text={view.channelText} />
         ) : next.isAlone && ways ? (
@@ -456,7 +496,9 @@ const TURNING_POINTS: EventKind[] = [
 /** How much of what happened is in view before "Earlier". */
 const RECENT = 6;
 
-/** One thing on the line: what it is, and all there is to do about it. */
+const PAST: MessageView['status'][] = ['sent', 'skipped', 'cancelled'];
+
+/** One thing that is on now: what it is, and all there is to do about it. */
 export function TimelineItem({
   icon,
   needsYou,
@@ -590,11 +632,16 @@ const followUpNote = (item: MessageView) =>
       : `follow-up ${item.step}${item.dueAt ? `, ${formatDay(item.dueAt)}` : ''}`;
 
 function People({ view, first }: { view: TrackerPitch; first: MessageView }) {
+  const again = view.followUps.find((item) => item.again);
+  const others = view.followUps.filter((item) => item !== again);
   return (
     <section className={own.part}>
       <h3>Who it went to</h3>
       <ul className={own.people}>
-        <Person message={first} note="first email" />
+        <Person
+          message={first}
+          note={again ? `first email, ${followUpNote(again)}` : 'first email'}
+        />
         {first.ccEmail ? (
           <li>
             <Avatar name={first.ccEmail} />
@@ -604,14 +651,12 @@ function People({ view, first }: { view: TrackerPitch; first: MessageView }) {
             </div>
           </li>
         ) : null}
-        {view.followUps.map((item) => (
+        {others.map((item) => (
           <Person key={item.id} message={item} note={followUpNote(item)} />
         ))}
       </ul>
       {view.followUps.length === 0 ? (
-        <p className={own.railNote}>
-          Everyone you chose was on the first email, so no follow-ups are planned.
-        </p>
+        <p className={own.railNote}>No follow-ups are planned.</p>
       ) : null}
     </section>
   );
@@ -684,8 +729,8 @@ function Files({ view }: { view: TrackerPitch }) {
 }
 
 /**
- * One application: where it stands and the next move, then one line of everything there is,
- * what is coming before what has happened. People and files are a drawer away. Interviews,
+ * One application: where it stands and the next move, then what is on now, then what has
+ * happened. People and files are a drawer away. Interviews,
  * offers, preparation, notes and pay belong to other modules and are handed in.
  */
 export function TrackerDetail({
@@ -694,10 +739,11 @@ export function TrackerDetail({
   assistantDrafts = {},
   step = null,
   stage = view.stage,
-  hasInterview = false,
-  hasOffer = false,
+  interviews = 0,
+  offers = 0,
   children,
   add,
+  adds,
   aside,
   foot,
   ways,
@@ -711,12 +757,15 @@ export function TrackerDetail({
   step?: ApplicationStep | null;
   /** Further than the pitch says, when an interview or an offer shows that it is. */
   stage?: TrackerStage;
-  hasInterview?: boolean;
-  hasOffer?: boolean;
+  /** How many of each are kept with it. */
+  interviews?: number;
+  offers?: number;
   /** `TimelineItem`s for what is coming: offers, interviews, the hiring team. */
   children?: ReactNode;
   /** The one way to add what happened elsewhere. */
   add?: ReactNode;
+  /** The same forms, for the card that asks for one of them. */
+  adds?: Adds;
   /** More for the drawer, under the people and the files. */
   aside?: ReactNode;
   /** What can be done while nobody there is known by name. */
@@ -734,14 +783,14 @@ export function TrackerDetail({
         text: step.when ?? '',
         action: step.action ? { ...step.action, isMain: true } : undefined,
       }
-    : standing({ ...view, stage }, mail, hasInterview, hasOffer);
+    : standing({ ...view, stage }, mail, interviews > 0, offers > 0);
   const events = [...view.timeline];
   const recent = events.slice(0, RECENT);
   const earlier = events.slice(RECENT);
   const person = personOf(view);
   // Offered once: at the top when it is the next move, and here when something else is.
   const channels =
-    view.channelText && !next.isWriting ? (
+    view.channelText && !next.isWriting && !hasHeard({ ...view, stage }) ? (
       <TimelineItem icon="external">
         <div className={own.write}>
           <h2>{person ? `Write to ${person} yourself` : 'Find the recruiter on LinkedIn'}</h2>
@@ -754,11 +803,14 @@ export function TrackerDetail({
         </div>
       </TimelineItem>
     ) : null;
-  const isEmpty =
-    Children.toArray(children).length === 0 &&
-    !(sent && view.followUps.length > 0) &&
-    !channels &&
-    events.length === 0;
+  const followUps =
+    sent && view.followUps.length > 0 ? (
+      <FollowUps view={view} mail={mail} assistantDrafts={assistantDrafts} open={openFollowUps} />
+    ) : null;
+  // Sent, skipped or cancelled, every one: they are part of what has happened.
+  const isPast = view.followUps.every((item) => PAST.includes(item.status) && !item.isInDoubt);
+  const hasNow =
+    Children.toArray(children).length > 0 || (followUps !== null && !isPast) || channels;
   // The drawer is called what is in it: "People, files and pay", or only "Pay".
   const inDrawer = [
     sent && view.first ? 'people' : null,
@@ -833,36 +885,57 @@ export function TrackerDetail({
         aria-label="Where it stands"
         data-needs-you={step ? '' : undefined}
       >
-        <Stepper view={view} stage={stage} openFollowUps={openFollowUps} />
-        <NextMove ways={ways} view={{ ...view, stage }} isYours={step !== null} next={next} />
+        <Stepper
+          view={view}
+          stage={stage}
+          openFollowUps={openFollowUps}
+          kept={interviews + offers}
+        />
+        <NextMove
+          ways={ways}
+          adds={adds}
+          view={{ ...view, stage }}
+          isYours={step !== null}
+          next={next}
+        />
         {foot}
       </section>
+      {hasNow ? (
+        <Card data-testid="now-and-next">
+          <CardHeader title="Now and next" />
+          <ul className={`${own.timeline} ${own.now}`}>
+            {children}
+            {followUps && !isPast ? (
+              <TimelineItem icon="clock" needsYou={needsApproval}>
+                {followUps}
+              </TimelineItem>
+            ) : null}
+            {channels}
+          </ul>
+        </Card>
+      ) : null}
       <Card data-testid="timeline">
         <CardHeader title="Timeline" />
-        {isEmpty ? (
+        {events.length === 0 ? (
           <CardBody>
             <p className={styles.small}>
               Nothing yet. What you send, and what comes back, is kept here.
             </p>
           </CardBody>
         ) : null}
-        <ol className={own.timeline} hidden={isEmpty}>
-          {children}
-          {sent && view.followUps.length > 0 ? (
-            <TimelineItem icon="clock" needsYou={needsApproval}>
-              <FollowUps
-                view={view}
-                mail={mail}
-                assistantDrafts={assistantDrafts}
-                open={openFollowUps}
-              />
-            </TimelineItem>
-          ) : null}
-          {channels}
+        <ol className={own.timeline} hidden={events.length === 0}>
           {recent.map((event) => (
             <Event key={event.id} event={event} />
           ))}
         </ol>
+        {followUps && isPast ? (
+          <details className={own.earlier}>
+            <summary>{plural(view.followUps.length, 'follow-up')}</summary>
+            <div className={own.past}>
+              <div className={own.content}>{followUps}</div>
+            </div>
+          </details>
+        ) : null}
         {earlier.length > 0 ? (
           <details className={own.earlier}>
             <summary>{plural(earlier.length, 'earlier event')}</summary>

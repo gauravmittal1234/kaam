@@ -23,6 +23,7 @@ import {
   parseResumeFile,
   readPendingResumeText,
   readResumeFile,
+  retryResume,
   submitResumeFile,
   submitResumeText,
 } from './resume';
@@ -327,6 +328,55 @@ describe('reading a resume with the AI', () => {
     });
     expect(outcome).toBe('done');
     expect(await row(resumeFileId)).toMatchObject({ parse_status: 'parsed' });
+  });
+});
+
+describe('trying again after a reading that did not work', () => {
+  /** A resume whose reading ended in an outage. */
+  async function failed(submit: () => Promise<{ resumeFileId: number }>): Promise<number> {
+    const { resumeFileId } = await submit();
+    llm.scriptError(new LlmError('timeout', 'too slow'));
+    await parseResumeFile(resumeFileId);
+    expect(await getOnboardingState(userId)).toMatchObject({ stage: 'failed', resumeFileId });
+    return resumeFileId;
+  }
+
+  it('reads the same file again, without asking for it', async () => {
+    const pdf = makePdf(['Asha Sample']);
+    const first = await failed(() => submitResumeFile(userId, pdf));
+    const { resumeFileId } = await retryResume(userId);
+    expect(resumeFileId).not.toBe(first);
+    expect(await getOnboardingState(userId)).toMatchObject({ stage: 'reading', resumeFileId });
+    expect((await readResumeFile(userId, resumeFileId))?.bytes).toEqual(pdf);
+    // The copy of the first go is gone.
+    expect(storage.files.size).toBe(1);
+  });
+
+  it('keeps the words of a Word file, and reads them', async () => {
+    await failed(() => submitResumeFile(userId, docx(FICTIONAL_RESUME_TEXT.split('\n'))));
+    const { resumeFileId } = await retryResume(userId);
+    llm.script(FICTIONAL_AI_RESUME);
+    await parseResumeFile(resumeFileId);
+    expect(await getOnboardingState(userId)).toMatchObject({ stage: 'review', source: 'docx' });
+  });
+
+  it('counts for the limit of the day, and keeps the file when that is reached', async () => {
+    for (let made = 1; made < LIMITS.resumesPerDay; made += 1)
+      await submitResumeText(userId, FICTIONAL_RESUME_TEXT);
+    const last = await failed(() => submitResumeText(userId, FICTIONAL_RESUME_TEXT));
+    await expect(retryResume(userId)).rejects.toMatchObject({ code: 'rate_limited' });
+    expect(await getOnboardingState(userId)).toMatchObject({ stage: 'failed', resumeFileId: last });
+    expect((await readResumeFile(userId, last))?.bytes.length).toBeGreaterThan(0);
+  });
+
+  it('starts one reading for two presses at once, and none for a resume that did not fail', async () => {
+    await failed(() => submitResumeText(userId, FICTIONAL_RESUME_TEXT));
+    const both = await Promise.allSettled([retryResume(userId), retryResume(userId)]);
+    expect(both.map((each) => each.status).sort()).toEqual(['fulfilled', 'rejected']);
+    await expect(retryResume(userId)).rejects.toMatchObject({ code: 'conflict' });
+    await expect(retryResume(await createTestUser('ravi'))).rejects.toMatchObject({
+      code: 'conflict',
+    });
   });
 });
 

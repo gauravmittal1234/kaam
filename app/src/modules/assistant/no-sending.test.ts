@@ -16,7 +16,14 @@ const file = (name: string) => path.join(ROOT, 'src', name);
 /** Functions and job names that send, approve, pay, book or delete. */
 const FORBIDDEN = new Set([
   ...['requestSend', 'runSend', 'sendDraft', 'OUTREACH_SEND_JOB', 'assertMailReady'],
-  ...['approveAndSend', 'approvePitch', 'approveDraft', 'markPitchSent', 'lockPitchForSend'],
+  ...[
+    'approveAndSend',
+    'approveAndSendReply',
+    'approvePitch',
+    'approveDraft',
+    'markPitchSent',
+    'lockPitchForSend',
+  ],
   ...['holdSlot', 'payForSession', 'releaseHold', 'cancelSession', 'moveSession'],
   ...['saveProfile', 'savePreferences', 'setOwnPay', 'addRecipient', 'removeRecipient'],
   ...['discardDraft', 'cancelFollowUps', 'saveDocument', 'setPageEnabled', 'getOwnPay'],

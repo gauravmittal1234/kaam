@@ -9,9 +9,7 @@ const RESUME_TEXT = readFileSync(path.join(__dirname, 'fixtures/resume.txt'), 'u
 /** Paste the fictional resume and wait, without reloading, until it has been read. */
 async function pasteResumeAndWait(page: Page, text = RESUME_TEXT): Promise<void> {
   await page.goto('/onboarding');
-  await expect(
-    page.getByRole('heading', { level: 1, name: 'Start with your resume' }),
-  ).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: 'Add your resume' })).toBeVisible();
   await expectNoSidewaysScroll(page);
   await page.getByText('Paste the text instead').click();
   await page.getByLabel('Resume text').fill(text);
@@ -38,6 +36,10 @@ test('a candidate pastes a resume, checks what was read, confirms, and sets pref
   await page.getByLabel('Resume text').fill('Just a line.');
   await page.getByRole('button', { name: 'Read this text' }).click();
   await expect(page.getByRole('alert').filter({ hasText: 'too short' })).toBeVisible();
+  // It was about those words: with the full text in the box nothing is wrong any more.
+  await page.getByLabel('Resume text').fill(RESUME_TEXT);
+  await expect(page.getByRole('alert').filter({ hasText: 'too short' })).toHaveCount(0);
+  await expect(page.getByLabel('Resume text')).not.toHaveAttribute('aria-invalid', 'true');
 
   await pasteResumeAndWait(page);
   expect(new URL(page.url()).search).toBe('');
@@ -86,8 +88,8 @@ test('a candidate pastes a resume, checks what was read, confirms, and sets pref
   await page.getByLabel('Headline').fill('Senior Product Manager, payments');
   await page.getByRole('button', { name: 'Edit skills' }).click();
   await page.getByRole('button', { name: 'Remove skill Pricing' }).click();
+  // Typed and not added: confirming takes it along.
   await page.getByLabel('Add a skill').fill('Roadmapping');
-  await page.getByLabel('Add a skill').press('Enter');
   await page.getByRole('button', { name: 'Confirm profile' }).click();
 
   // First run continues to preferences.
@@ -102,15 +104,18 @@ test('a candidate pastes a resume, checks what was read, confirms, and sets pref
   await expect(page.getByRole('button', { name: /^Remove role / })).toHaveAccessibleName(
     'Remove role Senior Product Manager',
   );
-  await page.getByLabel('Roles you want').fill('Product Manager');
-  await page.getByLabel('Roles you want').press('Enter');
-  // One question at a time.
+  // One question at a time. What stands in the box is an answer, with no Enter and no Add.
   const next = page.getByRole('button', { name: 'Next', exact: true });
+  await page.getByRole('button', { name: /^Remove role / }).click();
+  await next.click();
+  await expect(page.getByRole('alert').filter({ hasText: 'Add at least one role' })).toBeVisible();
+  await page.getByLabel('Roles you want').fill('Product Manager');
   await next.click();
   await expect(
     page.getByRole('heading', { level: 1, name: 'Where do you want to work?' }),
   ).toBeVisible();
   await expect(page.getByRole('button', { name: /^Remove location / })).toHaveCount(1);
+  await page.getByLabel('Cities').fill('Pune');
   await next.click();
   // The least pay can wait, and is asked for with a plain reason.
   await expect(page.getByText('Hiring teams never see these numbers.')).toBeVisible();
@@ -125,10 +130,14 @@ test('a candidate pastes a resume, checks what was read, confirms, and sets pref
   await next.click();
   await expect(page.getByLabel(/Minimum fixed pay/)).toBeFocused();
   await expect(page.getByLabel(/Minimum fixed pay/)).toHaveAttribute('aria-invalid', 'true');
+  // Rupees where lakh are asked for: said as what it is.
+  await page.getByLabel(/Minimum fixed pay/).fill('9999999');
+  await next.click();
+  await expect(page.getByText(/Enter pay in lakh: 42 means/)).toBeVisible();
   await page.getByLabel(/Minimum fixed pay/).fill('32');
   // What was answered is still there on the way back.
   await page.getByRole('button', { name: 'Back', exact: true }).click();
-  await expect(page.getByRole('button', { name: /^Remove location / })).toHaveCount(1);
+  await expect(page.getByRole('button', { name: 'Remove location Pune' })).toBeVisible();
   await next.click();
   await expect(page.getByLabel(/Minimum fixed pay/)).toHaveValue('32');
   await next.click();
@@ -323,7 +332,11 @@ test('only what was not found is asked, one at a time, and what is left out stay
   );
   await expect(check).toContainText('We read your headline as');
   await expect(check).toContainText('1 of 6');
+  await expect(page.getByText(/Look first at the 6 we could not find/)).toBeVisible();
   await press('Right');
+  // The line at the top says what is left now.
+  await expect(page.getByText(/5 of 6 are still to be looked at/)).toBeVisible();
+  await expect(page.getByText(/Look first at/)).toHaveCount(0);
   await expect(check).toContainText('2 of 6');
   await expect(check.getByRole('heading')).toBeFocused();
   await kept;
@@ -352,6 +365,12 @@ test('only what was not found is asked, one at a time, and what is left out stay
     await expect(check).toContainText('4 of 6', { timeout: 2_000 });
   }).toPass({ timeout: 20_000 });
   await expect(page.getByText('3 lines left to check')).toBeVisible();
+
+  // Confirming now says what is left and goes there: nothing is confirmed unread.
+  await page.getByRole('button', { name: 'Confirm profile' }).click();
+  await expect(check.getByRole('alert')).toContainText('3 lines still need your answer');
+  await expect(check).toBeInViewport();
+  await expect(page).toHaveURL(/\/onboarding$/);
 
   // The rest can be left out, and is named before it is.
   await page.getByRole('button', { name: 'Leave out the 3 I did not check' }).click();
@@ -445,15 +464,37 @@ test('a resume that cannot be read says so and offers typing the profile in', as
   await expect(page.getByRole('link', { name: 'Fill it in myself' })).toBeVisible();
   await expectNoSidewaysScroll(page);
 
-  // A file of another kind is refused in the browser.
+  // The file is kept: one press reads the same one again, and nothing is asked for.
   await page.getByRole('button', { name: 'Try again' }).click();
+  await expect(page.getByRole('heading', { level: 1, name: 'Reading your resume' })).toBeVisible();
   await expect(
-    page.getByRole('heading', { level: 1, name: 'Start with your resume' }),
+    page.getByRole('heading', { level: 1, name: 'Reading your resume did not work' }),
+  ).toBeVisible({ timeout: 30_000 });
+
+  // Another way, and back, with nothing thrown away.
+  await page.getByRole('link', { name: 'Paste the text' }).click();
+  await expect(page.getByLabel('Resume text')).toBeVisible();
+  await page.goto('/onboarding');
+  await page.getByRole('link', { name: 'Try a Word file' }).click();
+  await expect(
+    page.getByRole('heading', { level: 1, name: 'Try your resume another way' }),
   ).toBeVisible();
+  await expectNoSidewaysScroll(page);
+
+  // A file of another kind is refused in the browser.
   await page.getByLabel('Resume file').setInputFiles({
     name: 'notes.txt',
     mimeType: 'text/plain',
     buffer: Buffer.from('hello'),
   });
   await expect(page.getByRole('alert').filter({ hasText: 'Word' })).toBeVisible();
+
+  // The words in place of the file, and the address is the plain one again.
+  await page.goto('/onboarding?way=paste');
+  await page.getByLabel('Resume text').fill(RESUME_TEXT);
+  await page.getByRole('button', { name: 'Read this text' }).click();
+  await expect(page.getByRole('heading', { level: 1, name: 'Check your profile' })).toBeVisible({
+    timeout: 30_000,
+  });
+  expect(new URL(page.url()).search).toBe('');
 });
