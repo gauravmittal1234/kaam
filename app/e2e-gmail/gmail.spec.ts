@@ -2,7 +2,7 @@ import { execFileSync } from 'node:child_process';
 import path from 'node:path';
 import { expect, test, type Browser, type Page } from '@playwright/test';
 import { expectNoSidewaysScroll, signInAsNew, startPitchFromJobs } from '../e2e/helpers';
-import { closeSheet, openPanel } from '../e2e/pitch-panels';
+import { closeSheet, openPanel, openSend, sendPitchNow } from '../e2e/pitch-panels';
 import { FAKE_GOOGLE_URL } from '../playwright.gmail.config';
 
 /** Connect Gmail, end to end, against the stand-in for Google. */
@@ -60,8 +60,8 @@ async function noTokens(page: Page): Promise<void> {
   expect(page.url()).not.toMatch(/code=|state=/);
 }
 
-/** A new person with an approved pitch, on its page, with no mailbox connected. */
-async function approvedPitch(page: Page, browser: Browser, baseURL: string, label: string) {
+/** A new person with a pitch ready to send, its sheet open, with no mailbox connected. */
+async function readyPitch(page: Page, browser: Browser, baseURL: string, label: string) {
   const email = await signInAsNew(page, browser, baseURL, label);
   runScript('e2e-seed-matches', email);
   await startPitchFromJobs(page, ROLE);
@@ -89,8 +89,8 @@ async function approvedPitch(page: Page, browser: Browser, baseURL: string, labe
   }
   await recipients.getByLabel('About 50 to 500 people').check();
   await closeSheet(page);
-  await page.getByRole('button', { name: 'Approve this pitch' }).click();
-  await expect(page.getByTestId('approved')).toContainText('Nothing has been sent');
+  // The sheet that sends it is where a mailbox is connected.
+  await openSend(page);
   return { email, pitchId, to };
 }
 
@@ -101,7 +101,7 @@ test('connect from a pitch, send, read the reply, disconnect', async ({
 }) => {
   test.setTimeout(300_000);
   const address = `asha.${unique()}@gmail.example`;
-  const { pitchId, to } = await approvedPitch(page, browser, baseURL as string, 'gmail');
+  const { pitchId, to } = await readyPitch(page, browser, baseURL as string, 'gmail');
 
   // Not connected: no Send button, and what Google will say is said here first.
   await expect(page.getByTestId('send-pitch')).toHaveCount(0);
@@ -114,7 +114,8 @@ test('connect from a pitch, send, read the reply, disconnect', async ({
 
   // Back on the same pitch, which now says where the email goes from.
   await expect(page).toHaveURL(new RegExp(`/pitches/${pitchId}#send$`));
-  await expect(page.getByText(`The email goes from ${address}`)).toBeVisible();
+  // The sheet is open again, and nothing has gone.
+  await expect(page.getByTestId('send-envelope')).toContainText(address);
   await noTokens(page);
   expect((await mailboxAt(address)).sent).toHaveLength(0);
   await page.getByTestId('send-pitch').click();
@@ -214,7 +215,7 @@ test('an unconfirmed send is settled by hand, and an ended connection is reconne
 }) => {
   test.setTimeout(300_000);
   const address = `farah.${unique()}@gmail.example`;
-  const { email, pitchId, to } = await approvedPitch(page, browser, baseURL as string, 'settle');
+  const { email, pitchId, to } = await readyPitch(page, browser, baseURL as string, 'settle');
   await page.getByTestId('connect-gmail').click();
   await agree(page, address);
   await expect(page).toHaveURL(new RegExp(`/pitches/${pitchId}`));
@@ -235,7 +236,11 @@ test('an unconfirmed send is settled by hand, and an ended connection is reconne
 
   // Google ends the connection before the candidate presses Send again.
   await google('end-access', { address });
-  await page.getByTestId('send-pitch').click();
+  await sendPitchNow(page);
+  await expect(page.getByTestId('send-failure')).toContainText('ended the connection', {
+    timeout: 60_000,
+  });
+  await openSend(page);
   await expect(page.getByTestId('connect-panel')).toContainText('Reconnect your Gmail', {
     timeout: 60_000,
   });
@@ -247,6 +252,7 @@ test('an unconfirmed send is settled by hand, and an ended connection is reconne
   await expectNoSidewaysScroll(page);
 
   await page.goto(`/pitches/${pitchId}`);
+  await openSend(page);
   await page.getByTestId('connect-gmail').click();
   await agree(page, address);
   await expect(page).toHaveURL(new RegExp(`/pitches/${pitchId}`));

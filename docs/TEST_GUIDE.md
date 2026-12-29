@@ -20,12 +20,12 @@ Open **http://localhost:3100** (not `127.0.0.1`). Pages are slow the first time 
 
 **Signing in:** type any email address. No email is sent: the 8-digit code is at http://localhost:3100/dev/mailbox. For two people at once (candidate and hiring), use a normal window for one and a private window for the other.
 
-| Who | Address |
-|---|---|
-| Candidate with a finished profile | `asha.sample@candidates.example` |
-| Hiring | `meera.demo@lanternlabs.example` |
-| Rolish staff | `desk@rolish.example`, then open `/staff` |
-| New candidate or hiring user | any address you like |
+| Who                               | Address                                   |
+| --------------------------------- | ----------------------------------------- |
+| Candidate with a finished profile | `asha.sample@candidates.example`          |
+| Hiring                            | `meera.demo@lanternlabs.example`          |
+| Rolish staff                      | `desk@rolish.example`, then open `/staff` |
+| New candidate or hiring user      | any address you like                      |
 
 ## 1. Join as a new candidate (5 minutes)
 
@@ -55,8 +55,8 @@ Open **Jobs**. These are real open jobs read from about 39 companies' job boards
 1. On **Senior Product Manager, Checkout** at Tidewater Pay (fictional), as Asha, press **Start pitch**. The first step shows who it goes to. Press **Write my pitch**. Drafting takes one to three minutes.
 2. Read the email, the case study and the resume. Press the small numbers to see the evidence behind a claim.
 3. Edit a sentence and add something untrue. It is marked "not checked", and a re-check says it is not backed. Put it back.
-4. In step 1, **To**, press **Add someone** and give a made-up person at `tidewater.example`. Rolish then asks how big the company is, because that decides who is written to first.
-5. Press **Approve this pitch**, then send. It goes to the pretend mailbox, never to a person. After that the pitch is locked exactly as it went out.
+4. In step 1, **Who gets it**, press **Change** and then **Add someone** and give a made-up person at `tidewater.example`. Rolish then asks how big the company is, because that decides who is written to first.
+5. Press **Send to ...**. A small sheet says exactly who gets it, what follows, and which files you have not opened. Nothing has gone yet: **Go back** leaves everything as it was. Press **Send now**: that one press approves these exact words and sends them. It goes to the pretend mailbox, never to a person. After that the pitch is locked exactly as it went out.
 
 **Look for:** would you send this email in your own name? This is the most important question in the whole test.
 
@@ -123,10 +123,10 @@ To try the waitlist form as well, put any made-up `COMPANY_LEGAL_NAME` and `PRIV
 
 ## Separate tests, each with its own guide
 
-| Test | Time | Guide |
-|---|---|---|
-| Real Gmail: one real email to an address you own | 15 minutes | [GMAIL_TEST.md](GMAIL_TEST.md) |
-| Rolish from your own Claude Code | 10 minutes | [MCP_TEST.md](MCP_TEST.md) |
+| Test                                                 | Time       | Guide                                         |
+| ---------------------------------------------------- | ---------- | --------------------------------------------- |
+| Real Gmail: one real email to an address you own     | 15 minutes | [GMAIL_TEST.md](GMAIL_TEST.md)                |
+| Rolish from your own Claude Code                     | 10 minutes | [MCP_TEST.md](MCP_TEST.md)                    |
 | Interview notes on a real call, with a second person | 45 minutes | [MANUAL_TEST.md](../extension/MANUAL_TEST.md) |
 
 ## What is not real yet

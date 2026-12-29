@@ -12,7 +12,7 @@ tags:
 - openLink: ${APP}/matches?q=Refunds
 - tapOn: 'Product Manager, Refunds'
 - extendedWaitUntil:
-    visible: 'Posted on Rolish.*'
+    visible: '.*Posted on Rolish.*'
     timeout: 20000
 - takeScreenshot: p-01-role
 - scroll
@@ -35,14 +35,16 @@ tags:
 - takeScreenshot: p-05-pitch-more
 - openLink: ${APP}/matches?q=Refunds
 - tapOn: 'Product Manager, Refunds'
-- tapOn: 'Review and apply'
+- tapOn: 'Open pitch.*'
 - extendedWaitUntil:
-    visible: 'Apply.*'
+    visible: 'Apply through Rolish'
+    timeout: 20000
+- tapOn:
+    css: '[data-testid="apply-open"]'
+- extendedWaitUntil:
+    visible: 'Apply now'
     timeout: 20000
 - takeScreenshot: p-06-apply
-- scrollUntilVisible:
-    element:
-      css: '[data-testid="apply-through-rolish"]'
 - tapOn:
     css: '[data-testid="apply-through-rolish"]'
 - extendedWaitUntil:
