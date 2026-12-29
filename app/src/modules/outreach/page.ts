@@ -144,5 +144,5 @@ export function channelMessage(
   const role = page.pageRoleTitle.slice(0, 80);
   const company = page.pageCompanyName.slice(0, 60);
   const about = isDirect ? `with an idea for ${company}` : `for the ${role} role at ${company}`;
-  return `Hi, I'm ${page.pageCandidateName.slice(0, 60)}. I wrote a short case study ${about}: ${url}`;
+  return `Hi, I'm ${page.pageCandidateName.slice(0, 60)}. I wrote a case study ${about}: ${url}`;
 }

@@ -147,7 +147,7 @@ test('an approved pitch is sent, a reply arrives, the tracker shows it and follo
   expect(response?.headers()['referrer-policy']).toBe('no-referrer');
   await expect(stranger.locator('meta[name="robots"]')).toHaveAttribute('content', /noindex/);
   await expect(stranger.getByTestId('public-case-study')).toContainText(
-    'What I would do in the first 90 days',
+    'Twelve weeks from a guess to a decision',
   );
   await expect(stranger.getByText('Asha Sample').first()).toBeVisible();
   const publicText = await stranger.locator('body').innerText();

@@ -36,6 +36,7 @@ import { isAccountOpen } from '@/modules/account-deletion';
 import { getMailbox } from '@/modules/mailbox';
 import { getConfirmedProfile } from '@/modules/profile';
 import { pitchAttachments, type ContactItem } from '@/modules/resumes';
+import { plainStudy } from '@/modules/study/read';
 import {
   MailDeliveryUnknownError,
   MailNotConnectedError,
@@ -234,7 +235,7 @@ function plainAttachmentsFrom(files: Documents): MailAttachment[] {
       filename: 'case-study.md',
       contentType: 'text/markdown',
       content: encode(
-        `${files.caseStudyTitle ? `# ${files.caseStudyTitle}\n\n` : ''}${files.caseStudyBody}\n`,
+        `${files.caseStudyTitle ? `# ${files.caseStudyTitle}\n\n` : ''}${plainStudy(files.caseStudyBody)}\n`,
       ),
     },
     { filename: 'resume.txt', contentType: 'text/plain', content: encode(`${files.resumeBody}\n`) },

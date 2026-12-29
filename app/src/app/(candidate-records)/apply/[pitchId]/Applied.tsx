@@ -10,6 +10,8 @@ import {
   plainTitle,
   ResumeSheet,
 } from '@/modules/pitch/components';
+import { StudyDocument } from '@/modules/study/components';
+import { parseStudy } from '@/modules/study/read';
 import styles from './apply.module.css';
 
 /** They applied: what happens now, and what was sent. */
@@ -60,6 +62,7 @@ export function Applied({
 
 /** The three documents, as they arrive. */
 function Words({ preview }: { preview: ApplyPreview }) {
+  const study = parseStudy(preview.caseStudyBody);
   return (
     <div className={styles.content} data-testid="apply-content">
       <section className={styles.doc}>
@@ -72,10 +75,17 @@ function Words({ preview }: { preview: ApplyPreview }) {
       </section>
       <section className={styles.doc}>
         <h2>Case study</h2>
-        <CaseStudySheet
-          title={plainTitle(preview.caseStudyTitle ?? '')}
-          blocks={plainBlocks(preview.caseStudyBody)}
-        />
+        {study ? (
+          <div className={styles.study} data-testid="case-study-body">
+            <h3>{preview.caseStudyTitle}</h3>
+            <StudyDocument study={study} id="case-study" />
+          </div>
+        ) : (
+          <CaseStudySheet
+            title={plainTitle(preview.caseStudyTitle ?? '')}
+            blocks={plainBlocks(preview.caseStudyBody)}
+          />
+        )}
       </section>
       <section className={styles.doc}>
         <h2>Resume</h2>

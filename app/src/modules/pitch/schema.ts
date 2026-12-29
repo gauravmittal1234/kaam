@@ -94,6 +94,10 @@ export const pitches = pgTable('pitches', {
   sharedNoticeDays: smallint('shared_notice_days'),
   sharedCity: varchar('shared_city', { length: 80 }),
   isOpenToMove: boolean('is_open_to_move').notNull().default(false),
+  /** The topics weighed for the case study. Always read through `storedTopicsSchema`. */
+  studyTopics: jsonb('study_topics').$type<unknown>(),
+  /** The one the candidate asked for instead, until the study about it is written. */
+  wantedTopic: varchar('wanted_topic', { length: 200 }),
   sentAt: ts('sent_at'),
   /** The candidate's word that they sent it themself. Rolish sent nothing: `sentAt` stays null. */
   selfSentOn: date('self_sent_on', { mode: 'string' }),

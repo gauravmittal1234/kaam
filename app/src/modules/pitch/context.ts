@@ -2,10 +2,12 @@ import { getCompany, type CompanyRecord } from '@/modules/companies';
 import { getConfirmedProfile, type ConfirmedProfile } from '@/modules/profile';
 import { getCompanyResearch, getKnownFacts, type CompanyResearch } from '@/modules/research';
 import { getRole, type RoleDetail } from '@/modules/roles';
+import { parseStudy, studyUnits, type StudyUnit } from '@/modules/study';
 import { NO_POSTING_LINE } from './direct';
 import type { PitchRow } from './queries';
 import { resumeCheckLines, resumeCheckUnits } from './resume';
 import type { DocKind } from './schema';
+import { statesFactByRule } from './screen';
 import { buildSources } from './sources';
 import { documentUnits } from './text';
 import type { EvidenceSource, UnitRef } from './types';
@@ -44,7 +46,10 @@ export async function loadContext(
 }
 
 /** Added by the program to every email the AI drafts: it is true of every pitch that is sent. */
-export const ATTACHMENT_LINE = 'A one-page case study and my resume are attached.';
+export const ATTACHMENT_LINE = 'A case study and my resume are attached.';
+/** The same line as pitches written before 30 December 2026 have it. */
+const OLD_ATTACHMENT_LINE = 'A one-page case study and my resume are attached.';
+const OWN_LINES = [ATTACHMENT_LINE, OLD_ATTACHMENT_LINE, NO_POSTING_LINE];
 
 const fold = (text: string) => text.replace(/\s+/g, ' ').trim().toLowerCase();
 /** Exactly the greeting the program writes: "Hello," or "Hi" and one first name. */
@@ -70,7 +75,7 @@ export function isExemptUnit(text: string, profile: ConfirmedProfile): boolean {
   const folded = fold(text).replace(/[,.]$/, '');
   if (folded === fold(profile.fullName)) return true;
   if (folded === fold(profile.fullName.split(/\s+/)[0] ?? '')) return true;
-  if (text.trim() === ATTACHMENT_LINE || text.trim() === NO_POSTING_LINE) return true;
+  if (OWN_LINES.includes(text.trim())) return true;
   return GREETING.test(text.trim());
 }
 
@@ -82,6 +87,31 @@ export function recordNames(profile: ConfirmedProfile): string[] {
   ].filter((name): name is string => typeof name === 'string' && name.trim() !== '');
 }
 
+const MAX_NAME_WORDS = 10;
+/** Whose something is, or that it is so: then a name says more than a name. */
+const ASSERTS = /\b(your|our|their|my|is|are|was|were|has|have|had|does|did)\b/i;
+
+/**
+ * The name of a step, a choice or a measure ("Reorder link on the receipt") is a label, not a
+ * sentence: there is nothing in it to back. A longer one, or one with a figure, a named employer
+ * or a word that says something is so, is checked like the rest.
+ */
+const isPlainName = (unit: StudyUnit, names: string[]): boolean =>
+  unit.isName &&
+  unit.text.split(/\s+/).length <= MAX_NAME_WORDS &&
+  !ASSERTS.test(unit.text) &&
+  !statesFactByRule(unit.text, names, true);
+
+/** The sentences of a structured case study that are checked. Null: it is an older, plain one. */
+function studyToCheck(body: string, profile: ConfirmedProfile): StudyUnit[] | null {
+  const study = parseStudy(body);
+  if (!study) return null;
+  const names = recordNames(profile);
+  return studyUnits(study).filter(
+    (unit) => !isExemptUnit(unit.text, profile) && !isPlainName(unit, names),
+  );
+}
+
 /** The units of a document that the claims check covers, in reading order. */
 export function trackedUnits(
   kind: DocKind,
@@ -89,7 +119,7 @@ export function trackedUnits(
   profile: ConfirmedProfile,
 ): string[] {
   if (kind === 'resume') return resumeCheckLines(document.body);
-  return documentUnits(kind, document).filter((unit) => !isExemptUnit(unit, profile));
+  return checkedUnits(kind, document, profile).map((unit) => unit.text);
 }
 
 /** The same units as the claims check takes them: a resume highlight comes with its job. */
@@ -101,5 +131,16 @@ export function checkedUnits(
   if (kind === 'resume') {
     return resumeCheckUnits(document.body, profile).map((unit) => ({ doc: kind, ...unit }));
   }
-  return trackedUnits(kind, document, profile).map((text) => ({ doc: kind, text }));
+  const study = kind === 'case_study' ? studyToCheck(document.body, profile) : null;
+  if (study) {
+    const title = document.title?.trim();
+    return [
+      // The title names what the candidate proposes.
+      ...(title ? [{ doc: kind, text: title, tag: 'plan' as const }] : []),
+      ...study.map(({ text, tag }) => ({ doc: kind, text, ...(tag ? { tag } : {}) })),
+    ];
+  }
+  return documentUnits(kind, document)
+    .filter((text) => !isExemptUnit(text, profile))
+    .map((text) => ({ doc: kind, text }));
 }

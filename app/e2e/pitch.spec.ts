@@ -38,7 +38,7 @@ const fold = (page: Page, name: string) =>
   page.getByRole('heading', { name }).getByRole('button', { name });
 /** Counted once each, however many sentences and documents rest on them. */
 const FACTS =
-  'In all three documents: 6 facts about you, each from your profile. 2 about Tidewater Pay (fictional), each with a source.';
+  'In all three documents: 6 facts about you, each from your profile. 3 about Tidewater Pay (fictional), each with a source.';
 const NEW_SENTENCE = 'I led a team of 6 across design and engineering.';
 
 /** Change the email text in the editor and save it. */
@@ -86,7 +86,7 @@ test('a candidate drafts a pitch from a match, checks its claims, edits, picks r
   await fold(page, 'Case study').click();
   await expect(page.getByTestId('case-study-body')).toBeVisible();
   await expect(page.getByTestId('case-study-body')).toContainText(
-    'What I would do in the first 90 days',
+    'Twelve weeks from a guess to a decision',
   );
   await expectNoSidewaysScroll(page);
   // A claim about the company names the page it came

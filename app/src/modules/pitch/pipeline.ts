@@ -3,8 +3,20 @@ import { getDb } from '@/lib/db';
 import { getLogger } from '@/lib/logger';
 import { getEmailRules, signOffFor } from '@/modules/email-rules';
 import { getCompanyResearch, researchCompany, type CompanyResearch } from '@/modules/research';
+import {
+  composeStudy,
+  isWholeStudy,
+  lensOf,
+  parseStudy,
+  printStudy,
+  storedTopicsSchema,
+  tidyTitle,
+  topicsToKeep,
+  type StudyTopics,
+} from '@/modules/study';
 import { LlmError } from '@/ports/llm';
 import { checkUnits } from './claims';
+import { madeForLine, settleStudy } from './study';
 import {
   ATTACHMENT_LINE,
   checkedUnits,
@@ -106,12 +118,12 @@ function composeDocs(
       body: joinParagraphs([greeting, ...draft.email.paragraphs.map(oneLine), signOff]),
     },
     case_study: {
-      title: oneLine(draft.caseStudy.title),
-      body: joinParagraphs(
-        draft.caseStudy.sections.flatMap((section) => [
-          oneLine(section.heading),
-          ...section.paragraphs.map(oneLine),
-        ]),
+      title: tidyTitle(draft.caseStudy.title),
+      body: printStudy(
+        composeStudy(draft.caseStudy, lensOf(context.role.title), {
+          madeFor: madeForLine(context.role),
+          isDirect: context.role.isDirect,
+        }),
       ),
     },
     resume: { title: null, body: buildTailoredResume(draft.resume, profile).text },
@@ -167,17 +179,32 @@ export async function checkAndFix<T extends Partial<Docs>>(
 ): Promise<{ docs: T; claims: CheckedClaim[] }> {
   let current: Partial<Docs> = docs;
   const ourTitles = new Set<string>();
+  /**
+   * A structured case study is long, and taking a sentence out of it adds no words. So what has
+   * passed once stays passed: it is not paid for again, and a second opinion cannot wear it down.
+   */
+  const isStudy = parseStudy(docs.case_study?.body ?? '') !== null;
+  let studyClaims: CheckedClaim[] | null = null;
   for (let round = 0; ; round += 1) {
-    const result = await checkUnits(unitsOf(current, context, ourTitles), context.sources, {
+    const units = unitsOf(current, context, ourTitles).filter(
+      (unit) => !(studyClaims && unit.doc === 'case_study'),
+    );
+    const result = await checkUnits(units, context.sources, {
       entities: recordNames(context.profile),
     });
+    if (isStudy && !studyClaims) {
+      studyClaims = result.claims.filter((claim) => claim.doc === 'case_study');
+    } else if (studyClaims) {
+      result.claims.push(...studyClaims);
+    }
     const bad: UnitRef[] = [
       ...result.claims
         .filter((claim) => claim.status !== 'supported')
         .map(({ doc, sentence }) => ({ doc, text: sentence })),
       ...result.uncovered,
     ];
-    if (bad.length === 0) return { docs: current as T, claims: result.claims };
+    if (bad.length === 0)
+      return { docs: withSources(current, result.claims) as T, claims: result.claims };
     if (round >= MAX_FIX_ROUNDS) throw new PitchFailure(FAILURE_MESSAGES.unsupported);
 
     const next = { ...current };
@@ -192,8 +219,29 @@ export async function checkAndFix<T extends Partial<Docs>>(
       }
       next[kind] = { title, body: removeSentences(kind, document.body, remove) };
     }
+    if (studyClaims && next.case_study) {
+      // What is left of the study was all checked: only claims of what is still there are kept.
+      const left = new Set(trackedUnits('case_study', next.case_study, context.profile));
+      studyClaims = studyClaims.filter(
+        (claim) => claim.status === 'supported' && left.has(claim.sentence),
+      );
+    }
     current = next;
+    const isOnlyStudy = bad.every((unit) => unit.doc === 'case_study');
+    if (isStudy && isOnlyStudy) {
+      const others = result.claims.filter((claim) => claim.doc !== 'case_study');
+      const claims = [...others, ...(studyClaims ?? [])];
+      return { docs: withSources(current, claims) as T, claims };
+    }
   }
+}
+
+/** Beside each fact, where it was read: written here from the check, never by the AI. */
+function withSources(docs: Partial<Docs>, claims: CheckedClaim[]): Partial<Docs> {
+  const study = parseStudy(docs.case_study?.body ?? '');
+  if (!docs.case_study || !study) return docs;
+  const body = printStudy(settleStudy(study, claims));
+  return { ...docs, case_study: { ...docs.case_study, body } };
 }
 
 /**
@@ -215,7 +263,12 @@ function withProgramLines(docs: Docs, { isDirect }: PitchContext['role']): Docs 
 function assertWorthSending(docs: Docs, context: PitchContext): void {
   const count = (kind: DocKind) =>
     trackedUnits(kind, { title: null, body: docs[kind].body }, context.profile).length;
-  if (count('email') < MIN_EMAIL_SENTENCES || count('case_study') < MIN_CASE_STUDY_SENTENCES) {
+  const study = parseStudy(docs.case_study.body);
+  if (
+    count('email') < MIN_EMAIL_SENTENCES ||
+    count('case_study') < MIN_CASE_STUDY_SENTENCES ||
+    (study && !isWholeStudy(study))
+  ) {
     throw new PitchFailure(FAILURE_MESSAGES.tooShort);
   }
   if (guardResumeText(docs.resume.body, context.profile).length > 0) {
@@ -292,12 +345,17 @@ export async function runPitchGeneration(
     await stage('writing');
     const now = options.now ?? new Date();
     const rules = await getEmailRules(pitch.userId);
-    const draft = await writeDraft(
-      context.profile,
-      context.sources,
-      context.role.isDirect ? context.role.title : null,
+    const topics = storedTopicsSchema.parse(pitch.studyTopics);
+    const wantedAt = topics?.weighed.findIndex((topic) => topic.title === pitch.wantedTopic) ?? -1;
+    const draft = await writeDraft(context.profile, context.sources, {
+      title: context.role.title,
+      isDirect: context.role.isDirect,
       rules,
-    );
+      topic: topics?.weighed[wantedAt] ?? null,
+    });
+    const keptTopics: StudyTopics | null = draft.topics
+      ? topicsToKeep(draft.topics)
+      : topics && { ...topics, picked: Math.max(0, wantedAt) };
     const docs = composeDirect(
       composeDocs(
         draft,
@@ -344,6 +402,8 @@ export async function runPitchGeneration(
         status: 'needs_review',
         stage: 'done',
         failure: null,
+        studyTopics: keptTopics,
+        wantedTopic: null,
         ...(fresh.sizeTier === null && tier ? { sizeTier: tier, sizeTierSource: 'company' } : {}),
       });
       await updateRun(tx, runId, { status: 'done', finishedAt: now });
@@ -361,7 +421,15 @@ export async function runPitchGeneration(
     await inTransaction(async (tx) => {
       const fresh = await loadPitchById(pitchId, tx);
       if (fresh?.status === 'drafting') {
-        await updatePitch(tx, pitchId, { status: 'failed', failure: message });
+        // Writing about another topic did not work: what they had is still there, untouched.
+        const held = fresh.wantedTopic ? currentVersions(await loadVersions(pitchId, tx)) : {};
+        const hasOld = Object.keys(held).length === DOC_KINDS.length;
+        await updatePitch(tx, pitchId, {
+          status: hasOld ? 'needs_review' : 'failed',
+          ...(hasOld ? { stage: 'done' as const } : {}),
+          failure: message,
+          wantedTopic: null,
+        });
       }
       await updateRun(tx, runId, { status: 'failed', finishedAt: new Date(), error: message });
     });

@@ -32,7 +32,7 @@ export function claimsFrom(
     const sentences = [];
     for (const line of lines) {
       // A resume highlight is given with the job it is listed under; the answer is about the line.
-      const match = /^\[(\d+)\] \((\w+)\) (?:\[job: .*?\] )?(.*)$/.exec(line);
+      const match = /^\[(\d+)\] \((\w+)\) (?:\[(?:job: .*?|plan|reading)\] )?(.*)$/.exec(line);
       if (!match) continue;
       const text = match[3] as string;
       if (options.skip?.includes(text)) continue;
@@ -79,7 +79,7 @@ export function screenFrom(options: { claims?: string[] } = {}): Responder {
   return (request) => {
     const text = request.data?.find((section) => section.label === 'sentences')?.text ?? '';
     const verdicts = [];
-    for (const match of text.matchAll(/^\[(\d+)\] (.*)$/gm)) {
+    for (const match of text.matchAll(/^\[(\d+)\] (?:\[(?:plan|reading)\] )?(.*)$/gm)) {
       verdicts.push({
         index: Number(match[1]),
         hasClaim: options.claims?.includes(match[2] as string) ?? false,

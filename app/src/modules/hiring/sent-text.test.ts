@@ -120,3 +120,22 @@ describe('claims with evidence', () => {
     expect(backedClaims(inflated)).toEqual([]);
   });
 });
+
+describe('a case study with parts', () => {
+  const body = [
+    '## In short\nProblem: Shops may wait for money.\nProposal: I would show the day it arrives.',
+    '## Why me\nDone before: At Lantern Labs, I cut checkout drop-off from 31% to 22% in two quarters.',
+  ].join('\n\n');
+  it('opens with the problem, and its claims are read without the names of the lines', () => {
+    expect(openingOf(body)).toBe('Shops may wait for money.');
+    const [first] = backedClaims({
+      emailBody: 'Hello,',
+      caseStudyBody: body,
+      resumeBody:
+        'Asha\n\nExperience\nPM — Lantern Labs · 2021 to now\n• Cut checkout drop-off from 31% to 22% in two quarters.',
+    });
+    expect(first?.claim).toBe(
+      'At Lantern Labs, I cut checkout drop-off from 31% to 22% in two quarters.',
+    );
+  });
+});

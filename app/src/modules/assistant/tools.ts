@@ -33,9 +33,11 @@ import {
   type MessageView,
 } from '@/modules/outreach/types';
 import { getPitch, listPitches, startPitch } from '@/modules/pitch';
+import { DOC_LIMITS } from '@/modules/pitch/types';
 import { getPitchRoute, routeText } from '@/modules/pitch-routes';
 import { getConfirmedProfile, getPreferences } from '@/modules/profile';
 import { getRole, INDIA_CITIES } from '@/modules/roles';
+import { plainStudy } from '@/modules/study/read';
 import {
   ADDRESS_HIDDEN,
   clean,
@@ -542,7 +544,13 @@ export const TOOLS: Tool[] = [
             has_address: person.email !== null,
           })),
           email: text(documents?.email, 4000),
-          case_study: text(documents?.caseStudy, 8000),
+          case_study: text(
+            documents?.caseStudy && {
+              ...documents.caseStudy,
+              body: plainStudy(documents.caseStudy.body),
+            },
+            DOC_LIMITS.case_study,
+          ),
           resume: text(documents?.resume, 12_000),
           open_in_rolish: screen(`/pitches/${pitch.id}`),
         },

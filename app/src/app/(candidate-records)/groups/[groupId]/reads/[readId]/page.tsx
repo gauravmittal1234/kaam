@@ -5,6 +5,8 @@ import { requirePageUser } from '@/lib/auth';
 import { getGroup, getGroupProfile, readPage } from '@/modules/groups';
 import { Composer, partyStyles as styles } from '@/modules/groups/components';
 import { isHeadingLine, paragraphsOf } from '@/modules/pitch/text';
+import { StudyDocument } from '@/modules/study/components';
+import { parseStudy } from '@/modules/study/read';
 import { idFrom } from '../../../ids';
 
 export const metadata: Metadata = {
@@ -26,6 +28,7 @@ export default async function ReadPage({
   // Stopped, never shared, or not in the party: all the same 404.
   const page = group?.isMember && readId ? await readPage(user.id, group.groupId, readId) : null;
   if (!group || !page) notFound();
+  const study = parseStudy(page.body);
   const { displayName } = await getGroupProfile(user.id);
   return (
     <Stack className={styles.reader}>
@@ -41,7 +44,7 @@ export default async function ReadPage({
         {/* The writer's words: shown as text only. */}
         <article data-testid="shared-page">
           {page.title ? <h1>{page.title}</h1> : null}
-          {paragraphsOf(page.body).map((paragraph, index) =>
+          {(study ? [] : paragraphsOf(page.body)).map((paragraph, index) =>
             isHeadingLine(paragraph) ? (
               <h2 key={index}>{paragraph}</h2>
             ) : (
@@ -49,6 +52,7 @@ export default async function ReadPage({
             ),
           )}
         </article>
+        {study ? <StudyDocument study={study} id="study" hasContents /> : null}
       </Card>
       {page.isYours ? null : (
         <Card>

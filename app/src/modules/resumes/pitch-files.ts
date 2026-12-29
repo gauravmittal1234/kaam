@@ -37,6 +37,7 @@ export async function pitchCaseStudyFile(words: PitchWords): Promise<MadeFile> {
     title: words.caseStudyTitle,
     body: words.caseStudyBody,
     author: words.candidateName,
+    contact: words.resumeContact,
   });
   return {
     name: fileNameFor(words.candidateName, 'Case study', 'pdf'),

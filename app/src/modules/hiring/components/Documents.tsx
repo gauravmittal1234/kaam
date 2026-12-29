@@ -2,6 +2,8 @@
 
 import { useId, useRef, useState, type KeyboardEvent } from 'react';
 import type { ApplicationDetail } from '../applications';
+import { StudyDocument } from '@/modules/study/components';
+import { parseStudy } from '@/modules/study/read';
 import { blocksOf } from '../sent-text';
 import { Clamp } from './Clamp';
 import styles from './company.module.css';
@@ -50,6 +52,15 @@ const documentsOf = (sent: Sent): SentDocument[] => [
 
 /** Text a person wrote, laid out for reading. Rendered as text, never as markup. */
 function Paper({ title, isTitleSaid, body, kind }: Omit<SentDocument, 'key' | 'label'>) {
+  const id = useId();
+  const study = kind === 'report' ? parseStudy(body) : null;
+  if (study)
+    return (
+      <div className={styles.study} data-page>
+        {title ? <h3 className="visually-hidden">{title}</h3> : null}
+        <StudyDocument study={study} id={id} hasContents />
+      </div>
+    );
   return (
     <div className={styles.paper} data-page>
       {title ? (

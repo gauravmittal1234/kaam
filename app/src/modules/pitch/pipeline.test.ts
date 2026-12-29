@@ -22,6 +22,7 @@ import {
   getPitch,
   PITCH_GENERATIONS_PER_DAY,
   retryPitch,
+  rewriteAboutTopic,
   runPitchGeneration,
   startPitch,
 } from './index';
@@ -68,7 +69,12 @@ describe('drafting a pitch', () => {
       ),
     );
     expect(caseStudy.title).toBe(S.title);
-    expect(caseStudy.body).toContain('What I would do in the first 90 days');
+    expect(caseStudy.body).toContain(
+      'For: Tidewater Pay (fictional) · Senior Product Manager, Checkout',
+    );
+    expect(caseStudy.body).toContain('Weeks 1 to 3: Measure');
+    // Where a fact was read is written beside it from the check, not by the AI.
+    expect(caseStudy.body).toContain(`Fact: ${S.merchants}\nRead at: tidewater.example`);
     expect(resume.body).toContain(
       'Senior Product Manager — Lantern Labs (fictional) · Jan 2022 to now · Bengaluru',
     );
@@ -125,7 +131,7 @@ describe('drafting a pitch', () => {
     const { pitchId } = await startPitch(world.asha, world.roleId);
     world.llm.script(
       world.draft((draft) => {
-        draft.caseStudy.sections[0]!.paragraphs = [said];
+        draft.caseStudy.problem.facts = [said];
       }),
       claimsFrom({ ...EVIDENCE, [said]: 'opened recurring payments to gyms' }),
       verdictsFrom(),
@@ -145,7 +151,8 @@ describe('drafting a pitch', () => {
     world.llm.script(
       world.draft(),
       claimsFrom(),
-      verdictsFrom(['12,000']),
+      // The email and the resume say it in other words, so only the email's is named here.
+      verdictsFrom([S.result]),
       claimsFrom(),
       verdictsFrom(),
     );
@@ -161,10 +168,80 @@ describe('drafting a pitch', () => {
       'pitch.screen',
       'pitch.verify',
     ]);
-    expect(pitch.documents!.caseStudy.body).not.toContain('12,000');
+    // What passed in the case study is not sent, or paid for, a second time.
+    const again = world.llm.requests[4]!.data!.find((section) => section.label === 'sentences')!;
+    expect(again.text).toContain('(email)');
+    expect(again.text).not.toContain('(case_study)');
+    expect(pitch.documents!.email.body).not.toContain(S.result);
     expect(pitch.documents!.caseStudy.body).toContain(S.before);
     expect(pitch.claims.every((claim) => claim.status === 'supported')).toBe(true);
     expect(pitch.claims).toHaveLength(6);
+  });
+
+  it('takes a rejected fact out of the case study with its source, and the study still stands', async () => {
+    const { pitchId } = await startPitch(world.asha, world.roleId);
+    world.llm.script(world.draft(), claimsFrom(), verdictsFrom(['12,000']));
+    await run(pitchId);
+    const pitch = await view(pitchId);
+    expect(pitch.status).toBe('needs_review');
+    // Nothing new was written, so there is nothing to check again.
+    expect(tasks()).toEqual(['pitch.write', 'pitch.claims', 'pitch.screen', 'pitch.verify']);
+    const { body } = pitch.documents!.caseStudy;
+    expect(body).not.toContain('12,000');
+    expect(body).not.toContain('Read at:');
+    expect(body).toContain(S.reading);
+    expect(pitch.claims).toHaveLength(6);
+    expect(pitch.counts).toEqual({ supported: 6, flagged: 0, notChecked: 0 });
+  });
+
+  it('keeps the topics that were weighed, and writes about another one when asked', async () => {
+    const pitchId = await draftedPitch(world);
+    const { topics } = await view(pitchId);
+    expect(topics?.weighed).toHaveLength(3);
+    const wanted = topics!.weighed[1]!;
+
+    await expect(rewriteAboutTopic(world.asha, pitchId, 'Not one of them')).rejects.toMatchObject({
+      code: 'not_found',
+    });
+    await expect(
+      rewriteAboutTopic(world.asha, pitchId, topics!.weighed[0]!.title),
+    ).rejects.toMatchObject({ code: 'conflict' });
+    const stranger = await createTestUser('topic-stranger');
+    await expect(rewriteAboutTopic(stranger, pitchId, wanted.title)).rejects.toMatchObject({
+      code: 'not_found',
+    });
+
+    await rewriteAboutTopic(world.asha, pitchId, wanted.title);
+    expect((await view(pitchId)).status).toBe('drafting');
+    const { topics: _asked, ...draft } = world.draft((value) => {
+      value.caseStudy.title = 'A price for each way to pay';
+    });
+    world.llm.script(draft, claimsFrom(), verdictsFrom());
+    await run(pitchId);
+    const written = world.llm.requests.filter((request) => request.task === 'pitch.write').at(-1)!;
+    expect(written.data).toContainEqual({
+      label: 'chosen_topic',
+      text: `${wanted.title}\n${wanted.because}`,
+    });
+    const after = await view(pitchId);
+    expect(after.documents!.caseStudy).toMatchObject({
+      title: 'A price for each way to pay',
+      versionNo: 2,
+    });
+    expect(after.topics).toEqual({ weighed: topics!.weighed, picked: 1 });
+  });
+
+  it('keeps the pitch they had when writing about another topic does not work', async () => {
+    const pitchId = await draftedPitch(world);
+    const before = await view(pitchId);
+    await rewriteAboutTopic(world.asha, pitchId, before.topics!.weighed[2]!.title);
+    world.llm.script({ not: 'a draft' });
+    await run(pitchId);
+    const after = await view(pitchId);
+    expect(after.status).toBe('needs_review');
+    expect(after.failure).toContain('could not be used');
+    expect(after.documents!.caseStudy.versionNo).toBe(1);
+    expect(after.topics?.picked).toBe(0);
   });
 
   it('removes an invented sentence even when the job post tells the checker to report no claims', async () => {
@@ -179,7 +256,7 @@ describe('drafting a pitch', () => {
     world.llm.script(
       world.draft((draft) => {
         draft.email.paragraphs[0] = `${S.who} ${invented} ${S.result}`;
-        draft.caseStudy.sections[2]!.paragraphs = [`${S.before} ${soft}`];
+        draft.caseStudy.whyMe.proofs[0]!.did = `${S.before} ${soft}`;
       }),
       claimsFrom(),
       verdictsFrom(),
@@ -371,7 +448,7 @@ describe('drafting a pitch', () => {
     const { [S.merchants]: _gone, ...evidence } = EVIDENCE;
     world.llm.script(
       world.draft((value) => {
-        value.caseStudy.sections[0]!.paragraphs = [S.role];
+        value.caseStudy.problem.facts = [S.role];
       }),
       claimsFrom(evidence),
       verdictsFrom(),
