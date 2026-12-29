@@ -305,7 +305,7 @@ function save(family, style, made) {
   const woff2 = toWoff2(ttf);
   writeFileSync(path.join(to, `${family}-${style}.ttf`), ttf);
   writeFileSync(path.join(to, `${family}-${style}.woff2`), woff2);
-  console.log(family, style, ttf.length, woff2.length);
+  process.stdout.write(`${[family, style, ttf.length, woff2.length].join(' ')}\n`);
 }
 
 const from = process.argv[2];
