@@ -1138,5 +1138,31 @@
         ]
       }
     ]
+  },
+  "apply.ready": {
+    "summary": "Senior product manager with 6 years in payments and checkout for small businesses. Cut checkout drop-off from 31% to 22% in two quarters. Grew revenue by 300%.",
+    "lines": [
+      {
+        "from": "0.1",
+        "text": "I made this line up and it says 45% of everything."
+      },
+      {
+        "from": "0.0",
+        "text": "Checkout drop-off fell from 31% to 22% in two quarters."
+      },
+      {
+        "from": "1.0",
+        "text": "40 account managers used the weekly merchant health report built here."
+      },
+      {
+        "from": "9.9",
+        "text": "No such line."
+      }
+    ],
+    "skills": ["Pricing", "Kubernetes", "SQL"],
+    "why": "I cut checkout drop-off from 31% to 22% in two quarters. I would like to do this kind of work here. I won the national product prize in 2019."
+  },
+  "apply.note": {
+    "note": "I am applying for this role because I work on payments and checkout for small businesses. I cut checkout drop-off from 31% to 22% in two quarters.\n\nBefore that I built the weekly merchant health report used by 40 account managers. I also led a team of 90.\n\nI would be glad to talk about the work."
   }
 }

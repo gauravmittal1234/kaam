@@ -92,10 +92,43 @@ Needs Chrome or Edge 116 or later.
 
 `panel/`, built with `npm run build:panel` into `dist-panel/` (with `ROLISH_ORIGIN`, as above) and loaded in Chrome the same way. Its server half is `app/src/modules/panel`. What it does and why: `docs/plans/side-panel.md`. The store listing: `docs/store/side-panel.md`.
 
+`npm run build:panel:live` makes the one to try by hand: for app.rolish.in, with applying on the sites that are ready (`READY` in `build-panel.mjs`, now Naukri alone), into `dist-panel-live/`. How to try it: the top of `MANUAL_TEST.md`.
+
 - `service-worker.ts` opens the panel on a click on the icon and runs `page.js` once in that tab. `page.ts` and `read/` read the page: `rules.ts` is what words and addresses alone can say (unit tests), `read.ts` looks at the page (`e2e/read.spec.ts`, in Chromium, on small pages in `e2e/pages.ts`).
 - `panel.ts` holds what is known and asks Rolish; `screen-*.ts` draw it; `parts.ts` and `draw.ts` are the pieces.
 - `ROLISH_PANEL_LINKEDIN=no` before the build makes a panel that reads nothing on LinkedIn (`panel/switches.ts`, `test/switch.test.ts`).
-- Permissions: `sidePanel`, `activeTab`, `scripting`, `storage`, and one host: the Rolish origin. Job sites are optional hosts, asked for in the panel by "Allow job sites": without them Chrome forgets the press on the icon when a tab moves to another site. `test/panel.test.ts` fails if they grow, or if code appears that changes a page, sends from it or runs without a click. The `--e2e` build alone may also read the three sites the tests answer for themselves, because a test cannot press Chrome's icon.
+- Permissions: `sidePanel`, `activeTab`, `scripting`, `storage`, `alarms` (for applying, below), and one host: the Rolish origin. Job sites are optional hosts, asked for in the panel by "Allow job sites": without them Chrome forgets the press on the icon when a tab moves to another site. `test/panel.test.ts` fails if they grow, or if code outside `panel/apply/` appears that changes a page, sends from it or runs without a click. The `--e2e` build alone may also read the sites the tests answer for themselves, because a test cannot press Chrome's icon.
 - `panel/contract.ts` and `panel/linkedin.ts` are copies of the app's files; a test in the app checks that.
 - When a site moves things: add its page to `e2e/pages.ts` as it is now, and change `SITES` in `read.ts`.
 - Read by hand on 30 December 2026 without signing in: IIMJobs, Hirist, Lever, Greenhouse and Ashby. **Not verified:** a real click on the toolbar, the panel beside a page, LinkedIn, Naukri, Indeed, Instahyre, Foundit, Workday and SmartRecruiters as they are today, Edge.
+
+### Applying to approved jobs
+
+`panel/apply/`, in the same extension. A person approves a job in Rolish. This part opens it in a tab they can see, fills in the form, attaches the resume, sends it once and looks for the site's own confirmation. **The one switch is in Rolish** ("Job sites"), where the rules of each site are read first. The panel has none: it lists the sites that are on there and how each stands, asks Chrome for a site when Chrome has not allowed it ("Allow in Chrome"), and can pause everything. Before each application the runner asks Rolish again which sites are on, and does nothing on any other. "Company career pages" stands for Greenhouse, Lever and Ashby (`PLACES` in `sites.ts`).
+
+**The first one is theirs.** On a site with a sign-in, the person makes the last press until Rolish says otherwise (`mayPress`) and one application has been confirmed in this browser (`apply:proven`). The form is left open, Rolish hears `needs_you` with `send`, and when the site confirms it hears `applied`. On Indeed it is always theirs. Each site has a number for the day, counted here (`perDay`). A portal's "Apply on company site" is followed; the form is filled in there if that page is one of ours and switched on. Such a one counts for the company page's system, never for the portal: Rolish hears it as `appliedOn`.
+
+**Sites whose form we do not know** (Foundit, Shine, TimesJobs, Instahyre, Hirist, IIMJobs, Cutshort, Apna, Internshala, Wellfound, WorkIndia, Glassdoor) are one table, `HELPED` in `sites.ts`, and one way of working, `help.ts`. The job opens in a tab. The person presses "Apply" and every other button. Rolish fills in only what it is certain of by words, kind and unit (`certain.ts`), leaves what is filled in already, puts a dashed line around what is theirs, and asks "Did it go through?". Their yes is told as `sent_by_person`, not as the site's word. A site that gets a recipe moves out of the table.
+
+| File                    | Job                                                                                                       |
+| ----------------------- | --------------------------------------------------------------------------------------------------------- |
+| `runner.ts`, `state.ts` | One application at a time. All of it is kept in Chrome's storage, because Chrome puts the worker to sleep |
+| `worker.ts`             | The runner's hands in Chrome: tabs, the alarm, messages                                                   |
+| `page.ts`, `sign.ts`    | In the tab: fills in, presses, watches. The sign at the top says so, with Stop                            |
+| `recipes/*.ts`          | One file for each site, all of the shape in `recipe.ts`                                                   |
+| `help.ts`, `certain.ts` | The sites without a recipe: what is certain is filled in, all presses are the person's                    |
+| `details.ts`            | How a form is built, without anything typed, for "Copy form details"                                      |
+| `match.ts`              | Which answer belongs to which question, or none                                                           |
+| `signs.ts`              | A check for a person, a code, a sign-in page, a limit                                                     |
+| `contract.ts`           | The app's `modules/apply/runner-contract.ts`, byte for byte                                               |
+
+What it keeps to:
+
+- **Never twice.** Rolish hears "submitting", and `pressed` is written down, before the page may press. If either fails, nothing is pressed. After the press it only waits; no confirmation is reported as "could not confirm" and is not tried again. One that was pressed before (`resumed`) is only looked at: an open question form is carried on with, and nothing leads back to the first button.
+- **Never a guess.** An answer is used only for the very question it was given to, and only if it is one of the options. Pay, notice period, right to work, disability, gender, caste and age are never filled from the profile. The one exception is `certain.ts`: on a form that the person sends themselves, notice, pay and years go in when the field says exactly what it counts in ("Current CTC (in lakhs)"); "Current CTC" alone stays empty. A required question without an answer goes back to the person.
+- **No tricks.** It solves no CAPTCHA, types no code or password, reads no cookie, imitates no hand and hides nothing. At any of these it stops and leaves the tab to the person.
+- Rolish hears only how it went, the questions of the form, and the site's own words of confirmation.
+
+**Seen and not seen.** [`RECIPES.md`](RECIPES.md) says for each site what we saw and what we assume. The forms of all fifteen portals were **not seen at all**. No real application has been sent on any site. A person must try each once: [`MANUAL_TEST.md`](MANUAL_TEST.md#try-applying-from-the-side-panel).
+
+**Tests.** `test/apply-*.test.ts` for matching and state. `e2e/apply.spec.ts` runs the real build against our own copies of the forms (`e2e/forms.ts`) and a fake Rolish (`e2e/fake-rolish.ts`); its Chromium can find no host but this computer. `APPLY_SHOTS=<folder>` keeps a picture of each screen. When a site changes, change its copy first, see the test fail, then change the recipe.

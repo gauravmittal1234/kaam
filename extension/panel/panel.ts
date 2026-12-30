@@ -7,12 +7,19 @@ import { h } from '../src/dom';
 import { PanelApi, PanelApiError } from './api';
 import { CONNECT_PAGE, PAIRING_CODE_PATTERN, type JobView } from './contract';
 import { icon, mark, wordmark } from './draw';
+import { allowedSites } from './apply/allowed';
+import { ApplyApi } from './apply/api';
+import type { FromPanel } from './apply/messages';
+import { originsOf } from './apply/sites';
+import { KEYS } from './apply/state';
 import { button, indiaDay, notice, skeleton, type Child } from './parts';
 import { answersScreen, todayScreen } from './screen-day';
+import { applyScreen, applyStrip } from './screen-apply';
 import { jobBar, jobScreen } from './screen-job';
 import { personBar, personScreen } from './screen-person';
 import { connectScreen, idleScreen, nothingScreen } from './screen-start';
 import {
+  ACCOUNT_KEY,
   emptyPerson,
   missingIn,
   newState,
@@ -25,7 +32,6 @@ import {
 } from './state';
 import { askForSites, hasSites, readTab, visitKey, type Visit } from './visit';
 
-const ACCOUNT_KEY = 'account';
 const top = document.getElementById('top') as HTMLElement;
 const app = document.getElementById('app') as HTMLElement;
 const bar = document.getElementById('bar') as HTMLElement;
@@ -35,11 +41,22 @@ const state: State = newState();
 let windowId = -1;
 let isMenuOpen = false;
 /** Per tab: what runs there, and the number of its last request. Only the latest may answer. */
-const running: Record<Tab, string | null> = { page: null, today: null, answers: null };
-const turns: Record<Tab, number> = { page: 0, today: 0, answers: 0 };
-const problems: Record<Tab, State['problem']> = { page: null, today: null, answers: null };
+const running: Record<Tab, string | null> = {
+  page: null,
+  today: null,
+  answers: null,
+  apply: null,
+};
+const turns: Record<Tab, number> = { page: 0, today: 0, answers: 0, apply: 0 };
+const problems: Record<Tab, State['problem']> = {
+  page: null,
+  today: null,
+  answers: null,
+  apply: null,
+};
 
 const api = new PanelApi(ROLISH_ORIGIN, async () => state.account?.token ?? null);
+const applyApi = new ApplyApi(ROLISH_ORIGIN, async () => state.account?.token ?? null);
 const go = (path: string) => void chrome.tabs.create({ url: `${ROLISH_ORIGIN}${path}` });
 const say = (words: string) => {
   statusLine.textContent = words;
@@ -97,6 +114,7 @@ function setAccount(account: Account | null): void {
   Object.assign(state, {
     ...{ account, view: null, found: null, today: null, answers: null, answersFor: null },
     ...{ pay: null, writing: null, open: null, code: '' },
+    apply: { ...state.apply, list: null, listAt: 0, notYet: [] },
   });
   isMenuOpen = false;
 }
@@ -437,7 +455,83 @@ const panel: Panel = {
       setTimeout(() => URL.revokeObjectURL(address), 10_000);
       say('Your resume is in your downloads');
     }),
+  allowPlace: (place) => {
+    // Chrome asks its own question. Nothing is awaited before it.
+    void chrome.permissions
+      .request({ origins: originsOf(place) })
+      .catch(() => false)
+      .then(async (isAllowed) => {
+        await readApplying();
+        render();
+        say(isAllowed ? `${place.name}: allowed` : `${place.name}: not allowed`);
+        if (isAllowed) tellRunner('apply:look');
+      });
+  },
+  askRolish: () => loadList(),
+  wentThrough: ({ id, site, title, company }) =>
+    void chrome.runtime
+      .sendMessage({
+        kind: 'apply:sent',
+        job: { id, site, title, company },
+      } satisfies FromPanel)
+      .catch(() => undefined),
+  notYet: (id) => {
+    state.apply.notYet = [...state.apply.notYet, id];
+    render();
+  },
+  stopApplying: () => tellRunner('apply:stop'),
+  goOnApplying: () => tellRunner('apply:go'),
+  showTab: (tabId) => void chrome.tabs.update(tabId, { active: true }).catch(() => undefined),
 };
+const tellRunner = (kind: 'apply:stop' | 'apply:go' | 'apply:look') =>
+  void chrome.runtime.sendMessage({ kind } satisfies FromPanel).catch(() => undefined);
+/** What the runner wrote down. It is the only one that writes it. */
+async function readApplying(): Promise<void> {
+  const [session, local, allowed] = await Promise.all([
+    chrome.storage.session.get([KEYS.run, KEYS.past, KEYS.restore, KEYS.restored]),
+    chrome.storage.local.get(KEYS.pause),
+    allowedSites(),
+  ]);
+  Object.assign(state.apply, {
+    run: session[KEYS.run] ?? null,
+    restore: session[KEYS.restore] ?? null,
+    restored: session[KEYS.restored] ?? null,
+    past: session[KEYS.past] ?? [],
+    pause: local[KEYS.pause] ?? null,
+    allowed,
+  });
+}
+const askList = async (isCurrent: () => boolean) => {
+  const list = await applyApi.list().catch(() => null);
+  if (!isCurrent()) return;
+  const onIn = (it: typeof list) => String(it?.sites.map(({ site, isOn }) => isOn && site));
+  const isChanged = list !== null && onIn(list) !== onIn(state.apply.list);
+  Object.assign(state.apply, { list, listAt: Date.now() });
+  // Approved, answered or switched on a moment ago: it need not wait for the runner's next look.
+  const isDue = list?.waiting.length || list?.restore?.state === 'due';
+  const isBusy = state.apply.run ?? state.apply.restore;
+  if ((isChanged || isDue) && !isBusy) tellRunner('apply:look');
+};
+for (const changed of [chrome.permissions.onAdded, chrome.permissions.onRemoved]) {
+  changed.addListener(() => void readApplying().then(render));
+}
+const loadList = () =>
+  void run('apply', 'apply', askList).then(() => {
+    if (!isAskedAgain) return;
+    isAskedAgain = false;
+    lookAgain();
+  });
+/** They came back while the last answer was still on its way: it may be old already. */
+let isAskedAgain = false;
+/** They may have answered or approved something in Rolish in the meantime. */
+const lookAgain = () => {
+  if (state.tab !== 'apply' || !state.account || document.hidden) return;
+  if (running.apply) return void (isAskedAgain = true);
+  const { token } = state.account;
+  void askList(() => state.account?.token === token).then(render);
+};
+window.addEventListener('focus', lookAgain);
+document.addEventListener('visibilitychange', lookAgain);
 /** The job they picked instead of the one on the page. */
 let chosenRole: number | null = null;
 const openChosen = panel.openJob;
@@ -461,6 +555,7 @@ const TABS: readonly (readonly [Tab, string])[] = [
   ['page', 'This page'],
   ['today', 'Today'],
   ['answers', 'Answers'],
+  ['apply', 'Apply'],
 ];
 
 function openTab(tab: Tab): void {
@@ -469,6 +564,7 @@ function openTab(tab: Tab): void {
   // Pay is asked for each time it is to be seen.
   state.pay = null;
   if (tab === 'today') panel.loadToday();
+  else if (tab === 'apply') loadList();
   else if (tab === 'answers' && !state.answers) {
     // The job on the page is the one they are most likely filling a form for.
     panel.loadAnswers(state.view?.job?.state === 'saved' ? state.view.job.roleId : null);
@@ -552,6 +648,9 @@ function drawTop(): void {
       ),
     ),
   );
+  // On every tab, for as long as something runs.
+  const strip = applyStrip(panel);
+  if (strip) top.append(strip);
 }
 
 function disconnect(): void {
@@ -596,6 +695,7 @@ function pageScreen(): Child[] {
 function screen(): Child[] {
   if (!state.account) return connectScreen(panel);
   if (state.tab === 'today') return todayScreen(panel);
+  if (state.tab === 'apply') return applyScreen(panel);
   return state.tab === 'answers' ? answersScreen(panel) : pageScreen();
 }
 function foot(): Child[] {
@@ -659,6 +759,17 @@ chrome.storage.onChanged.addListener((changes, area) => {
     chosenRole = null;
     take((visit.newValue as Visit | undefined) ?? null);
   }
+  if ([KEYS.run, KEYS.past, KEYS.pause, KEYS.restore].some((key) => changes[key])) {
+    const idOf = (it: unknown) => (it as { task: { id: number } } | undefined)?.task.id;
+    const { [KEYS.run]: ran, [KEYS.past]: ended } = changes;
+    // One has begun or ended, so what waits is no longer what was read.
+    const isPut = changes[KEYS.restore] && !changes[KEYS.restore]?.newValue;
+    const isOver = ended !== undefined || isPut || idOf(ran?.oldValue) !== idOf(ran?.newValue);
+    void readApplying().then(() => {
+      if (state.tab === 'apply' && isOver) loadList();
+      else render();
+    });
+  }
   const kept = area === 'local' ? changes[ACCOUNT_KEY] : undefined;
   if (kept) {
     const account = (kept.newValue as Account | undefined) ?? null;
@@ -701,6 +812,7 @@ void (async () => {
     chrome.storage.local.get(ACCOUNT_KEY),
     chrome.storage.session.get(key),
   ]);
+  await readApplying();
   state.hasSites = await hasSites();
   state.account = (kept[ACCOUNT_KEY] as Account | undefined) ?? null;
   state.appliedOn = indiaDay();

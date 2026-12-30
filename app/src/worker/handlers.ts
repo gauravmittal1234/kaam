@@ -2,6 +2,7 @@
  * Job handlers are registered here, one import per module that has background work.
  */
 import '@/modules/account-deletion/jobs';
+import '@/modules/apply/jobs';
 import '@/modules/companies/jobs';
 import '@/modules/debrief/jobs';
 import '@/modules/groups/jobs';
@@ -26,6 +27,7 @@ import '@/modules/staff/jobs';
 import '@/modules/waitlist/jobs';
 
 // What each module erases when somebody deletes their account.
+import '@/modules/apply/account';
 import '@/modules/assistant/account';
 import '@/modules/debrief/account';
 import '@/modules/doors/account';
