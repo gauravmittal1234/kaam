@@ -17,6 +17,7 @@ export function ConfirmButton({
   variant = 'quiet',
   size = 'sm',
   isDestructive = false,
+  isSheet,
 }: {
   label: ReactNode;
   /** The question itself. Left out: the first sentence of `question`, when it asks something. */
@@ -30,6 +31,8 @@ export function ConfirmButton({
   size?: ButtonProps['size'];
   /** It takes something away for good, or tells somebody no: the button that does it is red. */
   isDestructive?: boolean;
+  /** The question holds a form: on a phone it is a sheet from the foot. */
+  isSheet?: boolean;
 }) {
   const [isAsking, setIsAsking] = useState(false);
   const { pending, error, run, setError } = useRun();
@@ -50,6 +53,7 @@ export function ConfirmButton({
       </Button>
       <Dialog
         isAlert
+        isSheet={isSheet}
         size="small"
         title={asked.title ?? (typeof label === 'string' ? `${label}?` : 'Are you sure?')}
         isOpen={isAsking}
