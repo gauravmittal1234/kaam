@@ -4,6 +4,7 @@ import {
   PORTAL_SITES,
   nextRequestSchema,
   nextResponseSchema,
+  RUNNER_SITES,
   reportSchema,
   type NextTask,
   type Report,
@@ -23,6 +24,12 @@ export interface FakeRolish {
   lines: Line[];
   /** Portals on which one has gone through, so that Rolish may press. */
   proven: Set<RunnerSite>;
+  /** Switched on in Rolish. */
+  on: Set<RunnerSite>;
+  /** The site said stop: off, and shown as that. */
+  blocked: Set<RunnerSite>;
+  /** Had enough for today. */
+  full: Set<RunnerSite>;
   approve: (site: RunnerSite, url: string, more?: Partial<NextTask>) => Line;
   /** They answered in Rolish, and it is in line again. */
   answer: (line: Line, answers: NextTask['answers']) => void;
@@ -44,6 +51,9 @@ export async function startRolish(): Promise<FakeRolish> {
   const fake: FakeRolish = {
     lines,
     proven: new Set(PORTAL_SITES),
+    on: new Set(),
+    blocked: new Set(),
+    full: new Set(),
     refuse: null,
     hold: null,
     approve: (site, url, more = {}) => {
@@ -64,6 +74,10 @@ export async function startRolish(): Promise<FakeRolish> {
           currentCompany: 'Northwind Bazaar',
           linkedin: 'https://www.linkedin.com/in/meera-sample',
           noticePeriodDays: '30',
+          currentPayInr: '2450000',
+          expectedPayInr: '3000000',
+          totalExperience: '6 years',
+          coverNote: 'I have run returns for small shops.',
         },
         answers: [
           { question: 'What is your notice period?', answer: '30 days' },
@@ -90,6 +104,9 @@ export async function startRolish(): Promise<FakeRolish> {
       }),
   };
 
+  const mayPress = (site: RunnerSite) =>
+    !(PORTAL_SITES as readonly string[]).includes(site) ||
+    (['naukri', 'linkedin'].includes(site) && fake.proven.has(site));
   const server = createServer((request, response) => {
     const send = (status: number, body: unknown) => {
       response.writeHead(status, { 'content-type': 'application/json' });
@@ -103,8 +120,6 @@ export async function startRolish(): Promise<FakeRolish> {
       if (path === '/api/panel/apply/next') {
         const { sites } = nextRequestSchema.parse(await bodyOf(request));
         const isBusy = lines.some(({ state }) => state === 'running' || state === 'submitting');
-        const mayPress = (site: RunnerSite) =>
-          !(PORTAL_SITES as readonly string[]).includes(site) || fake.proven.has(site);
         // Others of a site wait while one there waits for a sign-in, or to be sent by hand.
         const waits = new Set(
           lines.flatMap(({ state, task, reports }) => {
@@ -120,7 +135,11 @@ export async function startRolish(): Promise<FakeRolish> {
           ? undefined
           : lines.find(
               ({ state, task }) =>
-                state === 'approved' && sites.includes(task.site) && !waits.has(task.site),
+                state === 'approved' &&
+                sites.includes(task.site) &&
+                fake.on.has(task.site) &&
+                !fake.full.has(task.site) &&
+                !waits.has(task.site),
             );
         if (!line) return send(200, { task: null });
         line.state = 'running';
@@ -140,7 +159,17 @@ export async function startRolish(): Promise<FakeRolish> {
               ? [{ ...job(line), reason: last.reason, questions: last.questions ?? [] }]
               : [];
           }),
-          sites: [],
+          sites: RUNNER_SITES.map((site) => ({
+            ...{ site, isOn: fake.on.has(site), perDay: 15, usedToday: 0 },
+            mayPress: mayPress(site),
+            stopped: fake.blocked.has(site)
+              ? 'blocked'
+              : !fake.on.has(site)
+                ? 'off'
+                : fake.full.has(site)
+                  ? 'limit'
+                  : null,
+          })),
         });
       }
       const [, id, what] = /^\/api\/panel\/apply\/(\d+)\/(report|resume)$/.exec(path) ?? [];
@@ -155,19 +184,33 @@ export async function startRolish(): Promise<FakeRolish> {
       if (fake.refuse === report.state) return refuse(500, 'server_error');
       const isOurs = line.state === 'running' || line.state === 'submitting';
       const isLeft = line.state === 'unconfirmed' || line.state === 'needs_you';
-      if (!isOurs && !(isLeft && report.state === 'applied')) {
+      if (!isOurs && !(isLeft && ['applied', 'sent_by_person'].includes(report.state))) {
         return refuse(409, 'conflict');
       }
-      if (report.state === 'submitting' && !line.task.mayPress) return refuse(409, 'conflict');
+      // The site whose form it is counts, not the portal that led to it.
+      const on = ('appliedOn' in report ? report.appliedOn : undefined) ?? line.task.site;
+      if (report.state === 'submitting' && !(mayPress(on) && fake.on.has(on))) {
+        return refuse(409, 'conflict');
+      }
       line.reports.push(report);
-      if (report.state === 'applied') fake.proven.add(line.task.site);
+      if (report.state === 'applied') fake.proven.add(on);
+      if (report.state === 'needs_you' && report.reason === 'blocked') {
+        fake.on.delete(on);
+        fake.blocked.add(on);
+      }
       // After "submitting" only the site's own word, or its open question, makes it anything but this.
       const isKnown =
         report.state === 'applied' ||
+        report.state === 'sent_by_person' ||
         (report.state === 'needs_you' && !['changed_page', 'send'].includes(report.reason)) ||
         (report.state === 'stopped' && !line.task.resumed);
       const wasPressed = line.state === 'submitting' || line.task.resumed;
-      line.state = wasPressed && !isKnown ? 'unconfirmed' : report.state;
+      line.state =
+        report.state === 'sent_by_person'
+          ? 'applied'
+          : wasPressed && !isKnown
+            ? 'unconfirmed'
+            : report.state;
       return send(200, { done: true });
     })().catch(() => refuse(400, 'invalid'));
   });

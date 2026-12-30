@@ -4,7 +4,8 @@ import type { Answer, Question } from './match';
 /** What the page and the worker say to each other. The page asks, the worker decides. */
 
 /** Finer than the contract's reasons. It is shown in the panel and never sent. */
-export type Detail = 'slow' | 'over' | 'by_hand' | 'no_resume' | 'cut' | 'not_told' | 'closed';
+export type Detail =
+  'slow' | 'over' | 'by_hand' | 'no_resume' | 'cut' | 'not_told' | 'refused' | 'closed' | 'unheard';
 
 export interface FormFile {
   name: string;
@@ -20,6 +21,22 @@ export interface Fill {
   resume: FormFile | null;
   /** An earlier page of this form took the resume. */
   isAttached: boolean;
+}
+/** They apply themselves on a site whose form we do not know. See `help.ts`. */
+export interface HelpTold {
+  do: 'help';
+  site: RunnerSite;
+  title: string;
+  company: string;
+  fields: Fill['fields'];
+  answers: Answer[];
+  resume: FormFile | null;
+  /** The page of the job itself, just opened. Rolish has yet to hear that it is theirs. */
+  isFirst: boolean;
+  /** Their press that led to this page, a moment ago. */
+  led: { isSend: boolean } | null;
+  /** Fields filled in on the pages before. */
+  filled: number;
 }
 export type Told =
   | Fill
@@ -39,8 +56,11 @@ export type Told =
       /** Pressed in an earlier run. The page may say by now that they have applied. */
       isResumed: boolean;
     }
+  | HelpTold
   /** The person has taken over: only look whether they sent it themselves. */
   | { do: 'theirs'; site: RunnerSite }
+  /** To "it went through": whether Rolish has it. */
+  | { do: 'kept'; isHeard: boolean }
   | { do: 'nothing' };
 
 export type FromPage =
@@ -68,9 +88,18 @@ export type FromPage =
   /** Told to press, and did not: they pressed Stop in that moment. */
   | { kind: 'apply:held' }
   | { kind: 'apply:silent' }
+  /** Helping: they pressed something like "Apply", "Next" or "Send". */
+  | { kind: 'apply:hand'; isSend: boolean; filled: number }
+  /** Helping: they say that it went through. */
+  | { kind: 'apply:went' }
   | { kind: 'apply:stop' };
 
-export type FromPanel = { kind: 'apply:stop' } | { kind: 'apply:go' } | { kind: 'apply:look' };
+export type FromPanel =
+  | { kind: 'apply:stop' }
+  | { kind: 'apply:go' }
+  | { kind: 'apply:look' }
+  /** They say in the panel that this one went through. */
+  | { kind: 'apply:sent'; job: { id: number; site: RunnerSite; title: string; company: string } };
 /** To a page that was left to the person: ask again what to do. */
 export interface Again {
   kind: 'apply:again';

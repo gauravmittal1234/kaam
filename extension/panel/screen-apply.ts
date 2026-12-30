@@ -2,13 +2,16 @@ import { h } from '../src/dom';
 import type { Need, RunnerSite } from './apply/contract';
 import type { Question } from './apply/match';
 import type { Detail } from './apply/messages';
-import { placeOf, PLACES_HERE, PLACES, type PlaceKey } from './apply/sites';
-import { isEnough, type Past, type Run } from './apply/state';
+import type { ApplyList } from './apply/api';
+import { APPLY_SITES, placeOf, PLACES_HERE, type Place } from './apply/sites';
+import type { Past, Run } from './apply/state';
 import { button, company, facts, notice, section, type Child } from './parts';
-import type { Panel } from './state';
+import type { Applying, Panel } from './state';
 
 /** Where approved applications are kept, and where a form's questions are answered. */
 const READY_PAGE = '/ready';
+/** The one switch for each site, with its rules. */
+const SITES_PAGE = '/ready/sites';
 
 function stepOf(run: Run): string {
   const { spoken } = placeOf(run.site);
@@ -48,8 +51,10 @@ const DETAILS: Partial<Record<Detail, string>> = {
   slow: 'The page took too long. Look at it, then try again in Rolish.',
   no_resume: 'Your resume could not be attached. Nothing was sent.',
   cut: 'It was cut off before sending. Nothing was sent.',
+  refused: 'Rolish said not to send this one now. Nothing was sent.',
   not_told: 'Rolish could not be reached, so nothing was sent.',
   closed: 'The tab was closed.',
+  unheard: 'Rolish did not hear it. Press Yes again.',
 };
 const NEEDED: Record<Need, string> = {
   sign_in: 'Sign in there, then go on.',
@@ -57,13 +62,14 @@ const NEEDED: Record<Need, string> = {
   code: 'The page asks for a code. Type it there.',
   other_site: 'This job is applied for on another site. Open it and apply there.',
   send: 'Filled in. Check the page, then press send yourself.',
+  by_hand: 'Apply there yourself. Did it go through?',
   question: 'The form asks something only you can answer.',
   changed_page: 'The page is not what Rolish knows. Apply there yourself.',
   blocked: 'The site said stop, so Rolish switched it off.',
 };
-function said(past: Pick<Past, 'state' | 'reason' | 'detail'>): string {
+function said(past: Pick<Past, 'state' | 'reason' | 'detail' | 'isTheirWord'>): string {
   const detail = past.detail && DETAILS[past.detail];
-  if (past.state === 'applied') return 'Applied';
+  if (past.state === 'applied') return past.isTheirWord ? 'Applied, as you said' : 'Applied';
   if (past.state === 'unconfirmed') {
     return 'Could not confirm. Look on the site before you try again.';
   }
@@ -102,53 +108,71 @@ const job = (it: { title: string; company: string; site: RunnerSite }, ...more: 
     ),
   );
 
-function siteRow(panel: Panel, key: PlaceKey): Node {
-  const { sites, asking, sent } = panel.state.apply;
-  const { name, note, rules, isForbidden, sites: its } = PLACES[key];
-  const isOn = sites[key] !== undefined;
-  const isDone = isOn && its.every((site) => isEnough(sent, site, Date.now()));
-  const small = isDone ? 'Enough for today. It goes on tomorrow.' : note;
-  const isAsking = asking === key;
-  return h(
+type Stopped = NonNullable<ApplyList['sites'][number]['stopped']>;
+const STOPPED: Record<Stopped, string> = {
+  blocked: 'Stopped: the site said stop. See it in Rolish.',
+  limit: 'Enough for today. It goes on tomorrow.',
+  sign_in: 'Stopped: sign in there first.',
+  send: 'Waits until you have sent the open one.',
+  off: 'Stopped in Rolish.',
+};
+/** One place that is on in Rolish, or that the site itself has stopped. */
+interface Line {
+  place: Place;
+  /** Of its sites, those that are on. */
+  on: RunnerSite[];
+  isAllowed: boolean;
+  words: string;
+}
+function linesOf({ list, allowed }: Applying): Line[] {
+  return PLACES_HERE.flatMap((place): Line[] => {
+    const rows = (list?.sites ?? []).filter(
+      ({ site, isOn, stopped }) => place.sites.includes(site) && (isOn || stopped === 'blocked'),
+    );
+    if (rows.length === 0) return [];
+    const on = rows.filter(({ isOn }) => isOn).map(({ site }) => site);
+    const ready = rows.find(({ stopped }) => stopped === null);
+    // Company pages are three systems with a day of their own. Nobody has to know that.
+    const used = rows.length === 1 && ready?.usedToday ? ready : null;
+    const { isHelped, isSentByHand } = APPLY_SITES[place.sites[0] as RunnerSite];
+    const words = !ready
+      ? STOPPED[rows[0]?.stopped as Stopped]
+      : isHelped
+        ? 'Ready. You apply, Rolish helps you fill in.'
+        : isSentByHand
+          ? 'Ready. You press send.'
+          : ready.mayPress
+            ? 'Ready.'
+            : 'Ready. You send the first one.';
+    const today = used ? ` ${used.usedToday} of ${used.perDay} today.` : '';
+    const isAllowed = on.every((site) => allowed.includes(site));
+    return [{ place, on, isAllowed, words: words + today }];
+  });
+}
+const siteRow = (panel: Panel, { place, on, isAllowed, words }: Line): Node =>
+  h(
     'li',
-    {},
+    { class: 'site' },
     h(
       'div',
-      { class: 'site' },
-      h('div', {}, h('b', { id: `n-${key}` }, name), small ? h('small', {}, small) : null),
-      h('button', {
-        type: 'button',
-        role: 'switch',
-        class: 'toggle',
-        id: `b-site-${key}`,
-        'aria-checked': String(isOn),
-        'aria-labelledby': `n-${key}`,
-        onclick: () => (isOn ? panel.forbidSite(key) : panel.askSite(isAsking ? null : key)),
-      }),
+      {},
+      h('b', {}, place.name),
+      h('small', {}, isAllowed ? words : 'Chrome has not allowed it yet.'),
     ),
-    isAsking
-      ? h(
-          'div',
-          { class: 'rules', id: `rules-${key}` },
-          ...rules.map((rule) => h('p', {}, rule)),
-          h(
-            'div',
-            {},
-            button(isForbidden ? 'Use it anyway' : 'Turn on', () => panel.allowSite(key), {
-              look: 'main',
-              key: `allow-${key}`,
-            }),
-            button('Not now', () => panel.askSite(null), { look: 'quiet', key: `no-${key}` }),
-          ),
-        )
-      : null,
+    isAllowed
+      ? null
+      : button('Allow in Chrome', () => panel.allowPlace({ name: place.name, sites: on }), {
+          look: 'line',
+          key: `allow-${place.key}`,
+          label: `Allow ${place.name} in Chrome`,
+        }),
   );
-}
 
 export function applyScreen(panel: Panel): Child[] {
-  const { run, past, pause, sites, list, listAt } = panel.state.apply;
+  const { run, past, pause, list, listAt, notYet } = panel.state.apply;
   const { copied } = panel.state;
-  const isOn = Object.keys(sites).length > 0;
+  const lines = linesOf(panel.state.apply);
+  const isOn = lines.length > 0;
   // Rolish knows what still needs them. What ended here since it said so is newer, and only this
   // browser knows the tab, and what it could not confirm.
   const known = (id: number) => past.find((it) => it.id === id);
@@ -173,15 +197,40 @@ export function applyScreen(panel: Panel): Child[] {
   const answer = (id: number) =>
     button('Answer in Rolish', () => panel.go(READY_PAGE), { look: 'quiet', key: `answer-${id}` });
 
+  /** Only they know it: the site is one whose words we do not know. */
+  const didItGo = (it: Parameters<Panel['wentThrough']>[0]) =>
+    notYet.includes(it.id)
+      ? [
+          button('I sent it', () => panel.wentThrough(it), {
+            ...{ look: 'quiet', key: `yes-${it.id}` },
+          }),
+        ]
+      : [
+          button('Yes', () => panel.wentThrough(it), {
+            ...{ look: 'main', key: `yes-${it.id}` },
+            label: `Yes, it went through to ${it.company}`,
+          }),
+          button('Not yet', () => panel.notYet(it.id), { look: 'line', key: `no-${it.id}` }),
+        ];
+
   return [
-    isOn || run
+    isOn || run || !list
       ? null
       : h(
           'div',
           { class: 'title' },
-          h('h1', {}, 'Rolish can apply for you'),
-          h('p', {}, 'Only to jobs you approved, in a tab you can see. Choose the sites below.'),
+          h('h1', {}, 'Choose sites in Rolish'),
+          h('p', {}, 'Rolish applies to jobs you approved, in a tab you can see. No site is on.'),
+          button('Choose sites', () => panel.go(SITES_PAGE), { look: 'main', key: 'choose' }),
         ),
+    !list && listAt > 0
+      ? notice(
+          'warn',
+          'info',
+          h('p', {}, 'Rolish did not say which sites are on.'),
+          button('Try again', panel.askRolish, { look: 'line', key: 'ask' }),
+        )
+      : null,
     pause && !run
       ? notice(
           'warn',
@@ -189,7 +238,7 @@ export function applyScreen(panel: Panel): Child[] {
           h(
             'p',
             {},
-            pause === 'stop' ? 'Stopped. Nothing starts by itself.' : 'Finish the open page first.',
+            pause === 'stop' ? 'Paused. Nothing starts by itself.' : 'Finish the open page first.',
           ),
           button('Go on', panel.goOnApplying, { look: 'line', key: 'go' }),
         )
@@ -222,7 +271,14 @@ export function applyScreen(panel: Panel): Child[] {
             ...needing.map((it) =>
               job(
                 it,
-                h('p', { class: 'when' }, said(it)),
+                h(
+                  'p',
+                  { class: 'when' },
+                  it.reason === 'by_hand' && !it.detail && notYet.includes(it.id)
+                    ? 'Not sent yet. Apply there yourself.'
+                    : said(it),
+                ),
+                it.reason === 'by_hand' ? h('div', { class: 'acts' }, ...didItGo(it)) : null,
                 it.questions?.length ? questions(it.questions) : null,
                 it.reason === 'question' ? answer(it.id) : null,
                 it.reason === 'changed_page' && it.form
@@ -269,10 +325,17 @@ export function applyScreen(panel: Panel): Child[] {
           h('ul', { class: 'rows' }, ...ended.map((it) => job(it, h('p', {}, said(it))))),
         )
       : null,
-    section(
-      'Sites',
-      null,
-      h('ul', { class: 'sites' }, ...PLACES_HERE.map((key) => siteRow(panel, key))),
-    ),
+    isOn
+      ? section(
+          'Sites',
+          pause === 'stop'
+            ? null
+            : button('Pause everything', panel.stopApplying, { look: 'quiet', key: 'pause' }),
+          h('ul', { class: 'sites' }, ...lines.map((line) => siteRow(panel, line))),
+          button('Change in Rolish', () => panel.go(SITES_PAGE), {
+            ...{ look: 'quiet', key: 'choose' },
+          }),
+        )
+      : null,
   ];
 }

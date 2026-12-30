@@ -1,6 +1,13 @@
 import { z } from 'zod';
 import { PanelApi } from '../api';
-import { NEEDS, nextResponseSchema, RUNNER_SITES, type Report, type RunnerSite } from './contract';
+import {
+  NEEDS,
+  nextResponseSchema,
+  RUNNER_SITES,
+  STOPS,
+  type Report,
+  type RunnerSite,
+} from './contract';
 
 const BASE = '/api/panel/apply';
 const MAX_RESUME = 10 * 1024 * 1024;
@@ -27,7 +34,22 @@ const rows = <T extends z.ZodType>(kind: T) =>
   z
     .array(z.unknown())
     .transform((all) => all.flatMap((it) => kind.safeParse(it).data ?? []) as z.infer<T>[]);
-export const listResponseSchema = z.object({ waiting: rows(row), needsYou: rows(needing) });
+const siteRow = z.object({
+  site: z.enum(RUNNER_SITES),
+  isOn: z.boolean(),
+  mayPress: z.boolean(),
+  perDay: z.number(),
+  usedToday: z.number(),
+  // A reason of a newer Rolish is a reason all the same.
+  stopped: z.enum(STOPS).nullable().catch('off'),
+});
+export type SiteRow = z.infer<typeof siteRow>;
+/** Without word of the sites none is on. */
+export const listResponseSchema = z.object({
+  waiting: rows(row),
+  needsYou: rows(needing),
+  sites: rows(siteRow).default([]),
+});
 export type ApplyList = z.infer<typeof listResponseSchema>;
 
 /** The runner's part of talking to Rolish. A request that hangs is a request that failed. */
@@ -48,6 +70,8 @@ export class ApplyApi extends PanelApi {
     await this.post(`${BASE}/${id}/report`, report, z.object({}));
   };
   list = () => this.post(`${BASE}/list`, {}, listResponseSchema);
+  /** How each site stands. The switch, the day and who presses are kept in Rolish alone. */
+  sites = async () => (await this.list()).sites;
 
   /** The PDF, from Rolish alone, whatever address the task carries. */
   async pdf(address: string): Promise<string> {

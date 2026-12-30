@@ -1,7 +1,6 @@
 import type { Need, NextTask, Report, RunnerSite } from './contract';
 import type { Question } from './match';
-import type { Detail } from './messages';
-import { APPLY_SITES, type PlaceKey } from './sites';
+import type { Detail, FormFile } from './messages';
 
 /**
  * What the runner remembers. Chrome puts the worker to sleep after half a minute, so all of it is
@@ -50,7 +49,12 @@ export interface Run {
 /** One that ended here, for the panel. Kept until the browser closes. */
 export interface Past {
   id: number;
+  /** Where the form is or was. */
   site: RunnerSite;
+  /** Set when that is not the site of the job: a portal led on to it. */
+  appliedOn?: RunnerSite;
+  /** They told us that they sent it. The site did not. */
+  isTheirWord?: true;
   title: string;
   company: string;
   at: number;
@@ -63,6 +67,25 @@ export interface Past {
   form?: string;
 }
 
+/**
+ * A job on a site whose form we do not know. The person applies there, and the pages they come
+ * through are helped. It holds what may go into a form, so it ends with the last of its tabs.
+ */
+export interface Help {
+  id: number;
+  title: string;
+  company: string;
+  /** The page in front may be the company's own by now. */
+  site: RunnerSite;
+  fields: NextTask['fields'];
+  answers: NextTask['answers'];
+  resume: FormFile | null;
+  tabs: number[];
+  /** Their last press on something like "Apply" or "Next", and how many fields were filled in. */
+  pressed: { at: number; isSend: boolean; tabId: number } | null;
+  filled: number;
+}
+
 /** Why nothing starts by itself: they pressed Stop, or a page in front waits for them. */
 export type Pause = 'stop' | 'you' | null;
 
@@ -70,29 +93,16 @@ export const KEYS = {
   run: 'apply:run',
   past: 'apply:past',
   asked: 'apply:asked',
+  help: 'apply:help',
   /** On this computer, kept when the browser closes. */
   pause: 'apply:pause',
-  sites: 'apply:sites',
+  /** How each site stands in Rolish, as it last said. Counts and switches are kept there alone. */
+  on: 'apply:on',
   gone: 'apply:gone',
-  /** Sites on which one has been confirmed in this browser. */
-  proven: 'apply:proven',
-  /** How many went out today. */
-  sent: 'apply:sent',
 } as const;
 
-/** The switches that are on, and when that was chosen. */
-export type SiteChoices = Partial<Record<PlaceKey, string>>;
 /** Pressed, and Rolish has not yet heard how it ended. Never to be opened again. */
-export type Gone = Record<string, { at: number; proof: string | null }>;
-
-export type Proven = Partial<Record<RunnerSite, number>>;
-export type Sent = Partial<Record<RunnerSite, { day: string; count: number }>>;
-/** A day in India. */
-export const dayOf = (now: number) => new Date(now + 5.5 * 60 * 60_000).toISOString().slice(0, 10);
-export const sentToday = (sent: Sent, site: RunnerSite, now: number): number =>
-  sent[site]?.day === dayOf(now) ? (sent[site]?.count ?? 0) : 0;
-export const isEnough = (sent: Sent, site: RunnerSite, now: number): boolean =>
-  sentToday(sent, site, now) >= APPLY_SITES[site].perDay;
+export type Gone = Record<string, { at: number; proof: string | null; appliedOn?: RunnerSite }>;
 
 declare const __CONFIRM_SECONDS__: number | undefined;
 export const SECOND = 1000;
@@ -105,6 +115,8 @@ export const LIMITS = {
     (typeof __CONFIRM_SECONDS__ === 'number' ? __CONFIRM_SECONDS__ : 60) * SECOND,
   /** For the company's page to open. */
   leaving: (typeof __CONFIRM_SECONDS__ === 'number' ? __CONFIRM_SECONDS__ : 25) * SECOND,
+  /** For the page behind their press on "Apply" to open. */
+  led: 30 * SECOND,
   /** To open the page of one that was pressed before. */
   resuming: 2 * 60 * SECOND,
   /** The same, while a CAPTCHA or a code waits for the person. */
@@ -135,18 +147,26 @@ export function overdue(run: Run, now: number): Outcome | null {
 /** The page in front waits for the person, so no other one is opened over it. */
 export const holds = ({ report }: Outcome): boolean =>
   report.state === 'needs_you' &&
-  ['captcha', 'code', 'sign_in', 'blocked', 'send'].includes(report.reason);
+  ['captcha', 'code', 'sign_in', 'blocked', 'send', 'by_hand'].includes(report.reason);
+
+/** What Rolish has to know when a portal led on to a page of another system: whose form it is. */
+export const elsewhere = ({ site, task }: Run): { appliedOn?: RunnerSite } =>
+  site === task.site ? {} : { appliedOn: site };
+
+const stateOf = ({ state }: Report): Past['state'] =>
+  state === 'submitting' ? 'unconfirmed' : state === 'sent_by_person' ? 'applied' : state;
 
 export const pastOf = (run: Run, outcome: Outcome, now: number): Past => {
   const { report, detail, form } = outcome;
   return {
     id: run.task.id,
     site: run.site,
+    ...elsewhere(run),
     title: run.task.title,
     company: run.task.company,
     at: now,
     tabId: run.tabId,
-    state: report.state === 'submitting' ? 'unconfirmed' : report.state,
+    state: stateOf(report),
     ...(report.state === 'needs_you'
       ? { reason: report.reason, questions: report.questions ?? [] }
       : {}),

@@ -40,6 +40,10 @@ export const VARIANTS = [
   'reminder',
   /** The form asks for no resume. */
   'no-resume',
+  /** On a site whose form we do not know: one press sends it, without any form. */
+  'one-press',
+  /** The same: a sign-in comes before the form. */
+  'sign-in-first',
 ] as const;
 export type Variant = (typeof VARIANTS)[number];
 
@@ -54,6 +58,18 @@ const PATHS: Record<RunnerSite, string> = {
   naukri: 'https://www.naukri.com/job-listings-senior-product-manager-brindlecart-1',
   linkedin: 'https://www.linkedin.com/jobs/view/4100200300',
   indeed: 'https://in.indeed.com/viewjob',
+  foundit: 'https://www.foundit.in/job/senior-product-manager-brindlecart-41002003',
+  shine: 'https://www.shine.com/jobs/senior-product-manager/brindlecart/41002003',
+  timesjobs: 'https://www.timesjobs.com/job-detail/senior-product-manager-41002003',
+  instahyre: 'https://www.instahyre.com/job-410020-senior-product-manager-at-brindlecart',
+  hirist: 'https://www.hirist.tech/j/senior-product-manager-1410020',
+  iimjobs: 'https://www.iimjobs.com/j/senior-product-manager-1410020',
+  cutshort: 'https://cutshort.io/job/Senior-Product-Manager-Bengaluru-Brindlecart-a1b2',
+  apna: 'https://apna.co/job/bengaluru/senior-product-manager-41002003',
+  internshala: 'https://internshala.com/job/detail/senior-product-manager-41002003',
+  wellfound: 'https://wellfound.com/jobs/4100200-senior-product-manager',
+  workindia: 'https://www.workindia.in/jobs/senior-product-manager-41002003',
+  glassdoor: 'https://www.glassdoor.co.in/job-listing/senior-product-manager-brindlecart',
 };
 export const COMPANY = 'https://careers.brindlecart.example/jobs/9';
 export const YEARS = 'How many years have you worked with SQL?';
@@ -517,7 +533,60 @@ if (skip) skip.onclick = () => go('${steps[index + 1]?.[0] ?? ''}');`,
   );
 }
 
-const FORMS: Record<RunnerSite, (variant: Variant) => string> = {
+/**
+ * A portal nobody has described to us. It is made up: a search box and a mail form that are not
+ * for the job, then a window in two steps. It stands for all the sites that are only helped.
+ */
+const APPLY_WINDOW = `<div role="dialog" aria-modal="true"><form id="apply-form">
+<div id="step-1">
+<p><label>Full name <input name="who"></label></p>
+<p><label>Email <input name="mail" type="email" value="account@example.com"></label></p>
+<p><label for="mob">Mobile number</label> <span>+91</span> <input id="mob" name="mob" type="tel" maxlength="10"></p>
+<p><label>Current location <input name="place"></label></p>
+<p><label>Resume <input name="cv" type="file" accept=".pdf,.doc"></label></p>
+<p><label>Photo <input name="photo" type="file" accept="image/*"></label></p>
+<button type="button" id="next">Next</button></div>
+<div id="step-2" hidden>
+<p><label>Notice period <select name="notice"><option value="">Select</option><option>15 days</option><option>1 month</option><option>2 months</option></select></label></p>
+<p><label>Current CTC (in lakhs) <input name="ctc"></label></p>
+<p><label>Expected salary <input name="want"></label></p>
+<p><label>Gender <select name="gender"><option value="">Select</option><option>Woman</option><option>Man</option></select></label></p>
+<p><label>Cover letter <textarea name="letter"></textarea></label></p>
+<button type="submit">Submit</button></div></form></div>`;
+const APPLY_SCRIPT = `
+const form = document.querySelector('#apply-form');
+form.querySelector('#next').onclick = () => {
+  form.querySelector('#step-1').hidden = true;
+  form.querySelector('#step-2').hidden = false;
+};
+form.onsubmit = (event) => {
+  event.preventDefault();
+  const data = Object.fromEntries([...new FormData(form)].map(([key, it]) => [key, it instanceof File ? it.name : it]));
+  sent({ ...data, isByHand: true });
+  form.closest('[role=dialog]').remove();
+};`;
+export const HELP_FORM = '/apply-here';
+function portal(variant: Variant): string {
+  const acts: Partial<Record<Variant, string>> = {
+    'one-press': 'sent({ isByHand: true }); event.target.remove();',
+    'follow-tab': `window.open('${HELP_FORM}?v=ok');`,
+    follow: `location.assign('${addressOf('greenhouse', 'ok')}');`,
+    'sign-in-first': `document.querySelector('#window').innerHTML = '<form><h2>Sign in</h2><label>Email <input type="email" name="login"></label><label>Password <input type="password"></label><button type="button" id="in">Sign in</button></form>'; document.querySelector('#in').onclick = open;`,
+  };
+  return page(
+    `<header><form role="search"><label>Location <input name="where"></label><button>Search</button></form></header>
+<button id="apply">Apply now</button>
+<form id="alerts"><p>Get job alerts by email</p><label>Email <input type="email" name="alert"></label><button type="button">Send me jobs</button></form>
+<div id="window"></div><template id="form">${APPLY_WINDOW}</template>${variant === 'captcha' ? CHALLENGE : ''}`,
+    `const open = () => {
+  document.querySelector('#window').replaceChildren(document.querySelector('#form').content.cloneNode(true));
+  ${APPLY_SCRIPT}
+};
+document.querySelector('#apply').onclick = (event) => { ${acts[variant] ?? 'open();'} };`,
+  );
+}
+
+const FORMS: Partial<Record<RunnerSite, (variant: Variant) => string>> = {
   ...{ greenhouse, lever, ashby, naukri, linkedin, indeed },
 };
 
@@ -533,6 +602,7 @@ export function pageAt(address: string): string | null {
     return page('<h3 data-qa="msg-submit-success">Application submitted!</h3>');
   }
   if (address === COMPANY) return page('<button>Apply here</button>');
+  if (url.pathname === HELP_FORM) return page(APPLY_WINDOW, APPLY_SCRIPT);
   if (url.hostname === 'smartapply.indeed.com') return indeedStep(url);
   const site = (Object.keys(PATHS) as RunnerSite[]).find(
     (key) => PATHS[key] === `${url.origin}${url.pathname}`,
@@ -552,5 +622,5 @@ export function pageAt(address: string): string | null {
   if (variant === 'limit') {
     return page('<div role="alert">Your daily quota has been expired. Come back tomorrow.</div>');
   }
-  return FORMS[site](variant);
+  return (FORMS[site] ?? portal)(variant);
 }

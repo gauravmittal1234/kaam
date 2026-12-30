@@ -77,14 +77,13 @@ if (linkedin === 'no') {
 // A test cannot press Chrome's own icon, which is what allows a page to be read. Its build may
 // read the sites it answers for itself instead. The build people get never has these.
 if (process.argv.includes('--e2e')) {
-  manifest.host_permissions.push(
-    'https://*.linkedin.com/*',
-    'https://*.indeed.com/*',
-    'https://*.naukri.com/*',
-    'https://*.greenhouse.io/*',
-    'https://*.lever.co/*',
-    'https://*.ashbyhq.com/*',
-  );
+  const sites = [
+    ...['linkedin.com', 'indeed.com', 'naukri.com', 'greenhouse.io', 'lever.co', 'ashbyhq.com'],
+    ...['foundit.in', 'shine.com', 'timesjobs.com', 'instahyre.com', 'hirist.tech', 'hirist.com'],
+    ...['iimjobs.com', 'cutshort.io', 'apna.co', 'internshala.com', 'wellfound.com'],
+    ...['workindia.in', 'glassdoor.co.in', 'glassdoor.com'],
+  ];
+  manifest.host_permissions.push(...sites.map((site) => `https://*.${site}/*`));
 }
 writeFileSync(new URL('manifest.json', outdir), JSON.stringify(manifest, null, 2) + '\n');
 console.log(

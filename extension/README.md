@@ -102,9 +102,11 @@ Needs Chrome or Edge 116 or later.
 
 ### Applying to approved jobs
 
-`panel/apply/`, in the same extension. A person approves a job in Rolish. This part opens it in a tab they can see, fills in the form, attaches the resume, sends it once and looks for the site's own confirmation. Nothing happens on a site until it is switched on in the panel's "Apply" tab, where its rules are read first and Chrome asks for that switch alone. One switch, "Company career pages", covers Greenhouse, Lever and Ashby: nobody has to know those names (`PLACES` in `sites.ts`). LinkedIn and Indeed forbid such tools in plain words, so their switch says that first and is called "Use it anyway".
+`panel/apply/`, in the same extension. A person approves a job in Rolish. This part opens it in a tab they can see, fills in the form, attaches the resume, sends it once and looks for the site's own confirmation. **The one switch is in Rolish** ("Job sites"), where the rules of each site are read first. The panel has none: it lists the sites that are on there and how each stands, asks Chrome for a site when Chrome has not allowed it ("Allow in Chrome"), and can pause everything. Before each application the runner asks Rolish again which sites are on, and does nothing on any other. "Company career pages" stands for Greenhouse, Lever and Ashby (`PLACES` in `sites.ts`).
 
-**The first one is theirs.** On a site with a sign-in, the person makes the last press until Rolish says otherwise (`mayPress`) and one application has been confirmed in this browser (`apply:proven`). The form is left open, Rolish hears `needs_you` with `send`, and when the site confirms it hears `applied`. On Indeed it is always theirs. Each site has a number for the day, counted here (`perDay`). A portal's "Apply on company site" is followed; the form is filled in there if that page is one of ours and switched on.
+**The first one is theirs.** On a site with a sign-in, the person makes the last press until Rolish says otherwise (`mayPress`) and one application has been confirmed in this browser (`apply:proven`). The form is left open, Rolish hears `needs_you` with `send`, and when the site confirms it hears `applied`. On Indeed it is always theirs. Each site has a number for the day, counted here (`perDay`). A portal's "Apply on company site" is followed; the form is filled in there if that page is one of ours and switched on. Such a one counts for the company page's system, never for the portal: Rolish hears it as `appliedOn`.
+
+**Sites whose form we do not know** (Foundit, Shine, TimesJobs, Instahyre, Hirist, IIMJobs, Cutshort, Apna, Internshala, Wellfound, WorkIndia, Glassdoor) are one table, `HELPED` in `sites.ts`, and one way of working, `help.ts`. The job opens in a tab. The person presses "Apply" and every other button. Rolish fills in only what it is certain of by words, kind and unit (`certain.ts`), leaves what is filled in already, puts a dashed line around what is theirs, and asks "Did it go through?". Their yes is told as `sent_by_person`, not as the site's word. A site that gets a recipe moves out of the table.
 
 | File                    | Job                                                                                                       |
 | ----------------------- | --------------------------------------------------------------------------------------------------------- |
@@ -112,18 +114,19 @@ Needs Chrome or Edge 116 or later.
 | `worker.ts`             | The runner's hands in Chrome: tabs, the alarm, messages                                                   |
 | `page.ts`, `sign.ts`    | In the tab: fills in, presses, watches. The sign at the top says so, with Stop                            |
 | `recipes/*.ts`          | One file for each site, all of the shape in `recipe.ts`                                                   |
+| `help.ts`, `certain.ts` | The sites without a recipe: what is certain is filled in, all presses are the person's                    |
 | `details.ts`            | How a form is built, without anything typed, for "Copy form details"                                      |
 | `match.ts`              | Which answer belongs to which question, or none                                                           |
 | `signs.ts`              | A check for a person, a code, a sign-in page, a limit                                                     |
-| `contract.ts`           | The app's `modules/apply/runner-contract.ts`, without the portals that have no recipe here yet            |
+| `contract.ts`           | The app's `modules/apply/runner-contract.ts`, byte for byte                                               |
 
 What it keeps to:
 
 - **Never twice.** Rolish hears "submitting", and `pressed` is written down, before the page may press. If either fails, nothing is pressed. After the press it only waits; no confirmation is reported as "could not confirm" and is not tried again. One that was pressed before (`resumed`) is only looked at: an open question form is carried on with, and nothing leads back to the first button.
-- **Never a guess.** An answer is used only for the very question it was given to, and only if it is one of the options. Pay, notice period, right to work, disability, gender, caste and age are never filled from the profile. A required question without an answer goes back to the person.
+- **Never a guess.** An answer is used only for the very question it was given to, and only if it is one of the options. Pay, notice period, right to work, disability, gender, caste and age are never filled from the profile. The one exception is `certain.ts`: on a form that the person sends themselves, notice, pay and years go in when the field says exactly what it counts in ("Current CTC (in lakhs)"); "Current CTC" alone stays empty. A required question without an answer goes back to the person.
 - **No tricks.** It solves no CAPTCHA, types no code or password, reads no cookie, imitates no hand and hides nothing. At any of these it stops and leaves the tab to the person.
 - Rolish hears only how it went, the questions of the form, and the site's own words of confirmation.
 
-**Seen and not seen.** [`RECIPES.md`](RECIPES.md) says for each site what we saw and what we assume. The forms of Naukri, LinkedIn and Indeed were **not seen at all**. No real application has been sent on any site. A person must try each once: [`MANUAL_TEST.md`](MANUAL_TEST.md#try-applying-from-the-side-panel).
+**Seen and not seen.** [`RECIPES.md`](RECIPES.md) says for each site what we saw and what we assume. The forms of all fifteen portals were **not seen at all**. No real application has been sent on any site. A person must try each once: [`MANUAL_TEST.md`](MANUAL_TEST.md#try-applying-from-the-side-panel).
 
 **Tests.** `test/apply-*.test.ts` for matching and state. `e2e/apply.spec.ts` runs the real build against our own copies of the forms (`e2e/forms.ts`) and a fake Rolish (`e2e/fake-rolish.ts`); its Chromium can find no host but this computer. `APPLY_SHOTS=<folder>` keeps a picture of each screen. When a site changes, change its copy first, see the test fail, then change the recipe.

@@ -15,7 +15,11 @@ export type SignState =
   | 'check'
   | 'apply'
   | 'next'
-  | 'left';
+  | 'left'
+  | 'help'
+  | 'helped'
+  | 'went'
+  | 'unheard';
 
 const WORDS: Record<SignState, string> = {
   filling: 'Rolish is filling in this form',
@@ -33,6 +37,10 @@ const WORDS: Record<SignState, string> = {
   apply: 'Press Apply yourself, Rolish does the rest',
   next: 'Read this, then press the button yourself',
   left: 'Going to the company page',
+  help: 'Press Apply, Rolish helps you fill in',
+  helped: 'Check it, then send it yourself',
+  went: 'Did it go through?',
+  unheard: 'Rolish did not hear it. Again?',
 };
 const CAN_STOP: readonly SignState[] = [
   'filling',
@@ -41,6 +49,8 @@ const CAN_STOP: readonly SignState[] = [
   'check',
   'apply',
   'next',
+  'help',
+  'helped',
 ];
 
 const STYLE = `
@@ -53,10 +63,16 @@ span { overflow: hidden; text-overflow: ellipsis; }
 div:not(:has(button)) { padding-right: 16px; }
 button { flex: none; min-height: 28px; padding: 0 12px; border: 0; border-radius: 6px; background: #ffb020;
   color: #12142b; font: inherit; cursor: pointer; }
+button + button { margin-left: -4px; background: rgba(255, 255, 255, 0.16); color: #fff; }
 button:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }`;
 
 let host: HTMLElement | null = null;
-export function showSign(state: SignState, stop: () => void): void {
+/** `words` instead of the usual ones, and buttons to answer with. */
+export interface SignMore {
+  words?: string;
+  acts?: readonly (readonly [string, () => void])[];
+}
+export function showSign(state: SignState, stop: () => void, more: SignMore = {}): void {
   if (!host?.isConnected) {
     host = h('rolish-sign' as 'div');
     host.attachShadow({ mode: 'open' });
@@ -67,7 +83,10 @@ export function showSign(state: SignState, stop: () => void): void {
     h(
       'div',
       { role: 'status' },
-      h('span', {}, WORDS[state]),
+      h('span', {}, more.words ?? WORDS[state]),
+      ...(more.acts ?? []).map(([name, act]) =>
+        h('button', { type: 'button', onclick: act }, name),
+      ),
       CAN_STOP.includes(state) ? h('button', { type: 'button', onclick: stop }, 'Stop') : null,
     ),
   );

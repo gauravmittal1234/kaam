@@ -264,6 +264,15 @@ export function said(it: Element | null | undefined): string {
   return /^(.{3,}?)\s?\1$/.exec(words)?.[1] ?? words;
 }
 
+/** A label may stand around its own field: the words of a list in it are not the question's. */
+function labelOf(it: HTMLElement): HTMLElement | null {
+  const label = (it as HTMLInputElement).labels?.[0]?.cloneNode(true) as HTMLElement | undefined;
+  all('select,textarea,datalist', label ?? document.createElement('i')).forEach((one) =>
+    one.remove(),
+  );
+  return label ?? null;
+}
+
 /**
  * Put a file into a list of files kept on the site, and see that this one is chosen. An older one
  * of the same name may be another resume, so one more of that name has to appear.
@@ -356,11 +365,11 @@ export function plainFields(form: HTMLElement, isOurs: (it: HTMLElement) => bool
     const isOneTick = it.type === 'checkbox' && mine.length === 1;
     const over =
       said(one('legend', box ?? block)) ||
-      (isChoice && !isOneTick ? '' : said(it.labels?.[0])) ||
+      (isChoice && !isOneTick ? '' : said(labelOf(it))) ||
       said(byId) ||
       (box ?? it).getAttribute('aria-label') ||
       said(block);
-    const raw = `${textOf(one('legend', box ?? block))} ${isChoice && !isOneTick ? '' : textOf(it.labels?.[0])}`;
+    const raw = `${textOf(one('legend', box ?? block))} ${isChoice && !isOneTick ? '' : textOf(labelOf(it))}`;
     const described: Described = {
       label: over,
       isRequired:

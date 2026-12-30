@@ -25,6 +25,7 @@ import {
   type Stop,
   type Talk,
 } from './recipe';
+import { help } from './help';
 import { ashby } from './recipes/ashby';
 import { greenhouse } from './recipes/greenhouse';
 import { lever } from './recipes/lever';
@@ -36,7 +37,8 @@ import { captcha, code, stopSign, wrongFields } from './signs';
 import { describeForm } from './details';
 import { APPLY_SITES, isOnSite, placeOf } from './sites';
 
-const RECIPES: Record<RunnerSite, Recipe> = {
+/** On the others the person applies, and `help.ts` puts in what is certain. */
+const RECIPES: Partial<Record<RunnerSite, Recipe>> = {
   ...{ greenhouse, lever, ashby, naukri, linkedin, indeed },
 };
 
@@ -78,7 +80,7 @@ const press: Press = async (onward, look) => {
   if (onward) {
     if (isHalt()) throw new Halted();
     // Whatever a recipe hands over: the last button has its own road, further down.
-    if (onward === RECIPES[current].button()) throw new Error('This is the last press.');
+    if (onward === RECIPES[current]?.button()) throw new Error('This is the last press.');
     onward.click();
     const found = await until(look, 8000);
     if (found) return found;
@@ -211,7 +213,7 @@ const blocksOf = (form: HTMLElement) =>
 let theirFields: Record<string, string> = {};
 function describe(): string {
   try {
-    const root = RECIPES[current].form() ?? document.body;
+    const root = RECIPES[current]?.form() ?? document.body;
     return describeForm(root, placeOf(current).name, theirFields);
   } catch {
     return '';
@@ -238,7 +240,7 @@ async function lookOn(site: RunnerSite | null): Promise<void> {
   const mine = turn;
   const recipe = RECIPES[site ?? current];
   for (const end = Date.now() + LOOK_ON; Date.now() < end && mine === turn;) {
-    const proof = recipe.confirmed();
+    const proof = recipe?.confirmed();
     if (proof) {
       sign('sent');
       await say({ kind: 'apply:confirmed', proof });
@@ -366,12 +368,21 @@ async function work(told: Told): Promise<void> {
   }
   if (told.do === 'watch') {
     current = told.site;
-    return watch(RECIPES[told.site], told);
+    const known = RECIPES[told.site];
+    return known && watch(known, told);
+  }
+  if (told.do === 'help') {
+    current = told.site;
+    const mine = turn;
+    // It is theirs, for as long as they like: no signs of life.
+    isOver = true;
+    return help(told, RECIPES[told.site] ?? null, { say, isMine: () => mine === turn });
   }
   if (told.do !== 'fill' || !isOnSite(told.site, location.href)) return;
   current = told.site;
   theirFields = told.fields;
   const recipe = RECIPES[told.site];
+  if (!recipe) return;
   sign('filling');
   const filled = await fill(recipe, told);
   if (filled === 'already') {

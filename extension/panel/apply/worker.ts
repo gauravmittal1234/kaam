@@ -1,21 +1,15 @@
 import { ROLISH_ORIGIN } from '../../src/config';
 import { ACCOUNT_KEY, type Account } from '../state';
+import { allowedSites } from './allowed';
 import { ApplyApi } from './api';
 import type { Again, FromPage, FromPanel, Halt } from './messages';
 import { Runner, type Browser, type Store } from './runner';
-import { APPLY_SITES, isOnSite, placeOf, SITE_KEYS } from './sites';
-import { KEYS, LIMITS, type Run, type SiteChoices } from './state';
+import { isOnSite, SITE_KEYS } from './sites';
+import { KEYS, LIMITS, type Run } from './state';
 
 const ALARM = 'apply';
 /** Kept when the browser closes. The rest lives as long as the browser does. */
-const KEPT: readonly string[] = [
-  KEYS.pause,
-  KEYS.sites,
-  KEYS.gone,
-  KEYS.proven,
-  KEYS.sent,
-  ACCOUNT_KEY,
-];
+const KEPT: readonly string[] = [KEYS.pause, KEYS.on, KEYS.gone, ACCOUNT_KEY];
 const areaOf = (key: string) =>
   KEPT.includes(key) ? chrome.storage.local : chrome.storage.session;
 const store: Store = {
@@ -79,21 +73,9 @@ const browser: Browser = {
     ),
 };
 
-async function allowedSites() {
-  const choices = (await store.get<SiteChoices>(KEYS.sites)) ?? {};
-  const allowed = await Promise.all(
-    SITE_KEYS.map(
-      async (key) =>
-        choices[placeOf(key).key] !== undefined &&
-        (await chrome.permissions.contains({ origins: [APPLY_SITES[key].origin] })),
-    ),
-  );
-  return SITE_KEYS.filter((_, index) => allowed[index]);
-}
-
 /**
  * The runner in Chrome. Every listener is set when the worker starts, so that Chrome can wake it
- * for them. With no site switched on, or after Stop, there is no alarm, and nothing here does anything.
+ * for them. With no site on in Rolish, or after Stop, there is no alarm, and nothing here does anything.
  */
 export function startApplying(): void {
   const api = new ApplyApi(
@@ -105,7 +87,7 @@ export function startApplying(): void {
   const setAlarm = async () => {
     const isNeeded =
       (await store.get<Run>(KEYS.run)) !== null ||
-      ((await store.get(KEYS.pause)) === null && (await allowedSites()).length > 0);
+      ((await store.get(KEYS.pause)) === null && (await runner.sites()).length > 0);
     if (!isNeeded) await chrome.alarms.clear(ALARM);
     else if (!(await chrome.alarms.get(ALARM))) {
       await chrome.alarms.create(ALARM, { periodInMinutes: 1 });
@@ -143,6 +125,7 @@ export function startApplying(): void {
         if (message.kind === 'apply:stop') settle(runner.stop());
         else if (message.kind === 'apply:go') settle(runner.go());
         else if (message.kind === 'apply:look') settle(runner.check());
+        else if (message.kind === 'apply:sent') settle(runner.sentAsTheySay(message.job));
         return false;
       }
       const tabId = sender.tab?.id;

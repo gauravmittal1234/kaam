@@ -7,14 +7,15 @@ do. Nothing was typed into a real form or sent to a real company while these wer
 A wrong guess does not send anything: a page that is not as the recipe expects ends as "The page
 has changed", and the panel offers "Copy form details", which can be sent to us to mend the recipe.
 
-| Site       | Date        | Seen                                                                                                        | Assumed                                                                                                 | Last press                               |
-| ---------- | ----------- | ----------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- | ---------------------------------------- |
-| Greenhouse | 30 Dec 2026 | The form, its fields, lists and file box, on public jobs                                                    | The page after sending, from its public code                                                            | Rolish                                   |
-| Lever      | 30 Dec 2026 | The form and its fields, on public jobs                                                                     | The page after sending                                                                                  | Rolish                                   |
-| Ashby      | 30 Dec 2026 | The form and its fields, on two public jobs. The names of its success and failure boxes, in its public code | How the success box looks                                                                               | Rolish                                   |
-| Naukri     | 30 Dec 2026 | Nothing: it refused our browser                                                                             | All of it, from open-source projects: the Apply button, the chat with questions, "successfully applied" | The person's the first time, then Rolish |
-| LinkedIn   | 31 Dec 2026 | Nothing behind the sign-in                                                                                  | All of it. See below                                                                                    | The person's the first time, then Rolish |
-| Indeed     | 31 Dec 2026 | Nothing behind the sign-in                                                                                  | All of it. See below                                                                                    | Always the person's                      |
+| Site          | Date        | Seen                                                                                                        | Assumed                                                                                                 | Last press                               |
+| ------------- | ----------- | ----------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- | ---------------------------------------- |
+| Greenhouse    | 30 Dec 2026 | The form, its fields, lists and file box, on public jobs                                                    | The page after sending, from its public code                                                            | Rolish                                   |
+| Lever         | 30 Dec 2026 | The form and its fields, on public jobs                                                                     | The page after sending                                                                                  | Rolish                                   |
+| Ashby         | 30 Dec 2026 | The form and its fields, on two public jobs. The names of its success and failure boxes, in its public code | How the success box looks                                                                               | Rolish                                   |
+| Naukri        | 30 Dec 2026 | Nothing: it refused our browser                                                                             | All of it, from open-source projects: the Apply button, the chat with questions, "successfully applied" | The person's the first time, then Rolish |
+| LinkedIn      | 31 Dec 2026 | Nothing behind the sign-in                                                                                  | All of it. See below                                                                                    | The person's the first time, then Rolish |
+| Indeed        | 31 Dec 2026 | Nothing behind the sign-in                                                                                  | All of it. See below                                                                                    | Always the person's                      |
+| The 12 others | 31 Dec 2026 | Nothing                                                                                                     | Nothing: there is no recipe. See the end                                                                | Every press is the person's              |
 
 ## LinkedIn, Easy Apply
 
@@ -28,7 +29,7 @@ September 2026:
 - the number of a phone and its country are two fields; a city must be picked from a list
 - "Follow (company)" is ticked by LinkedIn. Rolish takes the tick away
 - the window at the end says "Application sent" or "Your application was sent to (company)"
-- the words of the daily limit, and of the pause for applying too fast. Both switch the site off
+- the words of the daily limit, and of the pause for applying too fast. Both switch the site off in Rolish
 
 Our own guess: after an upload the new resume shows its file name and is the chosen one. If Rolish
 cannot see that, it stops and sends nothing.
@@ -54,6 +55,30 @@ and Rolish fills in the next step. The last press is the person's every time.
 
 Our own guess: how the list of resumes looks after an upload. If Rolish cannot see that the new one
 is chosen, it stops.
+
+## The 12 others: opened and helped
+
+Foundit, Shine, TimesJobs, Instahyre, Hirist, IIMJobs, Cutshort, Apna, Internshala, Wellfound,
+WorkIndia, Glassdoor. No recipe, because one would be a guess. `help.ts` does the same on all:
+
+- the person presses "Apply". Before that nothing is filled in
+- only a form that this press brought up is touched, never a search box or a form for job alerts
+- filled in: name, email, phone, city, notice period, pay, years, resume, cover note and saved
+  answers, each only when the field's words and kind leave no doubt. Pay and years also need the
+  unit in the form. What stands there already stays
+- everything else gets a dashed line, until the person has filled it in
+- a page with a sign-in, a check or a code is left alone. A CAPTCHA box inside the form counts:
+  as long as it is in sight nothing is filled in
+- after "Apply", "Submit" or "Send", when no form is left: "Did it go through?"
+
+What may go wrong on a real page: a form without the usual HTML labels is not recognised, and a
+form that says "Apply" on a link or button in other words does not start the help. Then the person
+fills it in, and nothing worse happens.
+
+**Instahyre** is the one of which we know more. An open-source project (its author says he looked at
+the live page, signed in) describes a window without any field: one press on "Apply" sends the
+profile, and the window then moves on to the next job, or offers to apply to all similar ones. A
+recipe would save that one press and could send to a job nobody approved, so there is none.
 
 ## To try a recipe on the real site
 

@@ -78,7 +78,9 @@ describe('what applying may do', () => {
       ORIGIN,
       '0.1.0',
     );
-    for (const { origin } of Object.values(APPLY_SITES)) expect(optional).toContain(origin);
+    for (const { origins } of Object.values(APPLY_SITES)) {
+      for (const origin of origins) expect(optional).toContain(origin);
+    }
     expect(read('panel.ts').match(/permissions\s*\.request/g)).toHaveLength(1);
   });
 
@@ -97,6 +99,8 @@ describe('what applying may do', () => {
     expect(read('apply/page.ts').match(/\w+\.click\(\)/g)).toEqual([
       ...['onward.click()', 'link.click()', 'button.click()'],
     ]);
+    // Where the person applies themselves, nothing is pressed or sent for them.
+    expect(read('apply/help.ts')).not.toMatch(/click\(|submit\(|requestSubmit|dispatchEvent/);
     expect(read('apply/page.ts')).toMatch(/hasPressed = true;\s+button\.click\(\);/);
   });
 });

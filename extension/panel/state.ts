@@ -10,8 +10,9 @@ import {
   type TodayResponse,
 } from './contract';
 import type { ApplyList } from './apply/api';
-import type { PlaceKey } from './apply/sites';
-import type { Past, Pause, Run, Sent, SiteChoices } from './apply/state';
+import type { RunnerSite } from './apply/contract';
+import type { Place } from './apply/sites';
+import type { Past, Pause, Run } from './apply/state';
 import type { Visit } from './visit';
 
 export type Tab = 'page' | 'today' | 'answers' | 'apply';
@@ -39,15 +40,14 @@ export interface Applying {
   run: Run | null;
   past: Past[];
   pause: Pause;
-  sites: SiteChoices;
-  /** How many went out today, for each site. */
-  sent: Sent;
-  /** Null: this Rolish does not say what waits. */
+  /** The sites that Chrome lets this browser open. */
+  allowed: RunnerSite[];
+  /** What waits, and which sites are on. Null: Rolish has not said it. */
   list: ApplyList | null;
   /** When it said so. What ended here after that is newer. */
   listAt: number;
-  /** The switch whose rules are being read before it goes on. */
-  asking: PlaceKey | null;
+  /** Asked whether these went through, they said not yet. */
+  notYet: number[];
 }
 
 /** Everything the panel shows. It lives in memory only; the account alone is kept. */
@@ -154,11 +154,10 @@ export const newState = (): State => ({
     run: null,
     past: [],
     pause: null,
-    sites: {},
-    sent: {},
+    allowed: [],
     list: null,
     listAt: 0,
-    asking: null,
+    notYet: [],
   },
   busy: null,
   problem: null,
@@ -199,10 +198,12 @@ export interface Panel {
   loadAnswers: (roleId: number | null) => void;
   showPay: () => void;
   downloadResume: () => void;
-  /** Read a site's rules first (its key), or close them again. */
-  askSite: (site: PlaceKey | null) => void;
-  allowSite: (site: PlaceKey) => void;
-  forbidSite: (site: PlaceKey) => void;
+  /** Chrome asks its own question, for these sites alone. */
+  allowPlace: (place: Pick<Place, 'name' | 'sites'>) => void;
+  askRolish: () => void;
+  /** "Did it go through?" */
+  wentThrough: (job: { id: number; site: RunnerSite; title: string; company: string }) => void;
+  notYet: (id: number) => void;
   stopApplying: () => void;
   goOnApplying: () => void;
   showTab: (tabId: number) => void;

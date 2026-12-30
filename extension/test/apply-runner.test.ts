@@ -1,10 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { PanelApiError } from '../panel/api';
-import { ApplyApi, listResponseSchema } from '../panel/apply/api';
-import type { NextTask, Report, RunnerSite } from '../panel/apply/contract';
+import { ApplyApi, listResponseSchema, type SiteRow } from '../panel/apply/api';
+import { RUNNER_SITES, type NextTask, type Report, type RunnerSite } from '../panel/apply/contract';
 import { Runner, type Entered } from '../panel/apply/runner';
 import { isOnSite } from '../panel/apply/sites';
-import { dayOf, KEYS, LIMITS, type Past, type Run } from '../panel/apply/state';
+import { KEYS, LIMITS, type Past, type Run } from '../panel/apply/state';
 
 const START = Date.parse('2026-12-30T10:00:00Z');
 const MINUTE = 60_000;
@@ -30,7 +30,10 @@ let reports: [number, Report][];
 let refuse: ((report: Report) => Error | null) | null;
 let isTabOpen: boolean;
 let entered: Entered;
+/** On in Rolish, allowed in Chrome, and all for today. */
 let on: RunnerSite[];
+let full: RunnerSite[];
+let allowed: RunnerSite[];
 let landed: RunnerSite | null;
 let runner: Runner;
 const browser = {
@@ -44,6 +47,11 @@ const browser = {
   isOpen: async () => isTabOpen,
 };
 const rolish = {
+  sites: async () =>
+    RUNNER_SITES.map((site) => ({
+      ...{ site, isOn: on.includes(site), mayPress: site !== 'indeed', perDay: 15, usedToday: 0 },
+      stopped: on.includes(site) ? (full.includes(site) ? ('limit' as const) : null) : 'off',
+    })) as SiteRow[],
   next: vi.fn(async () => queue.shift() ?? null),
   report: vi.fn(async (id: number, report: Report) => {
     const error = refuse?.(report);
@@ -64,7 +72,7 @@ const wakeUp = () =>
         else kept.set(key, structuredClone(value));
       },
     },
-    async () => on,
+    async () => allowed,
     () => now,
   );
 const run = () => kept.get(KEYS.run) as Run | undefined;
@@ -82,6 +90,8 @@ beforeEach(() => {
   isTabOpen = true;
   entered = 'in';
   on = ['greenhouse'];
+  full = [];
+  allowed = [...RUNNER_SITES];
   landed = null;
   vi.clearAllMocks();
   runner = wakeUp();
@@ -345,17 +355,17 @@ describe('when the person is needed', () => {
     '%s: its tab stays in front and nothing opens over it',
     async (reason) => {
       queue = [task(7), task(8)];
-      kept.set(KEYS.sites, { company: 'x', naukri: 'y' });
+      on = ['greenhouse', 'naukri'];
       await fillIn();
       await runner.hear(41, { kind: 'apply:needs', reason, isUnsent: true });
       await runner.wake();
       expect(browser.front).toHaveBeenCalledWith(41);
       expect(browser.open).toHaveBeenCalledTimes(1);
       expect(kept.get(KEYS.pause)).toBe('you');
-      // A site that says stop is switched off here too.
-      expect(Object.keys(kept.get(KEYS.sites) as object)).toEqual(
-        reason === 'blocked' ? ['naukri'] : ['company', 'naukri'],
-      );
+      // A site that says stop is off here at once, before Rolish says so.
+      expect(
+        (kept.get(KEYS.on) as SiteRow[]).flatMap(({ site, isOn }) => (isOn ? [site] : [])),
+      ).toEqual(reason === 'blocked' ? ['naukri'] : ['greenhouse', 'naukri']);
     },
   );
 
@@ -394,7 +404,6 @@ it('what they sent by hand is never sent again, also when Rolish hears of it lat
 });
 
 it('another account finds nothing of the one before', async () => {
-  kept.set(KEYS.sites, { company: 'x' });
   await fillIn();
   await runner.forget();
   expect([...kept.keys()]).toEqual([]);
@@ -482,7 +491,7 @@ describe('a portal they sign in to', () => {
   const send = { state: 'needs_you', reason: 'send' };
 
   it('gets the first press from the person, and the next one from Rolish', async () => {
-    queue.push(naukri(8));
+    queue = [naukri(7, { mayPress: false }), naukri(8)];
     await fillIn();
     expect(await runner.hear(41, ready)).toEqual({ do: 'yours' });
     expect(reports).toEqual([[7, send]]);
@@ -491,7 +500,6 @@ describe('a portal they sign in to', () => {
     expect(kept.get(KEYS.pause)).toBe('you');
     await runner.hear(41, { kind: 'apply:confirmed', proof: 'Applied' });
     expect(reports.at(-1)).toEqual([7, { state: 'applied', proof: 'Applied' }]);
-    expect(kept.get(KEYS.proven)).toEqual({ naukri: now });
     // The next one follows by itself.
     expect(run()?.task.id).toBe(8);
     await runner.loaded(41);
@@ -499,51 +507,52 @@ describe('a portal they sign in to', () => {
     expect(await runner.hear(41, ready)).toMatchObject({ do: 'press' });
   });
 
-  it('gets no press when Rolish says it may not, whatever this browser remembers', async () => {
-    kept.set(KEYS.proven, { naukri: 1 });
+  it('gets no press when Rolish says it may not', async () => {
     queue = [naukri(7, { mayPress: false })];
     await fillIn();
     expect(await runner.hear(41, ready)).toEqual({ do: 'yours' });
     expect(reports).toEqual([[7, send]]);
   });
 
-  it('is not proven by a page that says "applied before"', async () => {
-    await fillIn();
-    await runner.hear(41, { kind: 'apply:confirmed', proof: 'Applied before' });
-    expect(kept.get(KEYS.proven)).toBeUndefined();
-  });
-
   it('on Indeed every last press is theirs', async () => {
     on = ['indeed'];
-    kept.set(KEYS.proven, { indeed: 1 });
     queue = [task(7, { site: 'indeed', url: 'https://in.indeed.com/viewjob?jk=1' })];
     await fillIn();
     expect(await runner.hear(41, ready)).toEqual({ do: 'yours' });
   });
 
-  it('is not asked for after its number for the day, until the next day in India', async () => {
-    kept.set(KEYS.sent, { naukri: { day: dayOf(now), count: 24 } });
-    kept.set(KEYS.proven, { naukri: 1 });
+  it('is not pressed after a 409, and the panel says why', async () => {
+    refuse = ({ state }) => (state === 'submitting' ? new PanelApiError('conflict', 'x') : null);
     await fillIn();
-    await runner.hear(41, ready);
-    await runner.hear(41, { kind: 'apply:confirmed', proof: 'Applied' });
-    rolish.next.mockClear();
-    await runner.go();
-    expect(rolish.next).not.toHaveBeenCalled();
-    now += 24 * 60 * MINUTE;
-    await runner.go();
-    expect(rolish.next).toHaveBeenCalledWith(['naukri']);
+    expect(await runner.hear(41, ready)).toEqual({ do: 'nothing' });
+    expect(reports).toEqual([[7, { state: 'stopped' }]]);
+    expect(past()[0]).toMatchObject({ state: 'stopped', detail: 'refused' });
+  });
+
+  it('is left to them at the company’s page after a 409 there', async () => {
+    on = ['naukri', 'lever'];
+    refuse = ({ state }) => (state === 'submitting' ? new PanelApiError('conflict', 'x') : null);
+    await fillIn();
+    await runner.hear(41, { kind: 'apply:away', href: null });
+    landed = 'lever';
+    await runner.loaded(41);
+    await runner.hear(41, hello);
+    expect(await runner.hear(41, ready)).toEqual({ do: 'nothing' });
+    const left = { state: 'needs_you', reason: 'other_site', appliedOn: 'lever' };
+    expect(reports).toEqual([[7, left]]);
   });
 
   it('goes on at the company’s page only when that one is switched on', async () => {
     const away = { kind: 'apply:away', href: null } as const;
+    on = ['naukri', 'lever'];
+    allowed = ['naukri'];
     await fillIn();
     expect(await runner.hear(41, away)).toEqual({ do: 'leave' });
     await runner.opened(52, 41);
     landed = 'lever';
     await runner.loaded(52);
     expect(run()?.step).toBe('leaving');
-    on = ['naukri', 'lever'];
+    allowed = ['naukri', 'lever'];
     await runner.loaded(52);
     expect(run()).toMatchObject({ step: 'opening', site: 'lever', tabId: 52 });
     expect(await runner.hear(52, hello)).toMatchObject({ do: 'fill', site: 'lever' });
@@ -551,16 +560,32 @@ describe('a portal they sign in to', () => {
     expect(await runner.hear(52, ready)).toMatchObject({ do: 'press' });
   });
 
-  it('leaves the last press to them there too, while Rolish says that it may not', async () => {
+  it('counts one that led to a company’s page for that page, never for the portal', async () => {
     on = ['naukri', 'lever'];
+    // No first one on Naukri yet. The company's page needs none.
     queue = [naukri(7, { mayPress: false })];
     await fillIn();
     await runner.hear(41, { kind: 'apply:away', href: null });
     landed = 'lever';
     await runner.loaded(41);
     await runner.hear(41, hello);
-    expect(await runner.hear(41, ready)).toEqual({ do: 'yours' });
-    expect(reports).toEqual([[7, send]]);
+    expect(await runner.hear(41, ready)).toMatchObject({ do: 'press' });
+    expect(reports.at(-1)).toEqual([7, { state: 'submitting', appliedOn: 'lever' }]);
+    await runner.hear(41, { kind: 'apply:confirmed', proof: 'Submitted' });
+    expect(reports.at(-1)).toEqual([
+      7,
+      { state: 'applied', proof: 'Submitted', appliedOn: 'lever' },
+    ]);
+  });
+
+  it('does not go on at a company’s page that has had enough for today', async () => {
+    on = ['naukri', 'lever'];
+    full = ['lever'];
+    await fillIn();
+    await runner.hear(41, { kind: 'apply:away', href: null });
+    landed = 'lever';
+    await runner.loaded(41);
+    expect(run()?.step).toBe('leaving');
   });
 
   it('leaves an unknown company page to them, after a while', async () => {
@@ -571,5 +596,114 @@ describe('a portal they sign in to', () => {
     now += MINUTE;
     await runner.wake();
     expect(reports.at(-1)).toEqual([7, { state: 'needs_you', reason: 'other_site' }]);
+  });
+});
+
+describe('the switch in Rolish', () => {
+  it('is the only one: a site that is not on there is not asked for, whatever Chrome allows', async () => {
+    on = ['lever'];
+    await runner.wake();
+    expect(rolish.next).toHaveBeenCalledWith(['lever']);
+    // Rolish hands out one of another site all the same: it is not opened.
+    queue = [task(8)];
+    await runner.go();
+    expect(browser.open).not.toHaveBeenCalled();
+  });
+  it('is asked each time, and is not enough without Chrome', async () => {
+    queue = [];
+    await runner.go();
+    expect(rolish.next).toHaveBeenCalledTimes(1);
+    on = [];
+    await runner.go();
+    on = ['greenhouse'];
+    allowed = ['lever'];
+    await runner.go();
+    expect(rolish.next).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('a site whose form we do not know', () => {
+  const foundit = (more: Partial<NextTask> = {}) =>
+    task(7, {
+      site: 'foundit',
+      url: 'https://www.foundit.in/job/product-manager-1234567',
+      ...more,
+    });
+  const left = { state: 'needs_you', reason: 'by_hand' };
+  const open = async () => {
+    const told = await fillIn();
+    expect(await runner.hear(41, ready)).toEqual({ do: 'yours' });
+    return told;
+  };
+  beforeEach(() => {
+    on = ['foundit', 'lever'];
+    queue = [foundit()];
+    landed = 'foundit';
+  });
+
+  it('is opened and left to them, also when Rolish says that it may press', async () => {
+    expect(await open()).toMatchObject({ do: 'help', isFirst: true, led: null });
+    expect(reports).toEqual([[7, left]]);
+    expect(browser.halt).not.toHaveBeenCalled();
+    expect(kept.get(KEYS.pause)).toBe('you');
+  });
+
+  it('is applied to when they say so, as their word, and the next one follows', async () => {
+    await open();
+    queue = [task(8, { site: 'lever', url: 'https://jobs.lever.co/x/1/apply' })];
+    expect(await runner.hear(41, { kind: 'apply:went' })).toEqual({ do: 'kept', isHeard: true });
+    expect(reports.at(-1)).toEqual([7, { state: 'sent_by_person' }]);
+    expect(past()[0]).toMatchObject({ state: 'applied', isTheirWord: true });
+    expect(kept.get(KEYS.help)).toEqual([]);
+    expect(run()?.task.id).toBe(8);
+  });
+
+  it('is asked again when Rolish did not hear them', async () => {
+    await open();
+    refuse = () => new Error('offline');
+    expect(await runner.hear(41, { kind: 'apply:went' })).toEqual({ do: 'kept', isHeard: false });
+    expect(past()[0]).toMatchObject({ state: 'needs_you', detail: 'unheard' });
+    refuse = null;
+    await runner.sentAsTheySay({ id: 7, site: 'foundit', title: 'x', company: 'y' });
+    expect(reports.at(-1)).toEqual([7, { state: 'sent_by_person' }]);
+    expect(past()).toHaveLength(1);
+  });
+
+  it('can be answered in the panel after Chrome was closed', async () => {
+    await runner.sentAsTheySay({ id: 7, site: 'foundit', title: 'x', company: 'y' });
+    expect(reports).toEqual([[7, { state: 'sent_by_person' }]]);
+  });
+
+  it('helps in a new tab only behind their press', async () => {
+    await open();
+    await runner.opened(50, 41);
+    expect(await runner.hear(50, hello)).toEqual({ do: 'nothing' });
+    await runner.hear(41, { kind: 'apply:hand', isSend: true, filled: 0 });
+    await runner.opened(51, 41);
+    const led = { isSend: true };
+    expect(await runner.hear(51, hello)).toMatchObject({ do: 'help', isFirst: false, led });
+    now += MINUTE;
+    expect(await runner.hear(41, hello)).toMatchObject({ do: 'help', led: null });
+  });
+
+  it('counts for the company’s page when their press led there', async () => {
+    await open();
+    landed = 'lever';
+    expect(await runner.hear(41, hello)).toEqual({ do: 'nothing' });
+    await runner.hear(41, { kind: 'apply:hand', isSend: true, filled: 0 });
+    expect(await runner.hear(41, hello)).toMatchObject({ do: 'help', site: 'lever' });
+    await runner.hear(41, { kind: 'apply:went' });
+    expect(reports.at(-1)).toEqual([7, { state: 'sent_by_person', appliedOn: 'lever' }]);
+  });
+
+  it('forgets what was for the form with the last of its tabs, and helps no more after Stop', async () => {
+    await open();
+    await runner.stop();
+    expect(browser.halt).toHaveBeenCalledWith(41);
+    expect(await runner.hear(41, hello)).toEqual({ do: 'nothing' });
+    await runner.go();
+    expect(browser.again).toHaveBeenCalledWith(41);
+    await runner.closed(41);
+    expect(kept.get(KEYS.help)).toEqual([]);
   });
 });

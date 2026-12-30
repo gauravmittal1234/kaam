@@ -1,27 +1,26 @@
 import { PanelApiError } from '../api';
+import type { SiteRow } from './api';
 import { reportSchema, type NextTask, type Report, type RunnerSite } from './contract';
 import type { FormFile, FromPage, Told } from './messages';
 import { APPLY_SITES, isOnSite, placeOf } from './sites';
 import {
-  dayOf,
+  elsewhere,
   holds,
-  isEnough,
   KEYS,
   LIMITS,
   overdue,
   pastOf,
-  sentToday,
   type Gone,
+  type Help,
   type Outcome,
   type Past,
   type Pause,
-  type Proven,
   type Run,
-  type Sent,
-  type SiteChoices,
 } from './state';
 
 export interface Rolish {
+  /** How each site stands there. */
+  sites(): Promise<SiteRow[]>;
   next(sites: RunnerSite[]): Promise<NextTask | null>;
   report(id: number, report: Report): Promise<void>;
   pdf(address: string): Promise<string>;
@@ -51,6 +50,8 @@ export interface Store {
   set(key: string, value: unknown): Promise<void>;
 }
 
+const MOST_KEPT = 4 * 1024 * 1024;
+
 /**
  * One application at a time, from "what is next" to what Rolish is told. It holds nothing in
  * memory that matters: every call reads where things stand and writes it before acting on it.
@@ -62,8 +63,8 @@ export class Runner {
     private readonly rolish: Rolish,
     private readonly browser: Browser,
     private readonly store: Store,
-    /** Switched on by the person, and allowed in Chrome. */
-    private readonly sites: () => Promise<RunnerSite[]>,
+    /** Those that Chrome lets us open. */
+    private readonly allowed: () => Promise<RunnerSite[]>,
     private readonly now: () => number = Date.now,
   ) {}
 
@@ -81,6 +82,15 @@ export class Runner {
     return { ...run, ...change, ...(change.step ? { at: this.now() } : {}) };
   }
 
+  /** How the sites stand in Rolish, as it said before this application began. */
+  private rows = async () => (await this.store.get<SiteRow[]>(KEYS.on)) ?? [];
+  /** Where it may work: on in Rolish, and allowed in Chrome. Whose turn it is Rolish says. */
+  sites = async (): Promise<RunnerSite[]> => {
+    const on = (await this.rows()).filter(({ isOn }) => isOn);
+    if (on.length === 0) return [];
+    return (await this.allowed()).filter((site) => on.some((row) => row.site === site));
+  };
+
   // --- what wakes it --------------------------------------------------------------------
 
   /** Look where things stand: on an alarm, when Chrome starts, and with every sign of life. */
@@ -91,6 +101,10 @@ export class Runner {
   go = (): Promise<void> =>
     this.inLine(async () => {
       await this.store.set(KEYS.pause, null);
+      // The pages where they were being helped are helped again.
+      for (const { tabs } of await this.helps()) {
+        for (const tabId of tabs) await this.browser.again(tabId);
+      }
       await this.look(true);
     });
 
@@ -115,14 +129,17 @@ export class Runner {
 
   private async start(isAsked: boolean): Promise<void> {
     if (await this.store.get<Pause>(KEYS.pause)) return;
-    const sent = (await this.store.get<Sent>(KEYS.sent)) ?? {};
-    const sites = (await this.sites()).filter((site) => !isEnough(sent, site, this.now()));
-    if (sites.length === 0) return;
+    if ((await this.allowed()).length === 0) return;
     const last = (await this.store.get<number>(KEYS.asked)) ?? 0;
     if (!isAsked && this.now() - last < LIMITS.idle) return;
     await this.store.set(KEYS.asked, this.now());
+    let sites: RunnerSite[];
     let task: NextTask | null;
     try {
+      // Asked each time: a site can be switched off in Rolish on another device.
+      await this.store.set(KEYS.on, await this.rolish.sites());
+      sites = await this.sites();
+      if (sites.length === 0) return;
       task = await this.rolish.next(sites);
     } catch {
       // Not reached, or not connected. It is asked again later.
@@ -141,7 +158,12 @@ export class Runner {
     if (before && (before.proof || !task.resumed)) {
       // It was pressed here and Rolish did not hear how it ended. Never a second time.
       return this.end(run, {
-        report: before.proof ? { state: 'applied', proof: before.proof } : { state: 'unconfirmed' },
+        report: before.proof
+          ? {
+              ...{ state: 'applied', proof: before.proof },
+              ...(before.appliedOn ? { appliedOn: before.appliedOn } : {}),
+            }
+          : { state: 'unconfirmed' },
       });
     }
     if (!sites.includes(task.site) || !isOnSite(task.site, task.url)) {
@@ -191,8 +213,12 @@ export class Runner {
       if (run?.tabId === tabId && run.step === 'leaving') {
         // On its way there may be other pages. Only a company page that is switched on is ours.
         const site = await this.browser.siteAt(tabId);
-        if (!site || placeOf(site).key !== 'company' || !(await this.sites()).includes(site))
-          return;
+        if (!site || placeOf(site).key !== 'company') return;
+        // It counts as one of that site: it has to be on, with room for one more today.
+        const isFull = (await this.rows()).some(
+          (row) => row.site === site && row.stopped === 'limit',
+        );
+        if (isFull || !(await this.sites()).includes(site)) return;
         run = this.move(run, { step: 'opening', site, fills: 0, isAttached: false });
         await this.keep(run);
       }
@@ -204,7 +230,9 @@ export class Runner {
             report: { state: 'needs_you', reason: 'other_site' },
           });
         }
-      } else if (await this.theirs(tabId)) await this.browser.enter(tabId);
+      } else if ((await this.theirs(tabId)) || (await this.helpIn(tabId))) {
+        await this.browser.enter(tabId);
+      }
     });
 
   /** The portal opened the company's page in a tab of its own. */
@@ -212,12 +240,20 @@ export class Runner {
     this.inLine(async () => {
       const run = await this.run();
       if (run?.step === 'leaving' && run.tabId === fromTab) await this.keep({ ...run, tabId });
+      const help = await this.helpIn(fromTab);
+      // Behind their press on "Apply". Any other link they open is no business of ours.
+      if (help && this.led(help, fromTab)) {
+        const pressed = help.pressed && { ...help.pressed, tabId };
+        await this.keepHelp({ ...help, pressed, tabs: [...help.tabs, tabId] });
+      }
     });
 
   closed = (tabId: number): Promise<void> =>
     this.inLine(async () => {
       const run = await this.run();
       if (run?.tabId === tabId && run.step !== 'telling') await this.gone(run);
+      const help = await this.helpIn(tabId);
+      if (help) await this.keepHelp({ ...help, tabs: help.tabs.filter((it) => it !== tabId) });
     });
   /** Their tab is closed. Before the press nothing was sent. After it, nobody knows. */
   private gone(run: Run): Promise<void> {
@@ -238,6 +274,7 @@ export class Runner {
     if (run?.tabId != null) {
       await this.browser.halt(run.tabId).catch(() => undefined);
     }
+    await this.haltHelp();
     await this.inLine(async () => {
       this.isStopped = false;
       const now = await this.run();
@@ -253,10 +290,123 @@ export class Runner {
     this.inLine(async () => {
       const run = await this.run();
       if (run?.tabId != null) await this.browser.halt(run.tabId).catch(() => undefined);
-      for (const key of [KEYS.run, KEYS.past, KEYS.asked, KEYS.pause, KEYS.sites, KEYS.proven]) {
-        await this.store.set(key, null);
-      }
+      await this.haltHelp();
+      const { gone: _gone, ...others } = KEYS;
+      for (const key of Object.values(others)) await this.store.set(key, null);
     });
+
+  // --- where they apply themselves ----------------------------------------------------------
+
+  private helps = async () => (await this.store.get<Help[]>(KEYS.help)) ?? [];
+  private helpIn = async (tabId: number) =>
+    (await this.helps()).find(({ tabs }) => tabs.includes(tabId)) ?? null;
+  /** It ends with the last of its tabs: what it holds is theirs. */
+  private async keepHelp(help: Help): Promise<void> {
+    const others = (await this.helps()).filter(({ id }) => id !== help.id);
+    await this.store.set(KEYS.help, help.tabs.length > 0 ? [help, ...others].slice(0, 3) : others);
+  }
+  private async haltHelp(): Promise<void> {
+    for (const { tabs } of await this.helps()) {
+      for (const tabId of tabs) await this.browser.halt(tabId).catch(() => undefined);
+    }
+  }
+  /** Their press in this tab, if the page in front can have come from it. */
+  private led({ pressed }: Help, tabId: number): Help['pressed'] {
+    return pressed?.tabId === tabId && this.now() - pressed.at < LIMITS.led ? pressed : null;
+  }
+
+  private async helpPage(tabId: number, help: Help, isFirst: boolean): Promise<Told> {
+    if ((await this.store.get<Pause>(KEYS.pause)) === 'stop') return { do: 'nothing' };
+    const site = await this.browser.siteAt(tabId).catch(() => null);
+    if (!site || !(await this.sites()).includes(site)) return { do: 'nothing' };
+    const led = this.led(help, tabId);
+    // Their press may have led to the company's own page. It counts there.
+    if (site !== help.site) {
+      if (!led || placeOf(site).key !== 'company') return { do: 'nothing' };
+      await this.keepHelp({ ...help, site });
+      const past = (await this.store.get<Past[]>(KEYS.past)) ?? [];
+      await this.store.set(
+        KEYS.past,
+        past.map((it): Past => (it.id === help.id ? { ...it, site, appliedOn: site } : it)),
+      );
+    }
+    const { title, company, fields, answers, resume, filled } = help;
+    return {
+      ...{ do: 'help', site, title, company, fields, answers, resume, filled, isFirst },
+      led: led && { isSend: led.isSend },
+    };
+  }
+
+  /** What a page says while they are helped there. */
+  private async hearHelp(tabId: number, help: Help, message: FromPage): Promise<Told> {
+    switch (message.kind) {
+      case 'apply:hello':
+        return this.helpPage(tabId, help, false);
+      case 'apply:hand': {
+        const pressed = { at: this.now(), isSend: message.isSend, tabId };
+        await this.keepHelp({ ...help, pressed, filled: message.filled });
+        return { do: 'nothing' };
+      }
+      case 'apply:went':
+        return { do: 'kept', isHeard: await this.theySay(help) };
+      case 'apply:confirmed': {
+        // A company's page that we know, and its own words.
+        const past = (await this.store.get<Past[]>(KEYS.past)) ?? [];
+        const it = past.find(({ id }) => id === help.id);
+        if (it) await this.sentByHand(it, message.proof);
+        return { do: 'nothing' };
+      }
+      default:
+        return { do: 'nothing' };
+    }
+  }
+
+  /** "Yes, it went through", said in the panel. */
+  sentAsTheySay = (job: Pick<Past, 'id' | 'site' | 'title' | 'company'>): Promise<void> =>
+    this.inLine(async () => void (await this.theySay(job)));
+
+  /** Their word for it, and told as that. False: Rolish did not hear it, so it is asked again. */
+  private async theySay(job: Pick<Past, 'id' | 'site' | 'title' | 'company'>): Promise<boolean> {
+    const past = (await this.store.get<Past[]>(KEYS.past)) ?? [];
+    const { id, site, title, company } = job;
+    // After Chrome was closed only Rolish still knows of it.
+    const before: Past = past.find((it) => it.id === id) ?? {
+      ...{ id, site, title, company, at: this.now(), tabId: null },
+      ...{ state: 'needs_you', reason: 'by_hand' },
+    };
+    if (before.state === 'applied') return true;
+    const { appliedOn } = before;
+    let after: Past = { ...before, state: 'applied', isTheirWord: true, at: this.now() };
+    delete after.detail;
+    try {
+      await this.rolish.report(id, {
+        state: 'sent_by_person',
+        ...(appliedOn ? { appliedOn } : {}),
+      });
+    } catch {
+      after = { ...before, detail: 'unheard' };
+    }
+    const isHeard = after.state === 'applied';
+    await this.store.set(
+      KEYS.past,
+      [after, ...past.filter((it) => it.id !== id)].slice(0, LIMITS.past),
+    );
+    if (isHeard) {
+      await this.done(id, past[0]?.id === id);
+    }
+    return isHeard;
+  }
+  /** One that was left to them is through. What had to wait for its page can go on. */
+  private async done(id: number, wasLast: boolean): Promise<void> {
+    await this.store.set(
+      KEYS.help,
+      (await this.helps()).filter((it) => it.id !== id),
+    );
+    if (wasLast && (await this.store.get<Pause>(KEYS.pause)) === 'you') {
+      await this.store.set(KEYS.pause, null);
+      await this.start(true);
+    }
+  }
 
   /** What the page of this tab is to do. Anything unexpected is answered with nothing. */
   hear(tabId: number, message: FromPage): Promise<Told> {
@@ -268,6 +418,8 @@ export class Runner {
         return { do: 'nothing' };
       }
       if (!run || run.tabId !== tabId || run.step === 'telling') {
+        const help = await this.helpIn(tabId);
+        if (help) return this.hearHelp(tabId, help, message);
         const past = await this.theirs(tabId);
         if (past && message.kind === 'apply:hello') return { do: 'theirs', site: past.site };
         if (past && message.kind === 'apply:confirmed') await this.sentByHand(past, message.proof);
@@ -331,6 +483,11 @@ export class Runner {
         case 'apply:silent':
           if (run.step === 'pressed') await this.end(run, { report: { state: 'unconfirmed' } });
           return { do: 'nothing' };
+        case 'apply:hand':
+        case 'apply:went': {
+          const help = await this.helpIn(tabId);
+          return help ? this.hearHelp(tabId, help, message) : { do: 'nothing' };
+        }
       }
     });
   }
@@ -371,14 +528,28 @@ export class Runner {
       await this.end(run, { report: { state: 'needs_you', reason: 'changed_page' } });
       return { do: 'nothing' };
     }
+    const { takesFile, isHelped } = APPLY_SITES[run.site];
     let resume: FormFile | null = null;
     try {
-      if (APPLY_SITES[run.site].takesFile) {
+      if (takesFile) {
         resume = { name: task.resume.name, data: await this.rolish.pdf(task.resume.url) };
       }
     } catch {
-      await this.end(run, { report: { state: 'stopped' }, detail: 'no_resume' });
-      return { do: 'nothing' };
+      // They can attach it themselves where they apply themselves.
+      if (!isHelped) return this.noResume(run);
+    }
+    if (isHelped) {
+      const { id, title, company, fields, answers } = task;
+      const tabs = [run.tabId as number];
+      // Chrome keeps ten megabytes for all of it.
+      if ((resume?.data.length ?? 0) > MOST_KEPT) resume = null;
+      const help: Help = {
+        ...{ id, title, company, site: run.site, fields, answers, resume, tabs },
+        ...{ pressed: null, filled: 0 },
+      };
+      await this.keepHelp(help);
+      await this.keep(this.move(run, { step: 'filling', fills: run.fills + 1 }));
+      return this.helpPage(run.tabId as number, help, true);
     }
     await this.keep(this.move(run, { step: 'filling', fills: run.fills + 1 }));
     return {
@@ -390,6 +561,11 @@ export class Runner {
       resume,
       isAttached: run.isAttached,
     };
+  }
+
+  private async noResume(run: Run): Promise<Told> {
+    await this.end(run, { report: { state: 'stopped' }, detail: 'no_resume' });
+    return { do: 'nothing' };
   }
 
   /**
@@ -404,25 +580,37 @@ export class Runner {
       await this.end(run, { ...late, detail: 'slow' });
       return { do: 'nothing' };
     }
-    // Until one has gone through on this site, the recipe is not trusted with the last press.
-    // The form stays open as it is, and what they send there is seen and told (`sentByHand`).
-    const { needsAccount, isSentByHand } = APPLY_SITES[run.site];
-    const proven = (await this.store.get<Proven>(KEYS.proven)) ?? {};
-    if (!task.mayPress || isSentByHand || (needsAccount && !proven[run.site])) {
+    // Until the site has confirmed one, the recipe is not trusted with the last press. Rolish says
+    // when. The form stays open as it is, and what they send there is seen and told (`sentByHand`).
+    const { isSentByHand, isHelped } = APPLY_SITES[run.site];
+    // `mayPress` is about the job's own site. Of the page that it led on to, the list says it.
+    const mayPress =
+      run.site === task.site
+        ? task.mayPress
+        : (await this.rows()).some((row) => row.site === run.site && row.mayPress);
+    if (!mayPress || isSentByHand || isHelped) {
       if (this.isStopped) {
         await this.end(run, { report: { state: 'stopped' } });
         return { do: 'nothing' };
       }
-      await this.count(run.site);
-      await this.end(run, { report: { state: 'needs_you', reason: 'send' } });
+      const reason = isHelped ? 'by_hand' : 'send';
+      await this.end(run, { report: { state: 'needs_you', reason } });
       return { do: 'yours' };
     }
     const asking = this.move(run, { step: 'asking' });
     await this.keep(asking);
     try {
-      await this.rolish.report(task.id, { state: 'submitting' });
-    } catch {
-      await this.end(asking, { report: { state: 'stopped' }, detail: 'not_told' });
+      await this.rolish.report(task.id, { state: 'submitting', ...elsewhere(run) });
+    } catch (error) {
+      const isRefused = error instanceof PanelApiError && error.code === 'conflict';
+      // The page that the portal led on to was switched off, or its day is full by now.
+      const isElsewhere = isRefused && run.site !== task.site;
+      await this.end(
+        asking,
+        isElsewhere
+          ? { report: { state: 'needs_you', reason: 'other_site' } }
+          : { report: { state: 'stopped' }, detail: isRefused ? 'refused' : 'not_told' },
+      );
       return { do: 'nothing' };
     }
     if (this.isStopped || this.now() > sure) {
@@ -430,8 +618,7 @@ export class Runner {
       return { do: 'nothing' };
     }
     const until = Math.min(this.now() + LIMITS.confirming, sure);
-    await this.remember(task.id, null);
-    await this.count(run.site);
+    await this.remember(task.id, null, elsewhere(run).appliedOn);
     await this.keep(this.move(asking, { step: 'pressed', until }));
     return { do: 'press', until };
   }
@@ -439,23 +626,29 @@ export class Runner {
   // --- how it ends ------------------------------------------------------------------------
 
   private async end(run: Run, outcome: Outcome): Promise<void> {
-    const report = reportSchema.safeParse(outcome.report);
+    const { state } = outcome.report;
+    const isSiteNamed = state === 'needs_you' || state === 'applied';
+    const report = reportSchema.safeParse({
+      ...outcome.report,
+      ...(isSiteNamed ? elsewhere(run) : {}),
+    });
     const safe: Outcome = report.success
       ? { ...outcome, report: report.data }
       : { report: { state: 'unconfirmed' } };
-    const isTheirs = safe.report.state === 'needs_you' && safe.report.reason === 'send';
+    const isTheirs =
+      safe.report.state === 'needs_you' && ['send', 'by_hand'].includes(safe.report.reason);
     if (run.tabId !== null && run.step !== 'pressed' && !isTheirs) {
       await this.browser.halt(run.tabId).catch(() => undefined);
     }
     if (safe.report.state === 'needs_you' && safe.report.reason === 'blocked') {
-      // The site said stop. It stays off until the person switches it on again.
-      const { [placeOf(run.site).key]: _off, ...others } =
-        (await this.store.get<SiteChoices>(KEYS.sites)) ?? {};
-      await this.store.set(KEYS.sites, others);
+      // The site said stop. Rolish switches it off when it hears this. Until then it is off here.
+      const rows = (await this.rows()).map((row): SiteRow =>
+        row.site === run.site ? { ...row, isOn: false, stopped: 'blocked' } : row,
+      );
+      await this.store.set(KEYS.on, rows);
     }
     if (safe.report.state === 'applied') {
-      await this.remember(run.task.id, safe.report.proof);
-      if (run.step === 'pressed') await this.prove(run.site);
+      await this.remember(run.task.id, safe.report.proof, safe.report.appliedOn);
     }
     if (holds(safe)) {
       if (!(await this.store.get<Pause>(KEYS.pause))) await this.store.set(KEYS.pause, 'you');
@@ -497,26 +690,16 @@ export class Runner {
     if (isHeard) await this.start(true);
   }
 
-  private async count(site: RunnerSite): Promise<void> {
-    const sent = (await this.store.get<Sent>(KEYS.sent)) ?? {};
-    const count = sentToday(sent, site, this.now()) + 1;
-    await this.store.set(KEYS.sent, { ...sent, [site]: { day: dayOf(this.now()), count } });
-  }
-  private async prove(site: RunnerSite): Promise<void> {
-    const proven = (await this.store.get<Proven>(KEYS.proven)) ?? {};
-    if (!proven[site]) await this.store.set(KEYS.proven, { ...proven, [site]: this.now() });
-  }
-
   private async unheard(): Promise<Gone> {
     const gone = (await this.store.get<Gone>(KEYS.gone)) ?? {};
     const day = 24 * 60 * 60 * 1000;
     return Object.fromEntries(Object.entries(gone).filter(([, { at }]) => this.now() - at < day));
   }
   /** Pressed, with the site's words if there are any. Without the second value: Rolish knows. */
-  private async remember(id: number, proof?: string | null): Promise<void> {
+  private async remember(id: number, proof?: string | null, appliedOn?: RunnerSite): Promise<void> {
     const gone = await this.unheard();
     if (proof === undefined) delete gone[id];
-    else gone[id] = { at: this.now(), proof };
+    else gone[id] = { at: this.now(), proof, ...(appliedOn ? { appliedOn } : {}) };
     await this.store.set(KEYS.gone, gone);
   }
 
@@ -531,11 +714,13 @@ export class Runner {
   private async sentByHand(sent: Past, proof: string): Promise<void> {
     // Written down first. Rolish may not take it now, and may hand this one out again later:
     // then it is told, and the form is not opened a second time.
-    await this.remember(sent.id, proof);
-    // The form was ready as Rolish had filled it in.
-    if (sent.state === 'unconfirmed' || sent.reason === 'send') await this.prove(sent.site);
+    const { appliedOn } = sent;
+    await this.remember(sent.id, proof, appliedOn);
     try {
-      await this.rolish.report(sent.id, { state: 'applied', proof });
+      await this.rolish.report(sent.id, {
+        ...{ state: 'applied', proof },
+        ...(appliedOn ? { appliedOn } : {}),
+      });
       await this.remember(sent.id);
     } catch {
       // Kept for the next time.
@@ -545,10 +730,6 @@ export class Runner {
       KEYS.past,
       past.map((it): Past => (it.id === sent.id ? { ...it, state: 'applied' } : it)),
     );
-    // What had to wait for this page can go on.
-    if (past[0]?.id === sent.id && (await this.store.get<Pause>(KEYS.pause)) === 'you') {
-      await this.store.set(KEYS.pause, null);
-      await this.start(true);
-    }
+    await this.done(sent.id, past[0]?.id === sent.id);
   }
 }

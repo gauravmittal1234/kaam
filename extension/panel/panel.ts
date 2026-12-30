@@ -7,9 +7,10 @@ import { h } from '../src/dom';
 import { PanelApi, PanelApiError } from './api';
 import { CONNECT_PAGE, PAIRING_CODE_PATTERN, type JobView } from './contract';
 import { icon, mark, wordmark } from './draw';
+import { allowedSites } from './apply/allowed';
 import { ApplyApi } from './apply/api';
 import type { FromPanel } from './apply/messages';
-import { originsOf, placeOf, PLACES, type PlaceKey } from './apply/sites';
+import { originsOf } from './apply/sites';
 import { KEYS } from './apply/state';
 import { button, indiaDay, notice, skeleton, type Child } from './parts';
 import { answersScreen, todayScreen } from './screen-day';
@@ -113,7 +114,7 @@ function setAccount(account: Account | null): void {
   Object.assign(state, {
     ...{ account, view: null, found: null, today: null, answers: null, answersFor: null },
     ...{ pay: null, writing: null, open: null, code: '' },
-    apply: { ...state.apply, list: null, asking: null },
+    apply: { ...state.apply, list: null, listAt: 0, notYet: [] },
   });
   isMenuOpen = false;
 }
@@ -454,75 +455,74 @@ const panel: Panel = {
       setTimeout(() => URL.revokeObjectURL(address), 10_000);
       say('Your resume is in your downloads');
     }),
-  askSite: (site) => {
-    state.apply.asking = site;
-    render();
-    if (site) reveal(`rules-${site}`);
-  },
-  allowSite: (site) => {
-    // Chrome asks its own question, for this switch alone. Nothing is awaited before it.
+  allowPlace: (place) => {
+    // Chrome asks its own question. Nothing is awaited before it.
     void chrome.permissions
-      .request({ origins: originsOf(site) })
+      .request({ origins: originsOf(place) })
       .catch(() => false)
       .then(async (isAllowed) => {
-        if (!isAllowed) {
-          state.apply.asking = null;
-          render();
-          return say(`${PLACES[site].name}: still off`);
-        }
-        await keepSite(site, new Date().toISOString());
-        say(`${PLACES[site].name}: on`);
-        tellRunner('apply:go');
+        await readApplying();
+        render();
+        say(isAllowed ? `${place.name}: allowed` : `${place.name}: not allowed`);
+        if (isAllowed) tellRunner('apply:look');
       });
   },
-  forbidSite: (site) => {
-    const { run: now } = state.apply;
-    const isRunning = now !== null && placeOf(now.site).key === site;
-    void keepSite(site, null).then(() => {
-      say(`${PLACES[site].name}: off`);
-      if (isRunning) tellRunner('apply:stop');
-    });
+  askRolish: () => loadList(),
+  wentThrough: ({ id, site, title, company }) =>
+    void chrome.runtime
+      .sendMessage({
+        kind: 'apply:sent',
+        job: { id, site, title, company },
+      } satisfies FromPanel)
+      .catch(() => undefined),
+  notYet: (id) => {
+    state.apply.notYet = [...state.apply.notYet, id];
+    render();
   },
   stopApplying: () => tellRunner('apply:stop'),
   goOnApplying: () => tellRunner('apply:go'),
   showTab: (tabId) => void chrome.tabs.update(tabId, { active: true }).catch(() => undefined),
 };
-const tellRunner = (kind: FromPanel['kind']) =>
+const tellRunner = (kind: 'apply:stop' | 'apply:go' | 'apply:look') =>
   void chrome.runtime.sendMessage({ kind } satisfies FromPanel).catch(() => undefined);
-/** On since this moment, or off. */
-async function keepSite(site: PlaceKey, since: string | null): Promise<void> {
-  const { [site]: _before, ...others } = state.apply.sites;
-  state.apply.asking = null;
-  state.apply.sites = since ? { ...others, [site]: since } : others;
-  await chrome.storage.local.set({ [KEYS.sites]: state.apply.sites });
-  render();
-}
 /** What the runner wrote down. It is the only one that writes it. */
 async function readApplying(): Promise<void> {
-  const [session, local] = await Promise.all([
+  const [session, local, allowed] = await Promise.all([
     chrome.storage.session.get([KEYS.run, KEYS.past]),
-    chrome.storage.local.get([KEYS.pause, KEYS.sites, KEYS.sent]),
+    chrome.storage.local.get(KEYS.pause),
+    allowedSites(),
   ]);
   Object.assign(state.apply, {
     run: session[KEYS.run] ?? null,
     past: session[KEYS.past] ?? [],
     pause: local[KEYS.pause] ?? null,
-    sites: local[KEYS.sites] ?? {},
-    sent: local[KEYS.sent] ?? {},
+    allowed,
   });
 }
 const askList = async (isCurrent: () => boolean) => {
-  // An older Rolish cannot list them. The rest of the screen does not need it.
   const list = await applyApi.list().catch(() => null);
   if (!isCurrent()) return;
+  const onIn = (it: typeof list) => String(it?.sites.map(({ site, isOn }) => isOn && site));
+  const isChanged = list !== null && onIn(list) !== onIn(state.apply.list);
   Object.assign(state.apply, { list, listAt: Date.now() });
-  // Approved or answered a moment ago: it need not wait for the runner's next look.
-  if (list?.waiting.length && !state.apply.run) tellRunner('apply:look');
+  // Approved, answered or switched on a moment ago: it need not wait for the runner's next look.
+  if ((isChanged || list?.waiting.length) && !state.apply.run) tellRunner('apply:look');
 };
-const loadList = () => void run('apply', 'apply', askList);
+for (const changed of [chrome.permissions.onAdded, chrome.permissions.onRemoved]) {
+  changed.addListener(() => void readApplying().then(render));
+}
+const loadList = () =>
+  void run('apply', 'apply', askList).then(() => {
+    if (!isAskedAgain) return;
+    isAskedAgain = false;
+    lookAgain();
+  });
+/** They came back while the last answer was still on its way: it may be old already. */
+let isAskedAgain = false;
 /** They may have answered or approved something in Rolish in the meantime. */
 const lookAgain = () => {
-  if (state.tab !== 'apply' || !state.account || running.apply || document.hidden) return;
+  if (state.tab !== 'apply' || !state.account || document.hidden) return;
+  if (running.apply) return void (isAskedAgain = true);
   const { token } = state.account;
   void askList(() => state.account?.token === token).then(render);
 };
@@ -559,7 +559,6 @@ function openTab(tab: Tab): void {
   state.copied = null;
   // Pay is asked for each time it is to be seen.
   state.pay = null;
-  state.apply.asking = null;
   if (tab === 'today') panel.loadToday();
   else if (tab === 'apply') loadList();
   else if (tab === 'answers' && !state.answers) {
@@ -756,9 +755,13 @@ chrome.storage.onChanged.addListener((changes, area) => {
     chosenRole = null;
     take((visit.newValue as Visit | undefined) ?? null);
   }
-  if ([KEYS.run, KEYS.past, KEYS.pause, KEYS.sites, KEYS.sent].some((key) => changes[key])) {
+  if ([KEYS.run, KEYS.past, KEYS.pause].some((key) => changes[key])) {
+    const idOf = (it: unknown) => (it as { task: { id: number } } | undefined)?.task.id;
+    const { [KEYS.run]: ran, [KEYS.past]: ended } = changes;
+    // One has begun or ended, so what waits is no longer what was read.
+    const isOver = ended !== undefined || idOf(ran?.oldValue) !== idOf(ran?.newValue);
     void readApplying().then(() => {
-      if (state.tab === 'apply' && changes[KEYS.past]) loadList();
+      if (state.tab === 'apply' && isOver) loadList();
       else render();
     });
   }
