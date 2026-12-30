@@ -102,7 +102,7 @@ export default async function OffersPage() {
         title="Interviews and offers"
         actions={
           <>
-            <Tucked label="Add an interview or an offer" icon="plus">
+            <Tucked label="Add one of your own" icon="plus">
               <AddOutsideInterview applications={applications} />
               <AddOutsideOffer applications={applications} />
             </Tucked>

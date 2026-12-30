@@ -142,7 +142,7 @@ export default async function GroupsPage() {
       <PageHeader
         title="Groups"
         actions={
-          <Tucked>
+          <Tucked label="More about groups">
             {appear}
             <ButtonLink href="/groups/new">
               <Icon name="plus" size="sm" />

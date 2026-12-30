@@ -165,7 +165,7 @@ export default async function ApplicationsPage({
       <PageHeader
         title="Applications"
         actions={
-          <Tucked>
+          <Tucked label="More about applications">
             <ButtonLink href="/offers">Interviews and offers</ButtonLink>
             <ButtonLink href="/progress">Your plan</ButtonLink>
             <ButtonLink

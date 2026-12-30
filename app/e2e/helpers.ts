@@ -107,6 +107,14 @@ export async function closePostedRoles(): Promise<void> {
   }
 }
 
+/** Where what else a page offers is behind one button. */
+export const isPhone = (page: Page): boolean => (page.viewportSize()?.width ?? 0) <= 640;
+
+/** On a phone, open the button that holds what else the page offers. Elsewhere it is in view. */
+export async function openMore(page: Page, name: string): Promise<void> {
+  if (isPhone(page)) await page.getByRole('button', { name, exact: true }).click();
+}
+
 /**
  * On Jobs, press a role and end on the role's own page. On a wide screen the press opens it
  * beside the list first, which is checked here; the page is where its title leads otherwise.

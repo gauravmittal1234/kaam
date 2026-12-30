@@ -15,6 +15,10 @@
   .button {
     display: block;
   }
+  /* Nothing to offer today. */
+  .root:has(> .things:empty) {
+    display: none;
+  }
   /* As the search and the menu in the top bar: an icon, not a box. */
   .button > button {
     border-color: transparent;
