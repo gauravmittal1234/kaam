@@ -155,3 +155,11 @@ export async function closeRole(page: Page): Promise<void> {
   await page.getByRole('alertdialog').getByRole('button', { name: 'Close role' }).click();
   await expect(page.getByRole('button', { name: 'Reopen role' })).toBeVisible();
 }
+
+/** Where the test wants a look at the screen: `SHOTS=<folder>` keeps pictures of each step. */
+export async function look(page: Page, name: string): Promise<void> {
+  await expectNoSidewaysScroll(page);
+  if (!process.env.SHOTS) return;
+  const width = page.viewportSize()?.width;
+  await page.screenshot({ path: `${process.env.SHOTS}/${name}-${width}.png`, fullPage: true });
+}

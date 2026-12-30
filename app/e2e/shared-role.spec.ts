@@ -6,6 +6,7 @@ import {
   closeRole,
   expectNoSidewaysScroll,
   fictionalEmail,
+  look,
   readSignInCode,
   signInAsNew,
 } from './helpers';
@@ -141,12 +142,20 @@ test('a role is kept while it is written, asked about when its pay is far apart,
   // A closed role is not hinted at, and neither is a number with none.
   await hiring.goto(`/hiring/roles/${roleId}`);
   await closeRole(hiring);
-  const stranger = await (await browser.newContext({ baseURL })).newPage();
+  const stranger = await (
+    await browser.newContext({ baseURL, viewport: page.viewportSize() })
+  ).newPage();
   for (const id of [roleId, '99999999']) {
     await stranger.goto(`/matches/${id}`);
     await expect(stranger).toHaveURL(new RegExp(`/sign-in\\?job=${id}$`));
     await expect(stranger).toHaveTitle(/^Sign in/);
+    await expect(stranger.getByRole('heading', { level: 1 })).toHaveText(
+      'Sign in to look for this job',
+    );
+    await expect(stranger.getByText('it may be closed')).toBeVisible();
     await expect(stranger.getByLabel('Email')).toBeVisible();
+    await expectNoSidewaysScroll(stranger);
+    await look(stranger, 'closed-job');
     await expect(stranger.getByTestId('shared-job')).toHaveCount(0);
   }
   await stranger.context().close();

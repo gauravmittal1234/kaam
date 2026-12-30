@@ -73,7 +73,14 @@ export default async function SignInPage({ searchParams }: Props) {
                 ? `${config.appName} is private for now, so for the moment codes go only to invited email addresses.`
                 : 'Start with your email. We send a one-time code, and there is no password.',
             }
-          : undefined
+          : jobId
+            ? // The same words for a closed one, one from a job board and a number with none.
+              {
+                title: 'Sign in to look for this job',
+                text: 'It has no public page now, so it may be closed. If it is still open, you go straight to it. If not, you can look at others that fit you.',
+                isAlone: true,
+              }
+            : undefined
       }
       note={
         config.invitedEmails

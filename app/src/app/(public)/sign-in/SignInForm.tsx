@@ -52,7 +52,7 @@ export function SignInForm({
   after,
 }: {
   /** Beside a job, whose title is the title of the page. */
-  jobHeading?: { title: string; text: string };
+  jobHeading?: { title: string; text: string; /** No job stands beside it. */ isAlone?: boolean };
   /** Under the button: how signing in works here, or who may. */
   note?: string;
   showDevMailboxLink: boolean;
@@ -81,13 +81,13 @@ export function SignInForm({
   const { setEmail } = useTyped();
   /** Connecting an app and applying for a job are for candidates: there is nothing to choose. */
   const hasChoice = !returnTo && !job;
-  const Title = jobHeading ? 'h2' : 'h1';
+  const Title = jobHeading && !jobHeading.isAlone ? 'h2' : 'h1';
 
   if (state.step === 'email') {
     return (
       <div className={styles.whole}>
         {jobHeading ? (
-          <div className={styles.head}>
+          <div className={jobHeading.isAlone ? styles.say : styles.head}>
             <Title>{jobHeading.title}</Title>
             <p>{jobHeading.text}</p>
           </div>
@@ -148,7 +148,9 @@ export function SignInForm({
           <Button type="submit" variant="primary" block busy={pending}>
             Send code
           </Button>
-          {note && hasChoice ? <p className={styles.note}>{note}</p> : null}
+          {note && (hasChoice || jobHeading?.isAlone) ? (
+            <p className={styles.note}>{note}</p>
+          ) : null}
         </form>
         {after}
       </div>

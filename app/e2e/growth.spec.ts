@@ -7,6 +7,7 @@ import {
   readSignInCode,
   signInAsNew,
   startPitchFromJobs,
+  look,
 } from './helpers';
 import { closeSheet, openPanel, openSend } from './pitch-panels';
 
@@ -27,14 +28,6 @@ function seedMatches(email: string): void {
     stdio: 'pipe',
     timeout: 60_000,
   });
-}
-
-/** Where the test wants a look at the screen: `SHOTS=<folder>` keeps pictures of each step. */
-async function look(page: Page, name: string): Promise<void> {
-  await expectNoSidewaysScroll(page);
-  if (!process.env.SHOTS) return;
-  const width = page.viewportSize()?.width;
-  await page.screenshot({ path: `${process.env.SHOTS}/${name}-${width}.png`, fullPage: true });
 }
 
 /** Another person, on a screen of the same size. */
