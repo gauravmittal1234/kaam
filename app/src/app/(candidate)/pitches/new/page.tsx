@@ -3,7 +3,12 @@ import { notFound, redirect } from 'next/navigation';
 import { requirePageUser } from '@/lib/auth';
 import { getMatchOrScore } from '@/modules/matching';
 import { listConnectionsAtCompany } from '@/modules/network';
-import { getPitchIdsForRoles, isFinderOn, isPitchDraftingOn } from '@/modules/pitch';
+import {
+  getPitchIdsForRoles,
+  getWriterChoice,
+  isFinderOn,
+  isPitchDraftingOn,
+} from '@/modules/pitch';
 import { getAllowance } from '@/modules/plans';
 import { LeftLine, LimitNote } from '@/modules/plans/components';
 import { getPitchRoute } from '@/modules/pitch-routes';
@@ -31,9 +36,10 @@ export default async function NewPitchPage({
     getPitchRoute(user.id, roleId),
   ]);
   if (!match || !role || !route) notFound();
-  const [known, allowance] = await Promise.all([
+  const [known, allowance, chosen] = await Promise.all([
     listConnectionsAtCompany(user.id, role.companyId),
     getAllowance({ userId: user.id }, 'pitch'),
+    getWriterChoice(user.id),
   ]);
   return (
     <StartStep
@@ -41,9 +47,14 @@ export default async function NewPitchPage({
       route={route}
       knownCount={known.total}
       canDraft={isPitchDraftingOn()}
+      chosen={chosen}
       looksForPeople={isFinderOn()}
       left={<LeftLine allowance={allowance} />}
-      usedUp={allowance.isAllowed ? null : <LimitNote allowance={allowance} />}
+      usedUp={
+        allowance.isAllowed ? null : (
+          <LimitNote allowance={allowance} also="Your own AI can still write this one." />
+        )
+      }
     />
   );
 }

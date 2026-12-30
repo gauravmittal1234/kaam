@@ -51,6 +51,8 @@ const pitchOf = (over: Partial<PitchView> = {}): PitchView => ({
   id: 12,
   status: 'needs_review',
   stage: 'done',
+  writer: 'rolish',
+  ownPages: [],
   failure: null,
   topics: null,
   checkStatus: 'idle',

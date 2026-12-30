@@ -575,8 +575,11 @@ function FollowUps({
               </ActionButton>
             ) : null}
             <Popover isIconOnly label="How follow-ups work">
-              Drafted when due. Each goes only after you approve it and press Send. A reply cancels
-              the ones still waiting.
+              {view.writer === 'own_ai'
+                ? 'Your own AI writes them, from a brief we give you.'
+                : 'Drafted when due.'}{' '}
+              Each goes only after you approve it and press Send. A reply cancels the ones still
+              waiting.
             </Popover>
           </>
         }
@@ -607,6 +610,7 @@ function FollowUps({
             mail={mail}
             assistant={assistantDrafts[message.id]}
             areRepliesUnseen={view.areRepliesUnseen}
+            isForOwnAi={view.writer === 'own_ai'}
           />
         ))}
       </ul>

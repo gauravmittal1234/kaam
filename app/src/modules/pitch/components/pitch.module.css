@@ -383,6 +383,31 @@
   gap: 8px;
 }
 
+/* What the person's own AI read, for them to look at. */
+.ownPages {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--sp-4);
+}
+.ownPages li {
+  display: grid;
+  gap: 4px;
+  overflow-wrap: anywhere;
+}
+.ownPages a {
+  color: var(--ind);
+  font-weight: 600;
+}
+.ownPages a:hover {
+  text-decoration: underline;
+}
+.ownPages small {
+  font: var(--t-meta);
+  color: var(--mute);
+}
+
 /* ---- three steps in one column: to whom, the words, and sending ---- */
 .workspace {
   display: contents;

@@ -124,9 +124,10 @@ export {
   type SaveResult,
 } from './own/save';
 export { whatToFixText } from './own/fix';
+export { messageBrief } from './own/message-brief';
 export { runPitchPrepare } from './own/prepare';
 export { MAX_OWN_CHARS, type OwnProblem } from './own/shape';
-export { countsAgainstPlan, getWriterChoice, setWriterChoice } from './own/writer';
+export { countsAgainstPlan, getWriterChoice, rolishWritesFor, setWriterChoice } from './own/writer';
 export { writeCheckedParagraphs, type CheckedParagraphs } from './message';
 export {
   PitchFailure,
@@ -153,6 +154,7 @@ export {
   RECIPIENT_TYPES,
   SELF_SENT_WAYS,
   SIZE_TIERS,
+  WRITERS,
   type ClaimStatus,
   type DocKind,
   type PitchStage,

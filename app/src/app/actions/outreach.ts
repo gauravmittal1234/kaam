@@ -12,6 +12,8 @@ import {
   cancelFollowUps,
   discardDraft,
   discardPitch,
+  getFollowUpBrief,
+  getReplyBrief,
   dismissAnswer,
   markConversationSeen,
   markSelfSent,
@@ -19,6 +21,8 @@ import {
   REPLY_CATEGORIES,
   requestDraft,
   saveDraft,
+  saveOwnFollowUp,
+  saveOwnReply,
   saveReplyDraft,
   sendDraft,
   setPageEnabled,
@@ -119,6 +123,45 @@ export async function requestReplyDraftAction(pitchId: unknown): Promise<ActionR
   return asCandidate('outreach.request_reply_draft_failed', async (user) => {
     const id = pitchIdOf(pitchId);
     await requestDraft(user.id, null, { replyForPitchId: id });
+    refresh(id);
+    return {};
+  });
+}
+
+const ownText = z.string().max(20_000);
+
+/** What the caller's own AI needs to write a follow-up. No AI of ours is called. */
+export async function followUpBriefAction(
+  messageId: unknown,
+): Promise<ActionResult<{ text: string }>> {
+  return asCandidate('outreach.follow_up_brief_failed', async (user) => ({
+    text: await getFollowUpBrief(user.id, idOf(messageId)),
+  }));
+}
+
+export async function replyBriefAction(pitchId: unknown): Promise<ActionResult<{ text: string }>> {
+  return asCandidate('outreach.reply_brief_failed', async (user) => ({
+    text: await getReplyBrief(user.id, pitchIdOf(pitchId)),
+  }));
+}
+
+/** What it wrote, pasted by the caller. It becomes a draft; it approves and sends nothing. */
+export async function saveOwnFollowUpAction(
+  messageId: unknown,
+  text: unknown,
+): Promise<ActionResult> {
+  return asCandidate('outreach.save_own_follow_up_failed', async (user) => {
+    const id = idOf(messageId);
+    await saveOwnFollowUp(user.id, id, parse(ownText, text, 'Check the text.'));
+    refresh();
+    return {};
+  });
+}
+
+export async function saveOwnReplyAction(pitchId: unknown, text: unknown): Promise<ActionResult> {
+  return asCandidate('outreach.save_own_reply_failed', async (user) => {
+    const id = pitchIdOf(pitchId);
+    await saveOwnReply(user.id, id, parse(ownText, text, 'Check the text.'));
     refresh(id);
     return {};
   });

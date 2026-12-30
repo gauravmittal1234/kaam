@@ -3,7 +3,7 @@
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 import { errors } from '@/lib/errors';
-import { deletePrep, refreshPrep, startPrep } from '@/modules/prep';
+import { deletePrep, getOwnPrepBrief, refreshPrep, startPrep } from '@/modules/prep';
 import { asCandidate, type ActionResult } from './as-candidate';
 
 /**
@@ -24,6 +24,13 @@ export async function startPrepAction(input: unknown): Promise<ActionResult<{ pr
     revalidatePath('/prep', 'layout');
     return { prepId };
   });
+}
+
+/** The brief for the caller's own AI, to read the answer in that chat. */
+export async function prepBriefAction(input: unknown): Promise<ActionResult<{ text: string }>> {
+  return asCandidate('prep.brief_failed', async (user) => ({
+    text: await getOwnPrepBrief(user.id, input),
+  }));
 }
 
 export async function refreshPrepAction(prepId: unknown, input: unknown): Promise<ActionResult> {

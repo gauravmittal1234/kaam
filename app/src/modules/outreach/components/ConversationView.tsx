@@ -19,6 +19,7 @@ import {
   SeenMarker,
 } from './OutreachControls';
 import { ReplyWindow, ReviewReply, WriteReply } from './ReplyWindow';
+import { OwnDraft } from './OwnDraft';
 import { AssistantNote, Letter, MailNotice, SettleCard, who } from './parts';
 import { splitPageLinks } from './page-links';
 import styles from './outreach.module.css';
@@ -144,6 +145,7 @@ export function ConversationView({
                       </p>
                     ) : null}
                     <WriteReply pitchId={conversation.pitchId} canUseAi={canUseAi} />
+                    <OwnDraft of="reply" id={conversation.pitchId} />
                   </>
                 ) : draft.status === 'drafting' ? (
                   <p className={`${styles.notice} ${styles.info}`} role="status">

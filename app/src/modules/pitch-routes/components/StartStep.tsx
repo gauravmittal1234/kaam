@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { Card, Icon, PageHeader, Stack, type IconName } from '@/components/ui';
-import { WritePitchButton } from '@/modules/pitch/components';
+import { StartWriting } from '@/modules/pitch/components';
+import type { Writer } from '@/modules/pitch';
 import { PITCH_STEPS } from '@/modules/pitch/types';
 import { shortDay, type PitchRoute } from '../types';
 import styles from './start.module.css';
@@ -72,6 +73,7 @@ export function StartStep({
   route,
   knownCount,
   canDraft,
+  chosen,
   looksForPeople,
   left,
   usedUp,
@@ -80,11 +82,14 @@ export function StartStep({
   route: PitchRoute;
   /** People the candidate knows at the company. */
   knownCount: number;
+  /** Rolish can write it. Their own AI always can. */
   canDraft: boolean;
+  /** Who writes their drafts, as they set it. */
+  chosen: Writer;
   looksForPeople: boolean;
   /** How many more they can start, where that is counted. */
   left?: ReactNode;
-  /** Shown instead of the button when none is left. */
+  /** Shown first when Rolish has written all it may for now. */
   usedUp?: ReactNode;
 }) {
   const { icon, title, state, text } = say(route, role, looksForPeople);
@@ -151,20 +156,25 @@ export function StartStep({
               <p>{text}</p>
             </div>
           </section>
-          {route.kind === 'closed' || usedUp ? null : (
+          {route.kind === 'closed' ? null : (
             <div className={styles.go}>
-              {canDraft ? (
-                <>
-                  <WritePitchButton roleId={role.id} />
-                  <p>
-                    {isWaiting ? 'It waits here until then. ' : ''}A minute or two. Nothing is sent
-                    until you have read it.
-                  </p>
-                  {left}
-                </>
-              ) : (
-                <p>Drafting is switched off right now. Nothing is wrong on your side.</p>
-              )}
+              <StartWriting
+                roleId={role.id}
+                chosen={chosen}
+                rolishOff={
+                  canDraft
+                    ? usedUp
+                      ? 'You have used the drafts you had here for now.'
+                      : null
+                    : 'Switched off right now. Nothing is wrong on your side.'
+                }
+                rolishNote={left}
+              >
+                <p>
+                  {isWaiting ? 'It waits here until then. ' : ''}Nothing is sent until you have read
+                  it.
+                </p>
+              </StartWriting>
             </div>
           )}
           {others.length > 0 ? (

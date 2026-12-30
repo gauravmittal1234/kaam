@@ -2,7 +2,7 @@ import { z } from 'zod';
 import { recordAudit } from '@/lib/audit';
 import { getDb } from '@/lib/db';
 import { errors } from '@/lib/errors';
-import { eq } from 'drizzle-orm';
+import { eq, sql, type AnyColumn, type SQL } from 'drizzle-orm';
 import { inTransaction } from '../queries';
 import { writerChoices, WRITERS, type Writer } from '../schema';
 
@@ -23,6 +23,12 @@ export async function getWriterChoice(userId: number): Promise<Writer> {
     .limit(1);
   return row?.writer ?? 'rolish';
 }
+
+/** For a list of work that comes due by itself: only of people whose drafts Rolish writes. */
+export const rolishWritesFor = (userId: AnyColumn): SQL => sql`NOT EXISTS (
+  SELECT 1 FROM writer_choices WHERE writer_choices.user_id = ${userId}
+    AND writer_choices.writer = 'own_ai'
+)`;
 
 export async function setWriterChoice(userId: number, input: unknown): Promise<Writer> {
   const writer = z.enum(WRITERS).safeParse(input);

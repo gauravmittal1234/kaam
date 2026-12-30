@@ -103,6 +103,22 @@ const EXAMPLE = [
   'Refused: "Your dispatchers lose three hours a day." It is a guess written as a fact. Write "Your dispatchers may lose time here."',
 ].join('\n');
 
+/** The sources as they go into a brief: short enough to paste, and without a way to reach anyone. */
+export function briefSources(sources: EvidenceSource[]): BriefSource[] {
+  let pages = 0;
+  return sources
+    .filter((source) => source.kind !== 'web_page' || (pages += 1) <= MAX_PAGES)
+    .map(({ id, kind, url, text }) => ({
+      id,
+      what: WHAT[kind],
+      url: kind === 'web_page' ? url : null,
+      text: withoutContacts(text).slice(
+        0,
+        kind === 'web_page' ? PAGE_CHARS : kind === 'job_post' ? POST_CHARS : undefined,
+      ),
+    }));
+}
+
 export function buildBrief(
   context: PitchContext,
   pitch: { studyTopics: unknown; wantedTopic: string | null },
@@ -111,7 +127,6 @@ export function buildBrief(
   const { role, profile, sources } = context;
   const topics = storedTopicsSchema.parse(pitch.studyTopics);
   const topic = topics?.weighed.find((one) => one.title === pitch.wantedTopic) ?? null;
-  let pages = 0;
   return {
     rules: WRITING_RULES,
     // "idea" is how our own AI thinks aloud. Nothing reads it here.
@@ -124,17 +139,7 @@ export function buildBrief(
     ),
     work: role.isDirect ? role.title : null,
     topic,
-    sources: sources
-      .filter((source) => source.kind !== 'web_page' || (pages += 1) <= MAX_PAGES)
-      .map(({ id, kind, url, text }) => ({
-        id,
-        what: WHAT[kind],
-        url: kind === 'web_page' ? url : null,
-        text: withoutContacts(text).slice(
-          0,
-          kind === 'web_page' ? PAGE_CHARS : kind === 'job_post' ? POST_CHARS : undefined,
-        ),
-      })),
+    sources: briefSources(sources),
   };
 }
 

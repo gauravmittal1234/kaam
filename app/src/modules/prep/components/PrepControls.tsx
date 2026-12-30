@@ -1,9 +1,15 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
-import { useEffect, useState, type FormEvent } from 'react';
-import { deletePrepAction, refreshPrepAction, startPrepAction } from '@/app/actions/prep';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
+import {
+  deletePrepAction,
+  prepBriefAction,
+  refreshPrepAction,
+  startPrepAction,
+} from '@/app/actions/prep';
 import { ConfirmButton, panelStyles as styles, Problem, useRun } from '@/components/forms';
+import { CopyBrief } from '@/components/forms/CopyBrief';
 import {
   Button,
   ButtonLink,
@@ -66,30 +72,35 @@ const ABOUT_HINT =
 /** For one of the candidate's interviews, or for any company typed in. */
 export function StartPrepForm({
   interview,
+  canWrite = true,
 }: {
   interview: { id: number; hasRole: boolean; about: string } | null;
+  /** Rolish can prepare it now. Their own AI always can. */
+  canWrite?: boolean;
 }) {
+  const form = useRef<HTMLFormElement>(null);
   const router = useRouter();
   const { pending, error, run } = useRun();
+  const answers = () => {
+    const typed = new FormData(form.current!);
+    const shared = {
+      website: value(typed, 'website'),
+      jobText: value(typed, 'jobText'),
+      aboutInterview: value(typed, 'aboutInterview'),
+    };
+    return interview
+      ? { interviewId: interview.id, ...shared }
+      : {
+          companyName: value(typed, 'companyName'),
+          roleTitle: value(typed, 'roleTitle'),
+          ...shared,
+        };
+  };
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    const form = new FormData(event.currentTarget);
-    const shared = {
-      website: value(form, 'website'),
-      jobText: value(form, 'jobText'),
-      aboutInterview: value(form, 'aboutInterview'),
-    };
+    if (!canWrite) return;
     run(
-      () =>
-        startPrepAction(
-          interview
-            ? { interviewId: interview.id, ...shared }
-            : {
-                companyName: value(form, 'companyName'),
-                roleTitle: value(form, 'roleTitle'),
-                ...shared,
-              },
-        ),
+      () => startPrepAction(answers()),
       (result) => router.push(`/prep/${result.prepId}`),
     );
   };
@@ -105,7 +116,7 @@ export function StartPrepForm({
     />
   );
   return (
-    <form className={own.startForm} onSubmit={submit} data-testid="prep-form">
+    <form ref={form} className={own.startForm} onSubmit={submit} data-testid="prep-form">
       {interview ? null : (
         <div className={own.which}>
           <Field label="Company" name="companyName" required maxLength={LIMITS.companyName} />
@@ -144,13 +155,28 @@ export function StartPrepForm({
         </>
       )}
       <Problem error={error} />
-      <div className={own.go}>
-        <Button type="submit" variant="primary" busy={pending}>
-          Prepare me
-        </Button>
-        <span>Takes about three minutes</span>
+      {canWrite ? (
+        <div className={own.go}>
+          <Button type="submit" variant="primary" busy={pending}>
+            Prepare me
+          </Button>
+          <span>Takes about three minutes</span>
+        </div>
+      ) : null}
+      <div className={own.ownAi}>
+        <h3>{canWrite ? 'Or use your own AI' : 'Use your own AI'}</h3>
+        <p>
+          Copy a brief into Claude, ChatGPT, Gemini or another chat, and practise there. It holds
+          your profile without your name, and what is above. The company behind that AI sees it.
+        </p>
+        <CopyBrief
+          variant="outline"
+          testId="copy-prep-brief"
+          load={() => prepBriefAction(answers())}
+          next="Copied. Paste it into a new chat. The answer stays there: Rolish does not see or check it."
+        />
       </div>
-      <p className={styles.small}>
+      <p className={styles.small} hidden={!canWrite}>
         We look the company up on the web by its name and website only. Your profile (without your
         name), the job description and these notes then go to the AI that writes your questions and
         answers. You can ask for {PREPS_PER_DAY} a day.

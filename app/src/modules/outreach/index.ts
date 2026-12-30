@@ -16,6 +16,7 @@ export {
   tooSoonFor,
   whenEachCanGo,
 } from './send';
+export { getFollowUpBrief, getReplyBrief, saveOwnFollowUp, saveOwnReply } from './own';
 export {
   approveAndSendReply,
   approveDraft,

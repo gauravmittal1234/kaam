@@ -38,6 +38,7 @@ import { applicationKey } from '@/modules/outreach/application-choice';
 import { MoveCard, StageTrack } from '@/modules/outreach/components';
 import { formatDay, plural } from '@/modules/outreach/format';
 import { listPitches, SELF_SENT_TEXT, type PitchStatus } from '@/modules/pitch';
+import { isReadyForOwnAi } from '@/modules/pitch/format';
 import { getConfirmedProfile } from '@/modules/profile';
 import { freshMatches, ROLES_SHOWN } from '../fresh-matches';
 import styles from './tracker.module.css';
@@ -93,7 +94,10 @@ export default async function ApplicationsPage({
   // Without a profile there are no jobs to choose from: the way starts one step before.
   const hasProfile = tracker.total > 0 || (await getConfirmedProfile(user.id)) !== null;
   const logos = await getCompanyLogos(tracker.items.map((item) => item.companyId));
-  const statusOf = new Map(pitches.map((pitch) => [pitch.id, pitch.status]));
+  // One that waits for the person's own AI is not being written: it is a step for them.
+  const statusOf = new Map(
+    pitches.map((pitch) => [pitch.id, isReadyForOwnAi(pitch) ? undefined : pitch.status]),
+  );
   // An application with something waiting comes first, the most pressing before the rest.
   const all = tracker.items
     .map((item) => {

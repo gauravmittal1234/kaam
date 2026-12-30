@@ -284,12 +284,15 @@ export function StudyTopicChoice({
   topics,
   perDay,
   canChange,
+  isForOwnAi,
 }: {
   pitchId: number;
   topics: StudyTopics;
   /** Drafts a person has in a day: a rewrite is one of them. */
   perDay: number;
   canChange: boolean;
+  /** Their own AI writes it, from a new brief. */
+  isForOwnAi: boolean;
 }) {
   const { pending, error, run } = useRun();
   const [asked, setAsked] = useState<string | null>(null);
@@ -319,8 +322,11 @@ export function StudyTopicChoice({
             {!canChange ? null : asked === topic.title ? (
               <div className={styles.ask} role="group" aria-label={`Write about ${topic.title}`}>
                 <p>
-                  The email and the case study are written again, in a few minutes. What you have
-                  now stays in the version history. It counts as one of your {perDay} drafts a day.
+                  {isForOwnAi
+                    ? 'You get a new brief about this topic for your AI. '
+                    : 'The email and the case study are written again, in a few minutes. '}
+                  What you have now stays in the version history. It counts as one of your {perDay}{' '}
+                  drafts a day.
                 </p>
                 <div className={styles.buttons}>
                   <Button
@@ -329,7 +335,7 @@ export function StudyTopicChoice({
                     busy={pending}
                     onClick={() => run(() => rewriteAboutTopicAction(pitchId, topic.title))}
                   >
-                    Write it
+                    {isForOwnAi ? 'Get the brief' : 'Write it'}
                   </Button>
                   <Button
                     size="sm"

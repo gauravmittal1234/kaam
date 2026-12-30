@@ -1,0 +1,22 @@
+/* A brief for the person's own AI, and what to do with it. */
+.brief {
+  display: grid;
+  justify-items: start;
+  gap: 8px;
+  min-width: 0;
+}
+.brief > div {
+  display: grid;
+  gap: 8px;
+  width: 100%;
+}
+.next {
+  max-width: 65ch;
+  font: var(--t-meta);
+  color: var(--ink2);
+  text-wrap: pretty;
+}
+.error {
+  font: var(--t-meta);
+  color: var(--red);
+}
