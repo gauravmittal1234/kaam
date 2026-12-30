@@ -120,7 +120,7 @@ export function WebStage({
           isBlock
           options={[
             { value: 'look', label: 'Look' },
-            { value: 'work', label: 'Your work' },
+            { value: 'work', label: 'Work' },
             { value: 'words', label: 'Parts' },
           ]}
           current={side}

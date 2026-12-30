@@ -162,7 +162,9 @@ test('a resume is set up, downloaded, and put on the web and taken down', async 
   await expect(web).toContainText('Asha Sample');
   await expectNoSidewaysScroll(page);
   // Another design is one press, and it is the one that goes on the web.
-  await page.getByText('Data', { exact: true }).click();
+  await page
+    .locator('label', { has: page.getByRole('radio', { name: 'Data', exact: true }) })
+    .click();
   await expect(page.getByRole('radio', { name: 'Data', exact: true })).toBeChecked();
   await expect(web.locator('.wr-data')).toBeVisible();
   // What they look for, and a part that is moved and one that is left off.
@@ -241,9 +243,11 @@ test('a story with a picture is written beside the page, and people can open it'
   runScript('scripts/e2e-seed-matches.ts', email);
   await page.goto('/resume/web', { waitUntil: 'networkidle' });
   const web = page.getByTestId('web-preview');
-  await page.getByText('Creative', { exact: true }).click();
+  await page
+    .locator('label', { has: page.getByRole('radio', { name: 'Creative', exact: true }) })
+    .click();
   await expect(web.locator('.wr-creative')).toBeVisible();
-  await page.getByRole('button', { name: 'Your work', exact: true }).click();
+  await page.getByRole('button', { name: 'Work', exact: true }).click();
   await page.getByLabel('You in one line').fill('I make paying simple.');
   await expect(web).toContainText('I make paying simple.');
 

@@ -95,16 +95,17 @@ export function enhance(root, { scroller = null, story: first = null, read: kept
     if (!story) return false;
     close(true);
     open = story;
-    // It stands open in the page for a visitor without this script.
-    story.removeAttribute('open');
     story.classList.add('is-open');
     if (scroller) {
       story.classList.add('is-within');
       story.style.setProperty('--at-top', `${scrolled()}px`);
       scroller.style.setProperty('overflow', 'hidden');
-      story.show();
+      // Opened this way it leaves the keyboard where it is.
+      story.setAttribute('open', '');
     } else {
       document.documentElement.style.setProperty('overflow', 'hidden');
+      // It stands open in the page for a visitor without this script.
+      story.removeAttribute('open');
       story.showModal();
       history.replaceState(null, '', `#${name}`);
     }

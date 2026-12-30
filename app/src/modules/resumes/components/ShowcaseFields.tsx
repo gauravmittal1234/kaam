@@ -527,7 +527,7 @@ function StoryFields({
 
 function Add({ onClick, children }: { onClick: () => void; children: string }) {
   return (
-    <Button size="sm" variant="outline" onClick={onClick}>
+    <Button size="sm" variant="outline" className={own.add} onClick={onClick}>
       <Icon name="plus" size="sm" />
       {children}
     </Button>
