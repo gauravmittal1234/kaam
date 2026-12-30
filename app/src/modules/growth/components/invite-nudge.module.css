@@ -1,0 +1,27 @@
+.nudge {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px 32px;
+  padding: 24px;
+  border-radius: 20px;
+  background: var(--mar-soft);
+}
+.nudge > div:first-child {
+  flex: 1 1 320px;
+}
+.nudge h2 {
+  font: 600 20px/26px var(--disp);
+  letter-spacing: -0.015em;
+  text-wrap: balance;
+}
+.nudge p {
+  margin-top: 4px;
+  font: var(--t-body);
+  color: var(--ink2);
+}
+.do {
+  display: flex;
+  gap: 8px;
+}

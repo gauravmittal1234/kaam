@@ -19,6 +19,7 @@ export {
   type Owner,
   type PassLeft,
 } from './allowance';
+export { giveGift, type GiftReason } from './gifts';
 export {
   answerRefund,
   askForRefund,

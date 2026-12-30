@@ -3,6 +3,14 @@
  * `resetDatabase` and by the browser tests' global setup. Add new tables here, once.
  */
 export const APPLICATION_TABLES = [
+  'pitch_arrivals',
+  'role_share_arrivals',
+  'role_share_visits',
+  'role_shares',
+  'friend_joins',
+  'friend_link_visits',
+  'friend_links',
+  'vouches',
   'people_views',
   'people_invitation_messages',
   'people_invitations',
@@ -86,6 +94,7 @@ export const APPLICATION_TABLES = [
   'insider_availability',
   'insider_profiles',
   'plan_uses',
+  'plan_gifts',
   'founding_places',
   'plan_passes',
   'payment_problems',

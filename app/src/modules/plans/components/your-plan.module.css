@@ -85,6 +85,9 @@
 .bar rect[data-kind='pass'] {
   fill: var(--ind);
 }
+.bar rect[data-kind='gift'] {
+  fill: var(--mar);
+}
 .left {
   text-align: right;
   white-space: nowrap;
@@ -115,6 +118,9 @@
 }
 .again i[data-kind='pass'] {
   background: var(--ind);
+}
+.again i[data-kind='gift'] {
+  background: var(--mar);
 }
 
 /* ---- made this month, receipts ---- */

@@ -183,7 +183,7 @@ test('a hiring user checks their work email, posts a role, and a candidate finds
   await expect(hiring.page.getByText('Posted on Rolish').first()).toBeVisible();
   // It says that it worked and gives the link; nothing asks to improve what was just written.
   await expect(hiring.page.getByTestId('role-posted')).toContainText('Your role is live');
-  await expect(hiring.page.getByTestId('role-posted')).toContainText(`/matches/${roleId}`);
+  await expect(hiring.page.getByTestId('share-role')).toContainText(title);
   await expect(hiring.page.getByRole('link', { name: 'Improve the role' })).toHaveCount(0);
   // The description is shown as text: the script in it did not run.
   await expect(hiring.page.getByTestId('role-description')).toContainText('<script>');
@@ -204,8 +204,10 @@ test('a hiring user checks their work email, posts a role, and a candidate finds
   });
   await page.goto(`/matches/${roleId}`);
   await expect(page.getByRole('heading', { level: 1, name: title })).toBeVisible();
-  await expect(page.getByTestId('role-meta')).toContainText('Posted on Rolish');
-  await expect(page.getByTestId('role-meta')).toContainText('On site');
+  await expect(page.getByTestId('role-meta').filter({ visible: true })).toContainText(
+    'Posted on Rolish',
+  );
+  await expect(page.getByTestId('role-meta').filter({ visible: true })).toContainText('On site');
   await expect(page.getByTestId('role-description')).toContainText('<script>');
   await expect(page.getByTestId('company-about')).toContainText(about);
   await expect(page.getByTestId('company-about')).toContainText('Written by Tidewater Pay');
@@ -276,10 +278,16 @@ test('a hiring user checks their work email, posts a role, and a candidate finds
   await expect(row).toHaveCount(1);
   await expect(row).toContainText('Asha Sample');
   await expect(row).toContainText('Applied through Rolish');
+  // Somebody has applied, so sharing it is one row until it is asked for.
+  const sharing = hiring.page.getByTestId('share-role');
+  await expect(sharing.getByRole('textbox')).toHaveCount(0);
+  await sharing.getByRole('button', { name: 'Share' }).click();
+  await expect(sharing.getByRole('textbox')).toBeVisible();
+  await expectNoSidewaysScroll(hiring.page);
   await expect(hiring.page.getByRole('region', { name: 'New', exact: true })).toContainText('1');
   // And among everyone who applied, by role and by stage, with a badge in the navigation.
   await hiring.page.goto(`/hiring/applicants?role=${roleId}&stage=new`);
-  // A page that streams in can hold a hidden second copy for a moment.
+  // While the page streams in, its hidden copy stands in the document too.
   const applicant = hiring.page.getByTestId('applicant-row').filter({ visible: true });
   await expect(applicant).toHaveCount(1);
   await expect(applicant).toContainText('Asha Sample');
@@ -676,9 +684,9 @@ test('a company its own hiring user added takes no applications until Rolish rev
   await owner.page.goto('/hiring');
   await expect(owner.page.getByTestId('waiting-for-review')).toBeVisible();
   await expectNoSidewaysScroll(owner.page);
-  // What will arrive can be read before anybody applies, and says that it is made up.
-  await owner.page.getByRole('link', { name: 'Open the sample' }).click();
-  await expect(owner.page.getByTestId('sample-notice')).toContainText('Nobody has applied');
+  // What will arrive can be read before anybody applies, and is tagged as an example.
+  await owner.page.getByRole('link', { name: 'Open the example' }).click();
+  await expect(owner.page.getByTestId('sample-application')).toContainText('Example');
   await expectNoSidewaysScroll(owner.page);
   const title = `Senior Product Manager, Lamps ${run}`;
   // A role left half written is a row on Roles, and comes back with what is wrong marked.

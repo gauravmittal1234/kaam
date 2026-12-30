@@ -16,6 +16,8 @@ import {
   VerifyFirst,
   type ApplicantsPlace,
 } from '@/modules/hiring/components';
+import { getPitchCameWith } from '@/modules/growth';
+import { CameWith } from '@/modules/growth/components';
 import { listPlannedForCompany } from '@/modules/interviews';
 import { PlannedInterviews } from '@/modules/interviews/components';
 
@@ -48,7 +50,7 @@ export default async function ApplicantsPage({
     ),
   };
   // Only people who applied to the caller's own company, whatever the address says.
-  const [account, list, interviews] = await Promise.all([
+  const [account, list, interviews, cameWith] = await Promise.all([
     getHiringAccount(user),
     listApplicants(actor, {
       roleId: place.roleId ?? undefined,
@@ -57,6 +59,7 @@ export default async function ApplicantsPage({
       narrowing: place.narrowing,
     }),
     listPlannedForCompany(actor),
+    getPitchCameWith(actor),
   ]);
   const hasRole = list.roles.length > 0 || (await listCompanyRoles(actor)).length > 0;
   const asked = idOf(one(query.open));
@@ -64,14 +67,16 @@ export default async function ApplicantsPage({
   const isListed = list.items.some((item) => item.applicationId === asked);
   const openId = isListed ? asked : (list.items[0]?.applicationId ?? null);
   const open = openId && place.view === 'list' ? await getApplication(actor, openId) : null;
+  const isReviewed = account.company?.isReviewed ?? false;
   return (
     <ApplicantsView
+      top={cameWith ? <CameWith pitch={cameWith} isReviewed={isReviewed} /> : null}
       list={list}
       place={place}
       open={open}
       isOpen={isListed}
       hasRole={hasRole}
-      isReviewed={account.company?.isReviewed ?? false}
+      isReviewed={isReviewed}
       interviews={interviews.length > 0 ? <PlannedInterviews interviews={interviews} /> : null}
     />
   );

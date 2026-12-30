@@ -772,6 +772,7 @@ export function TrackerDetail({
   time,
   aside,
   foot,
+  after,
   ways,
   logo,
   company,
@@ -803,6 +804,8 @@ export function TrackerDetail({
   ways?: ReactNode;
   /** The last line of the panel that says where it stands. */
   foot?: ReactNode;
+  /** One thing more, under where it stands. */
+  after?: ReactNode;
 }) {
   const sent = view.sentAt !== null;
   const openFollowUps = view.followUps.filter((item) => OPEN.includes(item.status)).length;
@@ -929,6 +932,7 @@ export function TrackerDetail({
         />
         {foot}
       </section>
+      {after}
       {hasNow ? (
         <Card data-testid="now-and-next">
           <CardHeader title="Now and next" />

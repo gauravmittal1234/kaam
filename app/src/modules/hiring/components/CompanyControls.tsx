@@ -64,10 +64,10 @@ export function VerifyForm({
   const known = isOther || email ? null : signIn;
 
   /** A first check leads to what they came for. One who is only checking again goes home. */
-  const enter = (isHeld: boolean) => {
+  const enter = ({ held, next }: { held: boolean; next: string | null }) => {
     // Held for Rolish to look at: this same page says so once it is read again.
-    if (isHeld) setSentTo(null);
-    else router.push(email ? '/hiring' : '/hiring/roles/new');
+    if (held) setSentTo(null);
+    else router.push(next ?? (email ? '/hiring' : '/hiring/roles/new'));
     router.refresh();
   };
   const join = (event: FormEvent<HTMLFormElement>) => {
@@ -84,7 +84,7 @@ export function VerifyForm({
         }),
       );
       if (!result.ok) return setError(result.error);
-      enter(result.held);
+      enter(result);
     });
   };
 
@@ -116,7 +116,7 @@ export function VerifyForm({
     start(async () => {
       const result = await reach(() => confirmWorkEmailCodeAction(code));
       if (!result.ok) return setError(result.error);
-      enter(result.held);
+      enter(result);
     });
   };
 

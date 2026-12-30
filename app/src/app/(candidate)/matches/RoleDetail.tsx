@@ -235,7 +235,7 @@ export async function RoleDetail({
           {isAdded
             ? 'You added this job. Nobody else on Rolish sees it.'
             : role.provider === 'manual'
-              ? 'A sample role. It is not read from a job board.'
+              ? 'An example. It is not read from a job board.'
               : role.provider === 'kaam'
                 ? `Posted on Rolish by someone whose work email at ${standing?.domain ?? 'the company’s domain'} was checked.`
                 : 'Dates: the company’s job board, each time we read it.'}

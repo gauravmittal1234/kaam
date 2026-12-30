@@ -449,6 +449,13 @@ it('every column that names a person is either erased or kept on purpose', async
     'plan_passes.user_id',
     'ledger_entries.user_id',
     'dev_payments.user_id',
+    // Emptied, not deleted, so that the weekly counts hold: see growth.test.ts.
+    'pitch_arrivals.user_id',
+    'role_shares.user_id',
+    'role_share_arrivals.candidate_user_id',
+    'friend_joins.inviter_user_id',
+    'friend_joins.friend_user_id',
+    'vouches.author_user_id',
   ];
   const { readFileSync, readdirSync, existsSync } = await import('node:fs');
   const erasing = readdirSync('src/modules')

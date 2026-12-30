@@ -4,11 +4,12 @@ import styles from './your-plan.module.css';
 
 /**
  * What is left of each thing, one row for each: how much of the bar is filled is what can still be
- * used. Dark is free this month, indigo comes from a pass.
+ * used. Dark is free this month, indigo comes from a pass, yellow from inviting a friend or being invited.
  */
 export function Usage({ allowances }: { allowances: Allowance[] }) {
   const counted = allowances.filter((one) => one.left !== null);
   const hasPass = counted.some((one) => one.passes.length > 0);
+  const hasGift = counted.some((one) => one.gifts.left > 0);
   const day = counted[0]?.freeAgainOn;
   return (
     <>
@@ -19,15 +20,20 @@ export function Usage({ allowances }: { allowances: Allowance[] }) {
       </ul>
       {day ? (
         <p className={styles.again}>
+          {hasPass || hasGift ? (
+            <span>
+              <i data-kind="free" /> Free this month
+            </span>
+          ) : null}
           {hasPass ? (
-            <>
-              <span>
-                <i data-kind="free" /> Free this month
-              </span>
-              <span>
-                <i data-kind="pass" /> From your pass
-              </span>
-            </>
+            <span>
+              <i data-kind="pass" /> From your pass
+            </span>
+          ) : null}
+          {hasGift ? (
+            <span>
+              <i data-kind="gift" /> From an invite, to use at any time
+            </span>
           ) : null}
           The free ones start again on {writeDay(day)}.
         </p>
@@ -37,10 +43,11 @@ export function Usage({ allowances }: { allowances: Allowance[] }) {
 }
 
 function Row({ allowance }: { allowance: Allowance }) {
-  const { feature, left, free, passes, usedThisMonth } = allowance;
+  const { feature, left, free, passes, gifts, usedThisMonth } = allowance;
   const passLimit = passes.reduce((sum, pass) => sum + pass.limit, 0);
   const passLeft = passes.reduce((sum, pass) => sum + pass.left, 0);
-  const all = free.limit + passLimit;
+  // What was given has no last day, so those used long ago are not counted in the whole.
+  const all = free.limit + passLimit + gifts.left;
   return (
     <li data-testid={`meter-${feature.key}`} data-low={left === 0 ? '' : undefined}>
       <div className={styles.what}>
@@ -67,6 +74,12 @@ function Row({ allowance }: { allowance: Allowance }) {
             width={(100 * passLeft) / all}
             height="10"
             data-kind="pass"
+          />
+          <rect
+            x={(100 * (free.left + passLeft)) / all}
+            width={(100 * gifts.left) / all}
+            height="10"
+            data-kind="gift"
           />
         </svg>
       )}

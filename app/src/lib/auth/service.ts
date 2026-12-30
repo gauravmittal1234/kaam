@@ -201,6 +201,8 @@ export interface VerifyCodeInput {
 export interface SignedIn {
   kind: 'account';
   user: User;
+  /** The account was made just now, by this sign-in. */
+  isNew: boolean;
   sessionToken: string;
   expiresAt: Date;
   /** For this browser's known-device cookie. See `deviceToken` in ./codes. */
@@ -208,7 +210,7 @@ export interface SignedIn {
 }
 
 /** The address belongs to Rolish's staff: a staff session, and no ordinary account. */
-export interface StaffSignedIn extends Omit<SignedIn, 'kind' | 'user'> {
+export interface StaffSignedIn extends Omit<SignedIn, 'kind' | 'user' | 'isNew'> {
   kind: 'staff';
   staff: StaffMember;
 }
@@ -302,6 +304,7 @@ export async function verifySignInCode(
 
     let [user] = await tx.select().from(users).where(eq(users.email, email)).limit(1);
     if (user?.deletedAt) return null;
+    const isNew = !user;
     if (!user) {
       [user] = await tx
         .insert(users)
@@ -334,6 +337,7 @@ export async function verifySignInCode(
     return {
       kind: 'account',
       user,
+      isNew,
       sessionToken: session.token,
       expiresAt: session.expiresAt,
       deviceToken: deviceToken(authSecret, email),

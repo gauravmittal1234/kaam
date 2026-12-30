@@ -47,12 +47,21 @@ export const A_PASS_ADDS = 'A pass adds more';
  * How many are left, beside the thing that uses one. The same words wherever it stands. Null where
  * nothing is counted for them.
  */
-export function leftText({ feature, left, free, passes }: Allowance): string | null {
+export function leftText({ feature, left, free, passes, gifts }: Allowance): string | null {
   if (left === null) return null;
-  const fromPass = left - free.left;
+  const fromPass = left - free.left - gifts.left;
   const source = passes.some((pass) => pass.left > 0 && !pass.isGrant)
     ? 'your pass'
     : 'the founding offer';
+  if (gifts.left > 0) {
+    if (gifts.left === left) return `${countOf(feature, left)} left, from an invite.`;
+    const parts = [
+      free.left > 0 ? `${free.left} free this month` : null,
+      fromPass > 0 ? `${fromPass} from ${source}` : null,
+      `${gifts.left} from an invite`,
+    ].filter((part) => part !== null);
+    return `${countOf(feature, left)} left: ${listOf(parts)}.`;
+  }
   if (fromPass > 0 && free.left > 0) {
     return `${countOf(feature, left)} left: ${free.left} free this month, ${fromPass} from ${source}.`;
   }

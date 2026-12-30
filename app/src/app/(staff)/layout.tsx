@@ -41,6 +41,8 @@ export default async function StaffLayout({ children }: { children: ReactNode })
           { href: '/staff/answers', label: 'Answers', icon: 'chat' },
           { href: '/staff/log', label: 'Log', icon: 'text' },
         ]}
+        // The bar has no room for another one at 1440.
+        menu={[[{ href: '/staff/growth', label: 'Growth', icon: 'star' }]]}
         user={{ displayName: staff.name, email: staff.email, roleLabel: 'Staff' }}
         signOut={staffSignOutAction}
       />

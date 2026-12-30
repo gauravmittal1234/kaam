@@ -1,0 +1,324 @@
+/* The sign-in page's shape: the words at one side, what comes of it on the colour at the other. */
+.page {
+  display: grid;
+  grid-template: auto auto auto / minmax(0, 11fr) minmax(0, 13fr);
+  grid-template-areas:
+    'brand panel'
+    'main panel'
+    'steps steps';
+  min-height: 100dvh;
+  background: var(--surface);
+}
+.brand {
+  grid-area: brand;
+  justify-self: start;
+  padding: 32px 48px 0;
+}
+.main {
+  grid-area: main;
+  align-self: center;
+  justify-self: center;
+  width: 100%;
+  max-width: 560px;
+  padding: 40px 48px 56px;
+}
+.main:focus {
+  outline: 0;
+}
+.pair {
+  display: flex;
+  align-items: center;
+}
+.pair span {
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  background: var(--ind);
+  color: #fff;
+  font: 600 20px/1 var(--disp);
+}
+.pair span:last-child {
+  border: 2px dashed var(--ind);
+  background: var(--ind-soft);
+  color: var(--ind-press);
+  font-size: 16px;
+  animation: pop 420ms var(--spring) 620ms backwards;
+}
+.pair i {
+  width: 56px;
+  height: 6px;
+  background: var(--mar);
+  transform-origin: left;
+  animation: reach 420ms var(--ease) 240ms backwards;
+}
+.main h1 {
+  margin-top: 24px;
+  font: 600 36px/40px var(--disp);
+  letter-spacing: -0.04em;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+.lead {
+  margin: 16px 0 24px;
+  font: 400 18px/28px var(--body);
+  color: var(--ink2);
+  text-wrap: pretty;
+}
+.go {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 56px;
+  margin-top: 20px;
+  padding: 8px 20px 8px 24px;
+  border-radius: 16px;
+  background: var(--ind);
+  color: #fff;
+  font: 600 16px/22px var(--body);
+  transition:
+    background-color var(--fast),
+    transform var(--fast);
+}
+.go:hover {
+  background: var(--ind-press);
+}
+.go:active {
+  transform: scale(0.99);
+}
+.go:focus-visible {
+  outline: 3px solid var(--mar);
+  outline-offset: 3px;
+}
+.gift {
+  display: none;
+  margin-top: 12px;
+  font: var(--t-body);
+  color: var(--ink);
+}
+.fine {
+  margin-top: 12px;
+  font: var(--t-meta);
+  color: var(--ink2);
+}
+.fine a,
+.sees a,
+.have a {
+  color: var(--ind);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.sees {
+  display: grid;
+  grid-template-columns: 20px 1fr;
+  gap: 8px;
+  margin-top: 24px;
+  font: 400 14px/22px var(--body);
+  color: var(--ink2);
+}
+.sees svg {
+  margin-top: 3px;
+}
+.sees b {
+  color: var(--ink);
+  font-weight: 600;
+}
+.have {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 16px;
+  margin-top: 20px;
+  padding: 16px 20px;
+  border-radius: 16px;
+  background: var(--ind-soft);
+  font: var(--t-body);
+}
+.panel {
+  grid-area: panel;
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  align-content: center;
+  margin: 16px 16px 0 0;
+  padding: 40px;
+  border-radius: 28px;
+  background: var(--ind);
+  color: #fff;
+  overflow: hidden;
+}
+.panel::before,
+.panel::after {
+  content: '';
+  position: absolute;
+  z-index: -1;
+}
+.panel::before {
+  top: -120px;
+  left: -120px;
+  width: 78%;
+  aspect-ratio: 1.15;
+  border-radius: 0 999px 999px 0;
+  background: var(--ind-deep);
+}
+.panel::after {
+  right: 0;
+  bottom: 0;
+  width: 38%;
+  aspect-ratio: 1;
+  border-radius: 100% 0 0;
+  background: var(--mar);
+}
+/* All of it is there from the first moment: a visitor never meets an empty field of colour. */
+.panel figure * {
+  animation: none !important;
+}
+
+/* ---- the way there: one line with four stops ---- */
+.steps {
+  grid-area: steps;
+  padding: 72px 48px 88px;
+}
+.steps h2 {
+  font: 600 28px/34px var(--disp);
+  letter-spacing: -0.03em;
+}
+.steps ol {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  margin: 32px 0 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: step;
+}
+.steps li {
+  position: relative;
+  padding: 44px 32px 0 0;
+  counter-increment: step;
+}
+.steps li::before {
+  content: '';
+  position: absolute;
+  top: 10px;
+  left: 0;
+  right: 0;
+  height: 4px;
+  background: var(--ind-band);
+}
+.steps li:last-child::before {
+  display: none;
+}
+.steps li::after {
+  content: counter(step);
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--ind);
+  color: #fff;
+  font: 600 12px/1 var(--body);
+}
+.steps li:last-child::after {
+  background: var(--mar);
+  color: var(--ink);
+}
+.steps b {
+  font: 600 18px/24px var(--disp);
+  letter-spacing: -0.01em;
+}
+.steps p {
+  margin-top: 4px;
+  font: 400 16px/24px var(--body);
+  color: var(--ink2);
+  text-wrap: pretty;
+}
+@keyframes pop {
+  from {
+    opacity: 0;
+    transform: scale(0.7);
+  }
+}
+@keyframes reach {
+  from {
+    transform: scaleX(0);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pair span,
+  .pair i {
+    animation: none !important;
+  }
+}
+@media (max-width: 1100px) {
+  .brand {
+    padding: 24px 32px 0;
+  }
+  .main {
+    padding: 24px 32px 48px;
+  }
+  .main h1 {
+    font-size: 36px;
+    line-height: 40px;
+  }
+  .panel {
+    padding: 24px;
+  }
+  .steps {
+    padding: 48px 32px 64px;
+  }
+}
+/* A phone: one screen with one thing to do, as on the sign-in page. */
+@media (max-width: 800px) {
+  .page {
+    grid-template: auto minmax(0, 1fr) / minmax(0, 1fr);
+    grid-template-areas:
+      'brand'
+      'main';
+  }
+  .brand {
+    justify-self: stretch;
+    padding: 20px 24px 0;
+    background: var(--ind);
+    color: #fff;
+    --logo: #fff;
+  }
+  .main {
+    align-self: start;
+    max-width: none;
+    padding: 0 24px 40px;
+  }
+  .say {
+    margin: 0 -24px;
+    padding: 40px 24px 36px;
+    background: var(--ind);
+    color: #fff;
+  }
+  .main h1 {
+    margin-top: 0;
+  }
+  .lead {
+    margin: 12px 0 0;
+    font: var(--t-read);
+    color: inherit;
+    opacity: 0.86;
+  }
+  .pair,
+  .ticket,
+  .panel,
+  .steps {
+    display: none;
+  }
+  .go {
+    margin-top: 28px;
+  }
+  .gift {
+    display: block;
+  }
+}

@@ -292,6 +292,21 @@
   color: var(--mute);
   text-wrap: pretty;
 }
+.invited {
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+  font: var(--t-meta);
+  color: var(--ink2);
+}
+.invited button {
+  min-height: var(--ctl);
+  color: var(--ind);
+  font: var(--t-label);
+}
+.invited button:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
 .notice {
   color: var(--green);
   font: var(--t-meta);

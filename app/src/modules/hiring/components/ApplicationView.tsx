@@ -64,11 +64,14 @@ export function ApplicationView({
   scores,
   scorecardLeft,
   doors,
+  vouch,
 }: {
   application: ApplicationDetail;
   /** Parts for this application from other modules. */
   interviews: ReactNode;
   offers: ReactNode;
+  /** What other teams saw in them, and this team's own word for the next one. */
+  vouch?: ReactNode;
   scores: ScorecardDesk;
   /** How many more roles can have a scorecard, or that none is left. */
   scorecardLeft?: ReactNode;
@@ -281,6 +284,7 @@ export function ApplicationView({
           </Card>
         </div>
         <div className={styles.beside}>
+          {vouch}
           <Desk parts={parts} first={firstPart(application, move, isUnread)} />
           <Answers answers={application.answers} />
           <Backed application={application} />

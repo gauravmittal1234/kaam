@@ -15,11 +15,14 @@ export function BeFoundView({
   finding,
   invitations,
   setUp,
+  vouches,
 }: {
   finding: Finding;
   invitations: OwnInvitation[];
   /** The way to a confirmed profile, while there is none. */
   setUp: ReactNode;
+  /** What hiring teams wrote about them, to decide on. */
+  vouches?: ReactNode;
 }) {
   const { card, isOn, views, isNoticeShown, noticeDays, employers, mailDomain, blocked, earlier } =
     finding;
@@ -30,6 +33,7 @@ export function BeFoundView({
         title="Be found"
         subtitle="Hiring teams look for people for a real role and write to you first. They learn your name only if you say yes."
       />
+      {vouches}
       <div className={styles.page}>
         <div className={styles.side}>
           <Card className={styles.block}>

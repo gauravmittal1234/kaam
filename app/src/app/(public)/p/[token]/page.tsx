@@ -4,6 +4,8 @@ import { notFound } from 'next/navigation';
 import { initialsFor } from '@/components/ui';
 import { getCurrentUser } from '@/lib/auth';
 import { getConfig } from '@/lib/config';
+import { mayOfferDoor } from '@/modules/growth';
+import { PitchDoor } from '@/modules/growth/components';
 import { getPublicPage, recordPageView } from '@/modules/outreach';
 import { formatDay } from '@/modules/pitch/format';
 import { getPageSources, type PageSource } from '@/modules/pitch/page-sources';
@@ -48,7 +50,8 @@ export default async function PublicPitchPage({ params }: { params: Promise<{ to
     viewerUserId: viewer?.id ?? null,
   });
 
-  const { appName, waitlist } = getConfig();
+  const { appName, waitlist, invitedEmails } = getConfig();
+  const hasDoor = await mayOfferDoor(token, viewer);
   const title =
     page.caseStudyTitle ??
     (page.isDirect ? `An idea for ${page.companyName}` : `For the ${page.roleTitle} role`);
@@ -116,6 +119,19 @@ export default async function PublicPitchPage({ params }: { params: Promise<{ to
           )}
         </div>
       </article>
+      {hasDoor ? (
+        <div className={styles.in}>
+          <PitchDoor
+            token={token}
+            companyName={page.companyName}
+            candidateName={page.candidateName}
+            title={title}
+            appName={appName}
+            isPrivate={invitedEmails !== null}
+            isSignedIn={viewer?.kind === 'hiring'}
+          />
+        </div>
+      ) : null}
       <footer className={styles.foot}>
         <div className={styles.in}>
           <p className={styles.close}>

@@ -6,6 +6,7 @@ import {
   closeRole,
   expectNoSidewaysScroll,
   fictionalEmail,
+  look,
   readSignInCode,
   signInAsNew,
 } from './helpers';
@@ -110,8 +111,8 @@ test('a role is kept while it is written, asked about when its pay is far apart,
   const email = fictionalEmail('shared');
   await page.getByLabel('Email').fill(email);
   await page.getByRole('button', { name: 'Send code' }).click();
-  // The code is in the mailbox once the page asks for it, not before.
-  await expect(page.getByLabel('Code')).toBeVisible();
+  // The code is in the mailbox once it is asked for.
+  await expect(page.getByLabel('Code')).toBeVisible({ timeout: 30_000 });
   await page.getByLabel('Code').fill(await readSignInCode(browser, base, email));
   await page.getByRole('button', { name: 'Sign in' }).click();
   await expect(page).toHaveURL(new RegExp(`${link}$`));
@@ -143,11 +144,20 @@ test('a role is kept while it is written, asked about when its pay is far apart,
   // A closed role is not hinted at, and neither is a number with none.
   await hiring.goto(`/hiring/roles/${roleId}`);
   await closeRole(hiring);
-  const stranger = await (await browser.newContext({ baseURL })).newPage();
+  const stranger = await (
+    await browser.newContext({ baseURL, viewport: page.viewportSize() })
+  ).newPage();
   for (const id of [roleId, '99999999']) {
     await stranger.goto(`/matches/${id}`);
     await expect(stranger).toHaveURL(new RegExp(`/sign-in\\?job=${id}$`));
     await expect(stranger).toHaveTitle(/^Sign in/);
+    await expect(stranger.getByRole('heading', { level: 1 })).toHaveText(
+      'Sign in to look for this job',
+    );
+    await expect(stranger.getByText('it may be closed')).toBeVisible();
+    await expect(stranger.getByLabel('Email')).toBeVisible();
+    await expectNoSidewaysScroll(stranger);
+    await look(stranger, 'closed-job');
     await expect(stranger.getByRole('button', { name: 'Send code' })).toBeVisible();
     await expect(stranger.getByTestId('shared-job')).toHaveCount(0);
   }

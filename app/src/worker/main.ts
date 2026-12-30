@@ -9,6 +9,7 @@ import { enqueueUnique } from '@/lib/jobs/queue';
 import { ACCOUNT_UPKEEP_JOB } from '@/modules/account-deletion';
 import { COMPANY_LOGO_JOB, COMPANY_LOGOS_SWEEP_JOB } from '@/modules/companies';
 import { GROUPS_DIGEST_JOB, GROUPS_UPKEEP_JOB } from '@/modules/groups';
+import { GROWTH_SWEEP_JOB } from '@/modules/growth';
 import { HIRING_ALERTS_EVERY_MS, HIRING_ALERTS_JOB, HIRING_INTAKE_JOB } from '@/modules/hiring';
 import { INSIDER_UPKEEP_JOB } from '@/modules/insiders';
 import { INTERVIEW_UPKEEP_JOB } from '@/modules/interviews';
@@ -117,6 +118,14 @@ async function main(): Promise<void> {
     Math.min(INSIDERS_EVERY_MS, getConfig().outreachTickSeconds * 1000),
   );
   plans();
+  // Who joined from a pitch, applied from a shared role, or sent a first pitch after an invite.
+  const growth = () => {
+    enqueueUnique(GROWTH_SWEEP_JOB, {}, { maxAttempts: 1 }).catch((error: unknown) =>
+      logger.warn('growth.sweep_not_queued', { err: error }),
+    );
+  };
+  const growthTimer = setInterval(growth, getConfig().outreachTickSeconds * 1000);
+  growth();
   // Staff alerts: what is new in a queue, and time limits about to run out.
   const alerts = () => {
     enqueueUnique(STAFF_ALERTS_JOB, {}, { maxAttempts: 1 }).catch((error: unknown) =>
@@ -270,6 +279,7 @@ async function main(): Promise<void> {
     clearInterval(upkeepTimer);
     clearInterval(insidersTimer);
     clearInterval(plansTimer);
+    clearInterval(growthTimer);
     clearInterval(alertsTimer);
     clearInterval(hiringAlertsTimer);
     clearInterval(jobSearchTimer);

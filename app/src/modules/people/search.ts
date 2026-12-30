@@ -9,9 +9,10 @@ import {
   type CompanyRoleDetail,
   type HiringActor,
 } from '@/modules/hiring';
+import { listShownVouches } from '@/modules/growth';
 import { getConfirmedProfile, getPreferences } from '@/modules/profile';
 import { INDIA_CITIES } from '@/modules/roles';
-import { cardOf } from './card';
+import { cardOf, namesOf } from './card';
 import { fitOf, isRelated, metCount, type AskingRole } from './fit';
 import { loadFindable, type FoundPerson } from './gate';
 import { peopleViews } from './schema';
@@ -90,7 +91,14 @@ async function toFound(
     getPreferences(person.userId),
   ]);
   if (!profile) return null;
-  const card = cardOf(profile, preferences, { isNoticeShown: person.isNoticeShown, now });
+  const vouches = await listShownVouches(
+    [person.userId],
+    new Map([[person.userId, namesOf(profile)]]),
+  );
+  const card = {
+    ...cardOf(profile, preferences, { isNoticeShown: person.isNoticeShown, now }),
+    ...(vouches.has(person.userId) ? { vouches: vouches.get(person.userId) } : {}),
+  };
   return { key: person.key, card, fit: fitOf(card, role) };
 }
 

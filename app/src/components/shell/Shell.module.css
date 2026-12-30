@@ -352,6 +352,10 @@
   .shell:has([data-fill]) {
     padding-bottom: var(--foot-h);
   }
+  /* It ends above the bar at the foot, which would lie over its last row, "Sign out". */
+  .panel {
+    max-height: calc(100dvh - var(--nav-h) - 72px - env(safe-area-inset-bottom));
+  }
   .tabs {
     position: fixed;
     inset: auto 0 0;

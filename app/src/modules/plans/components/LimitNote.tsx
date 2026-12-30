@@ -29,7 +29,7 @@ export async function LimitNote({
   /** What else can be done from here, today. */
   children?: ReactNode;
 }) {
-  const { feature, free, passes, freeAgainOn, usedThisMonth } = allowance;
+  const { feature, free, passes, gifts, freeAgainOn, usedThisMonth } = allowance;
   const made = await listMade(owner, feature.key, { limit: 3 });
   const [pass] = plansFor(feature.audience);
   const day = writeDay(freeAgainOn).replace(/^\w+ /, '');
@@ -40,6 +40,7 @@ export async function LimitNote({
         <h2 id="limit-title">
           You have used this month’s {free.limit === 1 ? feature.one : feature.many}
           {passes.length > 0 ? ' and your pass’s' : ''}
+          {gifts.limit > 0 ? ` and the ${gifts.limit} you were given` : ''}
         </h2>
         {made.length > 0 ? (
           <ul aria-label="Made this month">

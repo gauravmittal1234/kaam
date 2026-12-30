@@ -88,6 +88,21 @@ export function sharedJobCookie(config: Config): SessionCookie {
   };
 }
 
+/**
+ * What brought somebody here, kept for a week until they sign in: the address of the pitch page
+ * they came from, the code of a shared role, or the code of a friend's invite. None of them opens
+ * anything: each is looked up again when it is used.
+ */
+const carried =
+  (name: string) =>
+  (config: Config): SessionCookie => ({
+    name: prefixed(config, name),
+    options: { ...sessionCookie(config).options, maxAge: 7 * 24 * 60 * 60 },
+  });
+export const cameByPitchCookie = carried('rolish_from_pitch');
+export const cameByShareCookie = carried('rolish_from_share');
+export const cameByFriendCookie = carried('rolish_from_friend');
+
 /** The session of someone on Rolish's staff. Never the same cookie as an ordinary session. */
 export function staffCookie(config: Config): SessionCookie {
   return {

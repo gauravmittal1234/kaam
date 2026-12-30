@@ -42,6 +42,8 @@ export interface Allowance {
   free: { limit: number; left: number };
   /** The passes that add to it now, the one that ends first before the others. */
   passes: PassLeft[];
+  /** Given, not bought: no last day, and used after everything else. */
+  gifts: { limit: number; left: number };
   /** The first day of next month in India, "2027-02-01": when free starts again. */
   freeAgainOn: string;
   /** Used since the first of this month, free ones and those of a pass together. */
@@ -60,6 +62,8 @@ interface Standing {
     extras: Extras;
     used: Map<string, number>;
   }[];
+  /** The first given first. */
+  gifts: { id: number; feature: string; amount: number; used: number }[];
 }
 
 /** Has the first day of plans come? Until then there are no pages, links or limits. */
@@ -107,19 +111,31 @@ async function loadStanding(tx: DbOrTx, owner: Owner, now: Date): Promise<Standi
       AND (kind = 'granted' OR is_live = ${paymentsMode() === 'live'})
       AND starts_at <= ${now} AND ends_at > ${now}
     ORDER BY ends_at, id`);
+  const gifts =
+    'userId' in owner
+      ? await tx.execute<Standing['gifts'][number]>(sql`
+          SELECT g.id, g.feature, g.amount,
+            (SELECT count(*)::int FROM plan_uses u WHERE u.gift_id = g.id) AS used
+          FROM plan_gifts g WHERE g.user_id = ${owner.userId} ORDER BY g.id`)
+      : null;
   const used = await tx.execute<{
     feature: string;
     passId: number | null;
+    isGift: boolean;
     n: number;
     month: number;
   }>(sql`
-    SELECT feature, pass_id AS "passId", count(*)::int AS n,
+    SELECT feature, pass_id AS "passId", gift_id IS NOT NULL AS "isGift", count(*)::int AS n,
       count(*) FILTER (WHERE used_at >= ${monthOf(now).start})::int AS month
     FROM plan_uses
     WHERE ${mine} AND (pass_id IS NOT NULL OR used_at >= ${monthOf(now).start})
-    GROUP BY feature, pass_id`);
+    GROUP BY feature, pass_id, gift_id IS NOT NULL`);
   const usedFrom = (passId: number | null) =>
-    new Map(used.rows.filter((row) => row.passId === passId).map((row) => [row.feature, row.n]));
+    new Map(
+      used.rows
+        .filter((row) => !row.isGift && row.passId === passId)
+        .map((row) => [row.feature, row.n]),
+    );
   const usedThisMonth = new Map<string, number>();
   for (const { feature, month } of used.rows) {
     usedThisMonth.set(feature, (usedThisMonth.get(feature) ?? 0) + month);
@@ -135,6 +151,7 @@ async function loadStanding(tx: DbOrTx, owner: Owner, now: Date): Promise<Standi
       extras: pass.extras,
       used: usedFrom(pass.id),
     })),
+    gifts: gifts?.rows ?? [],
   };
 }
 
@@ -144,7 +161,17 @@ function allowanceFrom(feature: Feature, standing: Standing | null, now: Date): 
   const usedThisMonth = standing?.usedThisMonth.get(key) ?? 0;
   if (!standing || !feature.isReady || (feature.isFromBefore && standing.isFromBefore)) {
     const free = { limit, left: limit };
-    return { feature, isAllowed: true, left: null, free, passes: [], freeAgainOn, usedThisMonth };
+    const gifts = { limit: 0, left: 0 };
+    return {
+      feature,
+      isAllowed: true,
+      left: null,
+      free,
+      passes: [],
+      gifts,
+      freeAgainOn,
+      usedThisMonth,
+    };
   }
   const free = { limit, left: Math.max(0, limit - (standing.freeUsed.get(key) ?? 0)) };
   const passes = standing.passes
@@ -159,8 +186,13 @@ function allowanceFrom(feature: Feature, standing: Standing | null, now: Date): 
         left: Math.max(0, most - (pass.used.get(key) ?? 0)),
       };
     });
-  const left = passes.reduce((sum, pass) => sum + pass.left, free.left);
-  return { feature, isAllowed: left > 0, left, free, passes, freeAgainOn, usedThisMonth };
+  const given = standing.gifts.filter((gift) => gift.feature === key);
+  const gifts = {
+    limit: given.reduce((sum, gift) => sum + gift.amount, 0),
+    left: given.reduce((sum, gift) => sum + gift.amount - gift.used, 0),
+  };
+  const left = passes.reduce((sum, pass) => sum + pass.left, free.left + gifts.left);
+  return { feature, isAllowed: left > 0, left, free, passes, gifts, freeAgainOn, usedThisMonth };
 }
 
 interface At {
@@ -185,6 +217,11 @@ export async function getAllowance(
   return allowanceFrom(featureOf(key), standing, now);
 }
 
+/** Nothing they do of this kind is counted, so there is nothing to add to. */
+export async function loadIsUnlimited(tx: DbOrTx, owner: Owner, key: FeatureKey, now: Date) {
+  return allowanceFrom(featureOf(key), await loadStanding(tx, owner, now), now).left === null;
+}
+
 /** Everything that is counted for them, in the order of the page. */
 export async function listAllowances(
   owner: Owner,
@@ -192,6 +229,12 @@ export async function listAllowances(
 ): Promise<Allowance[]> {
   const standing = arePlansOn(now) ? await loadStanding(getDb(), owner, now) : null;
   return readyFeatures(audienceOf(owner)).map((feature) => allowanceFrom(feature, standing, now));
+}
+
+/** What else is used up besides what is free: " and everything in your pass". */
+export function alsoUsedText({ passes, gifts }: Pick<Allowance, 'passes' | 'gifts'>): string {
+  if (passes.length > 0) return ' and everything in your pass';
+  return gifts.limit > 0 ? ` and the ${gifts.limit} you were given` : '';
 }
 
 /** Was this one counted already? Then doing it again uses up nothing more. */
@@ -207,9 +250,9 @@ export async function wasCounted(
 }
 
 /** What a person reads when there is none left: what is used, when more comes, what stays. */
-export function noneLeftText({ feature, free, passes, freeAgainOn }: Allowance): string {
+export function noneLeftText({ feature, free, passes, gifts, freeAgainOn }: Allowance): string {
   const used = `${free.limit} free ${free.limit === 1 ? feature.one : feature.many}`;
-  const more = passes.length > 0 ? ' and everything in your pass' : '';
+  const more = alsoUsedText({ passes, gifts });
   const next = countOf(feature, free.limit);
   return `This month’s ${used}${more} ${free.limit === 1 && !more ? 'is' : 'are'} used. ${next} more ${free.limit === 1 ? 'comes' : 'come'} on ${writeDay(freeAgainOn)}. ${feature.stays}`;
 }
@@ -227,7 +270,7 @@ export async function whyNoneLeft(owner: Owner, key: FeatureKey, at: At = {}) {
  * thing, after the module's own checks: when that is rolled back, nothing was used. `reference`
  * names the thing ("pitch:12"), and the same one is never counted twice.
  *
- * What is free this month goes first, then the pass that ends soonest.
+ * What is free this month goes first, then the pass that ends soonest, then what was given.
  */
 export async function takeOne(
   tx: DbOrTx,
@@ -247,7 +290,8 @@ export async function takeOne(
     SELECT 1 FROM plan_uses WHERE feature = ${key} AND reference = ${reference}
       AND ${userId === null ? sql`company_id = ${companyId}` : sql`user_id = ${userId}`}`);
   if (earlier.rows.length > 0) return;
-  const allowance = allowanceFrom(feature, await loadStanding(tx, owner, now), now);
+  const standing = await loadStanding(tx, owner, now);
+  const allowance = allowanceFrom(feature, standing, now);
   if (allowance.left === null || isCounted?.(allowance) === false) return;
   if (!allowance.isAllowed) {
     if (mayGoOver) return;
@@ -256,7 +300,12 @@ export async function takeOne(
     );
   }
   const pass = allowance.free.left > 0 ? null : allowance.passes.find((one) => one.left > 0);
+  const gift =
+    allowance.free.left > 0 || pass
+      ? null
+      : standing.gifts.find((one) => one.feature === key && one.used < one.amount);
   await tx.execute(sql`
-    INSERT INTO plan_uses (user_id, company_id, feature, reference, pass_id, used_at)
-    VALUES (${userId}, ${companyId}, ${key}, ${reference}, ${pass?.passId ?? null}, ${now})`);
+    INSERT INTO plan_uses (user_id, company_id, feature, reference, pass_id, gift_id, used_at)
+    VALUES (${userId}, ${companyId}, ${key}, ${reference}, ${pass?.passId ?? null},
+      ${gift?.id ?? null}, ${now})`);
 }

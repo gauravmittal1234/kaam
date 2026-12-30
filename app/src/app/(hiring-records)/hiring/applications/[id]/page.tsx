@@ -1,5 +1,7 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
+import { getTeamVouch, listVouchesOnApplication } from '@/modules/growth';
+import { TeamVouchCard, VouchNote } from '@/modules/growth/components';
 import {
   getApplication,
   getCompanyRole,
@@ -9,6 +11,7 @@ import {
 } from '@/modules/hiring';
 import { ApplicationView, CompanyOnHold } from '@/modules/hiring/components';
 import { listForApplication, listTeamBusy, openInterviewText } from '@/modules/interviews';
+import { Card, CardBody } from '@/components/ui';
 import { InterviewDoor, TeamInterviewsCard } from '@/modules/interviews/components';
 import { listOffersForApplication, postedTerms } from '@/modules/offers';
 import { OfferForm, TeamOffersCard } from '@/modules/offers/components';
@@ -44,13 +47,15 @@ export default async function ApplicationPage({
     ? await getApplication(actor, applicationId, paged, { now })
     : null;
   if (!application) notFound();
-  const [interviews, offers, role, busy, scores, allowance] = await Promise.all([
+  const [interviews, offers, role, busy, scores, allowance, own, others] = await Promise.all([
     listForApplication(actor, application.applicationId, { now }),
     listOffersForApplication(actor, application.applicationId, { now }),
     getCompanyRole(actor, application.roleId),
     listTeamBusy(actor, { now }),
     getScorecards(actor, application),
     getAllowance({ companyId: actor.companyId }, 'scorecard_role'),
+    getTeamVouch(actor, application.applicationId, { now }),
+    listVouchesOnApplication(actor, application.applicationId),
   ]);
   const isClosed = application.stage === 'hired' || application.stage === 'not_moving_forward';
   const { action: mainAction } = nextMove(application.state);
@@ -66,6 +71,27 @@ export default async function ApplicationPage({
     <ApplicationView
       application={application}
       scores={scores}
+      vouch={
+        <>
+          {own.from && (own.vouch || own.canVouch) ? (
+            <TeamVouchCard
+              applicationId={application.applicationId}
+              candidateName={application.candidateName}
+              {...own.from}
+              vouch={own.vouch}
+            />
+          ) : null}
+          {others.length > 0 ? (
+            <Card data-testid="vouches-of-others">
+              <CardBody>
+                {others.map(({ id, ...vouch }) => (
+                  <VouchNote key={id} {...vouch} />
+                ))}
+              </CardBody>
+            </Card>
+          ) : null}
+        </>
+      }
       scorecardLeft={
         <PassLine allowance={allowance} back={`/hiring/roles/${application.roleId}`} />
       }

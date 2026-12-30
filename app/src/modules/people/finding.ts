@@ -5,9 +5,10 @@ import { companyKey } from '@/lib/company-name';
 import { getDb, type DbOrTx } from '@/lib/db';
 import { users } from '@/lib/db/schema';
 import { errors } from '@/lib/errors';
+import { listShownVouches } from '@/modules/growth';
 import { inTransaction, isPersonalOrDisposable, lockKey } from '@/modules/hiring';
 import { getConfirmedProfile, getPreferences } from '@/modules/profile';
-import { cardOf, isHeldNow } from './card';
+import { cardOf, isHeldNow, namesOf } from './card';
 import { domainIn, mayBeSameCompany } from './hidden';
 import { candidateBlockedCompanies, candidateFinding, peopleInvitations } from './schema';
 import { BLOCKS_LIMIT, type PersonCard } from './types';
@@ -65,6 +66,9 @@ export async function getFinding(
       FROM people_views WHERE candidate_user_id = ${userId} AND created_at > ${since}`),
   ]);
   const isNoticeShown = setting?.isNoticeShown ?? false;
+  const vouches = profile
+    ? (await listShownVouches([userId], new Map([[userId, namesOf(profile)]]))).get(userId)
+    : undefined;
   const jobs = profile?.experience ?? [];
   const employers = [
     ...new Set(jobs.filter((job) => isHeldNow(job, now)).map((job) => job.company)),
@@ -77,7 +81,12 @@ export async function getFinding(
   return {
     isOn: (setting?.isOn ?? false) && profile !== null,
     isNoticeShown,
-    card: profile ? cardOf(profile, preferences, { isNoticeShown, now }) : null,
+    card: profile
+      ? {
+          ...cardOf(profile, preferences, { isNoticeShown, now }),
+          ...(vouches ? { vouches } : {}),
+        }
+      : null,
     noticeDays: preferences.noticePeriodDays,
     employers,
     mailDomain: isPersonalOrDisposable(mail) ? null : mail,

@@ -20,6 +20,8 @@ export interface SharedRole {
   description: string;
   skills: string[];
   experience: string | null;
+  /** They apply on Rolish. False: on a page of the company's own. */
+  isOnRolish: boolean;
 }
 
 /**
@@ -40,6 +42,7 @@ export async function getSharedRole(roleId: number): Promise<SharedRole | null> 
     place: role.locations.map(({ name }) => name).join(', '),
     work: workText({ ...role, workMode: posted?.workMode }),
     pay: publishedPay(role.pay),
+    isOnRolish: posted?.applyMethod !== 'link',
     ...splitPosted(role.descriptionText),
   };
 }

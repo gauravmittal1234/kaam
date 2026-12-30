@@ -5,9 +5,12 @@ import {
   getCompanyRole,
   getHiringAccount,
   getRoleCriteria,
+  getSharedRole,
   listApplicants,
   requireVerifiedHiringPage,
 } from '@/modules/hiring';
+import { getRoleShare, sharePath, shareWords } from '@/modules/growth';
+import { ShareRole } from '@/modules/growth/components';
 import { CompanyOnHold, RoleDetailView } from '@/modules/hiring/components';
 import { getAllowance } from '@/modules/plans';
 import { LimitNote, PassLine } from '@/modules/plans/components';
@@ -40,6 +43,11 @@ export default async function HiringRolePage({
     getRoleCriteria(actor, role.roleId),
     getAllowance({ companyId: actor.companyId }, 'scorecard_role'),
   ]);
+  const { appUrl } = getConfig();
+  // The same rule as the link itself: only while anybody may read it.
+  const shared = role.isEditable && role.isOpen ? await getSharedRole(role.roleId) : null;
+  const own = shared ? await getRoleShare(actor, role.roleId) : null;
+  const link = own ? `${appUrl}${sharePath(own.code)}` : `${appUrl}/matches/${role.roleId}`;
   const here = `/hiring/roles/${role.roleId}`;
   return (
     <RoleDetailView
@@ -49,13 +57,28 @@ export default async function HiringRolePage({
       isInReview={!account.company?.isReviewed}
       isJustPosted={posted === '1' && role.total === 0}
       lookFor={lookFor}
+      shareUrl={link}
+      share={
+        shared && own ? (
+          <ShareRole
+            roleId={role.roleId}
+            title={shared.title}
+            host={new URL(appUrl).host}
+            link={link}
+            words={shareWords(shared, shared.companyName, link)}
+            you={account.displayName ?? 'You'}
+            counts={own.counts}
+            isOnRolish={shared.isOnRolish}
+            startsClosed={role.total > 0 || own.isShared || own.counts.length > 1}
+          />
+        ) : null
+      }
       scorecardLeft={allowance.isAllowed ? <PassLine allowance={allowance} back={here} /> : null}
       scorecardsUsedUp={
         allowance.isAllowed ? null : (
           <LimitNote allowance={allowance} owner={{ companyId: actor.companyId }} back={here} />
         )
       }
-      shareUrl={`${getConfig().appUrl}/matches/${role.roleId}`}
     />
   );
 }

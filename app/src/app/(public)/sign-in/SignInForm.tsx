@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { useActionState, useState } from 'react';
+import { useActionState, useState, type ReactNode } from 'react';
 import { signInAction, type SignInState } from '@/app/actions/auth';
 import { reach } from '@/components/forms';
 import { Button, Field, Icon, type IconName } from '@/components/ui';
@@ -48,9 +48,11 @@ export function SignInForm({
   returnTo,
   job,
   startAs = 'candidate',
+  say,
+  after,
 }: {
   /** Beside a job, whose title is the title of the page. */
-  jobHeading?: { title: string; text: string };
+  jobHeading?: { title: string; text: string; /** No job stands beside it. */ isAlone?: boolean };
   /** Under the button: how signing in works here, or who may. */
   note?: string;
   showDevMailboxLink: boolean;
@@ -60,6 +62,10 @@ export function SignInForm({
   job?: number;
   /** The side chosen before anything is pressed. A link for hiring teams says `?as=hiring`. */
   startAs?: AccountKind;
+  /** Instead of the words of a side, when something in particular brought them. */
+  say?: Partial<Record<AccountKind, { title: string; text: string }>>;
+  /** Under the form while the email is asked for: what joining this way tells somebody. */
+  after?: ReactNode;
 }) {
   const [state, action, pending] = useActionState(
     async (previous: SignInState, formData: FormData): Promise<SignInState> => {
@@ -75,13 +81,13 @@ export function SignInForm({
   const { setEmail } = useTyped();
   /** Connecting an app and applying for a job are for candidates: there is nothing to choose. */
   const hasChoice = !returnTo && !job;
-  const Title = jobHeading ? 'h2' : 'h1';
+  const Title = jobHeading && !jobHeading.isAlone ? 'h2' : 'h1';
 
   if (state.step === 'email') {
     return (
       <div className={styles.whole}>
         {jobHeading ? (
-          <div className={styles.head}>
+          <div className={jobHeading.isAlone ? styles.say : styles.head}>
             <Title>{jobHeading.title}</Title>
             <p>{jobHeading.text}</p>
           </div>
@@ -109,13 +115,13 @@ export function SignInForm({
                 <h1>
                   {KINDS.map((kind) => (
                     <span key={kind.value} data-for={kind.value}>
-                      {kind.title}
+                      {say?.[kind.value]?.title ?? kind.title}
                     </span>
                   ))}
                 </h1>
                 {KINDS.map((kind) => (
                   <p key={kind.value} data-for={kind.value}>
-                    {kind.text}
+                    {say?.[kind.value]?.text ?? kind.text}
                   </p>
                 ))}
               </div>
@@ -142,8 +148,11 @@ export function SignInForm({
           <Button type="submit" variant="primary" block busy={pending}>
             Send code
           </Button>
-          {note && hasChoice ? <p className={styles.note}>{note}</p> : null}
+          {note && (hasChoice || jobHeading?.isAlone) ? (
+            <p className={styles.note}>{note}</p>
+          ) : null}
         </form>
+        {after}
       </div>
     );
   }

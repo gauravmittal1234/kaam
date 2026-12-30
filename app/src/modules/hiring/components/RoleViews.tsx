@@ -37,7 +37,7 @@ import styles from './roles.module.css';
 const SOURCE_TEXT = {
   kaam: 'Posted on Rolish',
   feed: 'From your public job board',
-  sample: 'Sample data',
+  sample: 'Example',
 } as const;
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -354,7 +354,7 @@ export function RolesView({
               <RolesTable
                 roles={SAMPLE_ROLES(now)}
                 arrivals={SAMPLE_ARRIVALS}
-                caption="Sample roles"
+                caption="Example roles"
                 now={now}
               />
             </Card>
@@ -484,15 +484,7 @@ function RoleBoard({ role, applicants }: { role: CompanyRoleDetail; applicants: 
 }
 
 /** Right after posting: that it worked, whether anybody can apply, and the link to send around. */
-function Posted({
-  isInReview,
-  isLink,
-  shareUrl,
-}: {
-  isInReview: boolean;
-  isLink: boolean;
-  shareUrl: string;
-}) {
+function Posted({ isInReview, isLink }: { isInReview: boolean; isLink: boolean }) {
   return (
     <Card data-testid="role-posted">
       <div className={styles.posted} role="status">
@@ -510,16 +502,6 @@ function Posted({
           </p>
         </div>
       </div>
-      {isInReview ? null : (
-        <div className={styles.share}>
-          <div>
-            <b>Share it</b>
-            <p>Whoever opens it sees the role and the pay first, then signs in to apply.</p>
-          </div>
-          <code>{shareUrl.replace(/^https?:\/\//, '')}</code>
-          <CopyLink url={shareUrl} />
-        </div>
-      )}
     </Card>
   );
 }
@@ -594,6 +576,7 @@ export function RoleDetailView({
   isInReview,
   isJustPosted = false,
   shareUrl,
+  share = null,
   lookFor,
   scorecardLeft,
   scorecardsUsedUp,
@@ -606,6 +589,8 @@ export function RoleDetailView({
   isJustPosted?: boolean;
   /** Where a candidate reads it. */
   shareUrl: string;
+  /** The part to share it with, while anybody can apply. */
+  share?: ReactNode;
   /** What the team agreed to look for. */
   lookFor: RoleCriteria;
   /** How many more roles can have a scorecard, where that is counted. */
@@ -646,7 +631,9 @@ export function RoleDetailView({
         actions={
           role.isEditable ? (
             <>
-              {role.isOpen && !isJustPosted && !isHeldBack ? <CopyLink url={shareUrl} /> : null}
+              {role.isOpen && !share && !isJustPosted && !isHeldBack ? (
+                <CopyLink url={shareUrl} />
+              ) : null}
               {role.isOpen ? (
                 <ButtonLink href={`/hiring/roles/${role.roleId}/edit`}>
                   <Icon name="edit" size="sm" />
@@ -666,13 +653,11 @@ export function RoleDetailView({
         }
       />
       {isJustPosted && role.isEditable && role.isOpen ? (
-        <Posted
-          isInReview={isInReview}
-          isLink={posted?.applyMethod === 'link'}
-          shareUrl={shareUrl}
-        />
+        <Posted isInReview={isInReview} isLink={posted?.applyMethod === 'link'} />
       ) : null}
       {role.isEditable && role.isOpen && !isJustPosted ? <TipSlot id="role-found" /> : null}
+      {/* With nobody there yet, this is what to do. Later the people come first. */}
+      {role.total === 0 ? share : null}
       <section className={styles.part} data-testid="role-applications">
         <header className={styles.partHead}>
           <h2>
@@ -711,6 +696,7 @@ export function RoleDetailView({
         )}
         <OnlyNewest count={applicants.length} limit={APPLICANTS_SHOWN} what="applicants" />
       </section>
+      {role.total === 0 ? null : share}
       <LookFor
         roleId={role.roleId}
         lookFor={lookFor}

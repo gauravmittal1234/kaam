@@ -1,4 +1,4 @@
-import { Avatar, Badge, ButtonLink, Card, DotLine, Icon, PageHeader, Stack } from '@/components/ui';
+import { Avatar, Badge, ButtonLink, Card, DotLine, PageHeader, Stack } from '@/components/ui';
 import { sharedTextInFull } from '@/lib/shared-facts';
 import { backgroundOf, backgroundText } from '../background';
 import { SAMPLE_APPLICATION as SAMPLE } from '../sample-application';
@@ -7,21 +7,19 @@ import application from './application.module.css';
 import { Documents } from './Documents';
 import styles from './sample.module.css';
 
-const IS_SAMPLE = 'Nobody has applied yet.';
-
 /** On the first Home: what an application looks like, and the way to read one whole. */
 export function SampleCard() {
   return (
     <Card data-testid="sample-card">
       <div className={styles.card}>
         <div>
-          <Badge tone="indigo">Sample</Badge>
+          <Badge tone="indigo">Example</Badge>
           <h2>What an application looks like</h2>
           <p>
             Each person sends one idea for your team, worked out in a case study, with a pitch and
             their resume. Read one before the first arrives.
           </p>
-          <ButtonLink href="/hiring/sample">Open the sample</ButtonLink>
+          <ButtonLink href="/hiring/sample">Open the example</ButtonLink>
         </div>
         <div className={styles.preview}>
           <Avatar name={SAMPLE.candidateName} size="lg" />
@@ -43,19 +41,13 @@ export function SampleApplicationView() {
     <Stack>
       <PageHeader
         back={{ href: '/hiring', label: 'Home' }}
-        title="A sample application"
+        title="What an application looks like"
         actions={
           <ButtonLink href="/hiring/roles/new" variant="primary">
             Post a role
           </ButtonLink>
         }
       />
-      <p className={styles.notice} data-testid="sample-notice">
-        <Icon name="info" size="sm" />
-        <span>
-          <b>This is a sample.</b> {IS_SAMPLE}
-        </span>
-      </p>
       <div className={application.page}>
         <div className={application.column}>
           <Card data-testid="sample-application">
@@ -69,7 +61,7 @@ export function SampleApplicationView() {
                 </p>
                 <DotLine items={sharedTextInFull(SAMPLE.shared)} />
               </div>
-              <Badge tone="indigo">Sample</Badge>
+              <Badge tone="indigo">Example</Badge>
             </div>
             <div className={application.idea}>
               <p>Their idea for you</p>

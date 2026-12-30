@@ -1,4 +1,5 @@
 import type { Engagement } from '@/lib/engagement';
+import type { ShownVouch } from '@/modules/growth';
 
 /** Words, limits and shapes for being found and being invited. Safe in client components. */
 
@@ -22,6 +23,8 @@ export interface PersonCard {
   noticeDays: number | null;
   skills: string[];
   jobs: { title: string; isNow: boolean; years: number | null }[];
+  /** What teams that said no to them saw, where they chose to show it. Left out: none. */
+  vouches?: ShownVouch[];
 }
 
 export type FitTopic = 'work' | 'level' | 'years' | 'skills' | 'place' | 'kind';
