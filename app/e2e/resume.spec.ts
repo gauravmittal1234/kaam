@@ -186,7 +186,7 @@ test('a resume is set up, downloaded, and put on the web and taken down', async 
   await expect(outside.getByRole('heading', { name: 'Education' })).toHaveCount(0);
   expect(await visitor.cookies()).toEqual([]);
   await expectNoSidewaysScroll(outside);
-  const file = await downloaded(outside, outside.getByRole('link', { name: 'Download PDF' }));
+  const file = await downloaded(outside, outside.getByRole('link', { name: /PDF$/ }).first());
   expect(file.name).toBe('Asha Sample - Resume.pdf');
 
   // A later change waits until the page is updated.
