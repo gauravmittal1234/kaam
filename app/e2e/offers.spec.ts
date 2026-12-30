@@ -441,7 +441,10 @@ test('contract work is posted, found, filtered and chosen, and its rate is never
   // On a phone the full list of reasons starts folded.
   const allReasons = page.getByRole('button', { name: 'See all the reasons' });
   if (await allReasons.isVisible()) await allReasons.click();
-  await expect(page.getByText(/Pay is a rate for this piece of work/)).toBeVisible();
+  // Inside the page only: while it streams in, a hidden copy waits after it.
+  await expect(
+    page.locator('#main').getByText(/Pay is a rate for this piece of work/),
+  ).toBeVisible();
   await expect(page.getByText('below your minimum')).toHaveCount(0);
   await page.getByRole('button', { name: 'More about the pay' }).click();
   await expect(page.getByTestId('similar-pay')).toContainText('Not enough posted pay');

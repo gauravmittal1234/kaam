@@ -282,7 +282,7 @@ test('a hiring user checks their work email, posts a role, and a candidate finds
   await expect(hiring.page.getByRole('region', { name: 'New', exact: true })).toContainText('1');
   // And among everyone who applied, by role and by stage, with a badge in the navigation.
   await hiring.page.goto(`/hiring/applicants?role=${roleId}&stage=new`);
-  const applicant = hiring.page.getByTestId('applicant-row');
+  const applicant = hiring.page.locator('#main').getByTestId('applicant-row');
   await expect(applicant).toHaveCount(1);
   await expect(applicant).toContainText('Asha Sample');
   await expect(applicant).toContainText(title);
@@ -721,7 +721,8 @@ test('a company its own hiring user added takes no applications until Rolish rev
   await expect(listed).toContainText('On site');
   await expectNoSidewaysScroll(page);
   await page.goto(`/matches/${roleId}`);
-  await expect(page.getByTestId('not-reviewed')).toBeVisible();
+  // Inside the page only: while it streams in, a hidden copy waits after it.
+  await expect(page.locator('#main').getByTestId('not-reviewed')).toBeVisible();
   await expect(page.getByTestId('not-reviewed')).toContainText(domain);
   await expect(page.getByRole('link', { name: /^Start pitch for/ })).toHaveCount(0);
   await expectNoSidewaysScroll(page);
