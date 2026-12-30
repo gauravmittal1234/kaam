@@ -35,7 +35,7 @@ Rolish opens to everybody on the free plan (decision 922). It is in the order it
 
 8. When this version is live: make the repository private again, after setting a small spending limit (Settings, Billing and plans). One release costs about $0.60 over the free allowance.
 9. Google Search Console: look in a day or two whether the sitemap was read. Do not delete its record at GoDaddy.
-10. The Chrome Web Store account is declared **non-trader**. Change it to trader before an extension is listed; that shows a legal name, phone and address publicly.
+10. **Send the side panel to the Chrome Web Store** (about 15 minutes; the steps are in the store guide you were given). The account is declared **non-trader**. Change it to trader before an extension is listed; that shows a legal name, phone and address publicly.
 11. Press **Disconnect** once at the end of the Gmail test, and say yes to one test alert email from the server.
 12. Switches that are off, for you to open (`CHECK_ENABLED` was opened on 30 December): `PREVIEW_ENABLED` (open jobs without an account), `PREVIEW_RESUME_ENABLED`, `JOB_PAGES_ENABLED` (open jobs, companies and the monthly hiring report at rolish.in/open-jobs, for search engines: steps in `docs/SERVER.md`), and `INVITE_REQUESTS_ENABLED` ("Ask for an invite" on the website, which keeps people's email addresses).
 13. The list of recently funded startups needs a look every week, about 45 minutes (`docs/RAISED_LIST.md`). After 14 days the page says it is old.
