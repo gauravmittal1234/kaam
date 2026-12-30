@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './test';
 import { expectNoSidewaysScroll, readSignInCode, requestCode, signInAsNew } from './helpers';
 
 for (const kind of ['candidate', 'hiring'] as const) {

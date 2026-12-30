@@ -1,6 +1,6 @@
 import { execFileSync } from 'node:child_process';
 import path from 'node:path';
-import { expect, test, type Browser, type Page } from '@playwright/test';
+import { expect, test, type Browser, type Page } from '../e2e/test';
 import { Pool } from 'pg';
 import {
   expectNoSidewaysScroll,
@@ -110,6 +110,9 @@ test('a candidate reaches the limit, buys a pass, goes on, and gets the money ba
   await expectNoSidewaysScroll(page);
   await expect(page.getByTestId('limit-note')).toContainText('If you do nothing');
   await expect(page.getByTestId('limit-note')).toContainText('₹999 once');
+  // Their own AI is counted too without a pass, and nobody is asked who should write.
+  await expect(page.getByTestId('limit-note')).toContainText('With a pass it is not');
+  await expect(page.getByRole('radio', { name: /^My own AI/ })).toHaveCount(0);
   await page.getByRole('link', { name: 'See the plans' }).click();
 
   // Nothing is paid by the first press.
@@ -160,6 +163,60 @@ test('a candidate reaches the limit, buys a pass, goes on, and gets the money ba
   await page.goto('/plans');
   await expect(page.getByText('₹999 given back')).toBeVisible();
   await expect(page.getByTestId('meter-pitch')).toContainText('0 of 5 left');
+});
+
+test('with a pass used to the last pitch, their own AI still writes one, and every page says so', async ({
+  page,
+  browser,
+  baseURL,
+}) => {
+  test.setTimeout(180_000);
+  const email = await signInAsNew(page, browser, baseURL as string, 'ownpass');
+  script('scripts/e2e-seed-matches.ts', email);
+  const roleId = await matchedRole(email);
+  const ownAi = page.getByRole('radio', { name: /^My own AI/ });
+
+  await page.goto('/connect-ai');
+  await expect(page.getByTestId('writer-setting')).toContainText(
+    'Uses one of your pitches. With a pass it does not.',
+  );
+  await page.goto('/plans/choose');
+  await expect(page.getByTestId('candidate-30')).toContainText(
+    'Pitches your own AI writes are not counted while it is on.',
+  );
+  await page.getByText(/more answers/).click();
+  await page.getByText('What uses one up?').click();
+  await expect(page.getByText(/not while you have a pass/)).toBeVisible();
+  await expectNoSidewaysScroll(page);
+
+  await useUpFreePitches(email);
+  await query(
+    `WITH pass AS (
+       INSERT INTO plan_passes (user_id, plan, days, price_paise, extras, is_live, status,
+         charge_id, starts_at, ends_at, paid_at, payment_started_at)
+       SELECT id, 'candidate-30', 30, 99900, '{"pitch": 12}', false, 'active', 'pay_own_' || id,
+         now() - interval '1 day', now() + interval '29 days', now(), now()
+       FROM users WHERE email = $1 RETURNING id, user_id)
+     INSERT INTO plan_uses (user_id, feature, reference, pass_id, used_at)
+     SELECT user_id, 'pitch', 'pass:' || n, id, now() FROM pass, generate_series(1, 12) n`,
+    [email],
+  );
+  await page.goto(`/pitches/new?role=${roleId}`);
+  await expect(page.getByTestId('limit-note')).toContainText(
+    'Your own AI can still write this one: that is not counted.',
+  );
+  await expect(page.getByRole('radio', { name: /^Rolish/ })).toBeDisabled();
+  await expect(ownAi).toBeChecked();
+  await expect(page.getByText('Does not use up your pitches while you have a pass.')).toBeVisible();
+  await expectNoSidewaysScroll(page);
+  await page.getByRole('button', { name: 'Get it ready for my AI' }).click();
+  await expect(page.getByRole('heading', { name: 'Ready for your AI to write' })).toBeVisible({
+    timeout: 90_000,
+  });
+  // Rolish writing it would use one, and there is none.
+  await expect(page.getByRole('button', { name: 'Let Rolish write it instead' })).toHaveCount(0);
+  await page.goto('/plans');
+  await expect(page.getByTestId('meter-pitch')).toContainText('0 of 17 left');
 });
 
 /** Somebody of a company Rolish has reviewed, with their work email checked. */

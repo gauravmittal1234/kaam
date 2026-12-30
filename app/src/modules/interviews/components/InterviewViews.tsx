@@ -286,6 +286,7 @@ export function OwnInterviewList({
   interviews,
   withTitle,
   canPrepare = false,
+  canRecord = false,
   others = interviews,
   applications,
 }: {
@@ -293,6 +294,8 @@ export function OwnInterviewList({
   withTitle: boolean;
   /** Offer interview preparation for the ones still to come. */
   canPrepare?: boolean;
+  /** Offer to record it, from the day before until it is over. */
+  canRecord?: boolean;
   others?: OwnInterview[];
   /** The current applications, so that one added by hand can be put with one of them. */
   applications?: ApplicationChoice[];
@@ -372,7 +375,7 @@ export function OwnInterviewList({
             <Meeting interview={interview} />
           )}
           <GivenUpTime interview={interview} />
-          {interview.source === 'outside' || isOpen ? (
+          {interview.source === 'outside' || isOpen || (canRecord && interview.canBeRecorded) ? (
             <div className={own.actions}>
               {isOnHold ? null : <CalendarLink interview={interview} />}
               {canPrepare && isOpen && !isOnHold ? (
@@ -382,6 +385,15 @@ export function OwnInterviewList({
                   variant="outline"
                 >
                   Prepare for this interview
+                </ButtonLink>
+              ) : null}
+              {canRecord && interview.canBeRecorded ? (
+                <ButtonLink
+                  href={`/notetaker/record?interview=${interview.id}`}
+                  size="sm"
+                  variant="outline"
+                >
+                  Record it for notes
                 </ButtonLink>
               ) : null}
               {interview.source === 'outside' ? (

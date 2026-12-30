@@ -1,5 +1,5 @@
 import { followUpsFor, RECIPIENT_LABELS } from './recipients';
-import type { PitchStage, PitchStatus } from './schema';
+import type { PitchStage, PitchStatus, Writer } from './schema';
 import type { ClaimView, ContactHelp, ContactOption, PlanView, RecipientView } from './types';
 
 /** Words for the pitch screens. Dates are shown in India time, whatever the server's zone. */
@@ -27,13 +27,24 @@ export const STATUS_LABEL: Record<PitchStatus, string> = {
   needs_review: 'Needs your review',
   approved: 'Approved, not sent',
   failed: 'Did not finish',
+  applied: 'Applied, no pitch written',
 };
+
+/** The reading is done, and the person's own AI is to write. */
+export const READY_FOR_OWN_AI = 'Ready for your AI to write';
+export const isReadyForOwnAi = (pitch: {
+  status: PitchStatus;
+  stage: PitchStage;
+  writer: Writer;
+}): boolean =>
+  pitch.status === 'drafting' && pitch.stage === 'waiting' && pitch.writer === 'own_ai';
 
 export const STATUS_TONE: Record<PitchStatus, 'neutral' | 'green' | 'amber' | 'red' | 'indigo'> = {
   drafting: 'indigo',
   needs_review: 'amber',
   approved: 'amber',
   failed: 'red',
+  applied: 'neutral',
 };
 
 /** The steps of drafting, in order, as the progress display names them. */

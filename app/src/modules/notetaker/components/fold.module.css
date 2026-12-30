@@ -1,0 +1,162 @@
+/* A row that opens on a phone. On a wide screen there is no row: what is inside just stands there. */
+.fold > summary {
+  display: none;
+}
+@media (min-width: 641px) {
+  .fold:not([open])::details-content {
+    content-visibility: visible;
+    display: contents;
+  }
+}
+@media print {
+  .fold:not([open])::details-content {
+    content-visibility: visible;
+    display: contents;
+  }
+}
+@media (max-width: 640px) {
+  .wideOnly {
+    display: none;
+  }
+  .fold > summary {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-height: 56px;
+    padding: 8px 16px;
+    list-style: none;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .fold > summary::-webkit-details-marker {
+    display: none;
+  }
+  .fold > summary:active {
+    background: var(--tint);
+  }
+  .fold > summary > span:first-child {
+    flex: 1;
+    min-width: 0;
+    display: grid;
+  }
+  .fold > summary :is(h2, h3) {
+    font: var(--t-label);
+    color: var(--ink);
+  }
+  .fact {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    overflow: hidden;
+    overflow-wrap: anywhere;
+    font: var(--t-meta);
+    color: var(--ink2);
+  }
+  .count {
+    flex: none;
+    font: var(--t-small);
+    color: var(--mute);
+    font-variant-numeric: tabular-nums;
+  }
+  .fold > summary > svg {
+    flex: none;
+    color: var(--mute);
+    transition: transform var(--menu) var(--ease);
+  }
+  .fold[open] > summary > svg {
+    transform: rotate(180deg);
+  }
+  /* Open, the row is only a title: the words stand below it in full. */
+  .fold[open] > summary .fact {
+    display: none;
+  }
+  .fold[data-plain] > summary {
+    align-items: flex-start;
+    min-height: 44px;
+    padding: 10px 0;
+  }
+  .fold[data-plain] > summary p {
+    font: 500 14px/22px var(--body);
+    color: var(--ink);
+  }
+}
+
+/* The exact words, where the line above already says the same: a sign at the end of that line. */
+.quote > summary {
+  position: absolute;
+  top: -3px;
+  right: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: var(--r-full);
+  color: var(--mute);
+  list-style: none;
+  cursor: pointer;
+  transition: background-color var(--fast);
+}
+.quote > summary::-webkit-details-marker {
+  display: none;
+}
+/* A finger gets more than what is drawn. */
+.quote > summary::after {
+  content: '';
+  position: absolute;
+  inset: -8px;
+}
+.quote > summary::before {
+  content: none;
+}
+.quote b {
+  height: 12px;
+  font: 600 24px/24px var(--disp);
+}
+.quote > summary > span {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.quote > summary:hover,
+.quote[open] > summary {
+  background: var(--ind-soft);
+  color: var(--ind-press);
+}
+.quote q {
+  display: block;
+}
+.holdsQuote {
+  position: relative;
+}
+.holdsQuote:has(> .quote) > :first-child {
+  padding-right: 36px;
+}
+@media (max-width: 640px) {
+  /* The question itself is the row above, so the sign has a line of its own and says its name. */
+  .fold[data-plain] .holdsQuote > .wideOnly + .quote > summary {
+    position: relative;
+    top: 0;
+    width: auto;
+    gap: 6px;
+    justify-content: flex-start;
+    background: none;
+    font: var(--t-small);
+  }
+  .fold[data-plain] .holdsQuote > .wideOnly + .quote > summary > span {
+    position: static;
+    width: auto;
+    height: auto;
+    clip-path: none;
+  }
+}
+@media print {
+  .quote > summary {
+    display: none;
+  }
+  .quote::details-content {
+    content-visibility: visible;
+  }
+}

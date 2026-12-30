@@ -18,10 +18,25 @@ import type { AddressProvenance, FinderConfidence, FinderDepartment } from '@/po
 const id = () => integer('id').primaryKey().generatedAlwaysAsIdentity({ startWith: 100 });
 const ts = (name: string) => timestamp(name, { withTimezone: true, mode: 'date' });
 
-export const PITCH_STATUSES = ['drafting', 'needs_review', 'approved', 'failed'] as const;
+/** 'applied': the candidate applied on another site, and no pitch is written. */
+export const PITCH_STATUSES = [
+  'drafting',
+  'needs_review',
+  'approved',
+  'failed',
+  'applied',
+] as const;
 export type PitchStatus = (typeof PITCH_STATUSES)[number];
 
-export const PITCH_STAGES = ['queued', 'research', 'writing', 'checking', 'done'] as const;
+/** `waiting`: everything is read, and the candidate's own AI is to write it. */
+export const PITCH_STAGES = [
+  'queued',
+  'research',
+  'waiting',
+  'writing',
+  'checking',
+  'done',
+] as const;
 export type PitchStage = (typeof PITCH_STAGES)[number];
 
 export const CHECK_STATUSES = ['idle', 'running', 'failed'] as const;
@@ -33,11 +48,18 @@ export type SizeTier = (typeof SIZE_TIERS)[number];
 export const DOC_KINDS = ['email', 'case_study', 'resume'] as const;
 export type DocKind = (typeof DOC_KINDS)[number];
 
-export const DOC_AUTHORS = ['ai', 'candidate'] as const;
+/** Who writes a pitch: Rolish with its own AI, or the candidate's. */
+export const WRITERS = ['rolish', 'own_ai'] as const;
+export type Writer = (typeof WRITERS)[number];
+
+export const DOC_AUTHORS = ['ai', 'candidate', 'own_ai'] as const;
 export type DocAuthor = (typeof DOC_AUTHORS)[number];
 
 export const CLAIM_STATUSES = ['supported', 'not_supported', 'no_evidence'] as const;
 export type ClaimStatus = (typeof CLAIM_STATUSES)[number];
+
+/** `rule`: code found the quote and compared it. Nobody judged what it means. */
+export type CheckedBy = 'ai' | 'rule';
 
 export const SOURCE_KINDS = ['profile', 'job_post', 'company_facts', 'web_page'] as const;
 export type SourceKind = (typeof SOURCE_KINDS)[number];
@@ -56,11 +78,13 @@ export const SELF_SENT_WAYS = [
   'own_email',
   'other',
 ] as const;
-export type SelfSentWay = (typeof SELF_SENT_WAYS)[number];
+/** 'job_site' is never chosen from a list: it is an application saved from another site. */
+export type SelfSentWay = (typeof SELF_SENT_WAYS)[number] | 'job_site';
 /** Where they say it stands since. The same words as a pitch Rolish sent. */
 export type SelfSentStage =
   'sent' | 'replied' | 'interview' | 'offer' | 'closed' | 'not_a_fit' | 'withdrawn';
-export type RunKind = 'generate' | 'recheck';
+/** `prepare` reads the company's site for the candidate's own AI; `own_save` is one try to save. */
+export type RunKind = 'generate' | 'recheck' | 'prepare' | 'own_save';
 export type RunStatus = 'queued' | 'running' | 'done' | 'failed';
 
 export const pitches = pgTable('pitches', {
@@ -98,11 +122,17 @@ export const pitches = pgTable('pitches', {
   studyTopics: jsonb('study_topics').$type<unknown>(),
   /** The one the candidate asked for instead, until the study about it is written. */
   wantedTopic: varchar('wanted_topic', { length: 200 }),
+  writer: varchar('writer', { length: 8 }).$type<Writer>().notNull().default('rolish'),
+  /** Pages their own AI says it read. Always read through `ownPagesSchema`. */
+  ownPages: jsonb('own_pages').$type<unknown>(),
   sentAt: ts('sent_at'),
   /** The candidate's word that they sent it themself. Rolish sent nothing: `sentAt` stays null. */
   selfSentOn: date('self_sent_on', { mode: 'string' }),
   selfSentVia: varchar('self_sent_via', { length: 12 }).$type<SelfSentWay>(),
   selfSentStage: varchar('self_sent_stage', { length: 10 }).$type<SelfSentStage>(),
+  /** They applied on another site: the day, and the site's name. Stays when a pitch is written. */
+  appliedOn: date('applied_on', { mode: 'string' }),
+  appliedSite: varchar('applied_site', { length: 60 }),
   /** Set while the first email is being sent: nothing about the pitch may change. */
   sendLockedAt: ts('send_locked_at'),
   createdAt: ts('created_at').notNull().defaultNow(),
@@ -150,9 +180,28 @@ export const pitchClaims = pgTable('pitch_claims', {
   sourceFetchedAt: ts('source_fetched_at'),
   quote: varchar('quote', { length: 1000 }),
   status: varchar('status', { length: 14 }).$type<ClaimStatus>().notNull(),
+  checkedBy: varchar('checked_by', { length: 4 }).$type<CheckedBy>().notNull().default('ai'),
   createdAt: ts('created_at').notNull().defaultNow(),
   updatedAt: ts('updated_at').notNull().defaultNow(),
   deletedAt: ts('deleted_at'),
+});
+
+/** The last draft of the candidate's own AI that was not saved, and what to fix in it. */
+export const pitchOwnDrafts = pgTable('pitch_own_drafts', {
+  id: id(),
+  pitchId: integer('pitch_id').notNull().unique(),
+  draft: jsonb('draft').$type<unknown>().notNull(),
+  problems: jsonb('problems').$type<unknown>().notNull(),
+  createdAt: ts('created_at').notNull().defaultNow(),
+  updatedAt: ts('updated_at').notNull().defaultNow(),
+});
+
+export const writerChoices = pgTable('writer_choices', {
+  id: id(),
+  userId: integer('user_id').notNull().unique(),
+  writer: varchar('writer', { length: 8 }).$type<Writer>().notNull(),
+  createdAt: ts('created_at').notNull().defaultNow(),
+  updatedAt: ts('updated_at').notNull().defaultNow(),
 });
 
 export const pitchRecipients = pgTable('pitch_recipients', {

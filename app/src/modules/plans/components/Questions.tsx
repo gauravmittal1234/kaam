@@ -1,4 +1,5 @@
 import { Icon } from '@/components/ui';
+import { getConfig } from '@/lib/config';
 import type { Audience } from '../plans';
 import { questionsFor, type Question } from '../words';
 import styles from './questions.module.css';
@@ -7,7 +8,7 @@ import styles from './questions.module.css';
 const FIRST = 4;
 
 export function Questions({ audience }: { audience: Audience }) {
-  const all = questionsFor(audience);
+  const all = questionsFor(audience, getConfig().ownAiPitchesCount);
   return (
     <section className={styles.questions} aria-labelledby="plan-questions">
       <h2 id="plan-questions">Plain answers</h2>

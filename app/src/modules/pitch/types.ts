@@ -4,6 +4,7 @@ import type { StudyTopics } from '@/modules/study/draft';
 import type { UnitTag } from '@/modules/study/grammar';
 import type { AddressProvenance } from '@/ports/email-finder';
 import type {
+  CheckedBy,
   CheckStatus,
   ClaimStatus,
   DocAuthor,
@@ -17,6 +18,7 @@ import type {
   SelfSentWay,
   SizeTier,
   SourceKind,
+  Writer,
 } from './schema';
 
 /** Shapes and limits for pitches. Safe to import from client components. */
@@ -79,6 +81,8 @@ export interface CheckedClaim {
   sourceFetchedAt: Date | null;
   quote: string | null;
   status: ClaimStatus;
+  /** Left out: judged by the second AI pass. */
+  checkedBy?: CheckedBy;
 }
 
 export interface CheckResult {
@@ -89,6 +93,19 @@ export interface CheckResult {
    */
   uncovered: UnitRef[];
 }
+
+/** A page the candidate's own AI says it read, with the sentence it was used for. Outside text. */
+export const ownPagesSchema = z
+  .array(
+    z.object({
+      url: z.string(),
+      title: z.string(),
+      quote: z.string(),
+      sentences: z.array(z.string()),
+    }),
+  )
+  .catch([]);
+export type OwnPage = z.infer<typeof ownPagesSchema>[number];
 
 export const uncheckedSchema = z.array(z.string()).catch([]);
 
@@ -137,6 +154,7 @@ export interface ClaimView {
   sourceUrl: string | null;
   sourceFetchedAt: Date | null;
   quote: string | null;
+  checkedBy: CheckedBy;
 }
 
 export interface RecipientView {
@@ -210,6 +228,7 @@ export const SELF_SENT_LABEL: Record<SelfSentWay, string> = {
   whatsapp: 'On WhatsApp',
   own_email: 'From my own email',
   other: 'Another way',
+  job_site: 'On another site',
 };
 /** The same, inside a sentence that starts with "You sent this yourself". */
 export const SELF_SENT_TEXT: Record<SelfSentWay, string> = {
@@ -218,7 +237,16 @@ export const SELF_SENT_TEXT: Record<SelfSentWay, string> = {
   whatsapp: 'on WhatsApp',
   own_email: 'from your own email',
   other: 'another way',
+  job_site: 'on another site',
 };
+
+/** An application they made on another site: the day, and the site as they saved it. */
+export interface Applied {
+  /** The day, written YYYY-MM-DD. */
+  on: string;
+  /** "Naukri". Null: they did not say where. */
+  site: string | null;
+}
 
 export interface PitchSummary {
   /** To a company with no posted job: `roleTitle` is the work they would do. */
@@ -230,11 +258,14 @@ export interface PitchSummary {
   companyName: string;
   status: PitchStatus;
   stage: PitchStage;
+  writer: Writer;
   updatedAt: Date;
   approvedAt: Date | null;
   /** When the first email went out. A sent pitch can no longer be changed. */
   sentAt: Date | null;
   selfSent: SelfSent | null;
+  /** They applied on another site, whether or not a pitch is written too. */
+  applied: Applied | null;
 }
 
 /** For a company that is not reviewed or is on hold. The candidate is not told which, or why. */
@@ -265,6 +296,10 @@ export interface PitchView {
   stage: PitchStage;
   failure: string | null;
   checkStatus: CheckStatus;
+  /** Who writes it. */
+  writer: Writer;
+  /** Pages their own AI says it read. Rolish read none of them. */
+  ownPages: OwnPage[];
   createdAt: Date;
   /** When the present draft was asked for: a pitch written again starts its wait again. */
   draftingSince: Date;

@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './test';
 import { expectNoSidewaysScroll } from './helpers';
 
 /** The shared parts by themselves, on /dev/kit: what a screen may count on from them. */

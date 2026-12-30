@@ -24,8 +24,10 @@ import {
   followUpText,
   formatDay,
   formatDayTime,
+  isReadyForOwnAi,
   nameSourceText,
   planSteps,
+  READY_FOR_OWN_AI,
   recipientName,
   STATUS_LABEL,
   STATUS_TONE,
@@ -75,6 +77,7 @@ import {
   SENDING_ID,
   Steps,
   type SidePanel,
+  ArrivedNews,
 } from './Workspace';
 import { isShownOnPage } from '../shown-sources';
 import styles from './pitch.module.css';
@@ -110,6 +113,7 @@ export function PitchReview({
   tooSoon = null,
   applyOnPage = null,
   sendAct = null,
+  ownWriting = null,
 }: {
   pitch: PitchView;
   logo?: string | null;
@@ -142,6 +146,8 @@ export function PitchReview({
   sendAct?: ReactNode;
   /** For one that has not gone: sent another way, or thrown away. Owned by outreach. */
   ownWay?: ReactNode;
+  /** While it waits for the person's own AI: the brief to hand over, and the answer to take in. */
+  ownWriting?: ReactNode;
   /** At the end of the panel, such as pay. */
   aside?: ReactNode;
   /** Under the documents, such as people the candidate knows there. */
@@ -302,6 +308,8 @@ export function PitchReview({
               />
             )}
           </Steps>
+        ) : isReadyForOwnAi(pitch) ? (
+          ownWriting
         ) : pitch.status === 'drafting' ? (
           <PitchProgress
             pitchId={pitch.id}
@@ -310,6 +318,7 @@ export function PitchReview({
             companyName={pitch.company.name}
             roleTitle={pitch.role.title}
             isDirect={pitch.role.isDirect}
+            isForOwnAi={pitch.writer === 'own_ai'}
           />
         ) : pitch.status === 'failed' ? (
           <Trouble pitch={pitch} logo={logo} title="The draft did not finish">
@@ -508,7 +517,9 @@ function Head({
             </Badge>
           ) : (
             <Badge tone={STATUS_TONE[pitch.status]}>
-              <span data-testid="pitch-status">{STATUS_LABEL[pitch.status]}</span>
+              <span data-testid="pitch-status">
+                {isReadyForOwnAi(pitch) ? READY_FOR_OWN_AI : STATUS_LABEL[pitch.status]}
+              </span>
             </Badge>
           )}
         </div>
@@ -575,7 +586,7 @@ function Trouble({
             See the job
           </ButtonLink>
         ) : (
-          <RetryPitchButton pitchId={pitch.id} />
+          <RetryPitchButton pitchId={pitch.id} writer={pitch.writer} />
         )}
       </div>
       {pitch.status === 'approved' ? null : (
@@ -619,7 +630,7 @@ function Documents({
     kind: doc.kind,
     title: doc.title,
     body: doc.body,
-    subtitle: docSubtitle(doc, notBacked(doc)),
+    subtitle: docSubtitle(doc, notBacked(doc), pitch.writer === 'own_ai'),
     toCheck: doc.notCheckedCount + notBacked(doc),
     versions: versionLines(doc.versions),
     canEdit: canChange,
@@ -640,6 +651,16 @@ function Documents({
         <p className={styles.notice} role="status" data-testid="rewrite-failed">
           <Icon name="alert" size="sm" />
           <span>{pitch.failure}</span>
+        </p>
+      ) : null}
+      {!isLocked && [email, caseStudy, resume].some((doc) => doc.author === 'own_ai') ? (
+        <p className={`${styles.notice} ${styles.info}`} role="note" data-testid="own-ai-note">
+          <Icon name="info" size="sm" />
+          <span>
+            <ArrivedNews />
+            Your own AI wrote this. A program looked for the quote behind each fact. It cannot judge
+            meaning, and it marks what it was unsure of as not checked. Read it closely.
+          </span>
         </p>
       ) : null}
       <div className={styles.document}>
@@ -686,6 +707,7 @@ function Documents({
                 pitchId={pitch.id}
                 topics={pitch.topics}
                 perDay={PITCH_GENERATIONS_PER_DAY}
+                isForOwnAi={pitch.writer === 'own_ai'}
                 canChange={canChange}
               />
             ) : null}
@@ -731,22 +753,34 @@ function Documents({
 const seconds = (value: number | null) =>
   value === null ? '' : `${Math.floor(value / 60)}:${String(value % 60).padStart(2, '0')}`;
 
-function docSubtitle(doc: DocumentView, notBacked: number): string {
-  const who = doc.author === 'ai' ? 'Drafted by AI' : 'Edited by you';
+const WRITTEN_BY: Record<DocumentView['author'], string> = {
+  ai: 'Drafted by AI',
+  own_ai: 'Written by your AI',
+  candidate: 'Edited by you',
+};
+
+function docSubtitle(doc: DocumentView, notBacked: number, isByRule: boolean): string {
+  const who = WRITTEN_BY[doc.author];
   const from = doc.kind === 'resume' ? ' from your profile, nothing added' : '';
   const open = [
     doc.notCheckedCount > 0 ? `${doc.notCheckedCount} not checked` : null,
     notBacked > 0 ? `${notBacked} not backed` : null,
   ].filter(Boolean);
-  return open.length > 0
-    ? [who, ...open].join(' · ')
-    : `${who}${doc.author === 'ai' ? from : ''} · every claim checked`;
+  if (open.length > 0) return [who, ...open].join(' · ');
+  // Nobody judged what a quote means where only a program looked.
+  return `${who}${doc.author === 'ai' ? from : ''} · ${isByRule ? 'every quote found' : 'every claim checked'}`;
 }
+
+const VERSION_BY: Record<VersionView['author'], string> = {
+  ai: 'AI draft',
+  own_ai: 'your AI',
+  candidate: 'you',
+};
 
 function versionLines(versions: VersionView[]): VersionLine[] {
   return versions.map((version) => ({
     versionNo: version.versionNo,
-    label: `Version ${version.versionNo} · ${version.author === 'ai' ? 'AI draft' : 'you'} · ${formatDayTime(version.createdAt)}`,
+    label: `Version ${version.versionNo} · ${VERSION_BY[version.author]} · ${formatDayTime(version.createdAt)}`,
     note:
       version.restoredFromVersion !== null
         ? `restored from version ${version.restoredFromVersion}`
@@ -1084,7 +1118,15 @@ function ProofPanel({
   areSourcesShown: boolean;
 }) {
   const { counts } = pitch;
-  const needsCheck = !isLocked && (counts.notChecked > 0 || pitch.checkStatus === 'failed');
+  const isOwn = pitch.writer === 'own_ai';
+  // A page only their AI read stays unchecked, however often we look.
+  const hasEdits =
+    !isOwn ||
+    Object.values(pitch.documents ?? {}).some(
+      (doc) => doc.author === 'candidate' && doc.notCheckedCount > 0,
+    );
+  const needsCheck =
+    !isLocked && ((counts.notChecked > 0 && hasEdits) || pitch.checkStatus === 'failed');
   return (
     <div data-testid="claims" id="claims">
       <div className={styles.counts}>
@@ -1139,13 +1181,28 @@ function ProofPanel({
           />
         </section>
       ))}
+      {pitch.ownPages.length > 0 ? <OwnPages pages={pitch.ownPages} /> : null}
       <div className={styles.how}>
         <Popover label="How this is checked">
-          <p>
-            Each quote was found, word for word, in the source by a program, not by the AI. A second
-            AI pass then judged whether the quote backs the claim. Plans and opinions (“I would…”)
-            are yours and are not claims.
-          </p>
+          {isOwn ? (
+            <>
+              <p>
+                Your AI gave a quote for each fact. A program found each quote, word for word, in
+                your profile, the job post or a page we read, and compared its figures, employers
+                and strong words with the sentence.
+              </p>
+              <p>
+                It cannot judge meaning, and no second AI looked. Plans and opinions (“I would…”)
+                are yours and are not claims.
+              </p>
+            </>
+          ) : (
+            <p>
+              Each quote was found, word for word, in the source by a program, not by the AI. A
+              second AI pass then judged whether the quote backs the claim. Plans and opinions (“I
+              would…”) are yours and are not claims.
+            </p>
+          )}
           {pitch.research ? (
             <p>
               {pitch.research.pages.length > 0
@@ -1158,6 +1215,43 @@ function ProofPanel({
     </div>
   );
 }
+
+/** What the person's own AI says it read. We did not, so the person is asked to look. */
+function OwnPages({ pages }: { pages: PitchView['ownPages'] }) {
+  return (
+    <section aria-label="Pages your AI read" data-testid="own-pages">
+      <h3 className={styles.docHead}>Not checked: pages your AI read</h3>
+      <div className={styles.section}>
+        <p className={styles.small}>
+          Rolish did not read these pages. Open each one and see that it says this.
+        </p>
+        <ul className={styles.ownPages}>
+          {pages.map((page) => (
+            <li key={page.url}>
+              <a href={page.url} target="_blank" rel="noopener noreferrer nofollow">
+                {page.title}
+                <span className="visually-hidden"> (opens in a new tab)</span>
+              </a>
+              <small>{hostOf(page.url)}</small>
+              <blockquote className={styles.quote}>“{page.quote}”</blockquote>
+              {page.sentences.length > 0 ? (
+                <p className={styles.small}>Used for: {page.sentences.join(' ')}</p>
+              ) : null}
+            </li>
+          ))}
+        </ul>
+      </div>
+    </section>
+  );
+}
+
+const hostOf = (url: string) => {
+  try {
+    return new URL(url).hostname;
+  } catch {
+    return '';
+  }
+};
 
 function ClaimList({
   kind,
@@ -1207,7 +1301,9 @@ function ClaimRow({ claim, isShown }: { claim: ClaimView; isShown: boolean }) {
         {/* A backed claim shows the words it rests on: the claim itself is in the text beside it. */}
         <p className={isSupported ? 'visually-hidden' : undefined}>{claim.claim}</p>
         <span className={isSupported ? 'visually-hidden' : styles.verdict}>
-          {CLAIM_STATUS_LABEL[claim.status]}
+          {isSupported && claim.checkedBy === 'rule'
+            ? 'Quote found in the source'
+            : CLAIM_STATUS_LABEL[claim.status]}
         </span>
         {claim.quote ? (
           <blockquote className={styles.quote} data-testid="claim-quote">

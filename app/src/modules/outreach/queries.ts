@@ -15,7 +15,7 @@ import {
   or,
   sql,
 } from 'drizzle-orm';
-import { mailboxOf, type PitchToAddress } from '@/modules/pitch';
+import { mailboxOf, rolishWritesFor, type PitchToAddress } from '@/modules/pitch';
 import { pitches } from '@/modules/pitch/schema';
 import { getDb, type DbOrTx } from '@/lib/db';
 import { auditLogs, users } from '@/lib/db/schema';
@@ -489,6 +489,9 @@ export async function listDueFollowUps(now: Date, limit: number): Promise<number
         eq(outreachMessages.kind, 'follow_up'),
         eq(outreachMessages.status, 'planned'),
         lte(outreachMessages.dueAt, now),
+        // Whoever left their writing to their own AI is not drafted for by ours: it stays
+        // planned, with the brief beside it.
+        rolishWritesFor(outreachMessages.userId),
         // The same rule as isUnseen.
         sql`NOT EXISTS (
           SELECT 1 FROM outreach_messages AS gone

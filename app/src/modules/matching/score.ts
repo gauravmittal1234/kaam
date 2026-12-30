@@ -341,9 +341,12 @@ export function skillsLacking(text: string, skills: string[]): string[] {
   return commonSkillsIn(text).filter((skill) => !have.has(skill.toLowerCase()));
 }
 
-/** The text of a posting that skills are looked for in. */
+/**
+ * The text of a posting that skills are looked for in. Many list who invested in them, and one
+ * of those funds carries the name of a skill.
+ */
 const wordsOf = (role: Pick<MatchableRole, 'title' | 'descriptionText'>) =>
-  `${role.title}\n${role.descriptionText}`;
+  `${role.title}\n${role.descriptionText}`.replace(/\bSalesforce Ventures\b/gi, '');
 
 export function readSkills(
   role: Pick<MatchableRole, 'title' | 'descriptionText'>,

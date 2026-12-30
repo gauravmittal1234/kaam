@@ -269,6 +269,19 @@ function standing(
       testId: 'applied-on-rolish',
     };
   }
+  if (view.selfSent && !view.hasPitch && view.stage === 'sent') {
+    return {
+      icon: 'text',
+      title: `You applied on ${view.applied?.site ?? 'another site'} on ${writeDay(view.selfSent.on)}`,
+      text: `A case study sent to the person who hires stands out from the applications there. When ${view.companyName} answers, press the stage above.`,
+      action: {
+        label: 'Write a case study',
+        href: `/pitches/new?role=${view.roleId}`,
+        isMain: true,
+      },
+      testId: 'applied-elsewhere',
+    };
+  }
   if (view.selfSent) {
     const { on, via } = view.selfSent;
     return view.stage === 'replied'
@@ -354,8 +367,8 @@ function standing(
     icon: 'clock',
     title: 'Waiting for a reply',
     text: next
-      ? `If nobody answers, a follow-up to ${next.toName ?? next.toEmail} is drafted${
-          next.dueAt ? ` on ${formatDay(next.dueAt)}` : ' when it is due'
+      ? `If nobody answers, a follow-up to ${next.toName ?? next.toEmail} is ${
+          next.dueAt ? `due on ${formatDay(next.dueAt)}` : 'planned'
         }. It goes only if you approve it.`
       : !person
         ? 'It went to a shared inbox, and no follow-up is planned. We tell you when someone answers. Meanwhile, somebody who works there can put in a word.'
@@ -459,7 +472,7 @@ function NextMove({
       ) : null}
       {view.selfSent && !view.appliedAt && view.stage === 'sent' ? (
         <div className={own.nextNote}>
-          <UndoSelfSent pitchId={view.pitchId} />
+          <UndoSelfSent pitchId={view.pitchId} hasPitch={view.hasPitch} />
         </div>
       ) : null}
       {view.first?.isSettled ? (
@@ -576,8 +589,11 @@ function FollowUps({
               </ActionButton>
             ) : null}
             <Popover isIconOnly label="How follow-ups work">
-              Drafted when due. Each goes only after you approve it and press Send. A reply cancels
-              the ones still waiting.
+              {view.writer === 'own_ai'
+                ? 'Your own AI writes them, from a brief we give you.'
+                : 'Drafted when due.'}{' '}
+              Each goes only after you approve it and press Send. A reply cancels the ones still
+              waiting.
             </Popover>
           </>
         }
@@ -608,6 +624,7 @@ function FollowUps({
             mail={mail}
             assistant={assistantDrafts[message.id]}
             areRepliesUnseen={view.areRepliesUnseen}
+            isForOwnAi={view.writer === 'own_ai'}
           />
         ))}
       </ul>
@@ -831,7 +848,7 @@ export function TrackerDetail({
   // The drawer is called what is in it: "People, files and pay", or only "Pay".
   const inDrawer = [
     sent && view.first ? 'people' : null,
-    sent || view.selfSent ? 'files' : null,
+    sent || (view.selfSent && view.hasPitch) ? 'files' : null,
     aside ? 'pay' : null,
   ].filter((part) => part !== null);
   const drawerName = inDrawer
@@ -874,7 +891,7 @@ export function TrackerDetail({
                 >
                   <div className={own.parts}>
                     {sent && view.first ? <People view={view} first={view.first} /> : null}
-                    {sent || view.selfSent ? <Files view={view} /> : null}
+                    {sent || (view.selfSent && view.hasPitch) ? <Files view={view} /> : null}
                     {aside}
                   </div>
                 </DrawerButton>

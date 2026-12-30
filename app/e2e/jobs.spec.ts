@@ -1,6 +1,6 @@
 import { execFileSync } from 'node:child_process';
 import path from 'node:path';
-import { expect, test } from '@playwright/test';
+import { expect, test } from './test';
 import { closePostedRoles, expectNoSidewaysScroll, signInAsNew, openMore } from './helpers';
 
 const APP_DIR = path.resolve(__dirname, '..');

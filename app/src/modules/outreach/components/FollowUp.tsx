@@ -10,6 +10,7 @@ import {
 } from '../format';
 import type { MailStatus, MessageView } from '../types';
 import { ActionButton, AutoRefresh, DraftEditor } from './OutreachControls';
+import { OwnDraft } from './OwnDraft';
 import { AssistantNote, Letter, RECIPIENT_LABEL, SettleCard, SETTLED_TEXT } from './parts';
 import styles from './outreach.module.css';
 
@@ -46,11 +47,14 @@ export function FollowUp({
   mail,
   assistant,
   areRepliesUnseen,
+  isForOwnAi = false,
 }: {
   message: MessageView;
   mail: MailStatus;
   assistant?: string;
   areRepliesUnseen: boolean;
+  /** They left their writing to their own AI, so Rolish does not draft it when it is due. */
+  isForOwnAi?: boolean;
 }) {
   const { status } = message;
   const hasText = message.subject !== null && message.body !== null;
@@ -76,7 +80,11 @@ export function FollowUp({
       {status === 'planned' ? (
         <>
           <p className={styles.small}>
-            {message.dueAt ? `Rolish drafts it on ${formatDay(message.dueAt)}. ` : ''}
+            {message.dueAt
+              ? isForOwnAi
+                ? `Due on ${formatDay(message.dueAt)}. Your own AI writes it. `
+                : `Rolish drafts it on ${formatDay(message.dueAt)}. `
+              : ''}
             {areRepliesUnseen
               ? 'It waits until Rolish can see replies to this pitch.'
               : 'It is never sent without your approval.'}
@@ -87,9 +95,14 @@ export function FollowUp({
               <span>{message.draftFailure}</span>
             </p>
           ) : null}
+          {isForOwnAi ? <OwnDraft of="follow_up" id={message.id} isOpen /> : null}
           <div className={styles.row}>
-            <ActionButton action="requestDraft" id={message.id}>
-              Draft it now
+            <ActionButton
+              action="requestDraft"
+              id={message.id}
+              variant={isForOwnAi ? 'ghost' : undefined}
+            >
+              {isForOwnAi ? 'Let Rolish draft it' : 'Draft it now'}
             </ActionButton>
             <ActionButton action="discardDraft" id={message.id} variant="ghost">
               Skip this follow-up
@@ -102,6 +115,7 @@ export function FollowUp({
             body=""
             label="Write it yourself"
           />
+          {isForOwnAi ? null : <OwnDraft of="follow_up" id={message.id} />}
         </>
       ) : null}
 

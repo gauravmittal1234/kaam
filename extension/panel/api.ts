@@ -1,16 +1,22 @@
 import type { z } from 'zod';
 import {
+  answersResponseSchema,
+  doneSchema,
   errorResponseSchema,
+  jobViewSchema,
   messageResponseSchema,
   pairResponseSchema,
   PATHS,
+  payResponseSchema,
   personResponseSchema,
   revokeResponseSchema,
+  todayResponseSchema,
   type ErrorCode,
+  type JobDraft,
+  type JobView,
   type MessageRequest,
-  type PairResponse,
-  type PersonResponse,
-  type SaveRequest,
+  type PersonDraft,
+  type SavePersonRequest,
 } from './contract';
 
 export class PanelApiError extends Error {
@@ -31,37 +37,60 @@ export class PanelApi {
     private readonly fetchFn: typeof fetch = (input, init) => fetch(input, init),
   ) {}
 
-  pair(code: string, deviceLabel: string): Promise<PairResponse> {
-    return this.post(PATHS.pair, { code, deviceLabel }, pairResponseSchema, false);
-  }
-  async revoke(): Promise<void> {
-    await this.post(PATHS.revoke, {}, revokeResponseSchema);
-  }
-  person(profileUrl: string): Promise<PersonResponse> {
-    return this.post(PATHS.person, { profileUrl }, personResponseSchema);
-  }
-  save(request: SaveRequest): Promise<PersonResponse> {
-    return this.post(PATHS.save, request, personResponseSchema);
-  }
-  async message(request: MessageRequest): Promise<string> {
-    return (await this.post(PATHS.message, request, messageResponseSchema)).text;
+  pair = (code: string, deviceLabel: string) =>
+    this.post(PATHS.pair, { code, deviceLabel }, pairResponseSchema, false);
+  revoke = () => this.post(PATHS.revoke, {}, revokeResponseSchema);
+  today = () => this.post(PATHS.today, {}, todayResponseSchema);
+
+  look = (job: JobDraft) => this.job(PATHS.look, { job });
+  open = (roleId: number) => this.job(PATHS.open, { roleId });
+  saveJob = (job: JobDraft, poster: PersonDraft | null) => this.job(PATHS.saveJob, { job, poster });
+  setState = (roleId: number, state: 'saved' | 'dismissed' | 'new') =>
+    this.job(PATHS.state, { roleId, state });
+  setApplied = (roleId: number, on: string | null, site: string) =>
+    this.job(PATHS.applied, { roleId, on, site });
+  putPerson = (roleId: number, person: PersonDraft) =>
+    this.job(PATHS.putPerson, { roleId, person });
+  closePerson = (personId: number, how: 'done' | 'removed') =>
+    this.post(PATHS.closePerson, { personId, how }, doneSchema);
+
+  person = (profileUrl: string, company: string) =>
+    this.post(PATHS.person, { profileUrl, company }, personResponseSchema);
+  savePerson = (request: SavePersonRequest) =>
+    this.post(PATHS.savePerson, request, personResponseSchema);
+  message = (request: MessageRequest) => this.post(PATHS.message, request, messageResponseSchema);
+
+  answers = (roleId: number | null) => this.post(PATHS.answers, { roleId }, answersResponseSchema);
+  pay = () => this.post(PATHS.pay, {}, payResponseSchema);
+  /** The resume as a file, with the name it is to be kept under. */
+  async resume(): Promise<{ file: Blob; name: string }> {
+    const response = await this.send(PATHS.resume, {}, true);
+    if (!response.ok) throw await this.refusal(response);
+    const said = response.headers.get('content-disposition') ?? '';
+    const [, encoded] = /filename\*=UTF-8''([^;]+)/i.exec(said) ?? [];
+    const [, plain] = /filename="([^"]+)"/i.exec(said) ?? [];
+    let name = plain ?? 'Resume.pdf';
+    try {
+      if (encoded) name = decodeURIComponent(encoded);
+    } catch {
+      // The plain name does.
+    }
+    return { file: await response.blob(), name };
   }
 
-  private async post<T>(
-    path: string,
-    body: unknown,
-    schema: z.ZodType<T>,
-    needsToken = true,
-  ): Promise<T> {
+  private job(path: string, body: unknown): Promise<JobView> {
+    return this.post(path, body, jobViewSchema);
+  }
+
+  private async send(path: string, body: unknown, needsToken: boolean): Promise<Response> {
     const headers: Record<string, string> = { 'Content-Type': 'application/json' };
     if (needsToken) {
       const token = await this.getToken();
       if (!token) throw new PanelApiError('unauthorised', 'Connect this browser to Rolish first.');
       headers.Authorization = `Bearer ${token}`;
     }
-    let response: Response;
     try {
-      response = await this.fetchFn(`${this.origin}${path}`, {
+      return await this.fetchFn(`${this.origin}${path}`, {
         method: 'POST',
         headers,
         body: JSON.stringify(body),
@@ -73,15 +102,25 @@ export class PanelApi {
     } catch {
       throw new PanelApiError('network', 'Rolish cannot be reached. Check your connection.');
     }
-    const data: unknown = await response.json().catch(() => undefined);
-    if (!response.ok) {
-      const refusal = errorResponseSchema.safeParse(data);
-      if (refusal.success) {
-        throw new PanelApiError(refusal.data.error.code, refusal.data.error.message);
-      }
-    }
-    const parsed = schema.safeParse(data);
-    if (!response.ok || !parsed.success) {
+  }
+
+  private async refusal(response: Response): Promise<PanelApiError> {
+    const refusal = errorResponseSchema.safeParse(await response.json().catch(() => undefined));
+    return refusal.success
+      ? new PanelApiError(refusal.data.error.code, refusal.data.error.message)
+      : new PanelApiError('bad_response', 'Rolish did not answer properly. Try again.');
+  }
+
+  private async post<T>(
+    path: string,
+    body: unknown,
+    schema: z.ZodType<T>,
+    needsToken = true,
+  ): Promise<T> {
+    const response = await this.send(path, body, needsToken);
+    if (!response.ok) throw await this.refusal(response);
+    const parsed = schema.safeParse(await response.json().catch(() => undefined));
+    if (!parsed.success) {
       throw new PanelApiError('bad_response', 'Rolish did not answer properly. Try again.');
     }
     return parsed.data;

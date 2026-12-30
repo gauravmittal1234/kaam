@@ -89,7 +89,7 @@ const NUMBER_WORD =
   /\b(doubled?|doubling|tripled?|trebled?|quadrupled?|halved?|halving|twice|thrice|two-?fold|three-?fold|ten-?fold|percent|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety|hundreds?|thousands?|millions?|billions?|lakhs?|crores?|dozens?)\b/gi;
 
 /** Every figure in a text: numbers in digits, and figures said in words. */
-const figuresIn = (text: string) => [
+export const figuresIn = (text: string) => [
   ...numbersIn(text),
   ...(text.match(NUMBER_WORD) ?? []).map((word) => word.toLowerCase()),
 ];

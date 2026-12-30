@@ -2,7 +2,7 @@ import { recordAudit } from '@/lib/audit';
 import type { DbOrTx } from '@/lib/db';
 import { errors } from '@/lib/errors';
 import { indiaDate } from '@/lib/india-time';
-import { lockOwnPitch, updatePitch, type PitchRow } from './queries';
+import { findPitchForRole, insertPitch, lockOwnPitch, updatePitch, type PitchRow } from './queries';
 import type { SelfSent, SelfSentStage } from './types';
 
 /**
@@ -72,7 +72,12 @@ export async function clearSelfSent(tx: DbOrTx, userId: number, pitchId: number)
       'This application has moved on since you sent it. Set its stage back to Sent first.',
     );
   }
-  await updatePitch(tx, pitchId, { selfSentOn: null, selfSentVia: null, selfSentStage: null });
+  if (pitch.status === 'applied') {
+    // Nothing else was ever on it: the job goes back to being a saved one.
+    await updatePitch(tx, pitchId, { deletedAt: new Date() });
+  } else {
+    await updatePitch(tx, pitchId, { selfSentOn: null, selfSentVia: null, selfSentStage: null });
+  }
   await recordAudit(
     {
       actorUserId: userId,
@@ -82,6 +87,59 @@ export async function clearSelfSent(tx: DbOrTx, userId: number, pitchId: number)
     },
     tx,
   );
+}
+
+/**
+ * The candidate applied for this job on another site. With no pitch for it, the application is
+ * kept on its own, so that the tracker, interviews, offers and the funnel have it. With one, the
+ * day stands on it and nothing about the pitch changes: it can still be read and sent.
+ */
+export async function recordApplied(
+  tx: DbOrTx,
+  userId: number,
+  role: { id: number; companyId: number },
+  applied: { on: string; site: string | null },
+): Promise<{ pitchId: number; isFirst: boolean }> {
+  const found = await findPitchForRole(userId, role.id, tx);
+  const facts = { appliedOn: applied.on, appliedSite: applied.site };
+  if (!found) {
+    const pitch = await insertPitch(tx, {
+      userId,
+      roleId: role.id,
+      companyId: role.companyId,
+      status: 'applied',
+      selfSentOn: applied.on,
+      selfSentVia: 'job_site',
+      selfSentStage: 'sent',
+      ...facts,
+    });
+    await recordAudit(
+      { actorUserId: userId, action: 'pitch.applied', subjectType: 'pitch', subjectId: pitch.id },
+      tx,
+    );
+    return { pitchId: pitch.id, isFirst: true };
+  }
+  await updatePitch(tx, found.id, {
+    ...facts,
+    ...(found.status === 'applied' ? { selfSentOn: applied.on } : {}),
+  });
+  return { pitchId: found.id, isFirst: found.appliedOn === null };
+}
+
+/** They did not apply after all. Their pitch for the job, if there is one, stays as it is. */
+export async function clearApplied(
+  tx: DbOrTx,
+  userId: number,
+  pitchId: number,
+): Promise<{ isGone: boolean }> {
+  const pitch = await lockOwnPitch(tx, userId, pitchId);
+  if (!pitch?.appliedOn) throw errors.notFound('That application was not found.');
+  if (pitch.status === 'applied') {
+    await clearSelfSent(tx, userId, pitchId);
+    return { isGone: true };
+  }
+  await updatePitch(tx, pitchId, { appliedOn: null, appliedSite: null });
+  return { isGone: false };
 }
 
 /** Where a pitch they sent themself stands, locked for a change. Null: they did not. */
@@ -101,18 +159,40 @@ export async function setSelfSentStage(
   await updatePitch(tx, pitchId, { selfSentStage: stage });
 }
 
-/** Throw away a pitch that never went. The row is kept, out of every list. */
+/**
+ * Throw away a pitch that never went. The row is kept, out of every list. The new application
+ * that takes its place when they had applied on another site, or null.
+ */
 export async function retirePitch(
   tx: DbOrTx,
   userId: number,
   pitchId: number,
   now: Date,
-): Promise<void> {
+): Promise<{ appliedPitchId: number | null }> {
+  let appliedPitchId: number | null = null;
   const pitch = await lockUnsent(tx, userId, pitchId);
   if (pitch.selfSentOn) throw errors.conflict('You sent this pitch, so it is kept as a record.');
-  await updatePitch(tx, pitchId, { deletedAt: now });
+  if (pitch.appliedOn) {
+    // They applied on another site: the draft goes, that they applied does not.
+    await updatePitch(tx, pitchId, { deletedAt: now });
+    const kept = await insertPitch(tx, {
+      userId,
+      roleId: pitch.roleId,
+      companyId: pitch.companyId,
+      status: 'applied',
+      selfSentOn: pitch.appliedOn,
+      selfSentVia: 'job_site',
+      selfSentStage: 'sent',
+      appliedOn: pitch.appliedOn,
+      appliedSite: pitch.appliedSite,
+    });
+    appliedPitchId = kept.id;
+  } else {
+    await updatePitch(tx, pitchId, { deletedAt: now });
+  }
   await recordAudit(
     { actorUserId: userId, action: 'pitch.discarded', subjectType: 'pitch', subjectId: pitchId },
     tx,
   );
+  return { appliedPitchId };
 }

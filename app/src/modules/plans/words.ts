@@ -1,4 +1,5 @@
 import { indiaDate, writeDay } from '@/lib/india-time';
+import type { OwnAiRule } from '@/lib/own-ai-rule';
 import type { PaymentsMode } from '@/lib/payments-mode';
 import type { Allowance } from './allowance';
 import {
@@ -70,13 +71,27 @@ export function leftText({ feature, left, free, passes, gifts }: Allowance): str
   return `${free.left} of ${countOf(feature, free.limit)} left, free this month.`;
 }
 
+/** For everybody: does a pitch written by the person's own AI use one up? */
+export const OWN_AI_COUNTS: Record<OwnAiRule, string> = {
+  never: 'A pitch your own AI writes is not counted, with or without a pass.',
+  without_pass:
+    'A pitch your own AI writes uses one too, but not while you have a pass: then it is not counted.',
+  always: 'A pitch your own AI writes uses one too, with or without a pass.',
+};
+
+/** What a pass changes about it. Null where it changes nothing. */
+export const ownAiWithPass = (audience: Audience, rule: OwnAiRule): string | null =>
+  audience === 'candidate' && rule === 'without_pass'
+    ? 'Pitches your own AI writes are not counted while it is on.'
+    : null;
+
 export interface Question {
   asked: string;
   answer: string;
 }
 
 /** What people ask before they pay. Every number comes from plans.ts. */
-export function questionsFor(audience: Audience): Question[] {
+export function questionsFor(audience: Audience, ownAi: OwnAiRule): Question[] {
   const isTeam = audience === 'hiring';
   const features = readyFeatures(audience);
   const free = listOf(features.map((feature) => countOf(feature, feature.freePerMonth)));
@@ -108,14 +123,15 @@ export function questionsFor(audience: Audience): Question[] {
     },
     {
       asked: 'What happens when it ends?',
-      answer:
-        'Everything you made stays yours to open and use. What is free each month goes on. Extra ones you did not use end with the pass.',
+      answer: `Everything you made stays yours to open and use. What is free each month goes on. Extra ones you did not use end with the pass.${
+        ownAiWithPass(audience, ownAi) ? ' New pitches your own AI writes are counted again.' : ''
+      }`,
     },
     {
       asked: 'What uses one up?',
       answer: features
         .map((feature) => feature.counts)
-        .concat('What is free is used first, then the pass.')
+        .concat(isTeam ? [] : OWN_AI_COUNTS[ownAi], 'What is free is used first, then the pass.')
         .join(' '),
     },
     {

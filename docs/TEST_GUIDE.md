@@ -90,11 +90,15 @@ Do this in a private window, **before** sending the pitch in step 4 if you want 
 ## 7. Network, groups and insiders (5 minutes)
 
 - **Network:** upload a LinkedIn connections export if you have one. The page says how to ask LinkedIn for it; it can take up to two days.
-- **Side panel beside LinkedIn** (Chrome on a computer):
+- **Side panel for jobs** (Chrome on a computer):
   1. Open `/network/side-panel`. No page leads there until the panel is in the Chrome Web Store. It says how to add the panel to Chrome from `extension/dist-panel`. That folder is built for one address: `ROLISH_ORIGIN=https://app.rolish.in npm run build:panel` in `extension/` for the live server.
-  2. Click the Rolish icon in the toolbar. The panel must open beside the page. Type the code in.
-  3. Open somebody's LinkedIn profile and click the icon again. Type where they work, and press **Save**. Pick a company from your matches to see jobs.
-  4. Press **Copy the message** and paste it anywhere. Go to another profile: the panel must stay on the first person until you click the icon.
+  2. Press the Rolish icon in the toolbar. The panel must open beside the page. Press **Get a code**, copy it, and paste it in the panel: it connects by itself.
+  3. Open one job on Naukri, one on IIMJobs and one on LinkedIn, and press the icon on each. The title, company, city, experience and pay must be right. Press **Save this job**.
+  4. Press the icon on a saved job again: it must say it is saved. Press **I applied** and give the day. It must show in Applications.
+  5. Open a post on LinkedIn in which somebody says they are hiring, and press the icon. Check the job and the person, and save both. On the feed, select the words of the post first.
+  6. Open the profile of a hiring manager, press the icon, add them to a job with a reminder, and copy the note.
+  7. Go to another page: the panel must say that you are on another page, and read it only when you press.
+  8. Look at **Today** and **Answers**, and download the resume.
 - **Groups:** create one and post in it.
 - **Insiders:** open one and book a session. Payments are pretend here. To pay on Razorpay's own page with a test card, no money moving, follow [PAYMENTS.md](PAYMENTS.md). On the live server payments are off, so nothing can be booked and the pages say so.
 

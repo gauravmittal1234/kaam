@@ -8,9 +8,11 @@ import type { ConversationSummary, TrackerItem } from '@/modules/outreach';
 import { isEnded, RECONNECT_PATH } from '@/modules/outreach/types';
 import type { OwnInvitation } from '@/modules/people';
 import type { PitchSummary } from '@/modules/pitch';
+import { isReadyForOwnAi, READY_FOR_OWN_AI } from '@/modules/pitch/format';
 import { shortDay, type PitchRoute } from '@/modules/pitch-routes/types';
 import type { PrepSummary } from '@/modules/prep';
 import type { Reminder } from '@/modules/reminders';
+import type { DuePerson } from '@/modules/saved-jobs/types';
 
 /** One thing that waits for the candidate. */
 export interface NextStep {
@@ -48,11 +50,17 @@ export interface Facts {
   preps: PrepSummary[];
   /** Those whose day has come. */
   reminders: Reminder[];
+  /** People on saved jobs whom they asked to be reminded of, whose day has come. */
+  people?: DuePerson[];
   /** What was promised in an interview, from their own notes, whose day has come. */
   promises?: DuePromise[];
   /** Hiring teams that found them and ask to talk. */
   invitations?: OwnInvitation[];
   canPrepare: boolean;
+  /** Their own AI writes: a follow-up that comes due waits for them, not for us. */
+  isForOwnAi?: boolean;
+  /** Rolish can take the notes of an interview. */
+  canRecord?: boolean;
   /** Google ended the connection to their Gmail. */
   isGmailLost: boolean;
 }
@@ -65,6 +73,9 @@ const NEWS: Partial<Record<NonNullable<OwnApplication['stage']>, string>> = {
   hired: 'You are marked as hired',
 };
 
+/** The side panel lists these people itself, with a button to be done with them. */
+export const isPerson = (step: Pick<NextStep, 'key'>): boolean => step.key.startsWith('person-');
+
 /** News is to be seen, not done: it is gone once the application has been opened. */
 export const isNews = (step: Pick<NextStep, 'key'>): boolean => step.key.startsWith('news-');
 
@@ -74,6 +85,11 @@ export const isNews = (step: Pick<NextStep, 'key'>): boolean => step.key.startsW
  */
 export const isStanding = (step: Pick<NextStep, 'key'>): boolean =>
   step.key.startsWith('shortlist-');
+
+/** From here on it is time to sit down, not to prepare. */
+const SOON_MS = 10 * 60_000;
+/** This long after it began, the way to the recorder still stands on Home. */
+const JUST_BEGUN_MS = 15 * 60_000;
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 /** The last moment of a day in India, "2026-12-28". */
@@ -157,12 +173,37 @@ export function nextSteps(facts: Facts, now: Date): NextStep[] {
     });
   }
 
+  for (const interview of facts.interviews) {
+    const wait = (interview.startsAt?.getTime() ?? Infinity) - now.getTime();
+    if (interview.status !== 'booked' || interview.isOnHold) continue;
+    if (wait > SOON_MS || wait < -JUST_BEGUN_MS) continue;
+    const minutes = Math.ceil(wait / 60_000);
+    dated.push({
+      at: (interview.startsAt as Date).getTime(),
+      step: {
+        key: `interview-${interview.id}`,
+        section: 'applications',
+        pitchId: interview.pitchId,
+        icon: 'calendar',
+        title:
+          minutes > 0
+            ? `${interview.companyName} in ${minutes === 1 ? '1 minute' : `${minutes} minutes`}`
+            : `Your interview with ${interview.companyName} has begun`,
+        about: aboutOf(interview),
+        when: writeMoment(interview.startsAt as Date),
+        isUrgent: true,
+        action: facts.canRecord ? 'Get the recorder ready' : 'See the details',
+        href: facts.canRecord ? `/notetaker/record?interview=${interview.id}` : own(interview),
+      },
+    });
+  }
+
   const booked = facts.interviews
     .filter(
       (interview) =>
         interview.status === 'booked' &&
         interview.startsAt !== null &&
-        interview.startsAt > now &&
+        interview.startsAt.getTime() - now.getTime() > SOON_MS &&
         interview.startsAt.getTime() - now.getTime() < PREPARE_WITHIN_MS,
     )
     .sort((a, b) => (a.startsAt as Date).getTime() - (b.startsAt as Date).getTime());
@@ -284,6 +325,21 @@ export function nextSteps(facts: Facts, now: Date): NextStep[] {
     });
   }
 
+  for (const person of facts.people ?? []) {
+    steps.push({
+      key: `person-${person.id}`,
+      section: 'account',
+      pitchId: null,
+      icon: 'bell',
+      title: `Get back to ${person.name}`,
+      about: aboutOf(person),
+      when: person.note,
+      isUrgent: false,
+      action: 'Open the job',
+      href: `/matches/${person.roleId}#known-people`,
+    });
+  }
+
   for (const promise of facts.promises ?? []) {
     const today = indiaDate(now);
     steps.push({
@@ -368,7 +424,7 @@ export function nextSteps(facts: Facts, now: Date): NextStep[] {
   const pitchStep = (
     item: { pitchId: number; roleTitle: string; companyName: string },
     kind: string,
-    rest: Pick<NextStep, 'icon' | 'title' | 'action' | 'href'>,
+    rest: Pick<NextStep, 'icon' | 'title' | 'action' | 'href'> & Pick<Partial<NextStep>, 'state'>,
   ) =>
     steps.push({
       key: `${kind}-${item.pitchId}`,
@@ -390,6 +446,15 @@ export function nextSteps(facts: Facts, now: Date): NextStep[] {
           : 'Approve your follow-ups',
       action: 'Review',
       href: `/tracker/${item.pitchId}`,
+    });
+  }
+  for (const item of facts.isForOwnAi ? facts.tracked : []) {
+    if (item.draftsToApprove > 0 || !item.nextFollowUpAt || item.nextFollowUpAt > now) continue;
+    pitchStep(item, 'follow-up-due', {
+      icon: 'clock',
+      title: 'A follow-up is due. Have your AI write it',
+      action: 'Get the brief',
+      href: `/tracker/${item.pitchId}#follow-ups`,
     });
   }
   const went = new Set(
@@ -430,6 +495,15 @@ export function nextSteps(facts: Facts, now: Date): NextStep[] {
     pitchStep(pitch, 'review', {
       icon: 'text',
       ...(inTheWay(pitch) ?? { title: 'Review your pitch', action: 'Review' }),
+      href: `/pitches/${pitch.id}`,
+    });
+  }
+  for (const pitch of waiting.filter(isReadyForOwnAi)) {
+    pitchStep(pitch, 'own-ai', {
+      icon: 'copy',
+      title: READY_FOR_OWN_AI,
+      state: 'Ready for your AI',
+      action: 'Open it',
       href: `/pitches/${pitch.id}`,
     });
   }

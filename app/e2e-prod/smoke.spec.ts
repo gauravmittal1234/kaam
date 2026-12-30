@@ -1,6 +1,6 @@
 import { execFileSync, spawn } from 'node:child_process';
 import path from 'node:path';
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from '../e2e/test';
 import { codeIn, fictionalEmail } from '../e2e/helpers';
 import { ScriptedAssistant } from '../e2e/mcp-client';
 import {

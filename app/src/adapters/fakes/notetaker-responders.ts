@@ -37,18 +37,19 @@ interface Line {
 export function notesFrom(request: LlmTextRequest): unknown {
   const transcript = request.data?.find((section) => section.label === 'transcript')?.text ?? '';
   const lines: Line[] = [
-    ...transcript.matchAll(/^\[\d+\] \d+:\d\d(?::\d\d)? (You|Others): (.*)$/gm),
+    ...transcript.matchAll(/^\[\d+\] \d+:\d\d(?::\d\d)? (You|Others|Someone): (.*)$/gm),
   ].map((match) => ({ who: match[1] as string, text: match[2] as string }));
-  const others = lines.filter((line) => line.who === 'Others');
+  // One microphone for a whole room names nobody.
+  const others = lines.filter((line) => line.who !== 'You');
   const said = (words: RegExp) =>
     others
       .filter((line) => words.test(line.text) && !line.text.includes('?'))
       .map((line) => ({ text: `They said: ${line.text}`, quote: line.text }));
   return {
     questions: lines.flatMap((line, index) => {
-      if (line.who !== 'Others' || !line.text.includes('?')) return [];
+      if (line.who === 'You' || !line.text.includes('?')) return [];
       const next = lines[index + 1];
-      const answer = next?.who === 'You' ? next.text : null;
+      const answer = next && next.who !== 'Others' ? next.text : null;
       return [
         {
           question: line.text,
@@ -63,10 +64,19 @@ export function notesFrom(request: LlmTextRequest): unknown {
       .map((line) => ({ text: `You said: ${line.text}`, quote: line.text })),
     role: said(/\brole\b/i),
     team: said(/\bteam\b/i),
+    pay: said(/\b(pay|lakh|CTC)\b/i),
+    process: said(/\brounds?\b/i),
     nextSteps: said(/\bnext\b/i),
     followUps: lines
       .filter((line) => /\bsend\b/i.test(line.text))
       .map((line) => ({ text: `Follow up on: ${line.text}`, quote: line.text })),
+    wentWell: others
+      .filter((line) => /\b(good|great) (answer|example|point)\b/i.test(line.text))
+      .map((line) => ({ text: `They said: ${line.text}`, quote: line.text })),
+    prepare: said(/\bnext\b/i).map((point) => ({
+      text: 'Get ready for what they named as the next step.',
+      quote: point.quote,
+    })),
     practice: lines
       .filter((line) => line.who === 'You')
       .slice(0, 1)

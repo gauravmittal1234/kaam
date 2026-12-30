@@ -14,6 +14,7 @@ const claim = (over: Partial<ClaimView>): ClaimView => ({
   sourceUrl: null,
   sourceFetchedAt: null,
   quote: 'Led a team of 6',
+  checkedBy: 'ai',
   ...over,
 });
 const page = (quote: string, sourceUrl = 'https://zeta.example/') =>

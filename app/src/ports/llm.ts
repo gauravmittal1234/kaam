@@ -40,10 +40,14 @@ export interface LlmAudioRequest {
   languageHint?: string;
   /** A short fixed name for this kind of call. Used in logs and by the fake. */
   task?: string;
+  /** The whole recording's length and its pauses, so that silence need not be paid for. */
+  length?: { seconds: number; quiet: { start: number; end: number }[] };
 }
 
 export interface LlmTranscript {
   text: string;
+  /** How much sound was sent, when it was less than all of it. */
+  sentSeconds?: number;
   segments: { startSeconds: number; endSeconds: number; speaker?: string; text: string }[];
 }
 

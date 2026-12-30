@@ -11,7 +11,7 @@ import { OwnApplicationCard } from '@/modules/hiring/components';
 import { listOwnInterviews } from '@/modules/interviews';
 import { AddOutsideInterview, OwnInterviewList } from '@/modules/interviews/components';
 import { isNews, listNextSteps, type NextStep } from '@/modules/next-steps';
-import { listNotes } from '@/modules/notetaker';
+import { isNotetakerOn, listNotes } from '@/modules/notetaker';
 import { TrackerNotesCard } from '@/modules/notetaker/components';
 import { listOwnOffers } from '@/modules/offers';
 import { AddOutsideOffer, OwnOfferList } from '@/modules/offers/components';
@@ -217,6 +217,7 @@ export default async function ApplicationPage({
               others={allInterviews}
               withTitle={false}
               canPrepare={isPrepShown}
+              canRecord={isNotetakerOn()}
             />
           </Card>
         </TimelineItem>

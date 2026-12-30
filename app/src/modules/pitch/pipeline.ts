@@ -16,6 +16,7 @@ import {
 } from '@/modules/study';
 import { LlmError } from '@/ports/llm';
 import { checkUnits } from './claims';
+import { recheckByRule } from './own/recheck';
 import { madeForLine, settleStudy } from './study';
 import {
   ATTACHMENT_LINE,
@@ -34,6 +35,7 @@ import {
   insertClaims,
   insertVersion,
   inTransaction,
+  loadClaims,
   loadPitchById,
   loadRecipients,
   loadRun,
@@ -101,12 +103,12 @@ export function publicMessage(error: unknown, fallback: string): string {
   return fallback;
 }
 
-type Docs = Record<DocKind, { title: string | null; body: string }>;
+export type Docs = Record<DocKind, { title: string | null; body: string }>;
 
 const oneLine = (text: string) => text.replace(/\s+/g, ' ').trim();
 
-function composeDocs(
-  draft: PitchDraft,
+export function composeDocs(
+  draft: Pick<PitchDraft, 'email' | 'caseStudy' | 'resume'>,
   context: PitchContext,
   greeting: string,
   signOff: string,
@@ -131,7 +133,7 @@ function composeDocs(
 }
 
 /** Titles written here from stored facts when the AI's own title could not be backed. */
-function fallbackTitle(kind: DocKind, role: PitchContext['role']): string {
+export function fallbackTitle(kind: DocKind, role: PitchContext['role']): string {
   if (role.isDirect) return `An idea for ${oneLine(role.companyName).slice(0, 110)}`;
   const title = oneLine(role.title).slice(0, 110);
   return kind === 'email' ? `About the ${title} role` : `An idea for the ${title} role`;
@@ -141,7 +143,12 @@ function fallbackTitle(kind: DocKind, role: PitchContext['role']): string {
  * For a company with no posting: take out what claims a job exists or calls something news,
  * and put in "why now" if the company's own page backs it. All before the claims check.
  */
-function composeDirect(docs: Docs, draft: PitchDraft, context: PitchContext, now: Date): Docs {
+export function composeDirect(
+  docs: Docs,
+  draft: Pick<PitchDraft, 'whyNow'>,
+  context: PitchContext,
+  now: Date,
+): Docs {
   if (!context.role.isDirect) return docs;
   const clean = (kind: 'email' | 'case_study') => {
     const { title, body } = docs[kind];
@@ -237,7 +244,7 @@ export async function checkAndFix<T extends Partial<Docs>>(
 }
 
 /** Beside each fact, where it was read: written here from the check, never by the AI. */
-function withSources(docs: Partial<Docs>, claims: CheckedClaim[]): Partial<Docs> {
+export function withSources(docs: Partial<Docs>, claims: CheckedClaim[]): Partial<Docs> {
   const study = parseStudy(docs.case_study?.body ?? '');
   if (!docs.case_study || !study) return docs;
   const body = printStudy(settleStudy(study, claims));
@@ -248,7 +255,7 @@ function withSources(docs: Partial<Docs>, claims: CheckedClaim[]): Partial<Docs>
  * Say what is attached, before the closing ask, unless the email already does, and that it
  * answers no posting when there is none.
  */
-function withProgramLines(docs: Docs, { isDirect }: PitchContext['role']): Docs {
+export function withProgramLines(docs: Docs, { isDirect }: PitchContext['role']): Docs {
   const lines = [
     ...(isDirect ? [NO_POSTING_LINE] : []),
     ...(/\battached\b/i.test(docs.email.body) ? [] : [ATTACHMENT_LINE]),
@@ -260,7 +267,7 @@ function withProgramLines(docs: Docs, { isDirect }: PitchContext['role']): Docs 
   return { ...docs, email: { ...docs.email, body: joinParagraphs(paragraphs) } };
 }
 
-function assertWorthSending(docs: Docs, context: PitchContext): void {
+export function assertWorthSending(docs: Docs, context: PitchContext): void {
   const count = (kind: DocKind) =>
     trackedUnits(kind, { title: null, body: docs[kind].body }, context.profile).length;
   const study = parseStudy(docs.case_study.body);
@@ -276,7 +283,7 @@ function assertWorthSending(docs: Docs, context: PitchContext): void {
   }
 }
 
-async function readResearch(
+export async function readResearch(
   companyId: number,
   signal: AbortSignal | undefined,
 ): Promise<CompanyResearch | null> {
@@ -290,7 +297,11 @@ async function readResearch(
   }
 }
 
-function greetingFor(tier: SizeTier | null, recipients: NewRecipient[], isDirect: boolean): string {
+export function greetingFor(
+  tier: SizeTier | null,
+  recipients: NewRecipient[],
+  isDirect: boolean,
+): string {
   const plan = planRecipients(
     tier,
     recipients.map((recipient, index) => ({ ...recipient, id: index })),
@@ -316,6 +327,8 @@ export async function runPitchGeneration(
   const log = getLogger().child({ pitchId, runId });
   const [pitch, run] = await Promise.all([loadPitchById(pitchId), loadRun(runId)]);
   if (!pitch || !run || run.pitchId !== pitchId || run.kind !== 'generate') return;
+  // Their own AI writes this one: no paid call is ever made for it.
+  if (pitch.writer === 'own_ai') return;
   if (pitch.status !== 'drafting' || run.status === 'done' || run.status === 'failed') return;
 
   const db = getDb();
@@ -337,6 +350,7 @@ export async function runPitchGeneration(
     const discovered =
       existing.length === 0
         ? await discoverRecipients(context.role, context.company, context.research, {
+            userId: pitch.userId,
             tier,
             signal: options.signal,
           })
@@ -461,9 +475,10 @@ export async function runPitchRecheck(
     const units: UnitRef[] = versions.flatMap((version) =>
       checkedUnits(version.kind, version, context.profile),
     );
-    const result = await checkUnits(units, context.sources, {
-      entities: recordNames(context.profile),
-    });
+    const result =
+      pitch.writer === 'own_ai'
+        ? recheckByRule(units, versions, await loadClaims(versions.map(({ id }) => id)), context)
+        : await checkUnits(units, context.sources, { entities: recordNames(context.profile) });
 
     const now = options.now ?? new Date();
     await inTransaction(async (tx) => {

@@ -2,19 +2,21 @@
  * What waits for the candidate, from every part of Rolish, as one list. It reads other
  * modules through their own indexes and stores nothing. Used by Home and the top bar.
  */
+import { isNotetakerOn } from '@/modules/notetaker';
 import { listDuePromises } from '@/modules/debrief';
 import { listOwnApplications } from '@/modules/hiring';
 import { listOwnInterviews } from '@/modules/interviews';
 import { listOwnOffers } from '@/modules/offers';
 import { listConversations, listTracker, mailState } from '@/modules/outreach';
 import { listOwnInvitations } from '@/modules/people';
-import { listPitches } from '@/modules/pitch';
+import { getWriterChoice, listPitches } from '@/modules/pitch';
 import { listPitchRoutes } from '@/modules/pitch-routes';
 import { isPrepOn, listPreps } from '@/modules/prep';
 import { listDueReminders } from '@/modules/reminders';
+import { listDuePeople } from '@/modules/saved-jobs';
 import { isStanding, nextSteps, type NextStep } from './steps';
 
-export { isNews, isStanding, type NextStep } from './steps';
+export { isNews, isPerson, isStanding, type NextStep } from './steps';
 
 export async function listNextSteps(
   userId: number,
@@ -39,6 +41,8 @@ export async function listNextSteps(
     reminders,
     promises,
     invitations,
+    writer,
+    people,
   ] = await Promise.all([
     listOwnOffers(userId),
     listOwnInterviews(userId, { now }),
@@ -51,6 +55,8 @@ export async function listNextSteps(
     listDueReminders(userId, { now }),
     listDuePromises(userId, { now }),
     listOwnInvitations(userId),
+    getWriterChoice(userId),
+    listDuePeople(userId, { now }),
   ]);
   const unsent = pitches.filter((pitch) => ['needs_review', 'approved'].includes(pitch.status));
   const routes = await listPitchRoutes(
@@ -71,7 +77,10 @@ export async function listNextSteps(
       reminders,
       promises,
       invitations,
+      people,
       canPrepare: isPrepOn(),
+      isForOwnAi: writer === 'own_ai',
+      canRecord: isNotetakerOn(),
       isGmailLost: mail.state === 'needs_reconnect',
     },
     now,

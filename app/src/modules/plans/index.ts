@@ -13,6 +13,7 @@ export {
   getAllowance,
   listAllowances,
   takeOne,
+  wasCounted,
   whyNoneLeft,
   type Allowance,
   type Owner,
