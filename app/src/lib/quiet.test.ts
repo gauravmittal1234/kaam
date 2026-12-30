@@ -55,9 +55,9 @@ describe('leaving the silence out', () => {
     for (const name of ['typing.webm', 'one-line-from-one-second.webm']) {
       const heard = await listen(recording(name));
       for (const pause of heard?.quiet ?? []) {
-        expect(heard?.speech.some((s) => s.start + 0.3 < pause.end && s.end - 0.3 > pause.start)).toBe(
-          false,
-        );
+        expect(
+          heard?.speech.some((s) => s.start + 0.3 < pause.end && s.end - 0.3 > pause.start),
+        ).toBe(false);
       }
     }
   });

@@ -126,7 +126,7 @@ const CALL = {
 
 function useHearingAi() {
   const { llm } = useTestPorts();
-  llm.hears = true;
+  Object.assign(llm, { hears: true });
   llm.answer('notetaker.summary', notesFrom);
   llm.answer('notetaker.check', checkFrom());
 }

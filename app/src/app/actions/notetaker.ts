@@ -134,7 +134,9 @@ export async function addMarkAction(sessionId: unknown, text: unknown): Promise<
   return asCandidate('notetaker.mark_failed', async (user) => {
     const input = z.string().trim().min(1).max(MARK_CHARS).safeParse(text);
     if (!input.success) {
-      throw errors.validation(`Write a note of up to ${MARK_CHARS.toLocaleString('en-IN')} characters.`);
+      throw errors.validation(
+        `Write a note of up to ${MARK_CHARS.toLocaleString('en-IN')} characters.`,
+      );
     }
     await addMark(user.id, idOf(sessionId), {
       clientMarkId: crypto.randomUUID(),

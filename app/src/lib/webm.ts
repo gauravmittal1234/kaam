@@ -23,8 +23,9 @@ function joined(parts: Uint8Array[]): Uint8Array<ArrayBuffer> {
 }
 
 const whole = (value: number, bytes: number) =>
-  Uint8Array.from({ length: bytes }, (_, index) =>
-    Math.floor(value / 256 ** (bytes - 1 - index)) % 256,
+  Uint8Array.from(
+    { length: bytes },
+    (_, index) => Math.floor(value / 256 ** (bytes - 1 - index)) % 256,
   );
 
 /** One element: its name, its length in four bytes, and what is in it. */

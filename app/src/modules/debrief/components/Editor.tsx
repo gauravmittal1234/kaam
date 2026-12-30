@@ -74,7 +74,12 @@ const formOf = (note: Debrief | null, start: Start): Form => ({
       what: each.what,
       dueOn: each.dueOn ?? '',
     })) ??
-    start.promisedThere?.map((each, key) => ({ ...each, key, id: null, dueOn: each.dueOn ?? '' })) ??
+    start.promisedThere?.map((each, key) => ({
+      ...each,
+      key,
+      id: null,
+      dueOn: each.dueOn ?? '',
+    })) ??
     [],
 });
 const isForm = (value: unknown): value is Form =>

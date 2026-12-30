@@ -467,7 +467,7 @@ export function HowItWorks() {
     <Popover label="What it records, and who sees it" icon="shield" title="Your recordings">
       <p>
         It records only after you press Start, and only once you have told the others. If you wear
-        headphones you can choose “My voice only” instead.
+        headphones you can choose “Only my own voice” instead.
       </p>
       <p>
         The audio is sent to Rolish and written up by Google’s AI. Each piece is deleted from Rolish
