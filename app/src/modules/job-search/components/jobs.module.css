@@ -702,16 +702,20 @@
   .starts a {
     white-space: nowrap;
   }
-  /* The count and the order on one line, then where. */
-  .over {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
+  /* One line: how many, at how many companies. */
+  .count {
+    gap: 0 5px;
   }
-  .tools {
-    display: contents;
+  .count :is(h2, p) {
+    font: var(--t-row);
+    letter-spacing: 0;
+    color: var(--ink);
   }
-  /* Where is the first of the filters. */
-  .tools > nav {
+  /* Where, and the order, are among the filters. */
+  .tools > :is(nav, .sort) {
+    display: none;
+  }
+  .tools:not(:has(> :not(nav, .sort))) {
     display: none;
   }
   .none {

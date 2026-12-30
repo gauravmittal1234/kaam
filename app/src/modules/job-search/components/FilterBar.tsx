@@ -47,12 +47,15 @@ export function FilterBar({
   total,
   on,
   choices,
+  sorts,
 }: {
   filters: JobFilters;
   counts: Counts;
   total: number;
   on: OnFilter[];
   choices: Choices;
+  /** The orders of the list. On a phone they stand first among the filters. */
+  sorts: Choice[];
 }) {
   const router = useRouter();
   const [isPending, start] = useTransition();
@@ -282,6 +285,22 @@ export function FilterBar({
         }
       >
         <div className={styles.sheet}>
+          <section aria-label="Sort" className={styles.one}>
+            <h3>Sort</h3>
+            <div>
+              {sorts.map((each) => (
+                <label key={each.value}>
+                  <input
+                    type="radio"
+                    name="sort"
+                    checked={shown.sort === each.value}
+                    onChange={() => go({ sort: each.value as JobFilters['sort'] })}
+                  />
+                  <span>{each.label}</span>
+                </label>
+              ))}
+            </div>
+          </section>
           <section aria-label="Where">
             <h3>Where</h3>
             <Segmented

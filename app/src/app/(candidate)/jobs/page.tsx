@@ -109,6 +109,7 @@ export default async function AllJobsPage({
   const paneHref = (id: number) => `/jobs${query}${query ? '&' : '?'}role=${id}`;
   const search = searchOf(filters);
   const isPlain = search === '';
+  const sorts = JOB_SORTS.map((value) => ({ value, label: SORT_LABEL[value] }));
   const companyCount = new Set(found.jobs.map((job) => job.companyId)).size;
 
   return (
@@ -128,6 +129,7 @@ export default async function AllJobsPage({
               stages: FUNDING_STAGES,
               sizes: COMPANY_SIZE_BANDS,
             }}
+            sorts={sorts}
           />
           <KeptSearches
             searches={searches.map((each) => ({
@@ -177,10 +179,7 @@ export default async function AllJobsPage({
                 },
               ]}
             />
-            <SortMenu
-              filters={filters}
-              options={JOB_SORTS.map((value) => ({ value, label: SORT_LABEL[value] }))}
-            />
+            <SortMenu filters={filters} options={sorts} />
             {kept && search !== kept.query ? (
               <UpdateSearch id={kept.id} name={kept.name} query={search} />
             ) : null}
