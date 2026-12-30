@@ -1,0 +1,8 @@
+*.html
+source/art/*.png
+source/art/c-*
+source/crea.css
+source/data.css
+source/home.css
+source/prof.css
+source/side.css
