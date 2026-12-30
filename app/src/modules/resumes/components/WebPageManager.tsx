@@ -6,6 +6,7 @@ import { publishWebPageAction } from '@/app/actions/resume';
 import { ResumeHeader } from '@/components/ResumeHeader';
 import { useRun } from '@/components/forms';
 import { Badge, Card, CardBody, CardHeader, Stack, useToast } from '@/components/ui';
+import phone from '@/components/ui/phone.module.css';
 import { addressProblem } from '../address';
 import { canBeReached, partOf, publicDocument } from '../public-copy';
 import {
@@ -175,9 +176,11 @@ export function WebPageManager({
           subtitle="A page of your own, at an address to send."
           actions={
             state.isLive && !state.blocked ? (
-              <Badge tone={state.hasChanged ? 'amber' : 'green'}>
-                {state.hasChanged ? 'Out of date' : 'Live'}
-              </Badge>
+              <span className={phone.wide}>
+                <Badge tone={state.hasChanged ? 'amber' : 'green'}>
+                  {state.hasChanged ? 'Out of date' : 'Live'}
+                </Badge>
+              </span>
             ) : undefined
           }
         />
@@ -199,8 +202,11 @@ export function WebPageManager({
         ) : null}
         {!state.blocked && state.isLive && state.hasChanged ? (
           <p className={styles.notice} role="status">
-            Your page has changes that people cannot see yet. Until you update it, they see the copy
-            from {publishedOn}.
+            Your page has changes that people cannot see yet.
+            <span className={phone.wide}>
+              {' '}
+              Until you update it, they see the copy from {publishedOn}.
+            </span>
           </p>
         ) : null}
         <WebStage
@@ -237,7 +243,7 @@ export function WebPageManager({
               {look.design === 'cases' ? (
                 <div className={styles.told}>
                   <h3>Tell it as a case</h3>
-                  <p>
+                  <p className={phone.wide}>
                     The problem, what you did and what came of it. These stand first on the page.
                   </p>
                   <SpecialFields

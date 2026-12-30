@@ -1,59 +1,32 @@
 .head {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 1fr);
   gap: 16px;
   min-width: 0;
 }
-.titles {
+.top {
   min-width: 0;
-  /* As high as the tallest buttons beside it, with or without them. */
+  /* As high as the tallest buttons beside the title, with or without them. */
   min-height: var(--ctl);
 }
-.titles h1 {
-  font: var(--t-page);
-  letter-spacing: -0.01em;
-}
-.titles p {
-  margin-top: 4px;
-  color: var(--mute);
-}
-.actions {
-  display: flex;
+.top [data-page-actions] {
   align-items: flex-start;
-  gap: 8px;
-  min-width: 0;
   max-width: 560px;
 }
 .tabs {
-  grid-column: 1 / -1;
   min-width: 0;
 }
-/* The buttons go under the tabs, so the tabs stay where they are. */
-@media (max-width: 960px) {
-  .head {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .actions {
-    order: 1;
-    flex-wrap: wrap;
-    max-width: 100%;
-  }
-}
-/* The title, the line under it with the whole width, and the tabs in a row that scrolls. */
 @media (max-width: 640px) {
   .head {
-    gap: 0;
+    display: block;
   }
-  .titles p {
-    margin: 0;
-    font: var(--t-meta);
+  .top {
+    min-height: 0;
   }
   .tabs {
-    margin-bottom: 12px;
+    margin-inline: calc(-1 * var(--gutter));
+    padding-inline: var(--gutter);
     border-bottom: 1px solid var(--line2);
-  }
-  .tabs nav {
-    gap: 16px;
   }
   .tabs nav > a {
     gap: 4px;

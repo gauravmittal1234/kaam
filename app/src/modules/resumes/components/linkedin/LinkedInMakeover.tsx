@@ -4,7 +4,8 @@ import Link from 'next/link';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { saveLinkedInAction, writeLinkedInAction } from '@/app/actions/linkedin';
 import { ResumeHeader } from '@/components/ResumeHeader';
-import { Avatar, Button, Icon, Stack, TextAreaField, useToast } from '@/components/ui';
+import { Avatar, Button, Icon, Stack, TextAreaField, useToast, ActionBar } from '@/components/ui';
+import phone from '@/components/ui/phone.module.css';
 import {
   asText,
   jobsOf,
@@ -156,7 +157,7 @@ export function LinkedInMakeover({
         }
         actions={
           facts.isWriterOn ? (
-            <div className={styles.write}>
+            <div className={`${styles.write} ${phone.wide}`}>
               <Button
                 variant={written ? 'outline' : 'primary'}
                 busy={isWriting}
@@ -179,6 +180,11 @@ export function LinkedInMakeover({
           ) : null
         }
       />
+      {failed ? (
+        <p role="alert" className={`${styles.bad} ${phone.phone}`}>
+          {failed}
+        </p>
+      ) : null}
       {note}
       <nav ref={steps} className={styles.steps} aria-label="Parts of your profile">
         <ol>
@@ -230,7 +236,9 @@ export function LinkedInMakeover({
           data-testid="linkedin-panel"
           key={step}
         >
-          <h2 id="linkedin-step">{STEP_LABEL[step]}</h2>
+          <h2 id="linkedin-step" className={phone.wide}>
+            {STEP_LABEL[step]}
+          </h2>
           {step === 'headline' ? (
             <>
               <p>{sayWho(Boolean(written?.headlines.length), makeover.isOld)}</p>
@@ -390,7 +398,7 @@ export function LinkedInMakeover({
           ) : null}
           {step === 'finish' ? (
             <>
-              <p>Small things on LinkedIn itself. Tick each one off.</p>
+              <p className={phone.wide}>Small things on LinkedIn itself. Tick each one off.</p>
               <ul className={styles.checks}>
                 {checks.map((check) => (
                   <li key={check.id} data-done={isDone(check.id) || undefined}>
@@ -402,7 +410,7 @@ export function LinkedInMakeover({
                       />
                       <span>
                         <b>{check.title}</b>
-                        {check.tip}
+                        <span className={phone.wide}>{check.tip}</span>
                       </span>
                     </label>
                     {check.copy ? (
@@ -422,16 +430,36 @@ export function LinkedInMakeover({
           ) : null}
         </section>
       </div>
+      {facts.isWriterOn ? (
+        <div className={phone.foot}>
+          <ActionBar isPhoneOnly note={isEdited ? 'Replaces your edits here' : undefined}>
+            <Button
+              variant={written ? 'outline' : 'primary'}
+              busy={isWriting}
+              disabled={isUsedUp || makeover.runsLeft === 0}
+              onClick={write}
+            >
+              <Icon name="edit" size="sm" />
+              {isWriting ? 'Writing' : written ? 'Write again' : 'Write with AI'}
+            </Button>
+          </ActionBar>
+        </div>
+      ) : null}
     </Stack>
   );
 }
 
 const sayWho = (isAi: boolean, isOld: boolean) =>
-  !isAi
-    ? 'Your own facts, put in order.'
-    : isOld
-      ? 'Written before you changed your profile. Write it again to take that in.'
-      : 'Written by AI from your profile. What your profile does not say was left out.';
+  !isAi ? (
+    'Your own facts, put in order.'
+  ) : isOld ? (
+    'Written before you changed your profile. Write it again to take that in.'
+  ) : (
+    <>
+      Written by AI from your profile.
+      <span className={phone.wide}> What your profile does not say was left out.</span>
+    </>
+  );
 
 /** Choices are saved shortly after the last change, and before the AI is asked. */
 function useSaving(choices: Choices) {
@@ -721,7 +749,7 @@ function Now({
     return (
       <Button variant="ghost" className={styles.next} onClick={() => setIsOpen(true)}>
         <Icon name="plus" size="sm" />
-        Compare with what is there now
+        Compare<span className={phone.wide}> with what is there now</span>
       </Button>
     );
   }

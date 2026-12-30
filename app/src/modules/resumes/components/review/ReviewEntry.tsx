@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { Icon } from '@/components/ui';
+import phone from '@/components/ui/phone.module.css';
 import type { Finding } from '../../review/types';
 import styles from './review.module.css';
 
@@ -12,7 +13,9 @@ export function ReviewEntry({ open }: { open: Finding[] }) {
       <span className={styles.entryCount}>{open.length}</span>{' '}
       <span className={styles.entryText}>
         <b>{open.length === 1 ? 'thing' : 'things'} to improve</b>
-        <span>{first.quote ? `Start with “${first.quote}”` : `Start here: ${first.title}`}</span>
+        <span className={phone.wide}>
+          {first.quote ? `Start with “${first.quote}”` : `Start here: ${first.title}`}
+        </span>
       </span>
       <span className={styles.entryGo}>
         <span>Start the review</span>

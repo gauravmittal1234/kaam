@@ -22,7 +22,10 @@ import {
   Stack,
   type IconName,
   Tucked,
+  Unfold,
+  ActionBar,
 } from '@/components/ui';
+import phone from '@/components/ui/phone.module.css';
 import { factsOf, pagesOf, thisMonth } from '../layout';
 import { recommend } from '../recommend';
 import { reviewResume } from '../review/engine';
@@ -235,16 +238,17 @@ export function ResumeStudio({
           </>
         }
         actions={
-          <div id="download" className={styles.downloads}>
-            <Button
-              variant="primary"
-              busy={isFetching === 'pdf'}
-              onClick={(event) => download(event, 'pdf')}
-            >
-              <Icon name="download" size="sm" />
-              Download PDF
-            </Button>
+          <div id="download" data-tucked>
             <Tucked label="Other kinds of file">
+              <Button
+                variant="primary"
+                className={phone.wide}
+                busy={isFetching === 'pdf'}
+                onClick={(event) => download(event, 'pdf')}
+              >
+                <Icon name="download" size="sm" />
+                Download PDF
+              </Button>
               <Button busy={isFetching === 'docx'} onClick={(event) => download(event, 'docx')}>
                 Word
               </Button>
@@ -255,6 +259,9 @@ export function ResumeStudio({
           </div>
         }
       />
+      {status === 'failed' || status === 'waiting' ? (
+        <p className={`${styles.bad} ${phone.phone}`}>{saved}</p>
+      ) : null}
       {toImprove.length > 0 && !isBrowsing ? <ReviewEntry open={toImprove} /> : null}
       {isBrowsing ? (
         <TypeGallery drawn={drawn} onUse={use} onClose={() => setIsBrowsing(false)} />
@@ -269,10 +276,10 @@ export function ResumeStudio({
           >
             <div className={types.nowHead}>
               <h2>{template.label}</h2>
-              <p>{template.note}</p>
+              <p className={phone.wide}>{template.note}</p>
               <p>
                 <FormSafe format={settings.format} />{' '}
-                <span data-testid="resume-pages">
+                <span data-testid="resume-pages" className={phone.wide}>
                   About {pages} {pages === 1 ? 'page' : 'pages'}
                 </span>
               </p>
@@ -296,7 +303,9 @@ export function ResumeStudio({
                       >
                         <Thumb {...later} format={format} />
                         <b>{TEMPLATE[format].label}</b>
-                        <span id={`try-${format}`}>{reason}</span>
+                        <span id={`try-${format}`} className={phone.wide}>
+                          {reason}
+                        </span>
                       </button>
                     </li>
                   ))}
@@ -309,7 +318,7 @@ export function ResumeStudio({
           </section>
           <div className={styles.desk}>
             <div className={styles.deskBar}>
-              <span>Press any part of the page to change it.</span>
+              <span className={phone.wide}>Press any part of the page to change it.</span>
               <button
                 type="button"
                 className={styles.zoom}
@@ -317,7 +326,7 @@ export function ResumeStudio({
                 onClick={() => setIsLarge(!isLarge)}
               >
                 <Icon name="search" size="sm" />
-                {isLarge ? 'Fit to screen' : 'Zoom in'}
+                <span>{isLarge ? 'Fit to screen' : 'Zoom in'}</span>
               </button>
             </div>
             <div
@@ -344,7 +353,7 @@ export function ResumeStudio({
             {needs.length > 0 ? (
               <section className={styles.parts} aria-labelledby="needs-title">
                 <h2 id="needs-title">This type asks for</h2>
-                <p>
+                <p className={phone.wide}>
                   {missing.length > 0
                     ? 'Not on your profile. What you leave empty stays off the page.'
                     : 'All here. Change it whenever you like.'}
@@ -387,7 +396,7 @@ export function ResumeStudio({
             ) : null}
             <section className={styles.parts} aria-labelledby="parts-title">
               <h2 id="parts-title">On your resume</h2>
-              <p>Leave a part out here and your profile stays as it is.</p>
+              <p className={phone.wide}>Leave a part out here and your profile stays as it is.</p>
               <ul>
                 {PARTS.filter((each) => !isFromProfile(each) || has[each]).map((each) => {
                   const isShown = !isFromProfile(each) || settings.sections[each];
@@ -455,6 +464,20 @@ export function ResumeStudio({
           </div>
         </div>
       )}
+      {isBrowsing ? null : (
+        <div className={phone.foot}>
+          <ActionBar isPhoneOnly>
+            <Button
+              variant="primary"
+              busy={isFetching === 'pdf'}
+              onClick={(event) => download(event, 'pdf')}
+            >
+              <Icon name="download" size="sm" />
+              Download PDF
+            </Button>
+          </ActionBar>
+        </div>
+      )}
     </Stack>
   );
 }
@@ -498,7 +521,11 @@ function Row({
         </button>
         {side}
       </div>
-      {isOpen ? <div className={styles.partBody}>{children}</div> : null}
+      {isOpen ? (
+        <Unfold title={label} onClose={onToggle} className={styles.partBody}>
+          {children}
+        </Unfold>
+      ) : null}
     </li>
   );
 }
@@ -522,7 +549,7 @@ function WebCard({ web }: { web: WebPageSummary }) {
               ? web.hasChanged
                 ? 'Your resume has changed since you published.'
                 : web.shown
-              : 'One link to send instead of a file. You choose what it shows.'}
+              : 'One link instead of a file.'}
         </p>
         <Link href="/resume/web" className={styles.go}>
           {web.isBlocked

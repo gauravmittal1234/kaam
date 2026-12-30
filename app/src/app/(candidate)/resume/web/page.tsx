@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
+import phone from '@/components/ui/phone.module.css';
 import { requirePageUser } from '@/lib/auth';
 import { getConfig } from '@/lib/config';
 import { writeMoment } from '@/lib/india-time';
@@ -43,7 +44,8 @@ export default async function WebResumePage() {
         canBeListed={invitedEmails === null}
       />
       <p>
-        Want one that answers a single job? <Link href="/job-pages">Pages for a job</Link>
+        <span className={phone.wide}>Want one that answers a single job? </span>
+        <Link href="/job-pages">Pages for a job</Link>
       </p>
     </>
   );

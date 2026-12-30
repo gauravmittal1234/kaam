@@ -5,6 +5,7 @@ import { flushSync } from 'react-dom';
 import { applyReviewEditsAction } from '@/app/actions/resume';
 import { ResumeHeader } from '@/components/ResumeHeader';
 import { Button, ButtonLink, Drawer, Icon, Segmented, Stack, SuccessMark } from '@/components/ui';
+import phone from '@/components/ui/phone.module.css';
 import { applyEdits, stateOf, withState } from '../../review/edits';
 import { reviewResume, type ReviewInput } from '../../review/engine';
 import { isSamePlace, settle } from '../../review/settle';
@@ -221,15 +222,20 @@ export function ResumeReview({
         toImprove={open.length}
         subtitle="What to improve, one thing at a time."
         actions={
-          <Button
-            onClick={() => setAiming(true)}
-            aria-haspopup="dialog"
-            className={styles.aimButton}
-          >
-            <Icon name="flag" size="sm" />
-            <span>{aimedAt ? `Aimed at: ${aimedAt}` : 'Aim it at a job'}</span>
-            <Icon name="down" size="sm" />
-          </Button>
+          <div data-tucked>
+            <Button
+              onClick={() => setAiming(true)}
+              aria-haspopup="dialog"
+              aria-label={aimedAt ? `Aimed at: ${aimedAt}` : 'Aim it at a job'}
+              className={styles.aimButton}
+            >
+              <Icon name="flag" size="sm" />
+              <span className={phone.wide}>
+                {aimedAt ? `Aimed at: ${aimedAt}` : 'Aim it at a job'}
+              </span>
+              <Icon name="down" size="sm" />
+            </Button>
+          </div>
         }
       />
 
@@ -251,7 +257,7 @@ export function ResumeReview({
             ))}
           </svg>
         </div>
-        <ul className={styles.groups}>
+        <ul className={`${styles.groups} ${phone.wide}`}>
           {GROUPS.map((group) => {
             const mine = open.filter((finding) => finding.group === group);
             const isNow = view === 'improve' && current?.group === group;
@@ -372,10 +378,13 @@ export function ResumeReview({
           )}
           <Button className={styles.see} onClick={() => setSheetOpen(true)} aria-haspopup="dialog">
             <Icon name="eye" size="sm" />
-            See it on the page
+            See it<span className={phone.wide}> on the page</span>
           </Button>
           {current && view === 'improve' && review.strengths.length > 0 ? (
-            <section className={styles.strong} aria-label="What is strong already">
+            <section
+              className={`${styles.strong} ${phone.wide}`}
+              aria-label="What is strong already"
+            >
               <h2>Strong already</h2>
               <ul>
                 {review.strengths.map((text) => (
