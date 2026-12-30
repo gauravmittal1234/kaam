@@ -394,6 +394,9 @@
     gap: 12px;
     padding: 16px var(--pad) 0;
   }
+  .read > header > :first-child {
+    align-self: flex-start;
+  }
   .turn {
     order: -1;
     flex-basis: 100%;

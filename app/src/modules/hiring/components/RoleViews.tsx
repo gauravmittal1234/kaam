@@ -426,6 +426,7 @@ const CARDS_SHOWN = 6;
 function RoleBoard({ role, applicants }: { role: CompanyRoleDetail; applicants: Applicant[] }) {
   return (
     <Board
+      isListOnPhone
       label={`Applicants for ${role.title} by stage`}
       columns={APPLICATION_STAGES.map((stage) => {
         const people = applicants.filter((item) => item.stage === stage);
@@ -656,7 +657,7 @@ export function RoleDetailView({
           </h2>
           {role.total > 0 ? (
             <ButtonLink href={`/hiring/applicants?role=${role.roleId}`} variant="ghost" size="sm">
-              Read them as a list
+              Read them one by one
             </ButtonLink>
           ) : null}
         </header>

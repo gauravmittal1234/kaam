@@ -129,8 +129,18 @@
     gap: 12px;
     min-height: 44px;
   }
-  .headIn:has(.titles p) {
-    align-items: flex-start;
+  /* The title and what it offers share a row; the line under them has its whole width. */
+  .headIn:has(.titles p) > .titles {
+    display: contents;
+  }
+  .headIn:has(.titles p) h1 {
+    flex: 1 1 140px;
+    min-width: 0;
+  }
+  .headIn .titles p {
+    order: 2;
+    flex: 1 0 100%;
+    margin-top: -4px;
   }
 }
 @media (max-width: 960px) {

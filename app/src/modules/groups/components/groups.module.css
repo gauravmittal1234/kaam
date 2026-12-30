@@ -1511,3 +1511,9 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+/* A phone asks where a post goes once there is one to send. */
+@media (max-width: 640px) {
+  .postTo:not(:focus-within):not(:has(textarea:not(:placeholder-shown))) > .postIn {
+    display: none;
+  }
+}
