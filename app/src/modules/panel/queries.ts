@@ -63,11 +63,45 @@ export async function insertPairingFailure(tx: Sql, ipHash: string, now: Date): 
   ]);
 }
 
+export interface SavedRole {
+  roleId: number;
+  title: string;
+  companyName: string;
+}
+
+/** The open jobs the person saved, the newest first. */
+export async function listSavedRoles(userId: number): Promise<SavedRole[]> {
+  const { rows } = await sqlPool().query<SavedRole>(
+    `SELECT r.id AS "roleId", r.title, c.name AS "companyName"
+     FROM role_matches m JOIN roles r ON r.id = m.role_id JOIN companies c ON c.id = r.company_id
+     WHERE m.user_id = $1 AND m.state = 'saved' AND r.closed_at IS NULL AND c.deleted_at IS NULL
+       AND (r.owner_user_id IS NULL OR r.owner_user_id = m.user_id)
+     ORDER BY m.updated_at DESC, m.id DESC LIMIT 200`,
+    [userId],
+  );
+  return rows;
+}
+
+/** One more request of this person in this hour. How many that makes. */
+export async function countAsk(userId: number, now: Date): Promise<number> {
+  const row = first(
+    await sqlPool().query<{ asks: number }>(
+      `INSERT INTO panel_usage (user_id, hour) VALUES ($1, date_trunc('hour', $2::timestamptz))
+       ON CONFLICT (user_id, hour) DO UPDATE SET asks = panel_usage.asks + 1 RETURNING asks`,
+      [userId, now],
+    ),
+  );
+  return row?.asks ?? 1;
+}
+
 /** Records nobody needs any more: old wrong tries, used-up codes, tokens that stopped working. */
 export async function purgeOld(cutoffs: { now: Date; failures: Date; tokens: Date }) {
   const pool = sqlPool();
   await pool.query('DELETE FROM panel_pairing_codes WHERE expires_at < $1', [cutoffs.now]);
   await pool.query('DELETE FROM panel_pairing_failures WHERE created_at < $1', [cutoffs.failures]);
+  await pool.query(`DELETE FROM panel_usage WHERE hour < $1::timestamptz - interval '1 day'`, [
+    cutoffs.now,
+  ]);
   await pool.query('DELETE FROM panel_tokens WHERE COALESCE(revoked_at, expires_at) < $1', [
     cutoffs.tokens,
   ]);

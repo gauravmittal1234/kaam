@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { Icon, Stack, type IconName } from '@/components/ui';
+import { getConfig } from '@/lib/config';
 import type { PaymentsMode } from '@/lib/payments-mode';
 import { isRunning, runningPass } from '../page';
 import type { PassRow } from '../passes';
@@ -14,7 +15,7 @@ import {
   workAt,
   type Audience,
 } from '../plans';
-import { lastDayOf, planName, testNote } from '../words';
+import { lastDayOf, ownAiWithPass, planName, testNote } from '../words';
 import type { BuyAction } from './BuyDialog';
 import { Planner } from './Planner';
 import { Plans } from './Plans';
@@ -84,6 +85,7 @@ export function ChoosePlan({
         audience={audience}
         plans={[short, long]}
         features={features}
+        passNote={ownAiWithPass(audience, getConfig().ownAiPitchesCount)}
         isOnSale={mode !== 'off'}
         isTest={note !== null}
         taxLine={TAX_LINE}

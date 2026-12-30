@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './test';
 import { expectNoSidewaysScroll } from './helpers';
 
 /** /check, for someone with no account who got a job message and is unsure. */

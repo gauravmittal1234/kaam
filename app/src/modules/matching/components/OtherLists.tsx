@@ -111,7 +111,9 @@ export function ComparedJobs({
                     <dt>Posted</dt>
                     <dd>
                       {item.isAddedByYou
-                        ? 'Added by you'
+                        ? item.savedFrom
+                          ? `Saved from ${item.savedFrom}`
+                          : 'Added by you'
                         : (postedShort(item.postedAt, now) ?? 'No date given')}
                       {isOldPosting(item.postedAt, now) ? ', may be filled' : ''}
                     </dd>

@@ -41,6 +41,47 @@ describe('nextSteps', () => {
     );
   });
 
+  it('says that a pitch waits for their own AI, and that a follow-up of theirs is due', () => {
+    const waiting = { ...pitch, status: 'drafting', writer: 'own_ai', stage: 'waiting' };
+    expect(nextSteps(facts({ pitches: [waiting] }), NOW)).toMatchObject([
+      { key: 'own-ai-9', title: 'Ready for your AI to write', href: '/pitches/9' },
+    ]);
+    const due = { ...tracked, nextFollowUpAt: inDays(-1) };
+    expect(keys({ tracked: [due] })).toEqual([]);
+    expect(keys({ tracked: [due], isForOwnAi: true })).toEqual(['follow-up-due-9']);
+    expect(keys({ tracked: [{ ...due, nextFollowUpAt: inDays(1) }], isForOwnAi: true })).toEqual(
+      [],
+    );
+  });
+
+  it('leads to the recorder from ten minutes before until a quarter of an hour in', () => {
+    const at = (minutes: number, some = {}) =>
+      nextSteps(
+        facts({
+          canRecord: true,
+          interviews: [
+            {
+              ...interview,
+              status: 'booked',
+              startsAt: new Date(NOW.getTime() + minutes * 60_000),
+            },
+          ],
+          ...some,
+        }),
+        NOW,
+      )[0];
+    expect(at(10)).toMatchObject({
+      title: 'Lantern (fictional) in 10 minutes',
+      isUrgent: true,
+      href: '/notetaker/record?interview=2',
+    });
+    expect(at(1)?.title).toBe('Lantern (fictional) in 1 minute');
+    expect(at(-15)?.title).toBe('Your interview with Lantern (fictional) has begun');
+    expect(at(-16)).toBeUndefined();
+    expect(at(11)?.href).not.toContain('/notetaker/record');
+    expect(at(5, { canRecord: false })?.href).not.toContain('/notetaker');
+  });
+
   it('never asks to send what cannot go today', () => {
     const route = { kind: 'inbox', isOpen: true, to: null, opensOn: null, applyUrl: null };
     const titleWith = (some: Record<string, unknown>) =>
@@ -124,6 +165,26 @@ describe('nextSteps', () => {
     expect(steps.map((step) => step.key)).toEqual(['reconnect-gmail', 'offer-1']);
     expect(steps[0]).toMatchObject({ title: 'Reconnect Gmail', pitchId: null, isUrgent: true });
     expect(countSteps(steps)).toEqual({ applications: 1, messages: 0 });
+  });
+
+  it('names the person on a saved job they asked to be reminded of', () => {
+    const person = {
+      ...{ id: 4, roleId: 12, relation: 'hiring_manager' as const, name: 'Meera Iyer' },
+      ...{ title: null, profileUrl: null, email: null, note: 'Send the case study' },
+      ...{
+        remindOn: '2026-12-30',
+        isDone: false,
+        roleTitle: 'Data Analyst',
+        companyName: 'Swiggy',
+      },
+    };
+    const [step] = nextSteps(facts({ people: [person] }), NOW);
+    expect(step).toMatchObject({
+      title: 'Get back to Meera Iyer',
+      about: 'Data Analyst · Swiggy',
+      when: 'Send the case study',
+      href: '/matches/12#known-people',
+    });
   });
 
   it('shows a reminder whose day has come, with its note, until the application is over', () => {

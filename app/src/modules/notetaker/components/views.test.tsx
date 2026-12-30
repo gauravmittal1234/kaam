@@ -1,7 +1,8 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import type { NotesView } from '@/modules/notetaker';
-import { ConsentRecord, StateNotice, Transcript } from './NotetakerViews';
+import { ConsentRecord, StateNotice } from './NotetakerViews';
+import { Transcript } from './Transcript';
 
 const at = new Date('2026-12-26T10:00:00.000Z');
 const notes = (over: Partial<NotesView> = {}): NotesView => ({
@@ -11,6 +12,12 @@ const notes = (over: Partial<NotesView> = {}): NotesView => ({
   roleTitle: null,
   mode: 'everyone',
   platform: 'meet',
+  source: 'extension',
+  setting: 'call',
+  othersName: null,
+  marks: [],
+  isEdited: false,
+  bookedInterviewId: null,
   startedAt: at,
   endedAt: at,
   status: 'ready',

@@ -195,6 +195,9 @@ describe('minimum pay stays private', () => {
       // matching/recompute.test.ts pins that the figure is never stored with a match.
       file === 'modules/matching/recompute.ts' ||
       file === 'modules/matching/score.ts' ||
+      // The side panel gives a person their own figures to copy into a form, only when they
+      // press for them. panel/panel.test.ts pins that no other answer carries them.
+      file === 'modules/panel/answers.ts' ||
       // The market page sets the candidate's own pay beside what postings state, for them alone.
       // market/market.test.ts pins that neither figure is in the page's address.
       file.startsWith('modules/market/');

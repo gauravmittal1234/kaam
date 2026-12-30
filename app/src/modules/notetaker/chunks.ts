@@ -4,6 +4,7 @@ import { getPorts } from '@/ports/registry';
 import type { ChunkResponse, Track } from './contract';
 import { NotetakerError, refuse } from './failure';
 import { STORED_BYTES_LIMIT } from './limits';
+import { tracksOf } from './page-contract';
 import {
   confirmChunk,
   insertChunk,
@@ -37,7 +38,7 @@ export async function assertCanUpload(
     const session = await lockSession(tx, sessionId, userId);
     if (!session || session.status === 'deleting') throw refuse.notFound();
     if (session.status !== 'recording') throw closed();
-    if (session.mode === 'mic_only' && track === 'tab') throw refuse.invalid();
+    if (!tracksOf(session).includes(track)) throw refuse.invalid();
   });
 }
 
@@ -59,7 +60,7 @@ export async function storeChunk(
     const session = await lockSession(tx, sessionId, userId);
     if (!session || session.status === 'deleting') throw refuse.notFound();
     if (session.status !== 'recording') throw closed();
-    if (session.mode === 'mic_only' && chunk.track === 'tab') throw refuse.invalid();
+    if (!tracksOf(session).includes(chunk.track)) throw refuse.invalid();
     const existing = await loadChunk(tx, sessionId, chunk.track, chunk.seq);
     if (existing) {
       if (existing.sha256 !== chunk.sha256) {

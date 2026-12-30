@@ -78,7 +78,13 @@ export function MatchRow({
         <>
           {isNew ? <span className={styles.fresh}>New today</span> : null}
           {isNew && posted && posted !== 'Today' ? `, posted ${posted}` : null}
-          {isNew ? null : item.isAddedByYou ? 'Added by you' : (posted ?? 'No date given')}
+          {isNew
+            ? null
+            : item.savedFrom
+              ? `Saved from ${item.savedFrom}`
+              : item.isAddedByYou
+                ? 'Added by you'
+                : (posted ?? 'No date given')}
           {isOld ? ', may be filled' : ''}
           {misses.map((reason) => (
             <span key={reason.text} className="visually-hidden">

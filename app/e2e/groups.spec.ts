@@ -1,4 +1,4 @@
-import { expect, test, type Browser, type Page } from '@playwright/test';
+import { expect, test, type Browser, type Page } from './test';
 import { expectNoSidewaysScroll, signInAsNew, openMore } from './helpers';
 
 /** A second signed-in person, in their own browser context. */

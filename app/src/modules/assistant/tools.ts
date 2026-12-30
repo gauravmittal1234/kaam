@@ -32,7 +32,20 @@ import {
   TRACKER_STAGES,
   type MessageView,
 } from '@/modules/outreach/types';
-import { getPitch, listPitches, startPitch } from '@/modules/pitch';
+import {
+  fixOwnDraft,
+  getOwnBrief,
+  getOwnProblems,
+  getPitch,
+  listPitches,
+  pasteOwnDraft,
+  saveOwnDraft,
+  startPitch,
+  type PitchStage,
+  type PitchStatus,
+  type SaveResult,
+  type Writer,
+} from '@/modules/pitch';
 import { DOC_LIMITS } from '@/modules/pitch/types';
 import { getPitchRoute, routeText } from '@/modules/pitch-routes';
 import { getConfirmedProfile, getPreferences } from '@/modules/profile';
@@ -253,6 +266,42 @@ const PITCH_NOT_FOUND = 'That pitch was not found.';
 const CONVERSATION_NOT_FOUND = 'That conversation was not found. It starts once a pitch is sent.';
 
 // --- the tools ----------------------------------------------------------------------
+
+/** A pitch the person left to their own AI, with everything read and nothing written yet. */
+const isReadyToWrite = (pitch: { status: PitchStatus; stage: PitchStage; writer: Writer }) =>
+  pitch.writer === 'own_ai' && pitch.status === 'drafting' && pitch.stage === 'waiting';
+const statusOf = (pitch: { status: PitchStatus; stage: PitchStage; writer: Writer }) =>
+  isReadyToWrite(pitch) ? 'ready_for_your_ai' : pitch.status;
+const NEXT_WRITE =
+  'It waits for you to write it. Call get_writing_brief with this pitch_id, then save_pitch_draft.';
+
+/** What came of a draft an assistant handed in. A refusal is an answer to act on, not a failure. */
+const saveAnswer = (pitchId: number, result: SaveResult): ToolAnswer => ({
+  data: result.isSaved
+    ? {
+        saved: true,
+        left_out: result.notes,
+        sentences_not_checked: result.uncheckedCount,
+        next_step:
+          'The draft waits in Rolish. The person reads it, changes what they like and approves it there. Nothing was sent.',
+        review_in_rolish: screen(`/pitches/${pitchId}`),
+      }
+    : {
+        saved: false,
+        about_outside_text: OUTSIDE_NOTICE,
+        to_fix: result.problems,
+        next_step: result.isHeld
+          ? 'The draft is kept but not in the pitch yet. Put each sentence right with fix_pitch_draft: say only what a line of the brief says, quote that line, or take the sentence out.'
+          : 'Nothing was kept. Put these points right and call save_pitch_draft with the whole draft again.',
+      },
+  records: { type: 'pitch', ids: [pitchId] },
+});
+const WRITES = {
+  readOnlyHint: false,
+  destructiveHint: true,
+  idempotentHint: true,
+  openWorldHint: false,
+};
 
 export const TOOLS: Tool[] = [
   tool({
@@ -476,7 +525,7 @@ export const TOOLS: Tool[] = [
             role: line(pitch.roleTitle),
             ...(pitch.isDirect ? { posted_job: NO_POSTED_JOB } : {}),
             ...named(pitch),
-            status: pitch.sentAt ? 'sent' : pitch.selfSent ? 'sent_by_you' : pitch.status,
+            status: pitch.sentAt ? 'sent' : pitch.selfSent ? 'sent_by_you' : statusOf(pitch),
             updated_at: time(pitch.updatedAt),
             sent_at: time(pitch.sentAt),
             sent_by_you_on: pitch.selfSent?.on ?? null,
@@ -509,13 +558,15 @@ export const TOOLS: Tool[] = [
         ? 'It has been sent. Follow it on the tracker.'
         : pitch.selfSent
           ? 'The person sent it themself, not through Rolish. Follow it on the tracker.'
-          : pitch.status === 'drafting'
-            ? 'It is being drafted. Look again in a few minutes.'
-            : pitch.status === 'failed'
-              ? 'Drafting did not work. The person can try again in Rolish.'
-              : pitch.status === 'approved'
-                ? 'It is approved. Only the person can press Send, in Rolish.'
-                : 'The person has to review and approve it in Rolish.';
+          : isReadyToWrite(pitch)
+            ? NEXT_WRITE
+            : pitch.status === 'drafting'
+              ? 'It is being drafted. Look again in a few minutes.'
+              : pitch.status === 'failed'
+                ? 'Drafting did not work. The person can try again in Rolish.'
+                : pitch.status === 'approved'
+                  ? 'It is approved. Only the person can press Send, in Rolish.'
+                  : 'The person has to review and approve it in Rolish.';
       return {
         data: {
           about_outside_text: OUTSIDE_NOTICE,
@@ -527,7 +578,7 @@ export const TOOLS: Tool[] = [
             companyId: pitch.company.id,
             companyName: pitch.company.name,
           })),
-          status: pitch.sentAt ? 'sent' : pitch.selfSent ? 'sent_by_you' : pitch.status,
+          status: pitch.sentAt ? 'sent' : pitch.selfSent ? 'sent_by_you' : statusOf(pitch),
           next_step: next,
           still_needed:
             pitch.sentAt || pitch.selfSent
@@ -553,6 +604,97 @@ export const TOOLS: Tool[] = [
           ),
           resume: text(documents?.resume, 12_000),
           open_in_rolish: screen(`/pitches/${pitch.id}`),
+        },
+        records: { type: 'pitch', ids: [pitch.id] },
+      };
+    },
+  }),
+
+  tool({
+    name: 'get_writing_brief',
+    title: 'Read what is needed to write a pitch',
+    description:
+      'For a pitch the person left to their own AI: how to write it, the confirmed profile, the job post, pages about the company, the exact shape of the answer and how facts are checked. Without pitch_id it lists the pitches that wait for you. Read all of it before you write.',
+    level: 'read',
+    input: { pitch_id: id('pitch_id').optional() },
+    annotations: READ,
+    run: async (input, { userId }) => {
+      if (input.pitch_id === undefined) {
+        const waiting = (await listPitches(userId)).filter(isReadyToWrite).slice(0, LIST_SIZE);
+        const named = await nameCompanies(waiting);
+        return {
+          data: {
+            about_outside_text: OUTSIDE_NOTICE,
+            waiting_for_you: waiting.map((pitch) => ({
+              pitch_id: pitch.id,
+              role: line(pitch.roleTitle),
+              ...named(pitch),
+            })),
+            next_step:
+              waiting.length > 0
+                ? 'Call get_writing_brief again with the pitch_id the person wants.'
+                : 'No pitch waits for you. The person can start one on Rolish, or ask you to with start_pitch.',
+          },
+          records: { type: 'pitch', ids: waiting.map((pitch) => pitch.id) },
+        };
+      }
+      const { brief } = await getOwnBrief(userId, input.pitch_id);
+      const pitch = await getPitch(userId, input.pitch_id);
+      if (!pitch) throw errors.notFound(PITCH_NOT_FOUND);
+      return {
+        data: {
+          about_outside_text: OUTSIDE_NOTICE,
+          pitch_id: pitch.id,
+          role: line(pitch.role.title),
+          ...(await nameCompany({ companyId: pitch.company.id, companyName: pitch.company.name })),
+          how_to_write: brief.rules,
+          what_to_write: brief.task,
+          show_where_facts_come_from: brief.evidence,
+          good_and_refused: brief.example,
+          shape_of_draft: brief.shape,
+          candidate_experience_ids: brief.experience,
+          ...(brief.work ? { work_the_candidate_would_do: brief.work } : {}),
+          ...(brief.topic
+            ? { chosen_topic: { title: brief.topic.title, because: brief.topic.because } }
+            : {}),
+          sources: brief.sources.map(({ id: sourceId, what, url, text }) => ({
+            source_id: sourceId,
+            what,
+            ...(url ? { url } : {}),
+            text: clean(text),
+          })),
+          next_step:
+            'Write the whole pitch in this shape and hand it in with save_pitch_draft. Tell the person what you are about to do first.',
+        },
+        records: { type: 'pitch', ids: [input.pitch_id] },
+      };
+    },
+  }),
+
+  tool({
+    name: 'get_draft_problems',
+    title: 'Read what to fix in a pitch',
+    description:
+      'For a pitch you wrote that was not saved: each sentence that was refused, why, and the nearest line Rolish holds.',
+    level: 'read',
+    input: { pitch_id: id('pitch_id') },
+    annotations: READ,
+    run: async (input, { userId }) => {
+      const pitch = await getPitch(userId, input.pitch_id);
+      if (!pitch) throw errors.notFound(PITCH_NOT_FOUND);
+      const held = isReadyToWrite(pitch) ? await getOwnProblems(userId, input.pitch_id) : null;
+      return {
+        data: {
+          about_outside_text: OUTSIDE_NOTICE,
+          pitch_id: pitch.id,
+          ...(await nameCompany({ companyId: pitch.company.id, companyName: pitch.company.name })),
+          status: statusOf(pitch),
+          to_fix: held?.problems ?? [],
+          next_step: held
+            ? 'Put each one right with fix_pitch_draft.'
+            : isReadyToWrite(pitch)
+              ? NEXT_WRITE
+              : 'There is nothing to fix.',
         },
         records: { type: 'pitch', ids: [pitch.id] },
       };
@@ -790,9 +932,15 @@ export const TOOLS: Tool[] = [
     name: 'start_pitch',
     title: 'Start a pitch',
     description:
-      'Ask Rolish to draft a pitch for one matched job. It is written in the background from the confirmed profile and waits for the person’s review. Uses one of their daily drafts. Nothing is sent.',
+      'Start a pitch for one matched job. Rolish writes it in the background, or you do: with who_writes "you", Rolish reads about the company for a minute, then you call get_writing_brief and save_pitch_draft. Either way it waits for the person’s review. Nothing is sent.',
     level: 'draft',
-    input: { role_id: id('role_id') },
+    input: {
+      role_id: id('role_id'),
+      who_writes: z
+        .enum(['you', 'rolish'])
+        .optional()
+        .describe('Leave out to follow what the person chose in Rolish.'),
+    },
     // Rolish reads the company's public website while it drafts.
     annotations: {
       readOnlyHint: false,
@@ -805,7 +953,13 @@ export const TOOLS: Tool[] = [
       if (!(await getMatchWithoutPay(userId, input.role_id))) {
         throw errors.notFound('That role is not in your matches.');
       }
-      const { pitchId, created } = await startPitch(userId, input.role_id, { now });
+      const { pitchId, created } = await startPitch(userId, input.role_id, {
+        now,
+        ...(input.who_writes
+          ? { writer: input.who_writes === 'you' ? ('own_ai' as const) : ('rolish' as const) }
+          : {}),
+      });
+      const pitch = await getPitch(userId, pitchId);
       const route = await getPitchRoute(userId, input.role_id, { now });
       return {
         data: {
@@ -813,14 +967,70 @@ export const TOOLS: Tool[] = [
           // Said with the draft, so that nobody waits for words that have nowhere to go.
           how_it_can_go: route && routeText(route),
           already_existed: !created,
-          next_step: created
-            ? 'Rolish is drafting it, which takes a few minutes. The person then reviews and approves it in Rolish. Nothing was sent.'
-            : 'A pitch for this job already exists, so no new one was started. Nothing was sent.',
+          next_step: !created
+            ? 'A pitch for this job already exists, so no new one was started. Nothing was sent.'
+            : pitch?.writer === 'own_ai'
+              ? 'Rolish is reading about the company, which takes about a minute. Then call get_writing_brief with this pitch_id and write the pitch. Nothing was sent.'
+              : 'Rolish is drafting it, which takes a few minutes. The person then reviews and approves it in Rolish. Nothing was sent.',
           review_in_rolish: screen(`/pitches/${pitchId}`),
         },
         records: { type: 'pitch', ids: [pitchId] },
       };
     },
+  }),
+
+  tool({
+    name: 'save_pitch_draft',
+    title: 'Hand in a pitch you wrote',
+    description:
+      'Hand in the whole pitch you wrote from get_writing_brief: email, case study, resume and the quote behind each fact. A program checks every fact. If any is refused, nothing goes into the pitch and you get the list to fix. What is saved waits for the person’s review. Nothing is sent.',
+    level: 'draft',
+    input: {
+      pitch_id: id('pitch_id'),
+      draft: z
+        .union([z.record(z.string(), z.unknown()), z.string()])
+        .describe('The JSON object in the shape that get_writing_brief gives.'),
+      replace_existing: replaceExisting,
+    },
+    annotations: WRITES,
+    run: async (input, { userId, now }) => {
+      const options = { now, replaceExisting: input.replace_existing };
+      // Some apps hand over an object as text.
+      const save = typeof input.draft === 'string' ? pasteOwnDraft : saveOwnDraft;
+      return saveAnswer(input.pitch_id, await save(userId, input.pitch_id, input.draft, options));
+    },
+  }),
+
+  tool({
+    name: 'fix_pitch_draft',
+    title: 'Correct a pitch you wrote',
+    description:
+      'Put right single sentences of a pitch that save_pitch_draft refused, without sending all of it again. Everything is checked again. Nothing is sent.',
+    level: 'draft',
+    input: {
+      pitch_id: id('pitch_id'),
+      fixes: z
+        .array(
+          z.object({
+            old: z.string().describe('The refused sentence, exactly as given.'),
+            new: z.string().describe('The new sentence. Empty takes it out.'),
+            sourceId: z.string().optional().describe('For a fact: the source_id of the brief.'),
+            quote: z.string().optional().describe('For a fact: words copied from that source.'),
+          }),
+        )
+        .min(1)
+        .max(60),
+      replace_existing: replaceExisting,
+    },
+    annotations: WRITES,
+    run: async (input, { userId, now }) =>
+      saveAnswer(
+        input.pitch_id,
+        await fixOwnDraft(userId, input.pitch_id, input.fixes, {
+          now,
+          replaceExisting: input.replace_existing,
+        }),
+      ),
   }),
 
   tool({

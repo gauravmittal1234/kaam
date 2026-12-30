@@ -1,6 +1,7 @@
 import { Badge } from '@/components/ui';
 import type { PointInput, TranscriptEntry } from '@/modules/notetaker';
-import { Points, TimeLine, Transcript } from './NotetakerViews';
+import { Points, TimeLine } from './NotetakerViews';
+import { Transcript } from './Transcript';
 import styles from './notetaker.module.css';
 
 const at = (minutes: number, seconds: number) => (minutes * 60 + seconds) * 1000;
@@ -12,7 +13,7 @@ const said = (speaker: 'You' | 'Others', atMs: number, text: string): Transcript
   mark: null,
 });
 
-/** Made up, and labelled so on screen. It is drawn by the same parts as a real one. */
+/** An example, and labelled so on screen. It is drawn by the same parts as a real one. */
 const TRANSCRIPT: TranscriptEntry[] = [
   said('Others', at(4, 10), 'Tell me about a launch that did not go to plan.'),
   said(
@@ -58,7 +59,7 @@ export function SampleNote() {
   return (
     <section className={styles.sample} aria-labelledby="sample-title">
       <header>
-        <Badge tone="indigo">Sample</Badge>
+        <Badge tone="indigo">Example</Badge>
         <h2 id="sample-title">Product manager, first interview</h2>
         <p className={styles.small}>What you get after an interview.</p>
       </header>

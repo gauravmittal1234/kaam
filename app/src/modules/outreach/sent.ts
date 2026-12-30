@@ -39,9 +39,11 @@ export async function listSentApplications(userId: number): Promise<SentApplicat
   return pitches
     .flatMap((pitch) => {
       const at = pitch.sentAt ?? applied.get(pitch.id)?.at;
-      const day = at ? indiaDate(at) : pitch.selfSent?.on;
+      const day = at ? indiaDate(at) : (pitch.selfSent?.on ?? pitch.applied?.on);
       if (!day) return [];
-      const now = pitch.sentAt ? stageNow.get(pitch.id) : pitch.selfSent?.stage;
+      const now = pitch.sentAt
+        ? stageNow.get(pitch.id)
+        : (pitch.selfSent?.stage ?? (pitch.applied ? 'sent' : undefined));
       return [
         {
           pitchId: pitch.id,

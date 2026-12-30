@@ -31,6 +31,7 @@ import { DOC_KINDS, type DocKind } from './schema';
 import { selfSentOf } from './self-sent';
 import { documentUnits, paragraphsOf, resumeLines, sentencesOf } from './text';
 import {
+  ownPagesSchema,
   PITCH_ON_HOLD,
   type ClaimView,
   type ContactHelp,
@@ -303,6 +304,7 @@ export async function buildPitchView(loaded: Loaded, context: PitchContext): Pro
       sourceUrl: claim.sourceUrl,
       sourceFetchedAt: claim.sourceFetchedAt,
       quote: claim.quote,
+      checkedBy: claim.checkedBy,
     }));
 
   const voiceIntro = await getVoiceIntro(pitch.userId);
@@ -314,6 +316,8 @@ export async function buildPitchView(loaded: Loaded, context: PitchContext): Pro
     stage: pitch.stage,
     failure: pitch.failure,
     checkStatus: pitch.checkStatus,
+    writer: pitch.writer,
+    ownPages: ownPagesSchema.parse(pitch.ownPages ?? []),
     createdAt: pitch.createdAt,
     topics: storedTopicsSchema.parse(pitch.studyTopics),
     draftingSince: (await lastDraftAskedAt(pitch.id)) ?? pitch.createdAt,

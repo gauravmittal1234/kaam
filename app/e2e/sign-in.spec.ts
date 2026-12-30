@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './test';
 import { expectNoSidewaysScroll, fictionalEmail, readSignInCode, requestCode } from './helpers';
 
 test('a candidate signs in with an emailed code, lands on home and signs out', async ({

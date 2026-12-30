@@ -52,10 +52,15 @@ const PATTERNS: RegExp[] = [
   /\b(award|prize|patent|degree|certified|certification|promoted|ranked)\b/i,
 ];
 
+/** The sentence without the small counts that only a plan has: "ten merchants", "weeks 1 to 4". */
+export const withoutPlannedCounts = (text: string) => text.replace(PLANNED_COUNT, ' ');
+/** "I would…", "I'll…": what the candidate proposes. */
+export const isProposal = (text: string) => PROPOSAL.test(text);
+
 const fold = (text: string) => text.replace(/\s+/g, ' ').trim().toLowerCase();
 
 /** A name as it would be written in a sentence: without a bracketed note after it. */
-const bareName = (name: string) => fold(name.replace(/\([^)]*\)/g, ' '));
+export const bareName = (name: string) => fold(name.replace(/\([^)]*\)/g, ' '));
 
 /**
  * Whether the sentence states something that needs evidence, by rule. `entities` are the

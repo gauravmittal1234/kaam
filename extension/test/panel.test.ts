@@ -1,7 +1,11 @@
 import { readdirSync, readFileSync } from 'node:fs';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { PanelApi } from '../panel/api';
-import { shortName, visitOf } from '../panel/visit';
+import { indiaDay, writeDay } from '../panel/parts';
+import { jobFromPost } from '../panel/read/rules';
+import { cleanCode } from '../panel/screen-start';
+import { missingIn, relationOf } from '../panel/state';
+import { readTab, visitKey } from '../panel/visit';
 import { renderManifest } from '../scripts/manifest.mjs';
 
 const read = (file: string) => readFileSync(new URL(`../panel/${file}`, import.meta.url), 'utf8');
@@ -13,6 +17,7 @@ describe('what the panel may do', () => {
   it('asks for exactly these permissions, and one host: Rolish', () => {
     expect([...(manifest.permissions as string[])].sort()).toEqual([
       'activeTab',
+      'scripting',
       'sidePanel',
       'storage',
     ]);
@@ -20,72 +25,109 @@ describe('what the panel may do', () => {
     expect((manifest.description as string).length).toBeLessThanOrEqual(132);
     const allowed = new Set([
       ...['manifest_version', 'name', 'short_name', 'version', 'description', 'icons', 'action'],
-      ...['minimum_chrome_version', 'side_panel', 'background', 'permissions'],
+      ...['minimum_chrome_version', 'side_panel', 'commands', 'background', 'permissions'],
       ...['host_permissions', 'content_security_policy'],
     ]);
     expect(Object.keys(manifest).filter((key) => !allowed.has(key))).toEqual([]);
   });
 
-  it('has no code that reads a page, follows tabs or sends anything on LinkedIn', () => {
-    const code = readdirSync(new URL('../panel/', import.meta.url))
+  const code = (folder: string) =>
+    readdirSync(new URL(`../panel/${folder}`, import.meta.url))
       .filter((file) => file.endsWith('.ts'))
-      .map((file) => read(file).replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, ''))
+      .map((file) => read(`${folder}${file}`).replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, ''))
       .join('\n');
-    expect(code).not.toMatch(
-      /chrome\.(scripting|cookies|history|webNavigation|webRequest)|tabs\.(onUpdated|onActivated|query|get|sendMessage|executeScript)/,
+
+  it('reads a page in one place, on a click, and never where a person has been', () => {
+    const all = code('');
+    expect(all.match(/executeScript/g)).toHaveLength(1);
+    // From the icon, and from "Read this one" in the panel.
+    expect(all.match(/\breadTab\(/g)).toHaveLength(3);
+    expect(read('service-worker.ts').match(/addListener/g)).toHaveLength(1);
+    expect(all).not.toMatch(
+      /chrome\.(cookies|history|webNavigation|webRequest|alarms|debugger)|tabs\.(sendMessage|captureVisibleTab)|\.url\b.*chrome\.tabs|innerHTML/,
     );
-    expect(code.match(/\bfetch\b/g)?.length).toBeGreaterThan(0);
-    expect(read('panel.ts')).not.toMatch(/\bfetch\(|innerHTML/);
+    expect(read('panel.ts')).not.toMatch(/\bfetch\(/);
+  });
+
+  it('only looks at a page: it changes, clicks, opens, stores and sends nothing there', () => {
+    const inPage = `${code('read/')}\n${read('page.ts')}`;
+    expect(inPage).not.toMatch(
+      /\bfetch\b|XMLHttpRequest|sendBeacon|WebSocket|chrome\.|\.click\(|\.submit\(|dispatchEvent|(?<!searchParams)\.append\(|appendChild|\.remove\(|setAttribute|insertBefore|innerHTML|localStorage|sessionStorage|document\.cookie|location\.(assign|replace)|\.value\s*=[^=]/,
+    );
   });
 });
 
-describe('a click', () => {
-  it('keeps the plain address of a profile', () => {
-    const { profileUrl } = visitOf('https://in.linkedin.com/in/Asha-Sample/?trk=secret#about');
-    expect(profileUrl).toBe('https://www.linkedin.com/in/asha-sample');
+describe('one click', () => {
+  const session: Record<string, unknown> = {};
+  const executeScript = vi.fn();
+  beforeEach(() => {
+    executeScript.mockReset();
+    vi.stubGlobal('chrome', {
+      storage: { session: { set: async (items: object) => void Object.assign(session, items) } },
+      scripting: { executeScript },
+    });
   });
-  it('knows a profile by a long link from an email, and by its inner pages', () => {
-    const link = `https://www.linkedin.com/in/asha/?trk=${'x'.repeat(900)}`;
-    expect(visitOf(link).profileUrl).toBe('https://www.linkedin.com/in/asha');
-    expect(visitOf('https://www.linkedin.com/in/asha/details/experience/').profileUrl).toBe(
-      'https://www.linkedin.com/in/asha',
-    );
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('reads that one tab, its top page only, and keeps it for its own window', async () => {
+    const reading = { kind: 'unknown', site: 'x', url: '', job: null, person: null };
+    executeScript.mockResolvedValue([{ result: reading }]);
+    await readTab(3, 41);
+    expect(executeScript.mock.calls).toEqual([[{ target: { tabId: 41 }, files: ['page.js'] }]]);
+    expect(session[visitKey(3)]).toMatchObject({ tabId: 41, status: 'done', reading });
+  });
+  it('says so when Chrome does not allow it', async () => {
+    executeScript.mockRejectedValue(new Error('Cannot access contents of the page.'));
+    expect(await readTab(3, 41)).toMatchObject({ status: 'blocked', reading: null });
+  });
+});
+
+describe('small rules of the screens', () => {
+  it('takes a code however it was pasted', () => {
+    expect(cleanCode(' abcd-efgh\n')).toBe('ABCDEFGH');
+    expect(cleanCode('ABCDEFGHJK')).toBe('ABCDEFGH');
   });
   it.each([
-    'https://mail.example/in/asha',
-    'https://mail.example/inbox?token=abc',
-    'https://www.linkedin.com/messaging/thread/2-abc',
-    'https://linkedin.com.example/in/asha',
-    'chrome://settings',
-    undefined,
-  ])('keeps nothing of %s', (url) => {
-    expect(visitOf(url, 5)).toEqual({ profileUrl: null, at: 5 });
+    ['Talent Partner', 'recruiter'],
+    ['HR Business Partner', 'recruiter'],
+    ['Co-founder and CTO', 'founder'],
+    ['Head of Product', 'hiring_manager'],
+    ['Threat Researcher', 'hiring_manager'],
+    ['', 'hiring_manager'],
+  ])('guesses who "%s" is', (title, relation) => expect(relationOf(title)).toBe(relation));
+  it('knows what a job cannot be saved without', () => {
+    const job = jobFromPost({ text: 'Hiring!', headline: '', link: '', url: '', site: 'LinkedIn' });
+    expect(missingIn(job)).toEqual(['title', 'company', 'description']);
   });
-  it('shows a name written in another script', () => {
-    const name = encodeURIComponent('आशा').toLowerCase();
-    expect(shortName(`https://www.linkedin.com/in/${name}`)).toBe('आशा');
-    expect(shortName('https://www.linkedin.com/in/50%-off')).toBe('50%-off');
+  it('counts days as they are in India', () => {
+    // Half past eight in the evening in London is the next day in India.
+    const evening = Date.parse('2026-12-30T20:30:00Z');
+    expect(indiaDay(0, evening)).toBe('2026-12-31');
+    expect(indiaDay(3, evening)).toBe('2027-01-03');
+    expect(writeDay('2026-12-31')).toBe('31 December');
   });
 });
 
 describe('talking to Rolish', () => {
-  const answer = { person: null, jobs: [], companies: [] };
+  const answer = { person: null, on: [], here: [], others: [] };
 
   it('sends the address in the body, the token in a header, and no cookies', async () => {
     const fetchFn = vi.fn(async () => Response.json(answer));
     const api = new PanelApi(ORIGIN, async () => 'token-1', fetchFn as unknown as typeof fetch);
-    await api.person('https://www.linkedin.com/in/asha');
+    await api.person('https://www.linkedin.com/in/asha', 'Brindlecart');
     const [url, init] = fetchFn.mock.calls[0] as unknown as [string, RequestInit];
     expect(url).toBe(`${ORIGIN}/api/panel/v1/person`);
     expect(init).toMatchObject({ method: 'POST', credentials: 'omit', redirect: 'error' });
     expect(init.headers).toMatchObject({ Authorization: 'Bearer token-1' });
-    expect(init.body).toBe('{"profileUrl":"https://www.linkedin.com/in/asha"}');
+    expect(init.body).toBe(
+      '{"profileUrl":"https://www.linkedin.com/in/asha","company":"Brindlecart"}',
+    );
   });
 
   it('asks nothing without a token', async () => {
     const fetchFn = vi.fn();
     const api = new PanelApi(ORIGIN, async () => null, fetchFn);
-    await expect(api.person('x')).rejects.toMatchObject({ code: 'unauthorised' });
+    await expect(api.person('x', '')).rejects.toMatchObject({ code: 'unauthorised' });
     expect(fetchFn).not.toHaveBeenCalled();
   });
 
@@ -100,6 +142,6 @@ describe('talking to Rolish', () => {
     ],
   ])('turns trouble into something to say (%#)', async (respond, code) => {
     const api = new PanelApi(ORIGIN, async () => 't', respond as unknown as typeof fetch);
-    await expect(api.person('x')).rejects.toMatchObject({ code });
+    await expect(api.person('x', '')).rejects.toMatchObject({ code });
   });
 });

@@ -169,6 +169,10 @@ interface At {
 interface Taking extends At {
   /** For something already under way that must be finished: with none left it goes on, uncounted. */
   mayGoOver?: boolean;
+  /** False: this one is not counted, and goes on with none left. Asked with what they have now. */
+  isCounted?: (allowance: Allowance) => boolean;
+  /** One more sentence for when there is none left. */
+  also?: (allowance: Allowance) => string | null;
 }
 
 /** For a screen. It counts nothing. */
@@ -188,6 +192,18 @@ export async function listAllowances(
 ): Promise<Allowance[]> {
   const standing = arePlansOn(now) ? await loadStanding(getDb(), owner, now) : null;
   return readyFeatures(audienceOf(owner)).map((feature) => allowanceFrom(feature, standing, now));
+}
+
+/** Was this one counted already? Then doing it again uses up nothing more. */
+export async function wasCounted(
+  owner: { userId: number },
+  key: FeatureKey,
+  reference: string,
+): Promise<boolean> {
+  const { rows } = await getDb().execute(sql`
+    SELECT 1 FROM plan_uses
+    WHERE user_id = ${owner.userId} AND feature = ${key} AND reference = ${reference}`);
+  return rows.length > 0;
 }
 
 /** What a person reads when there is none left: what is used, when more comes, what stays. */
@@ -218,7 +234,7 @@ export async function takeOne(
   owner: Owner,
   key: FeatureKey,
   reference: string,
-  { now = new Date(), mayGoOver = false }: Taking = {},
+  { now = new Date(), mayGoOver = false, isCounted, also }: Taking = {},
 ): Promise<void> {
   const feature = featureOf(key);
   if (!arePlansOn(now) || !feature.isReady) return;
@@ -232,10 +248,12 @@ export async function takeOne(
       AND ${userId === null ? sql`company_id = ${companyId}` : sql`user_id = ${userId}`}`);
   if (earlier.rows.length > 0) return;
   const allowance = allowanceFrom(feature, await loadStanding(tx, owner, now), now);
-  if (allowance.left === null) return;
+  if (allowance.left === null || isCounted?.(allowance) === false) return;
   if (!allowance.isAllowed) {
     if (mayGoOver) return;
-    throw errors.rateLimited(noneLeftText(allowance));
+    throw errors.rateLimited(
+      [noneLeftText(allowance), also?.(allowance)].filter(Boolean).join(' '),
+    );
   }
   const pass = allowance.free.left > 0 ? null : allowance.passes.find((one) => one.left > 0);
   await tx.execute(sql`

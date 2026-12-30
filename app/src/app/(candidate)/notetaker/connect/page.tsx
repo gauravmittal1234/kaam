@@ -36,7 +36,7 @@ export default async function ConnectPage() {
         <TesterSetUp
           storeUrl={recorderStoreUrl()}
           instead={<ButtonLink href="/prep">Prepare for an interview</ButtonLink>}
-          use="Click the Rolish icon beside the address bar, and type the code there."
+          use="Press the Rolish icon beside the address bar, and paste the code there."
           code={<PairingCode newestBrowserId={browsers[0]?.id ?? 0} />}
           add={
             <ol>

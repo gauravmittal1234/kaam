@@ -1,7 +1,8 @@
 import { clientAddressFrom } from '@/lib/auth/client-address';
 import { getConfig } from '@/lib/config';
 import { isAppError } from '@/lib/errors';
-import { json, readBodyWithin } from '@/lib/http/api';
+import { requireRole } from '@/lib/auth';
+import { assertSameOrigin, json, readBodyWithin } from '@/lib/http/api';
 import { getLogger } from '@/lib/logger';
 import { NotetakerError, refuse } from './failure';
 import { authenticateToken, type TokenHolder } from './pairing';
@@ -14,6 +15,13 @@ import { authenticateToken, type TokenHolder } from './pairing';
 
 const MAX_JSON_BYTES = 64 * 1024;
 
+/** Refusals of the module's own functions, in the contract's words. */
+const PLAIN = {
+  not_found: 'not_found',
+  validation: 'invalid_request',
+  rate_limited: 'rate_limited',
+} as const;
+
 async function answer(event: string, work: () => Promise<unknown>): Promise<Response> {
   try {
     return json(await work());
@@ -21,10 +29,19 @@ async function answer(event: string, work: () => Promise<unknown>): Promise<Resp
     if (error instanceof NotetakerError) {
       return json({ error: { code: error.code, message: error.message } }, error.status);
     }
+    // A Rolish page whose person signed out meanwhile.
+    if (isAppError(error) && error.code === 'unauthenticated') {
+      const refused = refuse.unauthorised();
+      return json({ error: { code: refused.code, message: refused.message } }, refused.status);
+    }
     // The only plain refusal a token holder can meet: the account changed under it.
     if (isAppError(error) && error.code === 'forbidden') {
       const refused = refuse.unauthorised();
       return json({ error: { code: refused.code, message: refused.message } }, refused.status);
+    }
+    if (isAppError(error) && error.code in PLAIN) {
+      const code = PLAIN[error.code as keyof typeof PLAIN];
+      return json({ error: { code, message: error.message } }, error.status);
     }
     getLogger().error(event, { err: error });
     return json(
@@ -43,6 +60,18 @@ export const tokenRoute = (
   request: Request,
   work: (holder: TokenHolder) => Promise<unknown>,
 ) => answer(event, async () => work(await authenticateToken(request.headers.get('authorization'))));
+
+/** A route for a Rolish page: the session cookie, and only from Rolish itself. */
+export const pageRoute = (
+  event: string,
+  request: Request,
+  work: (person: { userId: number }) => Promise<unknown>,
+) =>
+  answer(event, async () => {
+    assertSameOrigin(request);
+    const user = await requireRole('candidate');
+    return work({ userId: user.id });
+  });
 
 export async function readBytes(
   request: Request,

@@ -170,7 +170,7 @@ function stepOf(message: MessageView): { text: string; look: 'done' | 'yours' | 
     case 'planned':
       return {
         text: message.dueAt
-          ? `Rolish drafts it on ${formatDay(message.dueAt)}, and you approve it`
+          ? `Due on ${formatDay(message.dueAt)}. You approve it before it goes`
           : 'Planned',
         look: 'next',
       };

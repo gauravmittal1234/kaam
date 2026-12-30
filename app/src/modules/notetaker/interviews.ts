@@ -89,6 +89,19 @@ export async function listInterviews(userId: number): Promise<Interview[]> {
     .map(({ id, companyName, roleTitle }) => ({ id, companyName, roleTitle }));
 }
 
+export interface InterviewChoice extends Interview {
+  /** The employer does not let candidates use notetakers. */
+  isForbidden: boolean;
+}
+
+/** For the page that records: what it can belong to, and whose employer forbids it. */
+export async function listInterviewChoices(userId: number): Promise<InterviewChoice[]> {
+  return (await listInterviews(userId)).map((item) => ({
+    ...item,
+    isForbidden: findEmployerPolicy(item.companyName)?.policy === 'forbids',
+  }));
+}
+
 /** The caller's own interview by its id, open or closed. Anyone else's is "not found". */
 export async function ownInterview(
   userId: number,

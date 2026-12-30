@@ -1,7 +1,8 @@
 import type { ReactNode } from 'react';
 import { Card, Icon, PageHeader, Stack, type IconName } from '@/components/ui';
 import { shownName } from '@/lib/shown-name';
-import { WritePitchButton } from '@/modules/pitch/components';
+import { StartWriting } from '@/modules/pitch/components';
+import type { Writer } from '@/modules/pitch';
 import { PITCH_STEPS } from '@/modules/pitch/types';
 import { shortDay, type PitchRoute } from '../types';
 import styles from './start.module.css';
@@ -20,7 +21,7 @@ function say(
 ): { icon: IconName; title: string; state: string; text: ReactNode } {
   // Only where it is so: with the finder off no name is looked for.
   const andLook = looksForPeople
-    ? ' While we write, we also look for a person to name. You choose who gets it.'
+    ? ' While it is written, we also look for a person to name. You choose who gets it.'
     : '';
   switch (route.kind) {
     case 'rolish':
@@ -50,7 +51,7 @@ function say(
       return {
         icon: 'search',
         title: 'We look for the right inbox',
-        state: 'While we write',
+        state: 'While it is written',
         text: `We read ${shownName(companyName)}’s own site for an address. ${
           route.applyUrl
             ? 'If there is none, your pitch is ready to use on their application page.'
@@ -73,19 +74,29 @@ export function StartStep({
   route,
   knownCount,
   canDraft,
+  chosen,
   looksForPeople,
   left,
+  ownNote,
+  canOwn,
   usedUp,
 }: {
   role: Role;
   route: PitchRoute;
   /** People the candidate knows at the company. */
   knownCount: number;
+  /** Rolish can write it. */
   canDraft: boolean;
+  /** Who writes their drafts, as they set it. */
+  chosen: Writer;
   looksForPeople: boolean;
   /** How many more they can start, where that is counted. */
   left?: ReactNode;
-  /** Shown instead of the button when none is left. */
+  /** Whether a pitch by their own AI uses one up. */
+  ownNote: string | null;
+  /** Their own AI can write it: it is not counted, or there is one left. */
+  canOwn: boolean;
+  /** Shown first when Rolish has written all it may for now. */
   usedUp?: ReactNode;
 }) {
   const { icon, title, state, text } = say(route, role, looksForPeople);
@@ -152,20 +163,26 @@ export function StartStep({
               <p>{text}</p>
             </div>
           </section>
-          {route.kind === 'closed' || usedUp ? null : (
+          {route.kind === 'closed' || (usedUp && !canOwn) ? null : (
             <div className={styles.go}>
-              {canDraft ? (
-                <>
-                  <WritePitchButton roleId={role.id} />
-                  <p>
-                    {isWaiting ? 'It waits here until then. ' : ''}A minute or two. Nothing is sent
-                    until you have read it.
-                  </p>
-                  {left}
-                </>
-              ) : (
-                <p>Drafting is switched off right now. Nothing is wrong on your side.</p>
-              )}
+              <StartWriting
+                roleId={role.id}
+                chosen={chosen}
+                rolishOff={
+                  canDraft
+                    ? usedUp
+                      ? 'You have used the drafts you had here for now.'
+                      : null
+                    : 'Switched off right now. Nothing is wrong on your side.'
+                }
+                rolishNote={left}
+                ownNote={ownNote}
+              >
+                <p>
+                  {isWaiting ? 'It waits here until then. ' : ''}Nothing is sent until you have read
+                  it.
+                </p>
+              </StartWriting>
             </div>
           )}
           {others.length > 0 ? (

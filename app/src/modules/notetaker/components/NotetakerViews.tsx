@@ -12,16 +12,21 @@ import {
 import { shownName } from '@/lib/shown-name';
 import {
   formatClock,
-  type GapReason,
-  type Mark,
   type NotesSummary,
   type NotesView,
   type PointInput,
   type PointKind,
   type TranscriptEntry,
 } from '@/modules/notetaker';
+import { indiaDate, writeDay } from '@/lib/india-time';
 import { formatDayTime } from '@/modules/outreach/format';
+import { KIND_ORDER, KIND_TITLE } from '../copy';
+import { RemindOnDay } from './AfterCall';
+import { Fold } from './fold';
+import { saysTheSame } from './same-words';
+import folds from './fold.module.css';
 import styles from './notetaker.module.css';
+import own from './words.module.css';
 
 export const PLATFORM: Record<NotesSummary['platform'], string> = {
   meet: 'Google Meet',
@@ -34,8 +39,23 @@ export const titleOf = (notes: NotesSummary) =>
   notes.companyName
     ? `${notes.roleTitle}, ${shownName(notes.companyName)}`
     : notes.platform === 'other'
-      ? 'A call in your browser'
+      ? ofWhat(notes)
       : `${PLATFORM[notes.platform]} call`;
+
+/** A recording that belongs to no interview, by how it was made. */
+const ofWhat = ({ setting, source }: NotesSummary) =>
+  setting === 'memo'
+    ? 'What you remembered'
+    : source === 'file'
+      ? 'A recording you sent'
+      : setting === 'room'
+        ? 'A conversation'
+        : 'A call on your computer';
+/** Under the title: where it was. */
+export const placeWords = (notes: NotesSummary) =>
+  notes.setting === 'call' && notes.platform !== 'other'
+    ? PLATFORM[notes.platform]
+    : ofWhat(notes).replace('A call on your computer', 'On your computer');
 
 export function StatusBadge({ notes }: { notes: NotesSummary }) {
   const [tone, words]: [BadgeTone, string] =
@@ -47,7 +67,9 @@ export function StatusBadge({ notes }: { notes: NotesSummary }) {
           ? ['red', 'Not written up']
           : notes.summaryStatus === 'pending'
             ? ['amber', 'Notes on their way']
-            : ['green', 'Ready'];
+            : notes.summaryStatus === 'ready'
+              ? ['green', 'Ready']
+              : ['neutral', notes.summaryStatus === 'failed' ? 'Transcript only' : 'No notes'];
   return <Badge tone={tone}>{words}</Badge>;
 }
 
@@ -70,9 +92,19 @@ export function NotesList({ items, label }: { items: NotesSummary[]; label: stri
             <Link href={`/notetaker/${notes.id}`}>{titleOf(notes)}</Link>
             <p className={styles.small}>
               {formatDayTime(notes.startedAt)}
-              {notes.companyName ? ` · ${PLATFORM[notes.platform]}` : ' · not linked to a role'}
-              {notes.mode === 'mic_only' ? ' · your microphone only' : ''}
+              {notes.companyName ? ` · ${placeWords(notes)}` : ' · not linked to a role'}
+              {notes.mode === 'mic_only' && notes.setting === 'call'
+                ? ' · your microphone only'
+                : ''}
             </p>
+            {notes.asked || notes.next ? (
+              <p className={own.gist}>
+                {notes.asked ? (
+                  <span>{notes.asked === 1 ? '1 question' : `${notes.asked} questions`}</span>
+                ) : null}
+                {notes.next ? <span>Next: {notes.next}</span> : null}
+              </p>
+            ) : null}
           </div>
           <StatusBadge notes={notes} />
         </li>
@@ -99,54 +131,6 @@ export function TrackerNotesCard({ items }: { items: NotesSummary[] }) {
   );
 }
 
-const GAP: Record<GapReason, string> = {
-  missing: 'This part never reached Rolish.',
-  unreadable: 'This part could not be written up.',
-  expired: 'This part was not written up in time.',
-  limit: 'This part was not written up: you had used your interview notes for this period.',
-  paused: 'Paused.',
-};
-const MARK: Record<Mark, string> = {
-  uncertain:
-    'Not certain. No clear speech was found here, so nobody may have said this. Not used for the notes.',
-  echo: 'The others said the same words at this moment, so your microphone probably picked them up. Not used for the notes.',
-};
-const WHOSE = { You: 'Your side', Others: 'Their side', everyone: null };
-
-export function Transcript({ entries }: { entries: TranscriptEntry[] }) {
-  return (
-    <ol className={styles.transcript} aria-label="Transcript">
-      {entries.map((entry, index) =>
-        entry.type === 'turn' ? (
-          <li
-            key={index}
-            id={entry.mark ? undefined : `t${entry.atMs}`}
-            className={entry.mark ? styles.marked : undefined}
-            data-testid="turn"
-            data-speaker={entry.speaker}
-            data-mark={entry.mark ?? undefined}
-          >
-            <span className={styles.time}>{formatClock(entry.atMs)}</span>
-            <div>
-              <p className={styles.speaker}>{entry.speaker}</p>
-              {entry.mark ? <p className={styles.mark}>{MARK[entry.mark]}</p> : null}
-              <p className={styles.text}>{entry.text}</p>
-            </div>
-          </li>
-        ) : (
-          <li key={index} className={styles.gap} data-testid="gap">
-            <span className={styles.time}>{formatClock(entry.atMs)}</span>
-            <p>
-              {WHOSE[entry.whose] ? `${WHOSE[entry.whose]}: ` : ''}
-              {GAP[entry.reason]} Until {formatClock(entry.endMs)}.
-            </p>
-          </li>
-        ),
-      )}
-    </ol>
-  );
-}
-
 /** The place in the transcript a time leads to. */
 const placeOf = (atMs: number, transcript: TranscriptEntry[]) => {
   const turn = transcript.findLast(
@@ -165,13 +149,19 @@ function Moment({ atMs, transcript }: { atMs: number; transcript: TranscriptEntr
   );
 }
 
-const SECTIONS: { kind: PointKind; title: string }[] = [
-  { kind: 'question', title: 'What they asked' },
-  { kind: 'answer', title: 'What you said' },
-  { kind: 'next_step', title: 'Next steps' },
-  { kind: 'follow_up', title: 'To follow up' },
-  { kind: 'role', title: 'About the role' },
-  { kind: 'team', title: 'About the team' },
+/** Next to the page's own places: practice stands last, under a heading of its own. */
+const SECTIONS = KIND_ORDER.filter((kind) => kind !== 'practice').map((kind) => ({
+  kind,
+  title: KIND_TITLE[kind],
+}));
+
+/** The marks on the line, in few colours: all about the job share one. */
+const LEGEND: { title: string; of: PointKind[] }[] = [
+  { title: 'What they asked', of: ['question'] },
+  { title: 'What you said', of: ['answer'] },
+  { title: 'What comes next', of: ['next_step', 'follow_up'] },
+  { title: 'About the job', of: ['role', 'team', 'pay', 'process'] },
+  { title: 'What landed well', of: ['went_well'] },
 ];
 
 /** The call as one line, with a mark where each point was said. */
@@ -184,10 +174,11 @@ export function TimeLine({
   transcript: TranscriptEntry[];
   lengthMs: number;
 }) {
-  const said = points.filter((point) => point.kind !== 'practice');
+  // What an AI suggests was not said at any moment.
+  const said = points.filter((point) => !['practice', 'prepare'].includes(point.kind));
   if (said.length === 0) return null;
   const end = Math.max(lengthMs, ...said.map((point) => point.quoteAtMs), 1);
-  const kinds = SECTIONS.filter(({ kind }) => said.some((point) => point.kind === kind));
+  const kinds = LEGEND.filter(({ of }) => said.some((point) => of.includes(point.kind)));
   // The ends keep a whole mark inside the line.
   const at = (ms: number) => `${(1.5 + (ms / end) * 97).toFixed(2)}%`;
   return (
@@ -210,8 +201,8 @@ export function TimeLine({
       <div className={styles.ends}>
         <span>0:00</span>
         <ul>
-          {kinds.map(({ kind, title }) => (
-            <li key={kind} data-kind={kind}>
+          {kinds.map(({ of, title }) => (
+            <li key={title} data-kind={of[0]}>
               {title}
             </li>
           ))}
@@ -222,37 +213,80 @@ export function TimeLine({
   );
 }
 
+/** The day somebody named, worked out from their words. */
+function DueDay({ point, remindOn }: { point: PointInput; remindOn: number | null }) {
+  if (!point.dueOn) return null;
+  const isAhead = point.dueOn > indiaDate(new Date());
+  return (
+    <div className={own.due}>
+      <b>{writeDay(point.dueOn)}</b>
+      {isAhead && remindOn ? (
+        <RemindOnDay pitchId={remindOn} day={point.dueOn} text={point.text} />
+      ) : null}
+    </div>
+  );
+}
+
+/** The words a point rests on. Where they only repeat the line above, they wait for a press. */
+function Quote({ under, children }: { under: string; children: string }) {
+  if (!saysTheSame(under, children)) return <q>{children}</q>;
+  return (
+    <details className={folds.quote}>
+      <summary title="Exact words">
+        <b aria-hidden="true">”</b>
+        <span>Exact words</span>
+      </summary>
+      <q>{children}</q>
+    </details>
+  );
+}
+
 /** What was said and when. The words it rests on stand under it, quietly. */
 export function Points({
   points,
   transcript,
+  remindOn = null,
 }: {
   points: PointInput[];
   transcript: TranscriptEntry[];
+  /** The application a reminder can be set on. */
+  remindOn?: number | null;
 }) {
   return (
     <ul className={styles.points}>
       {points.map((point, index) => (
         <li key={index} data-testid="point" data-kind={point.kind}>
           <Moment atMs={point.quoteAtMs} transcript={transcript} />
-          <div>
-            <p className={styles.said}>{point.text}</p>
-            <q>{point.quote}</q>
-          </div>
           {point.kind === 'question' ? (
-            point.answer ? (
-              <>
-                <Moment atMs={point.answer.atMs} transcript={transcript} />
-                <div className={styles.answer}>
-                  <p className={styles.speaker}>You answered</p>
-                  <p>{point.answer.text}</p>
-                  <q>{point.answer.quote}</q>
-                </div>
-              </>
-            ) : (
-              <p className={styles.unanswered}>No answer was found in the transcript.</p>
-            )
-          ) : null}
+            <Fold
+              as="p"
+              isPlain
+              title={point.text}
+              fact={point.answer ? null : 'No answer was found'}
+            >
+              <div className={`${styles.point} ${folds.holdsQuote}`}>
+                <p className={`${styles.said} ${folds.wideOnly}`}>{point.text}</p>
+                <Quote under={point.text}>{point.quote}</Quote>
+                {point.answer ? (
+                  <div className={`${styles.answer} ${folds.holdsQuote}`}>
+                    <p className={styles.speaker}>
+                      You answered <Moment atMs={point.answer.atMs} transcript={transcript} />
+                    </p>
+                    <p>{point.answer.text}</p>
+                    <Quote under={point.answer.text}>{point.answer.quote}</Quote>
+                  </div>
+                ) : (
+                  <p className={styles.unanswered}>No answer was found in the transcript.</p>
+                )}
+              </div>
+            </Fold>
+          ) : (
+            <div className={`${styles.point} ${folds.holdsQuote}`}>
+              <p className={styles.said}>{point.text}</p>
+              <Quote under={point.text}>{point.quote}</Quote>
+              <DueDay point={point} remindOn={remindOn} />
+            </div>
+          )}
         </li>
       ))}
     </ul>
@@ -269,7 +303,7 @@ export const promisedOf = (notes: NotesView): PointInput[] =>
   ].slice(0, notes.thankYouText ? MOVES_SHOWN - 1 : MOVES_SHOWN);
 
 /** The first thing on a note: up to three things to do, taken from the call. */
-export function DoNext({ notes }: { notes: NotesView }) {
+export function DoNext({ notes, remindOn }: { notes: NotesView; remindOn: number | null }) {
   const promised = promisedOf(notes);
   const hasRoom = promised.length + (notes.thankYouText ? 1 : 0) < MOVES_SHOWN;
   return (
@@ -294,9 +328,10 @@ export function DoNext({ notes }: { notes: NotesView }) {
         {promised.map((point, index) => (
           <li key={index} data-testid="point" data-kind={point.kind}>
             <Icon name={point.kind === 'next_step' ? 'calendar' : 'check'} />
-            <div>
+            <div className={folds.holdsQuote}>
               <h3>{point.text}</h3>
-              <q>{point.quote}</q>
+              <Quote under={point.text}>{point.quote}</Quote>
+              <DueDay point={point} remindOn={remindOn} />
             </div>
             <a href={placeOf(point.quoteAtMs, notes.transcript)} className={styles.doLink}>
               Said at {formatClock(point.quoteAtMs)}
@@ -320,8 +355,12 @@ export function DoNext({ notes }: { notes: NotesView }) {
   );
 }
 
+/** What a closed row tells: the first thing said, with its day in front. */
+const factOf = ([first]: PointInput[]): string | null =>
+  first ? (first.dueOn ? `${writeDay(first.dueOn)}: ${first.text}` : first.text) : null;
+
 /** Everything else that was said. What `DoNext` shows is not said twice. */
-export function Summary({ notes }: { notes: NotesView }) {
+export function Summary({ notes, remindOn }: { notes: NotesView; remindOn: number | null }) {
   const promised = promisedOf(notes);
   const of = (kind: PointKind) =>
     notes.points.filter((point) => point.kind === kind && !promised.includes(point));
@@ -329,6 +368,8 @@ export function Summary({ notes }: { notes: NotesView }) {
   const sections = SECTIONS.map((section) => ({ ...section, points: of(section.kind) })).filter(
     (section) => section.points.length > 0,
   );
+  // On a phone one part stands open: the questions, or what there is when nobody else was recorded.
+  const openKind = sections[0]?.kind;
   return (
     <>
       {sections.length === 0 && promised.length === 0 ? (
@@ -336,21 +377,53 @@ export function Summary({ notes }: { notes: NotesView }) {
           <p>Nothing here could be tied to words in the transcript. Read the transcript itself.</p>
         </div>
       ) : null}
-      {sections.map((section) => (
-        <section key={section.kind} className={styles.section} data-kind={section.kind}>
-          <h3>{section.title}</h3>
-          <Points points={section.points} transcript={notes.transcript} />
-        </section>
-      ))}
+      {sections.map((section) =>
+        section.kind === openKind ? (
+          <section key={section.kind} className={styles.section} data-kind={section.kind}>
+            <h3>{section.title}</h3>
+            <Points points={section.points} transcript={notes.transcript} remindOn={remindOn} />
+          </section>
+        ) : (
+          <Fold
+            key={section.kind}
+            as="h3"
+            title={section.title}
+            fact={factOf(section.points)}
+            count={section.points.length}
+            className={styles.part}
+            data-kind={section.kind}
+          >
+            <div className={styles.section}>
+              <h3 className={folds.wideOnly}>{section.title}</h3>
+              {section.kind === 'prepare' ? (
+                <div className={styles.row}>
+                  <Badge tone="indigo">AI suggestions</Badge>
+                </div>
+              ) : null}
+              <Points points={section.points} transcript={notes.transcript} remindOn={remindOn} />
+            </div>
+          </Fold>
+        ),
+      )}
       {practice.length > 0 ? (
-        <section className={styles.section} data-testid="practice" data-kind="practice">
-          <div className={styles.row}>
-            <h3>Practice for next time</h3>
-            <Badge tone="indigo">AI suggestions</Badge>
+        <Fold
+          as="h3"
+          title="Practice for next time"
+          fact="Suggested by an AI"
+          count={practice.length}
+          className={styles.part}
+          data-testid="practice"
+          data-kind="practice"
+        >
+          <div className={styles.section}>
+            <div className={styles.row}>
+              <h3 className={folds.wideOnly}>Practice for next time</h3>
+              <Badge tone="indigo">AI suggestions</Badge>
+            </div>
+            <p className={styles.small}>Ideas, not a judgement. Leave out what does not fit.</p>
+            <Points points={practice} transcript={notes.transcript} />
           </div>
-          <p className={styles.small}>Ideas, not a judgement. Leave out what does not fit.</p>
-          <Points points={practice} transcript={notes.transcript} />
-        </section>
+        </Fold>
       ) : null}
     </>
   );
@@ -406,10 +479,20 @@ export function ConsentRecord({ notes }: { notes: NotesView }) {
       <dl className={styles.facts}>
         <dt>Recorded</dt>
         <dd>
-          {notes.mode === 'everyone' ? 'You and the others on the call' : 'Your microphone only'}
+          {notes.setting === 'memo'
+            ? 'You alone, telling what you remember'
+            : notes.setting === 'room'
+              ? 'Everybody, with one microphone'
+              : notes.mode === 'everyone'
+                ? 'You and the others on the call'
+                : 'Your microphone only'}
         </dd>
-        <dt>Told the others</dt>
-        <dd>{toldText(consent)}</dd>
+        {notes.setting === 'memo' ? null : (
+          <>
+            <dt>Told the others</dt>
+            <dd>{toldText(consent)}</dd>
+          </>
+        )}
         {consent.employerOverrideAt ? (
           <>
             <dt>Employer’s rule</dt>
@@ -428,7 +511,7 @@ export function ConsentRecord({ notes }: { notes: NotesView }) {
             : 'Deleted piece by piece as it is written up'}
         </dd>
       </dl>
-      {notes.mode === 'mic_only' ? (
+      {notes.mode === 'mic_only' && notes.setting === 'call' ? (
         <p className={styles.small}>
           Without headphones your microphone can also have picked up the others. Their words then
           stand under “You”.
@@ -442,13 +525,26 @@ export function ConsentRecord({ notes }: { notes: NotesView }) {
   );
 }
 
-/** What the extension does with a call, behind a link. Every promise about the audio is here. */
+/** The same in one line. It claims no more than the record itself does. */
+export function consentFact({ setting, mode, consent, status, hasAudio }: NotesView): string {
+  const who =
+    setting === 'memo'
+      ? 'You alone'
+      : consent.noticeMode === 'told_participants' || consent.micOnlyBasis === 'told_participants'
+        ? 'You told the others'
+        : mode === 'mic_only'
+          ? 'Your microphone only'
+          : 'You and the others';
+  return status === 'ready' && !hasAudio ? `${who}. The sound is deleted` : who;
+}
+
+/** What is done with a recording, behind a link. Every promise about the audio is here. */
 export function HowItWorks() {
   return (
     <Popover label="What it records, and who sees it" icon="shield" title="Your recordings">
       <p>
         It records only after you press Start, and only once you have told the others. If you wear
-        headphones you can choose “My voice only” instead.
+        headphones you can choose “Only my own voice” instead.
       </p>
       <p>
         The audio is sent to Rolish and written up by Google’s AI. Each piece is deleted from Rolish
@@ -457,7 +553,9 @@ export function HowItWorks() {
       </p>
       <p>Only you can see the notes. Companies on Rolish cannot see that they exist.</p>
       <p>
-        It hears calls in a browser tab. It cannot hear the Zoom or Teams desktop apps, or a phone.
+        From a computer it hears a call in a tab of Chrome or Edge, and on Windows also the Zoom and
+        Teams apps. In person or on speakerphone it uses the microphone. The browser asks for a
+        picture too when you share a call. Rolish stops the picture at once and never keeps it.
       </p>
     </Popover>
   );

@@ -18,12 +18,13 @@ export const ACTIVITY_SHOWN = 30;
 export const CAN_READ = [
   'Your profile and preferences, never your minimum or current pay',
   'Your matches scored without your pay, the job posts and the pay they state',
+  'What it needs to write a pitch you left to your own AI: your profile, the job post and pages about the company',
   'Your pitches, tracker, follow-ups and conversations Rolish started',
   'The insider sessions you booked',
 ] as const;
 
 export const CAN_DRAFT = [
-  'Start a pitch, which waits for your review',
+  'Start a pitch, or write one you left to your own AI. It waits for your review',
   'Save a draft reply or follow-up, which waits for your approval',
   'Move a pitch to another stage on your tracker',
 ] as const;
@@ -41,7 +42,11 @@ export const TOOL_LABELS: Record<string, string> = {
   list_conversations: 'Read your list of conversations',
   get_conversation: 'Read a conversation',
   list_insider_sessions: 'Read your insider sessions',
+  get_writing_brief: 'Read what it needs to write a pitch',
+  get_draft_problems: 'Read what to fix in a pitch',
   start_pitch: 'Started a pitch',
+  save_pitch_draft: 'Handed in a pitch',
+  fix_pitch_draft: 'Corrected a pitch',
   save_follow_up_draft: 'Saved a follow-up draft',
   save_reply_draft: 'Saved a reply draft',
   set_tracker_stage: 'Changed a tracker stage',

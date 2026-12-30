@@ -54,6 +54,10 @@ const onPitch: [string, (id: unknown) => Promise<{ ok: boolean; error?: string }
   ['addPitchRecipientAction', (id) => actions.addPitchRecipientAction(id, person)],
   ['removePitchRecipientAction', (id) => actions.removePitchRecipientAction(id, 100)],
   ['setPitchVoiceIntroAction', (id) => actions.setPitchVoiceIntroAction(id, false)],
+  ['pasteOwnDraftAction', (id) => actions.pasteOwnDraftAction(id, '{"email":{}}')],
+  ['keepTheRestAction', (id) => actions.keepTheRestAction(id)],
+  ['letRolishWriteAction', (id) => actions.letRolishWriteAction(id)],
+  ['keepEarlierDraftAction', (id) => actions.keepEarlierDraftAction(id)],
 ];
 
 describe('pitch actions', () => {
@@ -155,6 +159,8 @@ describe('GET /api/pitches/[id]/status', () => {
       status: 'needs_review',
       stage: 'done',
       checkStatus: 'idle',
+      // When a draft of their own AI was refused, so that the page knows of a new one.
+      heldAt: null,
     });
     expect(response.headers.get('cache-control')).toContain('no-store');
   });

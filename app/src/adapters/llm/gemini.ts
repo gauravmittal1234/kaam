@@ -1,3 +1,4 @@
+import { withoutQuiet } from '@/lib/quiet';
 import { z } from 'zod';
 import type { Logger } from '@/lib/logger';
 import {
@@ -178,6 +179,9 @@ export class GeminiLlm implements LlmPort {
     if (request.audio.length > MAX_INLINE_AUDIO_BYTES) {
       throw new LlmError('rejected_input', 'The recording is too large to send in one piece.');
     }
+    const { length } = request;
+    const short = length ? withoutQuiet(request.audio, length.quiet, length.seconds) : null;
+    const audio = short?.audio ?? request.audio;
     const text = await this.call(
       'audio',
       {
@@ -185,11 +189,21 @@ export class GeminiLlm implements LlmPort {
         system: TRANSCRIBE_SYSTEM,
         prompt: TRANSCRIBE_PROMPT + hintFor(request.languageHint),
       },
-      [soundPart(request.audio, request.mimeType)],
+      [soundPart(audio, request.mimeType)],
       audioSchema,
-      request.audio.length,
+      audio.length,
     );
-    return toTranscript(parseOutput(text, audioSchema));
+    const heard = toTranscript(parseOutput(text, audioSchema));
+    if (!short) return heard;
+    return {
+      ...heard,
+      sentSeconds: short.seconds,
+      segments: heard.segments.map((segment) => ({
+        ...segment,
+        startSeconds: short.original(segment.startSeconds, 'start'),
+        endSeconds: short.original(segment.endSeconds, 'end'),
+      })),
+    };
   }
 
   async transcribeRecordings(request: LlmRecordingsRequest): Promise<LlmHeard> {

@@ -40,7 +40,9 @@ import { applicationKey } from '@/modules/outreach/application-choice';
 import { MoveCard, StageTrack } from '@/modules/outreach/components';
 import { formatDay, plural } from '@/modules/outreach/format';
 import { listPitches, SELF_SENT_TEXT, type PitchStatus } from '@/modules/pitch';
+import { isReadyForOwnAi } from '@/modules/pitch/format';
 import { getConfirmedProfile } from '@/modules/profile';
+import { findJobsWithManager } from '@/modules/saved-jobs';
 import { freshMatches, ROLES_SHOWN } from '../fresh-matches';
 import styles from './tracker.module.css';
 import { SetUpLink } from '../SetUpLink';
@@ -94,8 +96,17 @@ export default async function ApplicationsPage({
     list.filter((each) => each.pitchId === pitchId);
   // Without a profile there are no jobs to choose from: the way starts one step before.
   const hasProfile = tracker.total > 0 || (await getConfirmedProfile(user.id)) !== null;
-  const logos = await getCompanyLogos(tracker.items.map((item) => item.companyId));
-  const statusOf = new Map(pitches.map((pitch) => [pitch.id, pitch.status]));
+  const [logos, managed] = await Promise.all([
+    getCompanyLogos(tracker.items.map((item) => item.companyId)),
+    findJobsWithManager(
+      user.id,
+      tracker.items.filter(isElsewhere).map((item) => item.roleId),
+    ),
+  ]);
+  // One that waits for the person's own AI is not being written: it is a step for them.
+  const statusOf = new Map(
+    pitches.map((pitch) => [pitch.id, isReadyForOwnAi(pitch) ? undefined : pitch.status]),
+  );
   // An application with something waiting comes first, the most pressing before the rest.
   const all = tracker.items
     .map((item) => {
@@ -264,6 +275,7 @@ export default async function ApplicationsPage({
                       entry={entry}
                       now={now}
                       logo={logos.get(entry.item.companyId)}
+                      hasManager={managed.has(entry.item.roleId)}
                     />
                   ))}
                   {group.loose?.map((row, index) => (
@@ -334,6 +346,9 @@ const hrefOf = (item: TrackerItem, stage: TrackerStage) =>
   hasGone(item) || (ON_BOARD as readonly string[]).includes(stage)
     ? `/tracker/${item.pitchId}`
     : `/pitches/${item.pitchId}`;
+
+/** Applied on another site, and nothing was written for it here. */
+const isElsewhere = (item: TrackerItem) => item.applied !== null && !item.hasPitch;
 
 /** Whose stage the candidate says: not of one that only the hiring team here moves. */
 const canMove = (item: TrackerItem) =>
@@ -523,25 +538,38 @@ function Row({
   entry,
   now,
   logo,
+  hasManager,
   isFirst,
 }: {
   entry: Entry;
   now: Date;
   logo: string | undefined;
+  /** Who hires for it is on the job already. */
+  hasManager: boolean;
   /** The most pressing one: its button is the filled one. */
   isFirst: boolean;
 }) {
   const { item, step, news, stage, isBeingWritten } = entry;
-  const open = step ?? news;
+  // Applied on another site, with nothing written: what is left to do is done here.
+  const isOpenElsewhere = isElsewhere(item) && stage === 'sent' && !step;
+  const open =
+    step ??
+    news ??
+    (isOpenElsewhere
+      ? { action: 'Write a case study', href: `/pitches/new?role=${item.roleId}` }
+      : null);
   const name = stageName({ ...item, stage });
   const facts = [
     item.sentAt
       ? `Sent ${formatDay(item.sentAt)}`
       : item.appliedAt
         ? `Applied through Rolish ${formatDay(item.appliedAt)}`
-        : item.selfSent
+        : item.selfSent && item.selfSent.via !== 'job_site'
           ? `Sent by you, ${SELF_SENT_TEXT[item.selfSent.via]}, ${writeDay(item.selfSent.on)}`
           : null,
+    item.applied
+      ? `Applied on ${item.applied.site ?? 'another site'}, ${writeDay(item.applied.on)}`
+      : null,
     item.replyCount > 0 ? plural(item.replyCount, 'reply', 'replies') : null,
     item.viewCount > 0 ? plural(item.viewCount, 'page view') : null,
   ].filter(Boolean);
@@ -578,7 +606,7 @@ function Row({
       </div>
       <div
         className={styles.status}
-        data-yours={open && text && stage !== 'drafted' ? '' : undefined}
+        data-yours={(step ?? news) && text && stage !== 'drafted' ? '' : undefined}
       >
         {isOnTrack ? (
           <>
@@ -593,7 +621,23 @@ function Row({
             {isBeingWritten ? 'Being written' : (step?.state ?? name)}
           </strong>
         )}
-        {text && stage !== 'drafted' ? <p>{text}</p> : null}
+        {isOpenElsewhere ? (
+          <Link
+            href={`/pitches/new?role=${item.roleId}`}
+            className={`${styles.also} ${styles.onPhone}`}
+          >
+            Write a case study
+            <span className="visually-hidden">: {item.roleTitle}</span>
+          </Link>
+        ) : null}
+        {isOpenElsewhere && !hasManager ? (
+          <Link href={`/matches/${item.roleId}#known-people`} className={styles.also}>
+            Add the hiring manager
+            <span className="visually-hidden">: {item.roleTitle}</span>
+          </Link>
+        ) : text && stage !== 'drafted' ? (
+          <p>{text}</p>
+        ) : null}
         {when ? step?.isUrgent ? <Badge tone="amber">{when}</Badge> : <p>{when}</p> : null}
       </div>
       {open ? (

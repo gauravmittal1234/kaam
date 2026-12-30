@@ -38,6 +38,7 @@ export {
   isSameCompany,
   listConnections,
   listConnectionsAtCompany,
+  listConnectionsAtNamed,
   recordLinkedInOpened,
   savePersonByAddress,
   setConnectionCompany,

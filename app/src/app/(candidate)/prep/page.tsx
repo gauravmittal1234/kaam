@@ -6,6 +6,8 @@ import { requirePageUser } from '@/lib/auth';
 import { getCompanyLogos } from '@/modules/companies';
 import { ROLE_TYPE_LABEL } from '@/modules/funnel/rates';
 import { listOwnInterviews, type OwnInterview } from '@/modules/interviews';
+import { listAskedQuestions } from '@/modules/notetaker';
+import { AskedBefore } from '@/modules/notetaker/components';
 import { listPitches } from '@/modules/pitch';
 import {
   findPrepIdForInterview,
@@ -28,11 +30,12 @@ const PITCHED_SHOWN = 4;
 export default async function PrepListPage() {
   const user = await requirePageUser('candidate');
   // Only the caller's own are ever read.
-  const [preps, interviews, sessions, bank] = await Promise.all([
+  const [preps, interviews, sessions, bank, asked] = await Promise.all([
     listPreps(user.id),
     listOwnInterviews(user.id),
     listPractice(user.id),
     getBank(user.id),
+    listAskedQuestions(user.id),
   ]);
   const isOn = isPrepOn();
   const coming = isOn ? await stillToPrepare(user.id, interviews) : [];
@@ -100,6 +103,7 @@ export default async function PrepListPage() {
             </section>
           ) : null}
           {pitched.length > 0 ? <PitchedJobs pitches={pitched} logos={logos} /> : null}
+          <AskedBefore questions={asked} title="What employers really asked you" />
           <Bank
             questions={bank.questions}
             asked={Object.fromEntries(bank.asked)}

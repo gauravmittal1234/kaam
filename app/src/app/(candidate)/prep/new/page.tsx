@@ -52,38 +52,42 @@ export default async function NewPrepPage({
           />
         ) : null}
         {isUsedUp && isPrepOn() ? (
-          <LimitNote allowance={allowance} owner={{ userId: user.id }} back="/prep/new" />
-        ) : (
-          <Card>
-            <CardBody>
-              {interview ? null : <PassLine allowance={allowance} back="/prep/new" />}
-              {isPrepOn() ? (
-                <StartPrepForm
-                  key={interview?.id ?? 'other'}
-                  interview={
-                    interview
-                      ? {
-                          id: interview.id,
-                          hasRole: interview.pitchId !== null,
-                          about: [
-                            interview.note,
-                            interview.attendees ? `With: ${interview.attendees}` : '',
-                          ]
-                            .filter(Boolean)
-                            .join('\n')
-                            .slice(0, 1000),
-                        }
-                      : null
-                  }
-                />
-              ) : (
-                <p className={styles.notice} role="status">
-                  Interview preparation is switched off right now.
-                </p>
-              )}
-            </CardBody>
-          </Card>
-        )}
+          <LimitNote
+            allowance={allowance}
+            owner={{ userId: user.id }}
+            back="/prep/new"
+            also="Your own AI can still help: copy the brief below."
+          />
+        ) : null}
+        <Card>
+          <CardBody>
+            {interview ? null : <PassLine allowance={allowance} back="/prep/new" />}
+            {isPrepOn() ? null : (
+              <p className={styles.notice} role="status">
+                Interview preparation is switched off right now.
+              </p>
+            )}
+            <StartPrepForm
+              canWrite={isPrepOn() && !isUsedUp}
+              key={interview?.id ?? 'other'}
+              interview={
+                interview
+                  ? {
+                      id: interview.id,
+                      hasRole: interview.pitchId !== null,
+                      about: [
+                        interview.note,
+                        interview.attendees ? `With: ${interview.attendees}` : '',
+                      ]
+                        .filter(Boolean)
+                        .join('\n')
+                        .slice(0, 1000),
+                    }
+                  : null
+              }
+            />
+          </CardBody>
+        </Card>
       </Frame>
     </Stack>
   );

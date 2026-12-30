@@ -301,6 +301,21 @@ export async function listConnectionsAtCompany(
   return { companyName: company.name, companyKey: key, total, people: items.map(view) };
 }
 
+/**
+ * The same for a company by its name alone, such as one that a job page names and Rolish does
+ * not know. Only the same words count, never something close.
+ */
+export async function listConnectionsAtNamed(
+  userId: number,
+  companyName: string,
+): Promise<KnownPeople> {
+  await assertCandidate(userId);
+  const key = companyKey(companyName);
+  if (!key) return { companyName, companyKey: null, total: 0, people: [] };
+  const { items, total } = await q.loadConnectionsByKey(userId, key, KNOWN_PEOPLE_SHOWN);
+  return { companyName, companyKey: key, total, people: items.map(view) };
+}
+
 const idsSchema = z
   .array(z.number().int().positive().max(2_147_483_647))
   .min(1)

@@ -89,9 +89,9 @@ export const EXAMPLES = [
       'Two have had no reply, and one follow-up is due today. I can draft it. You send it from Rolish.',
   },
   {
-    short: 'Start a pitch',
-    question: 'Start a pitch on Rolish for my best match, then give me the link to review it.',
-    tool: 'start_pitch',
-    answer: 'Done. The draft is waiting for you in Rolish. Nothing has been sent.',
+    short: 'Write a pitch',
+    question: 'Write the pitch that is waiting for you on Rolish.',
+    tool: 'save_pitch_draft',
+    answer: 'Done. The draft is waiting for your review in Rolish. Nothing has been sent.',
   },
 ] as const;

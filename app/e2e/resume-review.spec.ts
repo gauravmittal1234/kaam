@@ -1,6 +1,6 @@
 import { execFileSync } from 'node:child_process';
 import path from 'node:path';
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './test';
 import { expectNoSidewaysScroll, signInAsNew } from './helpers';
 
 const TEMPLATES = ['Classic', 'Side column', 'Big numbers', 'Timeline', 'European CV'];

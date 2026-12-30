@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './test';
 import { expectNoSidewaysScroll, fictionalEmail } from './helpers';
 
 /** "Ask for an invite", which exists only with INVITE_REQUESTS_ENABLED=1. */
