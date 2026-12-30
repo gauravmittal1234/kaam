@@ -28,7 +28,7 @@
 .tabs > :is(a, button)[aria-selected='true'] {
   color: var(--ink);
   font-weight: 600;
-  border-bottom-color: var(--ink);
+  border-bottom-color: var(--ind);
 }
 .tabs > :is(a, button):focus-visible {
   outline-offset: -2px;
@@ -63,5 +63,10 @@
   }
   .menu {
     display: block;
+  }
+}
+@media (max-width: 640px) {
+  .tabs {
+    gap: 20px;
   }
 }

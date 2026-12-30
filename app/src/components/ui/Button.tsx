@@ -61,6 +61,7 @@ export function Button({
       {...rest}
       type={type}
       data-variant={variant}
+      data-icon-only={iconOnly || undefined}
       className={classes({ variant, size, block, iconOnly }, className)}
       disabled={disabled}
       aria-disabled={busy || undefined}
@@ -88,6 +89,7 @@ export function ButtonLink({
     <Link
       {...rest}
       data-variant={variant}
+      data-icon-only={iconOnly || undefined}
       className={classes({ variant, size, block, iconOnly }, className)}
     />
   );

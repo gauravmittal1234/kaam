@@ -9,22 +9,31 @@ export interface PageHeaderProps {
   title: string;
   /** One line, only when the title does not already say it. */
   subtitle?: ReactNode;
-  /** At most one solid button. */
+  /** At most one solid button. On a phone a single icon or a `Tucked` stands in the top bar. */
   actions?: ReactNode;
   back?: { href: string; label: string };
+  /**
+   * The title names one thing, such as a role, and the line under it says facts about it. A phone
+   * then shows both in the page. Any other title stands in the top bar there, without its line.
+   */
+  isRecord?: boolean;
 }
 
 /** The title of a page. It sits on the ground, not in a card. */
-export function PageHeader({ title, subtitle, actions, back }: PageHeaderProps) {
+export function PageHeader({ title, subtitle, actions, back, isRecord }: PageHeaderProps) {
   return (
-    <header className={styles.head}>
+    <header className={styles.head} data-bar={isRecord ? undefined : ''}>
       {back ? <BackLink {...back} /> : null}
       <div className={styles.headIn}>
         <div className={styles.titles}>
           <h1>{title}</h1>
           {subtitle ? <p>{subtitle}</p> : null}
         </div>
-        {actions ? <div className={styles.actions}>{actions}</div> : null}
+        {actions ? (
+          <div className={styles.actions} data-page-actions>
+            {actions}
+          </div>
+        ) : null}
       </div>
     </header>
   );

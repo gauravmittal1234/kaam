@@ -176,3 +176,72 @@
     white-space: nowrap;
   }
 }
+
+/* The title of a place stands in the top bar on a phone, as in an app: one bar, no line under it.
+   A pane that fills the screen has hidden that bar. */
+@media (max-width: 640px) {
+  .head[data-bar],
+  .head[data-bar] .headIn,
+  .head[data-bar] .headIn > .titles {
+    display: contents;
+  }
+  .head[data-bar] .titles p {
+    display: none;
+  }
+  .head[data-bar] h1 {
+    --bar-start: var(--gutter);
+    --bar-end: 100px;
+    position: fixed;
+    top: 0;
+    left: var(--bar-start);
+    z-index: 30;
+    max-width: calc(100vw - var(--bar-start) - var(--bar-end));
+    font: 600 18px/52px var(--disp);
+    letter-spacing: -0.01em;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    text-wrap: nowrap;
+  }
+  .head[data-bar]:has(.back) h1 {
+    --bar-start: 48px;
+  }
+  /* The arrow says it; the name of the page before stays for whoever hears the page. */
+  .head[data-bar] .back > span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    clip-path: inset(50%);
+  }
+  .head[data-bar] .back {
+    width: 44px;
+    justify-content: center;
+    padding: 0;
+  }
+  /* One icon goes up beside the search. Buttons with words stay in the page. */
+  .head[data-bar]:has(.actions > :only-child:is([data-icon-only], [data-tucked])) h1 {
+    --bar-end: 144px;
+  }
+  .head[data-bar] .actions:has(> :only-child:is([data-icon-only], [data-tucked])) {
+    position: fixed;
+    top: calc((var(--nav-h) - 44px) / 2);
+    right: 100px;
+    z-index: 30;
+  }
+  .head[data-bar] .actions:has(> :only-child:is([data-icon-only], [data-tucked])) button,
+  .head[data-bar] .actions > [data-icon-only] {
+    border-color: transparent;
+    background: none;
+    box-shadow: none;
+  }
+  /* Sections go from edge to edge, with a strip of ground between them. */
+  .frame,
+  .frame > .stack {
+    gap: 8px;
+  }
+  .frame > .stack > [data-card] {
+    margin-inline: calc(-1 * var(--gutter));
+    border-inline: 0;
+    border-radius: 0;
+  }
+}

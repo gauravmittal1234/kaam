@@ -65,7 +65,9 @@ export function AccountMenu({ user, groups = [], tabs = [], signOut }: AccountMe
     if (!isOpen) return;
     const close = () => setOpenOn(null);
     const onPointer = (event: PointerEvent) => {
-      if (!root.current?.contains(event.target as Node)) close();
+      // On a phone the darkened page around the menu belongs to it, and closes it too.
+      const target = event.target as Node;
+      if (target === root.current || !root.current?.contains(target)) close();
     };
     const onKey = (event: KeyboardEvent) => {
       if (event.key !== 'Escape') return;

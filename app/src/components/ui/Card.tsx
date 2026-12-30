@@ -4,7 +4,7 @@ import styles from './Card.module.css';
 const join = (...names: (string | undefined)[]) => names.filter(Boolean).join(' ');
 
 export function Card({ className, ...rest }: HTMLAttributes<HTMLDivElement>) {
-  return <div {...rest} className={join(styles.card, className)} />;
+  return <div data-card {...rest} className={join(styles.card, className)} />;
 }
 
 export interface CardHeaderProps {

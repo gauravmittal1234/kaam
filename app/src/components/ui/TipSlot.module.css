@@ -48,8 +48,9 @@
   color: var(--ink);
 }
 @media (max-width: 640px) {
+  /* An app does not explain itself on every screen: the tour and the (i) do that. */
   .tip {
-    padding-left: 12px;
+    display: none;
   }
   .whole {
     display: none;

@@ -414,7 +414,8 @@
 }
 @media (max-width: 640px) {
   /* The way back to where they came from takes the logo's place: see BackLink. */
-  :global(body):has([data-back]):not(:has([data-fill]:not([data-open]) [data-back])) .brand {
+  :global(body):has([data-back]):not(:has([data-fill]:not([data-open]) [data-back])) .brand,
+  :global(body):has([data-bar] h1) .brand {
     display: none;
   }
   /* The picture says it. The words stay for whoever hears the page. */
@@ -437,11 +438,36 @@
       0 0 0 2px var(--surface),
       0 0 0 4px var(--ind);
   }
+  /* The menu comes from the foot, over the bar there, with the way out always in sight. */
   .panel {
     position: fixed;
-    top: calc(var(--nav-h) + 4px);
-    right: 8px;
-    left: 8px;
+    inset: auto 0 0;
+    z-index: 40;
     width: auto;
+    max-height: calc(100dvh - 40px);
+    border: 0;
+    border-radius: 20px 20px 0 0;
+    animation: rise var(--enter) var(--ease);
+  }
+  .menu:has(> .panel:not([hidden]))::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    z-index: 40;
+    background: var(--backdrop);
+  }
+  .panel .group small {
+    display: none;
+  }
+  .panel > form {
+    position: sticky;
+    bottom: 0;
+    padding-bottom: calc(8px + env(safe-area-inset-bottom));
+    background: var(--surface);
+  }
+}
+@keyframes rise {
+  from {
+    transform: translateY(48px);
   }
 }

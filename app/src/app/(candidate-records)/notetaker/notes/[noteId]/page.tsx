@@ -24,6 +24,7 @@ export default async function NotesPage({ params }: { params: Promise<{ noteId: 
   return (
     <Stack>
       <PageHeader
+        isRecord
         back={{ href: '/notetaker', label: 'Interview notes' }}
         title={note.companyName}
         subtitle={`${note.roleTitle}, ${writeDay(note.heldOn)}`}
