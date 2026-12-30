@@ -22,6 +22,7 @@ import {
   waysOf,
 } from '@/modules/resumes/web-resume/parts';
 import {
+  capital,
   companyKey,
   cutFigure,
   nameOf as readName,
@@ -359,7 +360,7 @@ function Hero({
                 <li key={index} data-mark={answer}>
                   <a href={`#ask-${index + 1}`}>
                     <span>
-                      {text}
+                      {capital(text)}
                       <span className="visually-hidden">, {KIND_WORD[answer].toLowerCase()}</span>
                     </span>
                   </a>
@@ -695,7 +696,7 @@ function More({
             <Mark place={place} logos={logos} />
             <div>
               <h3>{place.title}</h3>
-              {place.org || place.dates ? (
+              {lines.length > 0 && (place.org || place.dates) ? (
                 <p>{[place.org, place.dates].filter(Boolean).join(', ')}</p>
               ) : null}
               {place.link ? (
@@ -715,7 +716,9 @@ function More({
                 <li key={text}>{text}</li>
               ))}
             </ul>
-          ) : null}
+          ) : (
+            <p>{[place.org, place.dates].filter(Boolean).join(', ')}</p>
+          )}
         </section>
       ))}
     </section>

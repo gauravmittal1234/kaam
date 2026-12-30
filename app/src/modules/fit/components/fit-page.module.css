@@ -157,13 +157,13 @@
 .best :global(.wr-figure-xl) {
   font-size: 46px;
 }
-.best :global(.wr-figure) :is(s, i) {
-  color: var(--on-soft);
+.page :global(.wr-figure) :is(s, i) {
+  color: var(--on-soft, var(--mute));
   font-style: normal;
   font-weight: 400;
   text-decoration: none;
 }
-.best :global(.wr-figure) :is(s, b) {
+.page :global(.wr-figure) :is(s, b) {
   font-weight: inherit;
   white-space: nowrap;
 }
@@ -171,7 +171,7 @@
   font-size: 0.46em;
   letter-spacing: -0.015em;
 }
-.best :global(.wr-said) {
+.page :global(.wr-said) {
   position: absolute;
   width: 1px;
   height: 1px;
@@ -407,6 +407,8 @@
   cursor: pointer;
 }
 .places {
+  /* Holds the words that are only for a screen reader inside the row that is swiped. */
+  position: relative;
   display: flex;
   gap: 32px;
   overflow-x: auto;
@@ -738,7 +740,7 @@ button.tab:hover b,
   gap: 0 64px;
   align-items: center;
   min-height: 92px;
-  padding: 16px 56px 16px 0;
+  padding: 16px 0;
   cursor: pointer;
   list-style: none;
 }
@@ -769,6 +771,7 @@ button.tab:hover b,
   overflow-wrap: anywhere;
 }
 .glimpse {
+  padding-right: 56px;
   display: flex;
   flex-wrap: wrap;
   gap: 2px 20px;
@@ -791,7 +794,7 @@ button.tab:hover b,
 .proof {
   display: grid;
   gap: 18px;
-  margin: -44px 56px 0 calc((100% - 120px) * 5 / 12 + 64px);
+  margin: -44px 56px 0 calc((100% - 64px) * 5 / 12 + 64px);
   padding-bottom: 32px;
   font: 400 21px/32px var(--body);
   text-wrap: pretty;
@@ -1051,6 +1054,9 @@ button.tab:hover b,
     gap: 4px;
     min-height: 0;
     padding: 18px 44px 18px 0;
+  }
+  .glimpse {
+    padding-right: 0;
   }
   .row h3,
   .gaps h3 {

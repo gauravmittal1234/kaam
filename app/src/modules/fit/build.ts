@@ -1,6 +1,7 @@
 import { contactItems } from '@/modules/resumes/build';
 import { publicSettings } from '@/modules/resumes/public-copy';
 import type { ResumeSettings, ResumeSource } from '@/modules/resumes/types';
+import { chartOf, cutFigure, shownOf } from '@/modules/resumes/web-resume/read';
 import { finder, ownPlaces } from './lines';
 import type { Answer, Draft, FitPage } from './types';
 
@@ -86,9 +87,16 @@ export function countLine(page: Pick<FitPage, 'asks' | 'isShort' | 'companyName'
 
 const LARGE_PAIRS = 3;
 
+/** 0 for a figure that can be drawn, then one that can be set large, a number, and words alone. */
+function plainness(text: string): number {
+  const line = { id: '', text, figure: cutFigure(text), shows: [] };
+  if (shownOf(line)) return chartOf(line) ? 0 : 1;
+  return /\d/.test(text) ? 2 : 3;
+}
+
 /**
  * The asks to be remembered by: answered in full by a line of the person's work, what the job must
- * have before what is nice, and a line with a number in it before one without. Each is shown large
+ * have before what is nice, and a line whose number can be drawn before one of words alone. Each is shown large
  * with a proof of its own, in the order the posting asks for them.
  */
 export function largest(page: FitPage): { ask: number; proof: number }[] {
@@ -100,7 +108,7 @@ export function largest(page: FitPage): { ask: number; proof: number }[] {
         : proofs.flatMap(({ text, place, line }, proof) =>
             line === null || page.places[place]?.kind === 'skills'
               ? []
-              : [{ ask, proof, text, rank: (isMust ? 0 : 2) + (/\d/.test(text) ? 0 : 1) }],
+              : [{ ask, proof, text, rank: (isMust ? 0 : 4) + plainness(text) }],
           ),
     )
     .sort((a, b) => a.rank - b.rank || a.ask - b.ask)

@@ -120,7 +120,7 @@ export interface WebDoc {
   stories: NonNullable<ResumeDocument['stories']>;
 }
 
-const UNIT = String.raw`(?:\s?(?:%|x\b|lakhs?\b|crores?\b|cr\b|lpa\b|k\b|mn?\b|million\b|billion\b|bn\b|per ?cent\b)(?:\s(?:crores?|lakhs?)\b)?)`;
+const UNIT = String.raw`(?:\s?(?:%|x\b|lakhs?\b|crores?\b|cr\b|lpa\b|k\b|mn?\b|million\b|billion\b|bn\b|per ?cent\b|[gtp]b\b)(?:\s(?:crores?|lakhs?)\b)?)`;
 const MONEY = String.raw`(?:₹|\$|€|£|\brs\.?\s?|\binr\s?|\busd\s?)`;
 const AMOUNT = String.raw`\d+(?:[.,]\d+)*`;
 const ONE = `${MONEY}?\\s?${AMOUNT}${UNIT}?\\+?`;
