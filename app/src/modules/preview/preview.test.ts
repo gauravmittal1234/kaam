@@ -4,7 +4,8 @@ import { closeDb, getPool } from '@/lib/db';
 import { createTestUser } from '@/test/users';
 import { resetDatabase } from '@/test/db';
 import { addCompany, addOpenRole } from '@/test/roles';
-import { chooseRoles, levelFor, nearRoles, yearsAsked, type Answers, type OpenRole } from './fit';
+import { levelFor, readYears } from '@/modules/matching';
+import { chooseRoles, nearRoles, type Answers, type OpenRole } from './fit';
 import { forgetRoles, isPreviewOn, previewRoles, searchRoles } from './index';
 
 const ANSWERS: Answers = { kind: 'product', years: 6, place: 'Bengaluru', lowestPayInr: null };
@@ -45,7 +46,7 @@ describe('the years a posting asks for', () => {
     ['Over 100 years of experience', null],
     ['9 to 3 years of experience', null],
     ['No number here', null],
-  ])('%s', (text, asked) => expect(yearsAsked(text)).toEqual(asked));
+  ])('%s', (text, asked) => expect(readYears({ title: '', descriptionText: text })).toEqual(asked));
 });
 
 describe('which jobs are chosen', () => {

@@ -1,6 +1,15 @@
 import { indiaCityOf, type MatchableRole } from '@/modules/roles';
-import { LEVEL_NAMES, levelOf, postedPayVerdict, roleFamilyOf } from '@/modules/matching';
-import { ANYWHERE, KINDS, MAX_YEARS, REMOTE, type Kind } from './choices';
+import {
+  isForFreshers,
+  LEVEL_NAMES,
+  levelFor,
+  levelOf,
+  postedPayVerdict,
+  readYears,
+  roleFamilyOf,
+  type YearsAsked,
+} from '@/modules/matching';
+import { ANYWHERE, KINDS, REMOTE, type Kind } from './choices';
 
 /**
  * Which open roles to show someone who has no account, from four answers and fixed rules. No AI,
@@ -27,31 +36,15 @@ export type OpenRole = Omit<MatchableRole, 'descriptionText' | 'contentHash'> & 
   asks: YearsAsked | null;
 };
 
-export interface YearsAsked {
-  min: number;
-  max: number | null;
-}
-
-/** "5+ years of experience", "3 to 5 years' experience", "minimum 4 yrs". Null: not said plainly. */
-export function yearsAsked(text: string): YearsAsked | null {
-  const found =
-    /(?<![\d.])(\d{1,2})\s*(?:\+|(?:-|–|to)\s*(\d{1,2})\s*\+?)?\s*(?:years?|yrs?)\b[^.\n]{0,60}?\bexperience\b/i.exec(
-      text,
-    );
-  if (!found) return null;
-  const min = Number(found[1]);
-  const max = found[2] === undefined ? null : Number(found[2]);
-  if (min > 25 || (max !== null && (max < min || max > MAX_YEARS))) return null;
-  return { min, max };
-}
-
-/** The level someone with these years usually has. */
-export const levelFor = (years: number): number =>
-  years < 2 ? 1 : years < 5 ? 2 : years < 9 ? 3 : years < 14 ? 4 : 5;
-
 const yearsText = (years: number) => (years === 1 ? '1 year' : `${years} years`);
 const asksText = ({ min, max }: YearsAsked) =>
-  max === null ? `${min}+ years` : `${min} to ${max} years`;
+  isForFreshers({ min, max })
+    ? 'Open to freshers'
+    : max === null
+      ? `Asks for ${min}+ years`
+      : max === min
+        ? `Asks for ${yearsText(min)}`
+        : `Asks for ${min} to ${yearsText(max)}`;
 
 export interface PreviewRole {
   roleId: number;
@@ -168,7 +161,7 @@ function judge(role: OpenRole, answers: Answers): Verdict | null {
     const { min, max } = role.asks;
     // Far more than a posting asks for is not a fit either, even where it names no upper end.
     const top = max === null ? min + 6 : max + 2;
-    const text = `Asks for ${asksText(role.asks)}. You have ${yearsText(years)}.`;
+    const text = `${asksText(role.asks)}. You have ${yearsText(years)}.`;
     if (years < min || years > top) {
       differs('years', text, 2);
       isFar = years < min - 3 || years > top + 3;
@@ -227,7 +220,7 @@ export function keep(role: MatchableRole, companyName: string): OpenRole {
     companyName,
     family: roleFamilyOf(role.title),
     level: levelOf(role.title),
-    asks: yearsAsked(descriptionText),
+    asks: readYears(role),
   };
 }
 

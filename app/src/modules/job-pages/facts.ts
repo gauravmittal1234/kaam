@@ -11,7 +11,7 @@ export interface Count {
   count: number;
 }
 
-/** Years asked for, as the first number the posting gives. */
+/** Years asked for: the least the posting gives, 0 where freshers may apply. */
 export const YEARS = [
   { slug: '0-2', name: 'Up to 2 years', from: 0, to: 2 },
   { slug: '3-5', name: '3 to 5 years', from: 3, to: 5 },
