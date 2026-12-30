@@ -10,7 +10,7 @@ import '../web-resume/creative.css';
 import '../web-resume/data.css';
 import '../web-resume/professional.css';
 import '../web-resume/base.css';
-import { tour } from './tour';
+import { showLine, tour } from './tour';
 import styles from './web-editor.module.css';
 
 /** Their photo and the logos of their companies: the same on every screen of the editor. */
@@ -28,6 +28,7 @@ export function PageScreen({
   isPlaying = false,
   onPlayed,
   story = null,
+  typed = '',
   ...region
 }: {
   document: ResumeDocument;
@@ -38,6 +39,8 @@ export function PageScreen({
   onPlayed?: () => void;
   /** The story that lies open over the page, while its owner writes it. */
   story?: string | null;
+  /** A line just typed: a moment after the last letter the page moves to where it stands. */
+  typed?: string;
 } & Pick<HTMLAttributes<HTMLDivElement>, 'role' | 'aria-label' | 'tabIndex'> & {
     'data-testid'?: string;
   }) {
@@ -78,6 +81,15 @@ export function PageScreen({
     if (!root) return;
     return enhance(root, { scroller: page.current, story, read: read.current });
   }, [drawn, story]);
+  const shown = useRef(typed);
+  useEffect(() => {
+    if (shown.current === typed) return;
+    const timer = setTimeout(() => {
+      shown.current = typed;
+      if (page.current && typed.trim()) showLine(page.current, typed);
+    }, 600);
+    return () => clearTimeout(timer);
+  }, [typed]);
   useEffect(() => {
     if (!isPlaying || !page.current) return;
     return tour(page.current, () => played.current?.());

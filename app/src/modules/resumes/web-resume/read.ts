@@ -1,6 +1,6 @@
 import { figureStrength, strongestLines } from '../figures';
 import { groupSkills } from '../skill-groups';
-import { fromTold, isTold, type ShowStory } from '../showcase';
+import { fromTold, isTold, jobKey, type ShowStory } from '../showcase';
 import { safeLink, videoLink, type VideoSite } from '../link';
 import type { ContactItem, ResumeDocument } from '../types';
 
@@ -514,7 +514,11 @@ export function largeLineOf(
   const first = doc.opening?.first;
   if (first && fits(first) && !isStock(first)) return { text: first, from: 'opening' };
   const headline =
-    doc.now && doc.headline && !isStock(doc.headline)
+    doc.now &&
+    doc.headline &&
+    !isStock(doc.headline) &&
+    // The title of their job stands under the name already.
+    doc.headline.trim().toLowerCase() !== doc.now.title.trim().toLowerCase()
       ? ({ text: doc.headline, from: 'headline' } as const)
       : null;
   // A long first sentence is read as text, and their headline is the large line.
@@ -553,16 +557,45 @@ export function statedYears(texts: readonly (string | null)[]): string | null {
   }
   return null;
 }
+const literal = (text: string) =>
+  text
+    .trim()
+    .replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+    .replace(/\s+/g, '\\s+');
+/**
+ * "Senior Product Manager with 7+ years of experience in marketplaces, payments and growth", where
+ * exactly this title and these years stand beside it already: what follows them, with a capital.
+ * Any other sentence stays as it is.
+ */
+export function withoutKnown(doc: Pick<WebDoc, 'now' | 'worked'>, text: string): string {
+  if (!doc.now || !doc.worked) return text;
+  const rest = new RegExp(
+    `^${literal(doc.now.title)},?\\s+with\\s+${literal(doc.worked)}\\s+(?:of\\s+)?(?:experience\\s+)?(?:in|across)\\s+(\\S.*)$`,
+    'is',
+  ).exec(text.trim())?.[1];
+  return rest ? capital(rest) : text;
+}
 const yearsIn = (text: string): number => {
   const digits = /\d+(?:\.\d)?/.exec(text)?.[0];
   if (digits) return Number(digits);
   return NUMBER_WORDS.findIndex((word) => new RegExp(`\\b${word}\\b`, 'i').test(text)) + 1;
 };
-/** For the editor: their own number and the one their dates give, when these are not the same. */
+/**
+ * For the editor: their own number and the one their dates give, when these are not the same. Where
+ * the dates are too loose to be counted, the year of the first job, if it is well before that number.
+ */
 export function yearsApart(
-  doc: Pick<WebDoc, 'worked' | 'isWorkedSaid' | 'counted'>,
-): { said: string; counted: string } | null {
-  if (!doc.isWorkedSaid || !doc.worked || !doc.counted) return null;
+  doc: Pick<WebDoc, 'worked' | 'isWorkedSaid' | 'counted' | 'jobs'>,
+): { said: string; counted: string } | { said: string; counted: null; since: number } | null {
+  if (!doc.isWorkedSaid || !doc.worked) return null;
+  if (!doc.counted) {
+    const jobs = doc.jobs?.items ?? [];
+    const since = Math.floor(Math.min(...jobs.flatMap((job) => job.start ?? [])));
+    const until = Math.max(...jobs.flatMap((job) => job.end ?? job.start ?? []));
+    return until - since >= yearsIn(doc.worked) + 2
+      ? { said: doc.worked, counted: null, since }
+      : null;
+  }
   const counted = /month/.test(doc.counted) ? 0 : yearsIn(doc.counted);
   return Math.floor(yearsIn(doc.worked)) === counted
     ? null
@@ -613,6 +646,35 @@ export function highlightOf({ line, job }: WebResult): {
     unit,
     label,
     by,
+  };
+}
+/**
+ * For the editor, from the page without the line they added: the job to ask about, which is the one
+ * they answered for already or else their latest job or project, and whether the page has a figure
+ * anywhere. A headline that counts their years is none.
+ */
+export function toAsk(
+  doc: WebDoc,
+  answered: string | null,
+): { key: string; name: string; line: string | null; hasFigure: boolean } | null {
+  const all = [...(doc.jobs?.items ?? []), ...(doc.projects?.items ?? [])];
+  const latest =
+    doc.now ?? [...(doc.jobs?.items ?? [])].sort((a, b) => (b.end ?? 0) - (a.end ?? 0))[0];
+  const job = all.find((each) => jobKey(each) === answered) ?? latest ?? doc.projects?.items[0];
+  if (!job) return null;
+  const typed = [
+    ...doc.stories.flatMap((story) => [story.line, ...story.changed, ...story.did]),
+    ...doc.good.map((one) => one.proof),
+    ...doc.lists.flatMap((list) => list.lines.map((line) => line.text)),
+  ];
+  return {
+    key: jobKey(job),
+    name: [job.title, job.company].filter(Boolean).join(', '),
+    line: bestLineOf(job)?.text ?? null,
+    hasFigure:
+      all.some((each) => each.lines.some((line) => line.figure)) ||
+      doc.stories.some((story) => story.result) ||
+      typed.some((text) => text && cutFigure(text)),
   };
 }
 /** The line that says most about one job: with a figure if there is one, or else the first. */

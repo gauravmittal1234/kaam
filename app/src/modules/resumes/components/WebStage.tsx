@@ -24,6 +24,7 @@ export function WebStage({
   isWork,
   onWork,
   story,
+  typed,
   photo,
 }: {
   document: ResumeDocument;
@@ -43,6 +44,8 @@ export function WebStage({
   onWork: (isOn: boolean) => void;
   /** The story being written: the page shows it open. */
   story: string | null;
+  /** The line just added to a job: the page shows where it went. */
+  typed: string;
   photo: ReactNode;
 }) {
   const table = useRef<HTMLElement>(null);
@@ -74,6 +77,7 @@ export function WebStage({
             isPlaying={isPlaying}
             onPlayed={() => setIsPlaying(false)}
             story={side === 'work' ? story : null}
+            typed={typed}
             role="region"
             aria-label="Preview of your page"
             tabIndex={0}
@@ -145,8 +149,11 @@ export function WebStage({
             <Palettes look={look} onChange={onChange} />
             {years ? (
               <p className={styles.years} data-testid="years-note">
-                You wrote {years.said}. Your job dates add up to {years.counted}. The page says{' '}
-                {years.said}.
+                You wrote {years.said}.{' '}
+                {years.counted !== null
+                  ? `Your job dates add up to ${years.counted}.`
+                  : `Your jobs go back to ${years.since}.`}{' '}
+                The page says {years.said}.
               </p>
             ) : null}
             {photo}

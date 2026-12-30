@@ -3,7 +3,7 @@ import type { ConfirmedProfile } from '@/modules/profile';
 import { DESIGN, renamedLook, WEB_DESIGNS, type WebLook } from './web-resume/designs';
 import { DEFAULT_REVIEW, reviewSettingsSchema } from './review/types';
 import { safeLink } from './link';
-import { showcaseSchema } from './showcase';
+import { addedSchema, NOTHING_ADDED, showcaseSchema } from './showcase';
 
 export { safeLink } from './link';
 
@@ -304,6 +304,8 @@ export const resumeSettingsSchema = z.object({
    * `showcaseOf` begins with the stories they told for their resume.
    */
   showcase: showcaseSchema.optional().catch(undefined),
+  /** A line of theirs for one job, on that page alone. */
+  added: addedSchema.default(NOTHING_ADDED).catch(NOTHING_ADDED),
   /** What the review aims at, and what the person chose to leave as it is. */
   review: reviewSettingsSchema.default(DEFAULT_REVIEW),
 });
@@ -321,6 +323,7 @@ export const DEFAULT_SETTINGS: ResumeSettings = {
   special: NO_SPECIAL,
   web: null,
   page: NO_PAGE_CHOICES,
+  added: NOTHING_ADDED,
   review: DEFAULT_REVIEW,
 };
 
@@ -464,6 +467,8 @@ export const publishSchema = z.object({
   isListed: z.boolean(),
   /** They know that the page shows no way to reach them, and want it so. */
   isUnreachable: z.boolean().default(false),
+  /** They were told that their page shows only their name, and want it all the same. */
+  isBare: z.boolean().default(false),
 });
 export type PublishInput = z.infer<typeof publishSchema>;
 

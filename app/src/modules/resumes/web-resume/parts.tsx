@@ -5,6 +5,7 @@ import {
   chartOf,
   highlightOf,
   isObjective,
+  largeLineOf,
   shownOf,
   type WebDoc,
   type WebJob,
@@ -13,6 +14,7 @@ import {
   type WebPart,
   type WebResult,
   type WebStory,
+  withoutKnown,
 } from './read';
 
 /**
@@ -113,6 +115,7 @@ const ICONS = {
   code: 'm7 6-4 4 4 4m6-8 4 4-4 4M11.3 4.5l-2.6 11',
   link: 'M10 2.8a7.2 7.2 0 1 0 0 14.4 7.2 7.2 0 0 0 0-14.4ZM3 10h14M10 3c2 2 2.9 4.4 2.9 7S12 15 10 17c-2-2-2.9-4.4-2.9-7S8 5 10 3Z',
   file: 'M10 3v9.5m-3.7-3.7L10 12.5l3.7-3.7M4 16.5h12',
+  down: 'M10 3.5v13m-5-5 5 5 5-5',
   out: 'M6 14 14 6m-6.5 0H14v6.5',
 } as const;
 export function Icon({ name }: { name: keyof typeof ICONS }) {
@@ -222,6 +225,11 @@ export function FootBar({ doc, downloadHref }: { doc: WebDoc; downloadHref: stri
       <Download href={downloadHref}>{mainContact(doc) ? 'PDF' : 'Resume PDF'}</Download>
     </div>
   );
+}
+
+/** Nobody to write to, so no closing band: the last line of the page on white. */
+export function PlainFoot({ children }: { children: ReactNode }) {
+  return children ? <footer className="wr-plain">{children}</footer> : null;
 }
 
 export const cityOf = (doc: WebDoc): string | null =>
@@ -675,11 +683,34 @@ export function briefOf(
 }
 
 /** What they do, in one line: their introduction, or the headline where the job does not say it. */
-export const leadOf = (doc: WebDoc): string | null =>
+const leadOf = (doc: WebDoc, hasYears: boolean): string | null =>
   doc.intro ??
   (doc.now && doc.headline && doc.headline.toLowerCase() !== doc.now.title.toLowerCase()
-    ? doc.headline
+    ? hasYears
+      ? withoutKnown(doc, doc.headline)
+      : doc.headline
     : null);
+/** Longer than this no line is set large beside a name. */
+const LONGEST_SAID = 170;
+/** The one sentence to set large where they have no figure, without what stands beside it already. */
+export function saidOf(doc: WebDoc, hasYears = true) {
+  const line = largeLineOf(doc, LONGEST_SAID, doc.top?.line);
+  return line && line.from !== 'work' && hasYears
+    ? { ...line, text: withoutKnown(doc, line.text) }
+    : line;
+}
+/** The lines under the role. What is set large beside them is not said again. */
+export function leadsOf(
+  doc: WebDoc,
+  said: { text: string; from: string } | null,
+  hasYears = true,
+): string[] {
+  const { lead } = summaryOf(doc);
+  const isOwn = lead.length > 0 && said?.from === 'opening';
+  return [leadOf(doc, hasYears), ...(isOwn ? (doc.opening?.rest ?? []) : lead)].filter(
+    (text): text is string => text !== null && text !== said?.text,
+  );
+}
 
 /** A summary this short is read under the name, and needs no part of its own. */
 const SHORT = 160;
@@ -687,16 +718,22 @@ const SHORT = 160;
  * Where the summary stands: under the name when it is short, after their work when it says what they
  * look for, and else where they put it.
  */
-export function summaryOf(doc: WebDoc): { lead: string[]; order: readonly WebPart[] } {
+export function summaryOf(doc: WebDoc): {
+  lead: string[];
+  order: readonly WebPart[];
+  /** It says what they look for, and follows their work. */
+  isAfter: boolean;
+} {
   const whole = doc.opening?.whole ?? [];
   const text = whole.join(' ');
   const last = doc.order.findLastIndex(isWork);
-  if (!text || text.length >= SHORT) return { lead: [], order: doc.order };
+  if (!text || text.length >= SHORT) return { lead: [], order: doc.order, isAfter: false };
   const order: WebPart[] = doc.order.filter((name) => name !== 'opening');
-  if (!isObjective(text)) return { lead: whole, order };
-  if (doc.order.indexOf('opening') > last) return { lead: [], order: doc.order };
+  if (!isObjective(text)) return { lead: whole, order, isAfter: false };
+  if (doc.order.indexOf('opening') > last)
+    return { lead: [], order: doc.order, isAfter: last >= 0 };
   order.splice(last, 0, 'opening');
-  return { lead: [], order };
+  return { lead: [], order, isAfter: true };
 }
 
 /** Where they were and when, the latest first. Before a first job: their projects, then study. */
@@ -723,6 +760,27 @@ export function pathOf(doc: WebDoc, most: number) {
           })),
         ];
   return rows.slice(0, most);
+}
+
+/**
+ * How many rows of jobs an opening list shows, and how many jobs are left for the row after them.
+ * That row takes the place of one, so a single job left over is shown itself.
+ */
+export function earlierOf(doc: WebDoc, most: number): { most: number; left: number } {
+  const count = doc.jobs?.items.length ?? 0;
+  return count <= most + 1
+    ? { most: Math.max(most, count), left: 0 }
+    : { most, left: count - most };
+}
+export function Earlier({ left, isPage }: { left: number; isPage: boolean }) {
+  return left > 0 ? (
+    <li className="is-more">
+      <Jump to="jobs" isPage={isPage}>
+        {left} earlier jobs
+        <Icon name="down" />
+      </Jump>
+    </li>
+  ) : null;
 }
 
 /** One figure alone, large, with what it is under it. */

@@ -57,6 +57,31 @@ export async function lockCandidateMatches(tx: DbOrTx, userId: number): Promise<
 }
 
 /**
+ * What a candidate was last scored by, and when. While it is the same, only jobs that are new
+ * or changed since are scored.
+ */
+export interface LastScoring {
+  /** A mark of the rules and of what the candidate said. Nothing can be read from it. */
+  by: string;
+  at: Date;
+  /** When every job was scored, not only the changed ones. */
+  allAt: Date;
+}
+
+export async function loadLastScoring(userId: number): Promise<LastScoring | null> {
+  const [row] = await getDb()
+    .select({
+      by: candidateMatchSummaries.scoredBy,
+      at: candidateMatchSummaries.scoredAt,
+      allAt: candidateMatchSummaries.allScoredAt,
+    })
+    .from(candidateMatchSummaries)
+    .where(eq(candidateMatchSummaries.userId, userId))
+    .limit(1);
+  return row?.by && row.at && row.allAt ? { by: row.by, at: row.at, allAt: row.allAt } : null;
+}
+
+/**
  * Write one recompute's results. Saved and dismissed are never touched. An AI note is
  * kept only while the match it describes is unchanged.
  *
@@ -71,6 +96,7 @@ export async function writeMatches(
   now: Date,
   /** Jobs whose stored match still stands. */
   same: number[] = [],
+  scoring: LastScoring | null = null,
 ): Promise<void> {
   await insertMatches(tx, userId, matches, now);
   // Roles this recompute did not consider: no longer the candidate's current matches.
@@ -98,13 +124,18 @@ export async function writeMatches(
         lt(roleMatches.updatedAt, new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000)),
       ),
     );
+  const summary = {
+    computedAt: now,
+    consideredCount: considered.length,
+    scoredBy: scoring?.by ?? null,
+    scoredAt: scoring?.at ?? null,
+    allScoredAt: scoring?.allAt ?? null,
+    updatedAt: now,
+  };
   await tx
     .insert(candidateMatchSummaries)
-    .values({ userId, computedAt: now, consideredCount: considered.length, updatedAt: now })
-    .onConflictDoUpdate({
-      target: candidateMatchSummaries.userId,
-      set: { computedAt: now, consideredCount: considered.length, updatedAt: now },
-    });
+    .values({ userId, ...summary })
+    .onConflictDoUpdate({ target: candidateMatchSummaries.userId, set: summary });
 }
 
 /** Of these jobs, the ones with a current match and nothing new since: posting, places, company. */
@@ -120,7 +151,9 @@ export async function loadUnchanged(
     INNER JOIN companies c ON c.id = r.company_id AND c.updated_at < ${at}
     WHERE m.user_id = ${userId} AND m.is_current AND m.role_id = ANY(${sql.param(roleIds)}::int[])
       AND NOT EXISTS (SELECT 1 FROM roles d
-        WHERE d.duplicate_of_role_id = r.id AND d.updated_at >= ${at})`);
+        WHERE d.duplicate_of_role_id = r.id AND d.updated_at >= ${at})
+      AND NOT EXISTS (SELECT 1 FROM role_locations l
+        WHERE l.role_id = r.id AND l.updated_at >= ${at})`);
   return rows.map((row) => row.id);
 }
 
