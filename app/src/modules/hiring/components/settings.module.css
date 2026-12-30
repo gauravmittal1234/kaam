@@ -9,7 +9,7 @@
   composes: tabs from '../../../components/ui/Tabs.module.css';
 }
 .cover .pages {
-  padding: 0 32px;
+  padding: 0 var(--pad);
   border-top: 1px solid var(--line);
 }
 .main {
@@ -59,7 +59,7 @@
 }
 /* The mark sits on the edge of the cover. */
 .company > :first-child {
-  margin-top: -32px;
+  margin-top: calc(-1 * var(--pad));
   box-shadow: 0 0 0 4px var(--surface);
 }
 .company > div {
@@ -109,7 +109,7 @@
   overflow-wrap: anywhere;
 }
 .about {
-  padding: 28px 32px;
+  padding: 28px var(--pad);
 }
 .about h2 {
   font: var(--t-section);
@@ -133,7 +133,7 @@
 .path {
   list-style: none;
   margin: 0;
-  padding: 28px 32px;
+  padding: 28px var(--pad);
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 24px;
@@ -169,7 +169,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 12px 24px;
-  padding: 20px 32px;
+  padding: 20px var(--pad);
   border-top: 1px solid var(--line);
 }
 .site > div:first-child {
@@ -196,7 +196,7 @@
   grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
   gap: 24px;
-  padding: 32px;
+  padding: var(--pad);
 }
 .person h1 {
   font: 600 28px/36px var(--disp);
@@ -211,7 +211,7 @@
   color: var(--mute);
 }
 .seenAs {
-  padding: 28px 32px 24px;
+  padding: 24px var(--pad);
   background: var(--ind-soft);
 }
 .seenAs h2 {
@@ -320,7 +320,7 @@
   color: var(--mute);
 }
 .again {
-  padding: 24px 32px;
+  padding: 24px var(--pad);
   display: grid;
   gap: 20px;
 }
@@ -396,7 +396,7 @@
   grid-template-columns: auto minmax(0, 1fr) minmax(0, 1.2fr) auto;
   align-items: center;
   gap: 4px 16px;
-  padding: 20px 32px;
+  padding: 20px var(--pad);
 }
 .team li + li {
   border-top: 1px solid var(--line);
@@ -642,13 +642,12 @@
     grid-template-columns: auto minmax(0, 1fr);
     padding: 0 16px 16px;
   }
-  .company > div {
-    padding-top: 12px;
+  .company:not([data-compact]) > div {
+    grid-column: 1 / -1;
+    padding-top: 0;
   }
   .company > .side {
-    grid-column: 1 / -1;
     justify-content: space-between;
-    padding-top: 0;
   }
   .companyName {
     font: 600 24px/30px var(--disp);

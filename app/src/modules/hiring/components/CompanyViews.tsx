@@ -448,7 +448,6 @@ export function HiringAccountView({
                 {name}
               </h1>
               <p>{account.jobTitle ?? 'Job title not given'}</p>
-              {company ? <p>{company.name}</p> : null}
             </div>
             <EditName fullName={account.displayName ?? ''} jobTitle={account.jobTitle ?? ''} />
           </div>
@@ -532,7 +531,7 @@ function WhoSeesWhat({ companyName }: { companyName: string }) {
     <section className={styles.who}>
       <h2>Who sees what</h2>
       <p>Everybody at {companyName} can do the same. No other company sees any of it.</p>
-      <Rooms>
+      <Rooms isEven>
         <Room door="shut" title="Only you" text="Not even your own team.">
           <RoomItem icon="star" title="Scores you have not handed in" />
         </Room>
@@ -551,7 +550,7 @@ function WhoSeesWhat({ companyName }: { companyName: string }) {
         >
           <RoomItem icon="chat" title="Messages, interview times and offers" />
         </Room>
-        <Room door="ajar" title="The candidate alone" text="Nobody on your team sees this.">
+        <Room door="shut" title="The candidate alone" text="Nobody on your team sees this.">
           <RoomItem icon="rupee" title="What they earn or hope to earn" />
         </Room>
       </Rooms>
@@ -567,7 +566,7 @@ export function TeamView({
   team,
   joinUrl,
 }: {
-  company: Standing | null;
+  company?: Standing | null;
   logo?: string | null;
   companyName: string;
   domain: string | null;

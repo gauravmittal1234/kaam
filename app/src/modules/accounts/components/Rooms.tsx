@@ -1,5 +1,7 @@
+'use client';
+
 import Link from 'next/link';
-import type { ReactNode } from 'react';
+import { useId, useState, type ReactNode } from 'react';
 import { Icon, type IconName } from '@/components/ui';
 import styles from './rooms.module.css';
 
@@ -37,7 +39,10 @@ export function Door({ state }: { state: DoorState }) {
   );
 }
 
-/** One room: who has the key, and what stands in it. The shut one is dark. */
+/**
+ * One room: who has the key, and what stands in it. On a phone the doors come first, all in one
+ * look, and a press shows what is behind one of them.
+ */
 export function Room({
   door,
   title,
@@ -49,16 +54,28 @@ export function Room({
   text: string;
   children: ReactNode;
 }) {
+  const [isOpen, setOpen] = useState(false);
+  const inside = useId();
   return (
-    <section className={styles.room} data-door={door}>
+    <section className={styles.room} data-door={door} data-open={isOpen || undefined}>
       <header>
         <Door state={door} />
         <div>
           <h3>{title}</h3>
           <p>{text}</p>
         </div>
+        <button
+          type="button"
+          className={styles.look}
+          aria-expanded={isOpen}
+          aria-controls={inside}
+          aria-label={`${title}: see what is in here`}
+          onClick={() => setOpen(!isOpen)}
+        >
+          <Icon name="down" />
+        </button>
       </header>
-      <ul>{children}</ul>
+      <ul id={inside}>{children}</ul>
     </section>
   );
 }
@@ -85,9 +102,18 @@ export function RoomItem({
   );
 }
 
-export function Rooms({ children, ...rest }: { children: ReactNode; 'data-testid'?: string }) {
+export function Rooms({
+  children,
+  isEven,
+  ...rest
+}: {
+  children: ReactNode;
+  /** Every room is as large as the next. Without it the first is dark and stands beside the rest. */
+  isEven?: boolean;
+  'data-testid'?: string;
+}) {
   return (
-    <div className={styles.rooms} data-testid={rest['data-testid']}>
+    <div className={styles.rooms} data-even={isEven || undefined} data-testid={rest['data-testid']}>
       {children}
     </div>
   );

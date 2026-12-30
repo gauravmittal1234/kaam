@@ -12,7 +12,7 @@
   background: var(--surface);
 }
 /* The first room is what nobody else sees: it stands beside all the others. */
-.room[data-door='shut'] {
+.rooms:not([data-even]) > .room[data-door='shut'] {
   grid-row: 1 / span 4;
   border-color: var(--ink);
   background: var(--ink);
@@ -31,7 +31,7 @@
   color: var(--ink2);
   text-wrap: pretty;
 }
-.room[data-door='shut'] header p {
+.rooms:not([data-even]) > .room[data-door='shut'] header p {
   color: var(--ind-band);
 }
 .room ul {
@@ -49,7 +49,7 @@
   padding: 8px 0;
   border-top: 1px solid var(--line);
 }
-.room[data-door='shut'] li {
+.rooms:not([data-even]) > .room[data-door='shut'] li {
   border-color: rgb(255 255 255 / 16%);
 }
 .room li > svg {
@@ -60,10 +60,10 @@
   color: var(--mute);
   transition: transform var(--fast) var(--ease);
 }
-.room[data-door='shut'] li > svg {
+.rooms:not([data-even]) > .room[data-door='shut'] li > svg {
   color: var(--mar);
 }
-.room[data-door='shut'] li > svg:last-child {
+.rooms:not([data-even]) > .room[data-door='shut'] li > svg:last-child {
   color: var(--ind-band);
 }
 .room li:hover > a ~ svg {
@@ -86,7 +86,7 @@
   outline-offset: 2px;
   border-radius: var(--r-sm);
 }
-.room[data-door='shut'] li:has(a:focus-visible) {
+.rooms:not([data-even]) > .room[data-door='shut'] li:has(a:focus-visible) {
   outline-color: var(--mar);
 }
 .what {
@@ -101,8 +101,13 @@
   grid-column: 2 / -1;
   text-align: left;
 }
-.room[data-door='shut'] .note {
+.rooms:not([data-even]) > .room[data-door='shut'] .note {
   color: var(--ind-band);
+}
+
+/* Only on a phone: the whole head is the button. */
+.look {
+  display: none;
 }
 
 /* ---- the door ---- */
@@ -132,17 +137,26 @@
 .knob {
   fill: #fff;
 }
-.door[data-state='shut'] :is(.jamb, .floor) {
+.rooms:not([data-even]) .door[data-state='shut'] :is(.jamb, .floor) {
   stroke: var(--ind-band);
 }
-.door[data-state='shut'] .knob {
+.rooms:not([data-even]) .door[data-state='shut'] .knob {
   fill: var(--mar);
+}
+@media (min-width: 1101px) {
+  .rooms:not([data-even]) .door[data-state='shut'] {
+    width: 72px;
+    height: 96px;
+  }
+  .rooms:not([data-even]) > .room[data-door='shut'] h3 {
+    font: 600 24px/32px var(--disp);
+  }
 }
 @media (max-width: 1100px) {
   .rooms {
     grid-template-columns: minmax(0, 1fr);
   }
-  .room[data-door='shut'] {
+  .rooms:not([data-even]) > .room[data-door='shut'] {
     grid-row: auto;
   }
 }
@@ -151,7 +165,45 @@
     gap: 12px;
   }
   .room {
-    padding: 20px 16px 8px;
+    padding: 16px;
+  }
+  .room header {
+    position: relative;
+  }
+  .room header > div {
+    flex: 1;
+    min-width: 0;
+  }
+  .room h3 {
+    font: var(--t-section);
+  }
+  .look {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 32px;
+    height: 44px;
+  }
+  .look::after {
+    content: '';
+    position: absolute;
+    inset: -16px;
+    border-radius: 16px;
+  }
+  .look:focus-visible {
+    outline: 0;
+  }
+  .look:focus-visible::after {
+    outline: 2px solid var(--ind);
+  }
+  .look svg {
+    transition: transform var(--menu) var(--ease);
+  }
+  .room[data-open] .look svg {
+    transform: rotate(180deg);
+  }
+  .room:not([data-open]) > ul {
+    display: none;
   }
   .room li {
     min-height: 56px;
