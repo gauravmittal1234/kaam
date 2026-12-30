@@ -22,7 +22,7 @@ test('How it works can be tried: nothing goes before Send, and nothing is kept',
   await expectNoSidewaysScroll(page);
   await it.getByRole('button', { name: 'Next', exact: true }).click();
   await expect(it.getByRole('status')).toContainText('Still only yours.');
-  await it.getByRole('button', { name: 'Send it' }).click();
+  await it.getByRole('button', { name: 'Send it', exact: true }).click();
   await expect(it.getByRole('status')).toContainText('Your yes sent it.');
   await it.getByRole('button', { name: 'Next', exact: true }).click();
   await it.getByRole('slider').fill('6');
