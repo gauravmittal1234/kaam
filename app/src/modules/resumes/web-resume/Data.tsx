@@ -7,6 +7,7 @@ import {
   Download,
   groupsOf,
   headings,
+  Highlight,
   JobLines,
   Jump,
   leadOf,
@@ -21,16 +22,19 @@ import {
   Stories,
   StoryFace,
   StoryLink,
+  summaryOf,
   Video,
   Ways,
   type DesignProps,
 } from './parts';
 import {
+  highlightOf,
   measureOf,
   shownOf,
   type WebChange,
   type WebCount,
   type WebJob,
+  type WebLine,
   type WebPart,
 } from './read';
 
@@ -38,7 +42,8 @@ import {
 const MOST_STEPS = 5;
 /** One change or one count alone is no picture of a career. */
 const ENOUGH_DRAWN = 2;
-const ENOUGH_LINES = 5;
+/** With fewer lines of work they are all read at a glance, and there is nothing to search. */
+const ENOUGH_LINES = 10;
 
 type Dated = WebJob & { start: number; end: number };
 const isDated = (job: WebJob): job is Dated => job.start !== null && job.end !== null;
@@ -48,8 +53,10 @@ const spanOf = (jobs: Dated[]) => ({
 });
 
 /** What a job is known for in a few words: what it changed, then how large it was. */
-function factsOf(job: WebJob, counts: WebCount[], most: number) {
+function factsOf(job: WebJob, counts: WebCount[], most: number, top: WebLine | null) {
   const changed = job.lines.flatMap((line) => {
+    // It stands large beside the name.
+    if (line === top) return [];
     const [shown, name] = [shownOf(line), measureOf(line, 48)];
     if (!shown || !name) return [];
     return [
@@ -58,6 +65,7 @@ function factsOf(job: WebJob, counts: WebCount[], most: number) {
   });
   const sizes = counts
     .filter((one) => one.from === (job.company ?? job.title))
+    .filter(({ text, what }) => !top || !top.text.includes(`${text} ${what}`))
     .map(({ text, what }) => ({ text, name: what }));
   return [...changed, ...sizes].slice(0, most);
 }
@@ -99,14 +107,24 @@ function Track({ jobs, from, to }: { jobs: Dated[]; from: number; to: number }) 
 }
 
 /** The jobs from the first to the present one: wider for longer, higher for later. */
-function Climb({ jobs, counts, Item }: { jobs: Dated[]; counts: WebCount[]; Item: 'h3' | 'h4' }) {
+function Climb({
+  jobs,
+  counts,
+  top,
+  Item,
+}: {
+  jobs: Dated[];
+  counts: WebCount[];
+  top: WebLine | null;
+  Item: 'h3' | 'h4';
+}) {
   const steps = [...jobs].sort((a, b) => a.start - b.start);
   const longest = Math.max(...steps.map((job) => job.end - job.start));
   return (
-    <div className="da-climb">
+    <div className={`da-climb is-${steps.length}`}>
       {steps.map((job, index) => {
         const height = 24 + (76 * (index + 1)) / steps.length;
-        const facts = factsOf(job, counts, index);
+        const facts = factsOf(job, counts, index, top);
         return (
           <button
             key={job.id}
@@ -189,7 +207,8 @@ const linesIn = (jobs: WebJob[]) => jobs.reduce((sum, job) => sum + job.lines.le
 export function Data({ doc, level, isPage, downloadHref, foot }: DesignProps) {
   const { Name, Title, Item } = headings(level);
   const main = mainContact(doc);
-  const lead = leadOf(doc);
+  const summary = summaryOf(doc);
+  const lead = [leadOf(doc), ...summary.lead].filter((text) => text !== null);
   const jobs = doc.jobs?.items ?? [];
   const projects = doc.projects?.items ?? [];
   const all = [...jobs, ...projects];
@@ -201,11 +220,18 @@ export function Data({ doc, level, isPage, downloadHref, foot }: DesignProps) {
   const skills = doc.skills?.proven ?? [];
   const usedIn = (key: string) => dated.filter((job) => job.shows.includes(key));
   const isDrawn = hasCareer && skills.length > 2;
-  const groups = groupsOf(doc.order);
+  const groups = groupsOf(summary.order);
   const [work] = doc.order.filter((name) => name === 'jobs' || name === 'projects');
   const isLong = linesIn(all) >= ENOUGH_LINES;
   const facts: [string, string][] =
-    doc.good.length > 0 ? doc.good.map(({ what, proof }) => [what, proof]) : briefOf(doc);
+    doc.good.length > 0
+      ? doc.good.map(({ what, proof }) => [what, proof])
+      : // The city stands under the name.
+        briefOf(doc, { hasCity: false });
+  // Their best figure stands large beside the name, and with a photo only when nothing is drawn.
+  const isBare = !hasCareer && changes.length === 0 && counts.length === 0;
+  const top = (isBare || !doc.photo) && doc.top && highlightOf(doc.top) ? doc.top : null;
+  const isCards = jobs.length === 0 && projects.length > 1;
   const nav: [string, string][] = [
     ...(hasCareer ? [['career', 'Career'] as [string, string]] : []),
     ...(changes.length > 0 ? [['results', 'Results'] as [string, string]] : []),
@@ -238,20 +264,22 @@ export function Data({ doc, level, isPage, downloadHref, foot }: DesignProps) {
             </div>
           ) : null}
         </div>
-        {isLong ? (
-          <p className="da-said wr-live">
-            <span
-              aria-live="polite"
-              data-said="always"
-              data-one="line of work"
-              data-many="lines of work"
-            />
+        {all.length > 0 ? (
+          <p className={`da-said wr-live${isLong ? '' : ' is-short'}`}>
+            {isLong ? (
+              <span
+                aria-live="polite"
+                data-said="always"
+                data-one="line of work"
+                data-many="lines of work"
+              />
+            ) : null}
             <button type="button" data-all="" hidden>
               Show all
             </button>
           </p>
         ) : null}
-        <div className="da-all">
+        <div className={`da-all${isCards ? ' is-cards' : ''}`}>
           {all.map((job) => (
             <article
               key={job.id}
@@ -364,14 +392,21 @@ export function Data({ doc, level, isPage, downloadHref, foot }: DesignProps) {
           <Reach doc={doc} />
         </div>
       </header>
-      <div className={`da-in da-who${doc.photo ? ' has-photo' : ''}`} {...part('top', isPage)}>
+      <div
+        className={`da-in da-who${doc.photo ? ' has-photo' : top ? ' has-top' : ''}`}
+        {...part('top', isPage)}
+      >
         <div>
           <Name>{doc.name}</Name>
           <p className="da-role">
             {doc.now?.title ?? doc.headline}
             <span>{[doc.now?.company, cityOf(doc)].filter(Boolean).join(', ')}</span>
           </p>
-          {lead ? <p className="da-lead">{lead}</p> : null}
+          {lead.map((text, index) => (
+            <p key={index} className="da-lead">
+              {text}
+            </p>
+          ))}
           {doc.note && doc.good.length > 0 ? (
             <p className="da-lead">Looking for: {doc.note}</p>
           ) : null}
@@ -379,6 +414,7 @@ export function Data({ doc, level, isPage, downloadHref, foot }: DesignProps) {
             <Reach doc={doc} />
             <Download href={downloadHref} />
           </div>
+          {top && doc.photo ? <Highlight result={top} className="da-top" /> : null}
           {facts.length > 0 ? (
             <dl className="da-three">
               {facts.map(([title, text]) => (
@@ -393,22 +429,25 @@ export function Data({ doc, level, isPage, downloadHref, foot }: DesignProps) {
         {doc.photo ? (
           // eslint-disable-next-line @next/next/no-img-element -- the page is one plain document
           <img src={doc.photo} alt={doc.name} width={1200} height={1200} />
+        ) : top ? (
+          <Highlight result={top} className="da-top" />
         ) : null}
       </div>
       {hasCareer ? (
         <section className="da-sec" {...part('career', isPage)}>
           <div className="da-in">
             <Title>
-              {doc.worked ? `${doc.worked} of work, ` : 'The work, '}
+              {doc.counted && !doc.isWorkedSaid ? `${doc.counted} of work, ` : 'The work, '}
               {dated.length <= MOST_STEPS ? 'step by step' : 'year by year'}
             </Title>
             {dated.length <= MOST_STEPS ? (
               <>
                 <p className="da-sub">
-                  Wider means longer. Higher means later.
+                  Wider means longer. <span className="da-on-wide">Higher means later.</span>
+                  <span className="da-on-phone">Latest first.</span>
                   <span className="wr-live"> Press a step to read that job.</span>
                 </p>
-                <Climb jobs={dated} counts={doc.counts} Item={Item} />
+                <Climb jobs={dated} counts={doc.counts} top={top?.line ?? null} Item={Item} />
               </>
             ) : (
               <>

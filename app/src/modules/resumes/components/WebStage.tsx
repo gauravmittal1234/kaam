@@ -1,10 +1,11 @@
 'use client';
 
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { ButtonLink, Icon, Segmented } from '@/components/ui';
 import phone from '@/components/ui/phone.module.css';
 import type { ResumeDocument } from '../types';
 import { DESIGN, WEB_DESIGNS, type WebLook } from '../web-resume/designs';
+import { readDocument, yearsApart } from '../web-resume/read';
 import { Palettes } from './DesignGallery';
 import { PageScreen } from './PageScreen';
 import styles from './web-editor.module.css';
@@ -48,6 +49,7 @@ export function WebStage({
   const [isPlaying, setIsPlaying] = useState(false);
   const [other, setOther] = useState<'look' | 'words'>('look');
   const side = isWork ? 'work' : other;
+  const years = useMemo(() => yearsApart(readDocument(document)), [document]);
   const info = DESIGN[look.design];
   const colour = info.palettes.find((palette) => palette.id === look.palette)?.swatch;
   // Colours of the person's own page, so they are no tokens. Set here: the page allows no `style`.
@@ -141,6 +143,12 @@ export function WebStage({
             <h2>{info.label}</h2>
             <p className={phone.wide}>{info.note}</p>
             <Palettes look={look} onChange={onChange} />
+            {years ? (
+              <p className={styles.years} data-testid="years-note">
+                You wrote {years.said}. Your job dates add up to {years.counted}. The page says{' '}
+                {years.said}.
+              </p>
+            ) : null}
             {photo}
           </div>
         )}
