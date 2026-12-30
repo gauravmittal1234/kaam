@@ -17,7 +17,6 @@
 
 /* ---- the toolbar ---- */
 .viewMenu,
-.bar > .finder,
 .wantsPhone {
   display: none;
 }
@@ -498,7 +497,7 @@
   .close button {
     min-height: 44px;
   }
-  /* One line: which jobs, and two icons. The field takes a line of its own once asked for. */
+  /* One line: which jobs, and the filters, which have the field for a role or a company too. */
   .toolbar {
     margin-inline: calc(-1 * var(--gutter));
     margin-top: -8px;
@@ -510,9 +509,6 @@
   }
   .bar > nav {
     display: none;
-  }
-  .bar > .finder {
-    display: inline-flex;
   }
   .viewMenu {
     position: relative;
@@ -541,7 +537,7 @@
     flex: none;
     pointer-events: none;
   }
-  .bar > :is(.finder, .filters) {
+  .bar > .filters {
     border-color: transparent;
     background: none;
     box-shadow: none;
@@ -565,11 +561,6 @@
     right: 0;
   }
   .search {
-    order: 1;
-    flex: 0 0 calc(100% - 8px);
-    margin-bottom: 8px;
-  }
-  .search:not([data-open]) {
     display: none;
   }
   .onChip {

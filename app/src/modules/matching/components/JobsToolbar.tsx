@@ -2,8 +2,9 @@
 
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useOptimistic, useRef, useState, useTransition, type ReactNode } from 'react';
+import { useOptimistic, useState, useTransition, type FormEvent, type ReactNode } from 'react';
 import { Button, Drawer, Field, Icon, Segmented } from '@/components/ui';
+import phone from '@/components/ui/phone.module.css';
 import { ENGAGEMENT_LABEL, ENGAGEMENTS } from '@/lib/engagement';
 import { withoutFacet, type FacetCounts, type SetFilter } from '../facets';
 import { filtersToQuery } from '../format';
@@ -39,7 +40,8 @@ export interface FilterChoices {
 }
 
 /**
- * Which jobs: the four lists, a search, and one button for every filter. The choices are kept
+ * Which jobs: the four lists, a search (on a phone among the filters), and one button for every
+ * filter. The choices are kept
  * in the address, so a filtered list can be bookmarked; they describe roles and companies, and
  * nothing personal goes there. The search works before scripts have loaded.
  */
@@ -62,9 +64,10 @@ export function JobsToolbar({
 }) {
   const router = useRouter();
   const [isOpen, setIsOpen] = useState(false);
-  // On a phone the field comes when it is asked for.
-  const [isFinding, setFinding] = useState(filters.search !== '');
-  const form = useRef<HTMLFormElement>(null);
+  const find = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    go({ search: String(new FormData(event.currentTarget).get('q') ?? '').trim() });
+  };
   const [isPending, start] = useTransition();
   // What was pressed shows at once; the list follows.
   const [shown, setShown] = useOptimistic(filters);
@@ -103,22 +106,6 @@ export function JobsToolbar({
           </select>
           <Icon name="down" size="sm" />
         </label>
-        <Button
-          iconOnly
-          className={styles.finder}
-          aria-label="Search these jobs"
-          aria-expanded={isFinding}
-          onClick={() => {
-            setFinding(!isFinding);
-            if (!isFinding) {
-              requestAnimationFrame(() =>
-                form.current?.querySelector<HTMLInputElement>('[type="search"]')?.focus(),
-              );
-            }
-          }}
-        >
-          <Icon name="search" />
-        </Button>
         <Segmented
           label="Which matches to show"
           current={filters.view}
@@ -131,17 +118,12 @@ export function JobsToolbar({
           }))}
         />
         <form
-          ref={form}
-          data-open={isFinding || undefined}
           method="get"
           action="/matches"
           role="search"
           className={styles.search}
           aria-busy={isPending}
-          onSubmit={(event) => {
-            event.preventDefault();
-            go({ search: String(new FormData(event.currentTarget).get('q') ?? '').trim() });
-          }}
+          onSubmit={find}
         >
           {[...new URLSearchParams(filtersToQuery(filters, { search: '', page: 1 }))].map(
             ([name, value]) => (
@@ -230,6 +212,18 @@ export function JobsToolbar({
         }
       >
         <div className={styles.sheet}>
+          {/* A phone has one magnifier, in the top bar, for every job. This list is narrowed here. */}
+          <form role="search" className={phone.phone} onSubmit={find}>
+            <Field
+              key={filters.search}
+              label="Role or company"
+              name="q"
+              type="search"
+              enterKeyHint="search"
+              defaultValue={filters.search}
+              maxLength={80}
+            />
+          </form>
           <Chips legend="Sort by">
             {(['best', 'newest'] as const).map((sort) => (
               <Chip

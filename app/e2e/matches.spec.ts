@@ -6,7 +6,6 @@ import {
   expectNoSidewaysScroll,
   openRole,
   signInAsNew,
-  openMore,
   isPhone,
 } from './helpers';
 
@@ -172,9 +171,15 @@ test('a candidate sees ranked matches with reasons, filters, saves, dismisses wi
   await expect(rows(page)).toHaveCount(7);
 
   // Search and sort.
-  await openMore(page, 'Search these jobs');
-  await page.getByLabel('Search roles and companies').fill('quillstack');
-  await page.getByLabel('Search roles and companies').press('Enter');
+  // Among the filters on a phone, where the one magnifier is that of the top bar.
+  if (isPhone(page)) sheet = await openFilters(page);
+  const field = isPhone(page)
+    ? sheet.getByLabel('Role or company')
+    : page.getByLabel('Search roles and companies');
+  await field.fill('quillstack');
+  await field.press('Enter');
+  await expect(page).toHaveURL(/\bq=quillstack(&|$)/);
+  if (isPhone(page)) await sheet.getByRole('button', { name: /^Show 2/ }).click();
   await expect(rows(page)).toHaveCount(2);
   sheet = await openFilters(page);
   await sheet.getByRole('radio', { name: 'Newest first' }).check();
