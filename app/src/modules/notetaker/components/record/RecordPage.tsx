@@ -254,7 +254,7 @@ function Before({
                 few minutes are enough, in English, Hindi or both. Rolish sorts it into notes.
               </span>
               <span className={phone.phone}>
-                What they asked, what you said, what comes next. English, Hindi or both.
+                What they asked, what you said, what comes next. Only your voice is recorded.
               </span>
             </p>
           </Step>
