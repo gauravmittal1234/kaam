@@ -443,6 +443,27 @@
 .write h2 {
   font: var(--t-row);
 }
+@media (max-width: 640px) {
+  /* A row that opens: all of it is pressed. The words of the button are heard. */
+  .write {
+    position: relative;
+    flex-wrap: nowrap;
+  }
+  .write button {
+    position: static;
+    min-height: 0;
+    padding: 0;
+    border: 0;
+    background: none;
+    box-shadow: none;
+    color: var(--mute);
+  }
+  .write button::after {
+    content: '';
+    position: absolute;
+    inset: -8px 0;
+  }
+}
 .writing {
   display: grid;
   gap: 16px;

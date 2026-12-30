@@ -355,7 +355,9 @@ export function PitchReview({
               </Card>
             ))
           : null}
-        <div className={styles.after}>{hasWords ? below : ownWay}</div>
+        <div className={styles.after} data-ways={hasWords ? undefined : ''}>
+          {hasWords ? below : ownWay}
+        </div>
       </Stack>
     </PitchWorkspace>
   );

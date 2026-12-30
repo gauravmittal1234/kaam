@@ -391,9 +391,62 @@
   }
   .row {
     grid-template-columns: 48px minmax(0, 1fr) 44px;
-    gap: 6px 12px;
-    padding: 16px;
+    gap: 0 12px;
+    padding: 14px 16px;
     align-items: start;
+  }
+  /* Rows from edge to edge, under a white strip to find one in. */
+  .directory {
+    gap: 8px;
+  }
+  .tools {
+    margin: -8px calc(-1 * var(--gutter)) 0;
+    padding: 12px var(--gutter);
+    background: var(--surface);
+  }
+  .groups button {
+    border-color: transparent;
+    background: var(--sunken);
+  }
+  .list {
+    margin-inline: calc(-1 * var(--gutter));
+    border-inline: 0;
+    border-radius: 0;
+  }
+  .list > .row {
+    border-radius: 0;
+  }
+  .row > :first-child {
+    grid-row: 1 / 3;
+  }
+  .who p {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .who .signs {
+    display: none;
+  }
+  .jobs {
+    grid-column: 2 / -1;
+  }
+  .jobs p {
+    gap: 0;
+    white-space: pre;
+  }
+  .jobs p > b {
+    font: inherit;
+    color: inherit;
+  }
+  .jobs p > strong {
+    padding: 0;
+    background: none;
+    font: 600 14px/20px var(--body);
+  }
+  .jobs p > :is(strong, span)::before {
+    content: ' · ';
+    color: var(--mute);
+    font-weight: 400;
   }
   .jobs small {
     display: none;
@@ -417,7 +470,12 @@
     gap: 0;
   }
   .follow button[aria-pressed='true'] {
+    border-color: transparent;
+    background: none;
     color: var(--ind);
+  }
+  .follow button[aria-pressed='true'] svg {
+    fill: currentColor;
   }
   .follow button svg {
     width: 20px;

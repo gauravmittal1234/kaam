@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useDeferredValue, useEffect, useState } from 'react';
-import { CompanyMark, Icon, Sparkline, useReorder } from '@/components/ui';
+import { CompanyMark, Icon, Short, Sparkline, useReorder, Wide } from '@/components/ui';
 import { shownName } from '@/lib/shown-name';
 import { FollowButton } from '@/modules/job-search/components/FollowButton';
 import styles from './directory.module.css';
@@ -138,9 +138,6 @@ export function Directory({
 }
 
 function Row({ one }: { one: DirectoryCompany }) {
-  const facts = [one.industry, one.fundingStage, one.sizeBand && `${one.sizeBand} people`].filter(
-    Boolean,
-  );
   return (
     <li className={styles.row} data-move-key={one.id} data-testid="company-row">
       <CompanyMark name={one.name} size="lg" logo={one.logo} />
@@ -148,7 +145,7 @@ function Row({ one }: { one: DirectoryCompany }) {
         <h2>
           <Link href={`/companies/${one.id}`}>{shownName(one.name)}</Link>
         </h2>
-        <p>{facts.join(' · ') || 'Nothing published about its size or stage yet'}</p>
+        <Facts one={one} />
         {one.known > 0 || one.answers ? (
           <p className={styles.signs}>
             {one.known > 0 ? (
@@ -170,6 +167,7 @@ function Row({ one }: { one: DirectoryCompany }) {
         <p>
           <b>{one.jobs.toLocaleString('en-IN')}</b> open
           {one.fits > 0 ? <strong>{one.fits.toLocaleString('en-IN')} fit you</strong> : null}
+          {one.known > 0 ? <Short>You know {one.known}</Short> : null}
         </p>
         <small>
           {one.jobs === 0
@@ -194,9 +192,47 @@ function Row({ one }: { one: DirectoryCompany }) {
         </small>
       </div>
       <div className={styles.follow}>
-        <FollowButton companyId={one.id} name={one.name} isFollowed={one.isFollowed} size="sm" />
+        <FollowButton
+          companyId={one.id}
+          name={one.name}
+          isFollowed={one.isFollowed}
+          size="sm"
+          isMark
+        />
       </div>
     </li>
+  );
+}
+
+/** What it does, its stage and its size. A phone leaves the stage out: one line has no room. */
+function Facts({ one }: { one: DirectoryCompany }) {
+  const { industry, fundingStage, sizeBand } = one;
+  if (!industry && !fundingStage && !sizeBand) {
+    return (
+      <p>
+        <Wide>Nothing published about its size or stage yet</Wide>
+        <Short>Size not published</Short>
+      </p>
+    );
+  }
+  return (
+    <p>
+      {industry}
+      {fundingStage ? (
+        <Wide>
+          {industry ? ' · ' : null}
+          {fundingStage}
+        </Wide>
+      ) : null}
+      {sizeBand ? (
+        <>
+          {industry ? ' · ' : fundingStage ? <Wide> · </Wide> : null}
+          {sizeBand}
+          {industry ? <Wide> people</Wide> : ' people'}
+        </>
+      ) : null}
+      {!industry && !sizeBand ? <Short>{fundingStage}</Short> : null}
+    </p>
   );
 }
 
