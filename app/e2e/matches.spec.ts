@@ -286,7 +286,8 @@ test('a candidate sees ranked matches with reasons, filters, saves, dismisses wi
   await expect(page.getByRole('heading', { name: 'Also in your favour' })).toBeHidden();
   await page.getByRole('button', { name: 'See all the reasons' }).click();
   await expect(page.getByRole('heading', { name: 'Also in your favour' })).toBeVisible();
-  await expect(page.getByText('Senior level, the same as a role you asked for.')).toBeVisible();
+  // The posting and the profile both state years, so those are compared and not the level.
+  await expect(page.getByText('Asks for 5 years. You have 8.')).toBeVisible();
   await expect(page.getByRole('heading', { name: 'What’s missing' })).toBeVisible();
   await expect(page.getByText('Nothing we compared is missing.')).toBeVisible();
   // The posting's own pay, exactly as posted.
