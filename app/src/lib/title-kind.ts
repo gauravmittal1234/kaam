@@ -1,3 +1,4 @@
+import { remember } from './remember';
 import { familyByName } from './title-words';
 
 /** The kind of work and the level a job title names, by fixed rules. */
@@ -57,14 +58,14 @@ export const spacedTitle = (title: string) =>
     .replace(/\b(senior|lead)(?=(?:administrator|engineer|developer|consultant|analyst)\b)/g, '$1 ')
     .replace(/\b(sde|sdet|swe|mts)[-_]?(?=[1-5iv]+\b)/g, '$1 ');
 
-export function roleFamilyOf(title: string): string | null {
+export const roleFamilyOf = remember((title): string | null => {
   // Names used in India come first: an "accounts executive" is not an account executive.
   const named = familyByName(title);
   if (named) return named;
   const text = spacedTitle(title);
   for (const [family, pattern] of FAMILIES) if (pattern.test(text)) return family;
   return familyByName(title, true);
-}
+});
 
 export const LEVEL_NAMES = [
   'Internship',

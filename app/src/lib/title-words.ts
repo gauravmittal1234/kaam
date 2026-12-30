@@ -1,3 +1,5 @@
+import { remember } from './remember';
+
 /**
  * The many names one job has in India, most of all outside tech and for freshers. Matching and
  * search both go by these, so "Telecaller" finds "Tele Sales Executive". Plain word lists: two
@@ -428,7 +430,7 @@ function nameIn(text: string) {
       : words.includes(one.words) || words.includes(one.plural),
   );
 }
-const groupIn = (text: string): number | null => nameIn(text)?.group ?? null;
+const groupIn = remember((text): number | null => nameIn(text)?.group ?? null);
 
 /** Which of the jobs above a title is, by its number. What comes before a dash or comma decides. */
 const groupOf = (title: string): number | null => groupIn(cut(title)) ?? groupIn(title);
