@@ -48,7 +48,7 @@ TICK = '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l
 
 def _month(free, more, name=''):
     """One month as small pages, five to a row. The white row is free, the coloured rows come from the pass."""
-    return f'<span class="px-m">{"<i></i>" * free}{"<i class="px-x"></i>" * more}{f"<em>{name}</em>" if name else ""}</span>'
+    return f'<span class="px-m">{"<i></i>" * free}{"<i class='px-x'></i>" * more}{f"<em>{name}</em>" if name else ""}</span>'
 def _card(c, i, tray, title, price, term, button, items):
     return f"""<li class="px-c {c}" data-i="{i}">{tray}<div class="px-b"><h2>{title}</h2><p class="px-p">{price}</p><p class="px-t">{term}</p>{button}<ul>{"".join(f"<li>{x}</li>" for x in items)}</ul></div></li><!--c-->"""
 
@@ -97,7 +97,7 @@ def show(audience):
         right = """<div class="px-doc"><h3 class="px-tag">The email</h3><p class="px-to"><span>To</span> Hiring manager</p><p class="px-to"><span>Subject</span> <b>An idea for the payments role</b></p><p>Hello,</p><p>Your post says this role starts with meeting customers. I wrote down how I would spend the first two weeks.</p><p>Could we talk for 20 minutes?</p><p>Aarav</p></div>"""
     else:
         head = ('This is what each applicant sends', 'An idea for your team first, and the resume second. Your team marks both on one scorecard.')
-        left = _resume('Ishita Rao', 'Product manager, 6 years', [('Payments start-up', '<mark>First sale in three days, not nine</mark>'), ('Grocery app', 'Ran the sign-up team, five people')])
+        left = _resume('Ishita Rao', 'Product manager, 6 years', [('Payments start-up', '<mark>First sale in three days, not nine</mark>'), ('Grocery app', 'Led the team for new customers, five people')])
         dots = lambda n: f'<i class="px-dots" role="img" aria-label="{n} of 4">' + ''.join(f'<i{" class=on" if j < n else ""}></i>' for j in range(4)) + '</i>'
         right = '<div class="px-doc"><h3 class="px-tag">Your scorecard</h3><p class="px-n">Two of your team marked</p>' + ''.join(f'<p class="px-mark"><span>{l}</span>{dots(n)}</p>' for l, n in [('Knows our kind of shop', 4), ('Has done it before', 3), ('Explains it clearly', 4)]) + '<h4>A note</h4><p>Ask how the limit was chosen.</p></div>'
     return f"""<section class="px-show"><div class="wrap"><div class="px-h"><h2>{head[0]}</h2><p>{head[1]}</p></div><div class="px-desk">{left}<div class="px-mid"><h3 class="px-tag">The case study</h3>{case(audience)}</div>{right}</div></div></section>"""

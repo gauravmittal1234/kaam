@@ -88,7 +88,7 @@ if (PLANS) $$('.px-need').forEach((box) => {
   const draw = () => {
     const need = Object.fromEntries(bars.map((b) => [b.dataset.need, +b.value])), weeks = +span.value;
     [...bars, span].forEach((b) => { b.previousElementSibling.textContent = b.value; b.style.setProperty('--f', (b.value - b.min) / (b.max - b.min)); });
-    const best = leastFor(plan, need, weeks), n = best.passes.length, first = best.passes[0];
+    const best = leastFor(plan, need, weeks), n = best.passes.length, first = best.passes[0] && { name: best.passes[0].name.replace('-', '-\u2060') };
     $('.px-a', box).textContent = best.short ? 'This is more than a pass holds' : !n ? 'Free is enough'
       : n > 1 ? `Take two ${first.name}es, ${rupees(best.price)}, in weeks ${best.starts.join(' and ')}` : `Take the ${first.name}, ${rupees(best.price)}, in week ${best.starts[0]}`;
     const gone = best.parts.filter((p) => p.none).map((p) => named(plan.features.find((f) => f.key === p.key), p.none));
@@ -98,7 +98,7 @@ if (PLANS) $$('.px-need').forEach((box) => {
       : `${n > 1 ? 'That is the first week when something free runs out, and again after the first pass has ended.' : 'That is the first week when something free runs out.'} Nothing renews.`;
     const main = best.parts[0], grid = $('.px-w', box), tall = Math.max(...main.weeks.map((w) => w.length), 4);
     grid.style.setProperty('--n', weeks); grid.style.setProperty('--h', `${Math.floor(210 / tall) - 4}px`);
-    grid.replaceChildren(...main.weeks.map((week, w) => { const d = make('div', ''); d.append(make('span', '', w + 1), ...week.map((x) => make('i', { free: '', pass: 'pa', none: 'no' }[x]))); return d; }));
+    grid.replaceChildren(...main.weeks.map((week, w) => { const d = make('div', ''); d.append(make('span', '', w + 1), ...week.map((x) => make('i', { free: '', pass: 'px-x', none: 'px-no' }[x]))); return d; }));
     $('.px-kn', box).hidden = !main.none;
     $('.px-parts', box).replaceChildren(...best.parts.filter((p) => p.key in need).map((p) => {
       const li = make('li', ''), f = plan.features.find((x) => x.key === p.key);

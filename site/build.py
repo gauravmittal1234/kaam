@@ -855,7 +855,7 @@ page('/pricing.html', _top['title'], _top['desc'],
 <div class="wrap px-top">{crumbs([('/pricing.html', 'Pricing')])}<h1>{_top['h1']}</h1><div class="px-s"><div class="p-who js-only" role="group" aria-label="Show prices for"><button type="button" data-to="job-seekers" aria-pressed="true">Job seekers</button><button type="button" data-to="hiring-teams" aria-pressed="false">Hiring teams</button></div><p>{_top['lede']}</p></div></div>
 {price_side('candidate', 'Job seekers', 'job-seekers')}
 {price_side('hiring', 'Hiring teams', 'hiring-teams', ' data-off')}</div>
-<section class="px-faq"><div class="wrap split"><div class="px-h"><h2>Plain answers</h2><p>Another question? Write to {MAIL}.</p></div>{faq_prices()}</div></section>
+<section class="px-faq"><div class="wrap split"><div class="px-h"><h2>Plain answers</h2><p>Another question? Write to {MAIL}.</p><p class="px-back"><b>7 days</b>to ask for all of your money back, if you used nothing from the pass.</p></div>{faq_prices()}</div></section>
 <section class="px-last"><div class="wrap"><h2>Start with what is open</h2><p>Rolish is in {STAGE}. The free tools are open to everyone.</p><div class="cta"><a class="btn" href="/tools/">See the free tools</a>{way().replace('class="btn', 'class="btn line', 1)}</div></div></section>
 ''', changed=CHANGED['pricing'], trail=[('/pricing.html', 'Pricing')], own='pricing')
 
