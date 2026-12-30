@@ -1,7 +1,15 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
-import { useEffect, useId, useRef, useState, useTransition, type KeyboardEvent, type ReactNode } from 'react';
+import {
+  useEffect,
+  useId,
+  useRef,
+  useState,
+  useTransition,
+  type KeyboardEvent,
+  type ReactNode,
+} from 'react';
 import { suggestJobsAction } from '@/app/actions/jobs';
 import { reach } from '@/components/forms';
 import { barClass, Button, Icon, type IconName } from '@/components/ui';

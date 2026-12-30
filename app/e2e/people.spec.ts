@@ -168,7 +168,7 @@ test('your search in one picture: made here, without a name until it is ticked',
   script('e2e-seed-matches', email);
   script('e2e-seed-funnel', email, '12', '4', '2', '0');
   await page.reload();
-  await openMore(page, 'More about your weekly goal');
+  await openMore(page, 'More about your funnel');
   await page.getByRole('button', { name: 'Make a picture' }).click();
   const picture = page.getByTestId('search-picture');
   await expect(picture).toHaveAttribute('aria-label', /^My job search, .*Sent 12, Heard back 4/);

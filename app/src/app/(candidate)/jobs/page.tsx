@@ -2,7 +2,16 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { Suspense } from 'react';
-import { ButtonLink, ChipLink, DeckRow, Icon, Popover, Sideways, Stack, Strip } from '@/components/ui';
+import {
+  ButtonLink,
+  ChipLink,
+  DeckRow,
+  Icon,
+  Popover,
+  Sideways,
+  Stack,
+  Strip,
+} from '@/components/ui';
 import phone from '@/components/ui/phone.module.css';
 import { requirePageUser } from '@/lib/auth';
 import { shownName } from '@/lib/shown-name';

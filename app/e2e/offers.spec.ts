@@ -10,7 +10,6 @@ import {
   signInAsNew,
   startPitchFromJobs,
   closeRole,
-  openMore,
   nextPart,
 } from './helpers';
 import { closeSheet, openPanel, sendPitchNow } from './pitch-panels';
@@ -237,7 +236,7 @@ test('an interview and an offer go from the hiring team to the candidate and bac
   await expect(page.getByTestId('interview-when')).toContainText('5:30 pm to 6:15 pm');
 
   // One arranged elsewhere is added by hand.
-  await openMore(page, 'Add one of your own');
+  await page.getByRole('button', { name: 'Add an interview or an offer', exact: true }).click();
   await page.getByRole('button', { name: 'Add an interview' }).click();
   const drawer = page.getByRole('dialog');
   // It could belong to the one application there is. This one does not.
@@ -261,7 +260,7 @@ test('an interview and an offer go from the hiring team to the candidate and bac
   await page.keyboard.press('Escape');
   await expect(booked).toBeHidden();
   // A letter from a company they never wrote to is not put on the application they have.
-  await openMore(page, 'Add one of your own');
+  await page.getByRole('button', { name: 'Add an interview or an offer', exact: true }).click();
   await page.getByRole('button', { name: 'Add an offer' }).click();
   await expect(drawer.getByLabel('Which application?')).not.toHaveValue('none');
   await drawer
@@ -275,7 +274,7 @@ test('an interview and an offer go from the hiring team to the candidate and bac
   // The menu closed under the form, so on a phone its button takes the keyboard back.
   if (isPhone(page)) {
     await expect(
-      page.getByRole('button', { name: 'Add one of your own', exact: true }),
+      page.getByRole('button', { name: 'Add an interview or an offer', exact: true }),
     ).toBeFocused();
   }
   await expectNoSidewaysScroll(page);
@@ -517,7 +516,7 @@ test('a pasted offer fills in what it says for certain, and a CTC is never taken
 }) => {
   await signInAsNew(page, browser, baseURL as string, 'letter');
   await page.goto('/offers');
-  await openMore(page, 'Add one of your own');
+  await page.getByRole('button', { name: 'Add an interview or an offer', exact: true }).click();
   await page.getByRole('button', { name: 'Add an offer' }).first().click();
   const drawer = page.getByRole('dialog');
   const paste = drawer.getByLabel('Paste the offer');
@@ -553,7 +552,7 @@ test('a pasted offer fills in what it says for certain, and a CTC is never taken
   await drawer.getByRole('button', { name: 'Save offer' }).click();
   await expect(drawer).toBeHidden();
   await expect(page.getByTestId('own-offer')).toContainText('Product Lead');
-  await openMore(page, 'Add one of your own');
+  await page.getByRole('button', { name: 'Add an interview or an offer', exact: true }).click();
   await page.getByRole('button', { name: 'Add an offer' }).first().click();
   await paste.fill(
     'Company: Orchard Labs (fictional)\nRole: Group Product Manager\nFixed pay: 44 lakh\nPlease answer by 9 January 2030.',

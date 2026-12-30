@@ -35,9 +35,8 @@ test('a candidate searches every job, keeps the search, follows a company and tr
   await box.fill('product manager');
   await box.press('Enter');
   await expect(page).toHaveURL(/\/jobs\?q=product\+manager/);
-  // Each group under its own button; on a phone all of them in one drawer.
-  const isPhone = (page.viewportSize()?.width ?? 0) < 640;
-  await page.getByRole('button', { name: isPhone ? /^Filters/ : /^Pay/ }).click();
+  // Every group is in one drawer.
+  await page.getByRole('button', { name: /^Filters/ }).click();
   await page.getByRole('checkbox', { name: /^Pay is stated/ }).click();
   await expect(page).toHaveURL(/pay=stated/);
   await page.keyboard.press('Escape');
@@ -50,6 +49,9 @@ test('a candidate searches every job, keeps the search, follows a company and tr
   const dialog = page.getByRole('dialog');
   await dialog.getByLabel('Name').fill('Product, paid');
   await dialog.getByRole('button', { name: 'Save search' }).click();
+  // With room they are behind one button, with how many jobs are new.
+  const mine = page.getByRole('button', { name: /^Your searches/ });
+  if ((page.viewportSize()?.width ?? 0) > 960) await mine.click();
   const kept = page.getByRole('region', { name: 'Your searches' });
   await expect(kept.getByRole('link', { name: /Product, paid/ })).toBeVisible();
 

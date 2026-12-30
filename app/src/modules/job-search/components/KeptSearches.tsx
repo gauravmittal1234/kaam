@@ -10,7 +10,16 @@ import {
   setFollowEmailAction,
 } from '@/app/actions/jobs';
 import { ConfirmButton, Problem, reach, useRun } from '@/components/forms';
-import { Button, ButtonLink, Dialog, Drawer, Field, Icon, Segmented, useToast } from '@/components/ui';
+import {
+  Button,
+  ButtonLink,
+  Dialog,
+  Drawer,
+  Field,
+  Icon,
+  Segmented,
+  useToast,
+} from '@/components/ui';
 import type { EmailEvery } from '../store';
 import styles from './kept.module.css';
 
@@ -157,7 +166,10 @@ export function KeptSearches({
   }, [currentId]);
   if (searches.length === 0 && followedCount === 0) return null;
   const isKept = searches.length > 0;
-  const fresh = searches.reduce((sum, { newCount, isPaused }) => sum + (isPaused ? 0 : newCount), 0);
+  const fresh = searches.reduce(
+    (sum, { newCount, isPaused }) => sum + (isPaused ? 0 : newCount),
+    0,
+  );
   const close = () => {
     setOpen(false);
     // What opened it was in the menu, which is closed by now: the button of the menu takes over.

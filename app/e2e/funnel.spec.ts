@@ -32,7 +32,7 @@ test('the funnel starts empty, fills with what was sent, and moves with the pace
   await page.goto('/home');
   const card = page.getByTestId('home-funnel');
   await expect(card.getByTestId('funnel-week')).toContainText('0 of 10 sent');
-  await expect(card.getByRole('link', { name: 'Weekly goal' })).toBeVisible();
+  await expect(card.getByRole('link', { name: 'Open your funnel' })).toBeVisible();
   await expectNoSidewaysScroll(page);
 
   // Nothing is booked, so the calendar is the real fortnight with nothing on it.
@@ -45,20 +45,19 @@ test('the funnel starts empty, fills with what was sent, and moves with the pace
 
   run('e2e-seed-funnel.ts', email, '24', '3', '1', '0');
   await page.goto('/home');
-  // Home has one line of it: this week, and the way to the plan.
+  // Home has the drawing, this week, and the way to all of it.
   await expect(card.getByTestId('funnel-week')).toContainText(/[1-9]\d* of 10 sent/);
   await expect(card.getByTestId('next-interview')).toHaveCount(0);
   await expectNoSidewaysScroll(page);
-  await card.getByRole('link', { name: 'Weekly goal' }).click();
+  await card.getByRole('link', { name: 'Open your funnel' }).click();
   await expect(page).toHaveURL(/\/progress$/);
 
-  // This week and one job come first. Where the pace leads waits behind a press.
+  // The funnel comes first, and this week with one job under it.
   await expect(page.getByTestId('funnel-headline')).toHaveText(/^[1-9]\d* sent, /);
   await expect(
     page.getByTestId('plan-next').getByRole('link', { name: /^Start pitch/ }),
   ).toBeVisible();
-  await expect(page.getByTestId('funnel-pace')).toBeHidden();
-  await page.getByText('Where this pace leads').click();
+  await expect(page.getByTestId('funnel-pace')).toBeVisible();
 
   // The pointer is still where the link was, and resting on a step chooses it.
   await page.mouse.move(0, 0);
@@ -105,7 +104,6 @@ test('the funnel starts empty, fills with what was sent, and moves with the pace
 
   await page.reload();
   await expect(slider).toHaveValue('30');
-  await page.getByText('Where this pace leads').click();
   await expect(page.getByLabel('Role type')).toHaveValue('sales');
   await page.goto('/home');
   await expect(card.getByTestId('funnel-week')).toContainText('of 30 sent');
