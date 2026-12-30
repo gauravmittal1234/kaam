@@ -41,7 +41,18 @@ async function expectWellPlaced(page: Page): Promise<void> {
         isDocked: layer.hasAttribute('data-docked'),
       };
     });
-  await expect.poll(async () => (await look()).isGliding).toBe(false);
+  let last = '';
+  await expect
+    .poll(
+      async () => {
+        const now = await look();
+        const isSame = JSON.stringify(now) === last;
+        last = JSON.stringify(now);
+        return isSame && !now.isGliding;
+      },
+      { intervals: [150] },
+    )
+    .toBe(true);
   const { card, light, isDocked } = await look();
   const { width, height } = page.viewportSize()!;
   expect(card[0]).toBeGreaterThanOrEqual(0);
