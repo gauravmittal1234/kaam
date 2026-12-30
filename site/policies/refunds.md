@@ -44,6 +44,8 @@ To the payment method you used[[, within {refundDays} working days after we appr
 
 If a candidate cancels less than 24 hours before the start, you get half of your payout. If you cancel, or do not come, you get none for that session.
 
+Once payouts are open, your balance is sent every Monday to the UPI ID or bank account you gave. If your bank does not take it, it goes back to your balance and we write to you.
+
 ## Delivery
 
 > Nothing is posted to you.

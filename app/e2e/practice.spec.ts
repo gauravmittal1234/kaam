@@ -16,6 +16,8 @@ test('a candidate practises by typing, reads the report, and keeps notes of an i
   await page.goto('/prep');
   await expect(page.getByTestId('practise-first')).toBeVisible();
   await page.goto('/prep/practice');
+  // The page streams in, and a forced check does not wait for it to be on the screen.
+  await expect(page.getByRole('button', { name: 'Start' })).toBeVisible();
   await page.locator('input[name=count][value="3"]').check({ force: true });
   await page.getByText('Type it', { exact: true }).click();
   await expectNoSidewaysScroll(page);

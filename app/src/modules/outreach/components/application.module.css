@@ -509,24 +509,37 @@
 
 @media (max-width: 640px) {
   .top {
-    grid-template-columns: auto minmax(0, 1fr);
     gap: 12px;
+    align-items: start;
   }
-  .top .actions {
-    position: relative;
-    grid-column: 1 / -1;
+  .actions > div > div > div > button {
+    justify-content: flex-start;
+    width: 100%;
+    min-height: 48px;
+    border-color: transparent;
+    background: none;
+    box-shadow: none;
+    font-size: 16px;
   }
-  .actions > * {
-    flex: 1 1 auto;
+  /* The menu inside the menu opens in its place, as more lines of it. */
+  .actions > div > div > div > div:last-child {
+    position: static;
+    padding: 0 0 0 12px;
+    border: 0;
+    box-shadow: none;
   }
-  .actions > :is(a, button) {
-    padding-inline: 10px;
+  /* What to do comes before how far it has got. */
+  .hero {
+    display: flex;
+    flex-direction: column;
   }
-  .actions > :is(a, button) svg {
-    display: none;
+  .hero > .nextBand {
+    order: -1;
+    border-top: 0;
+    border-bottom: 1px solid var(--line);
   }
   .steps {
-    padding: 12px 4px 4px;
+    padding: 16px 4px 4px;
   }
   .stepName {
     font-size: 12px;
@@ -536,26 +549,30 @@
     font-size: 11px;
     line-height: 14px;
   }
-  .stepSet i {
-    display: none;
-  }
+  /* The ring in colour says that it can be pressed. The word stays for the ear. */
   .stepSet {
-    padding-inline: 8px;
-    font-size: 11px;
-    line-height: 16px;
+    position: absolute;
+    clip-path: inset(50%);
   }
   .ending li {
     flex: 1 0 100%;
   }
   .next {
-    grid-template-columns: 40px minmax(0, 1fr);
-    gap: 4px 12px;
-    align-items: start;
-    padding: 16px;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 4px;
+    padding: 20px 16px;
   }
   .nextMark {
-    width: 40px;
-    height: 40px;
+    display: none;
+  }
+  .next > :is(a, button),
+  .nextAdd button,
+  .ways button {
+    min-height: 48px;
+    font-size: 16px;
+  }
+  .nextAdd {
+    margin-top: 12px;
   }
   .ways {
     grid-column: 1 / -1;

@@ -1,7 +1,7 @@
 import { execFileSync } from 'node:child_process';
 import path from 'node:path';
 import { expect, test } from '@playwright/test';
-import { closePostedRoles, expectNoSidewaysScroll, signInAsNew } from './helpers';
+import { closePostedRoles, expectNoSidewaysScroll, signInAsNew, openMore } from './helpers';
 
 const APP_DIR = path.resolve(__dirname, '..');
 
@@ -69,6 +69,7 @@ test('a candidate searches every job, keeps the search, follows a company and tr
   // The market: another city is tried, held in the address and taken back. Pay never is in it.
   await page.goto('/market');
   await expect(page.getByText(/open jobs? fits?$/)).toBeVisible();
+  await openMore(page, 'Change');
   await page.getByRole('button', { name: 'city', exact: true }).click();
   await page.getByRole('combobox', { name: 'A city in India' }).fill('mumb');
   await page.keyboard.press('Enter');

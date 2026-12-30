@@ -1,5 +1,5 @@
 import { expect, test, type Browser, type Page } from '@playwright/test';
-import { expectNoSidewaysScroll, signInAsNew } from './helpers';
+import { expectNoSidewaysScroll, signInAsNew, openMore } from './helpers';
 
 /** A second signed-in person, in their own browser context. */
 async function newPerson(
@@ -221,6 +221,7 @@ test.describe('Groups: candidates share with each other, and hiring teams cannot
     await page.goto('/groups');
     await expect(page.getByTestId('only-you')).toBeVisible();
     await expectNoSidewaysScroll(page);
+    await openMore(page, 'More about groups');
     await page.getByRole('button', { name: 'How you appear' }).click();
     await page.getByLabel('Your display name in groups').fill('Asha S.');
     await page.getByRole('button', { name: 'Save name' }).click();

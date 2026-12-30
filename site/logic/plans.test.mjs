@@ -68,7 +68,9 @@ test('in all four, every button on a plan leads somewhere, nothing can be bought
   }
 });
 test('the refund rule is the one in the app, on the page and in the policy', () => {
-  assert.match(app, /Ask within 7 days, before you use anything from the pass, and all of it comes back/);
+  assert.match(app, /REFUND_DAYS = 7;/);
+  assert.match(app, /A pass nobody has used is refunded in full if you ask within 7 days of paying\./);
+  assert.match(at('../pricing.html'), /<b>7 days<\/b>to ask for all of your money back, if you used nothing from the pass/);
   assert.match(at('../policies/refunds.md'), /within 7 days of paying, and nothing from the pass was used:\*\* full refund/);
 });
 test('free is the answer when free is enough', () => {

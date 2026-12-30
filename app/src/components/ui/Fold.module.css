@@ -1,0 +1,56 @@
+.fold,
+.inside {
+  display: contents;
+}
+.press {
+  display: none;
+}
+@media (max-width: 640px) {
+  .fold {
+    display: block;
+    position: relative;
+    min-width: 0;
+  }
+  .inside {
+    display: block;
+  }
+  .press {
+    position: absolute;
+    z-index: 1;
+    inset: 0 0 auto;
+    display: grid;
+    align-items: center;
+    justify-items: end;
+    height: 60px;
+    padding: 0 20px;
+    border-radius: var(--r-lg);
+    color: var(--mute);
+  }
+  .press svg {
+    transition: transform var(--menu) var(--ease);
+  }
+  .fold[data-open] .press svg {
+    transform: rotate(180deg);
+  }
+  /* Room for the arrow, whether open or not. */
+  .inside > * > :first-child {
+    min-height: 60px;
+    padding-block: 18px;
+    padding-right: 56px;
+  }
+  .fold:not([data-open]) > .inside > * > :not(:first-child),
+  .fold:not([data-open]) > .inside > * > :first-child > * > :not(:first-child),
+  .fold:not([data-open]) > .inside > * > :first-child > :not(:first-child) {
+    display: none;
+  }
+  /* What stands in the head stays above the press. */
+  .fold[data-open] > .inside > * > :first-child > :not(:first-child) {
+    position: relative;
+    z-index: 2;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .press svg {
+    transition: none;
+  }
+}

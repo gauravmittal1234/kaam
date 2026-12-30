@@ -51,6 +51,18 @@ New settings are tried first. If the app would not start with them, nothing chan
 6. Run the workflow on `main` again. When it is green, the app is live.
 7. `sudo rolish status`, then `sudo rolish staff add EMAIL NAME`.
 
+### Job pages at rolish.in/open-jobs
+
+They are off until a person does this once, in this order:
+
+1. Copy the new `deploy/` to the server and run `sudo deploy/server/setup.sh` again. It brings the new `rolish` command, which writes the web server's file, and the new service file, which tells the app where the built website is (`SITE_DIR`).
+2. `sudo rolish set JOB_PAGES_ENABLED`, then type `1`. The web server now passes `/open-jobs` to the app. Nothing links there yet, and the pages have a plain header.
+3. Run the workflow on `main` again, or push. Each delivery builds the website with the server's settings, so this one adds the links, the lines in `robots.txt` and the header and footer of the job pages.
+4. Look at `https://rolish.in/open-jobs`, one kind of work, one company and `https://rolish.in/open-jobs/sitemap.xml`.
+5. In Google Search Console, send in `https://rolish.in/open-jobs/sitemap.xml`. Put one page of each kind through "URL inspection", and one role posted on Rolish through the Rich Results Test.
+
+To take them away: set it to `0` and deliver again. Every address then answers 404. What the pages show and why is in `docs/JOB_PAGES.md`.
+
 ## How an update goes live
 
 Every push to `main` that passes all checks is delivered by itself. Changes to documents alone are not. The server unpacks the new version, updates the database, switches, restarts and looks. If the app does not answer or the worker stops, the version before comes back and the GitHub run fails.

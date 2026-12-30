@@ -31,7 +31,9 @@ export type LedgerAccount =
   /** What insiders' payouts cost Rolish. */
   | 'insider_cost'
   /** Owed to one insider. The only account kept per person. */
-  | 'insider_payable';
+  | 'insider_payable'
+  /** Taken off what is owed to insiders, and not yet known to have reached them. */
+  | 'payouts_due';
 
 export interface LedgerEntryInput {
   account: LedgerAccount;

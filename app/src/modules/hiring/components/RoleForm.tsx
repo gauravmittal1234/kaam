@@ -191,6 +191,7 @@ export function RoleForm({
   initial,
   draft,
   company,
+  isListingAsked = false,
   logo,
 }: {
   roleId?: number;
@@ -198,6 +199,8 @@ export function RoleForm({
   /** Keep what is typed in this browser until it is posted: under which name, and for whom. */
   draft?: { name: string; person: number };
   company: { name: string; isReviewed: boolean };
+  /** Whether jobs have public pages at all, so that the question makes sense. */
+  isListingAsked?: boolean;
   logo?: string | null;
 }) {
   const router = useRouter();
@@ -339,6 +342,8 @@ export function RoleForm({
       isWidePayMeant: wide === 'meant',
       applyMethod,
       applyLink: applyMethod === 'link' ? typed.applyLink : null,
+      // Not asked: nothing is said about it.
+      ...(isListingAsked ? { mayBeListed: typed.mayBeListed } : {}),
       questions: applyMethod === 'kaam' ? typed.questions : [],
     };
     start(async () => {
@@ -655,6 +660,26 @@ export function RoleForm({
                 isAsked={asked.includes('questions')}
               />
             </div>
+          ) : null}
+          {isListingAsked ? (
+            <label className={styles.listing}>
+              <input
+                type="checkbox"
+                name="mayBeListed"
+                checked={typed.mayBeListed}
+                aria-describedby={`${id}-listing`}
+                onChange={(event) => set({ mayBeListed: event.target.checked })}
+              />
+              <span>
+                <strong>Let Google list this job</strong>
+                <span id={`${id}-listing`}>
+                  It gets a public page on rolish.in that anyone can read and Google can show in job
+                  search, with your company&rsquo;s name and what you wrote here. The page goes when
+                  you close the role, untick this, or have not saved the role for 60 days.
+                  {company.isReviewed ? '' : ' It starts once we have checked your company.'}
+                </span>
+              </span>
+            </label>
           ) : null}
         </section>
       </Card>

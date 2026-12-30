@@ -520,6 +520,27 @@
   .does p {
     font: 400 16px/26px var(--body);
   }
+  .acts > :first-child {
+    flex: 1 0 100%;
+    min-height: 48px;
+    font-size: 16px;
+  }
+  .acts > button {
+    flex: 1;
+  }
+  .hiring figure {
+    display: none;
+  }
+  .job {
+    grid-template-columns: minmax(0, 1fr);
+    padding-block: 16px;
+  }
+  .job > b {
+    text-align: left;
+  }
+  .job > div {
+    justify-self: start;
+  }
   .none {
     display: grid;
     justify-items: start;

@@ -151,7 +151,7 @@ export function LinkedInMakeover({
               {failed}
             </span>
           ) : (
-            'Rolish never touches LinkedIn. You copy, and you paste.'
+            'You paste. Rolish never touches LinkedIn.'
           )
         }
         actions={

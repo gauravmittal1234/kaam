@@ -21,6 +21,7 @@ import {
   Icon,
   Stack,
   type IconName,
+  Tucked,
 } from '@/components/ui';
 import { factsOf, pagesOf, thisMonth } from '../layout';
 import { recommend } from '../recommend';
@@ -243,12 +244,14 @@ export function ResumeStudio({
               <Icon name="download" size="sm" />
               Download PDF
             </Button>
-            <Button busy={isFetching === 'docx'} onClick={(event) => download(event, 'docx')}>
-              Word
-            </Button>
-            <Button busy={isFetching === 'txt'} onClick={(event) => download(event, 'txt')}>
-              Plain text
-            </Button>
+            <Tucked label="Other kinds of file">
+              <Button busy={isFetching === 'docx'} onClick={(event) => download(event, 'docx')}>
+                Word
+              </Button>
+              <Button busy={isFetching === 'txt'} onClick={(event) => download(event, 'txt')}>
+                Plain text
+              </Button>
+            </Tucked>
           </div>
         }
       />

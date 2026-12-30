@@ -12,6 +12,7 @@ import { GROUPS_DIGEST_JOB, GROUPS_UPKEEP_JOB } from '@/modules/groups';
 import { HIRING_ALERTS_EVERY_MS, HIRING_ALERTS_JOB, HIRING_INTAKE_JOB } from '@/modules/hiring';
 import { INSIDER_UPKEEP_JOB } from '@/modules/insiders';
 import { INTERVIEW_UPKEEP_JOB } from '@/modules/interviews';
+import { HIRING_REPORT_JOB } from '@/modules/job-pages';
 import { JOB_MAIL_JOB, READ_POSTINGS_JOB } from '@/modules/job-search';
 import { NOTETAKER_UPKEEP_JOB } from '@/modules/notetaker';
 import { PANEL_UPKEEP_EVERY_MS, PANEL_UPKEEP_JOB } from '@/modules/panel';
@@ -39,6 +40,7 @@ const PEOPLE_UPKEEP_EVERY_MS = 6 * 60 * 60 * 1000;
 const MORNING_PICKS_EVERY_MS = 5 * 60 * 1000;
 const JOB_SEARCH_EVERY_MS = 5 * 60 * 1000;
 const REMINDERS_EVERY_MS = 5 * 60 * 1000;
+const HIRING_REPORT_EVERY_MS = 60 * 60 * 1000;
 const LOGOS_SWEEP_EVERY_MS = 24 * 60 * 60 * 1000;
 const NOTETAKER_EVERY_MS = 10 * 60 * 1000;
 
@@ -134,6 +136,16 @@ async function main(): Promise<void> {
   };
   const waitlistTimer = setInterval(waitlist, WAITLIST_UPKEEP_EVERY_MS);
   waitlist();
+  // The public job pages: count the month's hiring report once, when there is none.
+  const report = () => {
+    enqueueUnique(HIRING_REPORT_JOB, {}, { maxAttempts: 1 }).catch((error: unknown) =>
+      logger.warn('job_pages.report_not_queued', { err: error }),
+    );
+  };
+  const reportTimer = getConfig().areJobPagesOn
+    ? setInterval(report, HIRING_REPORT_EVERY_MS)
+    : null;
+  if (reportTimer) report();
   // All jobs: read postings that are new, and send the email about new ones.
   const jobSearch = () => {
     for (const kind of [READ_POSTINGS_JOB, JOB_MAIL_JOB]) {
@@ -262,6 +274,7 @@ async function main(): Promise<void> {
     clearInterval(hiringAlertsTimer);
     clearInterval(jobSearchTimer);
     clearInterval(waitlistTimer);
+    if (reportTimer) clearInterval(reportTimer);
     clearInterval(notetakerTimer);
     clearInterval(spokenTimer);
     clearInterval(panelTimer);

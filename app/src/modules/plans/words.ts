@@ -107,6 +107,7 @@ export function questionsFor(audience: Audience, ownAi: OwnAiRule): Question[] {
           answer:
             'No. A pass changes nothing about how companies see you, your matches or your place in any list. It only adds more of the things on this page.',
         },
+    { asked: 'Can I get my money back?', answer: REFUND_LINE },
     {
       asked: 'Does a pass renew?',
       answer: `Never. You pay once, for ${lengths.replace(' and ', ' or ')} days, and it ends by itself. We write to you ${REMIND_DAYS_BEFORE} days before. We cannot charge you a second time.`,
@@ -129,7 +130,6 @@ export function questionsFor(audience: Audience, ownAi: OwnAiRule): Question[] {
       answer:
         'Yes. Its days are added after the pass you have, and its extra ones can be used at once.',
     },
-    { asked: 'Can I get my money back?', answer: REFUND_LINE },
     {
       asked: 'Do I get a tax invoice?',
       answer: TAX_LINE

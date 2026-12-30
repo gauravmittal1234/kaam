@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
-import Link from 'next/link';
 import {
   Badge,
+  ButtonLink,
   Card,
   CardBody,
   CardHeader,
@@ -25,12 +25,10 @@ import {
   PauseAndStop,
   PersonCard,
   ProfileForm,
-  Rules,
   WorkEmailForm,
 } from '@/modules/insiders/components';
 import { formatPaise, LANGUAGE_LABEL } from '@/modules/insiders/constants';
-import { PAYOUT_POLICY } from '@/modules/insiders/policy';
-import { formatDate, formatWhen, indiaDateOf } from '@/modules/insiders/schedule';
+import { formatDate, indiaDateOf } from '@/modules/insiders/schedule';
 import { getOpenings } from '@/modules/openings';
 
 export const metadata: Metadata = {
@@ -81,32 +79,15 @@ export default async function OfferPage() {
     </Popover>
   );
   const payouts = (
-    <Card>
-      <CardHeader title="Your payouts" />
-      <CardBody className={styles.cardStack}>
-        <div>
-          <p className={styles.balance} data-testid="payout-balance">
-            {formatPaise(balance.balancePaise)}
-          </p>
-          <p className={styles.small}>
-            Test entries: no money is behind this balance and nothing can be paid out yet.
-          </p>
-        </div>
-        {balance.lines.length > 0 ? (
-          <ul className={styles.entries} aria-label="Payout entries">
-            {balance.lines.map((line, index) => (
-              <li key={index}>
-                <Link href={`/insiders/sessions/${line.sessionId}`}>
-                  {formatPaise(line.amountPaise)}
-                </Link>
-                <span className={styles.small}>Added {formatWhen(line.at)} IST</span>
-              </li>
-            ))}
-          </ul>
-        ) : null}
-        <Rules label="How payouts will work" lines={PAYOUT_POLICY} />
-      </CardBody>
-    </Card>
+    <section className={styles.earned} aria-labelledby="earned">
+      <div>
+        <h2 id="earned">In your balance</h2>
+        <p className={styles.balance} data-testid="payout-balance">
+          {formatPaise(balance.balancePaise)}
+        </p>
+      </div>
+      <ButtonLink href="/insiders/earnings">Earnings and payouts</ButtonLink>
+    </section>
   );
   if (!own || !state) {
     return (
@@ -181,6 +162,7 @@ export default async function OfferPage() {
           ))}
         </ul>
       </section>
+      {payouts}
       <div className={styles.own}>
         <Stack>
           {own.state === 'suspended'
@@ -199,7 +181,6 @@ export default async function OfferPage() {
               </CardBody>
             </Card>
           ) : null}
-          {payouts}
         </Stack>
         <Stack>
           <div className={styles.cardStack}>

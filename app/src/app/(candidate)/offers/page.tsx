@@ -8,6 +8,7 @@ import {
   PageHeader,
   Popover,
   Stack,
+  Tucked,
 } from '@/components/ui';
 import { requirePageUser } from '@/lib/auth';
 import { indiaDate } from '@/lib/india-time';
@@ -101,8 +102,10 @@ export default async function OffersPage() {
         title="Interviews and offers"
         actions={
           <>
-            <AddOutsideInterview applications={applications} />
-            <AddOutsideOffer applications={applications} />
+            <Tucked label="Add one of your own" icon="plus">
+              <AddOutsideInterview applications={applications} />
+              <AddOutsideOffer applications={applications} />
+            </Tucked>
             <Popover isIconOnly label="About what you add">
               Add what was arranged by email or phone, to keep it all in one place. Only you see it.
               All times are India time.

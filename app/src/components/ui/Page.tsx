@@ -32,9 +32,9 @@ export function PageHeader({ title, subtitle, actions, back }: PageHeaderProps) 
 
 export function BackLink({ href, label }: { href: string; label: string }) {
   return (
-    <Link href={href} className={styles.back}>
+    <Link href={href} className={styles.back} data-back>
       <Icon name="back" size="sm" />
-      {label}
+      <span>{label}</span>
     </Link>
   );
 }

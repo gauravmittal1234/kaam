@@ -122,8 +122,12 @@
 }
 @media (max-width: 640px) {
   :root {
-    --t-page: 600 22px/28px var(--disp);
+    --t-page: 600 24px/30px var(--disp);
+    --t-section: 600 18px/24px var(--body);
+    /* What people read on a phone is 16px; what stands beside it is 14px. */
+    --t-body: 400 16px/24px var(--body);
+    --t-meta: 400 14px/20px var(--body);
     --pad: 16px;
-    --gutter: 12px;
+    --gutter: 16px;
   }
 }

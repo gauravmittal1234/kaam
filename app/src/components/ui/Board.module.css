@@ -203,3 +203,36 @@
     color: var(--ind-press);
   }
 }
+@media (max-width: 640px) {
+  .board[data-list] {
+    display: grid;
+    gap: 16px;
+    margin: 0;
+    padding: 0;
+    overflow: visible;
+  }
+  .board[data-list] .column {
+    width: auto;
+    padding: 0;
+    border-radius: var(--r-lg);
+    background: var(--surface);
+    border: 1px solid var(--line);
+  }
+  .board[data-list] h2 {
+    padding: 6px 16px;
+  }
+  .board[data-list] .column ul {
+    gap: 0;
+  }
+  .board[data-list] .card {
+    padding: 14px 16px;
+    border-top: 1px solid var(--line);
+    border-radius: 0;
+    box-shadow: none;
+  }
+}
+@media (max-width: 640px) {
+  .board[data-list] .card:last-child {
+    border-radius: 0 0 var(--r-lg) var(--r-lg);
+  }
+}

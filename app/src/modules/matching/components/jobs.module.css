@@ -23,6 +23,11 @@
 }
 
 /* ---- the toolbar ---- */
+.viewMenu,
+.bar > .finder,
+.wantsPhone {
+  display: none;
+}
 .toolbar {
   display: grid;
   gap: 10px;
@@ -500,18 +505,73 @@
   .close button {
     min-height: 44px;
   }
+  /* One line: which jobs, and two icons. The field takes a line of its own once asked for. */
   .toolbar .bar {
-    gap: 10px 8px;
+    gap: 8px;
   }
-  /* Four of them with their counts, whole, on the narrowest phone. */
-  .bar > nav a {
-    gap: 4px;
-    padding-inline: 2px;
+  .bar > nav {
+    display: none;
+  }
+  .bar > .finder {
+    display: inline-flex;
+  }
+  .viewMenu {
+    position: relative;
+    display: flex;
+    align-items: center;
+    flex: 1;
+    min-width: 0;
+  }
+  .viewMenu select {
+    appearance: none;
+    /* As wide as the choice that is on. */
+    field-sizing: content;
+    flex: 0 1 auto;
+    width: auto;
+    min-width: 0;
+    min-height: 44px;
+    margin: 0 -28px 0 0;
+    padding: 0 28px 0 0;
+    border: 0;
+    background: none;
+    color: var(--ink);
+    font: var(--t-section);
     letter-spacing: -0.01em;
   }
-  .bar > nav a > span {
+  .viewMenu svg {
     flex: none;
-    overflow: visible;
+    pointer-events: none;
+  }
+  .waysPhone button[aria-expanded],
+  .bar > :is(.finder, .filters) {
+    border-color: transparent;
+    background: var(--sunken);
+    box-shadow: none;
+  }
+  .filters {
+    position: relative;
+    width: 44px;
+    padding: 0;
+  }
+  .filters > svg {
+    width: 20px;
+    height: 20px;
+  }
+  .word {
+    position: absolute;
+    clip-path: inset(50%);
+  }
+  .setCount {
+    position: absolute;
+    top: -6px;
+    right: -6px;
+  }
+  .search {
+    order: 1;
+    flex: 0 0 100%;
+  }
+  .search:not([data-open]) {
+    display: none;
   }
   .onChip {
     min-height: 40px;
@@ -605,13 +665,16 @@
     border-color: transparent;
     box-shadow: none;
   }
-  /* What they asked for on one line, and the way to change it always on it. */
-  .wants {
-    /* Its words never make the page wider than the phone. */
-    contain: inline-size;
+  /* What they asked for comes after the jobs it brought. */
+  .wantsWide {
+    display: none;
   }
-  /* The role and the place take the lines they need; the links stand after them. */
-  .wants > span {
-    flex-basis: 100%;
+  .wantsPhone {
+    display: grid;
+    gap: 4px;
+    padding: 16px;
+    border-radius: var(--r-lg);
+    background: var(--sunken);
+    color: var(--ink2);
   }
 }

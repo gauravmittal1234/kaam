@@ -9,6 +9,7 @@ import {
   Money,
   Popover,
   Stack,
+  Fold,
 } from '@/components/ui';
 import { requirePageUser } from '@/lib/auth';
 import { getCompanyLogos } from '@/modules/companies';
@@ -144,102 +145,109 @@ export default async function MarketPage({
       <div className={styles.two}>
         <div className={styles.main}>
           <PayCard market={market} asked={asked} />
-          <Card>
-            <CardHeader
-              title="What one more skill would open"
-              subtitle={
-                market.isExample
-                  ? 'An example, with the skills named above'
-                  : 'More jobs that would be a strong fit for you'
-              }
-              actions={
-                <Popover label="How this is counted" isIconOnly isAtEnd>
-                  Each of the {count(market.fits)} jobs that fit is scored again as if the skill
-                  were in your profile, by the rules that score every job. A job counts when it goes
-                  from under {STRONG} to {STRONG} or more. Skills are found by name in the posting.
-                </Popover>
-              }
-            />
-            {market.gains.length > 0 ? (
-              <SkillGains
-                key={market.roles.join()}
-                gains={market.gains}
-                isExample={market.isExample}
-                likeCount={market.likeCount}
+          <Fold title="What one more skill would open">
+            <Card>
+              <CardHeader
+                title="What one more skill would open"
+                subtitle={
+                  market.isExample
+                    ? 'An example, with the skills named above'
+                    : 'More jobs that would be a strong fit for you'
+                }
+                actions={
+                  <Popover label="How this is counted" isIconOnly isAtEnd>
+                    Each of the {count(market.fits)} jobs that fit is scored again as if the skill
+                    were in your profile, by the rules that score every job. A job counts when it
+                    goes from under {STRONG} to {STRONG} or more. Skills are found by name in the
+                    posting.
+                  </Popover>
+                }
               />
-            ) : (
-              <p className={styles.quiet}>
-                {market.likeCount === 0
-                  ? 'No open job fits these wishes, so there is nothing to compare your skills with.'
-                  : 'You list every common skill these jobs name. Nothing here is missing.'}
-              </p>
-            )}
-          </Card>
+              {market.gains.length > 0 ? (
+                <SkillGains
+                  key={market.roles.join()}
+                  gains={market.gains}
+                  isExample={market.isExample}
+                  likeCount={market.likeCount}
+                />
+              ) : (
+                <p className={styles.quiet}>
+                  {market.likeCount === 0
+                    ? 'No open job fits these wishes, so there is nothing to compare your skills with.'
+                    : 'You list every common skill these jobs name. Nothing here is missing.'}
+                </p>
+              )}
+            </Card>
+          </Fold>
         </div>
         <div className={styles.side}>
           {market.hiring.length > 0 ? (
-            <Card>
-              <CardHeader title="Hiring most" subtitle="Companies with jobs that fit" />
-              <ul className={styles.companies}>
-                {market.hiring.map((company) => (
-                  <li key={company.id}>
-                    <CompanyMark name={company.name} logo={logos.get(company.id)} size="sm" />
-                    {company.hasPage ? (
-                      <Link href={`/companies/${company.id}`}>{company.name}</Link>
-                    ) : (
-                      <span>{company.name}</span>
-                    )}
-                    <b>{many(company.jobs, 'job')}</b>
-                    <small>
-                      {company.strong > 0 ? `${many(company.strong, 'strong fit')} · ` : ''}
-                      newest {formatDay(new Date(company.newest))}
-                    </small>
-                  </li>
-                ))}
-              </ul>
-            </Card>
+            <Fold title="Hiring most">
+              <Card>
+                <CardHeader title="Hiring most" subtitle="Companies with jobs that fit" />
+                <ul className={styles.companies}>
+                  {market.hiring.map((company) => (
+                    <li key={company.id}>
+                      <CompanyMark name={company.name} logo={logos.get(company.id)} size="sm" />
+                      {company.hasPage ? (
+                        <Link href={`/companies/${company.id}`}>{company.name}</Link>
+                      ) : (
+                        <span>{company.name}</span>
+                      )}
+                      <b>{many(company.jobs, 'job')}</b>
+                      <small>
+                        {company.strong > 0 ? `${many(company.strong, 'strong fit')} · ` : ''}
+                        newest {formatDay(new Date(company.newest))}
+                      </small>
+                    </li>
+                  ))}
+                </ul>
+              </Card>
+            </Fold>
           ) : null}
           {market.demand.length > 0 ? (
-            <Card>
-              <CardHeader
-                title="Asked for most"
-                subtitle={`In ${many(market.likeCount, 'job')} like yours, whatever they pay`}
-              />
-              <ul className={styles.demand}>
-                {market.demand.map((skill) => (
-                  <li key={skill.skill} data-own={skill.isOwn || undefined}>
-                    <svg width="100%" height="100%" aria-hidden="true">
-                      <rect
-                        width={`${(100 * skill.asked) / market.demand[0]!.asked}%`}
-                        height="100%"
-                        rx="6"
-                      />
-                    </svg>
-                    <span>
-                      {skill.skill}
-                      {skill.isOwn ? (
-                        <>
-                          <Icon name="check" size="sm" />
-                          <span className="visually-hidden">
-                            , {market.isExample ? 'in this example' : 'in your profile'}
-                          </span>
-                        </>
-                      ) : null}
-                    </span>
-                    <b>
-                      {market.likeCount < 10
-                        ? `${skill.asked} of ${market.likeCount}`
-                        : `${Math.round((100 * skill.asked) / market.likeCount)}%`}
-                    </b>
-                  </li>
-                ))}
-              </ul>
-              {market.demand.some((skill) => skill.isOwn) ? (
-                <p className={styles.legend}>
-                  <i /> {market.isExample ? 'in this example' : 'in your profile'}
-                </p>
-              ) : null}
-            </Card>
+            <Fold title="Asked for most">
+              <Card>
+                <CardHeader
+                  title="Asked for most"
+                  subtitle={`In ${many(market.likeCount, 'job')} like yours, whatever they pay`}
+                />
+                <ul className={styles.demand}>
+                  {market.demand.map((skill) => (
+                    <li key={skill.skill} data-own={skill.isOwn || undefined}>
+                      <svg width="100%" height="100%" aria-hidden="true">
+                        <rect
+                          width={`${(100 * skill.asked) / market.demand[0]!.asked}%`}
+                          height="100%"
+                          rx="6"
+                        />
+                      </svg>
+                      <span>
+                        {skill.skill}
+                        {skill.isOwn ? (
+                          <>
+                            <Icon name="check" size="sm" />
+                            <span className="visually-hidden">
+                              , {market.isExample ? 'in this example' : 'in your profile'}
+                            </span>
+                          </>
+                        ) : null}
+                      </span>
+                      <b>
+                        {market.likeCount < 10
+                          ? `${skill.asked} of ${market.likeCount}`
+                          : `${Math.round((100 * skill.asked) / market.likeCount)}%`}
+                      </b>
+                    </li>
+                  ))}
+                </ul>
+                {market.demand.some((skill) => skill.isOwn) ? (
+                  <p className={styles.legend}>
+                    <i /> {market.isExample ? 'in this example' : 'in your profile'}
+                  </p>
+                ) : null}
+              </Card>
+            </Fold>
           ) : null}
         </div>
       </div>
@@ -395,76 +403,78 @@ function Cities({ market, asked }: { market: Market; asked: Asked }) {
   };
   const isOnly = market.cities.length + Number(market.isRemote) === 1;
   return (
-    <Card>
-      <CardHeader
-        title="City by city"
-        subtitle="The same roles, if you looked in one place only"
-        actions={
-          <Popover label="How this is counted" isIconOnly isAtEnd>
-            A job in two cities counts in both. The middle of pay is shown where {MIN_POSTINGS}{' '}
-            postings from {MIN_COMPANIES} companies state it. Pay in one city is not set against
-            what it costs to live there.
-          </Popover>
-        }
-      />
-      <table className={styles.cities}>
-        <thead>
-          <tr>
-            <th scope="col">Place</th>
-            <th scope="col">
-              <span className="visually-hidden">Jobs that fit</span>
-              <span className={styles.barKey} aria-hidden="true">
-                <i data-strong="" /> strong fit <i /> fits
-              </span>
-            </th>
-            <th scope="col">Middle of pay</th>
-            <th scope="col">
-              <span className="visually-hidden">Include this place</span>
-            </th>
-          </tr>
-        </thead>
-        <tbody>
-          {rows.map((row) => (
-            <tr key={row.city ?? 'remote'} data-on={row.isChosen || undefined}>
-              <th scope="row">{row.city ?? 'Remote'}</th>
-              <td>
-                <span>
-                  <svg width="100%" height="20" aria-hidden="true">
-                    <rect width={`${(100 * row.fits) / most}%`} height="20" rx="4" />
-                    <rect
-                      width={`${(100 * row.strong) / most}%`}
-                      height="20"
-                      rx="4"
-                      data-strong=""
-                    />
-                  </svg>
-                  <b>{count(row.fits)}</b>
-                  <span className="visually-hidden">, {row.strong} strong</span>
+    <Fold title="City by city">
+      <Card>
+        <CardHeader
+          title="City by city"
+          subtitle="The same roles, if you looked in one place only"
+          actions={
+            <Popover label="How this is counted" isIconOnly isAtEnd>
+              A job in two cities counts in both. The middle of pay is shown where {MIN_POSTINGS}{' '}
+              postings from {MIN_COMPANIES} companies state it. Pay in one city is not set against
+              what it costs to live there.
+            </Popover>
+          }
+        />
+        <table className={styles.cities}>
+          <thead>
+            <tr>
+              <th scope="col">Place</th>
+              <th scope="col">
+                <span className="visually-hidden">Jobs that fit</span>
+                <span className={styles.barKey} aria-hidden="true">
+                  <i data-strong="" /> strong fit <i /> fits
                 </span>
-              </td>
-              <td data-none={row.medianPay === null || undefined}>
-                {row.medianPay === null ? (
-                  `${row.payPostings} state it`
-                ) : (
-                  <Money
-                    min={Math.round(row.medianPay / LAKH) * LAKH}
-                    max={Math.round(row.medianPay / LAKH) * LAKH}
-                  />
-                )}
-              </td>
-              <td>
-                {row.isChosen && isOnly ? null : (
-                  <Link href={hrefOf(row)} replace scroll={false}>
-                    <Icon name={row.isChosen ? 'x' : 'plus'} size="sm" />
-                    <span className={styles.word}>{row.isChosen ? 'Leave out' : 'Add'}</span>
-                    <span className="visually-hidden"> {row.city ?? 'remote'}</span>
-                  </Link>
-                )}
-              </td>
+              </th>
+              <th scope="col">Middle of pay</th>
+              <th scope="col">
+                <span className="visually-hidden">Include this place</span>
+              </th>
             </tr>
-          ))}
-        </tbody>
-      </table>
-    </Card>
+          </thead>
+          <tbody>
+            {rows.map((row) => (
+              <tr key={row.city ?? 'remote'} data-on={row.isChosen || undefined}>
+                <th scope="row">{row.city ?? 'Remote'}</th>
+                <td>
+                  <span>
+                    <svg width="100%" height="20" aria-hidden="true">
+                      <rect width={`${(100 * row.fits) / most}%`} height="20" rx="4" />
+                      <rect
+                        width={`${(100 * row.strong) / most}%`}
+                        height="20"
+                        rx="4"
+                        data-strong=""
+                      />
+                    </svg>
+                    <b>{count(row.fits)}</b>
+                    <span className="visually-hidden">, {row.strong} strong</span>
+                  </span>
+                </td>
+                <td data-none={row.medianPay === null || undefined}>
+                  {row.medianPay === null ? (
+                    `${row.payPostings} state it`
+                  ) : (
+                    <Money
+                      min={Math.round(row.medianPay / LAKH) * LAKH}
+                      max={Math.round(row.medianPay / LAKH) * LAKH}
+                    />
+                  )}
+                </td>
+                <td>
+                  {row.isChosen && isOnly ? null : (
+                    <Link href={hrefOf(row)} replace scroll={false}>
+                      <Icon name={row.isChosen ? 'x' : 'plus'} size="sm" />
+                      <span className={styles.word}>{row.isChosen ? 'Leave out' : 'Add'}</span>
+                      <span className="visually-hidden"> {row.city ?? 'remote'}</span>
+                    </Link>
+                  )}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </Card>
+    </Fold>
   );
 }

@@ -1136,3 +1136,9 @@ maestro -p web test --headless --screen-size 1440x900 -e APP=http://localhost:31
 - Before: a backup of the live database, a search of the package for the project's keys (none), the checksum, and the machine-specific packages loaded on the server.
 - After: the app, its database and the worker answer; no warning or error in the logs in the first minutes; all 44 addresses in the website's sitemap answer; `/check`, `/invite` and `/preview` are still closed; the legal pages are still not public.
 - Not done: signing in on the live server, so the screens behind sign-in were seen only on this computer; `deploy/test/server.sh`, which needs GitHub's kind of machine.
+
+## 30 December 2026: account pages and phone screens
+
+- The account pages of both sides were redrawn, and every main phone screen was thinned out, worst first (`docs/reviews/21-phone.md`, decisions 830 to 837). No migration. The scores are the builder's own; no independent judge has looked yet.
+- New shared parts: `Tucked` (what else a page offers, behind one button on a phone), `Fold` (a card that shows its title until pressed), the way back in the top bar.
+- Not done: larger blanks in "Post a role" and a calmer LinkedIn page on a phone.

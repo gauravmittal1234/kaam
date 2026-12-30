@@ -10,6 +10,7 @@ import {
   EmptyState,
   PageHeader,
   Segmented,
+  Tucked,
   Stack,
 } from '@/components/ui';
 import { requirePageUser } from '@/lib/auth';
@@ -168,10 +169,16 @@ export default async function ApplicationsPage({
       <PageHeader
         title="Applications"
         actions={
-          <>
-            <ButtonLink href="/progress">Your plan</ButtonLink>
+          <Tucked label="More about applications">
             <ButtonLink href="/offers">Interviews and offers</ButtonLink>
-          </>
+            <ButtonLink href="/progress">Your plan</ButtonLink>
+            <ButtonLink
+              href={isBoard ? '/tracker' : '/tracker?view=board'}
+              className={styles.onPhone}
+            >
+              {isBoard ? 'See them as a list' : 'See them as a board'}
+            </ButtonLink>
+          </Tucked>
         }
       />
       {tracker.total === 0 && added.length === 0 ? (
@@ -564,9 +571,12 @@ function Row({
           {item.companyName}
           {item.isDirect ? ' · No posted job' : ''}
         </p>
-        {facts.length > 0 ? <p>{facts.join(' · ')}</p> : null}
+        {facts.length > 0 ? <p className={styles.sent}>{facts.join(' · ')}</p> : null}
       </div>
-      <div className={styles.status}>
+      <div
+        className={styles.status}
+        data-yours={open && text && stage !== 'drafted' ? '' : undefined}
+      >
         {isOnTrack ? (
           <>
             {/* The name of a stage is said aloud by the track under it. */}

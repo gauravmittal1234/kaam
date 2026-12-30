@@ -19,6 +19,7 @@ import {
   HOLD_MINUTES,
   HOLDS_PER_DAY,
   kindFor,
+  payoutFor,
   NOTE_MAX,
   SESSION_KINDS,
 } from './constants';
@@ -38,6 +39,7 @@ import {
   lockSession,
   updateSession,
   type SessionRow,
+  pricesOf,
 } from './queries';
 import { formatWhen, indiaDateOf, slotStarts } from './schedule';
 
@@ -145,7 +147,8 @@ export async function holdSlot(
   const insider = await findVisibleInsider(viewer, wanted.insiderId, now);
   if (!insider?.companyId) throw errors.notFound(INSIDER_NOT_FOUND);
   const kind = kindFor(wanted.minutes);
-  if (!kind || !insider.sessionMinutes.includes(kind.minutes)) {
+  const pricePaise = pricesOf(insider)[wanted.minutes];
+  if (!kind || !pricePaise) {
     throw errors.conflict('This insider does not offer that length. Pick another one.');
   }
   const companyId = insider.companyId;
@@ -174,8 +177,9 @@ export async function holdSlot(
       return insertHold(tx, {
         ...slot,
         companyId,
-        pricePaise: kind.pricePaise,
-        payoutPaise: kind.payoutPaise,
+        pricePaise,
+        payoutPaise: payoutFor(pricePaise),
+        isLive: paymentsMode() === 'live',
         note: wanted.note,
         holdExpiresAt,
         now,

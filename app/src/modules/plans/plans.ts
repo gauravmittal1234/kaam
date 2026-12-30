@@ -223,7 +223,9 @@ export const TAX_LINE: string | null = null;
 
 /** Decision 723. Staff decide each one; see `/staff/plans`. */
 export const REFUND_DAYS = 7;
-export const REFUND_LINE = `A pass nobody has used is refunded in full if you ask within ${REFUND_DAYS} days of paying.`;
+// Plain text, in one piece: site/plans.py reads it for the website.
+export const REFUND_LINE =
+  'A pass nobody has used is refunded in full if you ask within 7 days of paying.';
 
 /** What nobody is ever asked to pay for. Shown on the page, so keep it true. */
 export const ALWAYS_FREE: Record<Audience, { title: string; text: string }[]> = {
@@ -339,67 +341,3 @@ export const fullUseCostPaise = (plan: Plan): number =>
     (sum, [key, count]) => sum + featureOf(key as FeatureKey).costPaise * count,
     0,
   );
-
-// --- how much would I need? ----------------------------------------------------------
-
-export interface Need {
-  /** Of the main thing: pitches, new roles. */
-  perWeek: number;
-  weeks: number;
-}
-
-/** Where each one comes from, week by week in the order they are used. */
-export type Source = 'free' | 'pass' | 'none';
-export const WEEKS_IN_MONTH = 4;
-
-/** Free starts again every four weeks here; a pass covers only the whole weeks it runs. */
-export function drawNeed(audience: Audience, need: Need, plan: Plan | null): Source[][] {
-  const [feature] = readyFeatures(audience);
-  if (!feature) return [];
-  let free = 0;
-  let pass = plan?.extras[feature.key] ?? 0;
-  const passWeeks = plan ? Math.floor(plan.days / 7) : 0;
-  return Array.from({ length: need.weeks }, (_, week) => {
-    if (week % WEEKS_IN_MONTH === 0) free = feature.freePerMonth;
-    return Array.from({ length: need.perWeek }, (): Source => {
-      if (free > 0) {
-        free -= 1;
-        return 'free';
-      }
-      if (week < passWeeks && pass > 0) {
-        pass -= 1;
-        return 'pass';
-      }
-      return 'none';
-    });
-  });
-}
-
-export interface Answer {
-  /** `short`: more than any one pass holds; `plan` is then the largest. */
-  kind: 'free' | 'plan' | 'short';
-  plan: Plan | null;
-  total: number;
-  free: number;
-  pass: number;
-  /** Week by week, for the picture. */
-  weeks: Source[][];
-}
-
-/** The least that covers a search: free where that is enough, else the cheapest pass that does. */
-export function whatCovers(audience: Audience, need: Need): Answer {
-  const plans = plansFor(audience).sort((a, b) => a.pricePaise - b.pricePaise);
-  const tries = [null, ...plans].map((plan) => {
-    const weeks = drawNeed(audience, need, plan);
-    const count = (source: Source) => weeks.flat().filter((one) => one === source).length;
-    return { plan, weeks, free: count('free'), pass: count('pass'), none: count('none') };
-  });
-  const found = tries.find((one) => one.none === 0) ?? tries[tries.length - 1];
-  if (!found) throw new Error('There is nothing to choose from.');
-  const { none, ...rest } = found;
-  return {
-    kind: none > 0 ? 'short' : found.plan ? 'plan' : 'free',
-    total: need.perWeek * need.weeks,
-    ...rest,
-  };
-}

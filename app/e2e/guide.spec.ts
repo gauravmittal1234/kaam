@@ -74,7 +74,8 @@ test('a tip shows once beside its control, never in the way, and comes back only
   await page.goto('/matches');
   const first = page.getByTestId('match-row').getByRole('link').first();
   const job = (await first.getAttribute('href')) as string;
-  const tip = page.getByTestId('tip');
+  // While a page streams in, its HTML can hold a second copy that nobody sees.
+  const tip = page.getByTestId('tip').filter({ visible: true });
 
   await page.goto(job);
   await expect(tip).toHaveCount(1);

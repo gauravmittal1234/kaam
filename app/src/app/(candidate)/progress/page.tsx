@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { ButtonLink, PageHeader, Stack } from '@/components/ui';
+import { ButtonLink, PageHeader, Stack, Tucked } from '@/components/ui';
 import { requirePageUser } from '@/lib/auth';
 import { indiaDate } from '@/lib/india-time';
 import { getCompanyLogos } from '@/modules/companies';
@@ -58,12 +58,14 @@ export default async function ProgressPage() {
         back={{ href: '/tracker', label: 'Applications' }}
         title="Your plan"
         actions={
-          <SharePicture
-            counts={view.counts}
-            streak={streakOf(days, now)}
-            today={indiaDate(now)}
-            name={user.displayName}
-          />
+          <Tucked label="More about your plan">
+            <SharePicture
+              counts={view.counts}
+              streak={streakOf(days, now)}
+              today={indiaDate(now)}
+              name={user.displayName}
+            />
+          </Tucked>
         }
       />
       <Plan

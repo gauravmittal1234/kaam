@@ -5,6 +5,8 @@ import { listConnections } from '@/modules/assistant';
 import { hasComingBooking } from '@/modules/insiders';
 import { getMailbox } from '@/modules/mailbox';
 import { loadPlanLine } from '@/modules/plans';
+import { getConfirmedProfile } from '@/modules/profile';
+import { hasResumePhoto } from '@/modules/resumes';
 import { loadHolds } from './holds';
 
 export const metadata: Metadata = { title: 'Account' };
@@ -12,12 +14,14 @@ export const dynamic = 'force-dynamic';
 
 export default async function AccountPage() {
   const user = await requirePageUser('candidate');
-  const [booking, mailbox, assistants, plan, held] = await Promise.all([
+  const [booking, mailbox, assistants, plan, held, profile, hasPhoto] = await Promise.all([
     hasComingBooking(user.id),
     getMailbox(user.id),
     listConnections(user.id),
     loadPlanLine({ userId: user.id }),
     loadHolds(user.id),
+    getConfirmedProfile(user.id),
+    hasResumePhoto(user.id),
   ]);
   return (
     <AccountView
@@ -26,6 +30,11 @@ export default async function AccountPage() {
       joinedOn={user.createdAt}
       kind="candidate"
       held={held}
+      about={{
+        headline: profile?.headline ?? null,
+        place: profile?.location ?? null,
+        hasPhoto,
+      }}
       connections={{
         mailbox: mailbox && {
           address: mailbox.address,
