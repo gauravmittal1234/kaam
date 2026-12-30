@@ -76,7 +76,7 @@ cannot pay, and it brings the ones who use AI most. The fair-use limits stay: 10
 | Writing | Now |
 | --- | --- |
 | Case study, cover email, tailored resume | Both ways, with the rule checks |
-| Follow-ups and replies | A connected assistant saves the draft; or copy a brief, and paste into the message. With "My own AI" chosen, Rolish no longer drafts due follow-ups by itself |
+| Follow-ups and replies | A connected assistant saves the draft; or copy a brief and paste the answer. These are not checked against the profile, and say so. With "My own AI" chosen, Rolish no longer drafts due follow-ups by itself |
 | Interview prep notes | Copy a brief and read the answer in that chat. It is not saved in Rolish |
 | Resume review and wording | Done by rules already. No AI cost, so nothing to move |
 

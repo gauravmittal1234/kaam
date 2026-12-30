@@ -244,9 +244,6 @@
   padding-top: 16px;
   border-top: 1px solid var(--line);
 }
-.other > button:first-child {
-  margin-left: -12px;
-}
 
 /* ---- what was refused ---- */
 .refused {
@@ -387,16 +384,6 @@
   .rest button {
     width: 100%;
     min-height: 44px;
-  }
-  .steps > li:last-child:has(form) {
-    padding-left: 0;
-    padding-top: 0;
-  }
-  .steps > li:last-child:has(form)::before {
-    display: none;
-  }
-  .steps > li:nth-last-child(2):has(+ li form)::after {
-    display: none;
   }
   .side {
     padding: 24px 16px;

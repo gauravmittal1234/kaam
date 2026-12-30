@@ -284,7 +284,7 @@ function Refused({
         </h2>
         <p>
           {canLeaveOut
-            ? 'Your AI wrote the pitch, but these are not backed by your profile or the sources. The rest is kept here.'
+            ? `Your AI wrote the pitch, but ${problems.length === 1 ? 'this is' : 'these are'} not backed by your profile or the sources. The rest is kept here.`
             : 'We could not use the answer as it came.'}
         </p>
       </header>

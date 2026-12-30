@@ -45,6 +45,14 @@ Claude Code may introduce itself with a page on claude.ai. Rolish then reads tha
 
 To clean up afterwards: `claude mcp remove rolish`.
 
+## Have it write a pitch
+
+1. In Rolish, start a pitch and choose "My own AI". It says "Ready for your AI to write".
+2. Ask the assistant: "Write the pitch that is waiting for you on Rolish."
+3. It reads the brief, saves the draft, and repairs the sentences Rolish refuses. The page moves on by itself to "Needs your review".
+4. Write down how many sentences were refused the first time, and which. The rules are to be tuned on that.
+5. Do the same once by copy and paste, with a free ChatGPT and a free Gemini chat.
+
 ## Codex
 
 This also runs on your computer, so it can be tried now:

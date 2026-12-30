@@ -41,6 +41,19 @@ describe('nextSteps', () => {
     );
   });
 
+  it('says that a pitch waits for their own AI, and that a follow-up of theirs is due', () => {
+    const waiting = { ...pitch, status: 'drafting', writer: 'own_ai', stage: 'waiting' };
+    expect(nextSteps(facts({ pitches: [waiting] }), NOW)).toMatchObject([
+      { key: 'own-ai-9', title: 'Ready for your AI to write', href: '/pitches/9' },
+    ]);
+    const due = { ...tracked, nextFollowUpAt: inDays(-1) };
+    expect(keys({ tracked: [due] })).toEqual([]);
+    expect(keys({ tracked: [due], isForOwnAi: true })).toEqual(['follow-up-due-9']);
+    expect(keys({ tracked: [{ ...due, nextFollowUpAt: inDays(1) }], isForOwnAi: true })).toEqual(
+      [],
+    );
+  });
+
   it('never asks to send what cannot go today', () => {
     const route = { kind: 'inbox', isOpen: true, to: null, opensOn: null, applyUrl: null };
     const titleWith = (some: Record<string, unknown>) =>

@@ -20,7 +20,7 @@ function say(
 ): { icon: IconName; title: string; state: string; text: ReactNode } {
   // Only where it is so: with the finder off no name is looked for.
   const andLook = looksForPeople
-    ? ' While we write, we also look for a person to name. You choose who gets it.'
+    ? ' While it is written, we also look for a person to name. You choose who gets it.'
     : '';
   switch (route.kind) {
     case 'rolish':
@@ -50,7 +50,7 @@ function say(
       return {
         icon: 'search',
         title: 'We look for the right inbox',
-        state: 'While we write',
+        state: 'While it is written',
         text: `We read ${companyName}’s own site for an address. ${
           route.applyUrl
             ? 'If there is none, your pitch is ready to use on their application page.'

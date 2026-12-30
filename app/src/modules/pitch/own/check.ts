@@ -90,7 +90,7 @@ function mismatch(unit: UnitRef, line: string, names: string[], least: number): 
     unit.tag === 'plan' || isProposal(unit.text) ? withoutPlannedCounts(unit.text) : unit.text;
   const held = new Set(figuresIn(line));
   const figure = figuresIn(counted).find((one) => !held.has(one));
-  if (figure !== undefined) return `The figure “${figure}” is not in the line you quoted.`;
+  if (figure !== undefined) return `The figure “${figure}” is not in the quoted line.`;
   const folded = fold(line);
   // A highlight stands under its job: the program holds it to that job itself.
   const name = unit.within
@@ -98,13 +98,12 @@ function mismatch(unit: UnitRef, line: string, names: string[], least: number): 
     : names
         .map((one) => [one, bareName(one)] as const)
         .find(([, one]) => one.length >= 3 && fold(said).includes(one) && !folded.includes(one));
-  if (name) return `The line you quoted is not about ${name[0]}.`;
+  if (name) return `The quoted line is not about ${name[0]}.`;
   const strong = STRONG.find((pattern) => pattern.test(unit.text) && !pattern.test(line));
-  if (strong)
-    return `The word “${strong.exec(unit.text)?.[0]}” says more than the line you quoted.`;
+  if (strong) return `The word “${strong.exec(unit.text)?.[0]}” says more than the quoted line.`;
   if (NOT.test(unit.text) !== NOT.test(line))
-    return 'The sentence and the line you quoted do not say the same: one of them says “not”.';
-  if (overlap(unit.text, line) < least) return 'The line you quoted is about something else.';
+    return 'The sentence and the quoted line do not say the same: one of them says “not”.';
+  if (overlap(unit.text, line) < least) return 'The quoted line is about something else.';
   return null;
 }
 

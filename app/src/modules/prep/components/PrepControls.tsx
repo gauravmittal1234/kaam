@@ -163,6 +163,11 @@ export function StartPrepForm({
           <span>Takes about three minutes</span>
         </div>
       ) : null}
+      <p className={styles.small} hidden={!canWrite}>
+        We look the company up on the web by its name and website only. Your profile (without your
+        name), the job description and these notes then go to the AI that writes your questions and
+        answers. You can ask for {PREPS_PER_DAY} a day.
+      </p>
       <div className={own.ownAi}>
         <h3>{canWrite ? 'Or use your own AI' : 'Use your own AI'}</h3>
         <p>
@@ -176,11 +181,6 @@ export function StartPrepForm({
           next="Copied. Paste it into a new chat. The answer stays there: Rolish does not see or check it."
         />
       </div>
-      <p className={styles.small} hidden={!canWrite}>
-        We look the company up on the web by its name and website only. Your profile (without your
-        name), the job description and these notes then go to the AI that writes your questions and
-        answers. You can ask for {PREPS_PER_DAY} a day.
-      </p>
     </form>
   );
 }
