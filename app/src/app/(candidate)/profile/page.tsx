@@ -60,7 +60,7 @@ export default async function ProfilePage() {
       <ResumeHeader
         current="profile"
         toImprove={await countToImprove(user.id)}
-        subtitle="Your resume and your pitches are made from this."
+        subtitle="Your resume and pitches come from this."
       />
       {isSpokenOn() && (spoken.stage !== 'start' || isThin(profile)) ? (
         <TellMore isWaiting={spoken.stage !== 'start'} />

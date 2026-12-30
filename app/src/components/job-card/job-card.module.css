@@ -475,7 +475,8 @@
 /* A phone. The card is one press: it opens the job, and the step waits there, at the thumb. On
    the card itself there is one thing to do, to keep it. */
 @media (max-width: 640px) {
-  .job[data-look='card']
+  /* A card that can be saved opens a page with its step on it. Any other card keeps its button. */
+  .job[data-look='card']:has([data-corner='icon'])
     .actions
     > :is(:not([data-corner]), [data-corner='icon'] ~ [data-corner='icon']) {
     display: none;

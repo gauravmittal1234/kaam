@@ -1,5 +1,11 @@
 import { expect, test } from '@playwright/test';
-import { expectNoSidewaysScroll, fictionalEmail, readSignInCode, requestCode } from './helpers';
+import {
+  expectNoSidewaysScroll,
+  fictionalEmail,
+  isPhone,
+  readSignInCode,
+  requestCode,
+} from './helpers';
 
 test('a candidate signs in with an emailed code, lands on home and signs out', async ({
   page,
@@ -99,16 +105,18 @@ test('the link for hiring teams chooses Hiring, and the whole page follows the c
   await expect(page.getByRole('radio', { name: 'Hiring' })).toBeChecked();
   await expect(toHiring).toBeVisible();
   await expect(toCandidates).toHaveCount(0);
-  await expect(example.getByText('Shortlisted')).toBeVisible();
+  // A phone asks only for the address: the example is for a wider screen.
+  const hasRoom = !isPhone(page);
+  await expect(example.getByText('Shortlisted')).toBeVisible({ visible: hasRoom });
 
   await page.getByText('Job hunting', { exact: true }).click();
   await expect(toCandidates).toBeVisible();
   await expect(toHiring).toHaveCount(0);
   await expect(example.getByText('Shortlisted')).toBeHidden();
   // The example takes the name being typed, and falls back when there is none.
-  await expect(example.getByText('Case study by Asha')).toBeVisible();
+  await expect(example.getByText('Case study by Asha')).toBeVisible({ visible: hasRoom });
   await page.getByLabel('Email').fill('kabir.sample@example.test');
-  await expect(example.getByText('Case study by Kabir')).toBeVisible();
+  await expect(example.getByText('Case study by Kabir')).toBeVisible({ visible: hasRoom });
 
   // With the keyboard, as with any choice of two.
   await page.getByRole('radio', { name: 'Job hunting' }).focus();
@@ -118,7 +126,7 @@ test('the link for hiring teams chooses Hiring, and the whole page follows the c
   await page.getByRole('button', { name: 'Send code' }).click();
   await expect(page.getByLabel('Code')).toBeVisible();
   // The side that was chosen stays beside the code.
-  await expect(example.getByText('Shortlisted')).toBeVisible();
+  await expect(example.getByText('Shortlisted')).toBeVisible({ visible: hasRoom });
   await expectNoSidewaysScroll(page);
 });
 

@@ -4,7 +4,7 @@ import { expectNoSidewaysScroll } from './helpers';
 test('an unauthenticated visit to the candidate home goes to sign-in', async ({ page }) => {
   await page.goto('/home');
   await expect(page).toHaveURL(/\/sign-in$/);
-  await expect(page.getByRole('heading', { level: 1, name: 'Sign in' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Send code' })).toBeVisible();
   await expectNoSidewaysScroll(page);
 });
 
