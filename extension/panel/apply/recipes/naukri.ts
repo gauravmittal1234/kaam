@@ -10,7 +10,7 @@
  *  - Questions then come one at a time in a chat on the right, with "Save" under each.
  *  - While the chat waits for an answer the application is not sent.
  *  - "Apply on company site" leaves Naukri, in the same tab or a new one.
- *  - The resume is the one in their Naukri profile. No file is asked for.
+ *  - The resume is the one in their Naukri profile. No file is asked for. See `resume-part.ts`.
  *  - The words of its confirmation, and "Applied" on a job applied to before.
  *
  * Whatever is not as expected stops with `changed_page`, or "could not confirm" after the press.
@@ -110,6 +110,8 @@ export const naukri: Recipe = {
       ? 'Naukri says you have applied'
       : null,
   isAsking: () => chat() !== null,
+  resumePlaces: () =>
+    all('.chatbot_Drawer,[id*=ChatbotContainer],[role=dialog],.apply-button-container'),
   attach: null,
   controls: () => [],
   button: () => {

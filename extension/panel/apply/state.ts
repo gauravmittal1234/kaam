@@ -1,6 +1,14 @@
-import type { Need, NextTask, Report, RunnerSite } from './contract';
+import type {
+  Need,
+  NextTask,
+  ProfileFile,
+  Report,
+  RestoreReport,
+  RestoreTask,
+  RunnerSite,
+} from './contract';
 import type { Question } from './match';
-import type { Detail, FormFile } from './messages';
+import type { Detail, FormFile, Shown } from './messages';
 
 /**
  * What the runner remembers. Chrome puts the worker to sleep after half a minute, so all of it is
@@ -8,12 +16,49 @@ import type { Detail, FormFile } from './messages';
  *
  *   opening → filling → asking → pressed → telling
  *
+ * `updating`: on Naukri, once the job proves to be one to apply for there: this job's resume goes on
+ * their profile, and then it begins again with `opening`.
  * `leaving`: from a portal to the company's own page, where it begins again with `opening`.
  * `asking`: "submitting" is on its way to Rolish and nothing has been pressed. `pressed` is
  * written before the page is told to press, and there is no way back from it to filling: that is
  * what makes a second press impossible.
  */
-export type Step = 'opening' | 'filling' | 'leaving' | 'asking' | 'pressed' | 'telling';
+export type Step =
+  'opening' | 'filling' | 'updating' | 'leaving' | 'asking' | 'pressed' | 'telling';
+
+/** A resume on its way onto their Naukri profile. */
+export interface Upload {
+  file: ProfileFile;
+  /** Written before the page gets the file, so that it gets it once. */
+  isPut: boolean;
+  /** What the page showed before. */
+  before: Shown | null;
+  /** The page said that it took it. */
+  isTaken: boolean;
+  /** The page showed it after loading again, and Rolish knows. */
+  isReady: boolean;
+}
+/** The same with no application: their usual one goes back, or they try one update. */
+export interface Restore {
+  task: RestoreTask;
+  tabId: number | null;
+  at: number;
+  upload: Upload;
+  outcome: RestoreReport | null;
+}
+/** How the last one of those ended, for the panel. */
+export interface Restored {
+  purpose: RestoreTask['purpose'];
+  /** Null: it is there. */
+  reason: Extract<RestoreReport, { state: 'not_restored' }>['reason'] | null;
+  at: number;
+  tabId: number | null;
+  form?: string;
+}
+export const newUpload = (file: ProfileFile): Upload => ({
+  file,
+  ...{ isPut: false, before: null, isTaken: false, isReady: false },
+});
 
 export interface Outcome {
   report: Report;
@@ -35,6 +80,8 @@ export interface Run {
   until: number;
   /** After the press the site asked for something only the person can do. */
   waits: 'captcha' | 'code' | null;
+  /** Only with a resume for their profile. */
+  upload: Upload | null;
   /** The form took the resume, on this page or one before it. */
   isAttached: boolean;
   /** A step of the form waits for their hand. */
@@ -94,6 +141,11 @@ export const KEYS = {
   past: 'apply:past',
   asked: 'apply:asked',
   help: 'apply:help',
+  /** A resume that goes on their profile with no application. */
+  restore: 'apply:restore',
+  restored: 'apply:restored',
+  /** Rolish said that one is due, or will be. */
+  back: 'apply:back',
   /** On this computer, kept when the browser closes. */
   pause: 'apply:pause',
   /** How each site stands in Rolish, as it last said. Counts and switches are kept there alone. */
@@ -109,6 +161,8 @@ export const SECOND = 1000;
 export const LIMITS = {
   opening: 60 * SECOND,
   filling: 4 * 60 * SECOND,
+  /** For their profile to take a resume and show it. */
+  updating: 2.5 * 60 * SECOND,
   /** For the site to say that it has the application. */
   confirming:
     // A shorter wait in the build for tests only.
@@ -138,6 +192,10 @@ export function overdue(run: Run, now: number): Outcome | null {
       ? { report: { state: 'needs_you', reason: 'changed_page' }, detail: 'slow' }
       : null;
   }
+  if (run.step === 'updating') {
+    const isLate = late > LIMITS.updating || now > Date.parse(run.task.leaseUntil);
+    return isLate ? { report: { state: 'needs_you', reason: 'resume_not_updated' } } : null;
+  }
   if (run.step === 'leaving') {
     return late > LIMITS.leaving ? { report: { state: 'needs_you', reason: 'other_site' } } : null;
   }
@@ -153,8 +211,19 @@ export const holds = ({ report }: Outcome): boolean =>
 export const elsewhere = ({ site, task }: Run): { appliedOn?: RunnerSite } =>
   site === task.site ? {} : { appliedOn: site };
 
-const stateOf = ({ state }: Report): Past['state'] =>
-  state === 'submitting' ? 'unconfirmed' : state === 'sent_by_person' ? 'applied' : state;
+const stateOf = ({ state }: Report): Past['state'] => {
+  switch (state) {
+    case 'sent_by_person':
+      return 'applied';
+    // Never an end. If one ever were, nobody could say more than this.
+    case 'submitting':
+    case 'updating_resume':
+    case 'resume_ready':
+      return 'unconfirmed';
+    default:
+      return state;
+  }
+};
 
 export const pastOf = (run: Run, outcome: Outcome, now: number): Past => {
   const { report, detail, form } = outcome;

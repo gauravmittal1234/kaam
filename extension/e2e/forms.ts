@@ -38,6 +38,8 @@ export const VARIANTS = [
   'shadow',
   /** LinkedIn only: a reminder about unsafe jobs comes first. */
   'reminder',
+  /** Naukri only: the chat names the resume that goes with it, and it is an older one. */
+  'other-resume',
   /** The form asks for no resume. */
   'no-resume',
   /** On a site whose form we do not know: one press sends it, without any form. */
@@ -304,7 +306,7 @@ const finish = () => { drawer.innerHTML = ''; ${after(variant, 'sent(data)', 'do
 const ask = (index) => {
   const it = asked[index];
   if (!it) return finish();
-  if (index === 0) drawer.innerHTML = '<div class="chatbot_Drawer" id="_xChatbotContainer"><ul></ul><div class="foot"></div></div>';
+  if (index === 0) drawer.innerHTML = '<div class="chatbot_Drawer" id="_xChatbotContainer">${variant === 'other-resume' ? '<p>Meera_Old_CV.pdf</p>' : ''}<ul></ul><div class="foot"></div></div>';
   drawer.querySelector('ul').insertAdjacentHTML('beforeend', '<li class="chatbot_ListItem botItem"><div class="botMsg msg">' + it.question + '</div></li>');
   const foot = drawer.querySelector('.foot');
   foot.innerHTML = (it.options.length

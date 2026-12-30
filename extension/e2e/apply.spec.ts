@@ -13,6 +13,7 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { Report, RunnerSite } from '../panel/apply/contract';
 import { APPLY_SITES, HELPED_KEYS, placeOf } from '../panel/apply/sites';
+import { answerProfile, newProfile, today, type Profile } from './profile';
 import { startRolish, TOKEN, type FakeRolish } from './fake-rolish';
 import { addressOf, CITIES, NIGHTS, pageAt, QUESTION, YEARS, type Variant } from './forms';
 
@@ -28,11 +29,14 @@ let panel: Page;
 let sent: Record<string, unknown>[];
 /** Addresses that somebody asked for and the copies do not have. */
 let strays: string[];
+/** Their Naukri profile, of which only the resume may ever be touched. */
+let profile: Profile;
 
 test.beforeEach(async () => {
   rolish = await startRolish();
   sent = [];
   strays = [];
+  profile = newProfile();
   folder = mkdtempSync(join(tmpdir(), 'rolish-apply-'));
   context = await chromium.launchPersistentContext(folder, {
     channel: 'chromium',
@@ -48,6 +52,7 @@ test.beforeEach(async () => {
   await context.route(/^https:/, async (route) => {
     const request = route.request();
     const { pathname, hostname } = new URL(request.url());
+    if (await answerProfile(route, profile)) return;
     if (pathname === '/sent') {
       sent.push(request.postDataJSON() as Record<string, unknown>);
       return route.fulfill({ body: 'ok' });
@@ -77,6 +82,7 @@ test.afterEach(async () => {
   await rolish.close();
   rmSync(folder, { recursive: true, force: true });
   expect(strays).toEqual([]);
+  expect(profile.touched).toEqual([]);
 });
 
 const worker = async () =>
@@ -857,4 +863,136 @@ test('a changed page can be copied for us, without anything that is theirs', asy
   expect(text).toContain(NIGHTS);
   expect(text).toContain('How many years');
   expect(text).not.toMatch(/Meera|Sample|example\.com|9876543210|Brindlecart-?\.pdf/);
+});
+
+test.describe('the resume on their Naukri profile', () => {
+  const OURS = 'Meera-Sample-Resume.pdf';
+  const USUAL = 'Meera_CV_2024.pdf';
+  const start = async (kind: Profile['kind'], variant: Variant = 'ok', isFirst = false) => {
+    profile = newProfile(kind);
+    rolish.updates = true;
+    return begin('naukri', variant, isFirst);
+  };
+  const names = () => profile.uploads.map(({ name }) => name);
+
+  for (const kind of ['ok', 'quiet', 'words-only'] as const) {
+    test(`${kind}: replaced and seen, then applied, then their usual one back`, async () => {
+      test.slow();
+      const line = await start(kind);
+      if (kind === 'ok') {
+        await signed('Rolish is updating your resume here');
+        await shot('resume-going-on');
+      }
+      await expect
+        .poll(() => states(line), { timeout: 60_000 })
+        .toEqual(['updating_resume', 'resume_ready', 'submitting', 'applied']);
+      expect(line.reports[1]).toMatchObject({ fileName: OURS, shownDate: today() });
+      expect(sent).toHaveLength(1);
+      await expect.poll(() => rolish.restores, { timeout: 60_000 }).toHaveLength(1);
+      expect(rolish.restores[0]).toMatchObject({ state: 'restored', fileName: USUAL });
+      // Twice, and no more: the job's one, and theirs. They are different files.
+      expect(names()).toEqual([OURS, USUAL]);
+      expect(new Set(profile.uploads.map(({ size }) => size)).size).toBe(2);
+      await expect(panel.getByText('Your usual resume is back on Naukri.')).toBeVisible();
+      if (kind === 'ok') await shot('usual-resume-back');
+    });
+  }
+
+  for (const kind of ['ignores', 'forgets', 'refuses', 'changed'] as const) {
+    test(`${kind}: not seen there, so not applied`, async () => {
+      test.slow();
+      const line = await start(kind);
+      await expect
+        .poll(() => line.reports, { timeout: 90_000 })
+        .toEqual([
+          { state: 'updating_resume' },
+          { state: 'needs_you', reason: 'resume_not_updated' },
+        ]);
+      expect(names()).toEqual(kind === 'changed' ? [] : [OURS]);
+      expect(sent).toEqual([]);
+      await expect(
+        panel.getByText('Naukri does not show the new resume. Nothing was sent.'),
+      ).toBeVisible();
+      if (kind !== 'changed') return;
+      await panel.evaluate(() => {
+        navigator.clipboard.writeText = (text: string) => {
+          document.title = text;
+          return Promise.resolve();
+        };
+      });
+      await panel.getByRole('button', { name: /^Copy form details/ }).click();
+      const text = await panel.title();
+      expect(text).toContain('Site: Naukri, profile');
+      expect(text).not.toMatch(/Meera|payments|Checkout/);
+      await shot('resume-not-updated');
+    });
+  }
+
+  for (const [kind, reason] of [
+    ['sign-in', 'sign_in'],
+    ['code', 'code'],
+    ['warning', 'blocked'],
+  ] as const) {
+    test(`${kind} on the profile: left to them, nothing is given or sent`, async () => {
+      const line = await start(kind);
+      await expect
+        .poll(() => line.reports.at(-1), { timeout: 40_000 })
+        .toEqual({ state: 'needs_you', reason });
+      expect(names()).toEqual([]);
+      expect(sent).toEqual([]);
+    });
+  }
+
+  test('an older resume named in the chat: nothing more is answered, nothing goes', async () => {
+    const line = await start('ok', 'other-resume');
+    await signed('This names another resume. Do not send it');
+    await expect.poll(() => states(line).at(-1), { timeout: 40_000 }).toBe('unconfirmed');
+    expect(sent).toEqual([]);
+  });
+
+  test('a job on the company’s own site leaves the profile alone', async () => {
+    const line = await start('ok', 'elsewhere');
+    await expect.poll(() => states(line).at(-1), { timeout: 40_000 }).toBe('needs_you');
+    expect(states(line)).not.toContain('updating_resume');
+    expect(names()).toEqual([]);
+  });
+
+  test('stopped on the profile: nothing goes, and theirs comes back when they go on', async () => {
+    test.slow();
+    const line = await start('ignores');
+    const tab = await signed('Rolish is updating your resume here');
+    await expect.poll(names).toEqual([OURS]);
+    await tab.getByRole('button', { name: 'Stop' }).click();
+    await expect.poll(() => states(line)).toEqual(['updating_resume', 'stopped']);
+    await expect(
+      panel.getByText('Your usual resume goes back on Naukri when you go on.'),
+    ).toBeVisible();
+    profile.kind = 'ok';
+    await panel.getByRole('button', { name: 'Go on', exact: true }).click();
+    await expect.poll(() => rolish.restores, { timeout: 60_000 }).toHaveLength(1);
+    expect(names()).toEqual([OURS, USUAL]);
+    expect(sent).toEqual([]);
+  });
+
+  test('stopped by a question, then resumed: no second upload, no second press', async () => {
+    test.slow();
+    const line = await start('ok', 'question');
+    await expect.poll(() => states(line).at(-1), { timeout: 60_000 }).toBe('needs_you');
+    expect(names()).toEqual([OURS]);
+    rolish.answer(line, [{ question: QUESTION, answer: CITIES[1] as string }]);
+    await comeBack();
+    await expect.poll(() => states(line).at(-1), { timeout: 40_000 }).toBe('applied');
+    expect(states(line).filter((it) => it === 'updating_resume')).toHaveLength(1);
+    expect(sent).toHaveLength(1);
+    await expect.poll(names, { timeout: 60_000 }).toEqual([OURS, USUAL]);
+  });
+
+  test('one update alone, with no application', async () => {
+    rolish.isTrying = true;
+    await turnOn('naukri');
+    await expect.poll(() => rolish.restores, { timeout: 60_000 }).toHaveLength(1);
+    expect(names()).toEqual([OURS]);
+    await expect(panel.getByText(/^The resume update works/)).toBeVisible();
+    await shot('update-tried');
+  });
 });

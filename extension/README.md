@@ -92,6 +92,8 @@ Needs Chrome or Edge 116 or later.
 
 `panel/`, built with `npm run build:panel` into `dist-panel/` (with `ROLISH_ORIGIN`, as above) and loaded in Chrome the same way. Its server half is `app/src/modules/panel`. What it does and why: `docs/plans/side-panel.md`. The store listing: `docs/store/side-panel.md`.
 
+`npm run build:panel:live` makes the one to try by hand: for app.rolish.in, with applying on the sites that are ready (`READY` in `build-panel.mjs`, now Naukri alone), into `dist-panel-live/`. How to try it: the top of `MANUAL_TEST.md`.
+
 - `service-worker.ts` opens the panel on a click on the icon and runs `page.js` once in that tab. `page.ts` and `read/` read the page: `rules.ts` is what words and addresses alone can say (unit tests), `read.ts` looks at the page (`e2e/read.spec.ts`, in Chromium, on small pages in `e2e/pages.ts`).
 - `panel.ts` holds what is known and asks Rolish; `screen-*.ts` draw it; `parts.ts` and `draw.ts` are the pieces.
 - `ROLISH_PANEL_LINKEDIN=no` before the build makes a panel that reads nothing on LinkedIn (`panel/switches.ts`, `test/switch.test.ts`).

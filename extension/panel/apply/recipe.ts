@@ -71,6 +71,8 @@ export interface Recipe {
   known?: (form: HTMLElement) => HTMLElement[];
   /** The last button. It is pressed by the runner's page script alone. */
   button: () => HTMLElement | null;
+  /** Where the page would name the resume that it sends, when it is the one of their profile. */
+  resumePlaces?: () => HTMLElement[];
   /** The site's own words that it has the application. Never a guess from a missing form. */
   confirmed: () => string | null;
   /** The page says they have applied before, on a later visit too. Its own words. */

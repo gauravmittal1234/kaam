@@ -57,7 +57,7 @@ Ten minutes, in Chrome on a computer, signed in to Naukri, LinkedIn and Indeed a
 > Notice period, experience by skill and your resume, one press each.
 >
 > APPLY TO THE JOBS YOU APPROVED
-> Off until you switch a site on in Rolish, which tells you that site's rules first: some portals do not allow such tools. For each job you approved, it opens the form in a tab you can see, fills in your details and attaches your resume. The first time on Naukri and LinkedIn, and always on Indeed, you press send yourself. After that it is sent once for you. On Foundit, Instahyre, IIMJobs and nine more you apply yourself, and Rolish fills in what it is sure of. If the form asks something you have not answered, or wants a check or a code, it stops and leaves the page to you. Stop is always there.
+> Off until you switch a site on in Rolish, which tells you that site's rules first: some portals do not allow such tools. For each job you approved, it opens the form in a tab you can see, fills in your details and attaches your resume. Naukri sends the resume on your profile there: if you choose it, the one for the job goes there first, and your usual one goes back afterwards. The first time on Naukri and LinkedIn, and always on Indeed, you press send yourself. After that it is sent once for you. On Foundit, Instahyre, IIMJobs and nine more you apply yourself, and Rolish fills in what it is sure of. If the form asks something you have not answered, or wants a check or a code, it stops and leaves the page to you. Stop is always there.
 >
 > TODAY
 > Replies, interviews, people to get back to and saved jobs that wait for you.

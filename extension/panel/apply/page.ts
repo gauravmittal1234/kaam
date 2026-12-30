@@ -13,7 +13,7 @@ import {
   toAsk,
   type Question,
 } from './match';
-import type { Again, Fill, FromPage, Halt, Told } from './messages';
+import type { Again, Fill, FromPage, Halt, Told, ToProfile } from './messages';
 import {
   fileNameFor,
   toFile,
@@ -35,6 +35,8 @@ import { naukri } from './recipes/naukri';
 import { showSign, type SignState } from './sign';
 import { captcha, code, stopSign, wrongFields } from './signs';
 import { describeForm } from './details';
+import { describeProfile, findField, isProved, otherResume, put, shownNow } from './resume-part';
+import { isProfile } from './resume-page';
 import { APPLY_SITES, isOnSite, placeOf } from './sites';
 
 /** On the others the person applies, and `help.ts` puts in what is certain. */
@@ -71,7 +73,7 @@ async function fillOne(control: Control, told: Fill): Promise<'done' | 'ask' | '
   return control.isRequired ? 'ask' : 'skip';
 }
 
-type Filled = 'ready' | 'already' | Leave | (Stop & { questions?: Question[] });
+type Filled = 'ready' | 'already' | 'profile' | Leave | (Stop & { questions?: Question[] });
 const STEPS = 20;
 /** How long a step waits for their hand. */
 const HAND = 3.5 * 60_000;
@@ -102,6 +104,7 @@ async function fill(recipe: Recipe, told: Fill): Promise<Filled> {
   const stop = stopSign();
   if (stop) return stop;
   if (opened !== 'form') return opened;
+  if (told.needsProfile) return 'profile';
 
   let { isAttached } = told;
   for (let count = 0; count < STEPS; count += 1) {
@@ -122,6 +125,7 @@ async function fill(recipe: Recipe, told: Fill): Promise<Filled> {
       // A form that never asked for the resume would send another one, or none.
       if (recipe.attach && !isAttached) return { reason: 'changed_page', detail: 'no_resume' };
       recipe.tidy?.();
+      if (isOtherShown(recipe, told.profileName)) return { reason: 'resume_not_updated' };
       return 'ready';
     }
     const next = recipe.next?.();
@@ -138,6 +142,43 @@ async function fill(recipe: Recipe, told: Fill): Promise<Filled> {
     await say({ kind: 'apply:step' });
   }
   return { reason: 'changed_page' };
+}
+
+/** The page names a resume that it will send, and it is not the one for this job. */
+const isOtherShown = (recipe: Recipe, name: string | null): boolean =>
+  name !== null && otherResume(recipe.resumePlaces?.() ?? [], name) !== null;
+
+/** On their profile: the resume, and nothing else. */
+async function updateResume(told: ToProfile): Promise<void> {
+  const fail = async (stop: Stop | null) => {
+    sign(stop ? 'yours' : 'not_updated');
+    await say({
+      ...{ kind: 'apply:needs', isUnsent: true, reason: stop?.reason ?? 'resume_not_updated' },
+      ...(stop ? {} : { form: describeProfile(Object.values(theirFields)) }),
+    });
+  };
+  if (!isProfile(location.pathname)) return fail(stopSign());
+  sign(told.why === 'usual' ? 'putting_back' : 'updating');
+  if (told.step === 'check') {
+    const isThere = await until(() => stopSign() ?? isProved(shownNow(), told), 20_000, 250);
+    const { fileName, date } = shownNow();
+    if (isThere !== true || !fileName || !date) {
+      return fail(isThere && isThere !== true ? isThere : null);
+    }
+    sign(told.why === 'usual' ? 'is_back' : 'updated');
+    await say({ kind: 'apply:shown', fileName, shownDate: date });
+    return;
+  }
+  const field = await findField();
+  if (!(field instanceof HTMLInputElement)) return fail(field);
+  if (isHalt()) throw new Halted();
+  const given = await say({ kind: 'apply:put', before: shownNow() });
+  if (given.do !== 'file') return;
+  if (isHalt() || !field.isConnected) return fail(null);
+  const heard = await put(field, toFile(given.file));
+  if (typeof heard !== 'string') return fail(heard);
+  if (heard === 'refused') return fail(null);
+  await say({ kind: 'apply:given', isTaken: heard === 'taken' });
 }
 
 const questionOf = async (control: Control) =>
@@ -274,6 +315,12 @@ async function watch(recipe: Recipe, told: Extract<Told, { do: 'watch' }>): Prom
       return;
     }
     const waits = captcha() ? 'captcha' : code() ? 'code' : null;
+    if (isOtherShown(recipe, told.profileName)) {
+      // It was pressed, so nobody can say more than "look there". Nothing more is answered.
+      show('other_resume');
+      await say({ kind: 'apply:silent' });
+      return lookOn(null);
+    }
     if (waits && !isWaiting) {
       // It is theirs to solve, here, in the page. We only wait, and look for the confirmation.
       isWaiting = true;
@@ -303,7 +350,10 @@ async function watch(recipe: Recipe, told: Extract<Told, { do: 'watch' }>): Prom
  * All is ready, and the last press is theirs. Rolish knows it as "needs you". Where a site asks
  * more after that press, their answers go on being given, and what is missing they write there.
  */
-async function handOver(recipe: Recipe, told: Talk): Promise<void> {
+async function handOver(
+  recipe: Recipe,
+  told: Talk & { profileName: string | null },
+): Promise<void> {
   isOver = true;
   hasPressed = true;
   const mine = turn;
@@ -322,6 +372,8 @@ async function handOver(recipe: Recipe, told: Talk): Promise<void> {
     }
     if (captcha() || code()) {
       show('yours');
+    } else if (isOtherShown(recipe, told.profileName)) {
+      show('other_resume');
     } else if (recipe.isAsking?.()) {
       if (isTalking) show('answering');
       const heard = isTalking ? await talk(recipe, told) : undefined;
@@ -371,6 +423,7 @@ async function work(told: Told): Promise<void> {
     const known = RECIPES[told.site];
     return known && watch(known, told);
   }
+  if (told.do === 'profile') return updateResume(told);
   if (told.do === 'help') {
     current = told.site;
     const mine = turn;
@@ -390,12 +443,19 @@ async function work(told: Told): Promise<void> {
     await say({ kind: 'apply:confirmed', proof: 'The site says you have already applied' });
     return;
   }
+  if (filled === 'profile') {
+    sign('updating');
+    await say({ kind: 'apply:profile' });
+    // The worker goes on to their profile. If it cannot, it has ended this.
+    await wait(35_000);
+    return;
+  }
   if (filled !== 'ready') return 'leave' in filled ? leave(filled.leave) : needs(filled, true);
   if (isHalt()) throw new Halted();
   sign('sending');
   const next = await say({ kind: 'apply:ready' });
-  const { site, fields, answers } = told;
-  const looking = { do: 'watch', site, fields, answers, isResumed: false } as const;
+  const { site, fields, answers, profileName } = told;
+  const looking = { do: 'watch', site, fields, answers, profileName, isResumed: false } as const;
   if (next.do === 'yours') return handOver(recipe, looking);
   if (next.do !== 'press' || isHalt() || hasPressed) {
     sign('stopped');

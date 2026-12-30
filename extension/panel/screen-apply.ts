@@ -4,7 +4,7 @@ import type { Question } from './apply/match';
 import type { Detail } from './apply/messages';
 import type { ApplyList } from './apply/api';
 import { APPLY_SITES, placeOf, PLACES_HERE, type Place } from './apply/sites';
-import type { Past, Run } from './apply/state';
+import type { Past, Restored, Run } from './apply/state';
 import { button, company, facts, notice, section, type Child } from './parts';
 import type { Applying, Panel } from './state';
 
@@ -19,6 +19,7 @@ function stepOf(run: Run): string {
   if (run.waits) return 'The page asks for a check. Do it there';
   if (run.step === 'opening') return `Opening ${spoken}`;
   if (run.isWaiting) return 'Press the button on the page to go on';
+  if (run.step === 'updating') return 'Putting this resume on your Naukri profile';
   if (run.step === 'filling') return 'Filling in the form';
   if (run.step === 'leaving') return 'Going to the company page';
   if (run.step === 'asking') return 'About to send';
@@ -28,9 +29,34 @@ function stepOf(run: Run): string {
   return 'Telling Rolish how it went';
 }
 
+const PUTTING = {
+  usual: 'Putting your usual resume back',
+  try: 'Trying one resume update',
+} as const;
+const PUT = {
+  usual: 'Your usual resume is back on Naukri.',
+  try: 'The resume update works. Look at it on Naukri, then go on in Rolish.',
+} as const;
+type Failed = NonNullable<Restored['reason']>;
+const NOT_PUT: Record<Failed, string> = {
+  sign_in: 'Sign in on Naukri first.',
+  captcha: 'Naukri asks for a check that you are a person.',
+  code: 'Naukri asks for a code.',
+  changed_page: 'Naukri did not show the new file.',
+  blocked: 'Naukri said stop, so Rolish switched it off.',
+};
+
 /** Stop is in sight on every tab while something runs. */
 export function applyStrip(panel: Panel): Node | null {
-  const { run } = panel.state.apply;
+  const { run, restore } = panel.state.apply;
+  if (!run && restore) {
+    return h(
+      'div',
+      { class: 'strip' },
+      h('span', {}, h('b', {}, PUTTING[restore.task.purpose])),
+      button('Stop', panel.stopApplying, { look: 'quiet', key: 'stop' }),
+    );
+  }
   if (!run) return null;
   return h(
     'div',
@@ -65,6 +91,7 @@ const NEEDED: Record<Need, string> = {
   by_hand: 'Apply there yourself. Did it go through?',
   question: 'The form asks something only you can answer.',
   changed_page: 'The page is not what Rolish knows. Apply there yourself.',
+  resume_not_updated: 'Naukri does not show the new resume. Nothing was sent.',
   blocked: 'The site said stop, so Rolish switched it off.',
 };
 function said(past: Pick<Past, 'state' | 'reason' | 'detail' | 'isTheirWord'>): string {
@@ -169,7 +196,7 @@ const siteRow = (panel: Panel, { place, on, isAllowed, words }: Line): Node =>
   );
 
 export function applyScreen(panel: Panel): Child[] {
-  const { run, past, pause, list, listAt, notYet } = panel.state.apply;
+  const { run, restore, restored, past, pause, list, listAt, notYet } = panel.state.apply;
   const { copied } = panel.state;
   const lines = linesOf(panel.state.apply);
   const isOn = lines.length > 0;
@@ -196,6 +223,14 @@ export function applyScreen(panel: Panel): Child[] {
   const ended = past.filter(({ state }) => state === 'applied' || state === 'stopped');
   const answer = (id: number) =>
     button('Answer in Rolish', () => panel.go(READY_PAGE), { look: 'quiet', key: `answer-${id}` });
+
+  const copyForm = (id: number | string, form: string) =>
+    button(
+      copied === `form-${id}` ? 'Copied' : 'Copy form details',
+      () => panel.copy(`form-${id}`, form),
+      { look: 'quiet', key: `form-${id}`, label: 'Copy form details, to send to Rolish' },
+    );
+  const back = list?.restore ?? null;
 
   /** Only they know it: the site is one whose words we do not know. */
   const didItGo = (it: Parameters<Panel['wentThrough']>[0]) =>
@@ -261,6 +296,26 @@ export function applyScreen(panel: Panel): Child[] {
           ),
         )
       : null,
+    restored && !restore && !run
+      ? notice(
+          restored.reason ? 'warn' : 'good',
+          restored.reason ? 'info' : 'check',
+          h('p', {}, restored.reason ? NOT_PUT[restored.reason] : PUT[restored.purpose]),
+          restored.form ? copyForm('profile', restored.form) : null,
+        )
+      : null,
+    // The job's resume is still there, and only they can put it right.
+    back?.state === 'failed' && !restore
+      ? notice(
+          'warn',
+          'info',
+          h('p', {}, 'Your usual resume is not back on Naukri yet.'),
+          button('See it in Rolish', () => panel.go(SITES_PAGE), { look: 'line', key: 'back' }),
+        )
+      : null,
+    back?.state === 'due' && back.purpose === 'usual' && pause === 'stop' && !restore
+      ? h('p', {}, 'Your usual resume goes back on Naukri when you go on.')
+      : null,
     needing.length > 0
       ? section(
           'Needs you',
@@ -281,17 +336,7 @@ export function applyScreen(panel: Panel): Child[] {
                 it.reason === 'by_hand' ? h('div', { class: 'acts' }, ...didItGo(it)) : null,
                 it.questions?.length ? questions(it.questions) : null,
                 it.reason === 'question' ? answer(it.id) : null,
-                it.reason === 'changed_page' && it.form
-                  ? button(
-                      copied === `form-${it.id}` ? 'Copied' : 'Copy form details',
-                      () => panel.copy(`form-${it.id}`, it.form ?? ''),
-                      {
-                        look: 'quiet',
-                        key: `form-${it.id}`,
-                        label: 'Copy form details, to send to Rolish',
-                      },
-                    )
-                  : null,
+                it.form ? copyForm(it.id, it.form) : null,
                 it.tabId === null
                   ? null
                   : button('Open the page', () => panel.showTab(it.tabId as number), {

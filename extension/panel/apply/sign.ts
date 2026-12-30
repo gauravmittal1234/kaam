@@ -19,7 +19,13 @@ export type SignState =
   | 'help'
   | 'helped'
   | 'went'
-  | 'unheard';
+  | 'unheard'
+  | 'updating'
+  | 'updated'
+  | 'putting_back'
+  | 'is_back'
+  | 'not_updated'
+  | 'other_resume';
 
 const WORDS: Record<SignState, string> = {
   filling: 'Rolish is filling in this form',
@@ -41,6 +47,12 @@ const WORDS: Record<SignState, string> = {
   helped: 'Check it, then send it yourself',
   went: 'Did it go through?',
   unheard: 'Rolish did not hear it. Again?',
+  updating: 'Rolish is updating your resume here',
+  updated: 'Your resume is updated',
+  putting_back: 'Rolish is putting your usual resume back',
+  is_back: 'Your usual resume is back',
+  not_updated: 'Could not confirm the new resume. Please look',
+  other_resume: 'This names another resume. Do not send it',
 };
 const CAN_STOP: readonly SignState[] = [
   'filling',
@@ -51,6 +63,8 @@ const CAN_STOP: readonly SignState[] = [
   'next',
   'help',
   'helped',
+  'updating',
+  'putting_back',
 ];
 
 const STYLE = `

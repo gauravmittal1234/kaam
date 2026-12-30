@@ -7,6 +7,7 @@
   "scripts": {
     "build": "node build.mjs",
     "build:panel": "node build-panel.mjs",
+    "build:panel:live": "node build-panel.mjs --live",
     "lint": "eslint . && prettier --check .",
     "format": "prettier --write .",
     "typecheck": "tsc --noEmit",

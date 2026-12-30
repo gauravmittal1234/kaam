@@ -488,12 +488,14 @@ const tellRunner = (kind: 'apply:stop' | 'apply:go' | 'apply:look') =>
 /** What the runner wrote down. It is the only one that writes it. */
 async function readApplying(): Promise<void> {
   const [session, local, allowed] = await Promise.all([
-    chrome.storage.session.get([KEYS.run, KEYS.past]),
+    chrome.storage.session.get([KEYS.run, KEYS.past, KEYS.restore, KEYS.restored]),
     chrome.storage.local.get(KEYS.pause),
     allowedSites(),
   ]);
   Object.assign(state.apply, {
     run: session[KEYS.run] ?? null,
+    restore: session[KEYS.restore] ?? null,
+    restored: session[KEYS.restored] ?? null,
     past: session[KEYS.past] ?? [],
     pause: local[KEYS.pause] ?? null,
     allowed,
@@ -506,7 +508,9 @@ const askList = async (isCurrent: () => boolean) => {
   const isChanged = list !== null && onIn(list) !== onIn(state.apply.list);
   Object.assign(state.apply, { list, listAt: Date.now() });
   // Approved, answered or switched on a moment ago: it need not wait for the runner's next look.
-  if ((isChanged || list?.waiting.length) && !state.apply.run) tellRunner('apply:look');
+  const isDue = list?.waiting.length || list?.restore?.state === 'due';
+  const isBusy = state.apply.run ?? state.apply.restore;
+  if ((isChanged || isDue) && !isBusy) tellRunner('apply:look');
 };
 for (const changed of [chrome.permissions.onAdded, chrome.permissions.onRemoved]) {
   changed.addListener(() => void readApplying().then(render));
@@ -755,11 +759,12 @@ chrome.storage.onChanged.addListener((changes, area) => {
     chosenRole = null;
     take((visit.newValue as Visit | undefined) ?? null);
   }
-  if ([KEYS.run, KEYS.past, KEYS.pause].some((key) => changes[key])) {
+  if ([KEYS.run, KEYS.past, KEYS.pause, KEYS.restore].some((key) => changes[key])) {
     const idOf = (it: unknown) => (it as { task: { id: number } } | undefined)?.task.id;
     const { [KEYS.run]: ran, [KEYS.past]: ended } = changes;
     // One has begun or ended, so what waits is no longer what was read.
-    const isOver = ended !== undefined || idOf(ran?.oldValue) !== idOf(ran?.newValue);
+    const isPut = changes[KEYS.restore] && !changes[KEYS.restore]?.newValue;
+    const isOver = ended !== undefined || isPut || idOf(ran?.oldValue) !== idOf(ran?.newValue);
     void readApplying().then(() => {
       if (state.tab === 'apply' && isOver) loadList();
       else render();

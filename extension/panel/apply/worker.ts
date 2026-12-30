@@ -5,11 +5,11 @@ import { ApplyApi } from './api';
 import type { Again, FromPage, FromPanel, Halt } from './messages';
 import { Runner, type Browser, type Store } from './runner';
 import { isOnSite, SITE_KEYS } from './sites';
-import { KEYS, LIMITS, type Run } from './state';
+import { KEYS, LIMITS, type Restore, type Run } from './state';
 
 const ALARM = 'apply';
 /** Kept when the browser closes. The rest lives as long as the browser does. */
-const KEPT: readonly string[] = [KEYS.pause, KEYS.on, KEYS.gone, ACCOUNT_KEY];
+const KEPT: readonly string[] = [KEYS.pause, KEYS.on, KEYS.gone, KEYS.back, ACCOUNT_KEY];
 const areaOf = (key: string) =>
   KEPT.includes(key) ? chrome.storage.local : chrome.storage.session;
 const store: Store = {
@@ -87,6 +87,8 @@ export function startApplying(): void {
   const setAlarm = async () => {
     const isNeeded =
       (await store.get<Run>(KEYS.run)) !== null ||
+      (await store.get<Restore>(KEYS.restore)) !== null ||
+      ((await store.get(KEYS.back)) === true && (await store.get(KEYS.pause)) !== 'stop') ||
       ((await store.get(KEYS.pause)) === null && (await runner.sites()).length > 0);
     if (!isNeeded) await chrome.alarms.clear(ALARM);
     else if (!(await chrome.alarms.get(ALARM))) {

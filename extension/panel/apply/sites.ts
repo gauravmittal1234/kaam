@@ -1,4 +1,4 @@
-import { READS_LINKEDIN } from '../switches';
+import { APPLIES_ON, READS_LINKEDIN } from '../switches';
 import type { RunnerSite } from './contract';
 
 /** Where the runner may work. */
@@ -135,8 +135,11 @@ export const PLACES: readonly Place[] = [
   portal('indeed', 'Indeed'),
   ...HELPED_KEYS.map((key) => portal(key, HELPED[key].name)),
 ];
-/** A build that may not open LinkedIn has no line for it. */
-export const PLACES_HERE = PLACES.filter(({ key }) => key !== 'linkedin' || READS_LINKEDIN);
+/** A build that may not open LinkedIn has no line for it. The same for sites that are not ready. */
+export const PLACES_HERE = PLACES.filter(
+  ({ key }) => (key !== 'linkedin' || READS_LINKEDIN) && (APPLIES_ON?.includes(key) ?? true),
+);
+export const SITES_HERE: readonly RunnerSite[] = PLACES_HERE.flatMap(({ sites }) => sites);
 export const placeOf = (site: RunnerSite): Place =>
   PLACES.find(({ sites }) => sites.includes(site)) as Place;
 /** What Chrome is asked for in one question. */

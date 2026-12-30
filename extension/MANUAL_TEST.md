@@ -1,3 +1,30 @@
+# First try on Naukri
+
+**Nobody has done this on the real Naukri yet.** About 20 minutes, in Chrome on your computer. Rolish on app.rolish.in must already have this version.
+
+Naukri could limit or close an account that uses tools like this one. **Only steps 7 and 9 send something to a real employer.** Before step 7 you can stop at any time, and nobody has received anything.
+
+| #   | Do this                                                                                                                                                                                                                                                     | You should see                                                                                                                                                                      | Sent to an employer |
+| --- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------- |
+| 1   | **Load it.** In the `extension` folder run `npm ci` and then `npm run build:panel:live`. In Chrome open `chrome://extensions`, turn on "Developer mode", press "Load unpacked" and choose the folder `extension/dist-panel-live`                            | A card named "Rolish: save and follow jobs"                                                                                                                                         | Nothing             |
+| 2   | **Connect it.** On app.rolish.in open "Connect Chrome" and get a code. Press the Rolish icon beside the address bar and type the code                                                                                                                       | "Connected as" and your name                                                                                                                                                        | Nothing             |
+| 3   | Sign in to Naukri. **Download the resume you have there now and keep it.** In Rolish open "Job sites", "Naukri". Choose "Update my Naukri resume before each application", then "The file I use on Naukri now", and give it that file. Press "Allow"        | Naukri says "On"                                                                                                                                                                    | Nothing             |
+| 4   | In the panel open "Apply". If Naukri has the button "Allow in Chrome", press it and say yes                                                                                                                                                                 | "Naukri: Ready. You send the first one."                                                                                                                                            | Nothing             |
+| 5   | **The resume alone.** In Rolish, at Naukri, press "Update my Naukri resume now". Go back to the panel                                                                                                                                                       | Your Naukri profile opens by itself. The sign at the top says "Rolish is updating your resume here", then "Your resume is updated". The profile shows the new file and today's date | Nothing             |
+| 6   | In Rolish press "Put my usual one back". Go back to the panel                                                                                                                                                                                               | The profile opens again. "Your usual resume is back". Look at the file name: is it yours? **If not, put your own file there by hand and stop here**                                 | Nothing             |
+| 7   | **One application.** In Rolish get one Naukri job ready that you really want, with "Apply" and not "Apply on company site". Press "Apply for me". Wait until the sign on the job page says "Press Apply yourself, Rolish does the rest". Then press "Apply" | First the profile gets the resume for this job, then the job opens. After your press Rolish answers what it knows, and you answer the rest. Then "Applied"                          | **Yes, one**        |
+| 8   | Wait a minute. Then look at your Naukri profile, and at this job under your applications on Naukri                                                                                                                                                          | Your usual resume is back. The job is there once. **Which resume does Naukri show for it: the one for the job, or your usual one?** Write it down                                   | Nothing             |
+| 9   | **The second one.** Do the same with another job that you really want. Press nothing this time                                                                                                                                                              | The same, but Rolish presses "Apply" by itself, once. "Applied"                                                                                                                     | **Yes, one**        |
+| 10  | Look at your Naukri profile a last time. To stop using it: "Turn off" at Naukri in Rolish                                                                                                                                                                   | Your usual resume, with today's date. The panel says "Your usual resume is back on Naukri."                                                                                         | Nothing             |
+
+**If it stops anywhere,** that is what it should do when a page is not as expected. Do not press "Apply" again before you have looked under your applications on Naukri. Send us:
+
+1. the text from the button "Copy form details" in the panel, if it is there. It holds the words and names of the form, nothing you typed
+2. a picture of the Naukri page and one of the panel
+3. the number of the step
+
+"Stop" is on the page and in the panel all the time. If Naukri asks for a sign-in, a code or a check, do that yourself and press "Go on" in the panel.
+
 # Try the notetaker on a real call
 
 **Nobody has done this yet.** Tests have run the whole path with computer voices in a test browser. They cannot click the toolbar button or join a Meet, Zoom or Teams call. That is what this script is for.
@@ -118,20 +145,15 @@ When you finish, delete your test recordings from "Interview notes".
 
 Build it with `npm run build:panel` in the `extension` folder, load `extension/dist-panel` in `chrome://extensions`, and connect it to Rolish. In Rolish, switch the site on under "Job sites", get a job ready and approve it.
 
-## The shortest first try
+## The shortest first try on LinkedIn
 
-One job on Naukri and one on LinkedIn, both of which you want. LinkedIn forbids tools like this one and can restrict your account: leave steps 7 to 9 out if that is too much.
+Naukri comes first: see the top of this page. LinkedIn forbids tools like this one and can restrict your account: leave this out if that is too much.
 
-1. Sign in to Naukri and LinkedIn in Chrome. Build, load and connect the panel as above.
-2. In Rolish open "Job sites" and switch on Naukri and LinkedIn.
-3. In Rolish approve one Naukri job that has "Apply", not "Apply on company site".
-4. In the panel open "Apply". If a site says "Allow in Chrome", press it and say yes.
-5. The job opens by itself. Press "Apply" on the page yourself, as the sign at the top says. Rolish answers the questions it has answers to.
-6. Look for "Applied" in the panel, and in "My applies" on Naukri: there once.
-7. In Rolish approve one LinkedIn job that has "Easy Apply".
-8. The window is filled in step by step. Read every step. Is the resume the one from Rolish?
-9. When the sign says "Check it, then press send yourself", press "Submit application".
-10. If it stops anywhere: press "Copy form details" in the panel if it is there, and send us that text, a picture of the page and one of the panel. The text holds the words of the form, nothing you typed.
+1. Sign in to LinkedIn in Chrome. Switch it on under "Job sites" in Rolish, and allow it in the panel.
+2. In Rolish approve one LinkedIn job that has "Easy Apply".
+3. The window is filled in step by step. Read every step. Is the resume the one from Rolish?
+4. When the sign says "Check it, then press send yourself", press "Submit application".
+5. If it stops anywhere: "Copy form details", and send us that text with a picture of the page and one of the panel.
 
 ## 1. Before anything is sent
 

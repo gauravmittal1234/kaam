@@ -12,10 +12,44 @@ has changed", and the panel offers "Copy form details", which can be sent to us 
 | Greenhouse    | 30 Dec 2026 | The form, its fields, lists and file box, on public jobs                                                    | The page after sending, from its public code                                                            | Rolish                                   |
 | Lever         | 30 Dec 2026 | The form and its fields, on public jobs                                                                     | The page after sending                                                                                  | Rolish                                   |
 | Ashby         | 30 Dec 2026 | The form and its fields, on two public jobs. The names of its success and failure boxes, in its public code | How the success box looks                                                                               | Rolish                                   |
-| Naukri        | 30 Dec 2026 | Nothing: it refused our browser                                                                             | All of it, from open-source projects: the Apply button, the chat with questions, "successfully applied" | The person's the first time, then Rolish |
+| Naukri        | 31 Dec 2026 | Nothing: it refused our browser                                                                             | All of it, from open-source projects: the Apply button, the chat with questions, "successfully applied" | The person's the first time, then Rolish |
 | LinkedIn      | 31 Dec 2026 | Nothing behind the sign-in                                                                                  | All of it. See below                                                                                    | The person's the first time, then Rolish |
 | Indeed        | 31 Dec 2026 | Nothing behind the sign-in                                                                                  | All of it. See below                                                                                    | Always the person's                      |
 | The 12 others | 31 Dec 2026 | Nothing                                                                                                     | Nothing: there is no recipe. See the end                                                                | Every press is the person's              |
+
+## Naukri: the resume on the profile
+
+Naukri sends the resume that is on the person's own profile. So the job's one is put there first
+(`resume-part.ts`), and their usual one goes back afterwards. We have not seen this page. What
+public projects say of it, read on 31 December 2026 (their code was read, not run and not copied):
+
+| Project on GitHub                                  | Licence | Last change | What it says                                                                                                                                                       |
+| -------------------------------------------------- | ------- | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| navchandar/Naukri                                  | GPL-3.0 | 1 Dec 2026  | The address `/mnjuser/profile`. The file field is `#attachCV`, or `#lazyAttachCV`. A button "Update resume". The date is in `.updateOn`, and is today's afterwards |
+| kartikeyporwal/naukri.com_resume_update_scheduler  | GPL-3.0 | May 2022    | The same address and `#attachCV`. It presses "Update Resume" afterwards                                                                                            |
+| KunjMaheshwari/Naukri-Resume-Automation            | none    | 6 Dec 2026  | The same two fields. The file name under `.resume-name-inline`. The page says "Resume has been successfully uploaded"                                              |
+| parth-17512/Naukri-resume-Daily-Updater            | none    | 29 Nov 2026 | "Update resume" opens the choice of a file. Afterwards the page says "Uploaded on Sep 14, 2026", with that day's date                                              |
+| Pavan4912/naukri-resume-auto-uploader              | MIT     | 10 Oct 2026 | `#attachCV`, and nothing to press after the file is chosen                                                                                                         |
+| Two more (Kunal260899, rachit-patial)              | none    | 2026        | `#attachCV`                                                                                                                                                        |
+| shubhamvbuilds/daily-naukari-profile-update-script | none    | Feb 2025    | Moved there from stroller15. Only partly read                                                                                                                      |
+
+What Rolish does with it:
+
+- the field is looked for by its two names, beside a button "Update resume", under a heading "Resume",
+  and by its label. When two ways find two different fields, or none finds one, it stops
+- the page gets the file once. Then it is loaded again, and has to show our file name **and** today's
+  date. The page must also have said that it took the file, or have shown another file or day before
+- words like "failed", "too large" or "try again" that were not there before end it
+- nothing on the profile is pressed, and nothing else on it is changed
+
+Still a guess:
+
+- that no button has to be pressed after the file is chosen. The oldest project presses one
+- that the message comes every time. With the same file name twice on one day it is the only proof:
+  without it Rolish says "Naukri does not show the new resume" and does not apply
+- that the resume stands under a name with its date in one part of the page
+- whether the page of a job, or its chat, ever names the resume. If it names another one, Rolish stops
+- which resume an employer sees after it was replaced. Step 8 of the first try answers that
 
 ## LinkedIn, Easy Apply
 

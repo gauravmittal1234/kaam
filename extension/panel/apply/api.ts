@@ -5,7 +5,9 @@ import {
   nextResponseSchema,
   RUNNER_SITES,
   STOPS,
+  PROFILE_RESUME_SITES,
   type Report,
+  type RestoreReport,
   type RunnerSite,
 } from './contract';
 
@@ -43,12 +45,19 @@ const siteRow = z.object({
   // A reason of a newer Rolish is a reason all the same.
   stopped: z.enum(STOPS).nullable().catch('off'),
 });
+/** A resume that has to go on their profile with no application, or could not. */
+const restoreRow = z.object({
+  site: z.enum(PROFILE_RESUME_SITES),
+  purpose: z.enum(['usual', 'try']).default('usual'),
+  state: z.enum(['held', 'due', 'running', 'failed']),
+});
 export type SiteRow = z.infer<typeof siteRow>;
 /** Without word of the sites none is on. */
 export const listResponseSchema = z.object({
   waiting: rows(row),
   needsYou: rows(needing),
   sites: rows(siteRow).default([]),
+  restore: restoreRow.nullable().catch(null).default(null),
 });
 export type ApplyList = z.infer<typeof listResponseSchema>;
 
@@ -63,15 +72,17 @@ export class ApplyApi extends PanelApi {
     super(rolish, getToken, fetchFn);
   }
 
-  next = async (sites: RunnerSite[]) =>
-    (await this.post(`${BASE}/next`, { sites }, nextResponseSchema)).task;
+  /** One application, or a resume for their profile, or neither. */
+  next = (sites: RunnerSite[]) => this.post(`${BASE}/next`, { sites }, nextResponseSchema);
   /** Resolves only when Rolish has said that it has it. */
   report = async (id: number, report: Report): Promise<void> => {
     await this.post(`${BASE}/${id}/report`, report, z.object({}));
   };
+  reportRestore = async (report: RestoreReport): Promise<void> => {
+    await this.post(`${BASE}/restore/report`, report, z.object({}));
+  };
+  /** What is there, and how each site stands: the switch, the day and who presses are kept there. */
   list = () => this.post(`${BASE}/list`, {}, listResponseSchema);
-  /** How each site stands. The switch, the day and who presses are kept in Rolish alone. */
-  sites = async () => (await this.list()).sites;
 
   /** The PDF, from Rolish alone, whatever address the task carries. */
   async pdf(address: string): Promise<string> {

@@ -1,13 +1,24 @@
 import { PanelApiError } from '../api';
-import type { SiteRow } from './api';
-import { reportSchema, type NextTask, type Report, type RunnerSite } from './contract';
+import type { ApplyList, SiteRow } from './api';
+import {
+  reportSchema,
+  restoreReportSchema,
+  type Need,
+  type NextTask,
+  type Report,
+  type RestoreReport,
+  type RestoreTask,
+  type RunnerSite,
+} from './contract';
 import type { FormFile, FromPage, Told } from './messages';
+import { PROFILE_URL } from './resume-page';
 import { APPLY_SITES, isOnSite, placeOf } from './sites';
 import {
   elsewhere,
   holds,
   KEYS,
   LIMITS,
+  newUpload,
   overdue,
   pastOf,
   type Gone,
@@ -15,13 +26,17 @@ import {
   type Outcome,
   type Past,
   type Pause,
+  type Restore,
+  type Restored,
   type Run,
+  type Upload,
 } from './state';
 
 export interface Rolish {
-  /** How each site stands there. */
-  sites(): Promise<SiteRow[]>;
-  next(sites: RunnerSite[]): Promise<NextTask | null>;
+  /** What needs them, and how each site stands there. */
+  list(): Promise<Pick<ApplyList, 'needsYou' | 'sites' | 'restore'>>;
+  next(sites: RunnerSite[]): Promise<{ task: NextTask | null; restore: RestoreTask | null }>;
+  reportRestore(report: RestoreReport): Promise<void>;
   report(id: number, report: Report): Promise<void>;
   pdf(address: string): Promise<string>;
 }
@@ -50,7 +65,22 @@ export interface Store {
   set(key: string, value: unknown): Promise<void>;
 }
 
+/** One upload to their profile, for an application or on its own. */
+interface Work {
+  upload: Upload;
+  why: 'job' | RestoreTask['purpose'];
+  tabId: number;
+  keep(upload: Upload): Promise<void>;
+  /** The page shows it. */
+  done(shown: { fileName: string; shownDate: string }): Promise<void>;
+  fail(report: Extract<Report, { state: 'needs_you' }>, form?: string): Promise<void>;
+}
+
 const MOST_KEPT = 4 * 1024 * 1024;
+/** Worth telling again. */
+const isPassing = (error: unknown): boolean =>
+  !(error instanceof PanelApiError) ||
+  ['network', 'bad_response', 'server_error', 'too_many'].includes(error.code);
 
 /**
  * One application at a time, from "what is next" to what Rolish is told. It holds nothing in
@@ -109,6 +139,8 @@ export class Runner {
     });
 
   private async look(isAsked: boolean): Promise<void> {
+    const restore = await this.store.get<Restore>(KEYS.restore);
+    if (restore) return this.lookAtRestore(restore);
     const run = await this.run();
     if (!run) return this.start(isAsked);
     if (run.step === 'telling') return this.tell(run);
@@ -122,34 +154,55 @@ export class Runner {
     if (late) return this.end(run, late);
     if (run.tabId === null) return this.open(run);
     // The page may have loaded while nobody listened. Entering twice does nothing.
-    if (run.step === 'opening' || (run.task.resumed && run.fills === 0)) {
+    if (
+      run.step === 'opening' ||
+      run.step === 'updating' ||
+      (run.task.resumed && run.fills === 0)
+    ) {
       await this.browser.enter(run.tabId);
     }
   }
 
   private async start(isAsked: boolean): Promise<void> {
-    if (await this.store.get<Pause>(KEYS.pause)) return;
-    if ((await this.allowed()).length === 0) return;
+    let pause = await this.store.get<Pause>(KEYS.pause);
+    const isBack = (await this.store.get<boolean>(KEYS.back)) === true;
+    // A page that waits for them stops the line. Their usual resume may go back all the same.
+    if (pause === 'stop' || (pause === 'you' && !isAsked && !isBack)) return;
+    const allowed = await this.allowed();
+    if (allowed.length === 0) return;
     const last = (await this.store.get<number>(KEYS.asked)) ?? 0;
     if (!isAsked && this.now() - last < LIMITS.idle) return;
     await this.store.set(KEYS.asked, this.now());
     let sites: RunnerSite[];
     let task: NextTask | null;
+    let restore: RestoreTask | null;
     try {
       // Asked each time: a site can be switched off in Rolish on another device.
-      await this.store.set(KEYS.on, await this.rolish.sites());
-      sites = await this.sites();
+      const list = await this.rolish.list();
+      await this.store.set(KEYS.on, list.sites);
+      await this.store.set(KEYS.back, list.restore && list.restore.state !== 'failed');
+      const past = (await this.store.get<Past[]>(KEYS.past)) ?? [];
+      if (pause === 'you' && !list.needsYou.some(({ id }) => id === past[0]?.id)) {
+        // They answered or stopped that one in Rolish. Nothing waits in front any more.
+        await this.store.set(KEYS.pause, (pause = null));
+      }
+      sites = pause ? [] : await this.sites();
+      // It comes back also after they switched the site off.
+      const back = list.restore?.state === 'due' ? list.restore.site : null;
+      if (back && allowed.includes(back) && !sites.includes(back)) sites = [...sites, back];
       if (sites.length === 0) return;
-      task = await this.rolish.next(sites);
+      ({ task, restore } = await this.rolish.next(sites));
     } catch {
       // Not reached, or not connected. It is asked again later.
       return;
     }
+    if (restore) return this.startRestore(restore);
     if (!task) return;
     const run: Run = {
       ...{ task, tabId: null, step: 'opening', at: this.now(), fills: 0, until: 0 },
       ...{ waits: null, isStopping: false, outcome: null, site: task.site, fromTab: null },
       ...{ isAttached: false, isWaiting: false },
+      upload: task.profileResume && newUpload(task.profileResume),
       // It starts behind the press, and from there no road leads back to one.
       ...(task.resumed ? { step: 'pressed', until: this.now() + LIMITS.resuming } : {}),
     } as Run;
@@ -209,6 +262,12 @@ export class Runner {
   /** A page finished loading in some tab. */
   loaded = (tabId: number): Promise<void> =>
     this.inLine(async () => {
+      const restore = await this.store.get<Restore>(KEYS.restore);
+      if (restore?.tabId === tabId && !restore.outcome) {
+        if ((await this.browser.enter(tabId)) === 'away')
+          await this.endRestore(restore, 'changed_page');
+        return;
+      }
       let run = await this.run();
       if (run?.tabId === tabId && run.step === 'leaving') {
         // On its way there may be other pages. Only a company page that is switched on is ours.
@@ -225,7 +284,9 @@ export class Runner {
       if (run?.tabId === tabId && run.step !== 'telling') {
         const entered = await this.browser.enter(tabId);
         // After the press we wait: the confirmation may still come back to this site.
-        if (entered === 'away' && (run.step === 'opening' || run.step === 'filling')) {
+        if (entered === 'away' && run.step === 'updating') {
+          await this.end(run, { report: { state: 'needs_you', reason: 'resume_not_updated' } });
+        } else if (entered === 'away' && (run.step === 'opening' || run.step === 'filling')) {
           await this.end(run, {
             report: { state: 'needs_you', reason: 'other_site' },
           });
@@ -250,6 +311,8 @@ export class Runner {
 
   closed = (tabId: number): Promise<void> =>
     this.inLine(async () => {
+      const restore = await this.store.get<Restore>(KEYS.restore);
+      if (restore?.tabId === tabId && !restore.outcome) await this.dropRestore(restore);
       const run = await this.run();
       if (run?.tabId === tabId && run.step !== 'telling') await this.gone(run);
       const help = await this.helpIn(tabId);
@@ -275,8 +338,12 @@ export class Runner {
       await this.browser.halt(run.tabId).catch(() => undefined);
     }
     await this.haltHelp();
+    const going = await this.store.get<Restore>(KEYS.restore);
+    if (going?.tabId != null) await this.browser.halt(going.tabId).catch(() => undefined);
     await this.inLine(async () => {
       this.isStopped = false;
+      const restore = await this.store.get<Restore>(KEYS.restore);
+      if (restore && !restore.outcome) return this.dropRestore(restore);
       const now = await this.run();
       if (!now || now.step === 'telling') return;
       if (now.step === 'pressed') return this.keep({ ...now, isStopping: true });
@@ -289,7 +356,10 @@ export class Runner {
   forget = (): Promise<void> =>
     this.inLine(async () => {
       const run = await this.run();
-      if (run?.tabId != null) await this.browser.halt(run.tabId).catch(() => undefined);
+      const restore = await this.store.get<Restore>(KEYS.restore);
+      for (const tabId of [run?.tabId, restore?.tabId]) {
+        if (tabId != null) await this.browser.halt(tabId).catch(() => undefined);
+      }
       await this.haltHelp();
       const { gone: _gone, ...others } = KEYS;
       for (const key of Object.values(others)) await this.store.set(key, null);
@@ -412,6 +482,8 @@ export class Runner {
   hear(tabId: number, message: FromPage): Promise<Told> {
     if (message.kind === 'apply:stop') return this.stop().then(() => ({ do: 'nothing' }));
     return this.inLine(async (): Promise<Told> => {
+      const restore = await this.store.get<Restore>(KEYS.restore);
+      if (restore?.tabId === tabId) return this.hearRestore(restore, tabId, message);
       const run = await this.run();
       if (run?.step === 'leaving' && run.fromTab === tabId) {
         await this.look(false);
@@ -430,9 +502,19 @@ export class Runner {
         await this.look(false);
         return { do: 'nothing' };
       }
+      if (run.step === 'updating' && run.upload) {
+        return this.hearProfile(this.workOf(run, run.upload, tabId), message);
+      }
       switch (message.kind) {
         case 'apply:hello':
           return this.hello(run);
+        case 'apply:profile':
+          return this.toProfile(run, tabId);
+        // Said only on the profile, and heard above.
+        case 'apply:put':
+        case 'apply:given':
+        case 'apply:shown':
+          return { do: 'nothing' };
         case 'apply:beat':
           await this.look(false);
           return { do: 'nothing' };
@@ -492,6 +574,181 @@ export class Runner {
     });
   }
 
+  // --- the resume on their profile --------------------------------------------------------
+
+  /** This one goes to Naukri itself, so its resume goes on their profile first. */
+  private async toProfile(run: Run, tabId: number): Promise<Told> {
+    const { upload, task } = run;
+    if (run.step !== 'filling' || !upload || upload.isReady || run.site !== task.site) {
+      return { do: 'nothing' };
+    }
+    if (!(await this.sayOfProfile(run, { state: 'updating_resume' }))) return { do: 'nothing' };
+    if (this.isStopped) {
+      await this.end(run, { report: { state: 'stopped' } });
+      return { do: 'nothing' };
+    }
+    await this.keep(this.move(run, { step: 'updating' }));
+    await this.browser.go(tabId, PROFILE_URL);
+    return { do: 'nothing' };
+  }
+
+  /** False: Rolish did not take it, and the application ended here. Nothing is pressed after that. */
+  private async sayOfProfile(run: Run, report: Report): Promise<boolean> {
+    try {
+      await this.rolish.report(run.task.id, report);
+      return true;
+    } catch (error) {
+      const isRefused = error instanceof PanelApiError && error.code === 'conflict';
+      await this.end(
+        run,
+        isRefused
+          ? { report: { state: 'needs_you', reason: 'resume_not_updated' }, detail: 'refused' }
+          : { report: { state: 'stopped' }, detail: 'not_told' },
+      );
+      return false;
+    }
+  }
+
+  private workOf = (run: Run, upload: Upload, tabId: number): Work => ({
+    ...{ upload, tabId, why: 'job' },
+    keep: (next) => this.keep({ ...run, upload: next }),
+    fail: (report, form) => this.end(run, { report, ...(form ? { form } : {}) }),
+    done: async (shown) => {
+      const { version } = upload.file;
+      if (!(await this.sayOfProfile(run, { state: 'resume_ready', ...shown, version }))) return;
+      if (this.isStopped) return this.end(run, { report: { state: 'stopped' } });
+      const isReady = { ...upload, isReady: true };
+      await this.keep(this.move(run, { step: 'opening', fills: 0, upload: isReady }));
+      await this.browser.go(tabId, run.task.url);
+    },
+  });
+
+  /** What their profile page is to do: take the file once, load again, and show it. */
+  private async hearProfile(work: Work, message: FromPage): Promise<Told> {
+    const { upload, tabId } = work;
+    const { file, isPut, before, isTaken } = upload;
+    const fail = async (reason: Need, form?: string): Promise<Told> => {
+      await work.fail({ state: 'needs_you', reason }, form);
+      return { do: 'nothing' };
+    };
+    switch (message.kind) {
+      case 'apply:hello':
+        return {
+          ...{ do: 'profile', step: isPut ? 'check' : 'put', name: file.name },
+          ...{ before, isTaken, why: work.why },
+        };
+      case 'apply:put': {
+        if (isPut) return { do: 'nothing' };
+        let data: string;
+        try {
+          data = await this.rolish.pdf(file.url);
+        } catch {
+          return fail('resume_not_updated');
+        }
+        if (this.isStopped) return { do: 'nothing' };
+        await work.keep({ ...upload, isPut: true, before: message.before });
+        return { do: 'file', file: { name: file.name, data } };
+      }
+      case 'apply:given':
+        if (!isPut) return { do: 'nothing' };
+        await work.keep({ ...upload, isTaken: message.isTaken });
+        await this.browser.go(tabId, PROFILE_URL);
+        return { do: 'nothing' };
+      case 'apply:shown':
+        if (!isPut) return fail('resume_not_updated');
+        await work.done({ fileName: message.fileName, shownDate: message.shownDate });
+        return { do: 'nothing' };
+      case 'apply:needs':
+        return fail(message.reason, message.form);
+      case 'apply:beat':
+        await this.look(false);
+        return { do: 'nothing' };
+      default:
+        return { do: 'nothing' };
+    }
+  }
+
+  /** Their usual resume goes back, or they try one update. No application is part of it. */
+  private async startRestore(task: RestoreTask): Promise<void> {
+    const restore: Restore = {
+      ...{ task, tabId: null, at: this.now(), outcome: null },
+      upload: newUpload(task.resume),
+    };
+    await this.store.set(KEYS.restore, restore);
+    await this.store.set(KEYS.restored, null);
+    try {
+      const tabId = await this.browser.open(PROFILE_URL);
+      await this.store.set(KEYS.restore, { ...restore, tabId });
+    } catch {
+      await this.dropRestore(restore);
+    }
+  }
+  private async lookAtRestore(restore: Restore): Promise<void> {
+    const { task, tabId, at, outcome } = restore;
+    if (outcome) return this.tellRestore(restore);
+    if (tabId === null || !(await this.browser.isOpen(tabId))) return this.dropRestore(restore);
+    if (this.now() - at > LIMITS.updating || this.now() > Date.parse(task.leaseUntil)) {
+      return this.endRestore(restore, 'changed_page');
+    }
+    await this.browser.enter(tabId);
+  }
+  private async hearRestore(restore: Restore, tabId: number, message: FromPage): Promise<Told> {
+    if (restore.outcome) {
+      await this.tellRestore(restore);
+      return { do: 'nothing' };
+    }
+    const { upload, task } = restore;
+    return this.hearProfile(
+      {
+        ...{ upload, tabId, why: task.purpose },
+        keep: (next) => this.store.set(KEYS.restore, { ...restore, upload: next }),
+        done: (shown) => this.endRestore(restore, null, shown),
+        fail: ({ reason }, form) => this.endRestore(restore, reason, undefined, form),
+      },
+      message,
+    );
+  }
+  /** Stopped or closed by them. Rolish gives it again when this lease has ended: twice does no harm. */
+  private async dropRestore({ tabId }: Restore): Promise<void> {
+    if (tabId !== null) await this.browser.halt(tabId).catch(() => undefined);
+    await this.store.set(KEYS.restore, null);
+  }
+  private async endRestore(
+    restore: Restore,
+    reason: Need | null,
+    shown?: { fileName: string; shownDate: string },
+    form?: string,
+  ): Promise<void> {
+    const { task, tabId } = restore;
+    const said = restoreReportSchema.safeParse(
+      reason === null
+        ? { state: 'restored', ...shown, version: task.resume.version }
+        : { state: 'not_restored', reason },
+    );
+    const outcome: RestoreReport = said.success
+      ? said.data
+      : { state: 'not_restored', reason: 'changed_page' };
+    if (tabId !== null) await this.browser.halt(tabId).catch(() => undefined);
+    const ended: Restored = {
+      ...{ purpose: task.purpose, at: this.now(), tabId },
+      reason: outcome.state === 'restored' ? null : outcome.reason,
+      ...(form ? { form } : {}),
+    };
+    await this.store.set(KEYS.restored, ended);
+    const telling = { ...restore, outcome };
+    await this.store.set(KEYS.restore, telling);
+    await this.tellRestore(telling);
+  }
+  private async tellRestore({ task, outcome }: Restore): Promise<void> {
+    try {
+      if (outcome) await this.rolish.reportRestore(outcome);
+    } catch (error) {
+      if (isPassing(error) && this.now() < Date.parse(task.leaseUntil)) return;
+    }
+    await this.store.set(KEYS.restore, null);
+    await this.start(true);
+  }
+
   /** The portal only shows the job. The form is on the company's own page. */
   private async leave(run: Run, tabId: number, href: string | null): Promise<Told> {
     if (run.step !== 'filling' || placeOf(run.site).key === 'company') return { do: 'nothing' };
@@ -505,13 +762,14 @@ export class Runner {
     return { do: 'nothing' };
   }
 
-  private watch = ({ task, site, until }: Run): Told => ({
+  private watch = ({ task, site, until, upload }: Run): Told => ({
     do: 'watch',
     site,
     until,
     fields: task.fields,
     answers: task.answers,
     isResumed: task.resumed,
+    profileName: upload?.file.name ?? null,
   });
 
   private async hello(run: Run): Promise<Told> {
@@ -560,6 +818,8 @@ export class Runner {
       answers: task.answers,
       resume,
       isAttached: run.isAttached,
+      needsProfile: run.site === task.site && run.upload?.isReady === false,
+      profileName: run.site === task.site ? (run.upload?.file.name ?? null) : null,
     };
   }
 
@@ -578,6 +838,11 @@ export class Runner {
     if (this.now() > sure) {
       const late = { report: { state: 'needs_you', reason: 'changed_page' } } as const;
       await this.end(run, { ...late, detail: 'slow' });
+      return { do: 'nothing' };
+    }
+    // The resume for this job has to be on their profile, or another one would go out.
+    if (run.site === task.site && task.profileResume && !run.upload?.isReady) {
+      await this.end(run, { report: { state: 'needs_you', reason: 'resume_not_updated' } });
       return { do: 'nothing' };
     }
     // Until the site has confirmed one, the recipe is not trusted with the last press. Rolish says
@@ -666,11 +931,8 @@ export class Runner {
     try {
       await this.rolish.report(run.task.id, outcome.report);
     } catch (error) {
-      const isPassing =
-        !(error instanceof PanelApiError) ||
-        ['network', 'bad_response', 'server_error', 'too_many'].includes(error.code);
       // Rolish ends the lease itself: pressed becomes "could not confirm", never a second try.
-      if (isPassing && this.now() < Date.parse(run.task.leaseUntil)) return;
+      if (isPassing(error) && this.now() < Date.parse(run.task.leaseUntil)) return;
       isHeard = false;
       if (run.until > 0 && outcome.report.state === 'needs_you') {
         // Pressed, and Rolish takes no question after that: then it is "could not confirm".

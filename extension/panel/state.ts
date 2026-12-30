@@ -12,7 +12,7 @@ import {
 import type { ApplyList } from './apply/api';
 import type { RunnerSite } from './apply/contract';
 import type { Place } from './apply/sites';
-import type { Past, Pause, Run } from './apply/state';
+import type { Past, Pause, Restore, Restored, Run } from './apply/state';
 import type { Visit } from './visit';
 
 export type Tab = 'page' | 'today' | 'answers' | 'apply';
@@ -38,6 +38,9 @@ export interface Problem {
 /** What the runner is doing, as it wrote it down, and what Rolish has in line. */
 export interface Applying {
   run: Run | null;
+  /** A resume that goes on their profile now, and how the last one went. */
+  restore: Restore | null;
+  restored: Restored | null;
   past: Past[];
   pause: Pause;
   /** The sites that Chrome lets this browser open. */
@@ -152,6 +155,8 @@ export const newState = (): State => ({
   pay: null,
   apply: {
     run: null,
+    restore: null,
+    restored: null,
     past: [],
     pause: null,
     allowed: [],

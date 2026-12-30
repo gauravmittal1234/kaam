@@ -1,7 +1,15 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { PanelApiError } from '../panel/api';
 import { ApplyApi, listResponseSchema, type SiteRow } from '../panel/apply/api';
-import { RUNNER_SITES, type NextTask, type Report, type RunnerSite } from '../panel/apply/contract';
+import {
+  RUNNER_SITES,
+  type NextTask,
+  type Report,
+  type RestoreReport,
+  type RestoreTask,
+  type RunnerSite,
+} from '../panel/apply/contract';
+import { PROFILE_URL } from '../panel/apply/resume-page';
 import { Runner, type Entered } from '../panel/apply/runner';
 import { isOnSite } from '../panel/apply/sites';
 import { KEYS, LIMITS, type Past, type Run } from '../panel/apply/state';
@@ -20,6 +28,7 @@ const task = (id = 7, more: Partial<NextTask> = {}): NextTask => ({
   leaseUntil: new Date(START + 10 * MINUTE).toISOString(),
   mayPress: true,
   resumed: false,
+  profileResume: null,
   ...more,
 });
 
@@ -35,6 +44,18 @@ let on: RunnerSite[];
 let full: RunnerSite[];
 let allowed: RunnerSite[];
 let landed: RunnerSite | null;
+/** What Rolish says still needs them, and the resume that has to go on their profile. */
+let settled: number[];
+/** Reported so, and not answered or stopped in Rolish since. */
+const waiting = () => {
+  const last = new Map(reports.map(([id, { state }]) => [id, state]));
+  return [...last]
+    .filter(([id, state]) => state === 'needs_you' && !settled.includes(id))
+    .map(([id]) => id);
+};
+let usual: RestoreTask | null;
+let backState: 'held' | 'due';
+let restored: RestoreReport[];
 let runner: Runner;
 const browser = {
   open: vi.fn(async (_url: string) => 41),
@@ -47,16 +68,33 @@ const browser = {
   isOpen: async () => isTabOpen,
 };
 const rolish = {
-  sites: async () =>
-    RUNNER_SITES.map((site) => ({
+  list: async () => ({
+    needsYou: waiting().map((id) => ({
+      ...{ id, site: 'naukri' as const, title: '', company: '', questions: [] },
+      reason: 'send' as const,
+    })),
+    sites: RUNNER_SITES.map((site) => ({
       ...{ site, isOn: on.includes(site), mayPress: site !== 'indeed', perDay: 15, usedToday: 0 },
       stopped: on.includes(site) ? (full.includes(site) ? ('limit' as const) : null) : 'off',
     })) as SiteRow[],
-  next: vi.fn(async () => queue.shift() ?? null),
+    restore: usual && { site: 'naukri' as const, purpose: usual.purpose, state: backState },
+  }),
+  next: vi.fn(async (_sites: RunnerSite[]) => {
+    if (usual && backState === 'due') return { task: null, restore: usual };
+    return { task: queue.shift() ?? null, restore: null };
+  }),
+  reportRestore: vi.fn(async (report: RestoreReport) => {
+    restored.push(report);
+    usual = null;
+  }),
   report: vi.fn(async (id: number, report: Report) => {
     const error = refuse?.(report);
     if (error) throw error;
     reports.push([id, report]);
+    // Rolish switches a site off when it hears that.
+    if (report.state === 'needs_you' && report.reason === 'blocked') {
+      on = on.filter((site) => site !== 'greenhouse');
+    }
   }),
   pdf: async () => 'JVBERi0=',
 };
@@ -93,6 +131,10 @@ beforeEach(() => {
   full = [];
   allowed = [...RUNNER_SITES];
   landed = null;
+  settled = [];
+  usual = null;
+  backState = 'due';
+  restored = [];
   vi.clearAllMocks();
   runner = wakeUp();
 });
@@ -705,5 +747,190 @@ describe('a site whose form we do not know', () => {
     expect(browser.again).toHaveBeenCalledWith(41);
     await runner.closed(41);
     expect(kept.get(KEYS.help)).toEqual([]);
+  });
+});
+
+describe('the resume on their Naukri profile', () => {
+  const file = (version: string) => ({
+    ...{ name: 'Meera-Sample-Resume.pdf', version: version.repeat(64) },
+    url: 'https://rolish.example/api/panel/apply/7/profile-resume',
+  });
+  const naukri = (id: number, more: Partial<NextTask> = {}) =>
+    task(id, {
+      ...{ site: 'naukri', url: `https://www.naukri.com/job-listings-x-${id}` },
+      ...{ profileResume: file('a'), ...more },
+    });
+  const usualBack = (): RestoreTask => ({
+    ...{ site: 'naukri', purpose: 'usual', resume: file('b') },
+    leaseUntil: new Date(now + 10 * MINUTE).toISOString(),
+  });
+  const before = { fileName: 'Old.pdf', date: 'Sep 14, 2025' };
+  const shown = {
+    kind: 'apply:shown',
+    fileName: 'Meera-Sample-Resume.pdf',
+    shownDate: 'Dec 30, 2026',
+  } as const;
+  /** To their profile, with the file given to the page once. */
+  const toProfile = async () => {
+    expect(await fillIn()).toMatchObject({ do: 'fill', needsProfile: true });
+    await runner.hear(41, { kind: 'apply:profile' });
+    expect(browser.go).toHaveBeenLastCalledWith(41, PROFILE_URL);
+    expect(await runner.hear(41, hello)).toMatchObject({ do: 'profile', step: 'put' });
+    expect(await runner.hear(41, { kind: 'apply:put', before })).toMatchObject({ do: 'file' });
+  };
+  beforeEach(() => {
+    on = ['naukri'];
+    queue = [naukri(7)];
+  });
+
+  it('goes first: said, put there once, seen, said, and only then the application', async () => {
+    await toProfile();
+    await runner.hear(41, { kind: 'apply:given', isTaken: true });
+    expect(await runner.hear(41, hello)).toMatchObject({ step: 'check', isTaken: true, before });
+    await runner.hear(41, shown);
+    expect(reports.map(([, report]) => report)).toEqual([
+      { state: 'updating_resume' },
+      {
+        ...{ state: 'resume_ready', fileName: shown.fileName, shownDate: shown.shownDate },
+        version: 'a'.repeat(64),
+      },
+    ]);
+    expect(browser.go).toHaveBeenLastCalledWith(41, naukri(7).url);
+    expect(await runner.hear(41, hello)).toMatchObject({
+      ...{ do: 'fill', needsProfile: false, profileName: 'Meera-Sample-Resume.pdf' },
+    });
+    expect(await runner.hear(41, ready)).toMatchObject({ do: 'press' });
+  });
+
+  it('gives the page the file once, also after the worker was put to sleep', async () => {
+    await toProfile();
+    runner = wakeUp();
+    expect(await runner.hear(41, { kind: 'apply:put', before })).toEqual({ do: 'nothing' });
+    // The page loaded again by itself: it is looked at, and gets nothing.
+    expect(await runner.hear(41, hello)).toMatchObject({ step: 'check', isTaken: false });
+  });
+
+  it('is never followed by a press when nobody saw it', async () => {
+    await toProfile();
+    await runner.hear(41, { kind: 'apply:needs', reason: 'resume_not_updated', isUnsent: true });
+    expect(states()).toEqual(['updating_resume', 'needs_you']);
+    expect(past()[0]).toMatchObject({ reason: 'resume_not_updated' });
+    // A page that skips all of it gets no press either.
+    reports = [];
+    queue = [naukri(8)];
+    await runner.go();
+    await runner.hear(41, hello);
+    expect(await runner.hear(41, ready)).toEqual({ do: 'nothing' });
+    expect(reports).toEqual([[8, { state: 'needs_you', reason: 'resume_not_updated' }]]);
+  });
+
+  it('leaves the profile alone when Rolish says no, and does not press when it says no later', async () => {
+    refuse = ({ state }) =>
+      state === 'updating_resume' ? new PanelApiError('conflict', 'No.') : null;
+    await fillIn();
+    await runner.hear(41, { kind: 'apply:profile' });
+    expect(browser.go).not.toHaveBeenCalled();
+    expect(past()[0]).toMatchObject({ reason: 'resume_not_updated', detail: 'refused' });
+    refuse = ({ state }) =>
+      state === 'resume_ready' ? new PanelApiError('conflict', 'No.') : null;
+    queue = [naukri(8)];
+    await runner.go();
+    await runner.hear(41, hello);
+    await runner.hear(41, { kind: 'apply:profile' });
+    await runner.hear(41, hello);
+    await runner.hear(41, { kind: 'apply:put', before });
+    await runner.hear(41, { kind: 'apply:given', isTaken: true });
+    await runner.hear(41, shown);
+    expect(browser.go).not.toHaveBeenCalledWith(41, naukri(8).url);
+    expect(states()).not.toContain('submitting');
+  });
+
+  it('ends when the profile takes too long, asks for a sign-in, or they stop', async () => {
+    await toProfile();
+    now += LIMITS.updating + 1;
+    await runner.wake();
+    expect(past()[0]).toMatchObject({ reason: 'resume_not_updated' });
+    queue = [naukri(8)];
+    await runner.go();
+    await runner.hear(41, hello);
+    await runner.hear(41, { kind: 'apply:profile' });
+    await runner.hear(41, { kind: 'apply:needs', reason: 'sign_in', isUnsent: true });
+    expect(past()[0]).toMatchObject({ id: 8, reason: 'sign_in' });
+    queue = [naukri(9)];
+    await runner.go();
+    await runner.hear(41, hello);
+    await runner.hear(41, { kind: 'apply:profile' });
+    await runner.stop();
+    expect(reports.at(-1)).toEqual([9, { state: 'stopped' }]);
+  });
+
+  it('one that was pressed before goes on without touching the profile', async () => {
+    queue = [naukri(7, { resumed: true, profileResume: null })];
+    await runner.wake();
+    await runner.loaded(41);
+    expect(await runner.hear(41, hello)).toMatchObject({ do: 'watch', isResumed: true });
+    expect(await runner.hear(41, { kind: 'apply:profile' })).toEqual({ do: 'nothing' });
+    expect(browser.go).not.toHaveBeenCalled();
+  });
+
+  const putBack = async () => {
+    expect(await runner.hear(41, hello)).toMatchObject({ do: 'profile', why: 'usual' });
+    await runner.hear(41, { kind: 'apply:put', before });
+    await runner.hear(41, { kind: 'apply:given', isTaken: true });
+    await runner.hear(41, hello);
+    await runner.hear(41, shown);
+  };
+  it('puts their usual one back, also when Naukri is switched off', async () => {
+    on = [];
+    queue = [];
+    usual = usualBack();
+    await runner.wake();
+    expect(rolish.next).toHaveBeenCalledWith(['naukri']);
+    expect(browser.open).toHaveBeenCalledWith(PROFILE_URL);
+    await putBack();
+    expect(restored).toEqual([
+      {
+        ...{ state: 'restored', fileName: shown.fileName, shownDate: shown.shownDate },
+        version: 'b'.repeat(64),
+      },
+    ]);
+    expect(kept.get(KEYS.restore)).toBeUndefined();
+    expect(kept.get(KEYS.restored)).toMatchObject({ purpose: 'usual', reason: null });
+    expect(reports).toEqual([]);
+  });
+
+  it('puts it back once they stopped the one that waited for their press', async () => {
+    queue = [naukri(7, { mayPress: false, profileResume: null })];
+    await fillIn();
+    expect(await runner.hear(41, ready)).toEqual({ do: 'yours' });
+    usual = usualBack();
+    backState = 'held';
+    await runner.check();
+    expect(browser.open).toHaveBeenCalledTimes(1);
+    expect(kept.get(KEYS.pause)).toBe('you');
+    // Stopped in Rolish.
+    settled = [7];
+    backState = 'due';
+    await runner.check();
+    expect(browser.open).toHaveBeenLastCalledWith(PROFILE_URL);
+    expect(kept.get(KEYS.pause)).toBeUndefined();
+  });
+
+  it('says why it could not, starts nothing over it, and never after Stop', async () => {
+    usual = usualBack();
+    queue = [];
+    await runner.wake();
+    await runner.check();
+    expect(browser.open).toHaveBeenCalledTimes(1);
+    await runner.hear(41, { kind: 'apply:needs', reason: 'resume_not_updated', isUnsent: true });
+    expect(restored).toEqual([{ state: 'not_restored', reason: 'changed_page' }]);
+    usual = usualBack();
+    await runner.go();
+    expect(browser.open).toHaveBeenCalledTimes(2);
+    await runner.stop();
+    expect(kept.get(KEYS.restore)).toBeUndefined();
+    expect(restored).toHaveLength(1);
+    await runner.check();
+    expect(browser.open).toHaveBeenCalledTimes(2);
   });
 });
