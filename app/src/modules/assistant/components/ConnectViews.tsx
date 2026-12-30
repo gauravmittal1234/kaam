@@ -8,7 +8,10 @@ import {
   Popover,
   type BadgeTone,
   type IconName,
+  SheetRow,
+  SheetRows,
 } from '@/components/ui';
+import phone from '@/components/ui/phone.module.css';
 import { formatDay, formatDayTime } from '@/modules/outreach/format';
 import {
   ACTIVITY_SHOWN,
@@ -43,17 +46,26 @@ export function SetupCard({
     <Card className={styles.start}>
       <div className={styles.pick}>
         {offMessage ? null : <OnComputer address={address} email={email} />}
-        <h2>{isConnected ? 'Connect another app' : 'Which assistant do you use?'}</h2>
         {offMessage ? (
-          <p className={styles.warn} role="status">
-            <Icon name="alert" size="sm" />
-            <span>{offMessage} Apps you connected earlier cannot read anything either.</span>
-          </p>
+          <>
+            <h2>{isConnected ? 'Connect another app' : 'Which assistant do you use?'}</h2>
+            <p className={styles.warn} role="status">
+              <Icon name="alert" size="sm" />
+              <span>{offMessage} Apps you connected earlier cannot read anything either.</span>
+            </p>
+          </>
         ) : (
-          <SetupSteps address={address} isLocal={isLocal} />
+          <SheetRow icon="text" title="See the steps">
+            <div className={styles.inSheet}>
+              <h2>{isConnected ? 'Connect another app' : 'Which assistant do you use?'}</h2>
+              <SetupSteps address={address} isLocal={isLocal} />
+            </div>
+          </SheetRow>
         )}
       </div>
-      <ExampleChat />
+      <SheetRow icon="chat" title="See an example">
+        <ExampleChat />
+      </SheetRow>
     </Card>
   );
 }
@@ -72,35 +84,39 @@ const LEVELS: { icon: IconName; title: string; text: string; items?: readonly st
 /** What an assistant may do, and the one thing it never can. */
 export function LevelsCard() {
   return (
-    <Card>
-      <ul className={styles.levels}>
-        {LEVELS.map((level) => (
-          <li key={level.title} data-never={level.items ? undefined : ''}>
-            <span className={styles.tile}>
-              <Icon name={level.icon} />
+    <SheetRows>
+      <SheetRow icon="shield" title="What it can do" value="It never sends">
+        <Card>
+          <ul className={styles.levels}>
+            {LEVELS.map((level) => (
+              <li key={level.title} data-never={level.items ? undefined : ''}>
+                <span className={styles.tile}>
+                  <Icon name={level.icon} />
+                </span>
+                <h2>{level.title}</h2>
+                <p>{level.text}</p>
+                {level.items ? (
+                  <Popover label="See all" title={`${level.title}, if you allow it`}>
+                    <ul>
+                      {level.items.map((item) => (
+                        <li key={item}>{item}</li>
+                      ))}
+                    </ul>
+                  </Popover>
+                ) : null}
+              </li>
+            ))}
+          </ul>
+          <p className={styles.foot}>
+            <Icon name="shield" size="sm" />
+            <span>
+              You approve access on a Rolish page, and the assistant never gets your sign-in code.
+              What it reads goes to the company that runs it, under your agreement with them.
             </span>
-            <h2>{level.title}</h2>
-            <p>{level.text}</p>
-            {level.items ? (
-              <Popover label="See all" title={`${level.title}, if you allow it`}>
-                <ul>
-                  {level.items.map((item) => (
-                    <li key={item}>{item}</li>
-                  ))}
-                </ul>
-              </Popover>
-            ) : null}
-          </li>
-        ))}
-      </ul>
-      <p className={styles.foot}>
-        <Icon name="shield" size="sm" />
-        <span>
-          You approve access on a Rolish page, and the assistant never gets your sign-in code. What
-          it reads goes to the company that runs it, under your agreement with them.
-        </span>
-      </p>
-    </Card>
+          </p>
+        </Card>
+      </SheetRow>
+    </SheetRows>
   );
 }
 
@@ -123,11 +139,14 @@ export function ConnectedApps({ connections }: { connections: ConnectionView[] }
               <h3>{one.name}</h3>
               <p className={styles.small}>
                 {one.lastUsedAt ? `last used ${formatDayTime(one.lastUsedAt)}` : 'not used yet'}
-                {' · '}connected {formatDay(one.connectedAt)}
+                <span className={phone.wide}> · connected {formatDay(one.connectedAt)}</span>
               </p>
-              <p className={styles.small}>Signs in through {one.returnsTo}</p>
+              <p className={`${styles.small} ${phone.wide}`}>Signs in through {one.returnsTo}</p>
             </div>
-            <Badge tone="green">{one.canDraft ? 'Can read and draft' : 'Can only read'}</Badge>
+            <Badge tone="green">
+              <span className={phone.wide}>Can </span>
+              {one.canDraft ? 'read and draft' : 'only read'}
+            </Badge>
             <RemoveConnection connectionId={one.connectionId} name={one.name} />
           </li>
         ))}

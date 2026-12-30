@@ -1,0 +1,70 @@
+.rows,
+.through {
+  display: contents;
+}
+@media (max-width: 640px) {
+  .rows {
+    display: block;
+    margin-inline: calc(-1 * var(--gutter));
+    background: var(--surface);
+  }
+  .row {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    width: 100%;
+    min-height: 56px;
+    padding: 8px var(--gutter);
+    text-align: left;
+  }
+  .row:active {
+    background: var(--tint);
+  }
+  .row:focus-visible {
+    outline-offset: -2px;
+  }
+  /* The line between two rows starts where the words do. */
+  .rows > .row:not(:first-child)::before {
+    content: '';
+    position: absolute;
+    inset: 0 0 auto 56px;
+    height: 1px;
+    background: var(--line);
+  }
+  .row > svg {
+    flex: none;
+    color: var(--ink2);
+  }
+  .row > svg:last-child {
+    margin-left: -8px;
+    color: var(--mute);
+  }
+  .row > span {
+    flex: 1 0 auto;
+    font: 500 16px/24px var(--body);
+  }
+  .row > small {
+    min-width: 0;
+    overflow: hidden;
+    font: var(--t-body);
+    color: var(--mute);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  /* The sheet is the card, and its title is the title. */
+  .inside {
+    --pad: 20px;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    margin-inline: -20px;
+  }
+  .inside > [data-card] {
+    border: 0;
+    border-radius: 0;
+    background: none;
+  }
+  .inside > [data-card] > [data-card-header] {
+    display: none;
+  }
+}

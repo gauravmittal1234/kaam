@@ -58,7 +58,7 @@ export function OnComputer({ address, email }: { address: string; email: string 
     <div className={styles.onComputer}>
       <p>
         <b>Set this up on a computer</b>
-        Your assistant’s settings are there. Mail yourself the steps and open them on it.
+        We mail you the steps.
       </p>
       <ButtonLink href={stepsMail(address, email)} variant="primary">
         <Icon name="send" size="sm" />

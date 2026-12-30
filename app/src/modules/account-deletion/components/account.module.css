@@ -403,3 +403,104 @@
     font: var(--t-row);
   }
 }
+
+/* As the settings of an app: who you are, then rows. */
+@media (max-width: 640px) {
+  .page {
+    gap: 8px;
+  }
+  .card,
+  .connections,
+  .rest {
+    margin-inline: calc(-1 * var(--gutter));
+    border: 0;
+    border-radius: 0;
+    background: var(--surface);
+  }
+  .band {
+    display: none;
+  }
+  .who {
+    flex-wrap: nowrap;
+    align-items: center;
+    gap: 12px;
+    padding: 16px var(--gutter);
+  }
+  .who > :first-child {
+    width: 56px;
+    height: 56px;
+    margin: 0;
+    box-shadow: none;
+    font-size: 18px;
+  }
+  .who .text {
+    flex-basis: 0;
+  }
+  .who h2 {
+    font: var(--t-section);
+  }
+  .headline {
+    overflow: hidden;
+    font: var(--t-meta);
+    color: var(--mute);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .who > .toProfile {
+    width: 44px;
+    margin: 0 -12px 0 0;
+    padding: 0;
+    border-color: transparent;
+    background: none;
+    box-shadow: none;
+  }
+  .connections li {
+    gap: 16px;
+    min-height: 56px;
+    padding: 4px var(--gutter);
+  }
+  .connections li + li {
+    border-top: 1px solid var(--line);
+  }
+  .connections a {
+    font: 500 16px/24px var(--body);
+  }
+  .mark,
+  .mark[data-on] {
+    width: 24px;
+    height: 24px;
+    background: none;
+    color: var(--ink2);
+  }
+  .setUp {
+    font: var(--t-body);
+    color: var(--mute);
+  }
+  .line {
+    min-height: 56px;
+    padding: 6px var(--gutter);
+    border-color: var(--line);
+  }
+  .line:first-child {
+    border-top: 0;
+  }
+  .line h2 {
+    font: 500 16px/24px var(--body);
+  }
+  .line p b {
+    font-weight: 400;
+    color: var(--mute);
+  }
+  .line button,
+  .copy {
+    margin-right: -12px;
+    padding-inline: 12px;
+    border-color: transparent;
+    background: none;
+    box-shadow: none;
+    color: var(--ind);
+  }
+  .line .open {
+    color: var(--red);
+  }
+}

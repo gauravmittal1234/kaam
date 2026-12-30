@@ -238,7 +238,7 @@ kbd {
 
 /* A section that goes from edge to edge on a phone, where it is not a card in the main column. */
 @media (max-width: 640px) {
-  [data-edge] {
+  [data-edge][data-edge] {
     margin-inline: calc(-1 * var(--gutter));
     border-inline: 0;
     border-radius: 0;

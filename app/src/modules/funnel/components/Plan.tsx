@@ -5,6 +5,7 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { saveFunnelGoalsAction } from '@/app/actions/funnel';
 import { reach } from '@/components/forms';
 import { Art, ButtonLink, Card, CardHeader, Icon, SelectField } from '@/components/ui';
+import phone from '@/components/ui/phone.module.css';
 import { JobCard } from '@/components/job-card';
 import { writeDay } from '@/lib/india-time';
 import { ROLE_TYPE_LABEL, ROLE_TYPES, WEEKLY_GOAL, type RoleType } from '../rates';
@@ -129,10 +130,10 @@ export function Plan(props: PlanProps) {
   const list = lists[step];
   return (
     <>
-      <Card className={styles.hero}>
+      <Card className={styles.hero} data-edge>
         <div className={styles.head}>
           <div className={styles.say}>
-            <p className={styles.week}>This week</p>
+            <p className={`${styles.week} ${phone.wide}`}>This week</p>
             <h2 data-testid="funnel-headline">{weekHeadline(sentThisWeek, weekly)}</h2>
           </div>
           <div>
@@ -149,11 +150,12 @@ export function Plan(props: PlanProps) {
         </div>
         {props.next}
       </Card>
-      <Card>
+      <Card data-edge>
         <details className={styles.forecast} data-testid="funnel-forecast">
           <summary>
             <span>
-              <b>Where this pace leads</b> Interviews and an offer, going by averages
+              <b>Where this pace leads</b>
+              <span className={phone.wide}> Interviews and an offer, going by averages</span>
             </span>
             <Icon name="down" size="sm" />
           </summary>
@@ -215,7 +217,7 @@ export function Plan(props: PlanProps) {
         </details>
       </Card>
       <div className={styles.two}>
-        <Card className={styles.calendar}>
+        <Card className={styles.calendar} data-edge>
           <StreakCalendar
             weeks={props.calendar}
             goal={weekly}
@@ -223,7 +225,7 @@ export function Plan(props: PlanProps) {
             streak={props.streak}
           />
         </Card>
-        <Card className={styles.reachedCard} data-testid="funnel-list">
+        <Card className={styles.reachedCard} data-edge data-testid="funnel-list">
           <CardHeader
             title={LIST_TITLE[step]}
             actions={

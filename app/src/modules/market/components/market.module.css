@@ -1066,3 +1066,11 @@
     color: var(--ind);
   }
 }
+
+@media (max-width: 640px) {
+  .two,
+  .main,
+  .side {
+    gap: 1px;
+  }
+}

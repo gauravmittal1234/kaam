@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import type { ReactNode } from 'react';
-import { Badge, ButtonLink, Card, Icon, PageHeader, Stack } from '@/components/ui';
+import { Badge, ButtonLink, Card, Icon, PageHeader, Stack, Popover } from '@/components/ui';
+import phone from '@/components/ui/phone.module.css';
 import { indiaDate, writeDay, writeMoment } from '@/lib/india-time';
 import type { PaymentsMode } from '@/lib/payments-mode';
 import type { PlanPage } from '../page';
@@ -41,10 +42,16 @@ export function YourPlan({
     <Stack>
       <PageHeader title={isTeam ? 'Your team’s plan' : 'Your plan'} />
       {note ? (
-        <p className={styles.test} role="note">
+        <div className={styles.test} role="note">
           <Icon name="info" size="sm" />
-          {note}
-        </p>
+          <p className={phone.wide}>{note}</p>
+          <p className={phone.phone}>Test only. Nobody is charged.</p>
+          <span className={phone.phone}>
+            <Popover isIconOnly isAtEnd label="About the test">
+              {note}
+            </Popover>
+          </span>
+        </div>
       ) : null}
       <News audience={audience} open={open} paid={paid} running={running} now={now} />
 
@@ -76,7 +83,7 @@ export function YourPlan({
                 ) : undefined
               }
             >
-              <p>
+              <p className={kept.length > 0 ? undefined : phone.wide}>
                 {kept.length > 0
                   ? `You were here before passes were, so ${kept.join(' and ')} have no limit.`
                   : 'It has no end date, and starts again each month.'}
@@ -85,7 +92,8 @@ export function YourPlan({
           )}
           {isLimited ? (
             <ButtonLink href={choosePath(audience)} variant="primary">
-              See what a pass adds
+              See <span className={phone.wide}>what a pass adds</span>
+              <span className={phone.phone}>passes</span>
             </ButtonLink>
           ) : null}
         </div>
@@ -98,7 +106,10 @@ export function YourPlan({
       {offer}
 
       <div className={styles.record}>
-        <section className={styles.made} aria-labelledby="plan-made">
+        <section
+          className={`${styles.made} ${made.length > 0 ? '' : phone.wide}`}
+          aria-labelledby="plan-made"
+        >
           <h2 id="plan-made">Made this month</h2>
           {made.length > 0 ? (
             <div className={styles.madeLists} data-count={made.length}>
@@ -140,7 +151,10 @@ export function YourPlan({
           )}
         </section>
 
-        <section className={styles.receipts} aria-labelledby="plan-receipts">
+        <section
+          className={`${styles.receipts} ${paid.length > 0 ? '' : phone.wide}`}
+          aria-labelledby="plan-receipts"
+        >
           <h2 id="plan-receipts">Receipts</h2>
           {paid.length > 0 ? (
             <ul>

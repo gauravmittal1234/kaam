@@ -749,3 +749,35 @@
     gap: 20px;
   }
 }
+
+.inSheet {
+  display: contents;
+}
+@media (max-width: 640px) {
+  .start {
+    display: block;
+    margin-inline: calc(-1 * var(--gutter));
+    border: 0;
+    border-radius: 0;
+  }
+  .start .pick {
+    display: block;
+    padding: 0;
+  }
+  .start .onComputer {
+    padding: 20px var(--gutter);
+    border-bottom: 1px solid var(--line);
+  }
+  .start .warn,
+  .start .pick > h2 {
+    margin: 16px var(--gutter);
+  }
+  .inSheet {
+    display: grid;
+    gap: 16px;
+    padding: 0 20px;
+  }
+  .inSheet h2 {
+    font: var(--t-row);
+  }
+}

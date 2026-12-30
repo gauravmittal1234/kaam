@@ -46,6 +46,7 @@ export { ActionBar } from './ActionBar';
 export { Segmented } from './Segmented';
 export { FilterSheet } from './FilterSheet';
 export { Unfold, useIsPhone } from './Unfold';
+export { SheetRow, SheetRows } from './SheetRow';
 export { Fold } from './Fold';
 export { Tucked } from './Tucked';
 export { Bars, ProgressRing, ProgressStrip, RangeBar, Sparkline, type ChartTone } from './Charts';

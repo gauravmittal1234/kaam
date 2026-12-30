@@ -60,3 +60,18 @@
     transition: none;
   }
 }
+
+/* As rows of a list, from edge to edge. */
+@media (max-width: 640px) {
+  .fold {
+    margin-inline: calc(-1 * var(--gutter));
+  }
+  .press {
+    padding-inline: var(--gutter);
+    border-radius: 0;
+  }
+  .inside > * {
+    border: 0;
+    border-radius: 0;
+  }
+}

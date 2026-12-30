@@ -359,3 +359,26 @@
     padding: 20px 16px;
   }
 }
+
+@media (max-width: 640px) {
+  .hero {
+    margin: calc(-1 * var(--gutter)) calc(-1 * var(--gutter)) 0;
+    padding: 16px;
+    border-radius: 0;
+  }
+  .below,
+  .side {
+    gap: 8px;
+  }
+  .friends,
+  .side section {
+    margin-inline: calc(-1 * var(--gutter));
+    padding: 16px var(--gutter);
+    border-radius: 0;
+  }
+  .none p {
+    margin: 4px 0 8px;
+    font: var(--t-body);
+    color: var(--mute);
+  }
+}

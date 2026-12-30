@@ -516,3 +516,11 @@
     animation: none;
   }
 }
+
+@media (max-width: 640px) {
+  .path {
+    margin-inline: calc(-1 * var(--gutter));
+    border: 0;
+    border-radius: 0;
+  }
+}

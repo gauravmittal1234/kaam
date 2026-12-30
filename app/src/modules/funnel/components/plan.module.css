@@ -353,3 +353,22 @@
     gap: 4px;
   }
 }
+
+@media (max-width: 640px) {
+  .two {
+    gap: 8px;
+  }
+  .streakHead > span > span {
+    display: inline;
+  }
+  .next > :last-child {
+    grid-column: 1 / -1;
+    justify-self: stretch;
+    display: grid;
+    margin-top: 8px;
+  }
+  .next > :last-child :is(a, button) {
+    width: 100%;
+    min-height: 48px;
+  }
+}

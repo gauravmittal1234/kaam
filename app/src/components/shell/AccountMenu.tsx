@@ -5,6 +5,7 @@ import { usePathname } from 'next/navigation';
 import { Fragment, useEffect, useRef, useState } from 'react';
 import { forgetUnsaved } from '@/components/forms/unsaved';
 import { Avatar, Icon, type IconName } from '@/components/ui';
+import phone from '@/components/ui/phone.module.css';
 import { isCurrentLink, type NavLink } from './NavTabs';
 import own from './AccountMenu.module.css';
 import styles from './Shell.module.css';
@@ -163,7 +164,12 @@ export function AccountMenu({ user, groups = [], tabs = [], signOut }: AccountMe
                   {link.note ? (
                     <span>
                       {link.label}
-                      <small data-live={link.isLive || undefined}>{link.note}</small>
+                      <small
+                        data-live={link.isLive || undefined}
+                        className={link.isLive ? undefined : phone.wide}
+                      >
+                        {link.note}
+                      </small>
                     </span>
                   ) : (
                     link.label

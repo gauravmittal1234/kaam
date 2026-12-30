@@ -365,3 +365,61 @@
   max-width: 600px;
   margin: 0 auto 24px;
 }
+
+/* As the settings of an app: a list from edge to edge, each part a sheet. */
+.inSheet {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 20px;
+  padding-top: 8px;
+}
+@media (max-width: 640px) {
+  .form {
+    margin-inline: calc(-1 * var(--gutter));
+  }
+  .parts {
+    border: 0;
+    border-radius: 0;
+  }
+  .part + .part {
+    border-top: 0;
+  }
+  .part {
+    position: relative;
+  }
+  .part + .part::before {
+    content: '';
+    position: absolute;
+    inset: 0 0 auto 56px;
+    height: 1px;
+    background: var(--line);
+  }
+  .part h2 button {
+    min-height: 64px;
+    padding: 8px var(--gutter);
+  }
+  .part h2 span {
+    font: 500 16px/24px var(--body);
+  }
+  .part h2 small {
+    margin: 0;
+    overflow: hidden;
+    font: var(--t-meta);
+    color: var(--mute);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .part h2 svg:first-child {
+    color: var(--ink2);
+  }
+  .part h2 svg:last-child,
+  .part[data-open] h2 svg:last-child {
+    transform: rotate(-90deg);
+  }
+  .fit {
+    margin-inline: calc(-1 * var(--gutter));
+    padding: 8px var(--gutter);
+    border: 0;
+    border-radius: 0;
+  }
+}
