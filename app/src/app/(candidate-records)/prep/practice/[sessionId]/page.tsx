@@ -22,6 +22,7 @@ export default async function PracticePage({ params }: { params: Promise<{ sessi
   return (
     <Stack>
       <PageHeader
+        isRecord
         back={
           session.prepId
             ? { href: `/prep/${session.prepId}`, label: 'Your preparation' }

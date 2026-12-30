@@ -1,0 +1,12 @@
+/* What only a wide screen has room to say. Nothing about consent, money, privacy or AI goes here
+   unless the phone says it shorter in the same place. */
+@media (max-width: 640px) {
+  .wide {
+    display: none;
+  }
+}
+@media (min-width: 641px) {
+  .phone {
+    display: none;
+  }
+}

@@ -638,6 +638,7 @@ export function RoleDetailView({
   return (
     <Stack>
       <PageHeader
+        isRecord
         back={{ href: '/hiring/roles', label: 'Roles' }}
         title={role.title}
         subtitle={
