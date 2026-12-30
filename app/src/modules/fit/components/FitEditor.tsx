@@ -203,7 +203,7 @@ export function FitEditor({
           />
         </div>
 
-        <div className={styles.panel}>
+        <div className={styles.panel} data-page-first>
           {state.isLive && state.url ? (
             <LiveLink id={state.id} url={state.url} viewsText={viewsText} isBehind={isBehind} />
           ) : null}

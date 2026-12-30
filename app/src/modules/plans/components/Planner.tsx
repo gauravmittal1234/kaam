@@ -47,7 +47,7 @@ export function Planner({ audience, features }: { audience: Audience; features: 
           onChange={setWeeks}
         />
       </div>
-      <Weeks part={main} audience={audience} />
+      <Weeks part={main} />
     </section>
   );
 }
@@ -116,12 +116,12 @@ const WIDE = 480;
 const HIGH = 150;
 
 /** A column for each week and a block for each one, with its colour saying where it comes from. */
-function Weeks({ part, audience }: { part: Part; audience: Audience }) {
+function Weeks({ part }: { part: Part }) {
   const { weeks, feature, total, free, pass, none } = part;
   const column = WIDE / weeks.length;
   const row = HIGH / Math.max(2, ...weeks.map((week) => week.length));
   return (
-    <figure className={styles.weeks} data-audience={audience}>
+    <figure className={styles.weeks}>
       <svg
         viewBox={`0 0 ${WIDE} ${HIGH + 26}`}
         role="img"

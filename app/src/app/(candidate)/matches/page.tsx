@@ -400,7 +400,13 @@ export default async function MatchesPage({
           </div>
           {picked === undefined ? null : (
             // The key: another job starts at its top.
-            <aside key={picked} className={styles.pane} aria-label="The job" tabIndex={0}>
+            <aside
+              key={picked}
+              className={styles.pane}
+              aria-label="The job"
+              tabIndex={0}
+              data-page-first
+            >
               <Suspense fallback={<PaneLoading />}>
                 <RoleDetail userId={user.id} roleId={picked} inPane />
               </Suspense>

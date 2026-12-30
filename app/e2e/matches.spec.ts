@@ -455,3 +455,37 @@ test('with nothing that fits, the jobs that come close are there with one press 
     expect(await rows(page).count()).toBeGreaterThan(0);
   }).toPass({ timeout: 40_000 });
 });
+
+test('the job beside the list scrolls as one page, with one row that stays', async ({
+  page,
+  browser,
+  baseURL,
+}) => {
+  test.skip(isPhone(page), 'A phone opens the job on a page of its own.');
+  await page.setViewportSize({ width: 1440, height: 700 });
+  const email = await signInAsNew(page, browser, baseURL as string, 'scroll');
+  seedMatchesFor(email);
+  await page.goto('/matches');
+  const pane = page.getByRole('complementary', { name: 'The job' });
+  const head = pane.getByRole('heading', { level: 2, name: CHECKOUT });
+  await expect(head).toBeVisible();
+  await expect(pane.getByTestId('slim-head')).toHaveCount(0);
+  await pane.hover();
+  // The title of the page and the filters go away first, though the pointer is over the job.
+  await page.mouse.wheel(0, 120);
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(100);
+  expect(await pane.evaluate((part) => part.scrollTop)).toBe(0);
+  // Then the job itself moves, its own head too.
+  await expect(async () => {
+    await page.mouse.wheel(0, 200);
+    await expect(pane.getByTestId('slim-head')).toContainText(CHECKOUT, { timeout: 500 });
+  }).toPass();
+  await expect(head).not.toBeInViewport();
+  expect((await pane.getByTestId('slim-head').boundingBox())?.height).toBeLessThanOrEqual(60);
+  // And back up to where it began.
+  await expect(async () => {
+    await page.mouse.wheel(0, -200);
+    expect(await page.evaluate(() => window.scrollY)).toBe(0);
+  }).toPass({ intervals: [250] });
+  await expect(pane.getByTestId('slim-head')).toHaveCount(0);
+});

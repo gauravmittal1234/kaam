@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { PageFirst } from './PageFirst';
 import styles from './Shell.module.css';
 
 /** The page area under the top bar. `narrow` is for a single small card (sign-in). */
@@ -20,6 +21,7 @@ export function Shell({
         .filter(Boolean)
         .join(' ')}
     >
+      {tabs ? <PageFirst /> : null}
       {children}
     </main>
   );

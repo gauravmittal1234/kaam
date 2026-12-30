@@ -240,7 +240,7 @@ export function TypeGallery({
               })}
             </ul>
           </div>
-          <aside className={styles.loupe} aria-label="The type you are looking at">
+          <aside data-page-first className={styles.loupe} aria-label="The type you are looking at">
             <About
               drawn={drawn}
               format={shown}

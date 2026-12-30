@@ -145,7 +145,7 @@ export function SessionView({ notes, facts }: { notes: NotesView; facts: AfterCa
         </div>
 
         {hasWords ? (
-          <section className={styles.words} aria-labelledby="transcript-title">
+          <section data-page-first className={styles.words} aria-labelledby="transcript-title">
             <Fold title="Transcript" fact={wordsFact(notes, minutes)} className={styles.wordsFold}>
               <span id="transcript" className={styles.anchor} />
               <header>

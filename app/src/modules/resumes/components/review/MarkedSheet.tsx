@@ -87,6 +87,7 @@ export function MarkedSheet({
     <div
       ref={box}
       className={styles.paper}
+      data-page-first
       role="region"
       aria-label="Your resume, with what to improve marked"
       // It scrolls, so the keyboard must reach it.
