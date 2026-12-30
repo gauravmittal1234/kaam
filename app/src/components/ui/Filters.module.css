@@ -208,6 +208,9 @@
   position: relative;
   margin: 4px 8px 6px;
 }
+.sheet .find {
+  margin-inline: 0;
+}
 .find > svg {
   position: absolute;
   left: 10px;

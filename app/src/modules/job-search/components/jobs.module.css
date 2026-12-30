@@ -445,8 +445,3 @@
     display: none;
   }
 }
-@media (prefers-reduced-motion: reduce) {
-  .tick > svg rect {
-    transition: none;
-  }
-}

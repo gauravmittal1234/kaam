@@ -180,12 +180,17 @@
   }
   /* The bell alone. */
   .kept[data-kept] > footer > button {
+    position: relative;
     min-width: 44px;
     margin-right: -12px;
     background: none;
   }
   .kept[data-kept] .word {
     position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    white-space: nowrap;
     clip-path: inset(50%);
   }
 }
