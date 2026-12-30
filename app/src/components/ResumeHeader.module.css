@@ -75,3 +75,9 @@
     padding: 0 6px;
   }
 }
+/* Small phones: the fifth name too. */
+@media (max-width: 374px) {
+  .tabs nav {
+    gap: 7px;
+  }
+}

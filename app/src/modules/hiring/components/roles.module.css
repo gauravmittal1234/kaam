@@ -533,3 +533,8 @@
     height: 56px;
   }
 }
+@media (max-width: 640px) {
+  .table .phoneOnly {
+    font: var(--t-meta);
+  }
+}

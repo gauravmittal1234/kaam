@@ -166,6 +166,9 @@
   .today li:not(:first-child) p[data-said] > span {
     display: none;
   }
+  .today li:not(:first-child) p[data-said] > b {
+    white-space: normal;
+  }
   .words p > span:not(:last-child)::before {
     content: '\00a0· ';
   }

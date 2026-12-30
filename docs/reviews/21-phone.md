@@ -82,3 +82,23 @@ Scored by the builder from new pictures, so read them as an upper bound until an
 
 Not changed here, because others work on them tonight: web resume, plans, the tour, network and invitations,
 the notetaker, the side panel.
+
+## Second round, the same day
+
+The first round was put at about 7. What was changed, and what a strict stranger would give now. These are
+the builder's own numbers again, so read them as a guess until somebody else has scored.
+
+| Screen | Round 1 | Now | What changed on the first screen |
+|---|---|---|---|
+| Home | 8 | 8.5 | Titles of two lines at most, one quiet line under each, the company said once |
+| Jobs for you | 8 | 8.5 | The first job starts at 209 px, before at 258 |
+| Applications | 8 | 8 | Title, company and next step are three clear sizes. Two long role titles still wrap |
+| One application | 7.5 | 8.5 | One amber thing, the next step. The tip is a grey line and stays away when something is urgent |
+| Your market | 7 | 8.5 | One number, one button, then a list of answers that open |
+| A pitch | 7 | 8 | The email starts at 300 px. Proof, Files and Pay share one row, the seldom ways are behind one press |
+| Hiring: one applicant | 7 | 8.5 | Who they are, their stage in one line, then their idea and the case study |
+| Hiring: home | 7 | 7.5 | Quieter lines under the name. The words under the buttons still take two lines |
+| Hiring: one role | 7.5 | 8 | A card is name, job and idea in three sizes |
+| Resume | 7.5 | 8 | Title, line and tabs in one block; all five tabs fit at 360 |
+| One job | 7 | 7.5 | A smaller title. Pay, its details, Save and More are still four things in a row |
+| Post a role, LinkedIn | 6, 6.5 | the same | Not touched in this round |

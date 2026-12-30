@@ -117,7 +117,7 @@ export default async function MarketPage({
               )}
             </p>
           </div>
-          <MoreOnPhone label="Years they ask for, and new jobs by week">
+          <MoreOnPhone label="Years asked for, new jobs by week">
             {market.yearsSplit && market.fits > 0 ? (
               <Years split={market.yearsSplit} years={market.years ?? 0} />
             ) : null}
