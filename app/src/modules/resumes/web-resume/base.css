@@ -776,8 +776,14 @@
     border-top: 1px solid var(--line);
     background: var(--paper);
   }
+  .wr-bar .wr-button {
+    padding-right: 14px;
+    padding-left: 14px;
+  }
   .wr-bar .wr-button:first-child {
     flex: 1;
+    min-width: 0;
+    padding-inline: 8px;
   }
 }
 

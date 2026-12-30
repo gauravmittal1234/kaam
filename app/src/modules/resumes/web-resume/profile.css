@@ -619,6 +619,12 @@
     font-size: 68px;
   }
 }
+@container wr (max-width: 940px) {
+  .pr-results .wr-figure-m {
+    font-size: 44px;
+  }
+}
+
 @container wr (max-width: 760px) {
   .pr-in {
     grid-template-columns: minmax(0, 1fr) 104px;
