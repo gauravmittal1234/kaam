@@ -1,5 +1,6 @@
 import { writeDay } from '@/lib/india-time';
 import type { Allowance } from '../allowance';
+import phone from '@/components/ui/phone.module.css';
 import styles from './your-plan.module.css';
 
 /**
@@ -35,7 +36,8 @@ export function Usage({ allowances }: { allowances: Allowance[] }) {
               <i data-kind="gift" /> From an invite, to use at any time
             </span>
           ) : null}
-          The free ones start again on {writeDay(day)}.
+          <span className={phone.wide}>The free ones start again on {writeDay(day)}.</span>
+          <span className={phone.phone}>Free ones start again {writeDay(day)}.</span>
         </p>
       ) : null}
     </>
@@ -52,7 +54,7 @@ function Row({ allowance }: { allowance: Allowance }) {
     <li data-testid={`meter-${feature.key}`} data-low={left === 0 ? '' : undefined}>
       <div className={styles.what}>
         <h3>{feature.label}</h3>
-        <p>
+        <p className={left !== null && usedThisMonth === 0 ? phone.wide : undefined}>
           {left === null
             ? 'No limit for you'
             : usedThisMonth === 0

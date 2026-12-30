@@ -2,7 +2,7 @@ import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { expect, test } from './test';
-import { expectNoSidewaysScroll, openRole, signInAsNew } from './helpers';
+import { expectNoSidewaysScroll, openRole, signInAsNew, isPhone } from './helpers';
 import { closeSheet, openPanel, sendPitchNow } from './pitch-panels';
 
 const APP_DIR = path.resolve(__dirname, '..');
@@ -58,7 +58,8 @@ test('a candidate has their own AI write the pitch by copy and paste, and has on
   seedMatchesFor(email);
 
   // The setting, for every new draft.
-  await page.goto('/connect-ai');
+  await page.goto('/preferences');
+  if (isPhone(page)) await page.getByRole('button', { name: /^Who writes/ }).click();
   const setting = page.getByTestId('writer-setting');
   await expect(setting.getByRole('radio', { name: /^Rolish/ })).toBeChecked();
   await setting.getByRole('radio', { name: /^My own AI/ }).check();

@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { Icon } from '@/components/ui';
+import phone from '@/components/ui/phone.module.css';
 import { TOPIC_LABEL } from '../constants';
 import type { OpenGroupList } from '../groups';
 import { JoinButton } from './GroupControls';
@@ -15,12 +16,14 @@ export function OpenGroupRows({ groups }: { groups: OpenGroupList['items'] }) {
           <GroupMark name={group.name} topics={group.topics} />
           <div>
             <Link href={`/groups/${group.groupId}`}>{group.name}</Link>
-            {group.description ? <p>{group.description}</p> : null}
+            {group.description ? <p className={phone.wide}>{group.description}</p> : null}
             <small>
               {sizeOf(group.memberCount)}
-              {group.topics.length > 0
-                ? ` · ${group.topics.map((topic) => TOPIC_LABEL[topic] ?? topic).join(', ')}`
-                : ''}
+              {group.topics.length > 0 ? (
+                <span className={phone.wide}>
+                  {` · ${group.topics.map((topic) => TOPIC_LABEL[topic] ?? topic).join(', ')}`}
+                </span>
+              ) : null}
             </small>
           </div>
           {group.isMember ? (

@@ -2,6 +2,7 @@
 
 import { useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
 import { Icon } from '@/components/ui';
+import phone from '@/components/ui/phone.module.css';
 import type { ResumeDocument } from '../types';
 import {
   DESIGN,
@@ -56,7 +57,10 @@ export function DesignGallery({
       data-open={isOpen || undefined}
     >
       <div className={styles.galleryHead}>
-        <h2 id="designs-title">Try another design</h2>
+        <h2 id="designs-title">
+          <span className={phone.wide}>Try another design</span>
+          <span className={phone.phone}>Designs</span>
+        </h2>
         <div className={styles.turns}>
           {isOpen ? null : (
             <>
@@ -160,10 +164,12 @@ function DesignCard({
         {isOn ? (
           <em>
             <Icon name="check" size="sm" />
-            On your page
+            <span className={phone.wide}>On your page</span>
           </em>
         ) : null}
-        <small id={`design-${design}`}>{info.note}</small>
+        <small id={`design-${design}`} className={phone.wide}>
+          {info.note}
+        </small>
       </span>
     </label>
   );

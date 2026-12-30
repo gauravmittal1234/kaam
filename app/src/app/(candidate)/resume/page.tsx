@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import { ButtonLink, Card, EmptyState, Icon, PageHeader, Stack } from '@/components/ui';
+import phone from '@/components/ui/phone.module.css';
 import { requirePageUser } from '@/lib/auth';
 import { getOnboardingState } from '@/modules/profile';
 import {
@@ -25,7 +26,7 @@ export default async function ResumePage() {
     return (
       <Stack>
         <PageHeader title="Resume" />
-        <Card>
+        <Card data-edge>
           <EmptyState
             art="resume"
             title="Your resume starts here"
@@ -42,8 +43,11 @@ export default async function ResumePage() {
               </>
             }
           >
-            A PDF or Word file, pasted text or your LinkedIn export. Once you have checked it, you
-            can choose from 30 types of resume, download it and put it on the web.
+            <span className={phone.wide}>
+              A PDF or Word file, pasted text or your LinkedIn export. Once you have checked it, you
+              can choose from 30 types of resume, download it and put it on the web.
+            </span>
+            <span className={phone.phone}>PDF, Word or pasted text.</span>
           </EmptyState>
         </Card>
       </Stack>

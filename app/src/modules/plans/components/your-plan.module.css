@@ -39,6 +39,13 @@
   grid-template-columns: minmax(0, 5fr) minmax(0, 8fr);
   gap: 16px;
 }
+/* What they have, and right under it what there is more of. */
+.now {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: 1fr;
+  gap: 12px;
+}
 .month {
   display: grid;
   grid-template-rows: auto 1fr auto;
@@ -278,5 +285,35 @@
   .made,
   .receipts {
     padding: 20px 16px;
+  }
+}
+
+@media (max-width: 640px) {
+  .hero,
+  .record {
+    gap: 8px;
+  }
+  .test {
+    align-items: center;
+    padding-block: 4px;
+  }
+  .test > p {
+    flex: 1;
+  }
+  .month,
+  .made,
+  .receipts {
+    margin-inline: calc(-1 * var(--gutter));
+    border: 0;
+    border-radius: 0;
+  }
+  .usage li {
+    padding: 10px 0;
+  }
+  .what h3 {
+    font: 500 16px/24px var(--body);
+  }
+  .left b {
+    font: 600 18px/24px var(--disp);
   }
 }

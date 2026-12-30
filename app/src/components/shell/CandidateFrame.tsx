@@ -9,6 +9,7 @@ import { TourHost } from '@/modules/guide/components';
 import { countSteps, listNextSteps } from '@/modules/next-steps';
 import { arePlansOn } from '@/modules/plans';
 import { Shell } from './Shell';
+import { HELP_WORDS } from './find-places';
 import { TopBar } from './TopBar';
 
 /** Every candidate screen: signed in, and a candidate, inside the candidate's navigation. */
@@ -78,25 +79,39 @@ export async function CandidateFrame({ children }: { children: ReactNode }) {
             },
           ],
           [
-            { href: '/profile', label: 'Profile', icon: 'user' },
-            { href: '/preferences', label: 'Preferences', icon: 'sliders' },
+            {
+              href: '/preferences',
+              label: 'Preferences',
+              icon: 'sliders',
+              also: ['/connect-ai'],
+            },
             { href: '/be-found', label: 'Be found', icon: 'eye' },
             { href: '/invite-friends', label: 'Invite friends', icon: 'send' },
-            { href: '/connect-ai', label: 'Connect your AI', icon: 'plug' },
             ...(arePlansOn()
               ? [{ href: '/plans', label: 'Plans and passes', icon: 'rupee' as const }]
               : []),
             { href: '/account', label: 'Account', icon: 'gear' },
-            {
-              href: tourHref('candidate'),
-              label: 'Take the tour',
-              icon: 'flag',
-              words: 'help guide',
-            },
-            { href: '/how-it-works', label: 'How Rolish works', icon: 'info', words: 'help' },
+            // The tour starts from its page.
+            { href: '/how-it-works', label: 'Help', icon: 'info', words: HELP_WORDS },
           ],
         ]}
-        user={{ displayName: user.displayName, email: user.email, roleLabel: 'Candidate' }}
+        // One press from a page that is in the menu or the bar, and found by the search.
+        pages={[
+          { href: '/profile', label: 'Profile', icon: 'user' },
+          { href: '/connect-ai', label: 'Connect your AI', icon: 'plug' },
+          {
+            href: tourHref('candidate'),
+            label: 'Take the tour',
+            icon: 'flag',
+            words: 'help guide',
+          },
+        ]}
+        user={{
+          displayName: user.displayName,
+          email: user.email,
+          roleLabel: 'Candidate',
+          page: { href: '/profile', label: 'Profile' },
+        }}
       />
       <TourHost tour={tour} tips={tips}>
         <Shell tabs>

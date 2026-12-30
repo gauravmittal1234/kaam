@@ -3,6 +3,7 @@
 import { useRouter } from 'next/navigation';
 import { createContext, useContext, useRef, useState, type ReactNode } from 'react';
 import { Button, ButtonLink, Card, Icon } from '@/components/ui';
+import phone from '@/components/ui/phone.module.css';
 import { MAX_CONNECTIONS_FILE_BYTES, type ImportFormat } from '../constants';
 import styles from './network.module.css';
 
@@ -52,7 +53,7 @@ export function FirstStep() {
     <div className={styles.firstStep} data-testid="export-guide">
       <p>
         On a computer, choose <strong>Download larger data archive, including connections</strong>.
-        They email you a link in up to two days.
+        <span className={phone.wide}> They email you a link in up to two days.</span>
       </p>
       <ButtonLink
         href={LINKEDIN_DATA}
@@ -71,10 +72,10 @@ export function FirstStep() {
 /** The same first step as one row, for somebody who has people here already. */
 export function BringRow() {
   return (
-    <Card className={styles.bringRow} data-testid="export-guide">
+    <Card className={styles.bringRow} data-edge data-testid="export-guide">
       <div>
         <h2>Bring everyone from LinkedIn</h2>
-        <p>
+        <p className={phone.wide}>
           On a computer, choose <strong>Download larger data archive, including connections</strong>
           . They email you a link in up to two days.
         </p>
@@ -86,7 +87,8 @@ export function BringRow() {
         rel="noopener noreferrer"
         prefetch={false}
       >
-        Ask LinkedIn for the file
+        <span className={phone.wide}>Ask LinkedIn for the file</span>
+        <span className={phone.phone}>Ask LinkedIn</span>
         <Icon name="external" size="sm" />
       </ButtonLink>
     </Card>
@@ -226,7 +228,12 @@ export function UploadForm({ hasConnections }: { hasConnections: boolean }) {
           <Icon name={chosen ? 'file' : 'upload'} />
         </span>
         <label htmlFor="connections-file">
-          {chosen ?? 'Drop Connections.csv here, or choose it'}
+          {chosen ?? (
+            <>
+              <span className={phone.wide}>Drop Connections.csv here, or choose it</span>
+              <span className={phone.phone}>Choose Connections.csv</span>
+            </>
+          )}
         </label>
         <span className={styles.small}>
           {chosen

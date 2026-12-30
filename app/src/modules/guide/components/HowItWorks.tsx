@@ -1,5 +1,7 @@
+import Link from 'next/link';
 import type { ReactNode } from 'react';
-import { ButtonLink, Icon, PageHeader, Stack } from '@/components/ui';
+import { ButtonLink, Icon, PageHeader, Stack, SheetRows } from '@/components/ui';
+import phone from '@/components/ui/phone.module.css';
 import { ShowPathAgain, ShowTipsAgain } from './GuideControls';
 import { tourHref } from '../tour/stops';
 import styles from './how.module.css';
@@ -168,8 +170,23 @@ export function HowItWorks({
       <PageHeader
         title="How Rolish works"
         subtitle={isCandidate ? 'Try it with an example job.' : 'Try it with an example role.'}
+        actions={
+          <ButtonLink href={tourHref(who)} className={phone.wide}>
+            <Icon name="flag" size="sm" />
+            Take the tour
+          </ButtonLink>
+        }
       />
       {isCandidate ? <TryCandidate /> : <TryHiring />}
+      <div className={phone.phone}>
+        <SheetRows>
+          <Link href={tourHref(who)} className={styles.tour}>
+            <Icon name="flag" />
+            <span>Take the tour</span>
+            <Icon name="next" size="sm" />
+          </Link>
+        </SheetRows>
+      </div>
       <div className={styles.more}>
         <section aria-labelledby="asked">
           <h2 id="asked">Good questions</h2>
@@ -183,15 +200,17 @@ export function HowItWorks({
             </details>
           ))}
         </section>
-        <aside className={styles.again}>
-          <h2>Want a hand as you go?</h2>
-          <p>
-            The tour goes through the app with you. Tips show one at a time, beside the button they
-            are about.
-          </p>
+        <aside className={isPathHidden ? styles.again : `${styles.again} ${phone.wide}`}>
+          <h2>
+            <span className={phone.wide}>Want a hand as you go?</span>
+            <span className={phone.phone}>First steps</span>
+          </h2>
+          <p className={phone.wide}>Tips show one at a time, beside the button they are about.</p>
           <div className={styles.buttons}>
-            <ButtonLink href={tourHref(who)}>Take the tour</ButtonLink>
-            <ShowTipsAgain />
+            {/* A phone shows no tips. */}
+            <div className={phone.wide}>
+              <ShowTipsAgain />
+            </div>
             {isPathHidden ? <ShowPathAgain home={isCandidate ? '/home' : '/hiring'} /> : null}
           </div>
         </aside>

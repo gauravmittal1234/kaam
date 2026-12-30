@@ -1,12 +1,13 @@
 import type { ReactNode } from 'react';
-import { Tabs } from '@/components/ui';
+import { PageHeader, Tabs } from '@/components/ui';
 import styles from './ResumeHeader.module.css';
 
 export type ResumeTab = 'design' | 'review' | 'web' | 'linkedin' | 'profile';
 
 /**
  * The top of the parts of the Resume section. One component, so that going from one part to
- * the next moves nothing: the title, one line and the tabs are always in the same place.
+ * the next moves nothing: the title, one line and the tabs are always in the same place. A phone
+ * has the title in its top bar and no line.
  */
 export function ResumeHeader({
   current,
@@ -19,15 +20,14 @@ export function ResumeHeader({
   toImprove: number;
   /** One short line. */
   subtitle: ReactNode;
+  /** On a phone only a single `Tucked` or icon belongs here. The main press is in an `ActionBar`. */
   actions?: ReactNode;
 }) {
   return (
     <header className={styles.head}>
-      <div className={styles.titles}>
-        <h1>Resume</h1>
-        <p>{subtitle}</p>
+      <div className={styles.top}>
+        <PageHeader title="Resume" subtitle={subtitle} actions={actions} />
       </div>
-      {actions ? <div className={styles.actions}>{actions}</div> : null}
       <div className={styles.tabs}>
         <Tabs
           label="Your resume"

@@ -72,6 +72,17 @@ export const SETUPS: Setup[] = [
   },
 ];
 
+/** A message to themselves with the address and the steps for the two assistants most people have. */
+export function stepsMail(address: string, email: string): string {
+  const parts = SETUPS.filter((setup) => !setup.command).map(({ name, needs, steps }) =>
+    [`${name} (${needs})`, ...steps.map((step, index) => `${index + 1}. ${step}`)].join('\n'),
+  );
+  const body = [`Server address: ${address}`, ...parts].join('\n\n');
+  // Line breaks in a mailto address are CRLF.
+  const text = encodeURIComponent(body.replaceAll('\n', '\r\n'));
+  return `mailto:${encodeURIComponent(email)}?subject=${encodeURIComponent('Connect your AI to Rolish')}&body=${text}`;
+}
+
 /** Questions worth asking first, each with a made-up answer. `tool` is one Rolish really offers. */
 export const EXAMPLES = [
   {

@@ -236,3 +236,20 @@
     padding: 20px;
   }
 }
+
+@media (max-width: 640px) {
+  .tour {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    min-height: 56px;
+    padding: 0 var(--gutter);
+    font: 500 16px/24px var(--body);
+  }
+  .tour > span {
+    flex: 1;
+  }
+  .tour > svg {
+    color: var(--ink2);
+  }
+}

@@ -845,3 +845,13 @@ section.card {
   font-weight: 500;
   color: var(--red);
 }
+
+@media (max-width: 640px) {
+  .entry,
+  .summary,
+  .card {
+    margin-inline: calc(-1 * var(--gutter));
+    border-inline: 0;
+    border-radius: 0;
+  }
+}

@@ -18,7 +18,11 @@ import {
   useToast,
   withTyped,
   type IconName,
+  Drawer,
+  SheetRows,
+  useIsPhone,
 } from '@/components/ui';
+import phone from '@/components/ui/phone.module.css';
 import { SettingsFrame } from '@/modules/accounts/components';
 import { MOST_POSTED_PAY, payProblem, payReadBack } from '@/lib/pay-figures';
 import { lakhOf, parseLakh } from '@/lib/rupees';
@@ -123,6 +127,8 @@ export interface PreferencesFormProps {
   /** The candidate's mailbox, a part of the settings. Not on the first run. */
   mailbox?: ReactNode;
   isMailboxFirst?: boolean;
+  /** Who writes the drafts: saves by itself. Not on the first run. */
+  writer?: ReactNode;
   /** The emails Rolish sends and writes: cards that each save by themselves. Not on the first run. */
   emails?: ReactNode;
 }
@@ -160,6 +166,7 @@ const SECTIONS = [
   { href: '#places', label: 'Places' },
   { href: '#pay', label: 'Pay' },
   { href: '#companies', label: 'Companies' },
+  { href: '#writer', label: 'Your drafts' },
   { href: '#emails', label: 'Morning email' },
   { href: '#email-rules', label: 'Email rules' },
   { href: '#mailbox', label: 'Mailbox' },
@@ -176,6 +183,7 @@ export function PreferencesForm({
   fit = null,
   mailbox,
   isMailboxFirst = false,
+  writer,
   emails,
 }: PreferencesFormProps) {
   const router = useRouter();
@@ -246,13 +254,21 @@ export function PreferencesForm({
     setWrong((now) => Object.fromEntries(Object.entries(now).filter(([key]) => key !== place)));
   // What is filled in is one line each; the first time, every part is open.
   const [opened, setOpened] = useState<readonly PartName[]>(initial.isSaved ? [] : PARTS);
-  const toggle = (part: PartName) =>
+  // On a phone a part is a sheet: one at a time, and none before it is pressed.
+  const isPhone = useIsPhone();
+  const [sheet, setSheet] = useState<PartName | null>(null);
+  const isPartOpen = (part: PartName) => (isPhone ? sheet === part : opened.includes(part));
+  const toggle = (part: PartName) => {
+    setSheet(sheet === part ? null : part);
     setOpened(opened.includes(part) ? opened.filter((it) => it !== part) : [...opened, part]);
+  };
   // A link to a part, from the side of the page or from elsewhere, opens it.
   useEffect(() => {
     const look = () => {
       const part = PARTS.find((it) => `#${it}` === window.location.hash);
-      if (part) setOpened((now) => [...new Set([...now, part])]);
+      if (!part) return;
+      setOpened((now) => [...new Set([...now, part])]);
+      setSheet(part);
     };
     look();
     window.addEventListener('hashchange', look);
@@ -304,7 +320,10 @@ export function PreferencesForm({
       // The first message may be far from the button that was pressed.
       const [first] = Object.keys(found);
       const closed = Object.keys(found).map((place) => PART_OF[place as Place]);
-      flushSync(() => setOpened([...new Set([...opened, ...closed])]));
+      flushSync(() => {
+        setOpened([...new Set([...opened, ...closed])]);
+        setSheet(closed[0]!);
+      });
       goToWrong(first);
       return;
     }
@@ -332,6 +351,7 @@ export function PreferencesForm({
       }
       setSaved(answers);
       setOpened([]);
+      setSheet(null);
       toast(done);
       // Somebody who came by the link of one job goes on to it.
       const job = hasProfile ? await reach(() => takeSharedJobAction()) : null;
@@ -485,8 +505,12 @@ export function PreferencesForm({
       <p className={styles.private}>
         <Icon name="lock" size="sm" />
         <span>
-          <b>Hiring teams never see these numbers.</b> They only filter what you are shown. A
-          contract or project rate is never compared with them.
+          <b>Hiring teams never see these numbers.</b>
+          <span className={phone.wide}>
+            {' '}
+            They only filter what you are shown. A contract or project rate is never compared with
+            them.
+          </span>
         </span>
       </p>
     </>
@@ -594,6 +618,25 @@ export function PreferencesForm({
     );
   }
 
+  // The first time there is more than one part to answer, so a sheet only closes.
+  const isSaving = initial.isSaved && (isEdited || toFix > 0);
+  const part = (name: PartName) => ({
+    isOpen: isPartOpen(name),
+    isPhone,
+    onToggle: () => toggle(name),
+    foot: (
+      <>
+        {problem}
+        <Button
+          variant="primary"
+          busy={pending}
+          onClick={() => (isSaving ? submit() : setSheet(null))}
+        >
+          {isSaving ? 'Save' : 'Done'}
+        </Button>
+      </>
+    ),
+  });
   return (
     <SettingsFrame
       current="/preferences"
@@ -620,8 +663,7 @@ export function PreferencesForm({
               engagements.map((it) => ENGAGEMENT_LABEL[it]).join(', '),
               notice === '' ? '' : `${notice === '0' ? 'No' : `${notice} days’`} notice`,
             ]}
-            isOpen={opened.includes('roles')}
-            onToggle={() => toggle('roles')}
+            {...part('roles')}
           >
             {roles}
             <div className={styles.pair}>
@@ -635,8 +677,7 @@ export function PreferencesForm({
             says={[
               [...locations, ...(isOpenToRemote ? ['Remote'] : [])].join(', ') || 'No place yet',
             ]}
-            isOpen={opened.includes('places')}
-            onToggle={() => toggle('places')}
+            {...part('places')}
           >
             {places}
           </Part>
@@ -649,8 +690,7 @@ export function PreferencesForm({
                 : 'No minimum: every pay is shown',
               'Hidden from hiring teams',
             ]}
-            isOpen={opened.includes('pay')}
-            onToggle={() => toggle('pay')}
+            {...part('pay')}
           >
             {payFields}
           </Part>
@@ -665,10 +705,9 @@ export function PreferencesForm({
                 ? 'Every kind'
                 : '',
             ]}
-            isOpen={opened.includes('companies')}
-            onToggle={() => toggle('companies')}
+            {...part('companies')}
           >
-            <p>Leave a line empty to see every kind of company.</p>
+            <p className={phone.wide}>Leave a line empty to see every kind of company.</p>
             {companies}
           </Part>
         </Card>
@@ -681,7 +720,7 @@ export function PreferencesForm({
                   {toFix === 1 ? 'One answer needs' : `${toFix} answers need`} a look
                 </p>
               ) : isEdited ? (
-                'You have changes that are not saved.'
+                'Not saved yet.'
               ) : (
                 'A role and a place are enough.'
               ))
@@ -693,8 +732,11 @@ export function PreferencesForm({
           </ActionBar>
         ) : null}
       </form>
-      {emails}
-      {isMailboxFirst ? null : mailbox}
+      <SheetRows>
+        {writer}
+        {emails}
+        {isMailboxFirst ? null : mailbox}
+      </SheetRows>
     </SettingsFrame>
   );
 }
@@ -705,6 +747,8 @@ function Part({
   title,
   says,
   isOpen,
+  isPhone,
+  foot,
   onToggle,
   children,
 }: {
@@ -713,9 +757,13 @@ function Part({
   /** What is chosen now, in words. Empty ones are left out. */
   says: string[];
   isOpen: boolean;
+  /** It opens as a sheet, with `foot` under it. */
+  isPhone: boolean;
+  foot: ReactNode;
   onToggle: () => void;
   children: ReactNode;
 }) {
+  const [first, ...more] = says.filter(Boolean);
   return (
     <section id={id} className={styles.part} data-open={isOpen || undefined}>
       <h2>
@@ -728,14 +776,27 @@ function Part({
           <Icon name={PART_ICON[id]} />
           <span>
             {title}
-            {isOpen ? null : <small>{says.filter(Boolean).join(' · ')}</small>}
+            {isOpen && !isPhone ? null : (
+              <small>
+                {first}
+                <span className={phone.wide}>{more.map((one) => ` · ${one}`).join('')}</span>
+              </small>
+            )}
           </span>
           <Icon name="down" size="sm" />
         </button>
       </h2>
-      <div id={`${id}-fields`} hidden={!isOpen} className={styles.group}>
-        {children}
-      </div>
+      {isPhone ? (
+        <Drawer title={title} isOpen={isOpen} onClose={onToggle} actions={foot}>
+          <div id={`${id}-fields`} className={styles.inSheet}>
+            {children}
+          </div>
+        </Drawer>
+      ) : (
+        <div id={`${id}-fields`} hidden={!isOpen} className={styles.group}>
+          {children}
+        </div>
+      )}
     </section>
   );
 }
@@ -751,7 +812,7 @@ function SoFar({
   isBusy: boolean;
 }) {
   return (
-    <section className={styles.soFar} aria-label="Your answers so far">
+    <section className={`${styles.soFar} ${phone.wide}`} aria-label="Your answers so far">
       <h2>Your answers so far</h2>
       <ul>
         {answers.map((answer, index) => (

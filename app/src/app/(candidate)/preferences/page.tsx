@@ -16,6 +16,10 @@ import {
   getPreferences,
   type ConfirmedProfile,
 } from '@/modules/profile';
+import { Card, CardBody, SheetRow } from '@/components/ui';
+import { getWriterChoice, isPitchDraftingOn, ownAiNote } from '@/modules/pitch';
+import { WriterSetting } from '@/modules/pitch/components';
+import { getAllowance } from '@/modules/plans';
 import { PreferencesForm } from '@/modules/profile/components';
 
 export const metadata: Metadata = { title: 'Preferences' };
@@ -42,15 +46,18 @@ export default async function PreferencesPage({
 }) {
   const user = await requirePageUser('candidate');
   const { gmail, back } = await searchParams;
-  const [preferences, pay, profile, mail, mailbox, picks, rules] = await Promise.all([
-    getPreferences(user.id),
-    getOwnPay(user.id),
-    getConfirmedProfile(user.id),
-    mailState(user.id),
-    getMailbox(user.id),
-    getPicksChoice(user.id),
-    listEmailRules(user.id),
-  ]);
+  const [preferences, pay, profile, mail, mailbox, picks, rules, writer, allowance] =
+    await Promise.all([
+      getPreferences(user.id),
+      getOwnPay(user.id),
+      getConfirmedProfile(user.id),
+      mailState(user.id),
+      getMailbox(user.id),
+      getPicksChoice(user.id),
+      listEmailRules(user.id),
+      getWriterChoice(user.id),
+      getAllowance({ userId: user.id }, 'pitch'),
+    ]);
   const firstRun = !preferences.isSaved && profile !== null;
   const note = MAILBOX_NOTES.find((item) => item === gmail) ?? null;
   const mailboxCard = (
@@ -75,13 +82,61 @@ export default async function PreferencesPage({
       }}
       fit={firstRun ? null : await countThatFit(user.id)}
       // Not a step of the first run: connecting is asked for when there is a pitch to send.
-      mailbox={mailboxCard}
+      mailbox={
+        note !== null ? (
+          mailboxCard
+        ) : (
+          <SheetRow
+            id="mailbox"
+            icon="send"
+            title="Gmail"
+            value={
+              mail.state === 'off'
+                ? 'Off'
+                : mail.state === 'not_connected'
+                  ? 'Not connected'
+                  : mail.state === 'needs_reconnect'
+                    ? 'Reconnect'
+                    : mail.address
+            }
+          >
+            {mailboxCard}
+          </SheetRow>
+        )
+      }
       // Someone who has just been to Google reads how that went first.
       isMailboxFirst={note !== null}
+      writer={
+        <SheetRow
+          id="writer"
+          icon="edit"
+          title="Who writes"
+          value={writer === 'own_ai' ? 'My own AI' : 'Rolish'}
+        >
+          <Card id="writer">
+            <CardBody>
+              <WriterSetting
+                chosen={writer}
+                rolishOff={isPitchDraftingOn() ? null : 'Switched off right now.'}
+                ownNote={ownAiNote(allowance)}
+              />
+            </CardBody>
+          </Card>
+        </SheetRow>
+      }
       emails={
         <>
-          <MorningCard isOn={picks.isOn} startsOn={picks.startsOn} />
-          <EmailRulesCard rules={rules} firstName={profile?.fullName.split(' ')[0] ?? null} />
+          <SheetRow id="emails" icon="bell" title="Morning email" value={picks.isOn ? 'On' : 'Off'}>
+            <MorningCard isOn={picks.isOn} startsOn={picks.startsOn} />
+          </SheetRow>
+          <SheetRow
+            id="email-rules"
+            icon="text"
+            title="Email rules"
+            value={rules.length > 0 ? String(rules.length) : 'None'}
+          >
+            <EmailRulesCard rules={rules} firstName={profile?.fullName.split(' ')[0] ?? null} />
+          </SheetRow>
         </>
       }
     />

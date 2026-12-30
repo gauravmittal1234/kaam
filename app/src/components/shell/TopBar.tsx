@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { signOutAction } from '@/app/actions/auth';
-import { AccountMenu, type MenuLink } from './AccountMenu';
+import { AccountMenu, type AccountMenuProps, type MenuLink } from './AccountMenu';
 import type { FindItems, Place } from './find-places';
 import { Mark, Wordmark } from './Logo';
 import { NavTabs, type NavLink } from './NavTabs';
@@ -22,7 +22,7 @@ export interface TopBarProps {
   /** The main sections: what a person comes back for. Past five, a phone puts them under More. */
   links?: NavLink[];
   /** The signed-in person; omit on public pages. */
-  user?: { displayName: string | null; email: string; roleLabel: string };
+  user?: AccountMenuProps['user'];
   /** Everything else, in the menu under the person's picture. */
   menu?: MenuLink[][];
   /**

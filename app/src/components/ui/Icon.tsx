@@ -72,6 +72,7 @@ const SOLID: Partial<Record<IconName, { fill: string; cut?: string }>> = {
     fill: 'M9 11a3 3 0 100-6 3 3 0 000 6zM3 19c.6-3 3-4.5 6-4.5s5.4 1.5 6 4.5zM16 5.500a3 3 0 010 5.500M17.500 14.700c2 .5 3.200 2 3.500 4.300h-2z',
   },
   flag: { fill: 'M5 4h11l-2 4 2 4H5z' },
+  bell: { fill: 'M6 16V11a6 6 0 0112 0v5l1.500 2h-15z' },
   user: { fill: 'M12 12a4 4 0 100-8 4 4 0 000 8zM4 20c1-4 4.500-5.500 8-5.500s7 1.500 8 5.500z' },
 };
 
@@ -82,7 +83,7 @@ export function Icon({
 }: {
   name: IconName;
   size?: 'sm' | 'md';
-  /** Filled, for the current section. Icons without a filled form stay as they are. */
+  /** Filled, for the current section or what is on. Icons without a filled form stay as they are. */
   isSolid?: boolean;
 }) {
   const solid = isSolid ? SOLID[name] : undefined;

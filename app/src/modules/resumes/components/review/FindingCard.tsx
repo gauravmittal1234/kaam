@@ -2,6 +2,7 @@
 
 import { useEffect, useId, useRef, useState, type FormEvent, type Ref } from 'react';
 import { Button, ButtonLink, Icon, TextAreaField } from '@/components/ui';
+import phone from '@/components/ui/phone.module.css';
 import { blankProblem, sentenceOf, wordsEdit, type Values } from '../../review/change';
 import type { ReviewInput } from '../../review/engine';
 import { GROUP_LABEL, isBlank, type Edit, type Finding, type Option } from '../../review/types';
@@ -331,7 +332,8 @@ export function FindingCard({
           aria-disabled={isBusy || undefined}
           onClick={isBusy ? undefined : onAside}
         >
-          Leave it as it is
+          <span className={phone.wide}>Leave it as it is</span>
+          <span className={phone.phone}>Skip</span>
         </Button>
       </div>
     </form>

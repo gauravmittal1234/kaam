@@ -46,6 +46,7 @@ export function AddPerson({
   companies = [],
   variant = 'outline',
   size = 'sm',
+  isIconOnPhone,
 }: {
   label?: ReactNode;
   /** Said after the label to a screen reader, where several buttons say the same. */
@@ -59,6 +60,8 @@ export function AddPerson({
   companies?: string[];
   variant?: ButtonVariant;
   size?: ButtonSize;
+  /** In a row of a list on a phone: the plus alone, the words for a screen reader. */
+  isIconOnPhone?: boolean;
 }) {
   const router = useRouter();
   const toast = useToast();
@@ -103,12 +106,13 @@ export function AddPerson({
       <Button
         size={size}
         variant={variant}
+        className={isIconOnPhone ? styles.iconOnPhone : undefined}
         aria-haspopup="dialog"
         onClick={open}
         data-testid="add-person"
       >
         <Icon name="plus" size="sm" />
-        {label}
+        <span>{label}</span>
         {about ? <span className="visually-hidden"> {about}</span> : null}
       </Button>
       <Dialog

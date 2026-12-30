@@ -11,6 +11,7 @@ import {
   Stack,
   Fold,
 } from '@/components/ui';
+import phone from '@/components/ui/phone.module.css';
 import { requirePageUser } from '@/lib/auth';
 import { shortRupees } from '@/lib/rupees';
 import { shownName } from '@/lib/shown-name';
@@ -73,7 +74,7 @@ export default async function MarketPage({
         </div>
       ) : null}
 
-      <section className={styles.hero} aria-label="The market now">
+      <section className={styles.hero} data-edge aria-label="The market now">
         <WhatIf
           asked={asked}
           now={{
@@ -104,7 +105,8 @@ export default async function MarketPage({
                 ) : (
                   <>
                     <b>{count(market.strong)}</b> {market.strong === 1 ? 'is a' : 'are'} strong fit
-                    {market.strong === 1 ? '' : 's'}: {STRONG} or more of 100
+                    {market.strong === 1 ? '' : 's'}
+                    <span className={phone.wide}>: {STRONG} or more of 100</span>
                   </>
                 )}
               </p>
@@ -112,12 +114,13 @@ export default async function MarketPage({
             <p className={styles.go}>
               {market.isChanged || market.isExample ? null : (
                 <ButtonLink href="/matches" variant="primary" size="sm">
-                  See the jobs that fit
+                  See <span className={phone.wide}>the </span>jobs
+                  <span className={phone.wide}> that fit</span>
                 </ButtonLink>
               )}
             </p>
           </div>
-          <MoreOnPhone label="Years asked for, new jobs by week">
+          <MoreOnPhone label="Years and weeks">
             {market.yearsSplit && market.fits > 0 ? (
               <Years split={market.yearsSplit} years={market.years ?? 0} />
             ) : null}

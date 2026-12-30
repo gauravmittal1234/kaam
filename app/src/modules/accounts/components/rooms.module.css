@@ -227,3 +227,15 @@
     text-align: left;
   }
 }
+
+/* In a sheet: the doors as rows of it. */
+@media (max-width: 640px) {
+  :global(dialog) .rooms {
+    gap: 0;
+  }
+  :global(dialog) .room {
+    padding: 12px 20px;
+    border: 0;
+    border-radius: 0;
+  }
+}

@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { ButtonLink, Icon, Segmented } from '@/components/ui';
+import phone from '@/components/ui/phone.module.css';
 import type { ResumeDocument } from '../types';
 import { DESIGN, WEB_DESIGNS, type WebLook } from '../web-resume/designs';
 import { Palettes } from './DesignGallery';
@@ -65,15 +66,17 @@ export function WebStage({
           />
         </div>
         <div className={styles.tools}>
-          <Segmented
-            label="See it on"
-            options={[
-              { value: 'laptop', label: 'Laptop' },
-              { value: 'phone', label: 'Phone' },
-            ]}
-            current={seenOn}
-            onChange={onSeenOn}
-          />
+          <div className={phone.wide}>
+            <Segmented
+              label="See it on"
+              options={[
+                { value: 'laptop', label: 'Laptop' },
+                { value: 'phone', label: 'Phone' },
+              ]}
+              current={seenOn}
+              onChange={onSeenOn}
+            />
+          </div>
           <button
             type="button"
             className={styles.play}
@@ -93,7 +96,8 @@ export function WebStage({
             onFocus={onLeave}
           >
             <Icon name="external" size="sm" />
-            Open full preview
+            <span className={phone.wide}>Open full preview</span>
+            <span className={phone.phone}>Full screen</span>
           </ButtonLink>
         </div>
       </div>
@@ -112,11 +116,11 @@ export function WebStage({
           words
         ) : (
           <div className={styles.about}>
-            <p className={styles.small}>
+            <p className={`${styles.small} ${phone.wide}`}>
               Design {WEB_DESIGNS.indexOf(look.design) + 1} of {WEB_DESIGNS.length}
             </p>
             <h2>{info.label}</h2>
-            <p>{info.note}</p>
+            <p className={phone.wide}>{info.note}</p>
             <Palettes look={look} onChange={onChange} />
             {photo}
           </div>

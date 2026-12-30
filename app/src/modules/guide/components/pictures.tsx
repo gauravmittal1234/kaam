@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { Fit, JobCard } from '@/components/job-card';
 import { Avatar, Badge, Icon } from '@/components/ui';
+import phone from '@/components/ui/phone.module.css';
 import type { MatchList } from '@/modules/matching';
 import { ReasonList } from '@/modules/matching/components';
 import { fewDetails } from '@/modules/matching/format';
@@ -12,7 +13,9 @@ import styles from './pictures.module.css';
 export function ExampleJobs() {
   return (
     <div className={styles.jobs}>
-      <p className={styles.caption}>Jobs that fit land here, each with the reasons why.</p>
+      <p className={`${styles.caption} ${phone.wide}`}>
+        Jobs that fit land here, each with the reasons why.
+      </p>
       <Badge>An example</Badge>
       <JobCard
         as="div"

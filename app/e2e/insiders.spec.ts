@@ -1,7 +1,7 @@
 import { execFileSync } from 'node:child_process';
 import path from 'node:path';
 import { expect, test, type Browser, type Page } from './test';
-import { codeIn, expectNoSidewaysScroll, signInAsNew } from './helpers';
+import { codeIn, expectNoSidewaysScroll, isPhone, signInAsNew } from './helpers';
 
 const APP_DIR = path.resolve(__dirname, '..');
 
@@ -97,6 +97,13 @@ async function becomeInsider(page: Page, browser: Browser, baseURL: string, name
   await expect(page.getByText('Shown to candidates', { exact: true })).toBeVisible();
 }
 
+/** The way on from the calendar: shorter on a phone, where it is the same press. */
+const goOn = (page: Page) =>
+  page.getByRole('button', {
+    name: isPhone(page) ? 'Continue' : 'Continue to payment',
+    exact: true,
+  });
+
 /** The third free day on the calendar. */
 async function pickDay(page: Page): Promise<void> {
   await page.getByRole('group', { name: 'Day', exact: true }).getByRole('radio').nth(2).check();
@@ -109,7 +116,7 @@ async function bookLeela(page: Page): Promise<string> {
   await page.getByRole('radio', { name: /^45 minutes/ }).check();
   await pickDay(page);
   await page.getByRole('group', { name: /^Time/ }).getByRole('radio').first().check();
-  await page.getByRole('button', { name: 'Continue to payment' }).click();
+  await goOn(page).click();
   await page.getByLabel('I am buying a conversation').check();
   await page.getByRole('button', { name: 'Pay ₹1,500 (test) and book' }).click();
   await expect(page.getByText('Booked', { exact: true })).toBeVisible();
@@ -144,20 +151,32 @@ test.describe('Insider sessions', () => {
       .getByRole('link', { name: /^Insiders/ })
       .click();
     await expect(candidate.getByRole('heading', { level: 1, name: 'Insiders' })).toBeVisible();
-    await expect(candidate.getByText('Referrals are never sold')).toBeVisible();
+    // A phone says it on the page of the person, before anything is bought.
+    if (!isPhone(candidate)) {
+      await expect(candidate.getByText('Referrals are never sold')).toBeVisible();
+    }
     await expect(candidate.getByTestId('payments-not-live')).toContainText(
       'Booking is not open yet',
     );
+    // On a phone these are in a sheet behind one button. The topics stay in the open.
+    if (isPhone(candidate)) await candidate.getByRole('button', { name: /^Filters/ }).click();
     await candidate
       .getByLabel('Company', { exact: true })
+      .filter({ visible: true })
       .selectOption({ label: 'Tidewater Pay (fictional)' });
-    await candidate.getByLabel('Only companies I have a match or pitch with').check();
+    await candidate
+      .getByLabel('Only companies I have a match or pitch with')
+      .filter({ visible: true })
+      .check();
     // Each choice shows at once: there is nothing else to press.
     await expect(candidate).toHaveURL(/companyId=\d+&mine=1/);
+    if (isPhone(candidate)) await candidate.getByRole('button', { name: /^Show \d+ pe/ }).click();
     await candidate.getByRole('button', { name: 'The team', exact: true }).click();
     await expect(candidate).toHaveURL(/topic=team/);
     const row = candidate
-      .getByRole('region', { name: 'Where you have a match or pitch' })
+      .getByRole('region', {
+        name: isPhone(candidate) ? 'At your companies' : 'Where you have a match or pitch',
+      })
       .getByTestId('insider-row')
       .filter({ hasText: name });
     await expect(row).toHaveCount(1);
@@ -179,7 +198,7 @@ test.describe('Insider sessions', () => {
       'How does the team plan its work?\nWhat does a normal week look like?',
     );
     await expectNoSidewaysScroll(candidate);
-    await candidate.getByRole('button', { name: 'Continue to payment' }).click();
+    await goOn(candidate).click();
 
     await expect(candidate).toHaveURL(/\/insiders\/sessions\/\d+$/);
     const sessionPath = new URL(candidate.url()).pathname;
@@ -300,7 +319,7 @@ test.describe('Insider sessions', () => {
     await page.getByRole('radio', { name: /^45 minutes/ }).check();
     await pickDay(page);
     await page.getByRole('group', { name: /^Time/ }).getByRole('radio').first().check();
-    await page.getByRole('button', { name: 'Continue to payment' }).click();
+    await goOn(page).click();
     await page.getByLabel('I am buying a conversation').check();
     await page.getByRole('button', { name: 'Pay ₹1,500 (test) and book' }).click();
     await page.getByRole('button', { name: 'Cancel session' }).click();
@@ -391,21 +410,28 @@ test.describe('Insider sessions', () => {
     script('scripts/e2e-insiders.ts', 'people');
     await signInAsNew(page, browser, baseURL!, 'picks');
     await page.goto('/insiders');
-    const time = page
-      .getByRole('list', { name: /Free times with Leela/ })
-      .getByRole('link')
-      .nth(1);
-    const clock = await time.locator('b').innerText();
-    await time.click();
-    await expect(page.getByRole('radio', { name: clock, exact: true })).toBeChecked();
-    await expect(page.getByRole('button', { name: 'Continue to payment' })).toBeEnabled();
+    if (isPhone(page)) {
+      // The row of a phone leads to the page, where the time is picked.
+      await page.getByRole('link', { name: /See times for Leela/ }).click();
+      await pickDay(page);
+      await page.getByRole('group', { name: /^Time/ }).getByRole('radio').first().check();
+    } else {
+      const time = page
+        .getByRole('list', { name: /Free times with Leela/ })
+        .getByRole('link')
+        .nth(1);
+      const clock = await time.locator('b').innerText();
+      await time.click();
+      await expect(page.getByRole('radio', { name: clock, exact: true })).toBeChecked();
+    }
+    await expect(goOn(page)).toBeEnabled();
     await expectNoSidewaysScroll(page);
 
     const url = new URL(page.url());
     url.searchParams.set('at', '2020-01-01T10:00:00.000Z');
     await page.goto(url.toString());
     await expect(page.getByText('That time has gone. Pick another one.')).toBeVisible();
-    await expect(page.getByRole('button', { name: 'Continue to payment' })).toBeDisabled();
+    await expect(goOn(page)).toBeDisabled();
   });
 
   test('a hiring account has no way in', async ({ page, browser, baseURL }) => {

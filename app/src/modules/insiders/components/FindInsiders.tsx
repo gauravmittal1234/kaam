@@ -2,7 +2,7 @@
 
 import { useRouter } from 'next/navigation';
 import { useOptimistic, useTransition } from 'react';
-import { Icon, SelectField, type IconName } from '@/components/ui';
+import { FilterSheet, Icon, SelectField, type IconName } from '@/components/ui';
 import type { InsiderFilters } from '../browse';
 import {
   LANGUAGE_LABEL,
@@ -27,9 +27,12 @@ export const TOPIC_ICON: Record<Topic, IconName> = {
 export function FindInsiders({
   filters,
   companies,
+  found,
 }: {
   filters: InsiderFilters;
   companies: { id: number; name: string }[];
+  /** How many people that shows. Null when there is more than one page of them. */
+  found: number | null;
 }) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
@@ -47,9 +50,82 @@ export function FindInsiders({
     });
   };
   const isFiltered = Object.entries(now).some(([key, value]) => key !== 'page' && value !== null);
+  const inSheet = [now.companyId, now.language, now.minutes, now.mine].filter(
+    (value) => value !== null,
+  ).length;
+  // In the open beside the topics, and in the sheet on a phone.
+  const fields = (
+    <>
+      <SelectField
+        label="Company"
+        name="companyId"
+        value={now.companyId ?? ''}
+        onChange={(event) => go({ companyId: Number(event.target.value) || null })}
+      >
+        <option value="">Any company</option>
+        {companies.map((company) => (
+          <option key={company.id} value={company.id}>
+            {company.name}
+          </option>
+        ))}
+      </SelectField>
+      <SelectField
+        label="Language"
+        name="language"
+        value={now.language ?? ''}
+        onChange={(event) =>
+          go({ language: LANGUAGES.find((one) => one === event.target.value) ?? null })
+        }
+      >
+        <option value="">Any language</option>
+        {LANGUAGES.map((language) => (
+          <option key={language} value={language}>
+            {LANGUAGE_LABEL[language]}
+          </option>
+        ))}
+      </SelectField>
+      <SelectField
+        label="Length"
+        name="minutes"
+        value={now.minutes ?? ''}
+        onChange={(event) => go({ minutes: Number(event.target.value) || null })}
+      >
+        <option value="">Any length</option>
+        {SESSION_KINDS.map((kind) => (
+          <option key={kind.minutes} value={kind.minutes}>
+            {kind.minutes} minutes
+          </option>
+        ))}
+      </SelectField>
+      <label className={styles.mine}>
+        <input
+          type="checkbox"
+          checked={now.mine === '1'}
+          onChange={(event) => go({ mine: event.target.checked ? '1' : null })}
+        />
+        <span>Only companies I have a match or pitch with</span>
+      </label>
+    </>
+  );
   return (
     <section className={styles.find} aria-label="Find an insider" data-busy={pending || undefined}>
-      <h2 id="want">What do you want to find out?</h2>
+      <div className={styles.findTop}>
+        <h2 id="want">What do you want to find out?</h2>
+        <FilterSheet
+          set={inSheet}
+          isBusy={pending}
+          show={
+            found === null
+              ? 'Show people'
+              : found === 0
+                ? 'Nobody fits'
+                : `Show ${found} ${found === 1 ? 'person' : 'people'}`
+          }
+          onClear={() => go({ companyId: null, language: null, minutes: null, mine: null })}
+        >
+          {fields}
+        </FilterSheet>
+      </div>
       <div className={styles.wants} role="group" aria-labelledby="want">
         {TOPICS.map((topic) => (
           <button
@@ -64,55 +140,7 @@ export function FindInsiders({
         ))}
       </div>
       <div className={styles.where}>
-        <SelectField
-          label="Company"
-          name="companyId"
-          value={now.companyId ?? ''}
-          onChange={(event) => go({ companyId: Number(event.target.value) || null })}
-        >
-          <option value="">Any company</option>
-          {companies.map((company) => (
-            <option key={company.id} value={company.id}>
-              {company.name}
-            </option>
-          ))}
-        </SelectField>
-        <SelectField
-          label="Language"
-          name="language"
-          value={now.language ?? ''}
-          onChange={(event) =>
-            go({ language: LANGUAGES.find((one) => one === event.target.value) ?? null })
-          }
-        >
-          <option value="">Any language</option>
-          {LANGUAGES.map((language) => (
-            <option key={language} value={language}>
-              {LANGUAGE_LABEL[language]}
-            </option>
-          ))}
-        </SelectField>
-        <SelectField
-          label="Length"
-          name="minutes"
-          value={now.minutes ?? ''}
-          onChange={(event) => go({ minutes: Number(event.target.value) || null })}
-        >
-          <option value="">Any length</option>
-          {SESSION_KINDS.map((kind) => (
-            <option key={kind.minutes} value={kind.minutes}>
-              {kind.minutes} minutes
-            </option>
-          ))}
-        </SelectField>
-        <label className={styles.mine}>
-          <input
-            type="checkbox"
-            checked={now.mine === '1'}
-            onChange={(event) => go({ mine: event.target.checked ? '1' : null })}
-          />
-          <span>Only companies I have a match or pitch with</span>
-        </label>
+        {fields}
         {isFiltered ? (
           <button
             type="button"

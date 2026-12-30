@@ -10,7 +10,9 @@ import {
   requestCode,
   signInAsNew,
   openMore,
+  isPhone,
 } from './helpers';
+import { closeSheet } from './pitch-panels';
 
 function runScript(...args: string[]): void {
   execFileSync('npx', ['tsx', ...args], {
@@ -77,12 +79,14 @@ test('a resume is set up, downloaded, and put on the web and taken down', async 
   await page.getByLabel('Name', { exact: true }).fill('Refund tracker');
   await page.getByLabel('What you did').fill('Built it in Go\nUsed by 300 people');
   await expect(preview(page)).toContainText('Used by 300 people');
+  await closeSheet(page);
   await page.getByRole('button', { name: 'Education', exact: true }).click();
   await page
     .getByLabel(/^Marks/)
     .first()
     .fill('8.4 CGPA');
   await expect(preview(page)).toContainText('8.4 CGPA');
+  await closeSheet(page);
 
   // What to improve is one press away, and a way to be reached is looked for there.
   await expect(page.getByTestId('review-entry')).toContainText('to improve');
@@ -92,6 +96,7 @@ test('a resume is set up, downloaded, and put on the web and taken down', async 
   await expect(page.getByTestId('resume-status')).toContainText('Not saved');
   await page.getByLabel('Email').fill('asha.reach@example.test');
   await expect(preview(page)).toContainText('asha.reach@example.test');
+  await closeSheet(page);
 
   // A line is left out of the resume, not of the profile.
   await page.getByRole('button', { name: 'Experience', exact: true }).click();
@@ -100,6 +105,7 @@ test('a resume is set up, downloaded, and put on the web and taken down', async 
     .getByRole('checkbox', { name: 'Led a team of 6 across design and engineering.' })
     .uncheck();
   await expect(preview(page)).not.toContainText('Led a team of 6');
+  await closeSheet(page);
   await page.getByRole('button', { name: 'Skills', exact: true }).click();
   await page.getByRole('button', { name: 'Move Experiment design up' }).click();
   await expect(preview(page)).toContainText(/Experiment design\s*SQL/);
@@ -119,6 +125,7 @@ test('a resume is set up, downloaded, and put on the web and taken down', async 
   // The three files, under the person's name, with what is on screen. A change made just
   // before the press is in them.
   await page.getByLabel('Phone').fill('+91 98765 43210');
+  await closeSheet(page);
   await openMore(page, 'Other kinds of file');
   const text = await downloaded(page, page.getByRole('button', { name: 'Plain text' }));
   expect(text.name).toBe('Asha Sample - Resume.txt');
@@ -147,7 +154,10 @@ test('a resume is set up, downloaded, and put on the web and taken down', async 
   // A phone number is there already, so only what is missing is offered.
   await expect(page.getByRole('link', { name: 'Add a link to your resume' })).toBeVisible();
   await expectNoSidewaysScroll(page);
-  await page.getByText('Phone', { exact: true }).first().click();
+  // A phone shows it as a phone does, with no choice of screen.
+  const asPhone = page.getByText('Phone', { exact: true }).first();
+  if (isPhone(page)) await expect(asPhone).toBeHidden();
+  else await asPhone.click();
   await expect(web).toContainText('Asha Sample');
   await expectNoSidewaysScroll(page);
   // Another design is one press, and it is the one that goes on the web.

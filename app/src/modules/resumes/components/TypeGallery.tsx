@@ -10,6 +10,7 @@ import {
   type RefObject,
 } from 'react';
 import { Badge, Button, Dialog, Icon, SelectField } from '@/components/ui';
+import phone from '@/components/ui/phone.module.css';
 import { factsOf, layoutOf, pagesOf, type Layout, type Month } from '../layout';
 import type { Node } from '../layout/types';
 import { recommend } from '../recommend';
@@ -164,11 +165,13 @@ export function TypeGallery({
           <h2 id="types-title" ref={title} tabIndex={-1}>
             What is your story?
           </h2>
-          <p>Each type tells it in another order. These are your own words on every page.</p>
+          <p className={phone.wide}>
+            Each type tells it in another order. These are your own words on every page.
+          </p>
         </div>
         <Button onClick={onClose}>
           <Icon name="back" size="sm" />
-          Back to my resume
+          Back<span className={phone.wide}> to my resume</span>
         </Button>
       </header>
       <div className={styles.stories} role="group" aria-label="Your story">
@@ -199,7 +202,7 @@ export function TypeGallery({
       ) : (
         <div className={styles.browse}>
           <div>
-            <p className={styles.tip}>{tip}</p>
+            <p className={`${styles.tip} ${phone.wide}`}>{tip}</p>
             <ul className={styles.grid} key={shelf} data-shelf={shelf}>
               {formats.map((format) => {
                 const reason =
@@ -228,7 +231,9 @@ export function TypeGallery({
                         {TEMPLATE[format].label}
                         {settings.format === format ? <small>In use</small> : null}
                       </b>
-                      <span id={`type-${format}`}>{reason ?? TEMPLATE[format].note}</span>
+                      <span id={`type-${format}`} className={phone.wide}>
+                        {reason ?? TEMPLATE[format].note}
+                      </span>
                     </button>
                   </li>
                 );

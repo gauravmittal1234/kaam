@@ -5,6 +5,7 @@ import { useDeferredValue, type RefObject } from 'react';
 import { takeDownWebPageAction } from '@/app/actions/resume';
 import { ConfirmButton, Problem } from '@/components/forms';
 import { Badge, Button, Card, Icon, type IconName, useToast } from '@/components/ui';
+import phone from '@/components/ui/phone.module.css';
 import { ADDRESS_MAX } from '../address';
 import { NOBODY_CAN_REACH } from '../public-copy';
 import type { PageContact, ResumeDocument } from '../types';
@@ -110,7 +111,11 @@ export function PublishCard({
               }
             />
           </div>
-          <p id="page-address-note" role={problem ? 'alert' : undefined}>
+          <p
+            id="page-address-note"
+            role={problem ? 'alert' : undefined}
+            className={problem || (live && address !== live.address) ? undefined : phone.wide}
+          >
             {problem ??
               (live && address !== live.address
                 ? 'The old address stops working when you update.'
@@ -122,7 +127,10 @@ export function PublishCard({
           className={styles.reach}
           aria-describedby={mustAsk ? 'reach-problem' : undefined}
         >
-          <legend>How can people reach you?</legend>
+          <legend>
+            <span className={phone.wide}>How can people reach you?</span>
+            <span className={phone.phone}>Contact</span>
+          </legend>
           <p>Anyone with the link sees what you turn on.</p>
           <div className={styles.lines}>
             {LINES.map(({ key, label, icon }) => {
@@ -186,7 +194,10 @@ export function PublishCard({
             <Icon name="search" size="sm" />
           </span>
           <span className={styles.lineText}>
-            <b>Let search engines list it</b>
+            <b>
+              <span className={phone.wide}>Let search engines list it</span>
+              <span className={phone.phone}>Search engines</span>
+            </b>
             <small>
               {!canBeListed
                 ? 'Starts when Rolish opens to everyone.'
@@ -253,14 +264,14 @@ function SharePart({
   const words = encodeURIComponent(`My resume: ${live?.url ?? ''}`);
   return (
     <aside className={styles.share} aria-label="Share your page">
-      <div className={styles.bubble}>
+      <div className={`${styles.bubble} ${phone.wide}`}>
         <p className={styles.small}>What people get when you send it</p>
         <div>
           <b>{title}</b>
           <small>{(live?.url ?? shown).replace(/^https?:\/\//, '')}</small>
         </div>
       </div>
-      <div className={styles.inHand} aria-hidden="true" inert>
+      <div className={`${styles.inHand} ${phone.wide}`} aria-hidden="true" inert>
         <PageScreen document={document} look={look} on="phone" />
       </div>
       {live ? (
@@ -293,7 +304,7 @@ function SharePart({
           </div>
         </>
       ) : (
-        <p className={styles.small}>
+        <p className={`${styles.small} ${phone.wide}`}>
           Your PDF is behind one button on it. Take the page down whenever you like.
         </p>
       )}

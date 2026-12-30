@@ -2,6 +2,7 @@
    What only a wide screen has room to say. Nothing about consent, money, privacy or AI goes here
    unless the phone says it shorter in the same place. */
 @media (max-width: 640px) {
+  /* Above the `display` of the part it stands on, in whichever order the sheets arrive. */
   .wide {
     display: none !important;
   }
@@ -19,8 +20,13 @@
     gap: 8px;
   }
 }
+/* Around an `ActionBar` that only a phone has: no box of its own, so the bar still sticks. */
+.foot {
+  display: contents;
+}
 @media (min-width: 641px) {
-  .phone {
+  .phone,
+  .foot {
     display: none !important;
   }
 }

@@ -1,5 +1,5 @@
 import { expect, test, type Browser, type Page } from './test';
-import { expectNoSidewaysScroll, signInAsNew, openMore } from './helpers';
+import { expectNoSidewaysScroll, signInAsNew, openMore, isPhone } from './helpers';
 
 /** A second signed-in person, in their own browser context. */
 async function newPerson(
@@ -133,7 +133,9 @@ test.describe('Groups: candidates share with each other, and hiring teams cannot
     await ben.page.goto(postPath);
     const bad = ben.page.getByTestId('group-comment').filter({ hasText: 'Buy followers' });
     await bad.getByRole('button', { name: /^More about/ }).click();
-    await bad.getByRole('button', { name: 'Report', exact: true }).click();
+    await (isPhone(ben.page) ? ben.page.getByRole('dialog') : bad)
+      .getByRole('button', { name: 'Report', exact: true })
+      .click();
     const asked = ben.page.getByRole('dialog');
     await asked.getByLabel('What is wrong?').selectOption({ label: 'Spam or selling' });
     await asked.getByRole('button', { name: 'Send report' }).click();
@@ -262,7 +264,9 @@ test.describe('Groups: candidates share with each other, and hiring teams cannot
     await page.goto(groupPath);
     const written = page.getByTestId('group-post');
     await written.getByRole('button', { name: /^More about/ }).click();
-    await written.getByRole('button', { name: /^Block/ }).click();
+    // On a phone what else can be done is a sheet of its own.
+    const more = isPhone(page) ? page.getByRole('dialog') : written;
+    await more.getByRole('button', { name: /^Block/ }).click();
     await expect(written).toContainText('You blocked this member');
     await expect(written).not.toContainText('Written by Ben');
     await expectNoSidewaysScroll(page);

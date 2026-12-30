@@ -180,7 +180,7 @@ function Tour({
     onUnderWay(true);
   }, [onUnderWay, stops]);
 
-  // "Take the tour", from the menu or from How it works: the address asks for it.
+  // "Take the tour", on the page that Help opens: the address asks for it.
   const isAsked = query.get(TOUR_PARAM) === '1';
   useEffect(() => {
     if (!isAsked) return;
@@ -288,7 +288,7 @@ function Tour({
     const at = to === WELCOME ? WELCOME : to === stops.length ? LAST : stops[to]!.id;
     leave(at);
     if (at !== LAST) {
-      toast('You can start it again: Me, then Take the tour.', { duration: 6000 });
+      toast('You can start it again: press your picture, then Help.', { duration: 6000 });
     }
   };
   const isBusy = mode === 'on' && shown !== null && shown.at !== to;
@@ -629,7 +629,8 @@ function Welcome({
       </div>
       <div className={styles.foot}>
         <Button
-          variant="primary"
+          // Beside the first step of Home, which is the one filled button there.
+          variant={isQuiet ? 'quiet' : 'primary'}
           data-autofocus={isQuiet ? undefined : true}
           busy={isBusy}
           onClick={onStart}

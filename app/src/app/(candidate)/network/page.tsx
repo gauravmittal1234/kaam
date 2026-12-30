@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
-import { Card, DrawerButton, Icon, PageHeader, Stack } from '@/components/ui';
+import { Card, DrawerButton, Icon, PageHeader, Stack, Tucked } from '@/components/ui';
+import phone from '@/components/ui/phone.module.css';
 import { requirePageUser } from '@/lib/auth';
 import { getCompanyLogos } from '@/modules/companies';
 import { NetworkTabs } from '@/modules/insiders/components';
@@ -135,17 +136,19 @@ export default async function NetworkPage({
           <PageHeader title="Network" />
           {tabs}
           <WordBoard seats={seats} places={places} />
-          <Card className={styles.bring}>
+          <Card className={styles.bring} data-edge>
             <h2>Or bring everyone at once</h2>
-            <p>LinkedIn gives you a file of your connections. Each job then shows who you know.</p>
+            <p className={phone.wide}>
+              LinkedIn gives you a file of your connections. Each job then shows who you know.
+            </p>
             <FirstStep />
           </Card>
-          <Card className={styles.guide}>
+          <Card className={styles.guide} data-edge>
             <div>
               <h2>Have the file already?</h2>
               <p>
-                Bring only <span className={styles.file}>Connections.csv</span>. The rest of the
-                archive is private to you.
+                Bring only <span className={styles.file}>Connections.csv</span>.
+                <span className={phone.wide}> The rest of the archive is private to you.</span>
               </p>
               <details className={styles.how}>
                 <summary>
@@ -197,7 +200,7 @@ export default async function NetworkPage({
             </>
           }
           actions={
-            <>
+            <Tucked label="More about your network">
               <AddPerson
                 places={places}
                 companies={seats.map((seat) => seat.companyName)}
@@ -238,10 +241,14 @@ export default async function NetworkPage({
                   <DeleteAllConnections total={overview.total} />
                 </div>
               </DrawerButton>
-            </>
+            </Tucked>
           }
         />
         {tabs}
+        <p className={`${phone.phone} ${styles.onlyYou}`}>
+          <Icon name="lock" size="sm" />
+          Only you see this
+        </p>
         <UploadSummary />
         <ConnectionsBrowser
           key={`${overview.total}:${initialCompany}`}
@@ -259,7 +266,8 @@ export default async function NetworkPage({
                   {namesOnly
                     ? 'Your file does not say where these people work: LinkedIn left that out from 20 December 2026. '
                     : `${overview.withoutCompany.toLocaleString('en-IN')} ${overview.withoutCompany === 1 ? 'person has' : 'people have'} no company. `}
-                  Set it with Edit, or Select several at once.
+                  <span className={phone.wide}>Set it with Edit, or Select several at once.</span>
+                  <span className={phone.phone}>Press a person to set it.</span>
                 </span>
               </p>
             ) : null

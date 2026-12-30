@@ -5,6 +5,7 @@ import { Pool } from 'pg';
 import {
   expectNoSidewaysScroll,
   fictionalEmail,
+  isPhone,
   readSignInCode,
   requestCode,
   signInAsNew,
@@ -82,9 +83,13 @@ test('a candidate reaches the limit, buys a pass, goes on, and gets the money ba
   await page.getByRole('link', { name: 'Your plan' }).click();
   await expect(page).toHaveURL(/\/plans$/);
   await expect(page.getByTestId('meter-pitch')).toContainText('5 of 5 left');
-  await expect(page.getByText('You have paid nothing.')).toBeVisible();
+  // A phone leaves the empty list out: the plan itself says Free.
+  if (isPhone(page)) await expect(page.getByText('Free', { exact: true }).first()).toBeVisible();
+  else await expect(page.getByText('You have paid nothing.')).toBeVisible();
   await expectNoSidewaysScroll(page);
-  await page.getByRole('link', { name: 'See what a pass adds' }).click();
+  await page
+    .getByRole('link', { name: isPhone(page) ? 'See passes' : 'See what a pass adds' })
+    .click();
   await expect(page.getByText('Free is enough')).toBeVisible();
   await page.getByLabel('Pitches in a week').fill('4');
   await expect(page.getByTestId('planner-answer')).toContainText('₹999, in week 2');
@@ -176,7 +181,8 @@ test('with a pass used to the last pitch, their own AI still writes one, and eve
   const roleId = await matchedRole(email);
   const ownAi = page.getByRole('radio', { name: /^My own AI/ });
 
-  await page.goto('/connect-ai');
+  await page.goto('/preferences');
+  if (isPhone(page)) await page.getByRole('button', { name: /^Who writes/ }).click();
   await expect(page.getByTestId('writer-setting')).toContainText(
     'Uses one of your pitches. With a pass it does not.',
   );

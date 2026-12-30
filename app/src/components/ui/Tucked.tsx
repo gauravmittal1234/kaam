@@ -102,7 +102,14 @@ export function Tucked({
         </Button>
       </div>
       <div ref={things} id={id} popover="manual" className={styles.things}>
-        <div className={styles.sheet} onClickCapture={() => (wasPressed.current = true)}>
+        {/* What is finished with one press puts the sheet away: mark it with `data-done`. */}
+        <div
+          className={styles.sheet}
+          onClickCapture={() => (wasPressed.current = true)}
+          onClick={(event) => {
+            if ((event.target as Element).closest('[data-done]')) setIsOpen(false);
+          }}
+        >
           {children}
         </div>
       </div>

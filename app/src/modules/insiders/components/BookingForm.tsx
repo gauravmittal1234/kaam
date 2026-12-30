@@ -4,6 +4,7 @@ import { useRouter } from 'next/navigation';
 import { useId, useState } from 'react';
 import { holdSlotAction } from '@/app/actions/insiders';
 import { Button, TextAreaField } from '@/components/ui';
+import phone from '@/components/ui/phone.module.css';
 import {
   formatPaise,
   HOLD_MINUTES,
@@ -129,7 +130,7 @@ export function BookingForm({
           ) : null}
         </p>
         <Button type="submit" variant="primary" busy={pending} disabled={!slot}>
-          Continue to payment
+          Continue<span className={phone.wide}> to payment</span>
         </Button>
       </div>
     </form>

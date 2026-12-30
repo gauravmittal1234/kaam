@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { useDeferredValue, useEffect, useState } from 'react';
 import { CompanyMark, Icon, Sparkline, useReorder } from '@/components/ui';
+import phone from '@/components/ui/phone.module.css';
 import { shownName } from '@/lib/shown-name';
 import { FollowButton } from '@/modules/job-search/components/FollowButton';
 import styles from './directory.module.css';
@@ -148,9 +149,21 @@ function Row({ one }: { one: DirectoryCompany }) {
         <h2>
           <Link href={`/companies/${one.id}`}>{shownName(one.name)}</Link>
         </h2>
-        <p>{facts.join(' · ') || 'Nothing published about its size or stage yet'}</p>
+        <p className={phone.wide}>
+          {facts.join(' · ') || 'Nothing published about its size or stage yet'}
+        </p>
+        <p className={phone.phone}>
+          {one.fits > 0 ? (
+            <strong>
+              {one.fits.toLocaleString('en-IN')} of {one.jobs.toLocaleString('en-IN')} fit you
+            </strong>
+          ) : (
+            `${one.jobs.toLocaleString('en-IN')} open`
+          )}
+          {one.industry ? ` · ${one.industry}` : null}
+        </p>
         {one.known > 0 || one.answers ? (
-          <p className={styles.signs}>
+          <p className={`${styles.signs} ${phone.wide}`}>
             {one.known > 0 ? (
               <span>
                 <Icon name="people" size="sm" />
@@ -166,7 +179,7 @@ function Row({ one }: { one: DirectoryCompany }) {
           </p>
         ) : null}
       </div>
-      <div className={styles.jobs}>
+      <div className={`${styles.jobs} ${phone.wide}`}>
         <p>
           <b>{one.jobs.toLocaleString('en-IN')}</b> open
           {one.fits > 0 ? <strong>{one.fits.toLocaleString('en-IN')} fit you</strong> : null}

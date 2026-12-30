@@ -358,3 +358,38 @@
     animation: none;
   }
 }
+
+/* The example fills its half. */
+.pair > .exampleIn {
+  align-self: stretch;
+  padding: 0;
+}
+.exampleIn > * {
+  height: 100%;
+}
+@media (max-width: 640px) {
+  .pair,
+  .list {
+    margin-inline: calc(-1 * var(--gutter));
+    border: 0;
+    border-radius: 0;
+  }
+  .rows li {
+    align-items: center;
+    min-height: 64px;
+    padding: 10px 16px;
+  }
+  .rows a {
+    display: block;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .waits {
+    display: inline-block;
+    padding: 0 10px;
+    border-radius: var(--r-full);
+    background: var(--ind-soft);
+    font: 600 12px/24px var(--body);
+  }
+}

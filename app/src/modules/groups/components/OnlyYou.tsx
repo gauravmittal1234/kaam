@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { Avatar } from '@/components/ui';
+import phone from '@/components/ui/phone.module.css';
 import { ExampleRoom } from './ExampleRoom';
 import styles from './room.module.css';
 
@@ -17,10 +18,12 @@ export function OnlyYou({
     <section className={styles.pair} data-testid="only-you">
       <div>
         <h2>{title}</h2>
-        <p>{children}</p>
+        <p className={phone.wide}>{children}</p>
         <div className={styles.act}>{action}</div>
       </div>
-      <ExampleRoom />
+      <div className={`${styles.exampleIn} ${phone.wide}`}>
+        <ExampleRoom />
+      </div>
     </section>
   );
 }

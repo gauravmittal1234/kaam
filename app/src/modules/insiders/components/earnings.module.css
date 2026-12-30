@@ -393,3 +393,11 @@
     display: none;
   }
 }
+
+@media (max-width: 640px) {
+  .statement {
+    margin-inline: calc(-1 * var(--gutter));
+    border-inline: 0;
+    border-radius: 0;
+  }
+}

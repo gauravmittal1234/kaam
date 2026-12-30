@@ -62,6 +62,9 @@
 .pick h2 {
   font: var(--t-section);
 }
+.onComputer {
+  display: none;
+}
 .tiles {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -664,6 +667,31 @@
   }
 }
 @media (max-width: 640px) {
+  .none {
+    margin-top: 0;
+  }
+  .onComputer {
+    display: grid;
+    gap: 16px;
+    padding-bottom: 20px;
+    border-bottom: 1px solid var(--line);
+  }
+  .onComputer b {
+    display: block;
+    margin-bottom: 4px;
+    font: var(--t-section);
+    color: var(--ink);
+  }
+  .onComputer p {
+    color: var(--ink2);
+  }
+  /* The one filled button of a phone is the one that sends the steps. */
+  .copy[data-look='address'] button {
+    border-color: var(--line2);
+    background: var(--surface);
+    color: var(--ink);
+    box-shadow: none;
+  }
   .tiles button {
     gap: 8px;
     min-height: 56px;
@@ -719,5 +747,37 @@
   .consent {
     padding-top: 28px;
     gap: 20px;
+  }
+}
+
+.inSheet {
+  display: contents;
+}
+@media (max-width: 640px) {
+  .start {
+    display: block;
+    margin-inline: calc(-1 * var(--gutter));
+    border: 0;
+    border-radius: 0;
+  }
+  .start .pick {
+    display: block;
+    padding: 0;
+  }
+  .start .onComputer {
+    padding: 20px var(--gutter);
+    border-bottom: 1px solid var(--line);
+  }
+  .start .warn,
+  .start .pick > h2 {
+    margin: 16px var(--gutter);
+  }
+  .inSheet {
+    display: grid;
+    gap: 16px;
+    padding: 0 20px;
+  }
+  .inSheet h2 {
+    font: var(--t-row);
   }
 }

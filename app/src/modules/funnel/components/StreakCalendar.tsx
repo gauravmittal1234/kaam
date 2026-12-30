@@ -1,4 +1,5 @@
 import { Icon } from '@/components/ui';
+import phone from '@/components/ui/phone.module.css';
 import { writeDay } from '@/lib/india-time';
 import type { StreakWeek } from '../weeks';
 import styles from './plan.module.css';
@@ -27,10 +28,17 @@ export function StreakCalendar({
         <b>{streak}</b>
         <span>
           {streak === 0
-            ? 'weeks in a row. Send one pitch to start.'
+            ? 'weeks in a row'
             : streak === 1
-              ? 'week with a pitch sent. Send one next week to keep it.'
+              ? 'week with a pitch sent'
               : 'weeks in a row with a pitch sent'}
+          <span className={phone.wide}>
+            {streak === 0
+              ? '. Send one pitch to start.'
+              : streak === 1
+                ? '. Send one next week to keep it.'
+                : null}
+          </span>
         </span>
       </p>
       <div className={styles.names} aria-hidden="true">

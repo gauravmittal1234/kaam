@@ -29,6 +29,10 @@
 .few:not(:has(> :not([hidden]))) {
   display: none;
 }
+.few > .bar {
+  padding: 0;
+  border: 0;
+}
 .line {
   padding: 12px var(--pad);
   border-bottom: 1px solid var(--line);
@@ -780,14 +784,133 @@
     border-color: transparent;
     color: var(--ind);
   }
+  /* They are in the sheet that the button beside the search opens. */
   .pills {
-    flex-wrap: nowrap;
-    overflow-x: auto;
-    margin: 0 calc(-1 * var(--pad));
-    padding: 2px var(--pad);
-    scrollbar-width: none;
-  }
-  .pills::-webkit-scrollbar {
     display: none;
+  }
+  .search input {
+    min-height: 48px;
+  }
+}
+
+/* ---- as in an app: sections from edge to edge, a person is one row and one press ---- */
+.onlyYou {
+  display: none;
+}
+@media (max-width: 640px) {
+  .onlyYou {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 0;
+    font: var(--t-meta);
+    color: var(--mute);
+  }
+  .hiring,
+  .hiring > ul {
+    gap: 8px;
+  }
+  .hiring > ul > li {
+    grid-template-columns: minmax(0, 1fr);
+    margin-inline: calc(-1 * var(--gutter));
+    border: 0;
+    border-radius: 0;
+  }
+  /* The best job stands for the others. */
+  .jobsThere > ul > li:nth-child(n + 2) {
+    display: none;
+  }
+  .moreJobs {
+    margin: -8px var(--pad) 0 calc(var(--pad) + 52px);
+  }
+  .peopleThere {
+    padding: 0 var(--pad) 4px;
+    background: none;
+  }
+  .peopleThere > ul > li {
+    border-top: 1px solid var(--line);
+  }
+  .list > li {
+    padding: 4px var(--pad);
+  }
+  .list > li:not([data-one]) > .at {
+    min-height: 44px;
+  }
+  .person {
+    position: relative;
+    flex-wrap: nowrap;
+    min-height: 56px;
+  }
+  .personMain p,
+  .personName {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .facts {
+    display: none;
+  }
+  .personSide > button:first-child,
+  .personSide[data-ask] > button:first-child {
+    width: 44px;
+    padding: 0;
+    border-color: transparent;
+    background: none;
+    box-shadow: none;
+  }
+  .personSide[data-ask] > button:first-child svg {
+    display: block;
+  }
+  .personSide[data-ask] > button:first-child b {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    clip-path: inset(50%);
+  }
+  /* The whole row writes to them. */
+  .personSide > button:first-child::after {
+    content: '';
+    position: absolute;
+    inset: 0 calc(-1 * var(--pad));
+  }
+  .bringRow {
+    flex-wrap: nowrap;
+    padding: 16px var(--pad);
+  }
+  .bringRow > div {
+    flex: 1;
+  }
+  .composer {
+    padding: 0;
+    border: 0;
+    background: none;
+  }
+  /* In a sheet the main press stands with the rest, not over the bar of the screen. */
+  :global(dialog) .notePin {
+    position: static;
+    padding: 0;
+    border: 0;
+  }
+  :global(dialog) .noteFoot > button {
+    width: 100%;
+  }
+  .filters {
+    padding: 12px var(--pad);
+  }
+}
+
+@media (max-width: 640px) {
+  .noteFoot {
+    display: grid;
+  }
+  :global(dialog) .notePin,
+  :global(dialog) .notePin > * {
+    width: 100%;
+  }
+}
+
+@media (max-width: 640px) {
+  .bringRow h2 {
+    font: 500 16px/24px var(--body);
   }
 }

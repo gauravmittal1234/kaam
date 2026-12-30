@@ -1,7 +1,7 @@
 import { execFileSync } from 'node:child_process';
 import path from 'node:path';
 import { expect, test } from './test';
-import { expectNoSidewaysScroll, signInAsNew } from './helpers';
+import { expectNoSidewaysScroll, isPhone, signInAsNew } from './helpers';
 
 function giveProfile(email: string): void {
   execFileSync('npx', ['tsx', 'scripts/e2e-seed-matches.ts', email], {
@@ -31,6 +31,7 @@ test('a LinkedIn profile is prepared, copied and ticked off', async ({
   giveProfile(email);
   await page.goto('/resume');
   await page.getByRole('link', { name: 'LinkedIn', exact: true }).click();
+  const phone = isPhone(page);
   const preview = page.getByTestId('linkedin-preview');
   const panel = page.getByTestId('linkedin-panel');
   const steps = page.getByRole('navigation', { name: 'Parts of your profile' });
@@ -38,25 +39,38 @@ test('a LinkedIn profile is prepared, copied and ticked off', async ({
   // It is useful before any AI: a headline is picked and edited, and the profile shows it.
   await expect(panel.getByRole('radio').first()).toBeChecked();
   await panel.getByRole('radio', { name: /Your best result/ }).check();
-  await expect(preview).toContainText('| Cut checkout drop-off from 31% to 22%');
-  await panel.getByLabel('Make it yours').fill('Payments person');
-  await expect(preview).toContainText('Payments person');
+  const mine = panel.getByLabel('Make it yours');
+  await expect(mine).toHaveValue(/\| Cut checkout drop-off from 31% to 22%/);
+  if (!phone) await expect(preview).toContainText('| Cut checkout drop-off from 31% to 22%');
+  await mine.fill('Payments person');
+  if (!phone) await expect(preview).toContainText('Payments person');
   await expect(panel).toContainText('15 of 220');
   await expectNoSidewaysScroll(page);
 
   // The AI's words replace it. What the profile does not say never arrives.
-  await page.getByRole('button', { name: 'Write it better with AI' }).click();
-  await expect(page.getByRole('button', { name: 'Write it again' })).toBeVisible();
-  await expect(preview).toContainText('Payments and checkout for small businesses');
+  await page
+    .getByRole('button', { name: phone ? 'Write with AI' : 'Write it better with AI' })
+    .click();
+  await expect(
+    page.getByRole('button', { name: phone ? 'Write again' : 'Write it again' }),
+  ).toBeVisible();
+  await expect(phone ? panel : preview).toContainText('Payments and checkout for small businesses');
   await expect(panel).not.toContainText('Award');
   await steps.getByRole('button', { name: /^About/ }).click();
   await expect(panel.getByLabel('About', { exact: true })).toHaveValue(/31% to 22%/);
   await expect(panel.getByLabel('About', { exact: true })).not.toHaveValue(/national/);
-  await preview.getByRole('button', { name: 'see more' }).click();
-  await expect(preview).toContainText('40 account managers');
+  // A phone has no room for the picture of the profile beside the words, so they are read there.
+  if (phone) {
+    await expect(panel.getByLabel('About', { exact: true })).toHaveValue(/40 account managers/);
+  } else {
+    await preview.getByRole('button', { name: 'see more' }).click();
+    await expect(preview).toContainText('40 account managers');
+  }
 
   // What is there today, beside what would be.
-  await panel.getByRole('button', { name: 'Compare with what is there now' }).click();
+  await panel
+    .getByRole('button', { name: phone ? 'Compare' : 'Compare with what is there now' })
+    .click();
   await panel.getByLabel('Your About text on LinkedIn today').fill('Hard working person.');
   await expect(page.getByTestId('linkedin-versus')).toContainText('No result shows');
 
@@ -64,6 +78,9 @@ test('a LinkedIn profile is prepared, copied and ticked off', async ({
   await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
   await panel.getByRole('button', { name: 'Copy About text' }).click();
   expect(await page.evaluate(() => navigator.clipboard.readText())).toContain('31% to 22%');
+  // What was typed before is kept by now, so the next answer is about the tick.
+  await page.waitForLoadState('networkidle');
+  await page.waitForTimeout(1500);
   const saved = page.waitForResponse(
     (response) => response.request().method() === 'POST' && response.ok(),
   );
@@ -74,7 +91,7 @@ test('a LinkedIn profile is prepared, copied and ticked off', async ({
   await expect(page.getByTestId('linkedin-done')).toHaveText(/^1 of/);
 
   await steps.getByRole('button', { name: /^Skills/ }).click();
-  await expect(panel.getByRole('heading', { name: 'Skills', exact: true })).toBeVisible();
+  await expect(panel).toHaveAccessibleName('Skills');
   await page.setViewportSize({ width: 390, height: 844 });
   await expectNoSidewaysScroll(page);
   await steps.getByRole('button', { name: /^Last checks/ }).click();

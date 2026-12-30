@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import type { ReactNode } from 'react';
-import { Badge, ButtonLink, Card, Icon, PageHeader, Stack } from '@/components/ui';
+import { Badge, ButtonLink, Card, Icon, PageHeader, Stack, Popover } from '@/components/ui';
+import phone from '@/components/ui/phone.module.css';
 import { indiaDate, writeDay, writeMoment } from '@/lib/india-time';
 import type { PaymentsMode } from '@/lib/payments-mode';
 import type { PlanPage } from '../page';
@@ -39,58 +40,54 @@ export function YourPlan({
   const kept = allowances.filter((one) => one.left === null).map((one) => one.feature.many);
   return (
     <Stack>
-      <PageHeader
-        title={isTeam ? 'Your team’s plan' : 'Your plan'}
-        actions={
-          isLimited ? (
-            <ButtonLink href={choosePath(audience)} variant="primary">
-              See what a pass adds
-            </ButtonLink>
-          ) : undefined
-        }
-      />
-      {note ? (
-        <p className={styles.test} role="note">
-          <Icon name="info" size="sm" />
-          {note}
-        </p>
-      ) : null}
+      <PageHeader title={isTeam ? 'Your team’s plan' : 'Your plan'} />
+      {note ? <TestNote note={note} /> : null}
       <News audience={audience} open={open} paid={paid} running={running} now={now} />
 
       <div className={styles.hero} data-testid="plan-now">
-        {running?.startsAt && running.endsAt ? (
-          <PassCard
-            tone="on"
-            label={isTeam ? 'Your team has' : 'You have'}
-            title={planName(running)}
-            foot={<Days startsAt={running.startsAt} endsAt={running.endsAt} now={now} />}
-          >
-            <p>
-              On until the end of {lastDayOf(running)}. Then it ends by itself and nothing is
-              charged.
-            </p>
-          </PassCard>
-        ) : (
-          <PassCard
-            tone="free"
-            label={isTeam ? 'Your team has' : 'You have'}
-            title="Free"
-            foot={
-              ended ? (
-                <p>
-                  Your {planName(ended)} ended on {lastDayOf(ended)}. What you made with it is
-                  yours.
-                </p>
-              ) : undefined
-            }
-          >
-            <p>
-              {kept.length > 0
-                ? `You were here before passes were, so ${kept.join(' and ')} have no limit.`
-                : 'It has no end date, and starts again each month.'}
-            </p>
-          </PassCard>
-        )}
+        <div className={styles.now}>
+          {running?.startsAt && running.endsAt ? (
+            <PassCard
+              tone="on"
+              label={isTeam ? 'Your team has' : 'You have'}
+              title={planName(running)}
+              foot={<Days startsAt={running.startsAt} endsAt={running.endsAt} now={now} />}
+            >
+              <p>
+                On until the end of {lastDayOf(running)}. Then it ends by itself and nothing is
+                charged.
+              </p>
+            </PassCard>
+          ) : (
+            <PassCard
+              tone="free"
+              label={isTeam ? 'Your team has' : 'You have'}
+              title="Free"
+              foot={
+                ended ? (
+                  <p>
+                    Your {planName(ended)} ended on {lastDayOf(ended)}. What you made with it is
+                    yours.
+                  </p>
+                ) : undefined
+              }
+            >
+              <p className={kept.length > 0 ? undefined : phone.wide}>
+                {kept.length > 0
+                  ? `You were here before passes were, so ${kept.join(' and ')} have no limit.`
+                  : 'It has no end date, and starts again each month.'}
+              </p>
+            </PassCard>
+          )}
+          {isLimited ? (
+            <ButtonLink href={choosePath(audience)} variant="primary">
+              <span>
+                See <span className={phone.wide}>what a pass adds</span>
+                <span className={phone.phone}>passes</span>
+              </span>
+            </ButtonLink>
+          ) : null}
+        </div>
         <Card className={styles.month}>
           <h2>What is left</h2>
           <Usage allowances={allowances} />
@@ -100,7 +97,10 @@ export function YourPlan({
       {offer}
 
       <div className={styles.record}>
-        <section className={styles.made} aria-labelledby="plan-made">
+        <section
+          className={`${styles.made} ${made.length > 0 ? '' : phone.wide}`}
+          aria-labelledby="plan-made"
+        >
           <h2 id="plan-made">Made this month</h2>
           {made.length > 0 ? (
             <div className={styles.madeLists} data-count={made.length}>
@@ -142,7 +142,10 @@ export function YourPlan({
           )}
         </section>
 
-        <section className={styles.receipts} aria-labelledby="plan-receipts">
+        <section
+          className={`${styles.receipts} ${paid.length > 0 ? '' : phone.wide}`}
+          aria-labelledby="plan-receipts"
+        >
           <h2 id="plan-receipts">Receipts</h2>
           {paid.length > 0 ? (
             <ul>
@@ -169,6 +172,22 @@ export function YourPlan({
         </section>
       </div>
     </Stack>
+  );
+}
+
+/** Said wherever a pass is shown while no money moves. A phone has the rest behind the (i). */
+export function TestNote({ note }: { note: string }) {
+  return (
+    <div className={styles.test} role="note">
+      <Icon name="info" size="sm" />
+      <p className={phone.wide}>{note}</p>
+      <p className={phone.phone}>Test only. Nobody is charged.</p>
+      <span className={phone.phone}>
+        <Popover isIconOnly isAtEnd label="About the test">
+          {note}
+        </Popover>
+      </span>
+    </div>
   );
 }
 

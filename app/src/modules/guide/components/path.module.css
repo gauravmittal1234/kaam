@@ -131,11 +131,17 @@
   grid-auto-columns: minmax(0, 1fr);
   border-bottom: 1px solid var(--line);
 }
-.steps[data-alone] {
+.alone {
   border: 1px solid var(--line);
   border-radius: var(--r-lg);
   background: var(--surface);
   overflow: hidden;
+}
+.alone .steps {
+  border-bottom: 0;
+}
+.at {
+  display: none;
 }
 .steps li > * {
   position: relative;
@@ -443,26 +449,39 @@
     flex: 1 1 auto;
     padding-inline: 12px;
   }
-  /* The marks alone: the name of the open one is the title under them. */
+  /* The marks alone. The line under them says which one this is. */
   .steps {
     border-bottom: 0;
-    padding-inline: 8px;
   }
   .steps li > *,
   .steps li:first-child > * {
-    justify-content: center;
     min-height: 48px;
-    padding: 0;
+    padding: 8px 1px;
   }
   .steps li > :is(span, button)::before {
     display: none;
   }
-  .steps li > * > .name {
+  .steps .name {
     position: absolute;
     width: 1px;
     height: 1px;
     overflow: hidden;
     clip-path: inset(50%);
+  }
+  .at {
+    display: block;
+    padding: 0 16px 12px;
+    border-bottom: 1px solid var(--line);
+    font: 400 14px/20px var(--body);
+    color: var(--ink2);
+    text-align: center;
+  }
+  .at b {
+    font-weight: 600;
+    color: var(--ink);
+  }
+  .alone .at {
+    border-bottom: 0;
   }
   .hide {
     position: relative;
@@ -538,5 +557,13 @@
   .open,
   .burst i {
     animation: none;
+  }
+}
+
+@media (max-width: 640px) {
+  .path {
+    margin-inline: calc(-1 * var(--gutter));
+    border: 0;
+    border-radius: 0;
   }
 }

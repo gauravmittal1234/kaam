@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import type { ReactNode } from 'react';
-import { Avatar, Badge, ButtonLink, Icon, PageHeader } from '@/components/ui';
+import { Avatar, Badge, ButtonLink, Icon, SheetRow, SheetRows } from '@/components/ui';
+import phone from '@/components/ui/phone.module.css';
 import type { AccountKind } from '@/lib/db/schema';
 import { SettingsFrame } from '@/modules/accounts/components';
 import { DeleteAccount } from './DeleteAccount';
@@ -61,39 +62,59 @@ export function AccountView({
             <Avatar name={name ?? email} size="xl" />
           )}
           <div className={styles.text}>
-            <h2>{name ?? email}</h2>
+            {name ? (
+              <h2>{name}</h2>
+            ) : (
+              <>
+                <h2>
+                  <Link href={kind === 'candidate' ? '/profile' : '/hiring/verify'}>
+                    Add your name
+                  </Link>
+                </h2>
+                <p>{email}</p>
+              </>
+            )}
             {about?.headline ? <p className={styles.headline}>{about.headline}</p> : null}
-            <p className={styles.small}>
+            <p className={`${styles.small} ${phone.wide}`}>
               {about?.place ? <span>{about.place}</span> : null}
               {joinedOn ? <span>On Rolish since {SINCE.format(joinedOn)}</span> : null}
             </p>
           </div>
-          {kind === 'candidate' ? (
-            <ButtonLink href="/profile">
+          {kind === 'candidate' && name ? (
+            <ButtonLink href="/profile" className={styles.toProfile} aria-label="Edit profile">
               <Icon name="edit" size="sm" />
-              Edit profile
+              <span className={phone.wide}>Edit profile</span>
             </ButtonLink>
           ) : null}
         </div>
       </section>
       {held ? (
-        <section className={styles.part}>
-          <h2>Who can see what</h2>
-          <Holds held={held} />
-        </section>
+        <SheetRows>
+          <SheetRow icon="lock" title="Who sees what">
+            <section className={styles.part}>
+              <h2 className={phone.wide}>Who can see what</h2>
+              <Holds held={held} />
+            </section>
+          </SheetRow>
+        </SheetRows>
       ) : null}
       {connections ? (
         <section className={styles.part}>
-          <h2>Connected</h2>
+          <h2 className={phone.wide}>Connected</h2>
           <Connections {...connections} />
         </section>
       ) : null}
       <section className={styles.rest} aria-label="Signing in and leaving">
         <div className={styles.line}>
           <div className={styles.text}>
-            <h2>Signing in</h2>
+            <h2>
+              <span className={phone.wide}>Signing in</span>
+              <span className={phone.phone}>Sign-in code goes to</span>
+            </h2>
             <p>
-              We send a code to <b>{email}</b>. There is no password to lose.
+              <span className={phone.wide}>We send a code to </span>
+              <b>{email}</b>
+              <span className={phone.wide}>. There is no password to lose.</span>
             </p>
           </div>
           <SignOutButton />
@@ -102,7 +123,9 @@ export function AccountView({
           <div className={styles.line}>
             <div className={styles.text}>
               <h2>A copy of your data</h2>
-              <p>Your own words, not other people’s details. It opens in any text editor.</p>
+              <p className={phone.wide}>
+                Your own words, not other people’s details. It opens in any text editor.
+              </p>
             </div>
             <a href="/account/download" download className={styles.copy}>
               <Icon name="download" size="sm" />
@@ -113,7 +136,7 @@ export function AccountView({
         <div className={styles.line} data-testid="delete-account">
           <div className={styles.text}>
             <h2>Delete my account</h2>
-            <p>You see what goes and what stays before anything happens.</p>
+            <p className={phone.wide}>You see what goes and what stays before anything happens.</p>
           </div>
           <DeleteAccount
             email={email}
@@ -125,13 +148,8 @@ export function AccountView({
       </section>
     </div>
   );
-  if (kind === 'hiring')
-    return (
-      <>
-        <PageHeader title="Account" />
-        {parts}
-      </>
-    );
+  // Its title and tabs are the frame's.
+  if (kind === 'hiring') return parts;
   return (
     <SettingsFrame current="/account" title="Account">
       {parts}
@@ -205,7 +223,7 @@ function Connection({
       </span>
       <div className={styles.text}>
         <Link href={href}>{title}</Link>
-        <p>{text}</p>
+        <p className={phone.wide}>{text}</p>
       </div>
       {state ?? <span className={styles.setUp}>Set up</span>}
       <Icon name="next" size="sm" />

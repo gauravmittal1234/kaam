@@ -4,6 +4,7 @@ import { expect, test, type Page } from './test';
 import {
   expectNoSidewaysScroll,
   fictionalEmail,
+  isPhone,
   readSignInCode,
   signInAsNew,
   startPitchFromJobs,
@@ -75,17 +76,34 @@ test('connect, use every tool, review what it drafted, and remove it', async ({
   const email = await signInAsNew(page, browser, origin, 'assistant');
   runScript('e2e-seed-matches', email);
 
-  // The screen: found from the "Me" menu, with the address to copy and each assistant's steps.
+  // The screen: a tab beside Preferences, which is in the "Me" menu, with the address to copy and each assistant's steps.
   await page.getByRole('button', { name: /Your menu/ }).click();
-  await page.getByRole('link', { name: 'Connect your AI' }).first().click();
+  await page.getByRole('link', { name: 'Preferences', exact: true }).click();
+  await page
+    .getByRole('navigation', { name: 'Settings' })
+    .getByRole('link', { name: 'Connect your AI' })
+    .click();
   await expect(page).toHaveURL(/\/connect-ai$/);
   await expect(page.getByRole('heading', { level: 1, name: 'Connect your AI' })).toBeVisible();
+  if (isPhone(page)) {
+    await page.getByRole('button', { name: 'See the steps', exact: true }).click();
+  }
   // It opens on what most people use, with nothing to type in a terminal.
   await expect(page.getByRole('tab', { name: 'Claude', exact: true })).toHaveAttribute(
     'aria-selected',
     'true',
   );
   await expect(page.getByTestId('copy-address')).toHaveText(`${origin}/mcp`);
+  // It is set up on a computer. On a phone that is said first, with the steps to mail to oneself.
+  const steps = page.getByRole('link', { name: 'Send me the steps', includeHidden: true });
+  if (isPhone(page)) {
+    const mail = decodeURIComponent((await steps.getAttribute('href')) as string);
+    expect(mail).toMatch(/^mailto:[^?]+@/);
+    expect(mail).toContain(`Server address: ${origin}/mcp`);
+    expect(mail).toContain('choose Add custom connector');
+  } else {
+    await expect(steps).toBeHidden();
+  }
   await expect(page.getByRole('tab')).toHaveCount(2);
   await page.getByRole('button', { name: 'Use Claude Code or Codex instead' }).click();
   await expect(page.getByTestId('copy-command')).toHaveText(
@@ -416,6 +434,20 @@ test('the sections and Sign out stay on the screen between phone and desktop wid
     await expect(page.getByRole('button', { name: 'Sign out' })).toBeInViewport({ ratio: 1 });
     await expectNoSidewaysScroll(page);
     await menu.click();
+    await expect(page.getByRole('button', { name: 'Sign out' })).toBeHidden();
+  }
+  // A small phone shows the whole menu at once, and a very low one keeps Sign out in sight.
+  for (const height of [740, 480]) {
+    await page.setViewportSize({ width: 360, height });
+    await page.getByRole('button', { name: /Your menu/ }).click();
+    await expect(page.getByRole('button', { name: 'Sign out' })).toBeInViewport({ ratio: 1 });
+    const hidden = await page
+      .locator('#account-menu')
+      .evaluate((panel) => panel.scrollHeight - panel.clientHeight);
+    if (height === 740) expect(hidden).toBeLessThanOrEqual(0);
+    else expect(hidden).toBeGreaterThan(0);
+    // It is a sheet there, over the bar with the button.
+    await page.keyboard.press('Escape');
     await expect(page.getByRole('button', { name: 'Sign out' })).toBeHidden();
   }
 });

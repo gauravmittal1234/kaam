@@ -11,6 +11,7 @@ import {
   Stack,
   Tucked,
 } from '@/components/ui';
+import phone from '@/components/ui/phone.module.css';
 import { requirePageUser } from '@/lib/auth';
 import {
   getGroupProfile,
@@ -77,14 +78,17 @@ export default async function GroupsPage() {
     // What anybody may see of an open group: its name, what it is for and its size. Never its posts.
     return (
       <Stack>
-        <PageHeader title="Groups" actions={appear} />
+        <PageHeader title="Groups" actions={<Tucked label="More about groups">{appear}</Tucked>} />
         {tabs}
         <section className={room.pair}>
           <div>
             <h2>You are not in any group yet</h2>
             <p>
-              People looking for work, helping each other. Only members read the posts, and hiring
-              teams cannot see any of it.
+              <span className={phone.wide}>People looking for work, helping each other. </span>
+              <span className={phone.wide}>
+                Only members read the posts, and hiring teams cannot see any of it.
+              </span>
+              <span className={phone.phone}>Hiring teams cannot see groups.</span>
             </p>
             {open.length === 0 ? (
               <p className={room.quiet}>
@@ -93,7 +97,9 @@ export default async function GroupsPage() {
               </p>
             ) : null}
           </div>
-          <ExampleRoom />
+          <div className={`${room.exampleIn} ${phone.wide}`}>
+            <ExampleRoom />
+          </div>
         </section>
         {open.length > 0 ? (
           <section className={room.list} aria-labelledby="to-join">
@@ -109,8 +115,10 @@ export default async function GroupsPage() {
         <PartyCard isQuiet={open.length > 0} />
         {/* One button on the page. These are links to the same form, each with its topic ticked. */}
         <Card className={styles.begin}>
-          <h2>Start a group for more people</h2>
-          <p>
+          <h2>
+            Start a group<span className={phone.wide}> for more people</span>
+          </h2>
+          <p className={phone.wide}>
             You set it up, open to all or only for people you invite. At first you are the only one
             in it. Ideas to begin with:
           </p>
@@ -119,18 +127,20 @@ export default async function GroupsPage() {
               <li key={topic}>
                 <Icon name={TOPIC_ICON[topic]} />
                 <Link href={`/groups/new?topic=${topic}`}>{TOPIC_LABEL[topic]}</Link>
-                <p>{idea}</p>
+                <p className={phone.wide}>{idea}</p>
               </li>
             ))}
             <li>
               <Icon name="plus" />
               <Link href="/groups/new">Something else</Link>
-              <p>Choose what it is about</p>
+              <p className={phone.wide}>Choose what it is about</p>
             </li>
           </ul>
         </Card>
         <div className={styles.foot}>
-          <p className={styles.small}>Someone sent you an invite link? Open it to join.</p>
+          <p className={`${styles.small} ${phone.wide}`}>
+            Someone sent you an invite link? Open it to join.
+          </p>
           <GrievanceNote />
         </div>
       </Stack>
@@ -154,13 +164,18 @@ export default async function GroupsPage() {
       {tabs}
       <div className={styles.home} data-alone={shared.length === 0 || undefined}>
         <aside className={styles.homeGroups}>
-          <h2>Your groups</h2>
+          <h2 className={phone.wide}>Your groups</h2>
           <ul className={styles.mine} aria-label="Your groups">
             {groups.map((group) => (
               <li key={group.groupId} data-testid="my-group">
                 <GroupMark name={group.name} topics={group.topics} />
                 <div>
-                  <Link href={`/groups/${group.groupId}`}>{group.name}</Link>
+                  <Link
+                    href={`/groups/${group.groupId}`}
+                    data-unread={group.hasUnread || undefined}
+                  >
+                    {group.name}
+                  </Link>
                   <p className={styles.small}>
                     {group.hasUnread ? (
                       <span className={styles.unread}>New activity</span>
@@ -171,15 +186,21 @@ export default async function GroupsPage() {
                 </div>
               </li>
             ))}
+            <li className={styles.find}>
+              <span aria-hidden="true">
+                <Icon name="search" />
+              </span>
+              <div>
+                <Link href="/groups/browse">
+                  Find <span className={phone.wide}>open </span>groups
+                </Link>
+              </div>
+            </li>
           </ul>
-          <ButtonLink href="/groups/browse" variant="ghost" className={styles.find}>
-            <Icon name="search" size="sm" />
-            Find open groups
-          </ButtonLink>
         </aside>
         <Stack className={styles.homeFeed}>
           {shared.length > 0 ? (
-            <Card>
+            <Card data-edge>
               <CardBody>
                 <PostToGroup
                   groups={shared.map(({ groupId, name }) => ({ groupId, name }))}
@@ -212,7 +233,7 @@ export default async function GroupsPage() {
               </Card>
             )
           ) : (
-            <Feed groupId={null} first={recent} canModerate={false} name={profile.displayName} />
+            <Feed groupId={null} first={recent} canModerate={false} />
           )}
         </Stack>
         <aside className={styles.homeSide}>

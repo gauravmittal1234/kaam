@@ -37,7 +37,7 @@ export function HidePath() {
       disabled={pending}
       onClick={() =>
         run(hidePathAction, () =>
-          toast('Put away. It is under Me, How Rolish works.', { duration: 6000 }),
+          toast('Put away. To bring it back, press your picture, then Help.', { duration: 6000 }),
         )
       }
     >

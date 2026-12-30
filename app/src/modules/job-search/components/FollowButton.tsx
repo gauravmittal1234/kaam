@@ -5,6 +5,7 @@ import { followCompanyAction } from '@/app/actions/jobs';
 import { reach } from '@/components/forms';
 import { Button, Icon, useToast } from '@/components/ui';
 import { shownName } from '@/lib/shown-name';
+import styles from './follow.module.css';
 
 /** Hear about a company's new jobs, or stop. The company is never told. */
 export function FollowButton({
@@ -24,6 +25,7 @@ export function FollowButton({
   return (
     <Button
       size={size}
+      className={styles.follow}
       aria-pressed={isOn}
       busy={pending}
       onClick={() =>
@@ -39,7 +41,7 @@ export function FollowButton({
         })
       }
     >
-      <Icon name={isOn ? 'check' : 'bell'} size="sm" />
+      <Icon name="bell" size="sm" isSolid={isOn} />
       {isOn ? 'Following' : 'Follow'}
       <span className="visually-hidden"> {shownName(name)}</span>
     </Button>

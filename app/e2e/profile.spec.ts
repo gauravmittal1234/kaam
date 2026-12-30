@@ -2,7 +2,8 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { expect, test, type Page } from './test';
 import { writeZip } from '../src/lib/zip';
-import { expectNoSidewaysScroll, signInAsNew } from './helpers';
+import { expectNoSidewaysScroll, signInAsNew, isPhone } from './helpers';
+import { closeSheet } from './pitch-panels';
 
 const RESUME_TEXT = readFileSync(path.join(__dirname, 'fixtures/resume.txt'), 'utf8');
 
@@ -124,8 +125,14 @@ test('a candidate pastes a resume, checks what was read, confirms, and sets pref
   await expect(page.getByRole('button', { name: /skip/i })).toHaveCount(0);
   await next.click();
   await expect(page.getByRole('heading', { level: 1, name: /Anything else/ })).toBeVisible();
-  await expect(page.getByRole('region', { name: 'Your answers so far' })).toContainText('Any pay');
+  // Left empty is an answer. A phone shows one question and nothing beside it.
+  if (!isPhone(page)) {
+    await expect(page.getByRole('region', { name: 'Your answers so far' })).toContainText(
+      'Any pay',
+    );
+  }
   await page.getByRole('button', { name: 'Back', exact: true }).click();
+  await expect(page.getByLabel(/Minimum fixed pay/)).toHaveValue('');
   await page.getByLabel(/Minimum fixed pay/).fill('a lot');
   await next.click();
   await expect(page.getByLabel(/Minimum fixed pay/)).toBeFocused();
@@ -151,10 +158,13 @@ test('a candidate pastes a resume, checks what was read, confirms, and sets pref
   await expect(page).toHaveURL(/\/matches$/);
   await expect(page.getByRole('heading', { level: 1, name: 'Jobs', exact: true })).toBeVisible();
 
-  // The profile is what was confirmed.
+  // The profile is what was confirmed. It is a tab beside the resume that is made from it.
   const nav = page.getByRole('navigation', { name: 'Main' });
-  await page.getByRole('button', { name: 'Your menu' }).click();
-  await page.getByRole('link', { name: 'Profile', exact: true }).click();
+  await nav.getByRole('link', { name: 'Resume' }).click();
+  await page
+    .getByRole('navigation', { name: 'Resume' })
+    .getByRole('link', { name: 'Profile', exact: true })
+    .click();
   await expect(page).toHaveURL(/\/profile$/);
   await expect(page.getByRole('heading', { level: 2, name: 'Asha Sample' })).toBeVisible();
   await expect(page.getByText('Senior Product Manager, payments', { exact: true })).toBeVisible();
@@ -197,49 +207,67 @@ test('a candidate edits their preferences and profile, and the changes stay', as
   await page.getByRole('button', { name: 'Your menu' }).click();
   await page.getByRole('link', { name: 'Preferences', exact: true }).click();
   await expect(page).toHaveURL(/\/preferences$/);
-  await page.getByLabel('Roles you want').fill('Data Analyst');
-  await page.getByLabel('Roles you want').press('Enter');
-  await page.getByLabel('Open to remote roles').check();
-  await page.getByLabel(/Minimum fixed pay/).fill('18.5');
+  // What is filled in is one line each, and opens to be changed. With room several stand open
+  // at once. On a phone each is a sheet, closed again before the next.
+  const phone = isPhone(page);
+  const inPart = async (name: string, act: () => Promise<void>) => {
+    const part = page.getByRole('button', { name: new RegExp(`^${name}`) });
+    if ((await part.getAttribute('aria-expanded')) === 'false') await part.click();
+    await expect(page.locator(`#${name.toLowerCase()}-fields`)).toBeVisible();
+    await act();
+    await closeSheet(page);
+  };
+  await inPart('Roles', async () => {
+    await page.getByLabel('Roles you want').fill('Data Analyst');
+    await page.getByLabel('Roles you want').press('Enter');
+  });
+  await inPart('Places', () => page.getByLabel('Open to remote roles').check());
+  await inPart('Pay', () => page.getByLabel(/Minimum fixed pay/).fill('18.5'));
   await page.getByRole('button', { name: 'Save preferences' }).click();
   await expect(page.getByText('Preferences saved.')).toBeVisible();
 
-  // Edit: another role, an industry, notice period, current pay. What is filled in is one line
-  // each, and opens to be changed.
+  // Edit: another role, an industry, notice period, current pay.
   await page.reload();
-  const openPart = async (name: string) => {
-    const part = page.getByRole('button', { name: new RegExp(`^${name}`) });
-    await expect(part).toHaveAttribute('aria-expanded', 'false');
-    await part.click();
-    await expect(part).toHaveAttribute('aria-expanded', 'true');
-  };
   await expect(page.getByRole('button', { name: /^Roles.*Data Analyst/ })).toBeVisible();
   await expect(page.getByRole('button', { name: /^Pay.*18\.5 lakh/ })).toBeVisible();
-  for (const name of ['Roles', 'Pay', 'Companies']) await openPart(name);
-  await expect(page.getByRole('button', { name: 'Remove role Data Analyst' })).toBeVisible();
-  await expect(page.getByLabel(/Minimum fixed pay/)).toHaveValue('18.5');
-  await page.getByLabel('Roles you want').fill('Analytics Lead');
-  await page.getByLabel('Roles you want').press('Enter');
-  await page.getByRole('button', { name: 'Fintech', exact: true }).click();
-  await page.getByLabel('Notice period').selectOption({ label: '30 days' });
-  await page.getByLabel(/Current fixed pay/).fill('16');
-  await page.getByLabel(/Minimum fixed pay/).fill('20');
+  await inPart('Roles', async () => {
+    await expect(page.getByRole('button', { name: 'Remove role Data Analyst' })).toBeVisible();
+    await page.getByLabel('Roles you want').fill('Analytics Lead');
+    await page.getByLabel('Roles you want').press('Enter');
+    await page.getByLabel('Notice period').selectOption({ label: '30 days' });
+  });
+  await inPart('Companies', () =>
+    page.getByRole('button', { name: 'Fintech', exact: true }).click(),
+  );
+  await inPart('Pay', async () => {
+    await expect(page.getByLabel(/Minimum fixed pay/)).toHaveValue('18.5');
+    await page.getByLabel(/Current fixed pay/).fill('16');
+    await page.getByLabel(/Minimum fixed pay/).fill('20');
+    // The sheet has its own way to save.
+    if (phone)
+      await expect(page.getByRole('dialog').getByRole('button', { name: 'Save' })).toBeVisible();
+  });
   await page.getByRole('button', { name: 'Save preferences' }).click();
   await expect(page.getByText('Preferences saved.')).toBeVisible();
 
   await page.reload();
   // The pay now is not said on the closed line.
   await expect(page.getByRole('button', { name: /^Pay/ })).not.toContainText('16');
-  for (const name of ['Roles', 'Places', 'Pay', 'Companies']) await openPart(name);
-  await expect(page.getByRole('button', { name: 'Remove role Analytics Lead' })).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Fintech', exact: true })).toHaveAttribute(
-    'aria-pressed',
-    'true',
+  await inPart('Roles', async () => {
+    await expect(page.getByRole('button', { name: 'Remove role Analytics Lead' })).toBeVisible();
+    await expect(page.getByLabel('Notice period')).toHaveValue('30');
+  });
+  await inPart('Companies', () =>
+    expect(page.getByRole('button', { name: 'Fintech', exact: true })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    ),
   );
-  await expect(page.getByLabel('Notice period')).toHaveValue('30');
-  await expect(page.getByLabel(/Minimum fixed pay/)).toHaveValue('20');
-  await expect(page.getByLabel(/Current fixed pay/)).toHaveValue('16');
-  await expect(page.getByLabel('Open to remote roles')).toBeChecked();
+  await inPart('Pay', async () => {
+    await expect(page.getByLabel(/Minimum fixed pay/)).toHaveValue('20');
+    await expect(page.getByLabel(/Current fixed pay/)).toHaveValue('16');
+  });
+  await inPart('Places', () => expect(page.getByLabel('Open to remote roles')).toBeChecked());
   // Pay never goes in the address.
   expect(new URL(page.url()).search).toBe('');
 
@@ -332,10 +360,14 @@ test('only what was not found is asked, one at a time, and what is left out stay
   );
   await expect(check).toContainText('We read your headline as');
   await expect(check).toContainText('1 of 6');
-  await expect(page.getByText(/Look first at the 6 we could not find/)).toBeVisible();
+  // The same in words at the top, where there is room for a line there.
+  const phone = isPhone(page);
+  if (!phone) {
+    await expect(page.getByText(/Look first at the 6 we could not find/)).toBeVisible();
+  }
   await press('Right');
   // The line at the top says what is left now.
-  await expect(page.getByText(/5 of 6 are still to be looked at/)).toBeVisible();
+  if (!phone) await expect(page.getByText(/5 of 6 are still to be looked at/)).toBeVisible();
   await expect(page.getByText(/Look first at/)).toHaveCount(0);
   await expect(check).toContainText('2 of 6');
   await expect(check.getByRole('heading')).toBeFocused();

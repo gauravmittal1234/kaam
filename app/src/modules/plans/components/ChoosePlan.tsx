@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import type { ReactNode } from 'react';
-import { Icon, Stack, type IconName } from '@/components/ui';
+import { Icon, Stack, type IconName, PageHeader } from '@/components/ui';
+import phone from '@/components/ui/phone.module.css';
 import { getConfig } from '@/lib/config';
 import type { PaymentsMode } from '@/lib/payments-mode';
 import { isRunning, runningPass } from '../page';
@@ -20,8 +21,8 @@ import type { BuyAction } from './BuyDialog';
 import { Planner } from './Planner';
 import { Plans } from './Plans';
 import { Questions } from './Questions';
+import { TestNote } from './YourPlan';
 import choose from './choose.module.css';
-import styles from './plans.module.css';
 
 const DAY_MS = 24 * 60 * 60_000;
 /** A small drawing for each thing that stays free, in the order of ALWAYS_FREE. */
@@ -58,8 +59,17 @@ export function ChoosePlan({
   if (!short || !long) throw new Error('This page draws a short pass and a long one.');
   return (
     <Stack>
-      <div>
-        <Link className={choose.back} href={work?.href ?? plansHome(audience)}>
+      <div className={phone.phone}>
+        <PageHeader
+          title="Passes"
+          back={{
+            href: work?.href ?? plansHome(audience),
+            label: work ? 'Back' : 'Your plan',
+          }}
+        />
+      </div>
+      <div className={running ? undefined : phone.wide}>
+        <Link className={`${choose.back} ${phone.wide}`} href={work?.href ?? plansHome(audience)}>
           <Icon name="back" size="sm" />
           {work
             ? 'Back to what you were doing'
@@ -74,12 +84,7 @@ export function ChoosePlan({
           </p>
         ) : null}
       </div>
-      {note ? (
-        <p className={styles.test} role="note">
-          <Icon name="info" size="sm" />
-          {note}
-        </p>
-      ) : null}
+      {note ? <TestNote note={note} /> : null}
       {offer}
       <Plans
         audience={audience}

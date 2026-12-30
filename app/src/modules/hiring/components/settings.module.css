@@ -8,6 +8,9 @@
 .pages {
   composes: tabs from '../../../components/ui/Tabs.module.css';
 }
+.frame > .pages {
+  border-bottom: 1px solid var(--line2);
+}
 .cover .pages {
   padding: 0 var(--pad);
   border-top: 1px solid var(--line);

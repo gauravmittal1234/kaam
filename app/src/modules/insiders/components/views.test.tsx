@@ -16,6 +16,14 @@ describe('booking is said not to be open', () => {
     expect(renderToStaticMarkup(<NotOpenYet mode="live" />)).toBe('');
   });
 
+  it('in one line where people are only looked at, and never as a test without a test payment', () => {
+    for (const mode of ['stand_in', 'test', 'off'] as const) {
+      const html = renderToStaticMarkup(<NotOpenYet mode={mode} isShort />);
+      expect(html).toContain('Booking is not open yet.');
+      expect(html).not.toContain('This is a test');
+    }
+  });
+
   it('without a payment service: not open, and nothing about a test', () => {
     const html = renderToStaticMarkup(<NotOpenYet mode="off" />);
     expect(html).toContain('data-testid="booking-off"');

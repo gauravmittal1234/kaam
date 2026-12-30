@@ -7,6 +7,7 @@ import {
   seedMatches,
   signInAsNew,
   nextPart,
+  isPhone,
 } from './helpers';
 
 /** What a newcomer is shown: the path to the first win, and one tip at a time. */
@@ -54,7 +55,9 @@ test('a new candidate is shown one step at a time, and only the records tick the
   // Put away, it stays away, and can be brought back.
   await guide.getByRole('button', { name: 'Hide Get started' }).click();
   await expect(guide).toHaveCount(0);
-  await expect(page.getByRole('status').filter({ hasText: 'How Rolish works' })).toBeVisible();
+  await expect(
+    page.getByRole('status').filter({ hasText: 'press your picture, then Help' }),
+  ).toBeVisible();
   await page.reload();
   await expect(open).toContainText('Pitch your best match');
   await expect(guide).toHaveCount(0);
@@ -79,15 +82,22 @@ test('a tip shows once beside its control, never in the way, and comes back only
   // While a page streams in, its HTML can hold a second copy that nobody sees.
   const tip = page.getByTestId('tip').filter({ visible: true });
 
-  await page.goto(job);
-  // On a phone nothing is explained beside its control: the screen has to say it by its form.
   if (isPhone(page)) {
-    await expect(
-      page.getByRole('link', { name: /^Start pitch/ }).filter({ visible: true }),
-    ).toHaveCount(1);
-    await expect(tip).toHaveCount(0);
+    // A phone has no room beside a control: no tip shows on any of these pages, none is offered.
+    for (const path of [job, '/matches', '/progress']) {
+      await page.goto(path);
+      await expect(page.getByRole('heading', { level: 1 }).first()).toBeAttached();
+      await page.waitForLoadState('networkidle');
+      await page.waitForTimeout(1500);
+      await expect(tip).toHaveCount(0);
+    }
+    await page.goto('/how-it-works');
+    await expect(page.getByRole('link', { name: 'Take the tour' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Show tips again' })).toBeHidden();
     return;
   }
+
+  await page.goto(job);
   await expect(tip).toHaveCount(1);
   await expect(tip).toContainText('Like this job? Write a pitch');
   const start = page.getByRole('link', { name: /^Start pitch/ }).filter({ visible: true });

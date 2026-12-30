@@ -33,7 +33,7 @@ import styles from './settings.module.css';
 const PAGES = [
   { href: '/hiring/verify', label: 'Company' },
   { href: '/hiring/team', label: 'Team' },
-  { href: '/hiring/account', label: 'You' },
+  { href: '/hiring/account', label: 'Account' },
 ] as const;
 
 type Standing = NonNullable<HiringAccount['company']>;
@@ -50,7 +50,8 @@ function StandingBadge({ isDeclined, isOnHold, isReviewed }: Standing) {
 
 /**
  * The company, its team and the person's own account: one place under one head, so that whose
- * page it is and whom they act for are never apart. Without a company only the parts are shown.
+ * page it is and whom they act for are never apart. The title comes first and the parts right
+ * under it, with a company and without one.
  */
 export function CompanyFrame({
   current,
@@ -103,7 +104,10 @@ export function CompanyFrame({
           {parts}
         </Card>
       ) : (
-        parts
+        <>
+          <PageHeader title={PAGES.find((page) => page.href === current)!.label} />
+          {parts}
+        </>
       )}
       <div className={styles.main}>{children}</div>
     </div>

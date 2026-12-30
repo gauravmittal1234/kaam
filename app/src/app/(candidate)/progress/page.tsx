@@ -20,7 +20,7 @@ import { StartPitchButton } from '@/modules/pitch/components';
 import { isPrepOn } from '@/modules/prep';
 import { freshMatches } from '../fresh-matches';
 
-export const metadata: Metadata = { title: 'Your plan' };
+export const metadata: Metadata = { title: 'Weekly goal' };
 export const dynamic = 'force-dynamic';
 
 const LISTED = 4;
@@ -57,9 +57,9 @@ export default async function ProgressPage() {
     <Stack>
       <PageHeader
         back={{ href: '/tracker', label: 'Applications' }}
-        title="Your plan"
+        title="Weekly goal"
         actions={
-          <Tucked label="More about your plan">
+          <Tucked label="More about your weekly goal">
             <SharePicture
               counts={view.counts}
               streak={streakOf(days, now)}

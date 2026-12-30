@@ -3,10 +3,10 @@
 import { useId, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { removeConnectionAction } from '@/app/actions/assistant';
 import { ConfirmButton } from '@/components/forms';
-import { Button, Icon, Popover, useToast } from '@/components/ui';
+import { Button, ButtonLink, Icon, Popover, useToast } from '@/components/ui';
 import { TOOL_LABELS } from '../constants';
 import styles from './assistant.module.css';
-import { EXAMPLES, SETUPS, type Setup } from './setup';
+import { EXAMPLES, SETUPS, stepsMail, type Setup } from './setup';
 
 function useCopy() {
   const toast = useToast();
@@ -45,6 +45,25 @@ function CopyLine({
         <Icon name={isCopied ? 'check' : 'copy'} size="sm" />
         {isCopied ? 'Copied' : 'Copy'}
       </Button>
+    </div>
+  );
+}
+
+/**
+ * On a phone, before the steps: they are done on a computer. The button opens the person's own
+ * mail app with the steps in a message to themselves. Rolish sends nothing.
+ */
+export function OnComputer({ address, email }: { address: string; email: string }) {
+  return (
+    <div className={styles.onComputer}>
+      <p>
+        <b>Set this up on a computer</b>
+        Mail yourself the steps.
+      </p>
+      <ButtonLink href={stepsMail(address, email)} variant="primary">
+        <Icon name="send" size="sm" />
+        Send me the steps
+      </ButtonLink>
     </div>
   );
 }

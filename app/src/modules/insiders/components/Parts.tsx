@@ -60,7 +60,14 @@ export function NetworkTabs({
  * stand-in payment service a booking can be tried and nobody is charged; without one, nothing can
  * be booked at all.
  */
-export function NotOpenYet({ mode }: { mode: PaymentsMode }) {
+export function NotOpenYet({
+  mode,
+  isShort,
+}: {
+  mode: PaymentsMode;
+  /** Where people are only looked at: the one line. The rest is said before anything is booked. */
+  isShort?: boolean;
+}) {
   const note = PAYMENTS_NOTE[mode];
   if (!note) return null;
   const isOff = mode === 'off';
@@ -72,7 +79,8 @@ export function NotOpenYet({ mode }: { mode: PaymentsMode }) {
     >
       <Icon name={isOff ? 'lock' : 'info'} size="sm" />
       <span>
-        <strong>Booking is not open yet.</strong> {note}
+        <strong>Booking is not open yet.</strong>
+        {isShort ? null : ` ${note}`}
       </span>
     </p>
   );

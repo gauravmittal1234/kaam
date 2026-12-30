@@ -19,7 +19,7 @@ export interface CardHeaderProps {
 export function CardHeader({ title, level = 2, subtitle, actions }: CardHeaderProps) {
   const Heading = level === 1 ? 'h1' : 'h2';
   return (
-    <div className={styles.header}>
+    <div data-card-header className={styles.header}>
       <div className={styles.titles}>
         <Heading>{title}</Heading>
         {subtitle ? <div className={styles.sub}>{subtitle}</div> : null}
