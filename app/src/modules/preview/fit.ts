@@ -214,7 +214,7 @@ function judge(role: OpenRole, answers: Answers): Verdict | null {
 
 /** An open role without its text. */
 export function keep(role: MatchableRole, companyName: string): OpenRole {
-  const { descriptionText, contentHash: _hash, ...rest } = role;
+  const { descriptionText: _text, contentHash: _hash, ...rest } = role;
   return {
     ...rest,
     companyName,
