@@ -183,4 +183,9 @@
   .own label {
     margin-bottom: 12px;
   }
+  /* One line to begin with, so that both answers stand on the screen. It grows by its corner. */
+  .own textarea {
+    min-height: 48px;
+    height: 48px;
+  }
 }
