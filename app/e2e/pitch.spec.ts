@@ -452,3 +452,58 @@ test('a paste that is longer than the email box says what was left out', async (
   await expect(emailCard(page).getByText(/left out/)).toHaveCount(0);
   await expectNoSidewaysScroll(page);
 });
+
+test('a pitch opens at its top, when it is started and when the draft arrives', async ({
+  page,
+  browser,
+  baseURL,
+}) => {
+  test.setTimeout(180_000);
+  seedMatchesFor(await signInAsNew(page, browser, baseURL as string, 'top'));
+  const size = page.viewportSize() as { width: number; height: number };
+  const y = () => page.evaluate(() => window.scrollY);
+  const isInView = async (name: string) => {
+    const box = await page.getByRole('heading', { level: 1, name }).boundingBox();
+    return box !== null && box.y >= 0 && box.y + box.height <= size.height;
+  };
+  const startFor = async (title: string) => {
+    await page.goto('/matches');
+    await openRole(page, title);
+    await page
+      .getByRole('link', { name: `Start pitch for ${title}` })
+      .filter({ visible: true })
+      .first()
+      .click();
+    const write = page.getByRole('button', { name: 'Write my pitch' });
+    // The choice and its button are both on the first screen.
+    await expect(page.getByRole('radio', { name: /^Rolish/ })).toBeInViewport();
+    await expect(page.getByRole('radio', { name: /^My own AI/ })).toBeInViewport();
+    await expect(write).toBeInViewport({ ratio: 1 });
+    // A low window, as with the bars of a browser: there is something to scroll.
+    await page.setViewportSize({ width: size.width, height: 420 });
+    await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+    await expect.poll(y).toBeGreaterThan(20);
+    await write.click();
+    await expect(page).toHaveURL(/\/pitches\/\d+$/);
+  };
+
+  await startFor(ROLE);
+  await expect.poll(y).toBe(0);
+  await page.setViewportSize(size);
+  await expect(status(page)).toHaveText('Needs your review', { timeout: 90_000 });
+  await expect(page.getByTestId('pitch-progress')).toHaveCount(0);
+  expect(await y()).toBe(0);
+  expect(await isInView(`Pitch for ${ROLE}`)).toBe(true);
+
+  // Somebody who has scrolled themselves stays where they are when the draft arrives.
+  const other = 'Senior Product Manager, Care Plans';
+  await startFor(other);
+  await expect.poll(y).toBe(0);
+  await page.mouse.move(size.width / 2, 200);
+  await page.mouse.wheel(0, 90);
+  await expect.poll(y).toBeGreaterThan(40);
+  const chosen = await y();
+  await expect(status(page)).toHaveText('Needs your review', { timeout: 90_000 });
+  await expect(page.getByTestId('pitch-progress')).toHaveCount(0);
+  expect(await y()).toBe(chosen);
+});

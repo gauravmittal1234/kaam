@@ -4,7 +4,7 @@ import { useRouter } from 'next/navigation';
 import { useState, useTransition, type ReactNode } from 'react';
 import { setWriterChoiceAction, startPitchAction } from '@/app/actions/pitches';
 import { Problem, reach, useRun } from '@/components/forms';
-import { Button, useToast } from '@/components/ui';
+import { ActionBar, Button, Card, useToast } from '@/components/ui';
 import type { Writer } from '../schema';
 import styles from './own.module.css';
 
@@ -17,6 +17,7 @@ function WriterFields({
   rolishNote,
   ownNote,
   isBusy,
+  isFolded,
 }: {
   legend: string;
   value: Writer;
@@ -28,6 +29,8 @@ function WriterFields({
   /** Under their own AI: whether it uses up what they have. */
   ownNote: string | null;
   isBusy?: boolean;
+  /** On a phone the one that is not chosen is a single row, and opens when it is. */
+  isFolded?: boolean;
 }) {
   const options = [
     {
@@ -44,7 +47,11 @@ function WriterFields({
     },
   ] as const;
   return (
-    <fieldset className={styles.writers} aria-busy={isBusy || undefined}>
+    <fieldset
+      className={styles.writers}
+      aria-busy={isBusy || undefined}
+      data-folded={isFolded || undefined}
+    >
       <legend>{legend}</legend>
       {options.map(({ writer, name, text, note }) => (
         <label key={writer} className={styles.writer}>
@@ -58,7 +65,7 @@ function WriterFields({
           />
           <span>
             <b>{name}</b>
-            <span>{text}</span>
+            <span className={styles.writerText}>{text}</span>
             {note ? <span className={styles.writerNote}>{note}</span> : null}
           </span>
         </label>
@@ -67,14 +74,16 @@ function WriterFields({
   );
 }
 
-/** On the first step, once they have seen who it goes to: who writes it, and write it now. */
+/** The first step: who writes it, where it goes, and the button that writes it, always in reach. */
 export function StartWriting({
   roleId,
   chosen,
   rolishOff,
   rolishNote,
   ownNote,
+  isWaiting,
   children,
+  ...rest
 }: {
   roleId: number;
   /** What they chose in their settings. */
@@ -82,25 +91,36 @@ export function StartWriting({
   rolishOff: string | null;
   rolishNote?: ReactNode;
   ownNote: string | null;
-  /** Beside the button. */
+  /** It cannot go out today, only be written. */
+  isWaiting?: boolean;
+  /** Under the choice: who it goes to. */
   children?: ReactNode;
+  'data-testid'?: string;
 }) {
   const router = useRouter();
   const toast = useToast();
   const [pending, start] = useTransition();
   const [writer, setWriter] = useState<Writer>(rolishOff ? 'own_ai' : chosen);
   return (
-    <div className={styles.start}>
-      <WriterFields
-        legend="Who writes it"
-        value={writer}
-        onChange={setWriter}
-        rolishOff={rolishOff}
-        rolishNote={rolishNote}
-        ownNote={ownNote}
-        isBusy={pending}
-      />
-      <div className={styles.go}>
+    <>
+      <Card data-testid={rest['data-testid']}>
+        <div className={styles.choice}>
+          <WriterFields
+            legend="Who writes it"
+            value={writer}
+            onChange={setWriter}
+            rolishOff={rolishOff}
+            rolishNote={rolishNote}
+            ownNote={ownNote}
+            isBusy={pending}
+            isFolded
+          />
+        </div>
+        {children}
+      </Card>
+      <ActionBar
+        note={`${isWaiting ? 'It waits here until then. ' : ''}Nothing is sent until you have read it.`}
+      >
         <Button
           variant="primary"
           busy={pending}
@@ -114,9 +134,8 @@ export function StartWriting({
         >
           {writer === 'own_ai' ? 'Get it ready for my AI' : 'Write my pitch'}
         </Button>
-        {children}
-      </div>
-    </div>
+      </ActionBar>
+    </>
   );
 }
 

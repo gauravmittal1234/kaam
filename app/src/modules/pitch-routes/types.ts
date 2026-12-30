@@ -56,7 +56,7 @@ export function routeText(route: PitchRoute): string {
 export const waitText = (route: PitchRoute | null | undefined): string | null =>
   !route || canStartToday(route) ? null : routeText(route);
 
-/** The same in one sentence, on the page of the job: how a pitch for it goes out. */
+/** The same in one sentence, on the page of the job and where a pitch starts: how it goes out. */
 export function routeLine(route: PitchRoute, companyName: string): string {
   switch (route.kind) {
     case 'rolish':
@@ -70,8 +70,8 @@ export function routeLine(route: PitchRoute, companyName: string): string {
     }
     case 'none':
       return route.applyUrl
-        ? 'We look for an inbox while we write. If there is none, use your pitch on their page.'
-        : 'We look for an inbox while we write. You can also add somebody who works there.';
+        ? 'We look for the right address while we write. If there is none, use your pitch on their page.'
+        : 'We look for the right address while we write. You can also add somebody who works there.';
     case 'closed':
       return route.reason ?? `${companyName} cannot be pitched now.`;
   }

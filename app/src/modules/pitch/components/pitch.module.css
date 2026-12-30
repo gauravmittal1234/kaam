@@ -409,8 +409,12 @@
 }
 
 /* ---- three steps in one column: to whom, the words, and sending ---- */
+/* A box, and not `display: contents`: with no box of its own at the top of a page, Next cannot
+   tell where the page begins, and opens it at the place the last one was scrolled to. */
 .workspace {
-  display: contents;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
 }
 .page {
   display: grid;

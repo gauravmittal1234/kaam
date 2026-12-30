@@ -60,6 +60,9 @@
   font: var(--t-body);
   color: var(--ink2);
 }
+.writerText {
+  text-wrap: pretty;
+}
 .writer b {
   font: var(--t-row);
   color: var(--ink);
@@ -71,20 +74,8 @@
 }
 
 /* ---- on the first step of a pitch ---- */
-.start {
-  display: grid;
-  gap: 20px;
-}
-.go {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 12px 20px;
-}
-.go > :not(button) {
-  flex: 1 1 260px;
-  font: var(--t-meta);
-  color: var(--mute);
+.choice {
+  padding: 24px 32px;
 }
 
 /* ---- waiting for it ---- */
@@ -367,8 +358,19 @@
   .writer {
     padding: 14px;
   }
-  .go button {
-    width: 100%;
+  .writers[data-folded] .writer:not(:has(input:checked)) :is(.writerText, .writerNote) {
+    display: none;
+  }
+  /* Why it cannot be chosen is always said. */
+  .writers[data-folded] .writer:has(input:disabled) .writerText {
+    display: block;
+  }
+  .writerNote,
+  .writerNote p {
+    font: var(--t-body);
+  }
+  .choice {
+    padding: 16px;
   }
   .main {
     gap: 20px;

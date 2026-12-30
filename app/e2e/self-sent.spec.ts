@@ -128,20 +128,21 @@ test('with no address there, the pitch says so before it is written and goes by 
   seedMatches(await signInAsNew(page, browser, baseURL as string, 'on-their-page'));
   const title = 'Senior Product Manager, Care Plans';
 
-  // On the card, on the job, and on the step before the writing.
+  // On the card, and on the step before the writing.
   await page.goto('/matches');
   const card = page.getByTestId('match-row').filter({ hasText: title });
   await expect(card.getByTestId('pitch-route')).toHaveText('We look for an address');
   await openRole(page, title);
-  await expect(page.getByTestId('pitch-route').first()).toContainText(
-    'If there is none, use your pitch on their page.',
-  );
+  // The job does not say how we look for an address: the page that starts a pitch does.
+  await expect(page.getByTestId('pitch-route')).toHaveCount(0);
   await page
     .getByRole('link', { name: `Start pitch for ${title}` })
     .filter({ visible: true })
     .click();
   await expect(page).toHaveURL(/\/pitches\/new\?role=\d+$/);
-  await expect(page.getByTestId('start-route')).toContainText('We look for the right inbox');
+  await expect(page.getByTestId('start-route')).toHaveText(
+    'We look for the right address while we write. If there is none, use your pitch on their page.',
+  );
   await settled(page, 'start-no-address');
   await page.getByRole('button', { name: 'Write my pitch' }).click();
   await expect(page).toHaveURL(/\/pitches\/\d+$/);
