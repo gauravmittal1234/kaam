@@ -639,10 +639,14 @@ export const TOOLS: Tool[] = [
         };
       }
       const { brief } = await getOwnBrief(userId, input.pitch_id);
+      const pitch = await getPitch(userId, input.pitch_id);
+      if (!pitch) throw errors.notFound(PITCH_NOT_FOUND);
       return {
         data: {
           about_outside_text: OUTSIDE_NOTICE,
-          pitch_id: input.pitch_id,
+          pitch_id: pitch.id,
+          role: line(pitch.role.title),
+          ...(await nameCompany({ companyId: pitch.company.id, companyName: pitch.company.name })),
           how_to_write: brief.rules,
           what_to_write: brief.task,
           show_where_facts_come_from: brief.evidence,
@@ -683,6 +687,7 @@ export const TOOLS: Tool[] = [
         data: {
           about_outside_text: OUTSIDE_NOTICE,
           pitch_id: pitch.id,
+          ...(await nameCompany({ companyId: pitch.company.id, companyName: pitch.company.name })),
           status: statusOf(pitch),
           to_fix: held?.problems ?? [],
           next_step: held

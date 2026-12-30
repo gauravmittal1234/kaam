@@ -134,12 +134,16 @@ describe('the list of tools', () => {
       ['compare_posted_pay', 'read', true, false],
       ['list_pitches', 'read', true, false],
       ['get_pitch', 'read', true, false],
+      ['get_writing_brief', 'read', true, false],
+      ['get_draft_problems', 'read', true, false],
       ['get_tracker', 'read', true, false],
       ['list_follow_ups', 'read', true, false],
       ['list_conversations', 'read', true, false],
       ['get_conversation', 'read', true, false],
       ['list_insider_sessions', 'read', true, false],
       ['start_pitch', 'draft', false, false],
+      ['save_pitch_draft', 'draft', false, true],
+      ['fix_pitch_draft', 'draft', false, true],
       ['save_follow_up_draft', 'draft', false, true],
       ['save_reply_draft', 'draft', false, true],
       // It cancels follow-ups that are still waiting.
@@ -385,6 +389,21 @@ describe('a company that is not reviewed or is on hold', () => {
     return [...own, ...Object.entries(value).flatMap(([k, one]) => named(one, `${path}.${k}`))];
   }
 
+  /** What the list of waiting pitches says, with the one pitch there is left to their own AI. */
+  async function whileWaiting<T>(ask: () => Promise<T>): Promise<T> {
+    const [was] = (await getPool().query('SELECT approved_at, approved_hash, sent_at FROM pitches')).rows;
+    const set = (values: unknown[]) =>
+      getPool().query(
+        'UPDATE pitches SET stage = $1, status = $2, writer = $3, approved_at = $4, approved_hash = $5, sent_at = $6',
+        values,
+      );
+    await set(['waiting', 'drafting', 'own_ai', null, null, null]);
+    const answer = await ask();
+    const { approved_at: at, approved_hash: hash, sent_at: sentAt } = was!;
+    await set(['done', 'approved', 'rolish', at, hash, sentAt]);
+    return answer;
+  }
+
   async function everyCompany() {
     const pitch = { pitch_id: world.pitchId };
     const calls: [string, object?][] = [
@@ -399,6 +418,8 @@ describe('a company that is not reviewed or is on hold', () => {
       ['list_conversations'],
       ['get_conversation', pitch],
       ['list_insider_sessions'],
+      ['get_draft_problems', pitch],
+      ['get_writing_brief'],
     ];
     expect(calls.map(([name]) => name).sort()).toEqual(
       TOOLS.filter((one) => one.level === 'read')
@@ -407,7 +428,8 @@ describe('a company that is not reviewed or is on hold', () => {
     );
     const found = [];
     for (const [name, args] of calls) {
-      const answer = named(await ok(name, args, asha, NOW));
+      const ask = () => ok(name, args, asha, NOW);
+      const answer = named(await (name === 'get_writing_brief' ? whileWaiting(ask) : ask()));
       if (name !== 'get_my_profile') expect(answer.length, name).toBeGreaterThan(0);
       found.push(...answer.map((one) => ({ ...one, name })));
     }
@@ -515,6 +537,8 @@ describe('the private minimum', () => {
       compare_posted_pay: pages.map((page) => ({ page })),
       list_pitches: [{}],
       get_pitch: [pitch],
+      get_writing_brief: [{}, pitch],
+      get_draft_problems: [pitch],
       get_tracker: [{}],
       list_follow_ups: [{}],
       list_conversations: [{}],
@@ -762,6 +786,9 @@ describe('drafting', () => {
     const args: Record<string, object> = {
       get_role: { role_id: world.roleId },
       get_pitch: { pitch_id: world.pitchId },
+      get_draft_problems: { pitch_id: world.pitchId },
+      save_pitch_draft: { pitch_id: world.pitchId, draft: {}, replace_existing: true },
+      fix_pitch_draft: { pitch_id: world.pitchId, fixes: [{ old: 'x', new: INJECTION }] },
       get_conversation: { pitch_id: world.pitchId },
       start_pitch: { role_id: world.roleId },
       save_follow_up_draft: {
@@ -800,6 +827,16 @@ describe('another person’s records', () => {
     const byId: Record<string, [object, object]> = {
       get_pitch: [pitch, { pitch_id: 999_999 }],
       get_conversation: [pitch, { pitch_id: 999_999 }],
+      get_writing_brief: [pitch, { pitch_id: 999_999 }],
+      get_draft_problems: [pitch, { pitch_id: 999_999 }],
+      save_pitch_draft: [
+        { ...pitch, draft: {} },
+        { pitch_id: 999_999, draft: {} },
+      ],
+      fix_pitch_draft: [
+        { ...pitch, fixes: [{ old: 'x', new: 'y' }] },
+        { pitch_id: 999_999, fixes: [{ old: 'x', new: 'y' }] },
+      ],
       save_follow_up_draft: [
         { ...pitch, follow_up_id: followUp!.id, body: 'x' },
         { pitch_id: 999_999, follow_up_id: 1, body: 'x' },

@@ -98,6 +98,11 @@ describe('through the connection', () => {
     const brief = await call('get_writing_brief', { pitch_id: pitchId });
     const ids = brief.data.sources.map((source: Json) => source.source_id);
     expect(ids).toEqual(expect.arrayContaining(['profile', 'job_post']));
+    // Whose job it is, and that nobody at Rolish has checked the company.
+    expect(brief.data).toMatchObject({
+      company_domain: 'tidewater.example',
+      company_review: null,
+    });
     expect(brief.text).not.toMatch(/Asha|4200000|3600000|@tidewater|@example/);
     expect(brief.text.length).toBeLessThan(45_000);
 
