@@ -534,7 +534,8 @@
   }
 }
 @media (max-width: 640px) {
-  .table .phoneOnly {
+  .table .phoneOnly,
+  .table td[data-phone='detail'] {
     font: var(--t-meta);
   }
 }

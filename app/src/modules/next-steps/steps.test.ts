@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { countSteps } from './index';
-import { isNews, isStanding, nextSteps, type Facts } from './steps';
+import { isNews, isStanding, nextSteps, quietLine, titleBeside, type Facts } from './steps';
 
 const NOW = new Date('2026-12-27T06:00:00Z');
 const inDays = (days: number) => new Date(NOW.getTime() + days * 86_400_000);
@@ -344,5 +344,23 @@ describe('nextSteps', () => {
     expect(urgent({ offers: [offer] })).toBe(true);
     expect(urgent({ offers: [{ ...offer, answerBy: '2027-01-15' }] })).toBe(false);
     expect(urgent({ offers: [{ ...offer, answerBy: null }] })).toBe(false);
+  });
+});
+
+describe('saying the company once', () => {
+  it('leaves the company out of the quiet line when the title has it', () => {
+    const about = 'Senior PM · Lantern';
+    expect(quietLine({ title: 'Answer the offer from Lantern', about })).toBe('Senior PM');
+    expect(quietLine({ title: 'Review your pitch', about })).toBe(about);
+    // A line that is only the company stays: an empty line would say nothing.
+    expect(quietLine({ title: 'Lantern sent you a message', about: 'Lantern' })).toBe('Lantern');
+  });
+
+  it('shortens a title that stands beside the company', () => {
+    expect(titleBeside('Answer the offer from Lantern', 'Lantern')).toBe('Answer the offer');
+    expect(titleBeside('Prepare for your interview with Lantern', 'Lantern')).toBe(
+      'Prepare for your interview',
+    );
+    expect(titleBeside('Lantern sent you a message', 'Lantern')).toBe('Lantern sent you a message');
   });
 });
