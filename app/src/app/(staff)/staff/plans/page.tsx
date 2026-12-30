@@ -124,12 +124,14 @@ const PROBLEM: Record<PaymentProblem['kind'], string> = {
 /** "pass:1004" as people here say it: "P-1004". */
 const nameOf = (reference: string): string => {
   const [about, id] = reference.split(':');
-  return about === 'pass' ? `P-${id}` : `Session ${id}`;
+  if (about === 'pass') return `P-${id}`;
+  return about === 'payout' ? `Payout ${id}` : `Session ${id}`;
 };
 
 function ProblemLine({ problem }: { problem: PaymentProblem }) {
   const { id, kind, reference, detail, tries, firstSeenAt, lastSeenAt } = problem;
-  const isPass = reference.startsWith('pass:');
+  const canRetry = /^(pass|payout):/.test(reference);
+  const isPayout = kind === 'payout_failed';
   return (
     <tr data-testid="payment-problem">
       <Cell kind="main">
@@ -145,7 +147,7 @@ function ProblemLine({ problem }: { problem: PaymentProblem }) {
       </Cell>
       <Cell>{formatWhen(firstSeenAt)}</Cell>
       <Cell kind="actions">
-        {isPass ? (
+        {canRetry ? (
           <DecisionForm
             action={retryPaymentAction}
             values={{ problemId: id }}
@@ -161,15 +163,19 @@ function ProblemLine({ problem }: { problem: PaymentProblem }) {
           confirm={{
             open: 'Settle…',
             title: `Settle ${nameOf(reference)}?`,
-            text: 'Only after you looked in the payment dashboard. A refund you say was sent by hand is written in the books as sent, and Rolish will not send it.',
+            text: 'Only after you looked in the payment dashboard. A refund or a payout you say was sent by hand is written in the books as sent, and Rolish will not send it.',
           }}
         >
           <SelectField label="What was done" name="how" defaultValue="" required>
             <option value="" disabled>
               Choose
             </option>
-            <option value="sent_by_hand">The money was sent back by hand</option>
-            <option value="nothing_owed">Nothing is owed</option>
+            <option value="sent_by_hand">
+              {isPayout ? 'The money was sent by hand' : 'The money was sent back by hand'}
+            </option>
+            <option value="nothing_owed">
+              {isPayout ? 'It stays in their balance' : 'Nothing is owed'}
+            </option>
           </SelectField>
         </DecisionForm>
       </Cell>

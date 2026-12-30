@@ -47,6 +47,16 @@ export const addDays = (date: string, days: number): string =>
 /** 1 is Monday, 7 is Sunday. */
 export const weekdayOf = (date: string): number => new Date(utcOf(date)).getUTCDay() || 7;
 
+/** Insiders are paid on Mondays, from ten in the morning in India. */
+const PAYDAY = { weekday: 1, minute: 10 * 60 };
+/** The payout day that began last. Everything settled before it is due. */
+export function lastPayday(now: Date): Date {
+  const today = indiaDateOf(now);
+  const at = indiaInstant(addDays(today, PAYDAY.weekday - weekdayOf(today)), PAYDAY.minute);
+  return at <= now ? at : new Date(at.getTime() - 7 * DAY_MS);
+}
+export const nextPayday = (now: Date): Date => new Date(lastPayday(now).getTime() + 7 * DAY_MS);
+
 export function isRealDate(date: string): boolean {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return false;
   const ms = utcOf(date);

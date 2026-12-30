@@ -13,9 +13,11 @@ import { Button, Dialog, Field, Fieldset, Icon, SelectField, TextAreaField } fro
 import {
   ABOUT_MAX,
   formatPaise,
+  INSIDER_SHARE_PERCENT,
   INSIDER_TERMS,
   LANGUAGE_LABEL,
   LANGUAGES,
+  payoutFor,
   SESSION_KINDS,
   SLOT_STEP_MINUTES,
   TOPIC_LABEL,
@@ -56,6 +58,7 @@ type Details = Pick<
   | 'topics'
   | 'languages'
   | 'sessionMinutes'
+  | 'prices'
   | 'hasCurrentTerms'
 >;
 const TERMS = Object.entries(INSIDER_TERMS) as [InsiderTerm, string][];
@@ -69,6 +72,12 @@ export function readDetails(form: FormData) {
     topics: form.getAll('topics'),
     languages: form.getAll('languages'),
     sessionMinutes: form.getAll('minutes').map(Number),
+    prices: Object.fromEntries(
+      SESSION_KINDS.map(({ minutes, pricePaise }) => [
+        minutes,
+        Number(form.get(`price-${minutes}`) ?? pricePaise),
+      ]),
+    ),
     terms: Object.fromEntries(TERMS.map(([term]) => [term, form.has(`term-${term}`)])),
   };
 }
@@ -144,30 +153,79 @@ export function TalkFields({ own }: { own: Details | null }) {
   );
 }
 
+/** A length, whether it is offered, and what it costs. What reaches the insider is said beside it. */
 export function LengthFields({ own }: { own: Details | null }) {
   return (
     <fieldset className={styles.group}>
-      <legend>Session lengths</legend>
-      <div className={styles.lengths}>
-        {SESSION_KINDS.map((kind) => (
-          <label key={kind.minutes} className={styles.chip}>
+      <legend>Lengths and prices</legend>
+      {SESSION_KINDS.map((kind) => (
+        <PriceField
+          key={kind.minutes}
+          kind={kind}
+          isOffered={own ? own.sessionMinutes.includes(kind.minutes) : true}
+          price={own?.prices[kind.minutes] ?? kind.pricePaise}
+        />
+      ))}
+      <p className={styles.small}>
+        You keep {INSIDER_SHARE_PERCENT}% of the price. Rolish pays the payment fees and any tax on
+        the sale from its {100 - INSIDER_SHARE_PERCENT}%. A new price counts for new bookings only.
+      </p>
+    </fieldset>
+  );
+}
+
+function PriceField({
+  kind,
+  isOffered,
+  price,
+}: {
+  kind: (typeof SESSION_KINDS)[number];
+  isOffered: boolean;
+  price: number;
+}) {
+  const [isOn, setOn] = useState(isOffered);
+  const [chosen, setChosen] = useState(price);
+  return (
+    <div className={styles.priced} data-off={!isOn || undefined}>
+      <label className={styles.check}>
+        <input
+          type="checkbox"
+          name="minutes"
+          value={kind.minutes}
+          checked={isOn}
+          onChange={(event) => setOn(event.target.checked)}
+        />
+        <span>{kind.minutes} minutes</span>
+      </label>
+      <div
+        className={styles.priceSteps}
+        role="radiogroup"
+        aria-label={`Price for ${kind.minutes} minutes`}
+      >
+        {kind.prices.map((one) => (
+          <label key={one}>
             <input
-              type="checkbox"
-              name="minutes"
-              value={kind.minutes}
-              defaultChecked={own ? own.sessionMinutes.includes(kind.minutes) : true}
+              type="radio"
+              name={`price-${kind.minutes}`}
+              value={one}
+              checked={chosen === one}
+              disabled={!isOn}
+              onChange={() => setChosen(one)}
             />
-            <span>
-              {kind.minutes} minutes
-              <small>
-                You get {formatPaise(kind.payoutPaise)} of the {formatPaise(kind.pricePaise)} paid
-              </small>
-            </span>
+            <span>{formatPaise(one)}</span>
           </label>
         ))}
       </div>
-      <p className={styles.small}>Planned amounts, for when booking opens.</p>
-    </fieldset>
+      <p aria-live="polite">
+        {isOn ? (
+          <>
+            You get <b>{formatPaise(payoutFor(chosen))}</b>
+          </>
+        ) : (
+          'Not offered'
+        )}
+      </p>
+    </div>
   );
 }
 

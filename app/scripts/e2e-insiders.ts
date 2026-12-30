@@ -1,5 +1,7 @@
 import { closeDb, getPool } from '@/lib/db';
 import { askToMove, sayAbsent, settleSessionByStaff } from '@/modules/insiders';
+import { runPayouts } from '@/modules/insiders/payouts';
+import { nextPayday } from '@/modules/insiders/schedule';
 import { seed } from './seed-data';
 
 /**
@@ -11,6 +13,7 @@ import { seed } from './seed-data';
  *   tsx scripts/e2e-insiders.ts asks-to-move <session id>      what its insider would press
  *   tsx scripts/e2e-insiders.ts says-absent <session id>
  *   tsx scripts/e2e-insiders.ts took-place <session id>        what staff decide
+ *   tsx scripts/e2e-insiders.ts payday                         the day after the next payout day
  *
  * Refuses to run against any database whose name does not end in `_test`.
  */
@@ -39,8 +42,12 @@ async function main(): Promise<void> {
       await settleSessionByStaff(Number(id), 'completed', { by: 'Browser test' });
       return;
     }
+    if (command === 'payday') {
+      await runPayouts(new Date(nextPayday(new Date()).getTime() + 24 * 60 * 60_000));
+      return;
+    }
     if (command !== 'start')
-      throw new Error('Pass people, start, asks-to-move, says-absent or took-place.');
+      throw new Error('Pass people, start, asks-to-move, says-absent, took-place or payday.');
     const { rowCount } = await getPool().query(
       `UPDATE insider_sessions
        SET starts_at = now() + make_interval(mins => $2::int),

@@ -9,11 +9,12 @@ import {
   REFERRAL_ANSWERS,
   REPORT_CATEGORIES,
   REPORTS_PER_DAY,
+  SESSION_NOTE_MAX,
   type ReportCategory,
 } from './constants';
 import { parseInput } from './input';
 import { sessionIdOf, settle } from './money';
-import { countReportsSince, insertFeedback, insertReport } from './queries';
+import { countReportsSince, insertFeedback, insertReport, loadNote, saveNote } from './queries';
 import { changeSession, isFeedbackOpen } from './sessions';
 
 /** After a session: private feedback, reports to Rolish, and what an insider is owed. */
@@ -141,6 +142,32 @@ export async function reportProblem(
   return { reportId };
 }
 
+/**
+ * What a person wrote for themselves about a session, on either side. The other one never sees it
+ * and nor does Rolish. Empty text takes it away.
+ */
+export async function saveSessionNote(
+  userId: number,
+  sessionId: number,
+  input: unknown,
+): Promise<void> {
+  const body = parseInput(
+    z
+      .string()
+      .trim()
+      .max(SESSION_NOTE_MAX, `Keep your notes under ${SESSION_NOTE_MAX} characters.`),
+    input,
+  );
+  await changeSession(userId, sessionId, 'either', (tx) =>
+    saveNote(tx, { userId, sessionId, body }),
+  );
+}
+
+export async function getSessionNote(userId: number, sessionId: number): Promise<string> {
+  await assertCandidate(userId);
+  return loadNote(userId, sessionId);
+}
+
 export interface PayoutBalance {
   /** What Rolish would owe this insider if payments were live. */
   balancePaise: number;
@@ -155,10 +182,12 @@ export async function getPayoutBalance(userId: number): Promise<PayoutBalance> {
   ]);
   return {
     balancePaise: -balance || 0,
-    lines: lines.map((line) => ({
-      sessionId: sessionIdOf(line.reference),
-      amountPaise: line.amountPaise,
-      at: line.occurredAt,
-    })),
+    lines: lines
+      .filter((line) => line.reference.startsWith('session:'))
+      .map((line) => ({
+        sessionId: sessionIdOf(line.reference),
+        amountPaise: line.amountPaise,
+        at: line.occurredAt,
+      })),
   };
 }

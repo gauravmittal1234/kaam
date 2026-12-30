@@ -74,5 +74,6 @@ export const PAYOUT_POLICY: readonly string[] = [
   `The candidate cancels less than ${FREE_CANCEL_HOURS} hours before the start: you get half of it.`,
   `The candidate cancels earlier, or you cancel or do not come: no payout.`,
   'A payout is added to your balance 24 hours after the session, or once the candidate gives feedback.',
+  'Every Monday, everything in your balance is sent to your UPI ID or bank account. New details are used a day after you add them.',
   'You added no meeting link, or asked to move and no new time was picked: nothing is added until the candidate says it took place, or a person at Rolish has looked.',
 ];

@@ -8,6 +8,7 @@ import type {
   SessionStatus,
   Topic,
   WaitReason,
+  Prices,
 } from './constants';
 import type { AvailabilityChange, Busy, WeeklyHours } from './schedule';
 
@@ -65,6 +66,8 @@ export interface ProfileRow {
   topics: Topic[];
   languages: Language[];
   sessionMinutes: SessionMinutes[];
+  /** One for each length, in the same order. */
+  pricesPaise: number[];
   workEmailCheckedAt: Date | null;
   termsVersion: string;
   isPaused: boolean;
@@ -75,9 +78,13 @@ export interface ProfileRow {
 const PROFILE_COLUMNS = `p.id, p.user_id AS "userId", p.company_id AS "companyId",
   c.name AS "companyName", ${companyIsReviewedSql('c')} AS "isCompanyReviewed", p.first_name AS "firstName", p.role_title AS "roleTitle", p.about,
   p.topics, p.languages, p.session_minutes AS "sessionMinutes",
+  p.prices_paise AS "pricesPaise",
   p.work_email_checked_at AS "workEmailCheckedAt", p.terms_version AS "termsVersion",
   p.is_paused AS "isPaused", p.suspended_at AS "suspendedAt", p.deleted_at AS "deletedAt"`;
 const PROFILE_FROM = 'FROM insider_profiles p LEFT JOIN companies c ON c.id = p.company_id';
+
+export const pricesOf = (row: Pick<ProfileRow, 'sessionMinutes' | 'pricesPaise'>): Prices =>
+  Object.fromEntries(row.sessionMinutes.map((minutes, index) => [minutes, row.pricesPaise[index]]));
 
 /** One person's profile, including one they have stopped: the caller checks `deletedAt`. */
 export async function loadProfileOf(
@@ -194,18 +201,19 @@ export async function saveProfileRow(
     | 'topics'
     | 'languages'
     | 'sessionMinutes'
+    | 'pricesPaise'
     | 'termsVersion'
   >,
   now: Date,
 ): Promise<void> {
   await tx.query(
     `INSERT INTO insider_profiles (user_id, first_name, role_title, about, topics, languages,
-       session_minutes, terms_version, terms_accepted_at)
-     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+       session_minutes, prices_paise, terms_version, terms_accepted_at)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
      ON CONFLICT (user_id) DO UPDATE SET
        first_name = EXCLUDED.first_name, role_title = EXCLUDED.role_title, about = EXCLUDED.about,
        topics = EXCLUDED.topics, languages = EXCLUDED.languages,
-       session_minutes = EXCLUDED.session_minutes,
+       session_minutes = EXCLUDED.session_minutes, prices_paise = EXCLUDED.prices_paise,
        terms_accepted_at = CASE
          WHEN insider_profiles.terms_version = EXCLUDED.terms_version
               AND insider_profiles.deleted_at IS NULL
@@ -219,6 +227,7 @@ export async function saveProfileRow(
       values.topics,
       values.languages,
       values.sessionMinutes,
+      values.pricesPaise,
       values.termsVersion,
       now,
     ],
@@ -518,6 +527,7 @@ export async function insertHold(
     startsAt: Date;
     pricePaise: number;
     payoutPaise: number;
+    isLive: boolean;
     note: string;
     holdExpiresAt: Date;
     now: Date;
@@ -527,10 +537,10 @@ export async function insertHold(
     await tx.query<{ id: number }>(
       `INSERT INTO insider_sessions (insider_profile_id, insider_user_id, candidate_user_id,
          company_id, minutes, starts_at, ends_at, price_paise, payout_paise, note,
-         hold_expires_at, created_at)
+         hold_expires_at, created_at, is_live)
        VALUES ($1, $2, $3, $4, $5::int, $6::timestamptz,
          $6::timestamptz + make_interval(mins => $5::int), $7, $8, $9,
-         $10, $11)
+         $10, $11, $12)
        RETURNING id`,
       [
         values.insiderProfileId,
@@ -544,6 +554,7 @@ export async function insertHold(
         values.note,
         values.holdExpiresAt,
         values.now,
+        values.isLive,
       ],
     ),
   );
@@ -989,6 +1000,7 @@ export async function isStillOwed(userId: number): Promise<boolean> {
   const { rows } = await sqlPool().query<{ isOwed: boolean }>(
     `SELECT EXISTS (SELECT 1 FROM insider_sessions
                     WHERE insider_user_id = $1 AND status = 'confirmed')
+         OR EXISTS (SELECT 1 FROM insider_payouts WHERE user_id = $1 AND status = 'sending')
          OR COALESCE((SELECT sum(amount_paise) FROM ledger_entries
                       WHERE account = 'insider_payable' AND user_id = $1), 0) <> 0 AS "isOwed"`,
     [userId],
@@ -1024,4 +1036,36 @@ export async function loadInsiders(pattern: string | null): Promise<FoundInsider
     [pattern],
   );
   return rows;
+}
+
+// --- a person's own notes about a session ----------------------------------------
+
+export async function saveNote(
+  tx: Sql,
+  { userId, sessionId, body }: { userId: number; sessionId: number; body: string },
+): Promise<void> {
+  if (!body) {
+    await tx.query(
+      'DELETE FROM insider_session_notes WHERE insider_session_id = $1 AND user_id = $2',
+      [sessionId, userId],
+    );
+    return;
+  }
+  await tx.query(
+    `INSERT INTO insider_session_notes (insider_session_id, user_id, body) VALUES ($1, $2, $3)
+     ON CONFLICT (insider_session_id, user_id)
+     DO UPDATE SET body = EXCLUDED.body, updated_at = now()`,
+    [sessionId, userId, body],
+  );
+}
+
+/** Only ever the caller's own. */
+export async function loadNote(userId: number, sessionId: number): Promise<string> {
+  const row = first(
+    await sqlPool().query<{ body: string }>(
+      `SELECT body FROM insider_session_notes WHERE insider_session_id = $1 AND user_id = $2`,
+      [sessionId, userId],
+    ),
+  );
+  return row?.body ?? '';
 }

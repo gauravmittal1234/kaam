@@ -36,6 +36,7 @@ describe('ports registry', () => {
         'notify',
         'payData',
         'payments',
+        'payouts',
         'storage',
         'webResearch',
         'webSearch',

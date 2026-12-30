@@ -2,17 +2,35 @@ import type { PaymentsMode } from '@/lib/payments-mode';
 
 /** Words, prices and limits for insider sessions. Safe to import from client components. */
 
+/** The insider's part of the price. Payment fees and tax come out of the other part. */
+export const INSIDER_SHARE_PERCENT = 70;
+export const payoutFor = (pricePaise: number): number =>
+  Math.floor((pricePaise * INSIDER_SHARE_PERCENT) / 100);
+
 /**
- * What Rolish sells, and what it pays the insider. The founder has to confirm these
- * (decision 200): they are the demo's prices, and the insider gets 70%.
+ * What Rolish sells. An insider picks one of `prices` for each length; `pricePaise` is the usual
+ * one, which they start with. The founder has to confirm all of them (decisions 200 and 876).
  */
 export const SESSION_KINDS = [
-  { minutes: 20, pricePaise: 60_000, payoutPaise: 42_000, label: 'Short conversation' },
-  { minutes: 45, pricePaise: 150_000, payoutPaise: 105_000, label: 'Long conversation' },
+  {
+    minutes: 20,
+    pricePaise: 60_000,
+    payoutPaise: 42_000,
+    prices: [40_000, 60_000, 80_000, 100_000],
+  },
+  {
+    minutes: 45,
+    pricePaise: 150_000,
+    payoutPaise: 105_000,
+    prices: [100_000, 150_000, 200_000, 250_000],
+  },
 ] as const;
 export type SessionMinutes = (typeof SESSION_KINDS)[number]['minutes'];
 export const SESSION_MINUTES: readonly number[] = SESSION_KINDS.map((kind) => kind.minutes);
 export const kindFor = (minutes: number) => SESSION_KINDS.find((kind) => kind.minutes === minutes);
+
+/** What one insider charges, by length. */
+export type Prices = Partial<Record<number, number>>;
 
 /** "₹600", or "₹600.50" when there are paise. */
 export function formatPaise(paise: number): string {
@@ -160,6 +178,11 @@ export const REFERRAL_ANSWER_LABEL: Record<ReferralAnswer, string> = {
   discussed_free: 'We talked about a referral, with no money or favour asked for it',
   asked_for_money: 'Yes, money or a favour was asked for or offered for it',
 };
+
+/** New payout details wait this long before money goes there, so that a stranger's are noticed. */
+export const DETAILS_WAIT_HOURS = 24;
+export const PAYOUT_DAY = 'Monday';
+export const SESSION_NOTE_MAX = 4000;
 
 export const ABOUT_MAX = 600;
 export const NOTE_MAX = 1000;

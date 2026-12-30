@@ -54,7 +54,10 @@ async function becomeInsider(page: Page, browser: Browser, baseURL: string, name
   await page.getByLabel('The team and how it works').check();
   await page.getByLabel('English').check();
   await next.click();
-  await expect(page.getByRole('group', { name: 'Session lengths' })).toBeVisible();
+  await expect(page.getByRole('group', { name: 'Lengths and prices' })).toBeVisible();
+  await expect(page.getByText('You get ₹1,050')).toBeVisible();
+  await page.getByRole('radiogroup', { name: 'Price for 45 minutes' }).getByLabel('₹2,000').check();
+  await expect(page.getByText('You get ₹1,400')).toBeVisible();
   await next.click();
   for (const statement of [
     'My employer’s rules allow',
@@ -245,8 +248,36 @@ test.describe('Insider sessions', () => {
     await expect(candidate.getByText('Your feedback was sent to Rolish.')).toBeVisible();
     await expect(candidate.getByText('Done', { exact: true })).toBeVisible();
 
+    // What they write for themselves stays with them.
+    await candidate.getByLabel('Your notes').fill('Ask Asha about the platform team.');
+    await candidate.getByRole('button', { name: 'Save notes' }).click();
+    await expect(candidate.getByText('Saved. Only you can read these.')).toBeVisible();
+    await page.reload();
+    await expect(page.getByLabel('Your notes')).toHaveValue('');
+
+    // The insider says where the money goes, and it goes on Monday.
     await page.goto('/insiders/offer');
     await expect(page.getByTestId('payout-balance')).toHaveText('₹420');
+    await page.getByRole('link', { name: 'Earnings and payouts' }).click();
+    await expect(page.getByTestId('statement')).toContainText('₹600 paid, ₹180 to Rolish');
+    await page.getByRole('button', { name: 'Add where to send it' }).click();
+    await page.getByRole('radio', { name: 'Bank account' }).check();
+    await page.getByLabel('Name on the account').fill(name);
+    await page.getByLabel('Account number', { exact: true }).fill('123456789012');
+    await page.getByLabel('Account number again').fill('123456789013');
+    await page.getByLabel('IFSC').fill('ABCD0123456');
+    await page.getByRole('button', { name: 'Save', exact: true }).click();
+    await expect(page.getByText('The two account numbers are not the same.')).toBeVisible();
+    await page.getByLabel('Account number again').fill('123456789012');
+    await page.getByRole('button', { name: 'Save', exact: true }).click();
+    await expect(page.getByTestId('payout-to')).toHaveText('••••9012');
+    await expect(page.locator('body')).not.toContainText('123456789012');
+    await expectNoSidewaysScroll(page);
+    script('scripts/e2e-insiders.ts', 'payday');
+    await page.reload();
+    await expect(page.getByTestId('payout-balance')).toHaveText('₹0');
+    await expect(page.getByTestId('statement')).toContainText('Sent to you');
+    await expectNoSidewaysScroll(page);
 
     // Reporting a problem afterwards is still possible.
     await candidate.getByRole('button', { name: 'Report a problem' }).click();

@@ -6,7 +6,23 @@
  * FOR CANDIDATES ONLY. No hiring-side code may import this module, and every function that
  * takes a user refuses a hiring account. See `access.ts` and `wall.test.ts`.
  */
-export { getPayoutBalance, giveFeedback, reportProblem, type PayoutBalance } from './after';
+export {
+  getPayoutBalance,
+  getSessionNote,
+  giveFeedback,
+  reportProblem,
+  saveSessionNote,
+  type PayoutBalance,
+} from './after';
+export {
+  getEarnings,
+  getStatement,
+  type Earnings,
+  type PayoutView,
+  type Statement,
+  type StatementLine,
+} from './earnings';
+export { payoutsMode, removePayoutDetails, savePayoutDetails, type PayoutBlock } from './payouts';
 export { holdSlot, isBookingOn, payForSession, paymentsMode, releaseHold } from './booking';
 export {
   acceptPaymentNotice,
@@ -47,6 +63,8 @@ export {
   type SessionView,
 } from './sessions';
 // For staff tools only. They check no user: see `staff.ts`.
+export { listOwed, listPayouts, type OwedView, type StaffPayout } from './earnings';
+export { fixPayout, markPayoutSentByHand, payInsiderNow } from './payouts';
 export {
   adjustSession,
   findInsiders,

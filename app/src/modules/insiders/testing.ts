@@ -142,8 +142,8 @@ export async function insertBookedSession(input: {
   const candidate = input.candidateId ?? (await createTestUser('ben'));
   const profile = await getPool().query<{ id: number }>(
     `INSERT INTO insider_profiles
-       (user_id, first_name, role_title, topics, languages, session_minutes, terms_version, terms_accepted_at)
-     VALUES ($1, 'Ira', 'Engineering Manager', '{team}', '{en}', '{20}', 'test', now()) RETURNING id`,
+       (user_id, first_name, role_title, topics, languages, session_minutes, prices_paise, terms_version, terms_accepted_at)
+     VALUES ($1, 'Ira', 'Engineering Manager', '{team}', '{en}', '{20}', '{60000}', 'test', now()) RETURNING id`,
     [insider],
   );
   const { rows } = await getPool().query<{ id: number }>(

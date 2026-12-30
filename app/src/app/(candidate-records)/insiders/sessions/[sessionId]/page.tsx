@@ -6,6 +6,7 @@ import { requirePageUser } from '@/lib/auth';
 import {
   getInsider,
   getSession,
+  getSessionNote,
   isBookingOn,
   PAYMENT_RESULTS,
   paymentsMode,
@@ -29,6 +30,7 @@ import {
   PayPanel,
   ReportForm,
   Rules,
+  SessionNote,
   startsIn,
   StatusBadge,
   Steps,
@@ -233,6 +235,8 @@ export default async function SessionPage({
     session.canGiveFeedback ||
     session.hasFeedback ||
     hasAbsence;
+  const canNote = session.status !== 'held' && session.status !== 'expired';
+  const ownNote = canNote ? await getSessionNote(user.id, id) : '';
   const hasSteps = isOpen || session.status === 'held';
   // Not found once they stopped, paused, or may not be seen by this person any more.
   const insider = isCandidate && isOn ? await getInsider(user.id, session.insiderId) : null;
@@ -286,6 +290,11 @@ export default async function SessionPage({
             </div>
           ) : null}
           {ended ? <p data-testid="session-outcome">{ended}</p> : null}
+          {!isCandidate && session.settledPaise ? (
+            <p>
+              <ButtonLink href="/insiders/earnings">Earnings and payouts</ButtonLink>
+            </p>
+          ) : null}
           {session.isUnderReview ? (
             <p className={styles.notice}>
               <Icon name="info" size="sm" />
@@ -450,6 +459,14 @@ export default async function SessionPage({
               ) : null}
             </div>
           ) : null}
+        </Card>
+      ) : null}
+      {canNote ? (
+        <Card>
+          <div className={styles.section}>
+            <h2>Your notes</h2>
+            <SessionNote sessionId={id} note={ownNote} />
+          </div>
         </Card>
       ) : null}
       {hasSteps || isCandidate ? (

@@ -73,6 +73,7 @@ describe('loadConfig', () => {
       webSearch: 'fake',
       emailFinder: 'fake',
       payments: 'fake',
+      payouts: 'fake',
       storage: 'local',
       notify: 'dev',
     });
@@ -374,6 +375,7 @@ describe('loadConfig: production', () => {
       webSearch: 'off',
       emailFinder: 'off',
       payments: 'off',
+      payouts: 'off',
       storage: 'local',
       notify: 'webhook',
     });

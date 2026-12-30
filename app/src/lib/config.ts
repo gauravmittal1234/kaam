@@ -121,6 +121,9 @@ const schema = z.object({
   // The secret given to Razorpay with our notice address, /api/payments/razorpay/notice.
   RAZORPAY_WEBHOOK_SECRET: optionalString,
   PAYMENTS_LIVE: optionalString,
+  // Money to insiders. It has its own yes: taking money does not allow sending any.
+  PAYOUTS_ADAPTER: z.enum(['fake', 'off']).optional(),
+  PAYOUTS_LIVE: optionalString,
   // The first day (in India, as 2027-02-01) of plans and passes: /plans and /hiring/plans.
   // Unset, there are none: no page, no link and no monthly limit. Who joined before this day
   // keeps what they had, so once plans are open it must not be moved later.
@@ -249,6 +252,7 @@ export interface Config {
     mail: 'dev' | 'gmail' | 'fake' | 'off';
     emailFinder: 'fake' | 'hunter' | 'off';
     payments: 'fake' | 'razorpay' | 'off';
+    payouts: 'fake' | 'off';
     storage: 'local';
     notify: 'dev' | 'webhook' | 'resend';
   };
@@ -257,6 +261,8 @@ export interface Config {
   razorpay:
     | { keyId: string; keySecret: string; webhookSecret: string | undefined; isLive: boolean }
     | undefined;
+  /** Real money may be sent to insiders. Off unless PAYOUTS_LIVE is exactly yes. */
+  arePayoutsLive: boolean;
   /** The first day of plans and passes in India ("2027-02-01"), or null: there are none. */
   plansOpenFrom: string | null;
   /** The free six months for the first companies. Off unless FOUNDING_OFFER is exactly yes. */
@@ -364,6 +370,7 @@ function productionProblems(
       ['MAIL_ADAPTER', 'gmail or off'],
       ['EMAIL_FINDER_ADAPTER', 'hunter or off'],
       ['PAYMENTS_ADAPTER', 'off'],
+      ['PAYOUTS_ADAPTER', 'off'],
     ] as const
   ).filter(([name]) => values[name] === 'fake');
   for (const [name, allowed] of fakes) {
@@ -608,6 +615,7 @@ export function loadConfig(options: LoadConfigOptions = {}): Config {
       mail: standIn(values.MAIL_ADAPTER, 'dev'),
       emailFinder: standIn(values.EMAIL_FINDER_ADAPTER, 'fake'),
       payments: standIn(values.PAYMENTS_ADAPTER, 'fake'),
+      payouts: standIn(values.PAYOUTS_ADAPTER, 'fake'),
       storage: values.STORAGE_ADAPTER,
       notify,
     },
@@ -621,6 +629,7 @@ export function loadConfig(options: LoadConfigOptions = {}): Config {
             isLive: values.RAZORPAY_KEY_ID.startsWith('rzp_live_'),
           }
         : undefined,
+    arePayoutsLive: values.PAYOUTS_LIVE === 'yes',
     plansOpenFrom: values.PLANS_OPEN_FROM ?? null,
     isFoundingOffered: values.FOUNDING_OFFER === 'yes',
     emailFinderCreditsPerMonth: values.EMAIL_FINDER_CREDITS_PER_MONTH,
