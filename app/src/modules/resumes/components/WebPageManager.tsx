@@ -369,7 +369,7 @@ export function WebPageManager({
                   showStage();
                 }}
               >
-                Go to Work
+                Add my work
               </Button>
             </>
           }

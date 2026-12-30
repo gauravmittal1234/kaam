@@ -489,7 +489,7 @@ test('a page with nothing but a name is asked about before it goes up', async ({
   await expect(warning).toContainText(
     'Your page shows only your name. Add a job or a project first.',
   );
-  await warning.getByRole('button', { name: 'Go to Work' }).click();
+  await warning.getByRole('button', { name: 'Add my work' }).click();
   await expect(warning).toHaveCount(0);
   await expect(page.getByLabel('You in one line')).toBeVisible();
   await expect(page.getByTestId('web-link')).toHaveCount(0);
