@@ -136,6 +136,14 @@
 
 @media (max-width: 640px) {
   .settings {
-    margin-top: -12px;
+    margin-top: -16px;
+  }
+}
+@media (max-width: 640px) {
+  .pages {
+    margin-inline: calc(-1 * var(--gutter));
+    padding-inline: var(--gutter);
+    border-color: var(--line);
+    background: var(--surface);
   }
 }

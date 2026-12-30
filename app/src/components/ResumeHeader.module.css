@@ -26,7 +26,8 @@
   .tabs {
     margin-inline: calc(-1 * var(--gutter));
     padding-inline: var(--gutter);
-    border-bottom: 1px solid var(--line2);
+    border-bottom: 1px solid var(--line);
+    background: var(--surface);
   }
   .tabs nav > a {
     gap: 4px;
@@ -40,6 +41,6 @@
 @media (max-width: 640px) {
   /* The tabs hang from the bar at the top of the screen. */
   .head {
-    margin-top: -12px;
+    margin-top: -16px;
   }
 }

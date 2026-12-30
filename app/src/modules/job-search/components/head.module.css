@@ -35,9 +35,6 @@
     background: var(--surface);
     border-color: var(--line);
   }
-  .places a {
-    min-height: 44px;
-  }
   .places a svg {
     display: none;
   }

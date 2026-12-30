@@ -10,8 +10,12 @@
   border-bottom: 1px solid var(--line2);
 }
 @media (max-width: 640px) {
+  /* The strip under the top bar, as on Jobs, Resume and Account. */
   .tabs {
-    margin-top: -12px;
+    margin: -16px calc(-1 * var(--gutter)) 0;
+    padding-inline: var(--gutter);
+    border-color: var(--line);
+    background: var(--surface);
   }
 }
 .section {
