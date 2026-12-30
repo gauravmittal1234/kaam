@@ -43,6 +43,8 @@ export {
   saveWords,
 } from './prepare';
 export {
+  askTrial,
+  endTrial,
   getNaukriResume,
   listLeftOut,
   makeJobFile,

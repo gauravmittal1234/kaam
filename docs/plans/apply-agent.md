@@ -195,7 +195,10 @@ comes with a `profileResume`: its application is half way, and the profile stays
 One Naukri application holds the profile from `updating_resume` until it is over: applied or stopped. While it
 waits for the person, or ended as `unconfirmed` and they have not said how, no other one on Naukri starts.
 
-**`restore`** `{ site: 'naukri', resume: { name, url, version }, leaseUntil }`: put the person's usual resume back.
+**`restore`** `{ site: 'naukri', purpose, resume: { name, url, version }, leaseUntil }`: put this one resume on the profile, with no
+application. `purpose: 'usual'` puts the person's usual one back. `purpose: 'try'` is the update they asked for to see that
+it works. The steps and the report are the same for both; only the words in the panel differ. A tried one stays until the
+person says "Put my usual one back", or for a day.
 `next` gives it when a job's resume is, or may be, on the profile and no Naukri application waits, runs or is half
 way. It also comes after a stop, and after they switched Naukri off, so keep asking `next` with `naukri` in `sites`. It is
 leased like a task, and nothing else is given meanwhile. Doing it twice does no harm. Upload it as in steps 3 and 4,
@@ -212,7 +215,7 @@ press nothing else, and report to:
 `GET /api/panel/apply/restore/resume` and `GET /api/panel/apply/:id/profile-resume` are the addresses in `url`. They answer
 only the browser that has the lease.
 
-In the list, `restore` is null or `{ site, state }`: `held` (an application is not over), `due`, `running`, or
+In the list, `restore` is null or `{ site, purpose, state }`: `held` (an application is not over), `due`, `running`, or
 `failed` (it waits for the person).
 
 **To check in the first real run:** whether employers applied to earlier see the new resume after it is replaced.

@@ -2,7 +2,7 @@
 -- Author: kaam-build
 -- Database: postgres/primary
 -- Purpose: Every major portal in the queue, more reasons why one needs the person, and the first one sent on each site
--- Rollback: ALTER TABLE apply_tasks DROP COLUMN resumed, DROP COLUMN applied_on, DROP COLUMN confirmed_by; ALTER TABLE apply_site_choices DROP COLUMN first_sent_at, DROP COLUMN browser_at; the constraints as in 20261231_0530_create_apply_tasks
+-- Rollback: ALTER TABLE apply_tasks DROP COLUMN resumed, DROP COLUMN applied_on, DROP COLUMN confirmed_by; ALTER TABLE apply_site_choices DROP COLUMN first_sent_at, DROP COLUMN browser_at; the constraints as in 20261231_1010_create_apply_tasks
 
 ALTER TABLE apply_tasks
   -- The last press was reported, and then the site asked something. Apply is not pressed again.

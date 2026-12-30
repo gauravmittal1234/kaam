@@ -1,5 +1,6 @@
 import type { Engagement, WorkMode } from '@/lib/engagement';
 import { sqlPool } from '@/lib/db/tx';
+import { getLogger } from '@/lib/logger';
 import { companyIsReviewedSql, companyMayBeWrittenToSql } from '@/modules/companies';
 import { levelOf, roleFamilyOf } from '@/modules/matching';
 import type { IndiaFit, RoleProvider } from '@/modules/roles';
@@ -7,7 +8,8 @@ import type { IndiaFit, RoleProvider } from '@/modules/roles';
 /**
  * Every open job Rolish may show to anybody, small enough to keep in memory: no descriptions.
  * Lists, counts and the market are worked out from it, so a filter costs a walk over some
- * thousand rows and no query. Read again as soon as a role, a company or a reading changed.
+ * thousand rows and no query. What changed since is read again as soon as a role, a company or a
+ * reading changed; with many jobs, only what changed.
  *
  * Jobs that closed within the last weeks are in it too, with `closedAt`: only hiring over time
  * reads those. A job somebody added for themselves is never in it.
@@ -26,6 +28,9 @@ export interface CatalogueJob {
   family: string | null;
   level: number;
   yearsMin: number | null;
+  yearsMax: number | null;
+  /** False: it is new or has changed, and its text is read in the next minutes. */
+  isRead: boolean;
   skills: string[];
   engagement: Engagement | null;
   contractMonths: number | null;
@@ -55,6 +60,7 @@ export interface CatalogueJob {
 
 export interface Catalogue {
   jobs: CatalogueJob[];
+  /** The ones open now, the newest first. */
   open: CatalogueJob[];
   byId: Map<number, CatalogueJob>;
   /** When Rolish first read any of them. Before it, only what was still open is known. */
@@ -82,7 +88,31 @@ function yearly(pay: CatalogueJob['pay'], engagement: Engagement | null, amount:
   return pay.interval === 'year' ? amount : pay.interval === 'month' ? amount * 12 : null;
 }
 
-let held: { catalogue: Catalogue; at: number } | null = null;
+/** With fewer jobs than this, all of them are read again each time. */
+const SMALL = 2000;
+/** All of them are read again this often: jobs that closed long ago drop out. */
+const WHOLE_MS = 6 * 3_600_000;
+/** A round writes the time it began, and may take this long until it is done. */
+const OVERLAP_MS = 20 * 60_000;
+/** More changes than this are not worth telling apart. */
+const MANY_CHANGES = 20_000;
+/** With many jobs, a list no older than this is shown while the changes are being read, */
+const PATIENCE_MS = 60_000;
+/** and they are read no more often than this. */
+const REST_MS = 15_000;
+/** Read in parts, so that a page asked for meanwhile is not kept waiting. */
+const PART = 5000;
+
+interface Held {
+  catalogue: Catalogue;
+  at: number;
+  /** By the clock of the machine: when all was read last, and when anything was. */
+  wholeAt: number;
+  readAt: number;
+  /** The job that each further posting of it stands under. */
+  under: Map<number, number>;
+}
+let held: Held | null = null;
 let reading: Promise<Catalogue> | null = null;
 
 /** Changes with anything the catalogue shows. Every part of it comes from an index. */
@@ -99,21 +129,116 @@ async function readVersion(): Promise<string> {
   return rows[0]?.version ?? '';
 }
 
-export async function getCatalogue(now: Date = new Date()): Promise<Catalogue> {
+export async function getCatalogue(
+  now: Date = new Date(),
+  { small = SMALL, patience = PATIENCE_MS }: { small?: number; patience?: number } = {},
+): Promise<Catalogue> {
   const version = await readVersion();
   if (held && held.catalogue.version === version && now.getTime() - held.at < OLDEST_MS) {
     return held.catalogue;
   }
+  const age = held ? Date.now() - held.readAt : Infinity;
+  const mayWait =
+    held !== null &&
+    held.catalogue.jobs.length >= small &&
+    isOneDatabase(held.catalogue.version, version) &&
+    now.getTime() >= held.at &&
+    age < patience;
+  if (held && mayWait && (reading || age < REST_MS)) return held.catalogue;
   // Several pages asking at once share one reading.
-  reading ??= readAll(version, now)
-    .then((catalogue) => {
-      held = { catalogue, at: now.getTime() };
-      return catalogue;
+  reading ??= refresh(version, now, small)
+    .then((next) => {
+      held = next;
+      return next.catalogue;
     })
     .finally(() => {
       reading = null;
     });
+  if (held && mayWait) {
+    reading.catch((error: unknown) => getLogger().warn('job_search.list_not_read', { err: error }));
+    return held.catalogue;
+  }
   return reading;
+}
+
+/** A version begins with the name of its database: tests have several. */
+const isOneDatabase = (a: string, b: string) => a.split('/')[0] === b.split('/')[0];
+
+async function refresh(version: string, now: Date, small: number): Promise<Held> {
+  const readAt = Date.now();
+  const before = held;
+  if (
+    before &&
+    isOneDatabase(before.catalogue.version, version) &&
+    before.catalogue.jobs.length >= small
+  ) {
+    const isDue = readAt - before.wholeAt >= WHOLE_MS;
+    const changed = isDue ? null : await listChanged(new Date(before.readAt - OVERLAP_MS));
+    if (changed && changed.length < MANY_CHANGES) {
+      const byId = new Map(before.catalogue.byId);
+      const under = new Map(before.under);
+      const again = new Set<number>();
+      for (const { id, keeper } of changed) {
+        again
+          .add(id)
+          .add(keeper)
+          .add(under.get(id) ?? id);
+        under.delete(id);
+      }
+      for (const id of again) byId.delete(id);
+      await readJobs([...again], now, byId, under);
+      const next = built(byId, version);
+      if (await isWhole(next)) {
+        return { catalogue: next, at: now.getTime(), wholeAt: before.wholeAt, readAt, under };
+      }
+    }
+  }
+  const byId = new Map<number, CatalogueJob>();
+  const under = new Map<number, number>();
+  await readJobs(null, now, byId, under);
+  return { catalogue: built(byId, version), at: now.getTime(), wholeAt: readAt, readAt, under };
+}
+
+/** The roles that changed since, or whose company or reading did. Those posted here always. */
+async function listChanged(since: Date): Promise<{ id: number; keeper: number }[]> {
+  const { rows } = await sqlPool().query<{ id: number; keeper: number }>(
+    `SELECT id, coalesce(duplicate_of_role_id, id) AS keeper FROM roles WHERE id IN (
+       SELECT id FROM roles WHERE updated_at >= $1
+       UNION SELECT role_id FROM role_facts WHERE updated_at >= $1
+       UNION SELECT r.id FROM roles r INNER JOIN companies c ON c.id = r.company_id
+         WHERE c.updated_at >= $1
+       UNION SELECT role_id FROM posted_roles)
+     LIMIT $2`,
+    [since, MANY_CHANGES],
+  );
+  return rows;
+}
+
+const SHOWN = `r.owner_user_id IS NULL AND r.provider <> 'direct'
+  AND r.duplicate_of_role_id IS NULL`;
+const COMPANY = `INNER JOIN companies c
+  ON c.id = r.company_id AND c.deleted_at IS NULL AND NOT c.is_private`;
+
+/** Does it hold the open jobs that the database does? A change that slipped by shows here. */
+async function isWhole({ open }: Catalogue): Promise<boolean> {
+  const { rows } = await sqlPool().query<{ count: number; sum: string }>(
+    `SELECT count(*)::int AS count, coalesce(sum(r.id), 0) AS sum FROM roles r ${COMPANY}
+     WHERE ${SHOWN} AND r.closed_at IS NULL`,
+  );
+  const sum = open.reduce((all, job) => all + job.id, 0);
+  return rows[0]?.count === open.length && Number(rows[0].sum) === sum;
+}
+
+function built(byId: Map<number, CatalogueJob>, version: string): Catalogue {
+  const jobs = [...byId.values()].sort((a, b) => a.id - b.id);
+  const open = jobs
+    .filter((job) => job.closedAt === null)
+    .sort((a, b) => (b.postedAt ?? 0) - (a.postedAt ?? 0) || b.id - a.id);
+  const readingSince =
+    jobs.length > 0
+      ? jobs.reduce((least, job) => Math.min(least, job.firstSeenAt), Infinity)
+      : null;
+  return { jobs, open, byId, readingSince, version };
 }
 
 interface RoleRow {
@@ -126,6 +251,8 @@ interface RoleRow {
   title: string;
   department: string | null;
   years_min: number | null;
+  years_max: number | null;
+  is_read: boolean;
   skills: string[] | null;
   engagement: Engagement | null;
   contract_months: number | null;
@@ -135,7 +262,6 @@ interface RoleRow {
   posted_at: Date | null;
   first_seen_at: Date;
   closed_at: Date | null;
-  duplicate_of: number | null;
   pay_min: number | null;
   pay_max: number | null;
   pay_currency: string | null;
@@ -146,122 +272,158 @@ interface RoleRow {
   provider: RoleProvider;
 }
 
-async function readAll(version: string, now: Date): Promise<Catalogue> {
+interface PlaceRow {
+  role_id: number;
+  name: string;
+  city: string | null;
+}
+
+/** One copy of every text and list that many jobs share. */
+function sharer() {
+  const texts = new Map<string, string>();
+  const lists = new Map<string, string[]>();
+  const text = <Text extends string | null>(value: Text): Text => {
+    if (value === null) return value;
+    const known = texts.get(value);
+    if (known === undefined) texts.set(value, value);
+    return (known ?? value) as Text;
+  };
+  const list = (values: string[]): string[] => {
+    const key = values.join('\n');
+    const known = lists.get(key) ?? values.map(text);
+    lists.set(key, known);
+    return known;
+  };
+  return { text, list };
+}
+
+/** Reads these jobs, or all of them, into `byId`, and their further postings into `under`. */
+async function readJobs(
+  ids: number[] | null,
+  now: Date,
+  byId: Map<number, CatalogueJob>,
+  under: Map<number, number>,
+): Promise<void> {
   const since = new Date(now.getTime() - WEEKS_KEPT * 7 * 86_400_000);
-  const shown = `r.owner_user_id IS NULL AND r.provider <> 'direct'
-    AND (r.closed_at IS NULL OR coalesce(r.posted_at, r.first_seen_at) >= $1)`;
-  const [roles, places] = await Promise.all([
-    sqlPool().query<RoleRow>(
+  const share = sharer();
+  for (let after = 0; ;) {
+    const { rows } = await sqlPool().query<RoleRow>(
       `SELECT r.id, r.company_id, c.name AS company_name, ${companyIsReviewedSql('c')} AS is_reviewed,
               ${companyMayBeWrittenToSql('c')} AS may_write,
               coalesce(c.email_domain, c.website_domain) AS domain, r.title, r.department,
-              f.years_min, f.skills, r.engagement, r.contract_months, r.employment_type,
+              f.years_min, f.years_max, f.skills,
+              coalesce(f.content_hash = r.content_hash, false) AS is_read,
+              r.engagement, r.contract_months, r.employment_type,
               p.work_mode, r.india_fit, r.posted_at, r.first_seen_at, r.closed_at,
-              r.duplicate_of_role_id AS duplicate_of, r.pay_min, r.pay_max, r.pay_currency,
+              r.pay_min, r.pay_max, r.pay_currency,
               r.pay_interval, c.industry, c.funding_stage, c.size_band, r.provider
-       FROM roles r
-       INNER JOIN companies c ON c.id = r.company_id AND c.deleted_at IS NULL AND NOT c.is_private
+       FROM roles r ${COMPANY}
        LEFT JOIN role_facts f ON f.role_id = r.id
        LEFT JOIN posted_roles p ON p.role_id = r.id
-       WHERE ${shown}
-       ORDER BY r.id`,
-      [since],
-    ),
-    sqlPool().query<{ role_id: number; name: string; city: string | null }>(
-      `SELECT l.role_id, l.name, l.india_city AS city
-       FROM role_locations l INNER JOIN roles r ON r.id = l.role_id
-       WHERE l.deleted_at IS NULL AND ${shown}
-       ORDER BY l.role_id, l.position`,
-      [since],
-    ),
-  ]);
-  const placesOf = new Map<number, { name: string; city: string | null }[]>();
-  for (const { role_id, name, city } of places.rows) {
-    const list = placesOf.get(role_id);
-    if (list) list.push({ name, city });
-    else placesOf.set(role_id, [{ name, city }]);
+       WHERE ${SHOWN} AND r.id > $2 AND ($3::int[] IS NULL OR r.id = ANY($3::int[]))
+         AND (r.closed_at IS NULL OR coalesce(r.posted_at, r.first_seen_at) >= $1)
+       ORDER BY r.id LIMIT $4`,
+      [since, after, ids, PART],
+    );
+    const last = rows.at(-1);
+    if (!last) return;
+    // Identical postings are one job, in every place that any of them names.
+    const further = await sqlPool().query<{ id: number; keeper: number; fit: IndiaFit }>(
+      `SELECT id, duplicate_of_role_id AS keeper, india_fit AS fit FROM roles
+       WHERE duplicate_of_role_id = ANY($1::int[]) AND closed_at IS NULL ORDER BY id`,
+      [rows.map((row) => row.id)],
+    );
+    const groups = new Map(rows.map((row) => [row.id, { ids: [row.id], fits: [row.india_fit] }]));
+    for (const { id, keeper, fit } of further.rows) {
+      under.set(id, keeper);
+      groups.get(keeper)?.ids.push(id);
+      groups.get(keeper)?.fits.push(fit);
+    }
+    const places = await sqlPool().query<PlaceRow>(
+      `SELECT role_id, name, india_city AS city FROM role_locations
+       WHERE role_id = ANY($1::int[]) AND deleted_at IS NULL ORDER BY role_id, position`,
+      [[...groups.values()].flatMap((group) => group.ids)],
+    );
+    const placesOf = new Map<number, PlaceRow[]>();
+    for (const place of places.rows) {
+      const list = placesOf.get(place.role_id);
+      if (list) list.push(place);
+      else placesOf.set(place.role_id, [place]);
+    }
+    for (const row of rows) {
+      const group = groups.get(row.id)!;
+      const all = group.ids.flatMap((id) => placesOf.get(id) ?? []);
+      byId.set(row.id, toJob(row, all, group.fits, share));
+    }
+    if (rows.length < PART) return;
+    after = last.id;
   }
-  // Identical postings are one job, in every place that any of them names.
-  const others = new Map<number, RoleRow[]>();
-  for (const row of roles.rows) {
-    if (row.duplicate_of === null || row.closed_at !== null) continue;
-    others.set(row.duplicate_of, [...(others.get(row.duplicate_of) ?? []), row]);
-  }
-  const jobs = roles.rows.flatMap((row): CatalogueJob[] => {
-    if (row.duplicate_of !== null) return [];
-    const group = [row, ...(others.get(row.id) ?? [])];
-    const all = group.flatMap((each) => placesOf.get(each.id) ?? []);
-    const fits = group.map((each) => each.india_fit);
-    const pay =
-      row.pay_currency && row.pay_interval
-        ? {
-            min: row.pay_min,
-            max: row.pay_max,
-            currency: row.pay_currency,
-            interval: row.pay_interval,
-          }
-        : null;
-    const cities = [...new Set(all.flatMap(({ city }) => (city ? [city] : [])))].sort();
-    const names = [...new Set(all.map(({ name }) => name))];
-    const remote = fits.includes('remote_india')
-      ? ('india' as const)
-      : fits.includes('remote_unclear')
-        ? ('unclear' as const)
-        : null;
-    return [
-      {
-        id: row.id,
-        companyId: row.company_id,
-        companyName: row.company_name,
-        isCompanyReviewed: row.is_reviewed,
-        mayBeWrittenTo: row.may_write,
-        unreviewedDomain: row.may_write ? null : row.domain,
-        title: row.title,
-        department: row.department,
-        family: roleFamilyOf(row.title),
-        level: levelOf(row.title),
-        yearsMin: row.years_min,
-        skills: row.skills ?? [],
-        engagement: row.engagement,
-        contractMonths: row.contract_months,
-        employmentType: row.employment_type,
-        workMode: row.work_mode,
-        cities,
-        places: names,
-        isInIndia: fits.includes('india') || fits.includes('remote_india'),
-        remote,
-        postedAt: row.posted_at?.getTime() ?? null,
-        firstSeenAt: row.first_seen_at.getTime(),
-        closedAt: row.closed_at?.getTime() ?? null,
-        pay,
-        payLowInr: yearly(pay, row.engagement, row.pay_min ?? row.pay_max),
-        payTopInr: yearly(pay, row.engagement, row.pay_max ?? row.pay_min),
-        industry: row.industry,
-        fundingStage: row.funding_stage,
-        sizeBand: row.size_band,
-        provider: row.provider,
-        words: plainWords(
-          [
-            row.title,
-            row.department ?? '',
-            row.company_name,
-            ...cities,
-            ...names,
-            remote ? 'remote' : '',
-          ].join(' '),
-        ),
-      },
-    ];
-  });
-  const open = jobs.filter((job) => job.closedAt === null);
+}
+
+function toJob(
+  row: RoleRow,
+  all: PlaceRow[],
+  fits: IndiaFit[],
+  share: ReturnType<typeof sharer>,
+): CatalogueJob {
+  const pay =
+    row.pay_currency && row.pay_interval
+      ? {
+          min: row.pay_min,
+          max: row.pay_max,
+          currency: row.pay_currency,
+          interval: row.pay_interval,
+        }
+      : null;
+  const cities = [...new Set(all.flatMap(({ city }) => (city ? [city] : [])))].sort();
+  const names = [...new Set(all.map(({ name }) => name))];
+  const remote = fits.includes('remote_india')
+    ? ('india' as const)
+    : fits.includes('remote_unclear')
+      ? ('unclear' as const)
+      : null;
   return {
-    jobs,
-    open,
-    byId: new Map(jobs.map((job) => [job.id, job])),
-    readingSince:
-      jobs.length > 0
-        ? jobs.reduce((least, job) => Math.min(least, job.firstSeenAt), Infinity)
-        : null,
-    version,
+    id: row.id,
+    companyId: row.company_id,
+    companyName: share.text(row.company_name),
+    isCompanyReviewed: row.is_reviewed,
+    mayBeWrittenTo: row.may_write,
+    unreviewedDomain: row.may_write ? null : share.text(row.domain),
+    title: row.title,
+    department: share.text(row.department),
+    family: roleFamilyOf(row.title),
+    level: levelOf(row.title),
+    yearsMin: row.years_min,
+    yearsMax: row.years_max,
+    isRead: row.is_read,
+    skills: share.list(row.skills ?? []),
+    engagement: row.engagement,
+    contractMonths: row.contract_months,
+    employmentType: share.text(row.employment_type),
+    workMode: row.work_mode,
+    cities: share.list(cities),
+    places: share.list(names),
+    isInIndia: fits.includes('india') || fits.includes('remote_india'),
+    remote,
+    postedAt: row.posted_at?.getTime() ?? null,
+    firstSeenAt: row.first_seen_at.getTime(),
+    closedAt: row.closed_at?.getTime() ?? null,
+    pay,
+    payLowInr: yearly(pay, row.engagement, row.pay_min ?? row.pay_max),
+    payTopInr: yearly(pay, row.engagement, row.pay_max ?? row.pay_min),
+    industry: share.text(row.industry),
+    fundingStage: share.text(row.funding_stage),
+    sizeBand: share.text(row.size_band),
+    provider: row.provider,
+    words: plainWords(
+      [
+        row.title,
+        row.department ?? '',
+        row.company_name,
+        ...cities,
+        ...names,
+        remote ? 'remote' : '',
+      ].join(' '),
+    ),
   };
 }

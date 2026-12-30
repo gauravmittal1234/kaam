@@ -136,7 +136,8 @@ async function read(
   );
   const linkOf = new Map(links.map((row) => [row.id, row.apply_url]));
   const jobs = candidates.filter((job) => linkOf.has(job.id));
-  const companyIds = [...new Set(jobs.map((job) => job.companyId))];
+  const firstOf = new Map(jobs.map((job) => [job.companyId, job]));
+  const companyIds = [...firstOf.keys()];
   const logos = await getCompanyLogos(companyIds);
   const all = jobs.map((job): PageJob => {
     const isPostedHere = job.provider === 'kaam';
@@ -165,9 +166,7 @@ async function read(
   const bySlug = new Map<string, PageCompany>();
   // The older company keeps the plain address when two have the same name.
   for (const id of companyIds.sort((a, b) => a - b)) {
-    const { companyName: name, isCompanyReviewed: isReviewed } = jobs.find(
-      (job) => job.companyId === id,
-    )!;
+    const { companyName: name, isCompanyReviewed: isReviewed } = firstOf.get(id)!;
     const plain = slugOf(name) || `company-${id}`;
     const slug = bySlug.has(plain) ? `${plain}-${id}` : plain;
     const company = {

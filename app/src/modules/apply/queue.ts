@@ -19,10 +19,12 @@ import { loadFinds } from './queries';
 import * as p from './profile-queries';
 import {
   describeJobFile,
+  describeTrial,
   describeUsual,
+  isLookedAt,
   isStillNeeded,
   makeJobFile,
-  makeUsualFile,
+  makeRestoreFile,
   putResumeChoice,
   resumeChoiceSchema,
 } from './profile-resume';
@@ -483,18 +485,24 @@ async function loadGoing(
   );
 }
 
-/** A job's resume is on their profile and no application on Naukri needs it or waits for its own. */
+/**
+ * A job's resume is on their profile and no application on Naukri needs it or waits for its own.
+ * Or they asked for one update alone, which goes before the line.
+ */
 async function isRestoreDue(tx: Sql, userId: number, now: Date): Promise<boolean> {
   const profile = await p.loadProfileResume(tx, userId);
-  if (profile.jobSince === null || profile.usualKind === null) return false;
+  const isTrial = profile.trial === 'asked';
+  if ((profile.jobSince === null && !isTrial) || profile.usualKind === null) return false;
   if (profile.failedReason !== null || profile.leasedBy !== null) return false;
   if (await q.hasLiveLease(tx, userId)) return false;
   const naukri = (await q.loadChoices(tx, userId)).find(({ site }) => site === 'naukri');
-  if (naukri?.offReason === 'blocked') return false;
+  if (naukri?.offReason === 'blocked' || (isTrial && (!naukri || naukri.offReason))) return false;
+  if (isLookedAt(profile, now)) return false;
   const holder = profile.taskId === null ? null : await q.loadTask(tx, userId, profile.taskId);
   if (isStillNeeded(holder, now)) return false;
   // An older one whose form is open, or that Naukri has half of, sends what is on the profile too.
   if (await q.isHalfWay(tx, userId, 'naukri')) return false;
+  if (isTrial) return true;
   return (await loadGoing(tx, userId, [NAUKRI], now)).length === 0;
 }
 
@@ -505,17 +513,21 @@ async function leaseRestoreFor(
   now: Date,
 ): Promise<RestoreTask | null> {
   if (!(await withQueue(userId, now, (tx) => isRestoreDue(tx, userId, now)))) return null;
-  const file = await describeUsual(userId, await p.loadProfileResume(sqlPool(), userId));
+  const profile = await p.loadProfileResume(sqlPool(), userId);
+  const purpose = profile.trial === 'asked' ? 'try' : 'usual';
+  const file = await (purpose === 'try' ? describeTrial(userId) : describeUsual(userId, profile));
   if (!file) return null;
   const until = new Date(now.getTime() + LEASE_MS);
   const isLeased = await withQueue(userId, now, async (tx) => {
     if (!(await isRestoreDue(tx, userId, now))) return false;
+    const isTrial = (await p.loadProfileResume(tx, userId)).trial === 'asked';
+    if (isTrial !== (purpose === 'try')) return false;
     await p.leaseRestore(tx, userId, { by: browserId, until, version: file.version }, now);
     return true;
   });
   const url = `${getConfig().appUrl}/api/panel/apply/restore/resume`;
   return isLeased
-    ? { site: 'naukri', resume: { ...file, url }, leaseUntil: until.toISOString() }
+    ? { site: 'naukri', purpose, resume: { ...file, url }, leaseUntil: until.toISOString() }
     : null;
 }
 
@@ -593,6 +605,7 @@ export async function listForRunner(userId: number, now = new Date()): Promise<R
   ]);
   const restoreState = () => {
     if (profile.leasedBy !== null) return 'running';
+    if (isLookedAt(profile, now)) return 'held';
     const holder = all.find(({ id }) => id === profile.taskId);
     if (isStillNeeded(holder, now)) return 'held';
     const naukri = choices.find(({ site }) => site === 'naukri');
@@ -642,7 +655,14 @@ export async function listForRunner(userId: number, now = new Date()): Promise<R
       }))
       .slice(0, 50),
     sites: RUNNER_SITES.map(siteOf),
-    restore: profile.jobSince === null ? null : { site: 'naukri', state: restoreState() },
+    restore:
+      profile.jobSince === null && profile.trial !== 'asked'
+        ? null
+        : {
+            site: 'naukri',
+            purpose: profile.trial === 'asked' ? 'try' : 'usual',
+            state: restoreState(),
+          },
   };
 }
 
@@ -715,7 +735,7 @@ async function reportProfile(
   });
 }
 
-/** How putting back their usual resume went. */
+/** How it went with the one resume: put back, or tried. */
 export async function reportRestore(
   userId: number,
   browserId: number,
@@ -726,14 +746,20 @@ export async function reportRestore(
     const profile = await p.loadProfileResume(tx, userId);
     if (profile.leasedBy !== browserId) {
       // Said twice, or the person did it themself meanwhile.
-      if (report.state === 'restored' && profile.jobSince === null && profile.putBackAt) return;
+      const isDone = profile.trial === 'there' || (profile.jobSince === null && profile.putBackAt);
+      if (report.state === 'restored' && isDone) return;
       throw errors.conflict('This is no longer with this browser. Do not upload.');
     }
     if (report.state === 'restored') {
-      const file = { name: (await describeUsual(userId, profile))?.name ?? '' };
-      if (report.version !== profile.restoreVersion || !isSameName(report.fileName, file.name)) {
-        throw errors.conflict('That is not their usual resume.');
+      const isTrial = profile.trial === 'asked';
+      const file = await (isTrial ? describeTrial(userId) : describeUsual(userId, profile));
+      if (
+        report.version !== profile.restoreVersion ||
+        !isSameName(report.fileName, file?.name ?? '')
+      ) {
+        throw errors.conflict('That is not the resume that was given.');
       }
+      if (isTrial) return p.markTried(tx, userId, shownText(report), now);
       return p.markPutBack(tx, userId, shownText(report), now);
     }
     if (report.reason === 'blocked') {
@@ -751,7 +777,7 @@ export async function getRestoreFile(
   now = new Date(),
 ): Promise<MadeFile> {
   const profile = await withQueue(userId, now, (tx) => p.loadProfileResume(tx, userId));
-  const file = profile.leasedBy === browserId ? await makeUsualFile(userId) : null;
+  const file = profile.leasedBy === browserId ? await makeRestoreFile(userId, profile) : null;
   if (!file || file.version !== profile.restoreVersion) {
     throw errors.notFound('That file was not found.');
   }

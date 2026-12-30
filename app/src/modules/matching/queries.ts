@@ -1,5 +1,5 @@
 import type { Engagement, WorkMode } from '@/lib/engagement';
-import { and, eq, ne, sql, type SQL } from 'drizzle-orm';
+import { and, eq, lt, ne, sql, type SQL } from 'drizzle-orm';
 import type { AnyPgColumn } from 'drizzle-orm/pg-core';
 import { getDb, type DbOrTx } from '@/lib/db';
 import { companyIsReviewedSql, companyMayBeWrittenToSql } from '@/modules/companies';
@@ -69,10 +69,12 @@ export async function writeMatches(
   userId: number,
   matches: ComputedMatch[],
   now: Date,
+  /** Jobs whose stored match still stands. */
+  same: number[] = [],
 ): Promise<void> {
   await insertMatches(tx, userId, matches, now);
   // Roles this recompute did not consider: no longer the candidate's current matches.
-  const considered = matches.map((match) => match.roleId);
+  const considered = [...same, ...matches.map((match) => match.roleId)];
   await tx
     .update(roleMatches)
     .set({ isCurrent: false, updatedAt: now })
@@ -85,13 +87,41 @@ export async function writeMatches(
           : undefined,
       ),
     );
+  // One that was not considered for a month, and that they did nothing with, is of no more use.
+  await tx
+    .delete(roleMatches)
+    .where(
+      and(
+        eq(roleMatches.userId, userId),
+        eq(roleMatches.isCurrent, false),
+        eq(roleMatches.state, 'new'),
+        lt(roleMatches.updatedAt, new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000)),
+      ),
+    );
   await tx
     .insert(candidateMatchSummaries)
-    .values({ userId, computedAt: now, consideredCount: matches.length, updatedAt: now })
+    .values({ userId, computedAt: now, consideredCount: considered.length, updatedAt: now })
     .onConflictDoUpdate({
       target: candidateMatchSummaries.userId,
-      set: { computedAt: now, consideredCount: matches.length, updatedAt: now },
+      set: { computedAt: now, consideredCount: considered.length, updatedAt: now },
     });
+}
+
+/** Of these jobs, the ones with a current match and nothing new since: posting, places, company. */
+export async function loadUnchanged(
+  userId: number,
+  roleIds: number[],
+  since: Date,
+): Promise<number[]> {
+  const at = sql`${since.toISOString()}::timestamptz`;
+  const { rows } = await getDb().execute<{ id: number }>(sql`
+    SELECT r.id FROM role_matches m
+    INNER JOIN roles r ON r.id = m.role_id AND r.updated_at < ${at}
+    INNER JOIN companies c ON c.id = r.company_id AND c.updated_at < ${at}
+    WHERE m.user_id = ${userId} AND m.is_current AND m.role_id = ANY(${sql.param(roleIds)}::int[])
+      AND NOT EXISTS (SELECT 1 FROM roles d
+        WHERE d.duplicate_of_role_id = r.id AND d.updated_at >= ${at})`);
+  return rows.map((row) => row.id);
 }
 
 async function insertMatches(

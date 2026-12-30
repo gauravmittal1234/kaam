@@ -1,7 +1,7 @@
 import { getConfig } from '@/lib/config';
 import { closeDb } from '@/lib/db';
 import { getLogger } from '@/lib/logger';
-import { COMPANY_SEED_LIST, listBoardCompanies, upsertBoardCompany } from '@/modules/companies';
+import { curatedCompanies, listBoardCompanies, upsertBoardCompany } from '@/modules/companies';
 import { recomputeMatchesForUser } from '@/modules/matching';
 import { listConfirmedCandidateIds } from '@/modules/profile';
 import { getSyncSummary, syncCompanyRoles } from '@/modules/roles';
@@ -21,7 +21,7 @@ async function main(): Promise<void> {
   const adapter = getConfig().adapters.jobFeed;
   if (adapter !== 'live') log.warn('sync.not_live', { adapter });
   try {
-    for (const entry of COMPANY_SEED_LIST) await upsertBoardCompany(entry);
+    for (const entry of curatedCompanies()) await upsertBoardCompany(entry);
     const companies = await listBoardCompanies();
     const totals = { companies: companies.length, succeeded: 0, failed: 0, fetched: 0, skipped: 0 };
     const changes = { created: 0, updated: 0, closed: 0, reopened: 0 };

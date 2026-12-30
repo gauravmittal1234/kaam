@@ -89,6 +89,20 @@ describe('all jobs', () => {
     expect(await titles('?q=nothing+like+it')).toEqual([]);
   });
 
+  it('finds a job under its other names, and by its kind', async () => {
+    await open(lantern, 'Tele Sales Executive', { city: 'Pune' });
+    await open(lantern, 'Outlet Manager');
+    await open(lantern, 'Customer Care Executive');
+    await open(lantern, 'Trainee Engineer');
+    expect(await titles('?q=telecaller')).toEqual(['Tele Sales Executive']);
+    expect(await titles('?q=telecaller+pune')).toEqual(['Tele Sales Executive']);
+    expect(await titles('?q=telecaller+chennai')).toEqual([]);
+    expect(await titles('?q=store+manager')).toEqual(['Outlet Manager']);
+    expect(await titles('?q=customer+support+associate')).toEqual(['Customer Care Executive']);
+    expect(await titles('?q=graduate+engineer+trainee')).toEqual(['Trainee Engineer']);
+    expect(await titles('?kind=retail')).toEqual(['Outlet Manager']);
+  });
+
   it('counts each choice with the other filters as they are', async () => {
     const { counts, total } = await find('?city=Pune');
     expect(total).toBe(2);
@@ -118,6 +132,60 @@ describe('all jobs', () => {
       [id, ravi],
     );
     expect((await getCatalogue(MORNING)).byId.has(id)).toBe(false);
+  });
+});
+
+describe('the list, when only what changed is read again', () => {
+  const look = async () => {
+    const {
+      jobs,
+      open: now,
+      byId,
+    } = await getCatalogue(new Date(), {
+      small: 1,
+      patience: 0,
+    });
+    expect(byId.size).toBe(jobs.length);
+    return now.map((job) => `${job.title}: ${job.cities.join(', ')}`).sort();
+  };
+  const change = (words: string, values: unknown[]) =>
+    getPool().query(`UPDATE roles SET updated_at = now(), ${words}`, values);
+
+  it('follows a job that comes, changes, closes or is posted twice', async () => {
+    const first = await open(lantern, 'Teller', { city: 'Pune' });
+    const second = await open(lantern, 'Clerk', { city: 'Surat' });
+    expect(await look()).toEqual(['Clerk: Surat', 'Teller: Pune']);
+    const third = await open(tide, 'Guard', { city: 'Kochi' });
+    await change('title = $2 WHERE id = $1', [second, 'Senior Clerk']);
+    expect(await look()).toEqual(['Guard: Kochi', 'Senior Clerk: Surat', 'Teller: Pune']);
+    // The second is the first in another place, and then a job of its own again.
+    await change('duplicate_of_role_id = $2 WHERE id = $1', [second, first]);
+    expect(await look()).toEqual(['Guard: Kochi', 'Teller: Pune, Surat']);
+    await change('duplicate_of_role_id = NULL WHERE id = $1', [second]);
+    expect(await look()).toEqual(['Guard: Kochi', 'Senior Clerk: Surat', 'Teller: Pune']);
+    await change('closed_at = now() WHERE id = $1', [third]);
+    expect(await look()).toEqual(['Senior Clerk: Surat', 'Teller: Pune']);
+    await getPool().query('UPDATE companies SET deleted_at = now(), updated_at = now()');
+    expect(await look()).toEqual([]);
+  });
+
+  it('is shown as it was while the changes are read, for a minute at most', async () => {
+    await open(lantern, 'Teller', { city: 'Pune' });
+    await look();
+    await open(lantern, 'Clerk', { city: 'Surat' });
+    const now = new Date(Date.now() + 1000);
+    expect((await getCatalogue(now, { small: 1 })).open).toHaveLength(1);
+    expect((await getCatalogue(now, { small: 1, patience: 0 })).open).toHaveLength(2);
+  });
+
+  it('reads everything again when a change slipped by', async () => {
+    await open(lantern, 'Teller', { city: 'Pune' });
+    await look();
+    const late = await open(lantern, 'Clerk', { city: 'Surat' });
+    await getPool().query("UPDATE roles SET updated_at = now() - interval '2 days' WHERE id = $1", [
+      late,
+    ]);
+    expect(await look()).toEqual(['Clerk: Surat', 'Teller: Pune']);
   });
 });
 

@@ -1,3 +1,4 @@
+import { linesOf } from '@/lib/posting-signs';
 import { indiaCityOf } from '@/modules/roles/location';
 import type { FeedPay, PayInterval } from '@/ports/job-feed';
 
@@ -15,12 +16,7 @@ const fold = (text: string) =>
 export const holds = (text: string, value: string): boolean =>
   fold(value) !== '' && fold(text).includes(fold(value));
 
-/** Lines and sentences, for quoting one of them back. */
-export const linesOf = (text: string): string[] =>
-  text
-    .split(/\n+|(?<=[.!?।])(?<!\brs\.)\s+/i)
-    .map((line) => line.replace(/\s+/g, ' ').trim())
-    .filter(Boolean);
+export { linesOf } from '@/lib/posting-signs';
 
 // --- pay ---------------------------------------------------------------------------------
 

@@ -1,0 +1,34 @@
+{
+  "offset": 0,
+  "limit": 100,
+  "totalFound": 3,
+  "content": [
+    {
+      "id": "744000100000001",
+      "name": "Store Manager",
+      "releasedDate": "2026-12-30T12:45:51.710Z",
+      "company": { "identifier": "LanternLabs", "name": "Lantern Labs" },
+      "location": {
+        "city": "Pune",
+        "region": "MH",
+        "country": "in",
+        "remote": false,
+        "hybrid": false
+      },
+      "department": {},
+      "function": { "id": "sales", "label": "Sales" },
+      "typeOfEmployment": { "id": "permanent", "label": "Full-time" },
+      "visibility": "PUBLIC"
+    },
+    {
+      "id": "744000100000002",
+      "name": "Customer Support Associate",
+      "releasedDate": "2026-12-29T09:00:00.000Z",
+      "company": { "identifier": "LanternLabs", "name": "Lantern Labs" },
+      "location": { "city": "Chennai", "region": "TN", "country": "in", "remote": true },
+      "department": { "id": "1", "label": "Support" },
+      "typeOfEmployment": { "id": "permanent", "label": "Full-time" }
+    },
+    { "id": "744000100000003", "name": null }
+  ]
+}

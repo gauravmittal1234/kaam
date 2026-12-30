@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { enqueueUnique } from '@/lib/jobs/queue';
 import { registerJobHandler, registeredHandlers } from '@/lib/jobs/worker';
 import { listConfirmedCandidateIds } from '@/modules/profile';
+import { readNewPostings } from '@/modules/job-search/facts';
 import { ROLES_CHANGED_JOB } from '@/modules/roles';
 import { hasNotesToWrite } from './explain';
 import { EXPLAIN_USER_JOB, RECOMPUTE_USER_JOB } from './index';
@@ -45,9 +46,15 @@ if (!registeredHandlers()[EXPLAIN_USER_JOB]) {
 }
 
 if (!registeredHandlers()[ROLES_CHANGED_JOB]) {
-  registerJobHandler(ROLES_CHANGED_JOB, async () => {
-    for (const userId of await listConfirmedCandidateIds()) {
-      await enqueueUnique(RECOMPUTE_USER_JOB, { userId });
-    }
-  });
+  registerJobHandler(
+    ROLES_CHANGED_JOB,
+    async (_payload, job) => {
+      // Jobs are chosen by what their titles name: that is read first.
+      await readNewPostings({ signal: job.signal });
+      for (const userId of await listConfirmedCandidateIds()) {
+        await enqueueUnique(RECOMPUTE_USER_JOB, { userId });
+      }
+    },
+    { timeoutMs: RECOMPUTE_TIMEOUT_MS },
+  );
 }

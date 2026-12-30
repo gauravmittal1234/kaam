@@ -1,30 +1,38 @@
 import { createHash } from 'node:crypto';
 import { getDb } from '@/lib/db';
 import { getLogger } from '@/lib/logger';
+import { levelOf, roleFamilyOf } from '@/lib/title-kind';
+import { namesOfWork } from '@/lib/title-words';
 import { experienceYears } from '@/lib/work-years';
 import { getCompany } from '@/modules/companies';
 import type { DbOrTx } from '@/lib/db';
 import { errors } from '@/lib/errors';
 import { getConfirmedProfile, getOwnPay, getPreferences } from '@/modules/profile';
 import {
+  chooseRoleIds,
+  indiaCityOf,
   listAddedRoles,
   listMatchableRoles,
   listSharedRolesById,
   type MatchableRole,
+  type RoleWishes,
 } from '@/modules/roles';
 import { explainTopMatches } from './explain';
 import {
   loadSavedRoleIds,
+  loadUnchanged,
   loadSummary,
   lockCandidateMatches,
   writeAddedMatch,
   writeMatches,
   type ComputedMatch,
 } from './queries';
-import { scoreRole, type ScoreInput } from './score';
+import { coreTokens, scoreRole, type ScoreInput } from './score';
+import { levelFor } from './years';
 
 /**
- * Works out one candidate's matches against every open role. Run by a job when their
+ * Works out one candidate's matches against the open roles: every one while there are few, else
+ * those that could fit. Run by a job when their
  * profile, their preferences or the roles change; never while a page loads.
  *
  * The candidate's minimum pay is read here to compare with posted pay. It is used for
@@ -41,11 +49,22 @@ export interface RecomputeResult {
 
 const PAGE = 500;
 
+/**
+ * What each candidate was last scored by, and when. While it is the same, only jobs that are new
+ * or changed since are scored. Kept in memory on purpose: a release starts the worker again,
+ * and with other rules everything has to be scored once more.
+ */
+const lastScored = new Map<number, { by: string; at: number; allAt: number }>();
+/** Everything is scored again after this long. */
+const SCORED_FOR_MS = 7 * 24 * 60 * 60 * 1000;
+/** A round of reading writes the time it began, and may take this long. */
+const OVERLAP_MS = 20 * 60 * 1000;
+
 /** Scores roles for one candidate. Null: their profile or preferences are not there yet. */
 async function scorerFor(
   userId: number,
   now: Date,
-): Promise<((role: MatchableRole) => Promise<ComputedMatch>) | null> {
+): Promise<{ score: (role: MatchableRole) => Promise<ComputedMatch>; by: string } | null> {
   const [profile, preferences] = await Promise.all([
     getConfirmedProfile(userId),
     getPreferences(userId),
@@ -69,7 +88,10 @@ async function scorerFor(
     }
     return facts;
   };
-  return async (role) => {
+  const by = createHash('sha256')
+    .update(JSON.stringify([skills, years, profile.headline, preferences, minimumPayInr]))
+    .digest('hex');
+  const score = async (role: MatchableRole): Promise<ComputedMatch> => {
     const scored = scoreRole({
       profile: { skills, years },
       preferences,
@@ -87,6 +109,30 @@ async function scorerFor(
         .digest('hex'),
     };
   };
+  return { score, by };
+}
+
+/** What jobs are chosen by, when there are too many to score them all. */
+async function wishesOf(userId: number, now: Date): Promise<RoleWishes> {
+  const [profile, preferences] = await Promise.all([
+    getConfirmedProfile(userId),
+    getPreferences(userId),
+  ]);
+  const years = profile ? experienceYears(profile, now) : null;
+  const { roleTitles, locations, isOpenToRemote } = preferences;
+  return {
+    titles: roleTitles.map((title) => ({
+      family: roleFamilyOf(title),
+      words: coreTokens(title),
+      names: namesOfWork(title),
+    })),
+    cities: locations.flatMap((place) => indiaCityOf(place) ?? []),
+    isOpenToRemote,
+    levels: [
+      ...new Set([...roleTitles.map(levelOf), ...(years === null ? [] : [levelFor(years)])]),
+    ],
+    years,
+  };
 }
 
 /**
@@ -99,10 +145,10 @@ export async function matchAddedRole(
   role: MatchableRole,
   now: Date,
 ): Promise<void> {
-  const score = await scorerFor(userId, now);
-  if (!score)
+  const scorer = await scorerFor(userId, now);
+  if (!scorer)
     throw errors.validation('Confirm your profile and say what you are looking for first.');
-  await writeAddedMatch(tx, userId, await score(role), now);
+  await writeAddedMatch(tx, userId, await scorer.score(role), now);
 }
 
 /**
@@ -113,8 +159,8 @@ export async function scoreUnsaved(
   userId: number,
   role: MatchableRole,
 ): Promise<ComputedMatch | null> {
-  const score = await scorerFor(userId, new Date());
-  return score ? score(role) : null;
+  const scorer = await scorerFor(userId, new Date());
+  return scorer ? scorer.score(role) : null;
 }
 
 /**
@@ -127,9 +173,9 @@ export async function scoreSharedRoles(
   roleIds: number[],
 ): Promise<ComputedMatch[]> {
   if (roleIds.length === 0) return [];
-  const score = await scorerFor(userId, new Date());
-  if (!score) return [];
-  return Promise.all((await listSharedRolesById(roleIds)).map(score));
+  const scorer = await scorerFor(userId, new Date());
+  if (!scorer) return [];
+  return Promise.all((await listSharedRolesById(roleIds)).map(scorer.score));
 }
 
 export async function recomputeMatchesForUser(
@@ -142,33 +188,56 @@ export async function recomputeMatchesForUser(
   // is held, so of two that overlap, the one that writes last read the newer profile.
   const done = await getDb().transaction(async (tx) => {
     await lockCandidateMatches(tx, userId);
-    const score = await scorerFor(userId, now);
-    if (!score) return null;
+    const scorer = await scorerFor(userId, now);
+    if (!scorer) return null;
+    const { score, by } = scorer;
+    const startedAt = Date.now();
+    /** Jobs whose stored score still stands. */
+    let same: number[] = [];
+    let next: { by: string; at: number; allAt: number } | null = null;
 
     const matches: ComputedMatch[] = [];
     // The jobs they added themselves come with every recompute, wherever the work is.
     for (const role of await listAddedRoles(userId)) matches.push(await score(role));
-    for (let afterId = 0; ;) {
-      const roles = await listMatchableRoles(afterId, PAGE);
-      for (const role of roles) matches.push(await score(role));
-      const last = roles.at(-1);
-      if (roles.length < PAGE || !last) break;
-      afterId = last.id;
+    const chosen = await chooseRoleIds(await wishesOf(userId, now), now);
+    if (chosen) {
+      const last = lastScored.get(userId);
+      next = { by, at: startedAt, allAt: startedAt };
+      if (last?.by === by && startedAt - last.allAt < SCORED_FOR_MS) {
+        next.allAt = last.allAt;
+        same = await loadUnchanged(userId, chosen, new Date(last.at - OVERLAP_MS));
+      }
+      const isSame = new Set(same);
+      const others = chosen.filter((id) => !isSame.has(id));
+      for (let at = 0; at < others.length; at += PAGE) {
+        for (const role of await listSharedRolesById(others.slice(at, at + PAGE)))
+          matches.push(await score(role));
+      }
+    } else {
+      for (let afterId = 0; ;) {
+        const roles = await listMatchableRoles(afterId, PAGE);
+        for (const role of roles) matches.push(await score(role));
+        const last = roles.at(-1);
+        if (roles.length < PAGE || !last) break;
+        afterId = last.id;
+      }
     }
 
     // A job they saved from the list of all jobs stays saved, wherever in the world it is.
-    const considered = new Set(matches.map((match) => match.roleId));
+    const considered = new Set([...same, ...matches.map((match) => match.roleId)]);
     const saved = (await loadSavedRoleIds(userId)).filter((id) => !considered.has(id));
     for (const role of await listSharedRolesById(saved)) matches.push(await score(role));
 
     const isFirst = (await loadSummary(userId)) === null;
-    await writeMatches(tx, userId, matches, now);
-    return { considered: matches.length, isFirst };
+    await writeMatches(tx, userId, matches, now, same);
+    return { considered: matches.length + same.length, isFirst, next };
   });
   if (!done) return { status: 'skipped', considered: 0, isFirst: false };
+  if (done.next) lastScored.set(userId, done.next);
+  else lastScored.delete(userId);
   getLogger().info('matching.recomputed', { userId, considered: done.considered });
   if (options.explain !== false) await explainMatchesForUser(userId, options);
-  return { status: 'done', ...done };
+  return { status: 'done', considered: done.considered, isFirst: done.isFirst };
 }
 
 /** The optional AI notes on the matches as they stand. Never throws: they are an extra. */
