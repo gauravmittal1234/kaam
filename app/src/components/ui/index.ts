@@ -12,6 +12,16 @@ export {
 } from './Button';
 export { Card, CardBody, CardHeader, CardSection, type CardHeaderProps } from './Card';
 export { Said, Short, Wide } from './Words';
+export {
+  Bar,
+  barClass,
+  BarPart,
+  ChipLink,
+  DeckHead,
+  DeckRow,
+  Sideways,
+  Strip,
+} from './Deck';
 export { DotLine } from './DotLine';
 export { EmptyState, type EmptyStateProps } from './EmptyState';
 export {

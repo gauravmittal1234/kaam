@@ -1,11 +1,5 @@
 /* The Jobs screen: its one toolbar, the list with a job beside it, and the other lists. */
 
-/* ---- the head ---- */
-.wants {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0 12px;
-}
 .elsewhere {
   font: var(--t-meta);
   color: var(--mute);
@@ -21,23 +15,43 @@
   display: none;
 }
 .toolbar {
-  display: grid;
-  gap: 10px;
   min-width: 0;
 }
-.bar {
-  display: flex;
-  align-items: center;
-  gap: 12px;
+/* Its two lines stand in the page itself, so that the first can come back while the list scrolls. */
+@media (min-width: 961px) {
+  .toolbar {
+    display: contents;
+  }
+}
+.wishes {
+  flex: 1;
   min-width: 0;
 }
-.bar > :is(nav, div) {
+.views > nav {
   flex: none;
+}
+.views nav a {
+  min-height: 30px;
+}
+@media (max-width: 960px) {
+  .toolbar {
+    display: grid;
+    gap: 10px;
+  }
+  .bar {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .views nav a {
+    min-height: 40px;
+  }
 }
 .search {
   position: relative;
-  flex: 1;
-  min-width: 0;
+  flex: 1 1 220px;
+  max-width: 260px;
+  min-width: 160px;
 }
 .search > svg {
   position: absolute;
@@ -54,6 +68,18 @@
 }
 .filters {
   flex: none;
+}
+@media (min-width: 961px) {
+  .filters {
+    min-height: 44px;
+  }
+  /* A field on the ground, as low as the chips beside it. */
+  .search input {
+    min-height: 34px;
+    padding-block: 6px;
+    border-color: transparent;
+    box-shadow: 0 0 0 1px var(--edge);
+  }
 }
 .setCount {
   min-width: 20px;
@@ -73,25 +99,18 @@
   align-items: center;
   gap: 8px;
 }
-.onChip {
+.clear {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
   min-height: 32px;
-  padding: 0 10px 0 12px;
+  padding: 0 10px;
   border-radius: var(--r-full);
-  background: var(--ind-soft);
-  color: var(--ind-press);
+  color: var(--ink2);
   font: 600 13px/20px var(--body);
-  transition: background-color var(--fast);
 }
-.onChip:hover {
-  background: var(--ind-band);
-}
-.clear {
-  padding: 6px 8px;
-  color: var(--ind);
-  font: 600 13px/20px var(--body);
+.clear:hover {
+  background: var(--sunken);
+  color: var(--ink);
 }
 
 /* ---- the filters, in their drawer ---- */
@@ -178,7 +197,7 @@
   gap: 12px;
   min-width: 0;
 }
-.toolbar[data-busy] + * {
+.toolbar[data-busy] ~ .split {
   opacity: 0.6;
   transition: opacity var(--menu);
 }
@@ -187,20 +206,39 @@
 }
 /* The same width as PANE_FROM in PickLink.tsx. */
 @media (min-width: 1100px) {
+  /* One white sheet: the list, a line, and the chosen job. `clip` and not `hidden`, so that the
+     job can stand still inside it. */
   .split[data-pane] {
-    grid-template-columns: 420px minmax(0, 1fr);
-    gap: 20px;
+    grid-template-columns: 408px minmax(0, 1fr);
+    gap: 0;
+    overflow: clip;
+    border-radius: 16px;
+    background: var(--surface);
+    box-shadow:
+      0 0 0 1px var(--edge),
+      var(--shadow-card);
+  }
+  .split[data-pane] > .listSide {
+    gap: 0;
+    align-self: stretch;
+    align-content: start;
+    border-right: 1px solid var(--line);
+  }
+  .split[data-pane] > .listSide > .listSide,
+  .split[data-pane] ol {
+    gap: 0;
+  }
+  .split[data-pane] > .listSide > :is(p, .foot, nav) {
+    padding: 14px 20px;
   }
   /* As tall as the window, and it scrolls by itself: the list keeps its place. */
   .pane {
     display: block;
     position: sticky;
-    top: calc(var(--nav-h) + 16px);
-    height: calc(100dvh - var(--nav-h) - 32px);
+    top: calc(var(--nav-h) + var(--slim-h));
+    height: calc(100dvh - var(--nav-h) - var(--slim-h) - 16px);
     overflow-y: auto;
     overscroll-behavior: contain;
-    border: 1px solid var(--line);
-    border-radius: var(--r-lg);
     background: var(--surface);
     scrollbar-width: thin;
   }
@@ -477,14 +515,6 @@
   gap: 8px;
 }
 
-@media (max-width: 1099px) {
-  .bar {
-    flex-wrap: wrap;
-  }
-  .bar > :is(nav, div) {
-    flex: 1 0 100%;
-  }
-}
 @media (max-width: 960px) {
   .include {
     padding-top: 6px;
@@ -499,16 +529,27 @@
   }
   /* One line: which jobs, and the filters, which have the field for a role or a company too. */
   .toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0;
     margin-inline: calc(-1 * var(--gutter));
     margin-top: -8px;
     padding: 4px 8px 4px 16px;
     background: var(--surface);
   }
-  .toolbar .bar {
-    gap: 0;
+  .toolbar > :is(.bar, .views) {
+    display: contents;
   }
-  .bar > nav {
+  .wishes,
+  .views > nav,
+  .ons:empty {
     display: none;
+  }
+  .ons {
+    flex: 1 0 100%;
+    order: 2;
+    padding: 4px 0;
   }
   .viewMenu {
     position: relative;
@@ -538,6 +579,7 @@
     pointer-events: none;
   }
   .bar > .filters {
+    order: 1;
     border-color: transparent;
     background: none;
     box-shadow: none;
@@ -563,11 +605,8 @@
   .search {
     display: none;
   }
-  .onChip {
+  .on li > a {
     min-height: 40px;
-  }
-  .clear {
-    padding: 10px 8px;
   }
   /* Two at a time, and the names of the lines stay where they are while the jobs pass. */
   .compare {
@@ -640,9 +679,6 @@
     gap: 8px;
   }
   /* What they asked for comes after the jobs it brought, as a line that opens it. */
-  .wantsWide {
-    display: none;
-  }
   .wantsPhone {
     display: grid;
     grid-template-columns: 24px minmax(0, 1fr) auto;

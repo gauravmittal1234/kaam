@@ -1,0 +1,23 @@
+.ask {
+  display: grid;
+  gap: 16px;
+}
+.do {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+.private {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  font: var(--t-meta);
+  color: var(--ink2);
+}
+.private svg {
+  flex: none;
+  margin-top: 1px;
+}

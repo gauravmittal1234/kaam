@@ -5,7 +5,7 @@
   grid-auto-flow: column;
   grid-auto-columns: minmax(0, 1fr);
   padding: 3px;
-  border-radius: 10px;
+  border-radius: var(--r-btn);
   background: var(--sunken);
 }
 .group[data-block] {
@@ -19,7 +19,7 @@
   min-width: 0;
   min-height: 34px;
   padding: 0 14px;
-  border-radius: 8px;
+  border-radius: var(--r-btn);
   font: 500 14px/20px var(--body);
   color: var(--ink2);
   white-space: nowrap;
@@ -47,7 +47,7 @@
   z-index: -1;
   inset: 3px auto 3px 3px;
   width: calc((100% - 6px) / 2);
-  border-radius: 8px;
+  border-radius: var(--r-btn);
   background: var(--surface);
   box-shadow: 0 1px 3px rgba(18, 20, 43, 0.16);
   transition: transform var(--menu) var(--ease);

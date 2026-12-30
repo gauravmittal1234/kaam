@@ -7,6 +7,85 @@
 .button {
   display: none;
 }
+.word {
+  display: none;
+}
+@media (min-width: 641px) {
+  .root[data-menu] {
+    display: block;
+    flex: none;
+    anchor-scope: --tucked;
+  }
+  .root[data-menu] > .button {
+    display: block;
+    anchor-name: --tucked;
+  }
+  .root[data-menu] > .button > button {
+    width: auto;
+    min-height: 36px;
+    padding: 0 16px 0 12px;
+  }
+  .root[data-menu] > .button svg {
+    width: 18px;
+    height: 18px;
+  }
+  .root[data-menu] .word {
+    display: inline;
+  }
+  .root[data-menu] > .things {
+    display: block;
+    position: fixed;
+    inset: auto;
+    position-anchor: --tucked;
+    position-area: block-end span-inline-start;
+    width: max-content;
+    min-width: 232px;
+    margin: 6px 0;
+    padding: 6px;
+    border: 1px solid var(--edge);
+    border-radius: 14px;
+    background: var(--surface);
+    color: var(--ink);
+    box-shadow: var(--shadow-pop);
+    animation: drop var(--menu) var(--ease);
+  }
+  .root[data-menu] > .things:not(:popover-open) {
+    display: none;
+  }
+  .root[data-menu] .sheet {
+    display: grid;
+  }
+  .root[data-menu] .sheet > :is(a, button) {
+    justify-content: flex-start;
+    gap: 12px;
+    width: 100%;
+    min-height: 44px;
+    padding: 0 12px;
+    border-color: transparent;
+    border-radius: 10px;
+    background: none;
+    text-align: left;
+  }
+  .root[data-menu] .sheet > :is(a, button):hover {
+    background: var(--tint);
+  }
+}
+/* A browser that cannot place it under its button shows it in the middle. */
+@supports not (position-area: block-end) {
+  @media (min-width: 641px) {
+    .root[data-menu] > .things {
+      inset: 0;
+      margin: auto;
+      height: fit-content;
+    }
+  }
+}
+@keyframes drop {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+}
 @media (max-width: 640px) {
   .root {
     display: block;

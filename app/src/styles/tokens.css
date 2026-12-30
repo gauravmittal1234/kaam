@@ -8,13 +8,19 @@
   --ink: #12142b; /* 18.1 */
   --ink2: #3a3d55; /* 10.6 */
   --mute: #5a5e72; /* 6.4; 5.8 on the ground */
-  --line: #e2e4ec; /* dividers: decorative */
-  --line2: #cbced9; /* edges that carry no meaning */
+  --line: #e4e5f3; /* dividers: decorative */
+  --line2: #c9cce0; /* edges that carry no meaning */
   --control: #868a9e; /* 3.4: edges of fields and buttons */
-  --ground: #f3f4f8;
+  /* Four levels, told apart by light and not by outlines. The ground is the page: a pale lilac of
+     the brand, never a neutral grey. The surface is what is on it: the band with the title and the
+     tools, and every sheet of content. The tint is a quiet part inside a sheet or the row under the
+     pointer. Sunken is a filled control or a track. What is chosen is `--chosen`, with an indigo
+     edge. */
+  --ground: #f0f1fb;
   --surface: #ffffff;
-  --tint: #f7f8fb;
-  --sunken: #eceef4;
+  --tint: #f6f6fd;
+  --sunken: #e9eaf7;
+  --chosen: #efefff;
 
   /* indigo: actions */
   --ind: #3b3fd8; /* 7.3 */
@@ -82,7 +88,12 @@
   --r-md: 8px;
   --r-lg: 12px;
   --r-full: 999px;
-  --shadow-card: none;
+  /** Round is pressed; a corner is typed in, chosen from or read. */
+  --r-btn: var(--r-full);
+  /** A sheet of content on the ground. */
+  --shadow-card: 0 1px 2px rgba(32, 35, 138, 0.05), 0 4px 16px -6px rgba(32, 35, 138, 0.1);
+  /** The edge of a sheet on the ground. Softer than a line inside it. */
+  --edge: #e0e1f3;
   --shadow-pop: 0 8px 24px rgba(18, 20, 43, 0.14);
   /** A dialog, a drawer: over everything. */
   --shadow-over: 0 24px 64px rgba(18, 20, 43, 0.28);
@@ -95,6 +106,8 @@
   --ctl-sm: 32px;
   /** The line about passes over the top bar, while it is there. */
   --over-h: 0px;
+  /** The bar of tools under the top bar, while it stands there: see Deck. */
+  --slim-h: 0px;
   /** The Upgrade button in the top bar of a phone, while it is there. */
   --upgrade-w: 0px;
   /** What stands along the foot of the window: the sections on a phone. Set by the shell. */

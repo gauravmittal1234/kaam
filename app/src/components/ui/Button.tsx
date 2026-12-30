@@ -2,13 +2,13 @@ import Link from 'next/link';
 import type { ComponentProps, ReactNode } from 'react';
 import styles from './Button.module.css';
 
-export type ButtonVariant = 'outline' | 'primary' | 'quiet' | 'ghost' | 'danger';
+export type ButtonVariant = 'outline' | 'primary' | 'tonal' | 'quiet' | 'ghost' | 'danger';
 export type ButtonSize = 'md' | 'sm';
 
 interface LookProps {
   /**
-   * primary: the next step, once in a view. quiet: the second choice beside it. outline: one in a row.
-   * ghost: text only. danger: the last confirmation of something that cannot be undone.
+   * primary: the next step, once in a region. tonal: the second step, or the way to add something.
+   * quiet: a second choice on white. outline: one of several. ghost: text only, in ink. danger: the last confirmation of something that cannot be undone.
    */
   variant?: ButtonVariant;
   size?: ButtonSize;

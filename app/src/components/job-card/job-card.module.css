@@ -752,13 +752,96 @@
   }
 }
 
-/* ---- the job opens beside the list, and the pitch with it: nothing here moves on hover ---- */
+/* ---- the job opens beside the list, in the same sheet: rows, close to each other. What can be
+   done with one is in its corner, and the pitch is in the job itself ---- */
 @media (min-width: 1100px) {
-  .job[data-beside] > .body {
-    padding: 12px 14px 6px;
+  .job[data-look='card'][data-beside],
+  .job[data-look='card'][data-beside]:hover {
+    border: 0;
+    border-bottom: 1px solid var(--line);
+    border-radius: 0;
+    box-shadow: none;
+    transform: none;
+  }
+  .job[data-look='card'][data-beside] > .body {
+    padding: 13px 16px 13px 20px;
+  }
+  .job[data-look='card'][data-beside] > .body > :is(.first, .last) {
+    grid-column: 2;
+  }
+  .job[data-beside] .title {
+    font: 600 16px/21px var(--body);
+  }
+  .job[data-beside] .mark > * {
+    width: 40px;
+    height: 40px;
+  }
+  .job[data-beside]:has(.actions > [data-corner]) .title {
+    padding-right: 28px;
+  }
+  .job[data-beside]:has(.actions > [data-corner] ~ [data-corner]) .title {
+    padding-right: 60px;
+  }
+  .job[data-beside] .title a:focus-visible::after {
+    outline-offset: -2px;
+    border-radius: var(--r-md);
+  }
+  /* Who, where and when on one line: the name and the place give way together. */
+  .job[data-beside] .meta:not(:has(> .domain)) {
+    flex-wrap: nowrap;
+  }
+  .job[data-beside] .meta > .name.name {
+    flex: 0 2 auto;
+    max-width: 62%;
+  }
+  .job[data-beside] .meta:not(:has(> .domain)) > span {
+    white-space: nowrap;
+  }
+  .job[data-beside] .meta > .place {
+    flex: 0 1 auto;
+    min-width: 4ch;
+  }
+  /* The reason and a quiet fact share a line where both fit. */
+  .job[data-look='card'][data-beside] .reasons {
+    flex: 0 1 auto;
+  }
+  .job[data-look='card'][data-beside] .status:has([data-quiet]) {
+    flex: 0 1 auto;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
   .job[data-beside] .first {
-    margin-top: 4px;
+    min-height: 22px;
+    margin-top: 5px;
+  }
+  .job[data-beside] .pay b {
+    font: 600 16px/22px var(--body);
+    letter-spacing: -0.01em;
+  }
+  .job[data-beside] .noAmount {
+    font: var(--t-meta);
+    line-height: 22px;
+  }
+  .job[data-beside] .fit {
+    height: 22px;
+    line-height: 22px;
+    font-size: 12px;
+  }
+  .job[data-look='card'][data-beside] .last {
+    margin-top: 3px;
+    gap: 2px 10px;
+  }
+  .job[data-look='card'][data-beside] .actions {
+    position: absolute;
+    top: 7px;
+    right: 8px;
+    margin: 0;
+    opacity: 0.75;
+    transition: opacity var(--fast);
+  }
+  .job[data-look='card'][data-beside]:is(:hover, :focus-within, [data-picked]) .actions {
+    opacity: 1;
   }
   .job[data-beside] .actions > [data-corner] {
     min-height: 32px;
@@ -769,12 +852,25 @@
   .job[data-beside] .actions > :not([data-corner]) {
     display: none;
   }
+  .job[data-look='card'][data-beside]:hover {
+    background: var(--tint);
+  }
+  /* The one that is open: tinted, with a bar at the edge. */
+  .job[data-beside]::before {
+    content: '';
+    position: absolute;
+    z-index: 1;
+    inset: 0 auto 0 0;
+    width: 3px;
+    background: var(--ind);
+    transform: scaleY(0);
+    transition: transform var(--menu) var(--ease);
+  }
   .job[data-look='card'][data-picked],
   .job[data-look='card'][data-picked]:hover {
-    border-color: var(--ind);
-    box-shadow:
-      inset 0 0 0 1px var(--ind),
-      0 6px 18px rgba(59, 63, 216, 0.14);
+    background: var(--chosen);
+  }
+  .job[data-picked]::before {
     transform: none;
   }
   .job[data-picked] .title a {

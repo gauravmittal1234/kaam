@@ -18,7 +18,7 @@ export function useCurrentInView(row: RefObject<HTMLElement | null>, at: string)
 }
 
 /** Says on the row itself, as `data-more`, at which ends there is more to scroll to. */
-function useMoreAtEdges(row: RefObject<HTMLElement | null>): void {
+export function useMoreAtEdges(row: RefObject<HTMLElement | null>): void {
   useEffect(() => {
     const nav = row.current;
     if (!nav) return;

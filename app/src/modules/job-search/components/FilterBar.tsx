@@ -1,9 +1,8 @@
 'use client';
 
-import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useId, useOptimistic, useState, useTransition, type ReactNode } from 'react';
-import { Button, Drawer, Icon, Segmented } from '@/components/ui';
+import { BarPart, Button, Drawer, Icon, Segmented } from '@/components/ui';
 import { ENGAGEMENT_LABEL, ENGAGEMENTS } from '@/lib/engagement';
 import { shownName } from '@/lib/shown-name';
 import {
@@ -36,10 +35,124 @@ export interface Choices {
 const LONG = 9;
 const SHOWN = 60;
 
+/** What is on, as it was just pressed, and the ways to change it. All of it is in the address. */
+function useJobFilters(filters: JobFilters) {
+  const router = useRouter();
+  const [isPending, start] = useTransition();
+  // What was pressed shows at once; the list and the numbers follow.
+  const [shown, show] = useOptimistic(filters);
+  const go = (change: Partial<JobFilters>) => {
+    const next = { ...shown, ...change, page: 1 };
+    start(() => {
+      show(next);
+      router.push(`/jobs${toQuery(next)}`, { scroll: false });
+    });
+  };
+  const toggle = (key: ManyKey, value: string) =>
+    go({
+      [key]: shown[key].includes(value)
+        ? shown[key].filter((each) => each !== value)
+        : [...shown[key], value],
+    });
+  return { shown, go, toggle, isPending };
+}
+
+const same = (values: readonly string[]): Choice[] =>
+  values.map((value) => ({ value, label: value }));
+
+/** The part of the search that says where: how wide, remote, and the cities with their jobs. */
+export function WherePart({ filters, counts }: { filters: JobFilters; counts: Counts }) {
+  const { shown, go, toggle } = useJobFilters(filters);
+  const places = [...shown.city, ...(shown.isRemote ? ['Remote'] : [])];
+  return (
+    <BarPart
+      name="Where"
+      icon="pin"
+      hasLine
+      value={places[0] ?? (shown.isWorld ? 'Everywhere' : 'India or remote')}
+      more={Math.max(0, places.length - 1)}
+      isEmpty={places.length === 0}
+    >
+      <div className={styles.panelIn}>
+        <Segmented
+          label="Where the jobs are"
+          current={shown.isWorld ? 'all' : 'near'}
+          options={[
+            { value: 'near', label: 'India or remote', count: counts.where.near ?? 0 },
+            { value: 'all', label: 'Everywhere', count: counts.where.all ?? 0 },
+          ]}
+          onChange={(where) => go({ isWorld: where === 'all' })}
+          isBlock
+        />
+        <Tick
+          label="Remote"
+          count={counts.remote['1'] ?? 0}
+          isOn={shown.isRemote}
+          onPick={() => go({ isRemote: !shown.isRemote })}
+        />
+        <Options
+          legend="City"
+          options={same(Object.keys(counts.city))}
+          counts={counts.city}
+          picked={shown.city}
+          keepsOrder={false}
+          onToggle={(value) => toggle('city', value)}
+        />
+      </div>
+    </BarPart>
+  );
+}
+
+/** The part that says how much experience the posting asks for, and at which level. */
+export function ExperiencePart({
+  filters,
+  counts,
+  levels,
+}: {
+  filters: JobFilters;
+  counts: Counts;
+  levels: Choice[];
+}) {
+  const { shown, toggle } = useJobFilters(filters);
+  const nameOf = (options: readonly Choice[], value: string) =>
+    options.find((option) => option.value === value)?.label ?? value;
+  const picked = [
+    ...shown.years.map((value) => nameOf(YEARS_BANDS, value)),
+    ...shown.level.map((value) => nameOf(levels, value)),
+  ];
+  return (
+    <BarPart
+      name="Experience"
+      icon="briefcase"
+      value={picked[0] ?? 'Any experience'}
+      more={Math.max(0, picked.length - 1)}
+      isEmpty={picked.length === 0}
+    >
+      <div className={styles.panelIn}>
+        <Options
+          legend="Experience the posting asks for"
+          options={[...YEARS_BANDS]}
+          counts={counts.years}
+          picked={shown.years}
+          keepsOrder
+          onToggle={(value) => toggle('years', value)}
+        />
+        <Options
+          legend="Level in the title"
+          options={levels}
+          counts={counts.level}
+          picked={shown.level}
+          keepsOrder
+          onToggle={(value) => toggle('level', value)}
+        />
+      </div>
+    </BarPart>
+  );
+}
+
 /**
- * The filters over all jobs, in groups that each open under their own button; on a phone, one
- * button and all of them in a drawer. Every choice says how many jobs it would show with the
- * others as they are, and is written in the address.
+ * One button for every filter over all jobs, with how many are on, and all of them in a drawer.
+ * Every choice says how many jobs it would show with the others as they are.
  */
 export function FilterBar({
   filters,
@@ -57,24 +170,8 @@ export function FilterBar({
   /** The orders of the list. On a phone they stand first among the filters. */
   sorts: Choice[];
 }) {
-  const router = useRouter();
-  const [isPending, start] = useTransition();
   const [isOpen, setOpen] = useState(false);
-  // What was pressed shows at once; the list and the numbers follow.
-  const [shown, show] = useOptimistic(filters);
-  const go = (change: Partial<JobFilters>) => {
-    const next = { ...shown, ...change, page: 1 };
-    start(() => {
-      show(next);
-      router.push(`/jobs${toQuery(next)}`, { scroll: false });
-    });
-  };
-  const toggle = (key: ManyKey, value: string) =>
-    go({
-      [key]: shown[key].includes(value)
-        ? shown[key].filter((each) => each !== value)
-        : [...shown[key], value],
-    });
+  const { shown, go, toggle, isPending } = useJobFilters(filters);
 
   const list = (key: ManyKey, legend: string, options: Choice[], keepsOrder = false) => (
     <Options
@@ -87,8 +184,6 @@ export function FilterBar({
       onToggle={(value) => toggle(key, value)}
     />
   );
-  const same = (values: readonly string[]): Choice[] =>
-    values.map((value) => ({ value, label: value }));
   const flag = (key: 'isRemote' | 'isPayStated' | 'isFollowed', label: string, count?: number) => (
     <Tick
       label={label}
@@ -203,27 +298,12 @@ export function FilterBar({
     },
   ];
   // The words stand in the search itself.
-  const chips = on.filter((each) => each.key !== 'q');
-  const setCount = chips.length;
-  const cleared = toQuery({
-    ...NO_FILTERS,
-    q: filters.q,
-    isDeep: filters.isDeep,
-    isWorld: filters.isWorld,
-    sort: filters.sort,
-  });
+  const setCount = on.filter((each) => each.key !== 'q').length;
 
   return (
     <div className={styles.filterBar} data-busy={isPending || undefined}>
-      <div className={styles.buttons}>
-        {groups.map((group) => (
-          <Panel key={group.name} name={group.name} set={group.set}>
-            {group.body}
-          </Panel>
-        ))}
-      </div>
       <Button
-        className={styles.phoneFilters}
+        className={styles.filtersButton}
         aria-haspopup="dialog"
         aria-expanded={isOpen}
         onClick={() => setOpen(true)}
@@ -232,29 +312,6 @@ export function FilterBar({
         <span className={styles.word}>Filters</span>
         {setCount > 0 ? <span className={styles.setCount}>{setCount}</span> : null}
       </Button>
-      {chips.length > 0 ? (
-        <ul className={styles.on} aria-label="Filters that are on">
-          {chips.map((each) => (
-            <li key={each.key}>
-              <Link
-                href={`/jobs${toQuery(filters, { ...each.without, page: 1 })}`}
-                scroll={false}
-                aria-label={`Remove ${each.label}`}
-              >
-                {each.label}
-                <Icon name="x" size="sm" />
-              </Link>
-            </li>
-          ))}
-          {chips.length > 1 ? (
-            <li>
-              <Link href={`/jobs${cleared}`} scroll={false} className={styles.clear}>
-                Clear all
-              </Link>
-            </li>
-          ) : null}
-        </ul>
-      ) : null}
       <Drawer
         title="Filters"
         isOpen={isOpen}
@@ -322,32 +379,6 @@ export function FilterBar({
           ))}
         </div>
       </Drawer>
-    </div>
-  );
-}
-
-function Panel({ name, set, children }: { name: string; set: number; children: ReactNode }) {
-  const id = useId();
-  return (
-    <div className={styles.panelRoot}>
-      <button
-        type="button"
-        popoverTarget={id}
-        className={styles.panelButton}
-        data-set={set > 0 || undefined}
-      >
-        {name}
-        {set > 0 ? (
-          <b>
-            {set}
-            <span className="visually-hidden"> chosen</span>
-          </b>
-        ) : null}
-        <Icon name="down" size="sm" />
-      </button>
-      <div id={id} popover="auto" role="group" aria-label={name} className={styles.panel}>
-        <div className={styles.panelIn}>{children}</div>
-      </div>
     </div>
   );
 }
@@ -426,6 +457,8 @@ function Options({
           placeholder={`Find in ${all.length}`}
           value={typed}
           onChange={(event) => setTyped(event.target.value)}
+          // In the bar it stands in the form of the search, which it must not send.
+          onKeyDown={(event) => event.key === 'Enter' && event.preventDefault()}
         />
       ) : null}
       <div className={styles.scroll}>

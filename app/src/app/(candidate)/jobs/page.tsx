@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { Suspense } from 'react';
-import { ButtonLink, Icon, Popover, Segmented, Stack } from '@/components/ui';
+import { ButtonLink, ChipLink, DeckRow, Icon, Popover, Sideways, Stack, Strip } from '@/components/ui';
 import phone from '@/components/ui/phone.module.css';
 import { requirePageUser } from '@/lib/auth';
 import { shownName } from '@/lib/shown-name';
@@ -20,6 +20,7 @@ import {
   type Viewer,
 } from '@/modules/job-search';
 import {
+  ExperiencePart,
   FilterBar,
   JobRow,
   JobsHead,
@@ -29,6 +30,8 @@ import {
   searchStyles as styles,
   SortMenu,
   UpdateSearch,
+  WaysIn,
+  WherePart,
   type OwnVerdict,
 } from '@/modules/job-search/components';
 import {
@@ -111,14 +114,20 @@ export default async function AllJobsPage({
   const search = searchOf(filters);
   const isPlain = search === '';
   const sorts = JOB_SORTS.map((value) => ({ value, label: SORT_LABEL[value] }));
+  const levels = LEVEL_NAMES.map((name, level) => ({ value: String(level), label: name }));
+  // The words stand in the search itself.
+  const chips = on.filter((each) => each.key !== 'q');
   const companyCount = new Set(found.jobs.map((job) => job.companyId)).size;
 
   return (
     <MatchActionsProvider>
       <Stack className={phone.sections}>
-        <JobsHead current="all" />
-        <div className={styles.finder}>
-          <SearchBar filters={filters} />
+        <JobsHead current="all" actions={<WaysIn />} />
+        <DeckRow className={styles.finder}>
+          <SearchBar filters={filters}>
+            <WherePart filters={filters} counts={found.counts} />
+            <ExperiencePart filters={filters} counts={found.counts} levels={levels} />
+          </SearchBar>
           <FilterBar
             filters={filters}
             counts={found.counts}
@@ -126,7 +135,7 @@ export default async function AllJobsPage({
             on={on}
             choices={{
               companies: [...names].map(([value, name]) => ({ value, label: name })),
-              levels: LEVEL_NAMES.map((name, level) => ({ value: String(level), label: name })),
+              levels,
               stages: FUNDING_STAGES,
               sizes: COMPANY_SIZE_BANDS,
             }}
@@ -146,10 +155,9 @@ export default async function AllJobsPage({
             followEmail={followEmail}
             followedCount={viewer.followed.size}
           />
-          {isPlain ? <Starts userId={user.id} jobs={found.jobs} filters={filters} /> : null}
-        </div>
+        </DeckRow>
 
-        <div className={styles.over}>
+        <Strip className={styles.over}>
           <div className={styles.count} aria-live="polite">
             <h2>{many(found.total, 'job')}</h2>
             {found.total > 0 ? (
@@ -161,38 +169,49 @@ export default async function AllJobsPage({
               </p>
             ) : null}
           </div>
+          <Sideways className={styles.narrow}>
+            {chips.length > 0 ? (
+              <ul className={styles.on} aria-label="Filters that are on">
+                {chips.map((each) => (
+                  <li key={each.key}>
+                    <ChipLink
+                      isOn
+                      href={`/jobs${toQuery(filters, { ...each.without, page: 1 })}`}
+                      label={each.label}
+                    />
+                  </li>
+                ))}
+                {chips.length > 1 ? (
+                  <li>
+                    <Link
+                      href={`/jobs${toQuery({
+                        ...NO_FILTERS,
+                        q: filters.q,
+                        isDeep: filters.isDeep,
+                        isWorld: filters.isWorld,
+                        sort: filters.sort,
+                      })}`}
+                      scroll={false}
+                      className={styles.clear}
+                    >
+                      Clear all
+                    </Link>
+                  </li>
+                ) : null}
+              </ul>
+            ) : null}
+            <Starts userId={user.id} jobs={found.jobs} filters={filters} isPlain={isPlain} />
+          </Sideways>
           <div className={styles.tools}>
-            <Segmented
-              label="Where"
-              current={filters.isWorld ? 'all' : 'near'}
-              options={[
-                {
-                  value: 'near',
-                  label: 'India or remote',
-                  count: found.counts.where.near ?? 0,
-                  href: `/jobs${toQuery(filters, { isWorld: false, page: 1 })}`,
-                },
-                {
-                  value: 'all',
-                  label: 'Everywhere',
-                  count: found.counts.where.all ?? 0,
-                  href: `/jobs${toQuery(filters, { isWorld: true, page: 1 })}`,
-                },
-              ]}
-            />
-            <SortMenu filters={filters} options={sorts} />
             {kept && search !== kept.query ? (
               <UpdateSearch id={kept.id} name={kept.name} query={search} />
             ) : null}
             {!isPlain && found.total > 0 && !searches.some((each) => each.query === search) ? (
-              <SaveSearch
-                query={search}
-                suggested={describeSearch(filters, label.company)}
-                variant={kept ? 'outline' : 'primary'}
-              />
+              <SaveSearch query={search} suggested={describeSearch(filters, label.company)} />
             ) : null}
+            <SortMenu filters={filters} options={sorts} />
           </div>
-        </div>
+        </Strip>
 
         {found.isWidened ? (
           <p className={styles.deep}>
@@ -205,17 +224,25 @@ export default async function AllJobsPage({
               <>
                 {many(found.named, 'job')} named so come first, then{' '}
                 {many(found.mentioned, 'more').replace(/mores$/, 'more')} that mention it.
-                <Link href={`/jobs${toQuery(filters, { isDeep: false, page: 1 })}`} scroll={false}>
+                <ButtonLink
+                  size="sm"
+                  href={`/jobs${toQuery(filters, { isDeep: false, page: 1 })}`}
+                  scroll={false}
+                >
                   Leave those out
-                </Link>
+                </ButtonLink>
               </>
             ) : (
               <>
                 {found.mentioned.toLocaleString('en-IN')} more{' '}
                 {found.mentioned === 1 ? 'posting mentions' : 'postings mention'} “{filters.q}”.
-                <Link href={`/jobs${toQuery(filters, { isDeep: true, page: 1 })}`} scroll={false}>
+                <ButtonLink
+                  size="sm"
+                  href={`/jobs${toQuery(filters, { isDeep: true, page: 1 })}`}
+                  scroll={false}
+                >
                   Show them too
-                </Link>
+                </ButtonLink>
               </>
             )}
           </p>
@@ -328,15 +355,18 @@ async function flagsFor(userId: number, jobs: CatalogueJob[]) {
   return new Map([...pitches].map(([roleId, pitch]) => [roleId, pitchFlag(items.get(pitch))]));
 }
 
-/** With nothing searched for yet: a few searches that find something, made from their own wishes. */
+/** A few ways to narrow what is here, made from their own wishes, each with what it leaves. */
 async function Starts({
   userId,
   jobs,
   filters,
+  isPlain,
 }: {
   userId: number;
   jobs: CatalogueJob[];
   filters: JobFilters;
+  /** Nothing is searched for yet. */
+  isPlain: boolean;
 }) {
   const wants = await getPreferences(userId);
   const [city] = wants.locations;
@@ -346,8 +376,13 @@ async function Starts({
     .map((family) => ({ family, count: count((job) => job.family === family) }))
     .sort((a, b) => b.count - a.count)
     .slice(0, 3);
+  const isSet = (change: Partial<JobFilters>) =>
+    Object.keys(change).some((key) => {
+      const now = filters[key as keyof JobFilters];
+      return typeof now === 'boolean' || typeof now === 'number' ? Boolean(now) : false;
+    });
   const starts: { label: string; change: Partial<JobFilters>; count: number }[] = [
-    ...(city
+    ...(city && filters.city.length === 0
       ? [
           {
             label: `In ${city}`,
@@ -363,23 +398,27 @@ async function Starts({
       change: { posted: 7 },
       count: count((job) => (job.postedAt ?? 0) >= week),
     },
-    ...families.map((each) => ({
+    ...(filters.kind.length > 0 ? [] : families).map((each) => ({
       label: FAMILY_LABEL[each.family] ?? each.family,
       change: { kind: [each.family] },
       count: each.count,
     })),
-  ].filter((start) => start.count > 0);
+  ].filter((start) => start.count > 0 && start.count < jobs.length && !isSet(start.change));
   if (starts.length === 0) return null;
   return (
-    <section className={styles.starts} aria-label="Start with">
-      <h2>Start with</h2>
+    <section
+      className={styles.starts}
+      aria-label={isPlain ? 'Start with' : 'Narrow it more'}
+      data-plain={isPlain || undefined}
+    >
       <ul>
         {starts.map((start) => (
           <li key={start.label}>
-            <Link href={`/jobs${toQuery(filters, { ...start.change, page: 1 })}`} scroll={false}>
-              {start.label}
-              <b>{start.count.toLocaleString('en-IN')}</b>
-            </Link>
+            <ChipLink
+              href={`/jobs${toQuery(filters, { ...start.change, page: 1 })}`}
+              label={start.label}
+              count={start.count}
+            />
           </li>
         ))}
       </ul>

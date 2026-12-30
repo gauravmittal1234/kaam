@@ -3,7 +3,17 @@
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useOptimistic, useState, useTransition, type FormEvent, type ReactNode } from 'react';
-import { Button, Drawer, Field, Icon, Segmented } from '@/components/ui';
+import {
+  Button,
+  ChipLink,
+  DeckRow,
+  Drawer,
+  Field,
+  Icon,
+  Segmented,
+  Sideways,
+  Strip,
+} from '@/components/ui';
 import phone from '@/components/ui/phone.module.css';
 import { ENGAGEMENT_LABEL, ENGAGEMENTS } from '@/lib/engagement';
 import { withoutFacet, type FacetCounts, type SetFilter } from '../facets';
@@ -52,6 +62,7 @@ export function JobsToolbar({
   isOn,
   total,
   choices,
+  wishes,
 }: {
   filters: MatchFilters;
   viewCounts: Record<MatchView, number>;
@@ -61,6 +72,8 @@ export function JobsToolbar({
   isOn: SetFilter[];
   total: number;
   choices: FilterChoices;
+  /** What the list is made from: the first part of the bar. */
+  wishes: ReactNode;
 }) {
   const router = useRouter();
   const [isOpen, setIsOpen] = useState(false);
@@ -86,7 +99,25 @@ export function JobsToolbar({
 
   return (
     <div className={styles.toolbar} data-busy={isPending || undefined}>
-      <div className={styles.bar}>
+      <DeckRow className={styles.bar}>
+        <div className={styles.wishes}>{wishes}</div>
+        <Button
+          className={styles.filters}
+          aria-haspopup="dialog"
+          aria-expanded={isOpen}
+          onClick={() => setIsOpen(true)}
+        >
+          <Icon name="sliders" size="sm" />
+          <span className={styles.word}>Filters</span>
+          {setCount > 0 ? (
+            <span className={styles.setCount}>
+              {setCount}
+              <span className="visually-hidden"> set</span>
+            </span>
+          ) : null}
+        </Button>
+      </DeckRow>
+      <Strip className={styles.views}>
         <label className={styles.viewMenu}>
           <span className="visually-hidden">Which matches to show</span>
           <select
@@ -117,6 +148,36 @@ export function JobsToolbar({
             href: `/matches${filtersToQuery(filters, { view, page: 1 })}`,
           }))}
         />
+        <Sideways className={styles.ons}>
+          {setCount > 0 || filters.search ? (
+            <ul className={styles.on} aria-label="Filters that are on">
+              {filters.search ? (
+                <On
+                  label={`“${filters.search}”`}
+                  href={`/matches${filtersToQuery(filters, { search: '', page: 1 })}`}
+                />
+              ) : null}
+              {isSorted ? (
+                <On
+                  label="Newest first"
+                  href={`/matches${filtersToQuery(filters, { sort: 'best', page: 1 })}`}
+                />
+              ) : null}
+              {isOn.map((each) => (
+                <On
+                  key={each.facet}
+                  label={each.label}
+                  href={`/matches${filtersToQuery(filters, withoutFacet(each.facet))}`}
+                />
+              ))}
+              <li>
+                <Link href={clear} scroll={false} className={styles.clear}>
+                  Clear
+                </Link>
+              </li>
+            </ul>
+          ) : null}
+        </Sideways>
         <form
           method="get"
           action="/matches"
@@ -146,50 +207,7 @@ export function JobsToolbar({
             Search
           </button>
         </form>
-        <Button
-          className={styles.filters}
-          aria-haspopup="dialog"
-          aria-expanded={isOpen}
-          onClick={() => setIsOpen(true)}
-        >
-          <Icon name="sliders" size="sm" />
-          <span className={styles.word}>Filters</span>
-          {setCount > 0 ? (
-            <span className={styles.setCount}>
-              {setCount}
-              <span className="visually-hidden"> set</span>
-            </span>
-          ) : null}
-        </Button>
-      </div>
-      {setCount > 0 || filters.search ? (
-        <ul className={styles.on} aria-label="Filters that are on">
-          {filters.search ? (
-            <On
-              label={`“${filters.search}”`}
-              href={`/matches${filtersToQuery(filters, { search: '', page: 1 })}`}
-            />
-          ) : null}
-          {isSorted ? (
-            <On
-              label="Newest first"
-              href={`/matches${filtersToQuery(filters, { sort: 'best', page: 1 })}`}
-            />
-          ) : null}
-          {isOn.map((each) => (
-            <On
-              key={each.facet}
-              label={each.label}
-              href={`/matches${filtersToQuery(filters, withoutFacet(each.facet))}`}
-            />
-          ))}
-          <li>
-            <Link href={clear} scroll={false} className={styles.clear}>
-              Clear
-            </Link>
-          </li>
-        </ul>
-      ) : null}
+      </Strip>
       <Drawer
         title="Filters"
         isOpen={isOpen}
@@ -308,10 +326,7 @@ export function JobsToolbar({
 function On({ label, href }: { label: string; href: string }) {
   return (
     <li>
-      <Link href={href} scroll={false} className={styles.onChip} aria-label={`Remove ${label}`}>
-        {label}
-        <Icon name="x" size="sm" />
-      </Link>
+      <ChipLink isOn label={label} href={href} />
     </li>
   );
 }

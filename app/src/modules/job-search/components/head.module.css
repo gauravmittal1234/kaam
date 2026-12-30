@@ -39,3 +39,37 @@
     display: none;
   }
 }
+/* With room all of it is one line on the deck: the name, the four places, the way to add one. */
+@media (min-width: 961px) {
+  .head {
+    display: flex;
+    align-items: center;
+    gap: 0 28px;
+    min-height: 46px;
+  }
+  .head > header,
+  .head > header > div {
+    display: contents;
+  }
+  /* The menu over it says "Jobs" already: the name is there to be heard. */
+  .head h1 {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .head > header > div > :first-child {
+    flex: none;
+  }
+  .head :global([data-page-actions]) {
+    order: 1;
+    margin-left: auto;
+  }
+  .places {
+    border-bottom: 0;
+  }
+  .places > a {
+    min-height: 46px;
+  }
+}

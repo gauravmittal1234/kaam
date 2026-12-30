@@ -1,9 +1,44 @@
-/* Kept searches: a row of them, and the drawer that looks after them. */
+/* Kept searches: the menu of them, on a phone a row, and the drawer that looks after them. */
 .kept {
   display: flex;
   align-items: center;
   gap: 12px;
   min-width: 0;
+}
+/* The button of the menu, as tall as the bar beside it. */
+.open {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 44px;
+  padding: 0 12px 0 14px;
+  border: 1px solid var(--line2);
+  border-radius: var(--r-btn);
+  background: var(--surface);
+  font: var(--t-label);
+  white-space: nowrap;
+  transition:
+    background-color var(--fast),
+    border-color var(--fast);
+}
+.open > svg {
+  color: var(--ind);
+}
+.open > svg:last-child {
+  color: var(--mute);
+}
+.open:hover {
+  border-color: var(--ind);
+  background: var(--chosen);
+}
+.open > b {
+  padding: 0 8px;
+  border-radius: var(--r-full);
+  background: var(--mar);
+  color: var(--ink);
+  font: 600 12px/20px var(--body);
+  font-variant-numeric: tabular-nums;
 }
 .kept h2 {
   flex: none;
@@ -143,5 +178,91 @@
   .kept[data-kept] .word {
     position: absolute;
     clip-path: inset(50%);
+  }
+}
+@media (max-width: 640px) {
+  .open {
+    display: none;
+  }
+  /* A row that is always there: not a menu. */
+  .kept[popover] {
+    position: static;
+    inset: auto;
+    display: flex;
+    width: auto;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: none;
+    overflow: visible;
+  }
+}
+@media (min-width: 641px) {
+  .kept[popover] {
+    margin: 8px 0;
+    inset: auto;
+    width: 340px;
+    padding: 16px 8px 8px;
+    border: 1px solid var(--edge);
+    border-radius: 16px;
+    background: var(--surface);
+    color: var(--ink);
+    box-shadow: var(--shadow-pop);
+    position-area: block-end span-inline-start;
+    animation: drop var(--menu) var(--ease);
+  }
+  .kept[popover]:not(:popover-open) {
+    display: none;
+  }
+  .kept[popover]:popover-open {
+    display: grid;
+    gap: 8px;
+  }
+  .kept h2 {
+    padding: 0 12px;
+  }
+  .kept > ul {
+    display: grid;
+    gap: 2px;
+    max-height: 300px;
+    padding: 0;
+    overflow-y: auto;
+  }
+  .kept li a {
+    justify-content: space-between;
+    max-width: none;
+    min-height: 44px;
+    padding: 0 8px 0 12px;
+    border-color: transparent;
+    border-radius: 10px;
+    background: none;
+  }
+  .kept li a:hover {
+    border-color: transparent;
+    background: var(--tint);
+  }
+  .kept li a[aria-current] {
+    border-color: transparent;
+    background: var(--ind-soft);
+  }
+  .kept li b {
+    border-radius: var(--r-full);
+    line-height: 20px;
+  }
+  .kept > button {
+    justify-self: start;
+  }
+  @supports not (position-area: block-end) {
+    .kept[popover] {
+      inset: 0;
+      margin: auto;
+      height: fit-content;
+    }
+  }
+}
+@keyframes drop {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
   }
 }

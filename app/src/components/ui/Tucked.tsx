@@ -17,11 +17,14 @@ const isInDialog = (target: EventTarget | null) =>
 export function Tucked({
   label = 'More',
   icon = 'more',
+  word,
   children,
 }: {
   /** The name of the button on a phone. */
   label?: string;
   icon?: IconName;
+  /** With room too it is one button with this word, and a menu under it. Part of the label. */
+  word?: string;
   children: ReactNode;
 }) {
   const [isOpen, setIsOpen] = useState(false);
@@ -85,6 +88,7 @@ export function Tucked({
       className={styles.root}
       data-open={isOpen || undefined}
       data-tucked
+      data-menu={word ? '' : undefined}
       onBlur={(event) => {
         const next = event.relatedTarget;
         if (next && !root.current?.contains(next) && !isInDialog(next)) setIsOpen(false);
@@ -93,12 +97,14 @@ export function Tucked({
       <div className={styles.button}>
         <Button
           iconOnly
+          variant={word ? 'tonal' : 'outline'}
           aria-label={label}
           aria-expanded={isOpen}
           aria-controls={id}
           onClick={() => setIsOpen(!isOpen)}
         >
           <Icon name={icon} />
+          {word ? <span className={styles.word}>{word}</span> : null}
         </Button>
       </div>
       <div ref={things} id={id} popover="manual" className={styles.things}>

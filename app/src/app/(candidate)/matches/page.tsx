@@ -10,7 +10,6 @@ import {
   Short,
   Stack,
   TipSlot,
-  Tucked,
   Wide,
 } from '@/components/ui';
 import phone from '@/components/ui/phone.module.css';
@@ -46,7 +45,7 @@ import {
 import { filtersToQuery, formatDay } from '@/modules/matching/format';
 import { listAppliedRoleIds, listTracker, type TrackerItem } from '@/modules/outreach';
 import { hasTipAt } from '@/modules/guide';
-import { JobsHead } from '@/modules/job-search/components';
+import { JobsHead, WaysIn } from '@/modules/job-search/components';
 import { getPicksChoice, getTodaysPicks } from '@/modules/picks';
 import { MorningAsk } from '@/modules/picks/components';
 import { getPitchIdsForRoles, isPitchDraftingOn } from '@/modules/pitch';
@@ -58,12 +57,14 @@ import {
   getPreferences,
   hasOwnMinimum,
   INDUSTRIES,
+  LIMITS,
 } from '@/modules/profile';
 import { INDIA_CITIES } from '@/modules/roles';
 import { CloseJobs } from '../CloseJobs';
 import { PaneLoading, pitchFlag } from './beside';
 import { RoleDetail } from './RoleDetail';
 import { widenAction } from './widen';
+import { Wishes } from './Wishes';
 import { SetUpLink } from '../SetUpLink';
 
 export const metadata: Metadata = { title: 'Jobs' };
@@ -257,36 +258,25 @@ export default async function MatchesPage({
     />
   );
 
-  const wanted = (
-    <span className={styles.wants}>
-      <span>
-        {firstFew(wants.roleTitles, 2) || 'Any role'} in {firstFew(places, 3) || 'India'}
-      </span>
-      <Link href="/preferences" className={matchStyles.change}>
-        Change
-      </Link>
-      {hasMinimum ? null : (
-        <Link href="/preferences#pay" className={matchStyles.change}>
-          Add least pay
-        </Link>
-      )}
-    </span>
-  );
-
   return (
     <MatchActionsProvider>
       <Stack className={phone.sections}>
-        <JobsHead
-          current="for-you"
-          subtitle={<span className={styles.wantsWide}>{wanted}</span>}
-          actions={waysIn}
-        />
+        <JobsHead current="for-you" actions={waysIn} />
         <JobsToolbar
           filters={filters}
           viewCounts={list.counts}
           counts={countFacets(facts, filters, now)}
           isOn={isOn}
           total={list.total}
+          wishes={
+            <Wishes
+              roles={wants.roleTitles}
+              places={wants.locations}
+              isRemote={wants.isOpenToRemote}
+              hasMinimum={hasMinimum}
+              most={LIMITS.preferenceValues}
+            />
+          }
           choices={{
             cities: INDIA_CITIES,
             fundingStages: FUNDING_STAGES,
@@ -415,22 +405,6 @@ export default async function MatchesPage({
         </div>
       </Stack>
     </MatchActionsProvider>
-  );
-}
-
-/** Jobs that no board gave us: one they found themselves, or a company that posted none. */
-function WaysIn() {
-  return (
-    <Tucked icon="plus" label="Add a job or write to a company">
-      <ButtonLink href="/matches/add">
-        <Icon name="plus" size="sm" />
-        Add a job
-      </ButtonLink>
-      <ButtonLink href="/matches/write">
-        <Icon name="edit" size="sm" />
-        Write to a company
-      </ButtonLink>
-    </Tucked>
   );
 }
 
