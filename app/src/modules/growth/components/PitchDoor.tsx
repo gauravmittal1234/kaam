@@ -30,8 +30,8 @@ export function PitchDoor({
       <div className={styles.say}>
         <h2 id="door-title">Hiring at {companyName}?</h2>
         <p>
-          Get the pitches sent to your team in one place. Start with this one, and answer, shortlist
-          or pass from there.
+          Get the pitches sent to your team in one place, with this one on top. The ones that arrive
+          from then on you can answer, shortlist or pass right there.
         </p>
         {/* A route that remembers this page, so a plain link: it must not run ahead of a press. */}
         <a className={styles.go} href={`/p/${token}/hiring`} rel="nofollow">
@@ -43,7 +43,7 @@ export function PitchDoor({
         <ol>
           <li>Sign in with your work email at {companyName}. A code is the check.</li>
           <li>This pitch is at the top. {appName} checks each new company once.</li>
-          <li>From then on, new pitches to your team arrive there.</li>
+          <li>To answer this one, reply to the message its link came in.</li>
         </ol>
         {isPrivate ? (
           <p className={styles.private}>
@@ -59,10 +59,14 @@ export function PitchDoor({
         <div className={styles.first}>
           <span>{candidateName}</span>
           <strong>{title}</strong>
-          <i>Shortlist</i>
-          <i>Reply</i>
         </div>
-        <div className={styles.next}>The next one lands here</div>
+        <div className={styles.next}>
+          The next one lands here
+          <span>
+            <i>Shortlist</i>
+            <i>Reply</i>
+          </span>
+        </div>
       </div>
     </section>
   );

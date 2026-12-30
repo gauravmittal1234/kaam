@@ -146,7 +146,7 @@ test('a role is kept while it is written, asked about when its pay is far apart,
     await stranger.goto(`/matches/${id}`);
     await expect(stranger).toHaveURL(new RegExp(`/sign-in\\?job=${id}$`));
     await expect(stranger).toHaveTitle(/^Sign in/);
-    await expect(stranger.getByRole('heading', { name: 'Sign in or join' })).toBeVisible();
+    await expect(stranger.getByLabel('Email')).toBeVisible();
     await expect(stranger.getByTestId('shared-job')).toHaveCount(0);
   }
   await stranger.context().close();

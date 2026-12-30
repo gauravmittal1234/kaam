@@ -152,20 +152,19 @@
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 4;
   overflow: hidden;
-  margin-bottom: 12px;
   font: 600 24px/30px var(--disp);
   letter-spacing: -0.02em;
   text-wrap: balance;
   overflow-wrap: anywhere;
 }
-.first i {
+.next i {
   padding: 8px 16px;
   border-radius: var(--r-full);
   background: var(--ind);
   color: #fff;
   font: normal 600 13px/18px var(--body);
 }
-.first i + i {
+.next i + i {
   background: var(--ind-soft);
   color: var(--ind-press);
 }
@@ -174,7 +173,12 @@
   border: 1.5px dashed var(--control);
   border-radius: 14px;
   font: var(--t-meta);
-  color: var(--mute);
+  color: var(--ink2);
+}
+.next span {
+  display: flex;
+  gap: 8px;
+  margin-top: 12px;
 }
 @keyframes land {
   from {

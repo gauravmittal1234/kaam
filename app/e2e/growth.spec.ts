@@ -37,8 +37,9 @@ async function look(page: Page, name: string): Promise<void> {
   await page.screenshot({ path: `${process.env.SHOTS}/${name}-${width}.png`, fullPage: true });
 }
 
-async function newPage(browser: Browser, baseURL: string): Promise<Page> {
-  return (await browser.newContext({ baseURL })).newPage();
+/** Another person, on a screen of the same size. */
+async function newPage(browser: Browser, baseURL: string, like: Page): Promise<Page> {
+  return (await browser.newContext({ baseURL, viewport: like.viewportSize() })).newPage();
 }
 
 test('a friend comes by an invite and sends a pitch, and its page brings somebody at the company', async ({
@@ -50,7 +51,7 @@ test('a friend comes by an invite and sends a pitch, and its page brings somebod
   const base = baseURL as string;
 
   // The person who invites finds their link in the menu.
-  const inviter = await newPage(browser, base);
+  const inviter = await newPage(browser, base, page);
   seedMatches(await signInAsNew(inviter, browser, base, 'inviter'));
   await inviter.goto('/home');
   await inviter.getByRole('button', { name: /^Me|account/i }).click();
@@ -136,8 +137,7 @@ test('a friend comes by an invite and sends a pitch, and its page brings somebod
   await expect(page.getByTestId('pitch-door')).toHaveCount(0);
 
   // Somebody at the company reads it to the end and goes in with their work email.
-  const reader = await newPage(browser, base);
-  if (page.viewportSize()) await reader.setViewportSize(page.viewportSize() as never);
+  const reader = await newPage(browser, base, page);
   await reader.goto(pitchPage);
   const door = reader.getByTestId('pitch-door');
   await expect(door).toContainText(`Hiring at ${COMPANY}?`);
