@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import type { FeedResult } from '@/ports/job-feed';
-import { fetchFeedJson, type FetchFeedOptions } from './http';
+import { fetchFeed, UNCHANGED, type FetchFeedOptions } from './http';
 import { htmlToText } from './html-to-text';
 import {
   LIMITS,
@@ -66,9 +66,10 @@ export async function readLeverBoard(
   options: FetchFeedOptions = {},
 ): Promise<FeedResult> {
   const token = assertBoardToken(boardToken);
-  const body = await fetchFeedJson(`https://api.lever.co/v0/postings/${token}?mode=json`, options);
-  if (!Array.isArray(body)) throw invalid('Lever');
-  return collect(body, posting, (job) => {
+  const answer = await fetchFeed(`https://api.lever.co/v0/postings/${token}?mode=json`, options);
+  if (answer.isUnchanged) return UNCHANGED;
+  if (!Array.isArray(answer.body)) throw invalid('Lever');
+  const read = collect(answer.body, posting, (job) => {
     const parts = [
       htmlToText(job.description ?? job.descriptionPlain ?? ''),
       ...(job.lists ?? []).map((list) =>
@@ -107,6 +108,7 @@ export async function readLeverBoard(
         : null,
     };
   });
+  return { ...read, stamp: answer.stamp };
 }
 
 /** Parts are already plain text; re-joining through htmlToText applies the one length cap. */

@@ -3,6 +3,7 @@
  * from here only.
  */
 import type { DbOrTx } from '@/lib/db';
+import type { JobBoard } from '@/lib/job-boards';
 import {
   loadAddedRoles,
   loadMatchableRoles,
@@ -13,6 +14,7 @@ import {
 } from './queries';
 import type { MatchableRole, RoleDetail, SyncRun, SyncSummary } from './types';
 
+export { chooseRoleIds, type RoleWishes } from './choose';
 export { INDIA_CITIES, indiaCityOf, type PlacedLocation } from './location';
 export { INDIA_FITS, type IndiaFit, type RoleProvider } from './schema';
 export { importManualRoles, syncCompanyRoles } from './sync';
@@ -31,6 +33,10 @@ export type { MatchableRole, RoleDetail, SyncResult, SyncRun, SyncSummary } from
 /** Job kinds. Handlers are registered in ./jobs.ts (and, for ROLES_CHANGED_JOB, by matching). */
 export const SCHEDULE_SYNC_JOB = 'roles.schedule_sync';
 export const SYNC_COMPANY_JOB = 'roles.sync_company';
+/** Reading one company's board: a kind for each board system, so that each has its own lane. */
+export const syncJobFor = (board: JobBoard): string => `${SYNC_COMPANY_JOB}.${board}`;
+/** Looks whether a round of reading is over, and then tells matching once. */
+export const ROUND_DONE_JOB = 'roles.round_done';
 /** Enqueued when a sync changed something a candidate could notice. */
 export const ROLES_CHANGED_JOB = 'roles.changed';
 

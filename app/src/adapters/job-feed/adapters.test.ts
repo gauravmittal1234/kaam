@@ -182,15 +182,16 @@ describe('Ashby board', () => {
 });
 
 describe('LiveJobFeed', () => {
-  it('routes by provider and reads one board at a time with a pause between', async () => {
+  it('reads one board at a time of each system, with a pause between', async () => {
     const events: string[] = [];
-    let active = 0;
+    const active = new Map<string, number>();
     const fetch = (async (input: RequestInfo | URL) => {
-      active += 1;
-      expect(active).toBe(1);
-      events.push(new URL(String(input)).hostname);
+      const host = new URL(String(input)).hostname;
+      active.set(host, (active.get(host) ?? 0) + 1);
+      expect(active.get(host)).toBe(1);
+      events.push(host);
       await new Promise((resolve) => setTimeout(resolve, 5));
-      active -= 1;
+      active.set(host, 0);
       return new Response(JSON.stringify(String(input).includes('lever') ? [] : { jobs: [] }));
     }) as typeof globalThis.fetch;
     const feed = new LiveJobFeed({
@@ -200,15 +201,41 @@ describe('LiveJobFeed', () => {
     });
     await Promise.all([
       feed.listRoles({ provider: 'greenhouse', boardToken: 'a' }),
-      feed.listRoles({ provider: 'lever', boardToken: 'b' }),
-      feed.listRoles({ provider: 'ashby', boardToken: 'c' }),
+      feed.listRoles({ provider: 'greenhouse', boardToken: 'b' }),
+      feed.listRoles({ provider: 'lever', boardToken: 'c' }),
+      feed.listRoles({ provider: 'ashby', boardToken: 'd' }),
     ]);
-    expect(events).toEqual([
-      'boards-api.greenhouse.io',
-      'pause 300',
-      'api.lever.co',
-      'pause 300',
+    // The first of each system does not wait for another system.
+    expect(events.slice(0, 3).sort()).toEqual([
       'api.ashbyhq.com',
+      'api.lever.co',
+      'boards-api.greenhouse.io',
     ]);
+    expect(events.slice(3)).toEqual(['pause 300', 'boards-api.greenhouse.io']);
   });
+
+  it.each(['greenhouse', 'lever', 'ashby'] as const)(
+    'asks %s only for what changed since its last answer',
+    async (provider) => {
+      const sent: (string | null)[][] = [];
+      const fetch = (async (_input: RequestInfo | URL, init?: RequestInit) => {
+        const headers = new Headers(init?.headers);
+        const etag = headers.get('if-none-match');
+        sent.push([etag, headers.get('if-modified-since')]);
+        if (etag === '"v1"') return new Response(null, { status: 304 });
+        return new Response(JSON.stringify(provider === 'lever' ? [] : { jobs: [] }), {
+          headers: { etag: '"v1"', 'last-modified': 'Wed, 30 Dec 2026 10:00:00 GMT' },
+        });
+      }) as typeof globalThis.fetch;
+      const feed = new LiveJobFeed({ fetch, sleep: async () => undefined });
+      const source = { provider, boardToken: 'a' };
+      const { stamp } = await feed.listRoles(source);
+      expect(stamp).toEqual({ etag: '"v1"', lastModified: 'Wed, 30 Dec 2026 10:00:00 GMT' });
+      expect(await feed.listRoles(source, { stamp })).toMatchObject({ isUnchanged: true });
+      expect(sent).toEqual([
+        [null, null],
+        ['"v1"', 'Wed, 30 Dec 2026 10:00:00 GMT'],
+      ]);
+    },
+  );
 });

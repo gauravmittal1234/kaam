@@ -1,10 +1,27 @@
-import { and, asc, desc, eq, inArray, isNull, notInArray, or, sql, type SQL } from 'drizzle-orm';
+import {
+  and,
+  asc,
+  desc,
+  eq,
+  gt,
+  inArray,
+  isNotNull,
+  isNull,
+  lt,
+  notInArray,
+  or,
+  sql,
+  type SQL,
+} from 'drizzle-orm';
 import { getDb, type DbOrTx } from '@/lib/db';
 import { companies } from '@/lib/db/schema';
 import type { Engagement } from '@/lib/engagement';
-import type { FeedPay, FeedRole } from '@/ports/job-feed';
+import type { BoardStamp, FeedPay, FeedRole } from '@/ports/job-feed';
 import { detectIndiaFit, type PlacedLocation } from './location';
 import {
+  boardStamps,
+  boardStops,
+  refusedPostings,
   roleLocations,
   roleSyncRuns,
   roles,
@@ -18,6 +35,10 @@ import type { MatchableRole, RoleDetail, SyncRun, SyncSummary } from './types';
 
 /** Missing from this many successful syncs in a row closes a role. */
 export const MISSES_BEFORE_CLOSING = 2;
+/** And it must have been gone this long: a board read every hour may be wrong for two. */
+export const HOURS_BEFORE_CLOSING = 12;
+/** Readings are kept this long, and the newest good one of each company for as long as it is. */
+const RUNS_KEPT_DAYS = 30;
 
 export interface PreparedRole extends Omit<FeedRole, 'engagement' | 'contractMonths'> {
   engagement: Engagement | null;
@@ -57,6 +78,7 @@ export async function finishSyncRun(
     updatedCount?: number;
     closedCount?: number;
     reopenedCount?: number;
+    onBoard?: number | null;
     error?: string | null;
   },
   tx: DbOrTx = getDb(),
@@ -65,6 +87,220 @@ export async function finishSyncRun(
     .update(roleSyncRuns)
     .set({ ...values, error: values.error?.slice(0, 500) ?? null, updatedAt: values.finishedAt })
     .where(eq(roleSyncRuns.id, id));
+}
+
+/** Whether roles changed after matching was last told so. */
+export async function firstUnannouncedChange(changedJob: string): Promise<Date | null> {
+  const { rows } = await getDb().execute<{ at: Date | string | null }>(sql`
+    SELECT min(finished_at) AS at FROM role_sync_runs
+    WHERE new_count + updated_count + closed_count + reopened_count > 0
+      AND finished_at > coalesce(
+        (SELECT max(created_at) FROM jobs WHERE kind = ${changedJob}), '-infinity')`);
+  const at = rows[0]?.at;
+  return at ? new Date(at) : null;
+}
+
+/** Whether a board is being read, or is about to be. */
+export async function isRoundRunning(syncJob: string): Promise<boolean> {
+  const { rows } = await getDb().execute(sql`
+    SELECT 1 FROM jobs WHERE status IN ('queued', 'running')
+      AND (kind = ${syncJob} OR kind LIKE ${`${syncJob}.%`}) LIMIT 1`);
+  return rows.length > 0;
+}
+
+/** Whether the next round has begun or begins before then, and with it every board. */
+export async function isRoundDue(scheduleJob: string, before: Date): Promise<boolean> {
+  const { rows } = await getDb().execute(sql`
+    SELECT 1 FROM jobs WHERE kind = ${scheduleJob}
+      AND (status = 'running' OR (status = 'queued' AND run_at <= ${before.toISOString()}::timestamptz))
+    LIMIT 1`);
+  return rows.length > 0;
+}
+
+/** The companies whose board somebody tried to read since. */
+export async function loadReadSince(since: Date): Promise<Set<number>> {
+  const { rows } = await getDb().execute<{ company_id: number }>(sql`
+    SELECT DISTINCT company_id FROM role_sync_runs
+    WHERE started_at >= ${since.toISOString()}::timestamptz`);
+  return new Set(rows.map((row) => row.company_id));
+}
+
+export async function bringScheduleForward(scheduleJob: string, latest: Date): Promise<void> {
+  const at = latest.toISOString();
+  await getDb().execute(sql`
+    UPDATE jobs SET run_at = ${at}::timestamptz, updated_at = now()
+    WHERE kind = ${scheduleJob} AND status = 'queued' AND run_at > ${at}::timestamptz`);
+}
+
+/** Drop old readings, and the finished jobs that made them. */
+export async function forgetOldSyncs(now: Date, syncJob: string): Promise<number> {
+  const before = sql`${now.toISOString()}::timestamptz - make_interval(days => ${RUNS_KEPT_DAYS})`;
+  const { rowCount } = await getDb().execute(sql`
+    DELETE FROM role_sync_runs r WHERE r.started_at < ${before} AND r.id NOT IN (
+      SELECT max(id) FROM role_sync_runs WHERE status = 'succeeded' GROUP BY company_id)`);
+  await getDb().execute(sql`
+    DELETE FROM jobs WHERE status IN ('done', 'dead') AND finished_at < ${before}
+      AND (kind = ${syncJob} OR kind LIKE ${`${syncJob}.%`})`);
+  return rowCount ?? 0;
+}
+
+// ---------------------------------------------------------------------------
+// What was read before
+// ---------------------------------------------------------------------------
+
+/** Everything is read again after this long, in case a board says "unchanged" when it is not. */
+const STAMP_HOURS = 24;
+
+export async function loadBoardStamp(
+  companyId: number,
+  board: string,
+  rules: number,
+  now: Date,
+): Promise<BoardStamp | null> {
+  const [row] = await getDb()
+    .select({ etag: boardStamps.etag, lastModified: boardStamps.lastModified })
+    .from(boardStamps)
+    .where(
+      and(
+        eq(boardStamps.companyId, companyId),
+        eq(boardStamps.board, board),
+        eq(boardStamps.rules, rules),
+        gt(boardStamps.updatedAt, new Date(now.getTime() - STAMP_HOURS * 3_600_000)),
+      ),
+    );
+  return row ?? null;
+}
+
+/** Null takes away the old one: what was just read cannot stand for the whole board. */
+export async function saveBoardStamp(
+  tx: DbOrTx,
+  companyId: number,
+  values: { board: string; rules: number; stamp: BoardStamp | null; now: Date },
+): Promise<void> {
+  const { board, rules, stamp, now } = values;
+  if (!stamp || (!stamp.etag && !stamp.lastModified)) {
+    await tx.delete(boardStamps).where(eq(boardStamps.companyId, companyId));
+    return;
+  }
+  const row = { board, rules, ...stamp, updatedAt: now };
+  await tx
+    .insert(boardStamps)
+    .values({ companyId, ...row })
+    .onConflictDoUpdate({ target: boardStamps.companyId, set: row });
+}
+
+/** Why a board is left alone. Null: it is not. */
+export async function loadBoardStop(companyId: number, board: string): Promise<string | null> {
+  const [row] = await getDb()
+    .select({ reason: boardStops.reason })
+    .from(boardStops)
+    .where(and(eq(boardStops.companyId, companyId), eq(boardStops.board, board)));
+  return row?.reason ?? null;
+}
+
+export async function saveBoardStop(
+  companyId: number,
+  board: string,
+  reason: string,
+  now: Date,
+): Promise<void> {
+  const row = { board, reason: reason.slice(0, 500), updatedAt: now };
+  await getDb()
+    .insert(boardStops)
+    .values({ companyId, ...row })
+    .onConflictDoUpdate({ target: boardStops.companyId, set: row });
+}
+
+/** The large boards read less than `hours` ago: once a day is enough for them. */
+export async function loadRestingBoards(
+  now: Date,
+  { onBoard, hours }: { onBoard: number; hours: number },
+): Promise<Set<number>> {
+  const { rows } = await getDb().execute<{ company_id: number }>(sql`
+    SELECT DISTINCT company_id FROM role_sync_runs
+    WHERE status = 'succeeded' AND on_board >= ${onBoard}
+      AND started_at > ${now.toISOString()}::timestamptz - make_interval(hours => ${hours})`);
+  return new Set(rows.map((row) => row.company_id));
+}
+
+/**
+ * Close the jobs of these kinds of board that nobody saw for so long: their board was stopped or
+ * switched off, or gives only a part of its list each time. Returns how many.
+ */
+export async function closeUnseen(
+  providers: RoleProvider[],
+  now: Date,
+  days: number,
+): Promise<number> {
+  const rows = await getDb()
+    .update(roles)
+    .set({ closedAt: now, updatedAt: now })
+    .where(
+      and(
+        inArray(roles.provider, providers),
+        isNull(roles.closedAt),
+        lt(roles.lastSeenAt, new Date(now.getTime() - days * 24 * 3_600_000)),
+      ),
+    )
+    .returning({ id: roles.id });
+  return rows.length;
+}
+
+/** The `listHash` of every posting of a board that was read, shown or refused. */
+export async function loadListHashes(
+  companyId: number,
+  provider: RoleProvider,
+): Promise<Map<string, string>> {
+  const { rows } = await getDb().execute<{ external_id: string; list_hash: string }>(sql`
+    SELECT external_id, list_hash FROM roles
+    WHERE company_id = ${companyId} AND provider = ${provider} AND list_hash IS NOT NULL
+    UNION ALL
+    SELECT external_id, list_hash FROM refused_postings
+    WHERE company_id = ${companyId} AND provider = ${provider} AND list_hash IS NOT NULL`);
+  return new Map(rows.map((row) => [row.external_id, row.list_hash]));
+}
+
+export interface RefusedPosting {
+  externalId: string;
+  title: string;
+  reason: 'money' | 'identity';
+  quote: string;
+  listHash: string | null;
+}
+
+/** Keep the refused ones, and forget those of `readIds` that were refused before and are not now. */
+export async function saveRefusedPostings(
+  tx: DbOrTx,
+  input: {
+    companyId: number;
+    provider: RoleProvider;
+    refused: RefusedPosting[];
+    readIds: string[];
+    now: Date;
+  },
+): Promise<void> {
+  const { companyId, provider, refused, readIds, now } = input;
+  if (readIds.length > 0) {
+    await tx
+      .delete(refusedPostings)
+      .where(
+        and(
+          eq(refusedPostings.companyId, companyId),
+          eq(refusedPostings.provider, provider),
+          inArray(refusedPostings.externalId, readIds),
+        ),
+      );
+  }
+  for (const posting of refused) {
+    const row = { ...posting, updatedAt: now };
+    await tx
+      .insert(refusedPostings)
+      .values({ companyId, provider, ...row })
+      .onConflictDoUpdate({
+        target: [refusedPostings.companyId, refusedPostings.provider, refusedPostings.externalId],
+        set: row,
+      });
+  }
 }
 
 export async function loadSyncRuns(companyId: number, limit = 20): Promise<SyncRun[]> {
@@ -134,6 +370,7 @@ function columns(role: PreparedRole) {
     payCurrency: role.pay?.currency ?? null,
     payInterval: (role.pay?.interval ?? null) as RolePayInterval | null,
     contentHash: role.contentHash,
+    listHash: role.listHash ?? null,
   };
 }
 
@@ -143,6 +380,7 @@ async function replaceLocations(
   placed: PlacedLocation[],
   now: Date,
   isNew: boolean,
+  links: Record<string, string> = {},
 ): Promise<void> {
   if (!isNew) {
     await tx
@@ -157,6 +395,7 @@ async function replaceLocations(
       name: place.name,
       indiaCity: place.indiaCity,
       isIndia: place.isIndia,
+      applyUrl: links[place.name] ?? null,
       position,
     })),
   );
@@ -182,8 +421,12 @@ export async function applyPostings(
     now: Date;
     /** False for a partial list (sample data): roles not in it are left alone. */
     closeMissing: boolean;
-    /** Ids of postings that are on the board but could not be read: not missing. */
+    /** Ids of postings on the board that were not read this time, or could not be: not missing. */
     stillOnBoard?: string[];
+    /** Ids of postings that are what was stored: seen, and open again if they were closed. */
+    unchanged?: string[];
+    /** Ids of postings that must not be shown any more, whatever was stored. */
+    refused?: string[];
   },
 ): Promise<ApplyCounts> {
   const { companyId, provider, postings, now } = input;
@@ -193,6 +436,7 @@ export async function applyPostings(
       id: roles.id,
       externalId: roles.externalId,
       contentHash: roles.contentHash,
+      listHash: roles.listHash,
       closedAt: roles.closedAt,
     })
     .from(roles)
@@ -200,6 +444,7 @@ export async function applyPostings(
   const known = new Map(existing.map((row) => [row.externalId, row]));
 
   const seenIds: number[] = [];
+  const reopenedIds: number[] = [];
   const createdIds: number[] = [];
   for (const posting of postings) {
     const before = known.get(posting.externalId);
@@ -216,57 +461,137 @@ export async function applyPostings(
         })
         .returning({ id: roles.id });
       if (!row) throw new Error('Role row was not created.');
-      await replaceLocations(tx, row.id, posting.placed, now, true);
+      await replaceLocations(tx, row.id, posting.placed, now, true, posting.placeLinks);
       createdIds.push(row.id);
       counts.created += 1;
       continue;
     }
     seenIds.push(before.id);
-    if (before.closedAt) counts.reopened += 1;
+    if (before.closedAt) reopenedIds.push(before.id);
     if (before.contentHash !== posting.contentHash) {
       await tx
         .update(roles)
         .set({ ...columns(posting), updatedAt: now })
         .where(eq(roles.id, before.id));
-      await replaceLocations(tx, before.id, posting.placed, now, false);
+      await replaceLocations(tx, before.id, posting.placed, now, false, posting.placeLinks);
       counts.updated += 1;
+    } else if (posting.listHash && before.listHash !== posting.listHash) {
+      await tx.update(roles).set({ listHash: posting.listHash }).where(eq(roles.id, before.id));
     }
   }
+  for (const externalId of input.unchanged ?? []) {
+    // One that was refused has no role.
+    const before = known.get(externalId);
+    if (!before) continue;
+    seenIds.push(before.id);
+    if (before.closedAt) reopenedIds.push(before.id);
+  }
+  // Only seen: `updated_at` stays, so that the list of all jobs is not built again for nothing.
   if (seenIds.length > 0) {
     await tx
       .update(roles)
-      .set({ lastSeenAt: now, missedSyncCount: 0, closedAt: null, updatedAt: now })
+      .set({ lastSeenAt: now, missedSyncCount: 0 })
       .where(inArray(roles.id, seenIds));
+  }
+  if (reopenedIds.length > 0) {
+    await tx
+      .update(roles)
+      .set({ closedAt: null, updatedAt: now })
+      .where(inArray(roles.id, reopenedIds));
+    counts.reopened = reopenedIds.length;
+  }
+
+  const refused = new Set(input.refused ?? []);
+  const refusedIds = existing.filter((row) => refused.has(row.externalId) && !row.closedAt);
+  if (refusedIds.length > 0) {
+    await tx
+      .update(roles)
+      .set({ closedAt: now, updatedAt: now })
+      .where(
+        inArray(
+          roles.id,
+          refusedIds.map((row) => row.id),
+        ),
+      );
+    counts.closed += refusedIds.length;
+  }
+
+  const unread = new Set(input.stillOnBoard ?? []);
+  const unreadIds = existing.filter((row) => unread.has(row.externalId)).map((row) => row.id);
+  if (unreadIds.length > 0) {
+    await tx
+      .update(roles)
+      .set({ lastSeenAt: now, missedSyncCount: 0 })
+      .where(and(inArray(roles.id, unreadIds), isNull(roles.closedAt)));
   }
 
   if (input.closeMissing) {
-    const unread = new Set(input.stillOnBoard ?? []);
-    const onBoard = [
-      ...seenIds,
-      ...createdIds,
-      ...existing.filter((row) => unread.has(row.externalId)).map((row) => row.id),
-    ];
-    const missing = await tx
-      .update(roles)
-      .set({
-        missedSyncCount: sql`${roles.missedSyncCount} + 1`,
-        closedAt: sql`CASE WHEN ${roles.missedSyncCount} + 1 >= ${MISSES_BEFORE_CLOSING} THEN ${now}::timestamptz END`,
-        updatedAt: now,
-      })
-      .where(
-        and(
-          eq(roles.companyId, companyId),
-          eq(roles.provider, provider),
-          isNull(roles.closedAt),
-          onBoard.length ? notInArray(roles.id, onBoard) : undefined,
-        ),
-      )
-      .returning({ closedAt: roles.closedAt });
-    counts.closed = missing.filter((row) => row.closedAt !== null).length;
+    const onBoard = [...seenIds, ...createdIds, ...unreadIds];
+    counts.closed += await countMissing(tx, {
+      companyId,
+      provider,
+      now,
+      which: onBoard.length ? notInArray(roles.id, onBoard) : undefined,
+    });
   }
 
   await regroupDuplicates(tx, companyId, now);
   return counts;
+}
+
+/** One more reading without these open roles. Returns how many were closed by it. */
+async function countMissing(
+  tx: DbOrTx,
+  input: { companyId: number; provider: RoleProvider; now: Date; which: SQL | undefined },
+): Promise<number> {
+  const { companyId, provider, now, which } = input;
+  const goneSince = new Date(now.getTime() - HOURS_BEFORE_CLOSING * 3_600_000);
+  const isGone = sql`${roles.missedSyncCount} + 1 >= ${MISSES_BEFORE_CLOSING}
+    AND ${roles.lastSeenAt} <= ${goneSince.toISOString()}::timestamptz`;
+  const missing = await tx
+    .update(roles)
+    .set({
+      // Never past what the column holds, however often a board is read.
+      missedSyncCount: sql`least(${roles.missedSyncCount} + 1, 1000)`,
+      closedAt: sql`CASE WHEN ${isGone} THEN ${now.toISOString()}::timestamptz END`,
+      updatedAt: sql`CASE WHEN ${isGone} THEN ${now.toISOString()}::timestamptz ELSE ${roles.updatedAt} END`,
+    })
+    .where(
+      and(
+        eq(roles.companyId, companyId),
+        eq(roles.provider, provider),
+        isNull(roles.closedAt),
+        which,
+      ),
+    )
+    .returning({ closedAt: roles.closedAt });
+  return missing.filter((row) => row.closedAt !== null).length;
+}
+
+/**
+ * The board says that nothing changed since it was last read. What was on it then still is, and
+ * what was missing then is missing once more.
+ */
+export async function applyUnchanged(
+  tx: DbOrTx,
+  input: { companyId: number; provider: RoleProvider; now: Date },
+): Promise<ApplyCounts> {
+  const { companyId, provider, now } = input;
+  await tx
+    .update(roles)
+    .set({ lastSeenAt: now })
+    .where(
+      and(
+        eq(roles.companyId, companyId),
+        eq(roles.provider, provider),
+        isNull(roles.closedAt),
+        eq(roles.missedSyncCount, 0),
+      ),
+    );
+  const closed = await countMissing(tx, { ...input, which: gt(roles.missedSyncCount, 0) });
+  // The next posting with the same words takes the place of one that closed.
+  if (closed > 0) await regroupDuplicates(tx, companyId, now);
+  return { created: 0, updated: 0, closed, reopened: 0 };
 }
 
 /**
@@ -380,6 +705,17 @@ export async function loadRole(
   const places = await loadLocations([id, ...others.map((other) => other.id)]);
   const { payMin, payMax, payCurrency, payInterval, ownerUserId, ...rest } = row;
   const isPrivate = ownerUserId !== null;
+  const ownPages = await getDb()
+    .select({ name: roleLocations.name, applyUrl: roleLocations.applyUrl })
+    .from(roleLocations)
+    .where(
+      and(
+        eq(roleLocations.roleId, id),
+        isNull(roleLocations.deletedAt),
+        isNotNull(roleLocations.applyUrl),
+      ),
+    )
+    .orderBy(asc(roleLocations.position));
   return {
     ...rest,
     isPrivate,
@@ -388,11 +724,14 @@ export async function loadRole(
     pay: payOf({ payMin, payMax, payCurrency, payInterval }),
     isOpen: row.closedAt === null,
     locations: places.get(id) ?? [],
-    otherPostings: others.map((other) => ({
-      id: other.id,
-      locations: (places.get(other.id) ?? []).map((place) => place.name),
-      applyUrl: other.applyUrl,
-    })),
+    otherPostings: [
+      ...ownPages.map((page) => ({ id, locations: [page.name], applyUrl: page.applyUrl ?? '' })),
+      ...others.map((other) => ({
+        id: other.id,
+        locations: (places.get(other.id) ?? []).map((place) => place.name),
+        applyUrl: other.applyUrl,
+      })),
+    ],
   };
 }
 

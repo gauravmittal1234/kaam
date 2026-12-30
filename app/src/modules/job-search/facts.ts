@@ -30,17 +30,23 @@ export async function readNewPostings({
     if (rows.length === 0) break;
     const read = rows.map((row) => ({ ...row, ...readPosting(row.title, row.text) }));
     await sqlPool().query(
-      `INSERT INTO role_facts (role_id, content_hash, rules, years_min, skills, created_at, updated_at)
-       SELECT x.id, x.hash, $1, x.years,
+      `INSERT INTO role_facts (role_id, content_hash, rules, years_min, years_max, family, level, skills, created_at, updated_at)
+       SELECT x.id, x.hash, $1, x.years, x.most, x.family, x.level,
               ARRAY(SELECT jsonb_array_elements_text(x.skills)), $3, $3
-       FROM jsonb_to_recordset($2::jsonb) AS x(id int, hash text, years smallint, skills jsonb)
+       FROM jsonb_to_recordset($2::jsonb) AS x(id int, hash text, years smallint, most smallint,
+         family text, level smallint, skills jsonb)
        ON CONFLICT (role_id) DO UPDATE SET content_hash = excluded.content_hash,
-         rules = excluded.rules, years_min = excluded.years_min, skills = excluded.skills,
+         rules = excluded.rules, years_min = excluded.years_min, years_max = excluded.years_max,
+         family = excluded.family, level = excluded.level, skills = excluded.skills,
          updated_at = excluded.updated_at`,
       [
         READING_RULES,
         JSON.stringify(
-          read.map(({ id, hash, yearsMin, skills }) => ({ id, hash, years: yearsMin, skills })),
+          read.map(({ id, hash, yearsMin, yearsMax, family, level, skills }) => ({
+            ...{ id, hash, family, level, skills },
+            years: yearsMin,
+            most: yearsMax,
+          })),
         ),
         now,
       ],

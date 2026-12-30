@@ -14,6 +14,8 @@ export const FAMILY_LABEL: Record<string, string> = {
   marketing: 'Marketing',
   customer: 'Customer support',
   operations: 'Operations',
+  retail: 'Stores and retail',
+  hospitality: 'Hotels and restaurants',
   finance: 'Finance',
   people: 'People',
   legal: 'Legal',

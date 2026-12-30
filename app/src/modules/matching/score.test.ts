@@ -64,7 +64,21 @@ describe('roleFamilyOf', () => {
     ['Financial Analyst', 'finance'],
     ['Legal Counsel, Product', 'legal'],
     ['Technical Program Manager', 'operations'],
-    ['Chef', null],
+    ['Astronaut', null],
+    // Names used in India, most of all outside tech.
+    ['Chef', 'hospitality'],
+    ['Front Office Executive', 'hospitality'],
+    ['Store Manager', 'retail'],
+    ['Telecaller', 'sales'],
+    ['Relationship Manager', 'sales'],
+    ['Key Accounts Manager', 'sales'],
+    ['Account Executive', 'sales'],
+    ['Accounts Executive', 'finance'],
+    ['Customer Care Executive', 'customer'],
+    ['HR Executive', 'people'],
+    ['Graduate Engineer Trainee', 'engineering'],
+    ['Back Office Executive', 'operations'],
+    ['Data Steward', null],
     ['SDE3', 'engineering'],
     ['SDE-2', 'engineering'],
     ['Member of Technical Staff', 'engineering'],
@@ -77,6 +91,11 @@ describe('levelOf', () => {
   it.each([
     ['Product Management Intern', 0],
     ['Associate Product Manager', 1],
+    // Full-time first jobs, not internships.
+    ['Graduate Engineer Trainee', 1],
+    ['Management Trainee', 1],
+    ['Summer Trainee', 0],
+    ['Assistant Manager - Stores', 2],
     ['Product Manager', 2],
     ['Senior Product Manager', 3],
     ['Sr. Data Analyst', 3],
@@ -595,5 +614,66 @@ describe('four people and the same jobs', () => {
         : '.',
     );
     expect(marks.join('')).toBe(strong);
+  });
+});
+
+describe('people outside tech, and somebody starting out', () => {
+  /** What a list would hold for them, best first, without the jobs that are not for them. */
+  const listFor = (
+    person: { titles: string[]; city: string; skills?: string[]; years: number },
+    jobs: Partial<MatchableRole>[],
+  ) =>
+    jobs
+      .map((job) => ({
+        title: job.title,
+        ...scoreRole(
+          input({
+            profile: { skills: person.skills ?? [], years: person.years },
+            preferences: prefs({
+              roleTitles: person.titles,
+              locations: [person.city],
+              isOpenToRemote: false,
+            }),
+            role: role({ indiaCities: [person.city], descriptionText: '', ...job }),
+          }),
+        ),
+      }))
+      .filter((one) => !one.isOutsidePreferences)
+      .sort((x, y) => y.score - x.score)
+      .map((one) => one.title);
+
+  const JOBS: Partial<MatchableRole>[] = [
+    { title: 'Tele Sales Executive' },
+    { title: 'Customer Care Executive - Hindi Process' },
+    { title: 'Store Manager' },
+    { title: 'Outlet Manager (Phoenix Mall)' },
+    { title: 'Accounts Assistant', descriptionText: 'Tally and GST returns.' },
+    { title: 'Account Executive' },
+    { title: 'HR Generalist' },
+    { title: 'Guest Service Associate - Front Office' },
+    { title: 'Backend Engineer', descriptionText: '5+ years of experience.' },
+    { title: 'Trainee Engineer', descriptionText: 'Freshers welcome.' },
+  ];
+
+  it.each([
+    ['Telecaller', 'Tele Sales Executive'],
+    ['Customer Support Associate', 'Customer Care Executive - Hindi Process'],
+    ['Store Manager', 'Store Manager'],
+    ['Accounts Executive', 'Accounts Assistant'],
+    ['HR Executive', 'HR Generalist'],
+    ['Receptionist', 'Guest Service Associate - Front Office'],
+  ])('puts first for a %s: %s', (title, first) => {
+    expect(listFor({ titles: [title], city: 'Pune', years: 2 }, JOBS)[0]).toBe(first);
+  });
+
+  it('does not take accounts for account management', () => {
+    const list = listFor({ titles: ['Accounts Executive'], city: 'Pune', years: 2 }, JOBS);
+    expect(list).not.toContain('Account Executive');
+  });
+
+  it('gives a graduate the trainee job, above the one that asks for five years', () => {
+    const person = { titles: ['Graduate Engineer Trainee'], city: 'Pune', years: 0 };
+    const list = listFor(person, JOBS);
+    expect(list[0]).toBe('Trainee Engineer');
   });
 });

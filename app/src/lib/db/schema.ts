@@ -1,4 +1,5 @@
 import { sql } from 'drizzle-orm';
+import type { JobBoard } from '@/lib/job-boards';
 import {
   boolean,
   char,
@@ -48,9 +49,7 @@ export const companies = pgTable('companies', {
   hasIndiaPresence: boolean('has_india_presence'),
   // In the words of its own hiring team, and shown as such.
   about: varchar('about', { length: 300 }),
-  boardProvider: varchar('board_provider', { length: 20 }).$type<
-    'greenhouse' | 'lever' | 'ashby'
-  >(),
+  boardProvider: varchar('board_provider', { length: 20 }).$type<JobBoard>(),
   boardToken: varchar('board_token', { length: 100 }),
   // Set by an admin. NULL: not reviewed, so never shown to candidates as verified.
   reviewedAt: ts('reviewed_at'),

@@ -77,6 +77,8 @@ export interface SyncResult {
   reopened: number;
   /** Something a candidate could notice changed, so matches need working out again. */
   changed: boolean;
+  /** There were too many new postings for one go: read the board again soon. */
+  hasMore: boolean;
   error: string | null;
 }
 

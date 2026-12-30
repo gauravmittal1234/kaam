@@ -1,4 +1,4 @@
-import { JobFeedError } from '@/ports/job-feed';
+import { JobFeedError, type BoardStamp, type FeedResult } from '@/ports/job-feed';
 
 export { JobFeedError };
 
@@ -19,9 +19,29 @@ export interface FetchFeedOptions {
   retries?: number;
   maxBytes?: number;
   signal?: AbortSignal;
+  /** Ask only for what changed since the answer that carried this. */
+  stamp?: BoardStamp | null;
+  /** 401 and 403 mean "not for you": the board is left alone from then on. */
+  isStrict?: boolean;
 }
 
-const realSleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
+export const UNCHANGED: FeedResult = { roles: [], skipped: 0, isUnchanged: true };
+export type FeedAnswer =
+  { isUnchanged: true } | { isUnchanged: false; body: unknown; stamp: BoardStamp | undefined };
+
+/** Longer than any seen, and what the table can hold. */
+const MAX_STAMP = 500;
+const stampPart = (value: string | null): string | null =>
+  value && value.length <= MAX_STAMP && /^[\u0020-\u007e]+$/.test(value) ? value : null;
+function stampOf(headers: Headers): BoardStamp | undefined {
+  const stamp = {
+    etag: stampPart(headers.get('etag')),
+    lastModified: stampPart(headers.get('last-modified')),
+  };
+  return stamp.etag || stamp.lastModified ? stamp : undefined;
+}
+
+export const realSleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 
 class Retryable extends Error {
   constructor(readonly failure: JobFeedError) {
@@ -30,16 +50,19 @@ class Retryable extends Error {
 }
 
 /**
- * The body as text, counted in bytes as it arrives. Reading stops, and the connection is
+ * The body as text, piece by piece, counted in bytes as it arrives. Reading stops, and the connection is
  * dropped, as soon as it is past the limit: a body is never held whole before it is
  * measured, whatever length it declared and however it was compressed on the way.
  */
-async function readBounded(response: Response, maxBytes: number): Promise<string> {
-  if (!response.body) return '';
+async function readBounded(
+  response: Response,
+  maxBytes: number,
+  onText: (text: string) => void,
+): Promise<void> {
+  if (!response.body) return;
   const reader = response.body.getReader();
   const decoder = new TextDecoder();
   let received = 0;
-  let text = '';
   for (;;) {
     const { done, value } = await reader.read();
     if (done) break;
@@ -48,49 +71,66 @@ async function readBounded(response: Response, maxBytes: number): Promise<string
       await reader.cancel().catch(() => undefined);
       throw new JobFeedError('invalid_response', 'The job board response is too large.');
     }
-    text += decoder.decode(value, { stream: true });
+    onText(decoder.decode(value, { stream: true }));
   }
-  return text + decoder.decode();
+  onText(decoder.decode());
 }
 
-async function attempt(url: string, options: FetchFeedOptions): Promise<unknown> {
+const WALL =
+  /captcha|cf-challenge|challenge-platform|just a moment|access denied|are you a (?:human|robot)/i;
+
+/** A page that asks "are you a person?" where data should be. */
+export function assertNotAWall(start: string): void {
+  if (/^\s*<(?:!doctype html|html)/i.test(start) && WALL.test(start)) {
+    throw new JobFeedError('refused', 'The job board shows a page to keep programs out.');
+  }
+}
+
+type Got = { isUnchanged: true } | { isUnchanged: false; stamp: BoardStamp | undefined };
+
+/** One request. The body goes to `onText` as it comes. */
+async function attempt(
+  url: string,
+  options: FetchFeedOptions,
+  accept: string,
+  onText: (text: string) => void,
+): Promise<Got> {
   const timeoutMs = options.timeoutMs ?? DEFAULT_FEED_TIMEOUT_MS;
   const maxBytes = options.maxBytes ?? DEFAULT_FEED_MAX_BYTES;
   const timeout = AbortSignal.timeout(timeoutMs);
   const signal = options.signal ? AbortSignal.any([timeout, options.signal]) : timeout;
-  let response: Response;
-  let body: string;
+  const { etag, lastModified } = options.stamp ?? {};
   try {
-    response = await (options.fetch ?? globalThis.fetch)(url, {
+    const response = await (options.fetch ?? globalThis.fetch)(url, {
       method: 'GET',
-      headers: { 'User-Agent': FEED_USER_AGENT, Accept: 'application/json' },
+      headers: {
+        'User-Agent': FEED_USER_AGENT,
+        Accept: accept,
+        ...(etag ? { 'If-None-Match': etag } : {}),
+        // A server that has both goes by the first.
+        ...(lastModified ? { 'If-Modified-Since': lastModified } : {}),
+      },
       redirect: 'follow',
       signal,
     });
-    if (response.status === 404) {
-      throw new JobFeedError('not_found', 'The job board was not found.', 404);
+    const { status } = response;
+    const says = `The job board answered ${status}.`;
+    if (status === 304 && (etag || lastModified)) return { isUnchanged: true };
+    if (status === 404) throw new JobFeedError('not_found', 'The job board was not found.', 404);
+    if (options.isStrict && (status === 401 || status === 403)) {
+      throw new JobFeedError('refused', says, status);
     }
-    if (response.status === 429 || response.status >= 500) {
-      throw new Retryable(
-        new JobFeedError(
-          'unavailable',
-          `The job board answered ${response.status}.`,
-          response.status,
-        ),
-      );
+    if (options.isStrict && status === 429) throw new JobFeedError('busy', says, status);
+    if (status === 429 || status >= 500) {
+      throw new Retryable(new JobFeedError('unavailable', says, status));
     }
-    if (!response.ok) {
-      throw new JobFeedError(
-        'rejected',
-        `The job board answered ${response.status}.`,
-        response.status,
-      );
-    }
+    if (!response.ok) throw new JobFeedError('rejected', says, status);
     const declared = Number(response.headers.get('content-length') ?? '0');
     if (declared > maxBytes) {
       throw new JobFeedError('invalid_response', 'The job board response is too large.');
     }
-    body = await readBounded(response, maxBytes);
+    await readBounded(response, maxBytes, onText);
+    return { isUnchanged: false, stamp: stampOf(response.headers) };
   } catch (error) {
     if (error instanceof JobFeedError || error instanceof Retryable) throw error;
     if (options.signal?.aborted)
@@ -103,24 +143,67 @@ async function attempt(url: string, options: FetchFeedOptions): Promise<unknown>
     }
     throw new Retryable(new JobFeedError('unavailable', 'The job board could not be reached.'));
   }
-  try {
-    return JSON.parse(body) as unknown;
-  } catch {
-    throw new JobFeedError('invalid_response', 'The job board did not answer with JSON.');
-  }
 }
 
-/** GET a public feed as JSON: time limit, bounded retries, size limit. */
-export async function fetchFeedJson(url: string, options: FetchFeedOptions = {}): Promise<unknown> {
+async function withRetries<Answer>(
+  options: FetchFeedOptions,
+  once: () => Promise<Answer>,
+): Promise<Answer> {
   const retries = options.retries ?? DEFAULT_FEED_RETRIES;
   const sleep = options.sleep ?? realSleep;
   for (let tries = 0; ; tries += 1) {
     try {
-      return await attempt(url, options);
+      return await once();
     } catch (error) {
       if (!(error instanceof Retryable)) throw error;
       if (tries >= retries) throw error.failure;
       await sleep(1000 * 2 ** tries);
     }
   }
+}
+
+/** GET a page as text, in one piece. */
+export async function fetchText(url: string, options: FetchFeedOptions = {}): Promise<string> {
+  return withRetries(options, async () => {
+    let text = '';
+    await attempt(url, options, '*/*', (piece) => (text += piece));
+    return text;
+  });
+}
+
+/**
+ * GET something too large to hold. `reader` is made anew for each try, so that a broken
+ * connection does not leave half of the last one behind.
+ */
+export async function fetchPieces<Reader extends { take: (text: string) => void }>(
+  url: string,
+  options: FetchFeedOptions,
+  makeReader: () => Reader,
+): Promise<Reader> {
+  return withRetries(options, async () => {
+    const reader = makeReader();
+    await attempt(url, options, 'application/xml, text/xml', (piece) => reader.take(piece));
+    return reader;
+  });
+}
+
+/** GET a public feed as JSON: time limit, bounded retries, size limit. */
+export async function fetchFeedJson(url: string, options: FetchFeedOptions = {}): Promise<unknown> {
+  const answer = await fetchFeed(url, { ...options, stamp: null });
+  return answer.isUnchanged ? null : answer.body;
+}
+
+/** The same, for a board that may answer "nothing changed since `stamp`". */
+export async function fetchFeed(url: string, options: FetchFeedOptions = {}): Promise<FeedAnswer> {
+  return withRetries(options, async () => {
+    let text = '';
+    const got = await attempt(url, options, 'application/json', (piece) => (text += piece));
+    if (got.isUnchanged) return got;
+    try {
+      return { ...got, body: JSON.parse(text) as unknown };
+    } catch {
+      if (options.isStrict) assertNotAWall(text.slice(0, 20_000));
+      throw new JobFeedError('invalid_response', 'The job board did not answer with JSON.');
+    }
+  });
 }

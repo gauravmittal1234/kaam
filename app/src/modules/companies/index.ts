@@ -2,6 +2,7 @@
  * Companies: public company-level facts, each with where it came from, and the public
  * job board roles are read from. Other modules import from here only.
  */
+import { getConfig } from '@/lib/config';
 import { errors } from '@/lib/errors';
 import {
   loadBoardCompanies,
@@ -12,10 +13,11 @@ import {
   writeSampleCompany,
 } from './queries';
 import { queueCompanyLogo } from './logos';
-import { COMPANY_SEED_LIST } from './seed-list';
+import { COMPANY_SEED_LIST, LARGE_EMPLOYERS } from './seed-list';
 import {
   boardCompanyInputSchema,
   sampleCompanyInputSchema,
+  type BoardCompanyInput,
   type BoardCompanyRef,
   type CompanyRecord,
 } from './types';
@@ -79,6 +81,12 @@ export async function upsertBoardCompany(
   return writeBoardCompany(parsed.data);
 }
 
+/** The companies whose boards may be read as this server is set up. */
+export const curatedCompanies = (): BoardCompanyInput[] =>
+  [...COMPANY_SEED_LIST, ...LARGE_EMPLOYERS].filter((company) =>
+    getConfig().jobSources.includes(company.board.provider),
+  );
+
 /**
  * Add the curated companies that are not on record yet, and say how many were added.
  * One that is already there is left as it is, and one that was taken off stays off.
@@ -86,7 +94,7 @@ export async function upsertBoardCompany(
 export async function addMissingCuratedCompanies(): Promise<number> {
   const known = await loadKnownBoards();
   let added = 0;
-  for (const entry of COMPANY_SEED_LIST) {
+  for (const entry of curatedCompanies()) {
     if (known.has(`${entry.board.provider}/${entry.board.token.toLowerCase()}`)) continue;
     await upsertBoardCompany(entry);
     added += 1;
@@ -112,9 +120,10 @@ export async function getCompany(id: number): Promise<CompanyRecord | null> {
   return loadCompany(id);
 }
 
-/** Every company whose roles are read from a public board. */
+/** Every company whose roles are read from a public board, as this server is set up. */
 export async function listBoardCompanies(): Promise<BoardCompanyRef[]> {
-  return loadBoardCompanies();
+  const { jobSources } = getConfig();
+  return (await loadBoardCompanies()).filter((company) => jobSources.includes(company.provider));
 }
 
 /**

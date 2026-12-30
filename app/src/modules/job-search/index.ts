@@ -34,7 +34,6 @@ export { getCatalogue, WEEKS_KEPT, type Catalogue, type CatalogueJob } from './c
 export { readNewPostings } from './facts';
 export { placeOf } from './mail';
 export {
-  hasWords,
   NOBODY,
   PAGE_JOBS,
   plainTitle,

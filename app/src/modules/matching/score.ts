@@ -1,8 +1,12 @@
 import { ENGAGEMENT_LABEL, engagementText, workKindOf, type Engagement } from '@/lib/engagement';
+import { LEVEL_NAMES, levelOf, roleFamilyOf, spacedTitle } from '@/lib/title-kind';
+import { isSameWork } from '@/lib/title-words';
 import type { Preferences } from '@/modules/profile';
 import { indiaCityOf, type MatchableRole } from '@/modules/roles';
 import { scoreCeiling, type Dimension, type MatchReason, type ReasonKind } from './types';
 import { asksText, isForFreshers, levelFor, readYears, yearsText, type YearsAsked } from './years';
+
+export { LEVEL_NAMES, levelOf, roleFamilyOf } from '@/lib/title-kind';
 
 /**
  * Scores one role for one candidate with fixed rules. No AI, no randomness: the same
@@ -53,108 +57,6 @@ export interface ScoreResult {
 }
 
 // ---------------------------------------------------------------------------
-// Kind of role
-// ---------------------------------------------------------------------------
-
-/** Checked in order; the first that fits wins, so the narrower kinds come first. */
-const FAMILIES: [string, RegExp][] = [
-  [
-    'design',
-    /\b(designer|ux|ui|user experience|design (lead|manager|director)|head of design|illustrator|creative director)\b/,
-  ],
-  ['legal', /\b(legal|counsel|attorney|paralegal|compliance)\b/],
-  [
-    'people',
-    /\b(recruit(er|ing|ment)|talent|hr|hrbp|human resources|people (ops|operations|partner))\b/,
-  ],
-  [
-    'finance',
-    /\b(financ\w*|accountant|accounting|controller|tax|treasury|audit\w*|fp&a|payroll|collections|underwrit\w*)/,
-  ],
-  [
-    'data',
-    /\b(data scien\w*|data analy\w*|analytics|analyst|machine learning|ml|business intelligence|bi)\b/,
-  ],
-  [
-    'engineering',
-    /\b(engineer\w*|developer|sde|sdet|swe|mts|member of technical staff|programmer|architect|devops|sre|qa|tester|tech(nical)? lead)\b/,
-  ],
-  [
-    'product',
-    /\b(product (manager|owner|lead|management|ops|operations|director|head)|(head|director|vp|chief) of product|vp,? product|chief product|group product|apm|gpm)\b/,
-  ],
-  ['marketing', /\b(marketing|growth|brand|content|seo|communications|demand gen\w*|community)\b/],
-  [
-    'customer',
-    /\b(customer (success|support|experience|service)|support|implementation|onboarding|technical account)\b/,
-  ],
-  [
-    'sales',
-    /\b(sales|account (executive|manager)|business development|bdr|sdr|partnerships?|revenue|pre-?sales)\b/,
-  ],
-  [
-    'operations',
-    /\b(operations|program manager|project manager|chief of staff|strategy|supply chain|logistics|procurement)\b/,
-  ],
-];
-
-/** "SDE3" and "SDE-3" are "sde 3": one spelling for every rule below. */
-const spaced = (title: string) =>
-  title.toLowerCase().replace(/\b(sde|sdet|swe|mts)[-_]?(?=[1-5iv]+\b)/g, '$1 ');
-
-export function roleFamilyOf(title: string): string | null {
-  const text = spaced(title);
-  for (const [family, pattern] of FAMILIES) if (pattern.test(text)) return family;
-  return null;
-}
-
-// ---------------------------------------------------------------------------
-// Level
-// ---------------------------------------------------------------------------
-
-export const LEVEL_NAMES = [
-  'Internship',
-  'Junior',
-  'Mid',
-  'Senior',
-  'Lead or staff',
-  'Director',
-  'Executive',
-] as const;
-
-const LEVELS: [number, RegExp][] = [
-  [6, /\b(vp|svp|evp|vice president|chief|c[eotfmp]o|general manager)\b/],
-  [5, /\b(director|head of|head)\b/],
-  [4, /\b(lead|staff|principal|group|engineering manager)\b/],
-  [0, /\b(intern|internship|trainee|apprentice)\b/],
-  [3, /\b(senior|sr|architect)\b/],
-  [1, /\b(junior|jr|associate|assistant|entry|graduate|fresher)\b/],
-];
-
-/**
- * The number after the name of a job: "SDE 3", "Software Engineer II", "Analyst (III)". Not a
- * number of years, openings or anything else that is counted.
- */
-const NUMBERED =
-  /\b(?:sde|sdet|swe|mts|engineer|developer|programmer|analyst|scientist|designer|manager|consultant|specialist|tester|accountant|writer|pm|qa|(?:in|of) test|technical staff) ?[-–—,(/]? ?(iii|ii|iv|i|v|[1-5])\b(?! ?(?:[-–—+.,/]|to\b) ?\d| ?\+| ?(?:years?|yrs?|months?|days?|positions?|openings?|roles?|vacanc\w+|x|shifts?)\b)/;
-/** "Software Engineer, Payments III": Roman, and the last word. */
-const NUMBERED_LAST = /\b(?:engineer|developer|analyst|scientist|designer)\b.* (iii|ii|iv)\)?$/;
-const LEVEL_OF_NUMBER: Record<string, number> = {
-  ...{ i: 1, ii: 2, iii: 3, iv: 4, v: 4 },
-  ...{ 1: 1, 2: 2, 3: 3, 4: 4, 5: 4 },
-};
-
-/** 0 (internship) to 6 (executive). A title with no level word or number is mid (2). */
-export function levelOf(title: string): number {
-  const text = spaced(title).replace(/\s+/g, ' ').trim();
-  // Here "staff" is everybody, not a level.
-  const words = text.replace(/\bmembers? of (?:the )?technical staff\b/, 'mts');
-  for (const [level, pattern] of LEVELS) if (pattern.test(words)) return level;
-  const number = (NUMBERED.exec(words) ?? NUMBERED_LAST.exec(words))?.[1];
-  return number === undefined ? 2 : (LEVEL_OF_NUMBER[number] ?? 2);
-}
-
-// ---------------------------------------------------------------------------
 // Words
 // ---------------------------------------------------------------------------
 
@@ -164,10 +66,10 @@ const LEVEL_WORDS = new Set(
   ),
 );
 
-function coreTokens(title: string): string[] {
+export function coreTokens(title: string): string[] {
   return [
     ...new Set(
-      spaced(title)
+      spacedTitle(title)
         .replace(/\b(?:sde|swe)\b/g, 'software engineer')
         .split(/[^a-z0-9+#&]+/)
         .filter((token) => token && !LEVEL_WORDS.has(token)),
@@ -448,9 +350,11 @@ export function scoreRole(input: ScoreInput): ScoreResult {
   let bestTitle = { share: 0, wanted: '', covered: 0 };
   for (const wanted of preferences.roleTitles) {
     const tokens = coreTokens(wanted);
-    const covered = tokens.length
+    const shared = tokens.length
       ? tokens.filter((token) => roleTokens.has(token)).length / tokens.length
       : 0;
+    // Another name for the same job counts nearly as much as the name itself.
+    const covered = shared < 0.9 && isSameWork(wanted, role.title) ? 0.9 : shared;
     const wantedFamily = roleFamilyOf(wanted);
     let share: number;
     if (family && wantedFamily) share = family === wantedFamily ? 0.5 + 0.5 * covered : 0;
