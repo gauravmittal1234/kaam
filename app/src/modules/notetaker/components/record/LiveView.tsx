@@ -284,6 +284,14 @@ export function LiveView({ now }: { now: Snapshot }) {
   );
 }
 
+/** For somebody who prepared none: what is hard to find out once the call is over. */
+const WORTH_ASKING = [
+  'What happens next, and by which day will I hear?',
+  'Who else will I meet, and what will they want to know?',
+  'What is the pay range for this role?',
+  'What would make you say after six months that this went well?',
+];
+
 /** One press each, for the moments worth finding again. */
 const QUICK = ['Pay', 'Next step', 'I promised something', 'Come back to this'];
 
@@ -291,10 +299,11 @@ const QUICK = ['Pay', 'Next step', 'I promised something', 'Come back to this'];
 function Jot({ now }: { now: Snapshot }) {
   const [text, setText] = useState('');
   const field = useRef<HTMLInputElement>(null);
-  const asks = useAsks(now.interviewId);
+  const prepared = useAsks(now.interviewId);
+  const asks = prepared && (prepared.length > 0 ? prepared : WORTH_ASKING);
   const add = (note: string) => void recording().mark(note);
   return (
-    <div className={styles.beside} data-two={asks.length > 0 || undefined}>
+    <div className={styles.beside} data-two={asks !== null || undefined}>
       <section className={styles.jot} aria-labelledby="jot-title">
         <h2 id="jot-title">Your own notes</h2>
         <form
@@ -343,9 +352,11 @@ function Jot({ now }: { now: Snapshot }) {
           </p>
         )}
       </section>
-      {asks.length > 0 ? (
+      {asks ? (
         <section className={styles.jot} aria-labelledby="asks-title" data-testid="asks-at-hand">
-          <h2 id="asks-title">Your questions for them</h2>
+          <h2 id="asks-title">
+            {asks === WORTH_ASKING ? 'Worth asking before the end' : 'Your questions for them'}
+          </h2>
           <ul className={styles.asks}>
             {asks.map((ask) => {
               const isAsked = now.marks.some((mark) => mark.text === askedOf(ask));
@@ -367,24 +378,27 @@ function Jot({ now }: { now: Snapshot }) {
 }
 const askedOf = (ask: string) => `Asked: ${ask}`.slice(0, 1000).trim();
 
-/** What they prepared to ask. Without a connection there is simply none: the recording goes on. */
-function useAsks(interviewId: string | null): string[] {
+/** What they prepared to ask. Null: not known yet. Without a connection it is as if there were none. */
+function useAsks(interviewId: string | null): string[] | null {
   const [found, setFound] = useState<{ of: string; asks: string[] } | null>(null);
   useEffect(() => {
     if (!interviewId) return;
     let isGone = false;
+    const keep = (asks: string[]) => {
+      if (!isGone) setFound({ of: interviewId, asks });
+    };
     asksAtHandAction(interviewId).then(
-      (result) => {
-        if (!isGone && result.ok) setFound({ of: interviewId, asks: result.asks });
-      },
-      () => undefined,
+      (result) => keep(result.ok ? result.asks : []),
+      () => keep([]),
     );
     return () => {
       isGone = true;
     };
   }, [interviewId]);
-  return found && found.of === interviewId ? found.asks : [];
+  if (!interviewId) return NONE;
+  return found?.of === interviewId ? found.asks : null;
 }
+const NONE: string[] = [];
 
 /** A recording whose page was closed. Every way on is a choice, and nothing is lost by waiting. */
 export function BrokenNote({ now, isCard }: { now: Snapshot; isCard?: boolean }) {

@@ -81,6 +81,8 @@ export function Fold({
       id={id}
       className={`${styles.fold} ${className ?? ''}`}
       data-plain={isPlain || undefined}
+      // A browser opens the row a link points into before React has read the page.
+      suppressHydrationWarning
       {...rest}
     >
       <summary>

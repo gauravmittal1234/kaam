@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { afterAll, beforeEach, describe, expect, it } from 'vitest';
 import { FakeWebSearch } from '@/adapters/fakes/fake-web-search';
 import { getPool } from '@/lib/db';
+import { indiaClock } from '@/lib/india-time';
 import { eraseSteps } from '@/modules/account-deletion/steps';
 import '@/worker/handlers';
 import { addOutsideInterview } from '@/modules/interviews';
@@ -103,7 +104,7 @@ describe('a pack from start to finish', () => {
     const { interviewId } = await addOutsideInterview(world.asha, {
       companyName: 'Tidewater Pay',
       roleTitle: 'Senior Product Manager',
-      startsAt: '2099-01-05T10:00',
+      startsAt: indiaClock(new Date(Date.now() + 86_400_000)).slice(0, 16),
       durationMinutes: 45,
       format: 'video',
       place: '',
