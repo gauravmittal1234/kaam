@@ -717,8 +717,8 @@ test('a company its own hiring user added takes no applications until Rolish rev
   await expect(listed).toContainText('On site');
   await expectNoSidewaysScroll(page);
   await page.goto(`/matches/${roleId}`);
-  await expect(page.getByTestId('not-reviewed')).toBeVisible();
-  await expect(page.getByTestId('not-reviewed')).toContainText(domain);
+  await expect(page.getByTestId('not-reviewed').filter({ visible: true })).toBeVisible();
+  await expect(page.getByTestId('not-reviewed').filter({ visible: true })).toContainText(domain);
   await expect(page.getByRole('link', { name: /^Start pitch for/ })).toHaveCount(0);
   await expectNoSidewaysScroll(page);
 
