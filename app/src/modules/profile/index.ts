@@ -4,8 +4,14 @@
  * `getConfirmedProfile` and `getPreferences` never carry pay. `getOwnPay` is for
  * serving the candidate themself: see ./private-pay.ts before using it.
  */
-export { getPreferences, savePreferences } from './preferences';
-export { compareWithOwnMinimum, getOwnPay, hasOwnMinimum } from './private-pay';
+export { getPreferences, saveFormFacts, savePreferences } from './preferences';
+export {
+  compareWithOwnMinimum,
+  getExpectedPay,
+  getOwnPay,
+  hasOwnMinimum,
+  setFormPay,
+} from './private-pay';
 export {
   draftSources,
   draftToInput,
