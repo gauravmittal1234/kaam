@@ -652,11 +652,12 @@ for (const site of ['linkedin', 'indeed'] as const) {
 
   test(`${NAMES[site]}: the company page is followed when it is one of ours`, async () => {
     const line = rolish.approve(site, addressOf(site, 'follow'));
-    rolish.on.add('greenhouse');
+    const on = site === 'indeed' ? 'lever' : 'greenhouse';
+    rolish.on.add(on);
     await turnOn(site);
     await expect.poll(() => states(line), { timeout: 25_000 }).toEqual(['submitting', 'applied']);
     // It counts for the page that the form is on.
-    for (const report of line.reports) expect(report).toMatchObject({ appliedOn: 'greenhouse' });
+    for (const report of line.reports) expect(report).toMatchObject({ appliedOn: on });
     expect(sent).toHaveLength(1);
   });
 
