@@ -1,3 +1,4 @@
+import { boardAddress, JOB_BOARDS } from '@/lib/job-boards';
 import type { BoardCompanyInput, BoardProvider } from './types';
 
 /**
@@ -12,17 +13,6 @@ import type { BoardCompanyInput, BoardProvider } from './types';
 
 const CHECKED_ON = '2026-12-26';
 const CURATED = 'Public knowledge, added when the list was curated; not re-checked.';
-
-const BOARD_URL: Record<BoardProvider, (token: string) => string> = {
-  greenhouse: (token) => `https://boards.greenhouse.io/${token}`,
-  lever: (token) => `https://jobs.lever.co/${token}`,
-  ashby: (token) => `https://jobs.ashbyhq.com/${token}`,
-};
-const BOARD_NAME: Record<BoardProvider, string> = {
-  greenhouse: 'Greenhouse',
-  lever: 'Lever',
-  ashby: 'Ashby',
-};
 
 type Industry = NonNullable<BoardCompanyInput['industry']>;
 
@@ -54,13 +44,13 @@ function company(entry: Entry): BoardCompanyInput {
     board: { provider, token },
     sources: {
       board: {
-        text: `The company's public ${BOARD_NAME[provider]} job board`,
-        url: BOARD_URL[provider](token),
+        text: `The company's public ${JOB_BOARDS[provider].name} job board`,
+        url: boardAddress(provider, token),
         checkedOn: entry.checkedOn ?? CHECKED_ON,
       },
       has_india_presence: {
         text: 'Its public job board listed open roles located in India',
-        url: BOARD_URL[provider](token),
+        url: boardAddress(provider, token),
         checkedOn: entry.checkedOn ?? CHECKED_ON,
       },
       ...(entry.industry ? { industry: { text: CURATED } } : {}),
@@ -398,6 +388,40 @@ const FIRST: Entry[] = [
     lateStage: true,
   },
 ];
+
+/** Read only when JOB_SOURCES names their kind of careers site. */
+const LARGE: [
+  name: string,
+  domain: string,
+  provider: BoardProvider,
+  token: string,
+  industry?: Industry,
+][] = [
+  ['Asian Paints', 'asianpaints.com', 'successfactors', 'careers.asianpaints.com'],
+  ['Cipla', 'cipla.com', 'successfactors', 'careers.cipla.com'],
+  ['HCLTech', 'hcltech.com', 'successfactors', 'careers.hcltech.com', SERVICES],
+  ['Wipro', 'wipro.com', 'successfactors', 'careers.wipro.com', SERVICES],
+  [
+    'Hexaware',
+    'hexaware.com',
+    'oracle',
+    'fa-etqo-saasfaprod1.fa.ocs.oraclecloud.com_CX_1',
+    SERVICES,
+  ],
+  ['Kotak Mahindra Bank', 'kotak.com', 'oracle', 'hcbt.fa.em2.oraclecloud.com_CX_1', FINTECH],
+  ['Oracle', 'oracle.com', 'oracle', 'eeho.fa.us2.oraclecloud.com_CX_45001', SAAS],
+];
+
+export const LARGE_EMPLOYERS: BoardCompanyInput[] = LARGE.map(
+  ([name, domain, provider, token, industry]) =>
+    company({
+      name,
+      domain,
+      board: [provider, token],
+      ...(industry ? { industry } : {}),
+      checkedOn: '2026-12-31',
+    }),
+);
 
 export const COMPANY_SEED_LIST: BoardCompanyInput[] = [
   ...FIRST,

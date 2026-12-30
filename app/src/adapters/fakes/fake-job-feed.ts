@@ -4,6 +4,7 @@ import {
   type FeedRole,
   type JobFeedPort,
   type JobFeedSource,
+  type ListRolesOptions,
 } from '@/ports/job-feed';
 
 /** A fictional posting with every field filled; tests override what they care about. */
@@ -28,19 +29,21 @@ export function fakeFeedRole(overrides: Partial<FeedRole> = {}): FeedRole {
 /** Returns only the roles a test put in. A board can be made to fail. */
 export class FakeJobFeed implements JobFeedPort {
   readonly calls: JobFeedSource[] = [];
+  /** What each call sent of earlier reads. */
+  readonly asked: ListRolesOptions[] = [];
   private readonly boards = new Map<string, FeedResult | Error>();
 
   private key(source: JobFeedSource): string {
     return `${source.provider}:${source.boardToken}`;
   }
 
-  /** `unread` stands for postings the adapter found on the board and could not read. */
+  /** `more` is what else the adapter says, such as postings it found and could not read. */
   set(
     source: JobFeedSource,
     roles: FeedRole[],
-    unread: { skipped: number; skippedIds?: string[] } = { skipped: 0 },
+    more: Omit<Partial<FeedResult>, 'roles'> = {},
   ): void {
-    this.boards.set(this.key(source), { roles, ...unread });
+    this.boards.set(this.key(source), { roles, skipped: 0, ...more });
   }
 
   fail(
@@ -50,8 +53,9 @@ export class FakeJobFeed implements JobFeedPort {
     this.boards.set(this.key(source), error);
   }
 
-  async listRoles(source: JobFeedSource): Promise<FeedResult> {
+  async listRoles(source: JobFeedSource, options: ListRolesOptions = {}): Promise<FeedResult> {
     this.calls.push(source);
+    this.asked.push(options);
     const board = this.boards.get(this.key(source)) ?? { roles: [], skipped: 0 };
     if (board instanceof Error) throw board;
     return board;

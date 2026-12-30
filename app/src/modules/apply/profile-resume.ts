@@ -17,7 +17,7 @@ import { getJobToApply, getReady } from './prepare';
 import * as p from './profile-queries';
 import { PROFILE_RESUME_MAX_BYTES } from './runner-contract';
 import { RESUME_WORDING } from './runner-sites';
-import { loadChoices, loadTasks, type TaskRecord } from './task-queries';
+import { hasLiveLease, loadChoices, loadTasks, type TaskRecord } from './task-queries';
 
 /**
  * Naukri sends the resume on the person's own profile there. With their yes, the one made for a
@@ -27,6 +27,10 @@ import { loadChoices, loadTasks, type TaskRecord } from './task-queries';
  */
 
 export const UNCLEAR_MS = 24 * 3_600_000;
+
+/** They tried one update and have not said yet that they looked. It goes back after a day anyway. */
+export const isLookedAt = ({ trial, triedAt }: p.ProfileResume, now: Date): boolean =>
+  trial === 'there' && now.getTime() - (triedAt?.getTime() ?? 0) < UNCLEAR_MS;
 
 /**
  * Whether the application whose resume is on the profile still needs it. One that ended without
@@ -158,6 +162,9 @@ export async function makeJobFile(userId: number, roleId: number): Promise<Versi
 
 const versionOfKey = (key: string) => createHash('sha256').update(key).digest('hex');
 
+/** For one update alone: their resume in Rolish, which names no job. */
+export const describeTrial = (userId: number) => describeProfileFile(userId, null);
+
 /** Which file goes back, without making it. */
 export async function describeUsual(userId: number, resume: p.ProfileResume) {
   if (resume.usualKind === 'file' && resume.usualKey) {
@@ -166,7 +173,14 @@ export async function describeUsual(userId: number, resume: p.ProfileResume) {
   return resume.usualKind === 'rolish' ? describeProfileFile(userId, null) : null;
 }
 export async function makeUsualFile(userId: number): Promise<VersionedFile | null> {
-  const resume = await p.loadProfileResume(sqlPool(), userId);
+  return makeUsual(userId, await p.loadProfileResume(sqlPool(), userId));
+}
+/** The file that a browser puts there now: the one they try, or their usual one. */
+export const makeRestoreFile = (userId: number, resume: p.ProfileResume) =>
+  resume.trial === 'asked'
+    ? makeProfileFile(userId, null, PROFILE_RESUME_MAX_BYTES)
+    : makeUsual(userId, resume);
+async function makeUsual(userId: number, resume: p.ProfileResume): Promise<VersionedFile | null> {
   if (resume.usualKind === 'file' && resume.usualKey) {
     const bytes = await getPorts().storage.get(resume.usualKey);
     const about = await describeUsual(userId, resume);
@@ -193,6 +207,13 @@ export interface NaukriResumeView {
    */
   state: 'usual' | 'job' | 'failed';
   putBackAt: Date | null;
+  /** What Naukri showed when it went back. Null: the person said so. */
+  putBackShown: string | null;
+  /** One update alone, to see that it works. */
+  trial: 'asked' | 'there' | 'failed' | null;
+  triedShown: string | null;
+  /** A browser is at the profile right now. */
+  isRunning: boolean;
   /** The application whose resume is there and that is not over. */
   heldBy: { taskId: number; roleId: number } | null;
 }
@@ -219,8 +240,43 @@ export async function getNaukriResume(userId: number, now = new Date()): Promise
     jobFileName: source ? ((await describeProfileFile(userId, source))?.name ?? '') : '',
     state: resume.jobSince === null ? 'usual' : isStuck ? 'failed' : 'job',
     putBackAt: resume.putBackAt,
+    putBackShown: resume.putBackShown,
+    trial: resume.trial,
+    triedShown: resume.triedShown,
+    isRunning: resume.leasedBy !== null,
     heldBy: isHeld && holder ? { taskId: holder.id, roleId: holder.roleId } : null,
   };
+}
+
+/** "Update my Naukri resume now", with no application, to see that it works. */
+export async function askTrial(userId: number, now = new Date()): Promise<void> {
+  await withQueue(userId, now, async (tx) => {
+    const resume = await p.loadProfileResume(tx, userId);
+    if (resume.trial === 'asked') return;
+    const naukri = (await loadChoices(tx, userId)).find(({ site }) => site === 'naukri');
+    if (!naukri || naukri.offReason) throw errors.conflict('Turn Naukri on first.');
+    if (resume.mode !== 'update') {
+      throw errors.conflict('Choose first that Rolish may update your Naukri resume.');
+    }
+    if (resume.trial !== 'failed' && resume.jobSince !== null) {
+      throw errors.conflict(
+        'Another resume is on your profile now. Your usual one goes back first.',
+      );
+    }
+    if (await hasLiveLease(tx, userId)) {
+      throw errors.conflict('An application is on its way. Try it when that one is done.');
+    }
+    await p.setTrial(tx, userId, 'asked', now);
+  });
+}
+
+/** "Put my usual one back" after it, or "Never mind" before a browser had it. */
+export async function endTrial(userId: number, now = new Date()): Promise<void> {
+  await withQueue(userId, now, async (tx) => {
+    const resume = await p.loadProfileResume(tx, userId);
+    if (resume.leasedBy !== null) throw errors.conflict('Rolish is at your profile right now.');
+    if (resume.trial !== null) await p.setTrial(tx, userId, null, now);
+  });
 }
 
 /** "I put it back myself", or "Try again". */

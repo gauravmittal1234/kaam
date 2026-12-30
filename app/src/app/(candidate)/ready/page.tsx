@@ -11,8 +11,14 @@ import {
   type IconName,
 } from '@/components/ui';
 import { requirePageUser } from '@/lib/auth';
-import { getReadyList, getRunsLeft, listChoices, listFormAnswers } from '@/modules/apply';
-import { Live, ReadyBoard } from '@/modules/apply/components';
+import {
+  getNaukriResume,
+  getReadyList,
+  getRunsLeft,
+  listChoices,
+  listFormAnswers,
+} from '@/modules/apply';
+import { AskNaukriResume, Live, PutItBack, ReadyBoard } from '@/modules/apply/components';
 import { getCompanyLogos } from '@/modules/companies';
 import { JobsHead } from '@/modules/job-search/components';
 import { listPanelBrowsers } from '@/modules/panel';
@@ -33,12 +39,13 @@ export default async function ReadyPage() {
       </Stack>
     );
   }
-  const [list, runsLeft, choices, answers, browsers] = await Promise.all([
+  const [list, runsLeft, choices, answers, browsers, naukri] = await Promise.all([
     getReadyList(user.id),
     getRunsLeft(user.id),
     listChoices(user.id),
     listFormAnswers(user.id),
     listPanelBrowsers(user.id),
+    getNaukriResume(user.id),
   ]);
   const logos = await getCompanyLogos(list.rows.map(({ companyId }) => companyId));
   const states = list.rows.flatMap(({ task }) => (task ? [task.state] : []));
@@ -94,6 +101,10 @@ export default async function ReadyPage() {
           </Card>
         }
       >
+        {naukri.state === 'failed' ? <PutItBack view={naukri} /> : null}
+        {naukri.mode === null && choices.some(({ group, isOn }) => group === 'naukri' && isOn) ? (
+          <AskNaukriResume view={naukri} />
+        ) : null}
         <ReadyBoard
           rows={list.rows.map((row) => ({ ...row, logo: logos.get(row.companyId) ?? null }))}
           sites={list.sites}

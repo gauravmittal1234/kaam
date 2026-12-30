@@ -8,6 +8,7 @@ import {
   timestamp,
   varchar,
 } from 'drizzle-orm/pg-core';
+import { JOB_BOARD_IDS } from '@/lib/job-boards';
 import type { Engagement } from '@/lib/engagement';
 
 /** Drizzle definitions for roles. The SQL in `drizzle/` is the source of truth. */
@@ -19,15 +20,7 @@ const ts = (name: string) => timestamp(name, { withTimezone: true, mode: 'date' 
  * 'added' and 'direct' belong to one candidate (`ownerUserId`) and nobody else sees them:
  * a posting they pasted, and the work they would do at a company that has posted none.
  */
-export const ROLE_PROVIDERS = [
-  'greenhouse',
-  'lever',
-  'ashby',
-  'manual',
-  'kaam',
-  'added',
-  'direct',
-] as const;
+export const ROLE_PROVIDERS = [...JOB_BOARD_IDS, 'manual', 'kaam', 'added', 'direct'] as const;
 export type RoleProvider = (typeof ROLE_PROVIDERS)[number];
 
 export const INDIA_FITS = ['india', 'remote_india', 'remote_unclear', 'elsewhere'] as const;
@@ -72,6 +65,8 @@ export const roles = pgTable('roles', {
   payCurrency: char('pay_currency', { length: 3 }),
   payInterval: varchar('pay_interval', { length: 10 }).$type<RolePayInterval>(),
   contentHash: char('content_hash', { length: 64 }).notNull(),
+  /** What the board's list said when the description was read. See `FeedRole.listHash`. */
+  listHash: char('list_hash', { length: 64 }),
   duplicateOfRoleId: integer('duplicate_of_role_id'),
   firstSeenAt: ts('first_seen_at').notNull(),
   lastSeenAt: ts('last_seen_at').notNull(),
@@ -87,6 +82,8 @@ export const roleLocations = pgTable('role_locations', {
   name: varchar('name', { length: 200 }).notNull(),
   indiaCity: varchar('india_city', { length: 60 }),
   isIndia: boolean('is_india').notNull(),
+  /** The posting for this place, when it is not the role's own. */
+  applyUrl: varchar('apply_url', { length: 1000 }),
   position: smallint('position').notNull(),
   createdAt: ts('created_at').notNull().defaultNow(),
   updatedAt: ts('updated_at').notNull().defaultNow(),
@@ -105,7 +102,42 @@ export const roleSyncRuns = pgTable('role_sync_runs', {
   updatedCount: integer('updated_count').notNull().default(0),
   closedCount: integer('closed_count').notNull().default(0),
   reopenedCount: integer('reopened_count').notNull().default(0),
+  onBoard: integer('on_board'),
   error: varchar('error', { length: 500 }),
+  createdAt: ts('created_at').notNull().defaultNow(),
+  updatedAt: ts('updated_at').notNull().defaultNow(),
+});
+
+/** What each board sent with its last full answer. See `BoardStamp`. */
+export const boardStamps = pgTable('board_stamps', {
+  companyId: integer('company_id').primaryKey(),
+  board: varchar('board', { length: 130 }).notNull(),
+  rules: smallint('rules').notNull(),
+  etag: varchar('etag', { length: 500 }),
+  lastModified: varchar('last_modified', { length: 500 }),
+  createdAt: ts('created_at').notNull().defaultNow(),
+  updatedAt: ts('updated_at').notNull().defaultNow(),
+});
+
+/** Boards that told us to stay away: not asked again until the row is taken out by hand. */
+export const boardStops = pgTable('board_stops', {
+  companyId: integer('company_id').primaryKey(),
+  board: varchar('board', { length: 130 }).notNull(),
+  reason: varchar('reason', { length: 500 }).notNull(),
+  createdAt: ts('created_at').notNull().defaultNow(),
+  updatedAt: ts('updated_at').notNull().defaultNow(),
+});
+
+/** Postings on a company's own board that ask for money or papers, and are not shown. */
+export const refusedPostings = pgTable('refused_postings', {
+  id: id(),
+  companyId: integer('company_id').notNull(),
+  provider: varchar('provider', { length: 20 }).$type<RoleProvider>().notNull(),
+  externalId: varchar('external_id', { length: 200 }).notNull(),
+  title: varchar('title', { length: 300 }).notNull(),
+  reason: varchar('reason', { length: 20 }).$type<'money' | 'identity'>().notNull(),
+  quote: varchar('quote', { length: 200 }).notNull(),
+  listHash: char('list_hash', { length: 64 }),
   createdAt: ts('created_at').notNull().defaultNow(),
   updatedAt: ts('updated_at').notNull().defaultNow(),
 });

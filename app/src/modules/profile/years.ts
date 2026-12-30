@@ -21,7 +21,9 @@ export interface FormYears {
 
 export async function getFormYears(
   userId: number,
-  profile: Pick<ConfirmedProfile, 'headline' | 'summary' | 'experience'>,
+  profile: Pick<ConfirmedProfile, 'headline' | 'summary'> & {
+    experience: Parameters<typeof yearsWorked>[0];
+  },
   now = new Date(),
 ): Promise<FormYears> {
   const said = statedYearsNumber([profile.headline, profile.summary]);
@@ -29,12 +31,7 @@ export async function getFormYears(
   if (said === null || counted === null || said === counted) {
     return { years: said ?? counted, apart: null, isAsked: false };
   }
-  const [row] = await getDb()
-    .select({ choice: candidatePreferences.yearsForForms })
-    .from(candidatePreferences)
-    .where(eq(candidatePreferences.userId, userId))
-    .limit(1);
-  const choice = row?.choice ?? null;
+  const choice = await getYearsChoice(userId);
   return {
     years: choice === 'counted' ? counted : said,
     apart: { said, counted },
@@ -52,4 +49,14 @@ export async function saveFormYears(userId: number, choice: unknown): Promise<vo
   if (rows.length === 0) {
     throw errors.conflict('Say what you are looking for first, in Preferences.');
   }
+}
+
+/** For the copy of their data. */
+export async function getYearsChoice(userId: number): Promise<'said' | 'counted' | null> {
+  const [row] = await getDb()
+    .select({ choice: candidatePreferences.yearsForForms })
+    .from(candidatePreferences)
+    .where(eq(candidatePreferences.userId, userId))
+    .limit(1);
+  return row?.choice ?? null;
 }

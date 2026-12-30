@@ -452,3 +452,118 @@ describe('getSyncSummary', () => {
     expect(summary.lastSucceededAt).toBeInstanceOf(Date);
   });
 });
+
+describe('a board read every hour', () => {
+  const hour = (hours: number) => new Date(T1.getTime() + hours * 3_600_000);
+  const stamp = { etag: '"v1"', lastModified: null };
+  const a = fakeFeedRole({ externalId: 'a' });
+  const b = fakeFeedRole({ externalId: 'b', title: 'Designer' });
+  const sync = (hours: number) => syncCompanyRoles(companyId, { now: hour(hours) });
+
+  it('closes a role after two misses and twelve hours, not after two hours', async () => {
+    feed.set(BOARD, [a, b]);
+    await sync(0);
+    feed.set(BOARD, [a]);
+    for (const hours of [1, 2, 11]) expect(await sync(hours)).toMatchObject({ closed: 0 });
+    expect(await sync(12)).toMatchObject({ closed: 1 });
+  });
+
+  it('sends back the stamp, and takes "unchanged" for seen', async () => {
+    feed.set(BOARD, [a, b], { stamp });
+    await sync(0);
+    const { rows: before } = await getPool().query('SELECT updated_at FROM roles ORDER BY id');
+    feed.set(BOARD, [], { isUnchanged: true });
+    expect(await sync(1)).toMatchObject({ status: 'succeeded', closed: 0, changed: false });
+    expect(feed.asked.map((asked) => asked.stamp)).toEqual([null, stamp]);
+    expect((await rows()).map((row) => row.last_seen_at)).toEqual([hour(1), hour(1)]);
+    // Being seen is no change: the list of all jobs is not built again for it.
+    const { rows: after } = await getPool().query('SELECT updated_at FROM roles ORDER BY id');
+    expect(after).toEqual(before);
+    // Once a day everything is read again, whatever the board says.
+    await sync(25);
+    expect(feed.asked.at(-1)?.stamp).toBeNull();
+  });
+
+  it('counts "unchanged" as one more miss for a role that was already gone', async () => {
+    feed.set(BOARD, [a, b]);
+    await sync(0);
+    feed.set(BOARD, [a], { stamp });
+    await sync(6);
+    feed.set(BOARD, [], { isUnchanged: true });
+    expect(await sync(7)).toMatchObject({ closed: 0 });
+    expect(await sync(13)).toMatchObject({ closed: 1, changed: true });
+    expect((await rows()).map((row) => row.closed_at)).toEqual([null, hour(13)]);
+  });
+
+  it('keeps no stamp of a read that may have missed something, and closes nothing by it', async () => {
+    feed.set(BOARD, [a, b]);
+    await sync(0);
+    feed.set(BOARD, [a], { isIncomplete: true, stamp });
+    await sync(13);
+    await sync(26);
+    expect((await rows()).map((row) => row.closed_at)).toEqual([null, null]);
+    expect(feed.asked.at(-1)?.stamp).toBeNull();
+  });
+
+  it('knows which postings it has read, sees them again and opens a closed one', async () => {
+    const [one, two] = [
+      { ...a, listHash: '1'.repeat(64) },
+      { ...b, listHash: '2'.repeat(64) },
+    ];
+    feed.set(BOARD, [one, two]);
+    await sync(0);
+    feed.set(BOARD, [], { unchangedIds: ['a'] });
+    await sync(13);
+    expect(await sync(26)).toMatchObject({ fetched: 1, closed: 1 });
+    expect(feed.asked.at(-1)?.known).toEqual(
+      new Map([
+        ['a', one.listHash],
+        ['b', two.listHash],
+      ]),
+    );
+    feed.set(BOARD, [], { unchangedIds: ['a', 'b'] });
+    expect(await sync(27)).toMatchObject({ reopened: 1, created: 0, closed: 0, changed: true });
+    // Found on the board and not read yet is not gone either.
+    feed.set(BOARD, [], { pendingIds: ['a', 'b'] });
+    await sync(40);
+    expect(await sync(53)).toMatchObject({ closed: 0, hasMore: true });
+  });
+});
+
+describe('a posting that asks for money', () => {
+  const scam = fakeFeedRole({
+    externalId: 's',
+    listHash: '3'.repeat(64),
+    descriptionText: 'Work from home.\nPay a registration fee of Rs. 499 to confirm your seat.',
+  });
+
+  it('is not shown, is kept for staff, and is not read again', async () => {
+    feed.set(BOARD, [fakeFeedRole({ externalId: 'a' }), scam]);
+    expect(await syncCompanyRoles(companyId, { now: T1 })).toMatchObject({ created: 1 });
+    const { rows: refused } = await getPool().query(
+      'SELECT external_id, reason, quote FROM refused_postings',
+    );
+    expect(refused).toEqual([
+      {
+        external_id: 's',
+        reason: 'money',
+        quote: 'Pay a registration fee of Rs. 499 to confirm your seat.',
+      },
+    ]);
+    feed.set(BOARD, [fakeFeedRole({ externalId: 'a' })], { unchangedIds: ['s'] });
+    await syncCompanyRoles(companyId, { now: T2 });
+    expect(feed.asked.at(-1)?.known?.get('s')).toBe(scam.listHash);
+    expect(await rows()).toHaveLength(1);
+  });
+
+  it('goes at once when a job that was shown begins to ask, and may come back', async () => {
+    const good = { ...scam, descriptionText: 'Work from home.', listHash: '4'.repeat(64) };
+    feed.set(BOARD, [good]);
+    await syncCompanyRoles(companyId, { now: T1 });
+    feed.set(BOARD, [scam]);
+    expect(await syncCompanyRoles(companyId, { now: T2 })).toMatchObject({ closed: 1 });
+    feed.set(BOARD, [good]);
+    expect(await syncCompanyRoles(companyId, { now: T3 })).toMatchObject({ reopened: 1 });
+    expect((await getPool().query('SELECT 1 FROM refused_postings')).rowCount).toBe(0);
+  });
+});

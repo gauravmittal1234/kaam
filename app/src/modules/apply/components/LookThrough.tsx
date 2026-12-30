@@ -3,11 +3,13 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Button, ButtonLink, Card, CardBody, CardHeader, CompanyMark, Icon } from '@/components/ui';
 import { ActionBar } from '@/components/ui';
+import type { NaukriResumeView } from '../profile-resume';
 import type { SendingChoice } from '../queue';
 import type { Change } from '../types';
 import { ApplyForMe, BeforeSending, type Approved } from './ApplyForMe';
 import { Changes } from './Changes';
-import { NAUKRI_RESUME } from './say';
+import { LeftOut } from './LeftOut';
+import { naukriResume } from './say';
 import styles from './apply.module.css';
 
 export interface LookItem extends Approved {
@@ -18,12 +20,22 @@ export interface LookItem extends Approved {
   why: string;
   note: string;
   changes: Change[];
+  /** Lines that name the company, which the copy for their Naukri profile goes without. */
+  leftOut: string[];
   /** The pages of the resume, drawn by the server. */
   sheet: ReactNode;
 }
 
 /** One application after the other, read by the person. At the end one press sends the good ones. */
-export function LookThrough({ items, choices }: { items: LookItem[]; choices: SendingChoice[] }) {
+export function LookThrough({
+  items,
+  choices,
+  naukri,
+}: {
+  items: LookItem[];
+  choices: SendingChoice[];
+  naukri: NaukriResumeView;
+}) {
   const [at, setAt] = useState(0);
   const [good, setGood] = useState<number[]>([]);
   const [isDone, setDone] = useState(false);
@@ -101,7 +113,11 @@ export function LookThrough({ items, choices }: { items: LookItem[]; choices: Se
         <ActionBar
           note={
             chosen.length > 0 ? (
-              <BeforeSending sites={chosen.map(({ site }) => site)} choices={choices} />
+              <BeforeSending
+                sites={chosen.map(({ site }) => site)}
+                choices={choices}
+                naukri={naukri}
+              />
             ) : null
           }
         >
@@ -109,7 +125,12 @@ export function LookThrough({ items, choices }: { items: LookItem[]; choices: Se
             Look again
           </Button>
           {chosen.length > 0 ? (
-            <ApplyForMe jobs={chosen} choices={choices} onDone={() => setDone(true)} />
+            <ApplyForMe
+              jobs={chosen}
+              choices={choices}
+              naukri={naukri}
+              onDone={() => setDone(true)}
+            />
           ) : null}
         </ActionBar>
       </div>
@@ -155,7 +176,7 @@ export function LookThrough({ items, choices }: { items: LookItem[]; choices: Se
       <Card data-edge>
         <CardHeader
           title="Resume"
-          subtitle={item.site === 'naukri' ? NAUKRI_RESUME : undefined}
+          subtitle={item.site === 'naukri' && naukri.mode ? naukriResume(naukri) : undefined}
           actions={
             <ButtonLink href={`/ready/${item.roleId}`} variant="ghost">
               Change
@@ -163,6 +184,7 @@ export function LookThrough({ items, choices }: { items: LookItem[]; choices: Se
           }
         />
         <Changes changes={item.changes} />
+        <LeftOut roleId={item.roleId} lines={item.leftOut} />
         <div className={styles.desk}>{item.sheet}</div>
       </Card>
       <ActionBar>

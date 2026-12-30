@@ -1,15 +1,6 @@
 import { sqlPool } from '@/lib/db/tx';
 import { companyIsReviewedSql } from '@/modules/companies';
 
-/** Names of the companies Rolish has reviewed and not put on hold: only their roles are shown. */
-export async function loadReviewedCompanies(): Promise<Map<number, string>> {
-  const { rows } = await sqlPool().query<{ id: number; name: string }>(
-    `SELECT c.id, c.name FROM companies c
-     WHERE c.deleted_at IS NULL AND NOT c.is_private AND ${companyIsReviewedSql('c')}`,
-  );
-  return new Map(rows.map((row) => [row.id, row.name]));
-}
-
 /** A job anyone may see: open, nobody's own, at a company that is reviewed, public and not on hold. */
 const IS_PUBLIC = `r.closed_at IS NULL AND r.owner_user_id IS NULL
        AND c.deleted_at IS NULL AND NOT c.is_private AND ${companyIsReviewedSql('c')}`;

@@ -8,9 +8,12 @@ import {
   allowSite,
   answerTask,
   approveJobs,
+  askTrial,
   confirmReceipt,
+  endTrial,
   forbidSite,
   keepMailJobs,
+  listOwnSites,
   makeNote,
   noteNotApplied,
   noteOpened,
@@ -19,10 +22,12 @@ import {
   removeSavedAnswer,
   removeSite,
   saveAnswersForm,
+  saveNaukriResume,
   saveSite,
   saveWords,
   setAlertMail,
   sayApplied,
+  settleRestore,
   settleUnconfirmed,
   stopTask,
   takeReceipt,
@@ -30,6 +35,7 @@ import {
   type Kept,
 } from '@/modules/apply';
 import type { MailRead } from '@/modules/apply/mail/read';
+import { saveFormYears } from '@/modules/profile';
 import { asCandidate, type ActionResult } from './as-candidate';
 
 /**
@@ -121,7 +127,45 @@ export async function approveJobsAction(
 
 export async function allowSiteAction(input: unknown): Promise<ActionResult> {
   return asCandidate('apply.allow_site_failed', async (user) => {
-    await allowSite(user.id, input);
+    const { group } = await allowSite(user.id, input);
+    // Where Rolish applies for them they are at home, so the site is one of theirs.
+    if (group !== 'company' && !(await listOwnSites(user.id)).includes(group)) {
+      await saveSite(user.id, { site: group });
+    }
+    refresh();
+    return {};
+  });
+}
+
+/** Which resume Naukri sends, and which one goes back on their profile. */
+export async function saveNaukriResumeAction(input: unknown): Promise<ActionResult> {
+  return asCandidate('apply.naukri_resume_failed', async (user) => {
+    await saveNaukriResume(user.id, input);
+    refresh();
+    return {};
+  });
+}
+
+/** One update of their Naukri resume alone, with no application. */
+export async function askTrialAction(): Promise<ActionResult> {
+  return asCandidate('apply.trial_failed', async (user) => {
+    await askTrial(user.id);
+    refresh();
+    return {};
+  });
+}
+export async function endTrialAction(): Promise<ActionResult> {
+  return asCandidate('apply.end_trial_failed', async (user) => {
+    await endTrial(user.id);
+    refresh();
+    return {};
+  });
+}
+
+/** Their usual one is there again, or Rolish may try once more. */
+export async function settleRestoreAction(isDone: unknown): Promise<ActionResult> {
+  return asCandidate('apply.settle_restore_failed', async (user) => {
+    await settleRestore(user.id, isDone === true);
     refresh();
     return {};
   });
@@ -163,6 +207,15 @@ export async function settleTaskAction(id: unknown, hasGone: unknown): Promise<A
 export async function saveAnswersAction(input: unknown): Promise<ActionResult> {
   return asCandidate('apply.save_answers_failed', async (user) => {
     await saveAnswersForm(user.id, input);
+    refresh();
+    return {};
+  });
+}
+
+/** Which years of work forms get: what they wrote, or what their dates add up to. */
+export async function saveYearsAction(choice: unknown): Promise<ActionResult> {
+  return asCandidate('apply.save_years_failed', async (user) => {
+    await saveFormYears(user.id, choice);
     refresh();
     return {};
   });

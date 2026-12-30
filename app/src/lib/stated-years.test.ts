@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { statedYears as onWebResume } from '@/modules/resumes/web-resume/read';
 import { statedYears, statedYearsNumber } from './stated-years';
 
 describe('the years somebody wrote themself', () => {
@@ -12,6 +13,8 @@ describe('the years somebody wrote themself', () => {
     [['Cut costs by 30%'], null, null],
   ])('reads %j as %s', (texts, said, number) => {
     expect(statedYears(texts)).toBe(said);
+    // The web resume and a form never say different things.
+    expect(onWebResume(texts)).toBe(said);
     expect(statedYearsNumber(texts)).toBe(number);
   });
 });

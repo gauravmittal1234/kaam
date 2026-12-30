@@ -2,6 +2,7 @@ import { hkdfSync } from 'node:crypto';
 import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { z } from 'zod';
+import { isOptionalBoard, JOB_BOARD_IDS, type JobBoard } from './job-boards';
 import { OWN_AI_RULES, type OwnAiRule } from './own-ai-rule';
 
 /**
@@ -179,6 +180,15 @@ const schema = z.object({
   // "1" opens /open-jobs: pages about open jobs, for search engines and anyone. They are drawn at
   // SITE_URL, which the web server passes through. Off, they do not exist.
   JOB_PAGES_ENABLED: z.enum(['0', '1']).default('0'),
+  // Kinds of job source to read besides Greenhouse, Lever and Ashby, with commas between them:
+  // "successfactors,oracle". Empty: none.
+  JOB_SOURCES: z
+    .string()
+    .default('')
+    .transform((value) => value.split(',').flatMap((name) => name.trim().toLowerCase() || []))
+    .pipe(z.array(z.enum(JOB_BOARD_IDS))),
+  // How often every job board is read.
+  JOB_SYNC_HOURS: z.coerce.number().int().min(1).max(24).default(6),
   // The folder the built website stands in. Its header and footer are used on those pages.
   SITE_DIR: optionalString,
   // "1" opens /invite, where anyone may leave an email address to be asked in later. It lets nobody
@@ -228,6 +238,10 @@ export interface Config {
   isCheckOn: boolean;
   /** /open-jobs on the website: on only with JOB_PAGES_ENABLED=1. */
   areJobPagesOn: boolean;
+  /** The kinds of job board that are read: the three every server reads, and JOB_SOURCES. */
+  jobSources: JobBoard[];
+  /** Hours between two rounds of reading every job board. */
+  jobSyncHours: number;
   /** The built website, for its header and footer. */
   siteDir: string;
   /** /invite, to ask for an invite: on only with INVITE_REQUESTS_ENABLED=1. */
@@ -601,6 +615,10 @@ export function loadConfig(options: LoadConfigOptions = {}): Config {
     isPreviewOn: values.PREVIEW_ENABLED === '1',
     isCheckOn: values.CHECK_ENABLED === '1',
     areJobPagesOn: values.JOB_PAGES_ENABLED === '1',
+    jobSources: JOB_BOARD_IDS.filter(
+      (board) => !isOptionalBoard(board) || values.JOB_SOURCES.includes(board),
+    ),
+    jobSyncHours: values.JOB_SYNC_HOURS,
     siteDir: path.resolve(cwd, values.SITE_DIR ?? '../site'),
     isInviteRequestOn: values.INVITE_REQUESTS_ENABLED === '1',
     recorderStoreUrl: values.RECORDER_STORE_URL ?? null,

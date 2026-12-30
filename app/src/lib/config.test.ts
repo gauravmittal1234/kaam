@@ -452,6 +452,20 @@ describe('loadConfig: production', () => {
     expect(production().adapters.mail).toBe('off');
   });
 
+  it('reads how often job boards are read, and leaves the other sources off until named', () => {
+    expect(production()).toMatchObject({
+      jobSyncHours: 6,
+      jobSources: ['greenhouse', 'lever', 'ashby'],
+    });
+    expect(production({ JOB_SYNC_HOURS: '1' }).jobSyncHours).toBe(1);
+    expect(messageOf({ JOB_SYNC_HOURS: '0' })).toMatch(/JOB_SYNC_HOURS/);
+    expect(messageOf({ JOB_SYNC_HOURS: '25' })).toMatch(/JOB_SYNC_HOURS/);
+    expect(production({ JOB_SOURCES: 'successfactors, Oracle' }).jobSources).toEqual([
+      ...['greenhouse', 'lever', 'ashby', 'successfactors', 'oracle'],
+    ]);
+    expect(messageOf({ JOB_SOURCES: 'linkedin' })).toMatch(/JOB_SOURCES/);
+  });
+
   it('reads how often the worker looks for due follow-ups and new replies', () => {
     expect(production().outreachTickSeconds).toBe(300);
     expect(production({ OUTREACH_TICK_SECONDS: '5' }).outreachTickSeconds).toBe(5);

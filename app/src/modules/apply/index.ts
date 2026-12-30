@@ -5,6 +5,7 @@
  * and send it themself. The server signs in nowhere and holds no password or cookie of a site.
  * Other modules import from here only.
  */
+import { getYearsChoice } from '@/modules/profile';
 import { sqlPool } from '@/lib/db/tx';
 import { getRole } from '@/modules/roles';
 import { loadAllReady, loadApplySettings, loadSites } from './queries';
@@ -13,7 +14,13 @@ import { listSavedAnswers } from './queue';
 import { loadChoices, loadTasks } from './task-queries';
 import { storedResumeSchema, type Change } from './types';
 
-export { getAnswersForm, listFormAnswers, saveAnswersForm, type AnswersForm } from './answers';
+export {
+  getAnswersForm,
+  getYearsToAsk,
+  listFormAnswers,
+  saveAnswersForm,
+  type AnswersForm,
+} from './answers';
 export { getApplyLink, sayApplied } from './applied';
 export {
   addPost,
@@ -43,6 +50,8 @@ export {
   saveWords,
 } from './prepare';
 export {
+  askTrial,
+  endTrial,
   getNaukriResume,
   listLeftOut,
   makeJobFile,
@@ -81,7 +90,7 @@ export const listOwnSites = async (userId: number) =>
 
 /** For the copy of their data that a person can download. */
 export async function getApplyCopy(userId: number) {
-  const [ready, sites, answers, tasks, choices, settings, naukri] = await Promise.all([
+  const [ready, sites, answers, tasks, choices, settings, naukri, years] = await Promise.all([
     loadAllReady(userId),
     loadSites(userId),
     listSavedAnswers(userId),
@@ -89,6 +98,7 @@ export async function getApplyCopy(userId: number) {
     loadChoices(sqlPool(), userId),
     loadApplySettings(userId),
     loadProfileResume(sqlPool(), userId),
+    getYearsChoice(userId),
   ]);
   const names = new Map<number, { job: string; company: string }>();
   for (const roleId of new Set([...ready, ...tasks].map((one) => one.roleId))) {
@@ -104,6 +114,7 @@ export async function getApplyCopy(userId: number) {
     },
     answersToForms: answers,
     applyForMeOn: choices,
+    yearsOfWorkOnForms: years,
     resumeOnNaukri: {
       beforeEachApplication: naukri.mode,
       chosenAt: naukri.chosenAt,

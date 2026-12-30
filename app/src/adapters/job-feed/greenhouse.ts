@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import type { FeedResult } from '@/ports/job-feed';
-import { fetchFeedJson, type FetchFeedOptions } from './http';
+import { fetchFeed, UNCHANGED, type FetchFeedOptions } from './http';
 import { htmlToText } from './html-to-text';
 import {
   LIMITS,
@@ -57,13 +57,14 @@ export async function readGreenhouseBoard(
   options: FetchFeedOptions = {},
 ): Promise<FeedResult> {
   const token = assertBoardToken(boardToken);
-  const body = await fetchFeedJson(
+  const answer = await fetchFeed(
     `https://boards-api.greenhouse.io/v1/boards/${token}/jobs?content=true&pay_transparency=true`,
     options,
   );
-  const parsed = envelope.safeParse(body);
+  if (answer.isUnchanged) return UNCHANGED;
+  const parsed = envelope.safeParse(answer.body);
   if (!parsed.success) throw invalid('Greenhouse');
-  return collect(parsed.data.jobs, posting, (job) => {
+  const read = collect(parsed.data.jobs, posting, (job) => {
     const named = (job.location?.name ?? '').split(';');
     const locations = cleanLocations(
       named.some((part) => part.trim())
@@ -94,4 +95,5 @@ export async function readGreenhouseBoard(
         : null,
     };
   });
+  return { ...read, stamp: answer.stamp };
 }

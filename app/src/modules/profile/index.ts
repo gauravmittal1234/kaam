@@ -5,7 +5,7 @@
  * serving the candidate themself: see ./private-pay.ts before using it.
  */
 export { getPreferences, saveFormFacts, savePreferences } from './preferences';
-export { getFormYears, saveFormYears, type FormYears } from './years';
+export { getFormYears, getYearsChoice, saveFormYears, type FormYears } from './years';
 export {
   compareWithOwnMinimum,
   getExpectedPay,

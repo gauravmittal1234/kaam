@@ -2,7 +2,14 @@ import { z } from 'zod';
 import { shortRupees } from '@/lib/rupees';
 import { readInput, typedText } from '@/lib/typed-text';
 import { getAnswers } from '@/modules/panel';
-import { getExpectedPay, getOwnPay, getPreferences, saveFormFacts } from '@/modules/profile';
+import {
+  getConfirmedProfile,
+  getExpectedPay,
+  getFormYears,
+  getOwnPay,
+  getPreferences,
+  saveFormFacts,
+} from '@/modules/profile';
 import { fileNameFor } from '@/modules/resumes';
 import { loadApplySettings, putAnswers } from './queries';
 import type { FormAnswer } from './types';
@@ -35,6 +42,15 @@ export async function getAnswersForm(userId: number): Promise<AnswersForm> {
     workPermission: settings.workPermission,
     relocation: settings.relocation,
   };
+}
+
+/** The two numbers, while their words and their dates differ and they have not said which is right. */
+export async function getYearsToAsk(
+  userId: number,
+): Promise<{ said: number; counted: number } | null> {
+  const profile = await getConfirmedProfile(userId);
+  const years = profile && (await getFormYears(userId, profile));
+  return years?.isAsked ? years.apart : null;
 }
 
 const oneLine = (what: string) =>

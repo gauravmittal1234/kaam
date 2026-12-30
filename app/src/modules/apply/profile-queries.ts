@@ -17,7 +17,13 @@ export interface ProfileResume {
   leaseUntil: Date | null;
   restoreVersion: string | null;
   failedReason: RestoreFailure | null;
+  /** One update alone: asked for, there to be looked at, or it did not work. */
+  trial: 'asked' | 'there' | 'failed' | null;
+  triedAt: Date | null;
+  /** What the page showed then: the name of the file and its date. */
+  triedShown: string | null;
   putBackAt: Date | null;
+  putBackShown: string | null;
 }
 export const NOTHING: ProfileResume = {
   mode: null,
@@ -31,7 +37,11 @@ export const NOTHING: ProfileResume = {
   leaseUntil: null,
   restoreVersion: null,
   failedReason: null,
+  trial: null,
+  triedAt: null,
+  triedShown: null,
   putBackAt: null,
+  putBackShown: null,
 };
 
 export async function loadProfileResume(db: Sql, userId: number): Promise<ProfileResume> {
@@ -40,7 +50,8 @@ export async function loadProfileResume(db: Sql, userId: number): Promise<Profil
       `SELECT mode, chosen_at AS "chosenAt", usual_kind AS "usualKind", usual_key AS "usualKey",
          usual_name AS "usualName", job_since AS "jobSince", task_id AS "taskId",
          leased_by AS "leasedBy", lease_until AS "leaseUntil", restore_version AS "restoreVersion",
-         failed_reason AS "failedReason", put_back_at AS "putBackAt"
+         failed_reason AS "failedReason", trial, tried_at AS "triedAt",
+         tried_shown AS "triedShown", put_back_at AS "putBackAt", put_back_shown AS "putBackShown"
        FROM apply_profile_resumes WHERE user_id = $1 AND site = 'naukri'`,
       [userId],
     ),
@@ -89,6 +100,7 @@ export const putMode = (tx: Sql, userId: number, mode: ResumeMode, wording: stri
 export async function holdProfile(tx: Sql, userId: number, taskId: number, now: Date) {
   await tx.query(
     `UPDATE apply_profile_resumes SET task_id = $2, job_since = $3, failed_reason = NULL, tries = 0,
+       trial = NULL,
        updated_at = $3
      WHERE user_id = $1 AND site = 'naukri'`,
     [userId, taskId, now],
@@ -103,7 +115,9 @@ export async function leaseRestore(
 ): Promise<void> {
   await tx.query(
     `UPDATE apply_profile_resumes SET leased_by = $2, lease_until = $3, restore_version = $4,
-       tries = tries + 1, updated_at = $5
+       tries = tries + 1, updated_at = $5,
+       -- An upload that nobody reports on may still have happened.
+       job_since = coalesce(job_since, $5)
      WHERE user_id = $1 AND site = 'naukri'`,
     [userId, lease.by, lease.until, lease.version, now],
   );
@@ -113,7 +127,8 @@ export async function leaseRestore(
 export async function endOldRestore(tx: Sql, userId: number, now: Date, mostTries: number) {
   await tx.query(
     `UPDATE apply_profile_resumes SET leased_by = NULL, lease_until = NULL, restore_version = NULL,
-       failed_reason = CASE WHEN tries >= $3 THEN 'changed_page' END, updated_at = $2
+       failed_reason = CASE WHEN tries >= $3 THEN 'changed_page' END, updated_at = $2,
+       trial = CASE WHEN trial = 'asked' AND tries >= $3 THEN 'failed' ELSE trial END
      WHERE user_id = $1 AND lease_until <= $2`,
     [userId, now, mostTries],
   );
@@ -124,7 +139,7 @@ export async function markPutBack(tx: Sql, userId: number, shown: string | null,
   await tx.query(
     `UPDATE apply_profile_resumes SET job_since = NULL, task_id = NULL, leased_by = NULL,
        lease_until = NULL, restore_version = NULL, tries = 0, failed_reason = NULL,
-       put_back_at = $2, put_back_shown = $3, updated_at = $2
+       trial = NULL, put_back_at = $2, put_back_shown = $3, updated_at = $2
      WHERE user_id = $1 AND site = 'naukri'`,
     [userId, now, shown],
   );
@@ -139,11 +154,26 @@ export async function setRestoreFailure(
 ) {
   await tx.query(
     `UPDATE apply_profile_resumes SET failed_reason = $2, leased_by = NULL, lease_until = NULL,
-       restore_version = NULL, tries = 0, updated_at = $3
+       restore_version = NULL, tries = 0, updated_at = $3,
+       trial = CASE WHEN trial IS NOT NULL AND $2::varchar IS NOT NULL THEN 'failed' END
      WHERE user_id = $1 AND site = 'naukri'`,
     [userId, reason, now],
   );
 }
+
+/** Asked for, or taken back before a browser had it. */
+export const setTrial = (tx: Sql, userId: number, trial: 'asked' | null, now: Date) =>
+  change(tx, userId, 'trial = $3, tries = 0, failed_reason = NULL', [now, trial]);
+
+/** The page showed it. It stays until they have looked, or a day has gone by. */
+export const markTried = (tx: Sql, userId: number, shown: string, now: Date) =>
+  change(
+    tx,
+    userId,
+    `trial = 'there', tried_at = $2, tried_shown = $3, leased_by = NULL, lease_until = NULL,
+     restore_version = NULL, tries = 0, failed_reason = NULL`,
+    [now, shown],
+  );
 
 /** For erasing an account: the file goes before its name is forgotten. */
 export async function loadUsualKeys(userId: number): Promise<string[]> {

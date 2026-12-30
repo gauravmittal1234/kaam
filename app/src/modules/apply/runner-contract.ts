@@ -68,6 +68,8 @@ export const PROFILE_RESUME_MAX_BYTES = 2_000_000;
 /** Sites that send the resume of the person's profile there, and not one that goes with the form. */
 export const PROFILE_RESUME_SITES = ['naukri'] as const;
 
+export const RESTORE_PURPOSES = ['usual', 'try'] as const;
+
 /** A PDF for the person's own profile on a site. `version` is said back when the page shows it. */
 const profileFileSchema = z.object({
   name: z.string(),
@@ -111,10 +113,12 @@ export const nextResponseSchema = z.object({
       profileResume: profileFileSchema.nullable(),
     })
     .nullable(),
-  /** Their usual resume goes back on their profile. Never together with a `task`. */
+  /** One resume goes on their profile, with no application. Never together with a `task`. */
   restore: z
     .object({
       site: z.enum(PROFILE_RESUME_SITES),
+      /** `usual`: theirs goes back. `try`: they want to see that the update works. The steps are the same. */
+      purpose: z.enum(RESTORE_PURPOSES),
       resume: profileFileSchema,
       leaseUntil: z.iso.datetime(),
     })
@@ -155,12 +159,14 @@ export const listResponseSchema = z.object({
     }),
   ),
   /**
-   * A job's resume is, or may be, on their profile. `held`: an application there is not over.
+   * Another resume than their usual one is, may be, or is about to be on their profile. `held`: an
+   * application there is not over, or they are looking at the one they tried.
    * `due`: `next` gives it when nothing else goes first. `failed`: the person puts it back.
    */
   restore: z
     .object({
       site: z.enum(PROFILE_RESUME_SITES),
+      purpose: z.enum(RESTORE_PURPOSES),
       state: z.enum(['held', 'due', 'running', 'failed']),
     })
     .nullable(),
@@ -196,7 +202,7 @@ export const reportSchema = z.discriminatedUnion('state', [
 ]);
 export type Report = z.infer<typeof reportSchema>;
 
-/** How putting back the usual resume went. */
+/** How it went with the resume of `restore`, for both purposes. */
 export const restoreReportSchema = z.discriminatedUnion('state', [
   z.object({ state: z.literal('restored'), ...shownFile }),
   z.object({

@@ -15,6 +15,8 @@ import {
   allowSite,
   answerTask,
   approveJobs,
+  askTrial,
+  endTrial,
   forbidSite,
   getApplyCopy,
   getNaukriResume,
@@ -335,7 +337,11 @@ describe('one application at a time holds the profile', () => {
     expect(await nextUp()).toEqual({ task: null, restore: null });
     const waiting = (await listTasks(me, NOW)).find(({ state }) => state === 'approved');
     expect(waiting?.waitsFor).toEqual({ roleId: first, title: 'Growth Manager 1' });
-    expect((await listForRunner(me, NOW)).restore).toEqual({ site: 'naukri', state: 'held' });
+    expect((await listForRunner(me, NOW)).restore).toEqual({
+      site: 'naukri',
+      purpose: 'usual',
+      state: 'held',
+    });
     await stopTask(me, one.id, NOW);
     expect((await next()).id).toBe(waiting?.id);
   });
@@ -386,7 +392,11 @@ describe('putting the usual one back', () => {
     await inLine(1);
     expect((await listForRunner(me, NOW)).restore).toBeNull();
     await sendOne();
-    expect((await listForRunner(me, NOW)).restore).toEqual({ site: 'naukri', state: 'due' });
+    expect((await listForRunner(me, NOW)).restore).toEqual({
+      site: 'naukri',
+      purpose: 'usual',
+      state: 'due',
+    });
     const { task, restore } = await nextUp();
     expect(task).toBeNull();
     expect(restore).toMatchObject({ site: 'naukri', resume: { name: 'Asha-Sample-Resume.pdf' } });
@@ -498,6 +508,88 @@ describe('putting the usual one back', () => {
     expect((await nextUp()).restore).toBeNull();
     await sayApplied(me, roleId!, { now: NOW });
     expect((await nextUp()).restore).not.toBeNull();
+  });
+});
+
+describe('one update alone, to see that it works', () => {
+  it('puts a resume there with no application, and theirs back when they say so', async () => {
+    await allow();
+    await askTrial(me, NOW);
+    await askTrial(me, NOW);
+    expect((await listForRunner(me, NOW)).restore).toEqual({
+      site: 'naukri',
+      purpose: 'try',
+      state: 'due',
+    });
+    const { task, restore } = await nextUp();
+    expect(task).toBeNull();
+    expect(restore).toMatchObject({ purpose: 'try', resume: { name: 'Asha-Sample-Resume.pdf' } });
+    expect((await getRestoreFile(me, ONE, NOW)).bytes.length).toBeGreaterThan(1000);
+    await expect(endTrial(me, NOW)).rejects.toMatchObject(conflict);
+    await reportRestore(me, ONE, restored(restore!), NOW);
+    await reportRestore(me, ONE, restored(restore!), NOW);
+    expect(await getNaukriResume(me, NOW)).toMatchObject({
+      state: 'job',
+      trial: 'there',
+      triedShown: 'Asha-Sample-Resume.pdf · Uploaded on Dec 30, 2026',
+    });
+    // It stays until they have looked.
+    expect(await nextUp()).toEqual({ task: null, restore: null });
+    await endTrial(me, NOW);
+    const back = (await nextUp()).restore;
+    expect(back).toMatchObject({ purpose: 'usual' });
+    await reportRestore(me, ONE, restored(back!), NOW);
+    expect(await getNaukriResume(me, NOW)).toMatchObject({ state: 'usual', trial: null });
+    expect(await listTasks(me, NOW)).toEqual([]);
+  });
+
+  it('goes back by itself after a day', async () => {
+    await allow();
+    await askTrial(me, NOW);
+    await reportRestore(me, ONE, restored((await nextUp()).restore!), NOW);
+    expect((await nextUp(later(DAY - 1000))).restore).toBeNull();
+    expect((await nextUp(later(DAY + 1000))).restore).toMatchObject({ purpose: 'usual' });
+  });
+
+  it('needs Naukri on, the update chosen, and no application on its way', async () => {
+    await expect(askTrial(me, NOW)).rejects.toThrow(/Turn Naukri on/);
+    await allow('leave');
+    await expect(askTrial(me, NOW)).rejects.toThrow(/Choose first/);
+    await inLine(1);
+    await next();
+    await expect(askTrial(me, NOW)).rejects.toThrow(/on its way/);
+  });
+
+  it('can be taken back before a browser has it, and nothing was replaced', async () => {
+    await allow();
+    await askTrial(me, NOW);
+    await endTrial(me, NOW);
+    expect(await getNaukriResume(me, NOW)).toMatchObject({ state: 'usual', trial: null });
+    expect(await nextUp()).toEqual({ task: null, restore: null });
+  });
+
+  it('goes before the line, and the next job’s resume may replace it', async () => {
+    await inLine(1);
+    await askTrial(me, NOW);
+    const { restore } = await nextUp();
+    expect(restore?.purpose).toBe('try');
+    await reportRestore(me, ONE, restored(restore!), NOW);
+    await sendOne();
+    expect((await nextUp()).restore?.purpose).toBe('usual');
+  });
+
+  it('says when it did not work, and can be tried again or put right', async () => {
+    await allow();
+    await askTrial(me, NOW);
+    await nextUp();
+    await reportRestore(me, ONE, { state: 'not_restored', reason: 'sign_in' }, NOW);
+    expect(await getNaukriResume(me, NOW)).toMatchObject({ trial: 'failed', state: 'failed' });
+    expect(await nextUp()).toEqual({ task: null, restore: null });
+    await askTrial(me, NOW);
+    expect((await nextUp()).restore?.purpose).toBe('try');
+    await reportRestore(me, ONE, { state: 'not_restored', reason: 'changed_page' }, NOW);
+    await endTrial(me, NOW);
+    expect((await nextUp()).restore?.purpose).toBe('usual');
   });
 });
 

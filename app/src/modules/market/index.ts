@@ -59,6 +59,7 @@ const CITIES = 9;
 const COMPANIES = 8;
 const EXAMPLE_SKILLS = 4;
 const EXAMPLE_YEARS = 5;
+const PART = 500;
 
 export interface Widening {
   label: string;
@@ -360,21 +361,26 @@ async function read(near: CatalogueJob[], titles: string[], skills: string[]): P
       .map((job) => [job.id, job]),
   );
   const have = new Set(skills.flatMap(namesOf));
-  return (await listSharedRolesById([...wanted.keys()])).flatMap((role) => {
-    const job = wanted.get(role.id);
-    if (!job) return [];
-    return [
-      {
+  const ids = [...wanted.keys()].sort((a, b) => a - b);
+  const postings: Posting[] = [];
+  // In parts: the texts of ten thousand jobs do not fit beside each other.
+  for (let at = 0; at < ids.length; at += PART) {
+    for (const role of await listSharedRolesById(ids.slice(at, at + PART))) {
+      const job = wanted.get(role.id);
+      if (!job) continue;
+      postings.push({
         job,
-        role,
+        // Read below, and not needed after that.
+        role: { ...role, descriptionText: '' },
         asks: readYears(role),
         reading: {
           found: readSkills(role, skills).found,
           lacking: job.skills.filter((skill) => !have.has(skill.toLowerCase())),
         },
-      },
-    ];
-  });
+      });
+    }
+  }
+  return postings;
 }
 
 const shares = (job: CatalogueJob, words: string[]) =>

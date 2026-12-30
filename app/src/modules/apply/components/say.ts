@@ -1,4 +1,5 @@
 import type { Need, RunnerSite, TaskState } from '../runner-contract';
+import type { ResumeMode } from '../profile-queries';
 import { nameOf, pressesOn, type Presses } from '../runner-sites';
 
 /** The few words for where an application stands. */
@@ -7,7 +8,11 @@ export const MOVING: readonly TaskState[] = ['approved', 'running', 'submitting'
 export const WAITING: readonly TaskState[] = ['needs_you', 'unconfirmed'];
 
 /** Said before "Apply for me": what is sent, and who presses. */
-export function beforeSending(sites: RunnerSite[], pressedOn: (site: RunnerSite) => boolean) {
+export function beforeSending(
+  sites: RunnerSite[],
+  pressedOn: (site: RunnerSite) => boolean,
+  naukri: OnNaukri,
+) {
   const all = [...new Set(sites)];
   const names = (presses: Presses) =>
     all
@@ -16,14 +21,21 @@ export function beforeSending(sites: RunnerSite[], pressedOn: (site: RunnerSite)
       .join(', ');
   const [first, always, byHand] = [names('after_first'), names('person'), names('by_hand')];
   return [
-    ...(sites.includes('naukri') ? [NAUKRI_RESUME] : []),
+    ...(sites.includes('naukri') && naukri.mode ? [naukriResume(naukri)] : []),
     ...(first ? [`Your first on ${first}: Rolish fills it in, you press send.`] : []),
     ...(always ? [`On ${always}, Rolish fills it in and you press send.`] : []),
     ...(byHand ? [`On ${byHand}, Rolish opens the job. You fill it in and send it.`] : []),
   ];
 }
-export const NAUKRI_RESUME =
-  'Naukri sends the resume saved in your Naukri profile, not the one made here.';
+export interface OnNaukri {
+  mode: ResumeMode | null;
+  jobFileName: string;
+}
+/** Which resume goes on Naukri, as they chose it. */
+export const naukriResume = ({ mode, jobFileName }: OnNaukri): string =>
+  mode === 'update'
+    ? `The resume above goes on your Naukri profile as ${jobFileName}, until your usual one is back.`
+    : 'Naukri sends the resume saved in your Naukri profile, not the one made here.';
 
 export function stateWord(task: { state: TaskState; reason: Need | null }): string {
   switch (task.state) {

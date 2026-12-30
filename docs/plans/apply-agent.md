@@ -13,12 +13,12 @@ on their own portals. This replaces "the person presses submit on every portal" 
 
 ## One queue, two runners
 
-| | In their own Chrome | On our side |
-|---|---|---|
-| Used for | Portals with a sign-in: Naukri first | Company pages with no sign-in: Greenhouse, Lever, Ashby |
-| Signed in as | The person, in the browser they already use | Nobody |
-| Works from the phone | It is queued, and runs when their Chrome is next open | Yes, at once |
-| What we hold | No password, no cookie | Nothing of a portal |
+|                      | In their own Chrome                                   | On our side                                             |
+| -------------------- | ----------------------------------------------------- | ------------------------------------------------------- |
+| Used for             | Portals with a sign-in: Naukri first                  | Company pages with no sign-in: Greenhouse, Lever, Ashby |
+| Signed in as         | The person, in the browser they already use           | Nobody                                                  |
+| Works from the phone | It is queued, and runs when their Chrome is next open | Yes, at once                                            |
+| What we hold         | No password, no cookie                                | Nothing of a portal                                     |
 
 Later, for people with only a phone: a cloud browser in which they sign in themselves. It means
 keeping a live session of theirs, and an account with a supplier, so it is decided on its own.
@@ -47,12 +47,12 @@ keeping a live session of theirs, and an account with a supplier, so it is decid
 
 ## Which site when
 
-| Step | Sites | Why |
-|---|---|---|
-| 1 | Greenhouse, Lever, Ashby | Every live job we have today is on these. No portal account is at risk |
-| 2 | Naukri | The one that matters most in India. We found no rule about filling in forms, and could not open the full terms |
-| 3 | LinkedIn (Easy Apply), Indeed (its own apply form) | The founder's decision of 31 December 2026: every major portal has to work |
-| 4 | Foundit, Shine, TimesJobs, Instahyre, Hirist, IIMJobs, Cutshort, Apna, Internshala, Wellfound, WorkIndia, Glassdoor | One recipe each, in this order |
+| Step | Sites                                                                                                               | Why                                                                                                            |
+| ---- | ------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
+| 1    | Greenhouse, Lever, Ashby                                                                                            | Every live job we have today is on these. No portal account is at risk                                         |
+| 2    | Naukri                                                                                                              | The one that matters most in India. We found no rule about filling in forms, and could not open the full terms |
+| 3    | LinkedIn (Easy Apply), Indeed (its own apply form)                                                                  | The founder's decision of 31 December 2026: every major portal has to work                                     |
+| 4    | Foundit, Shine, TimesJobs, Instahyre, Hirist, IIMJobs, Cutshort, Apna, Internshala, Wellfound, WorkIndia, Glassdoor | One recipe each, in this order                                                                                 |
 
 LinkedIn, Indeed, Cutshort and Apna forbid tools in plain words, and LinkedIn and Indeed say they can
 restrict or close the account. They are off until the person has read that and chosen the site.
@@ -87,23 +87,23 @@ All under the panel's pairing token, JSON, validated on both sides. The server's
 the server. It leases one approved application for ten minutes and gives `{ task, restore }`. Either can be null, and
 they never come together. `restore` is under "The resume on Naukri". `task`:
 
-| Field | What it is |
-|---|---|
-| `id`, `site`, `url`, `title`, `company` | The job, and the address of its form |
-| `resume: { name, url }` | The PDF. The address answers only the browser that has the lease |
-| `fields: Record<string, string>` | `fullName`, `firstName`, `lastName`, `email`, `phone`, `city`, `currentCompany`, `currentTitle`, `totalExperience`, `linkedin`, `github`, `website`, `noticePeriodDays`, `currentPayInr`, `expectedPayInr`, `workPermission`, `relocation`, `why`, `coverNote`. Only those that are known |
-| `answers: { question, answer }[]` | What the person answered to forms before |
-| `leaseUntil` | When the lease ends |
-| `mayPress: boolean` | Whether the runner may do the last press on `site`. When false it fills in the form, leaves it open, and reports `needs_you` with `send`. See the table below |
-| `profileResume: { name, url, version } \| null` | Naukri only. Not null: put this PDF on the person's profile before Apply, as below. Null: **do not touch the profile** |
-| `resumed: boolean` | True: `submitting` was reported for this one before, and the site then asked for something. Carry on with that. **Never press Apply again.** |
+| Field                                           | What it is                                                                                                                                                                                                                                                                                |
+| ----------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `id`, `site`, `url`, `title`, `company`         | The job, and the address of its form                                                                                                                                                                                                                                                      |
+| `resume: { name, url }`                         | The PDF. The address answers only the browser that has the lease                                                                                                                                                                                                                          |
+| `fields: Record<string, string>`                | `fullName`, `firstName`, `lastName`, `email`, `phone`, `city`, `currentCompany`, `currentTitle`, `totalExperience`, `linkedin`, `github`, `website`, `noticePeriodDays`, `currentPayInr`, `expectedPayInr`, `workPermission`, `relocation`, `why`, `coverNote`. Only those that are known |
+| `answers: { question, answer }[]`               | What the person answered to forms before                                                                                                                                                                                                                                                  |
+| `leaseUntil`                                    | When the lease ends                                                                                                                                                                                                                                                                       |
+| `mayPress: boolean`                             | Whether the runner may do the last press on `site`. When false it fills in the form, leaves it open, and reports `needs_you` with `send`. See the table below                                                                                                                             |
+| `profileResume: { name, url, version } \| null` | Naukri only. Not null: put this PDF on the person's profile before Apply, as below. Null: **do not touch the profile**                                                                                                                                                                    |
+| `resumed: boolean`                              | True: `submitting` was reported for this one before, and the site then asked for something. Carry on with that. **Never press Apply again.**                                                                                                                                              |
 
-| Last press | Sites |
-|---|---|
-| Always Rolish | `greenhouse`, `lever`, `ashby` |
-| The person until the site has confirmed one, then Rolish | `naukri`, `linkedin` |
-| Always the person | `indeed` |
-| The person, who fills it in too: there is no recipe. The runner opens the job and reports `needs_you` with `by_hand` | the other 12 |
+| Last press                                                                                                           | Sites                          |
+| -------------------------------------------------------------------------------------------------------------------- | ------------------------------ |
+| Always Rolish                                                                                                        | `greenhouse`, `lever`, `ashby` |
+| The person until the site has confirmed one, then Rolish                                                             | `naukri`, `linkedin`           |
+| Always the person                                                                                                    | `indeed`                       |
+| The person, who fills it in too: there is no recipe. The runner opens the job and reports `needs_you` with `by_hand` | the other 12                   |
 
 "The site has confirmed" means its own page (`applied`) or its own email, for a form that Rolish
 filled in. A person's word is never enough.
@@ -131,18 +131,18 @@ stands in the way, or `off` (not chosen, or switched off by the person), `blocke
 - `{ state: 'unconfirmed' }`
 - `{ state: 'stopped' }`
 
-| `reason` | When |
-|---|---|
-| `sign_in` | The site asks them to sign in |
-| `captcha` | A check that they are a person |
-| `code` | A one-time code |
-| `question` | The form asks something with no saved answer. `questions` go with it |
-| `send` | Filled in and left open, because `mayPress` is false |
-| `by_hand` | No recipe for this site: the person fills it in and sends it |
-| `other_site` | The job is applied for on the company's own site |
-| `changed_page` | The runner did not find its way |
-| `resume_not_updated` | Naukri: the new resume is not on the profile, or the page does not say so. Nothing was pressed |
-| `blocked` | The site says stop, warns, or says that a limit is reached. It is off for this person until they switch it on again in Rolish |
+| `reason`             | When                                                                                                                          |
+| -------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| `sign_in`            | The site asks them to sign in                                                                                                 |
+| `captcha`            | A check that they are a person                                                                                                |
+| `code`               | A one-time code                                                                                                               |
+| `question`           | The form asks something with no saved answer. `questions` go with it                                                          |
+| `send`               | Filled in and left open, because `mayPress` is false                                                                          |
+| `by_hand`            | No recipe for this site: the person fills it in and sends it                                                                  |
+| `other_site`         | The job is applied for on the company's own site                                                                              |
+| `changed_page`       | The runner did not find its way                                                                                               |
+| `resume_not_updated` | Naukri: the new resume is not on the profile, or the page does not say so. Nothing was pressed                                |
+| `blocked`            | The site says stop, warns, or says that a limit is reached. It is off for this person until they switch it on again in Rolish |
 
 `appliedOn?: site` goes with `needs_you`, `submitting`, `applied` and `sent_by_person` when the portal led
 on to a form of another system we know, such as Greenhouse. From then on the application is counted,
@@ -195,7 +195,10 @@ comes with a `profileResume`: its application is half way, and the profile stays
 One Naukri application holds the profile from `updating_resume` until it is over: applied or stopped. While it
 waits for the person, or ended as `unconfirmed` and they have not said how, no other one on Naukri starts.
 
-**`restore`** `{ site: 'naukri', resume: { name, url, version }, leaseUntil }`: put the person's usual resume back.
+**`restore`** `{ site: 'naukri', purpose, resume: { name, url, version }, leaseUntil }`: put this one resume on the profile, with no
+application. `purpose: 'usual'` puts the person's usual one back. `purpose: 'try'` is the update they asked for to see that
+it works. The steps and the report are the same for both; only the words in the panel differ. A tried one stays until the
+person says "Put my usual one back", or for a day.
 `next` gives it when a job's resume is, or may be, on the profile and no Naukri application waits, runs or is half
 way. It also comes after a stop, and after they switched Naukri off, so keep asking `next` with `naukri` in `sites`. It is
 leased like a task, and nothing else is given meanwhile. Doing it twice does no harm. Upload it as in steps 3 and 4,
@@ -212,7 +215,7 @@ press nothing else, and report to:
 `GET /api/panel/apply/restore/resume` and `GET /api/panel/apply/:id/profile-resume` are the addresses in `url`. They answer
 only the browser that has the lease.
 
-In the list, `restore` is null or `{ site, state }`: `held` (an application is not over), `due`, `running`, or
+In the list, `restore` is null or `{ site, purpose, state }`: `held` (an application is not over), `due`, `running`, or
 `failed` (it waits for the person).
 
 **To check in the first real run:** whether employers applied to earlier see the new resume after it is replaced.

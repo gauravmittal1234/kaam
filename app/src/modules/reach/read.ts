@@ -1,3 +1,4 @@
+import { JOB_BOARDS } from '@/lib/job-boards';
 import { z } from 'zod';
 import { errors, isAppError } from '@/lib/errors';
 import { getLogger } from '@/lib/logger';
@@ -7,7 +8,7 @@ import { findBoardCompany } from '@/modules/companies';
 import { getMatchForRole } from '@/modules/matching';
 import { domainOfEmail, isPersonalOrDisposable, registrableDomain } from '@/modules/hiring';
 import { findSharedRole } from '@/modules/roles';
-import { JobFeedError, type FeedRole, type JobFeedProvider } from '@/ports/job-feed';
+import { JobFeedError, type FeedRole } from '@/ports/job-feed';
 import { LlmError } from '@/ports/llm';
 import { getPorts } from '@/ports/registry';
 import { WebResearchError, type WebPage } from '@/ports/web-research';
@@ -97,12 +98,6 @@ function linkToKeep(text: string): string {
 
 // --- job boards ----------------------------------------------------------------------------
 
-const BOARD_NAME: Record<JobFeedProvider, string> = {
-  greenhouse: 'Greenhouse',
-  lever: 'Lever',
-  ashby: 'Ashby',
-};
-
 function draftOf(
   role: FeedRole,
   company: { name: string; websiteDomain: string | null },
@@ -148,7 +143,7 @@ async function readBoard(
     if (!(error instanceof JobFeedError)) throw error;
     return needText(
       link.url,
-      `${BOARD_NAME[provider]} did not show us this job. Open it, copy its text and paste it here.`,
+      `${JOB_BOARDS[provider].name} did not show us this job. Open it, copy its text and paste it here.`,
     );
   }
   const company = await findBoardCompany({ provider, token });

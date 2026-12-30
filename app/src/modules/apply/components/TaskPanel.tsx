@@ -62,17 +62,21 @@ function OnItsWay({ task, hasBrowser }: { task: TaskView; hasBrowser: boolean })
             ? isByHandSite
               ? 'In line to be opened'
               : 'In line to be sent'
-            : task.state === 'running'
-              ? `${isByHandSite ? 'Opening' : 'Filling in'} ${placeName(task.site)}`
-              : 'Sending it now'
+            : task.isUpdatingResume
+              ? 'Updating your Naukri resume'
+              : task.state === 'running'
+                ? `${isByHandSite ? 'Opening' : 'Filling in'} ${placeName(task.site)}`
+                : 'Sending it now'
         }
         subtitle={
           task.state === 'approved'
-            ? hasBrowser
-              ? task.isInChrome
-                ? 'It goes when Chrome is next open on your computer.'
-                : `Let Chrome open ${nameOf(task.site)}, in the Rolish panel, and it goes from there.`
-              : 'Connect Chrome on your computer, and it goes from there.'
+            ? task.waitsFor
+              ? `It waits until you are done with ${task.waitsFor.title}. Naukri keeps one resume at a time.`
+              : hasBrowser
+                ? task.isInChrome
+                  ? 'It goes when Chrome is next open on your computer.'
+                  : `Let Chrome open ${nameOf(task.site)}, in the Rolish panel, and it goes from there.`
+                : 'Connect Chrome on your computer, and it goes from there.'
             : 'You can watch it in your Chrome.'
         }
       />
@@ -89,6 +93,11 @@ function OnItsWay({ task, hasBrowser }: { task: TaskView; hasBrowser: boolean })
           ))}
         </ol>
         <div className={styles.acts}>
+          {task.waitsFor ? (
+            <ButtonLink href={`/ready/${task.waitsFor.roleId}`} variant="primary">
+              Open that one
+            </ButtonLink>
+          ) : null}
           {task.state === 'approved' && !hasBrowser ? (
             <ButtonLink href="/network/side-panel" variant="primary">
               Connect Chrome
@@ -210,6 +219,20 @@ function OverToYou({ task }: { task: TaskView }) {
               {isSend ? 'Fill it in again' : 'Let Rolish try again'}
             </Button>
           ) : null}
+          {task.reason === 'resume_not_updated' ? (
+            <ButtonLink href={`/api/ready/${task.roleId}/naukri`} prefetch={false} download>
+              Its resume
+            </ButtonLink>
+          ) : null}
+          {isByHand ? null : (
+            <Button
+              variant="ghost"
+              disabled={pending}
+              onClick={() => run(() => stopTaskAction(task.id))}
+            >
+              Skip this job
+            </Button>
+          )}
           {task.reason === 'blocked' ? (
             <ButtonLink href="/ready/sites" variant="ghost">
               Job sites
@@ -222,7 +245,7 @@ function OverToYou({ task }: { task: TaskView }) {
   );
 }
 /** Where another try can end differently. */
-const AGAIN: readonly Need[] = ['changed_page', 'captcha', 'code', 'send'];
+const AGAIN: readonly Need[] = ['changed_page', 'resume_not_updated', 'captcha', 'code', 'send'];
 
 function saysOf(
   reason: Need | null,
@@ -261,6 +284,11 @@ function saysOf(
       return {
         title: 'They take applications on another site',
         text: `${capital(place)} sends you on to it. Your resume and answers are below.`,
+      };
+    case 'resume_not_updated':
+      return {
+        title: 'Your Naukri resume was not updated',
+        text: 'Nothing was sent. Put the resume for this job on your profile and apply there, or let Rolish try again.',
       };
     case 'blocked':
       return {

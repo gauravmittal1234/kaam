@@ -7,7 +7,7 @@ import {
   type PayInterval,
 } from '@/ports/job-feed';
 
-/** Pieces the three board readers share. */
+/** Pieces the board readers share. */
 
 export const LIMITS = {
   externalId: 200,
@@ -141,7 +141,7 @@ export function pay(input: {
 }
 
 /** The id of a posting that could not be read, if it has one that could be. */
-function idOf(item: unknown): string | null {
+export function idOf(item: unknown): string | null {
   if (typeof item !== 'object' || item === null) return null;
   const id = (item as { id?: unknown }).id;
   const text = typeof id === 'number' && Number.isSafeInteger(id) ? String(id) : id;

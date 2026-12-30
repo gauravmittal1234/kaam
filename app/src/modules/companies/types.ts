@@ -1,10 +1,11 @@
 import { z } from 'zod';
 import { COMPANY_SIZE_BANDS, FUNDING_STAGES, INDUSTRIES } from '@/modules/profile';
+import { JOB_BOARD_IDS } from '@/lib/job-boards';
 import type { FactField } from './schema';
 
 /** Shapes for company records. Company-level public facts only: no people. */
 
-export const BOARD_PROVIDERS = ['greenhouse', 'lever', 'ashby'] as const;
+export const BOARD_PROVIDERS = JOB_BOARD_IDS;
 export type BoardProvider = (typeof BOARD_PROVIDERS)[number];
 
 const sourceSchema = z.object({

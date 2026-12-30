@@ -8,6 +8,8 @@ export const KINDS = {
   sales: 'Sales',
   customer: 'Customer support and success',
   operations: 'Operations',
+  retail: 'Stores and retail',
+  hospitality: 'Hotels and restaurants',
   finance: 'Finance',
   people: 'HR and hiring',
   legal: 'Legal and compliance',

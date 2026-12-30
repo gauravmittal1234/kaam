@@ -9,6 +9,7 @@ import {
   roleFamilyOf,
   type YearsAsked,
 } from '@/modules/matching';
+import type { CatalogueJob } from '@/modules/job-search';
 import { ANYWHERE, KINDS, REMOTE, type Kind } from './choices';
 
 /**
@@ -212,7 +213,30 @@ function judge(role: OpenRole, answers: Answers): Verdict | null {
   return { points, reasons, misses, distance, isFar };
 }
 
-/** An open role without its text. */
+/** An open job as the list of all jobs has it. */
+export function fromList(job: CatalogueJob): OpenRole {
+  return {
+    id: job.id,
+    companyId: job.companyId,
+    companyName: job.companyName,
+    title: job.title,
+    department: job.department,
+    employmentType: job.employmentType,
+    engagement: job.engagement,
+    contractMonths: job.contractMonths,
+    postedAt: job.postedAt === null ? null : new Date(job.postedAt),
+    pay: job.pay as OpenRole['pay'],
+    indiaCities: job.cities,
+    isInIndia: job.isInIndia,
+    isRemoteIndia: job.remote === 'india',
+    isRemoteUnclear: job.remote === 'unclear',
+    family: job.family,
+    level: job.level,
+    asks: job.yearsMin === null ? null : { min: job.yearsMin, max: job.yearsMax },
+  };
+}
+
+/** One whose text nobody has read yet: read here, and left out of what is kept. */
 export function keep(role: MatchableRole, companyName: string): OpenRole {
   const { descriptionText: _text, contentHash: _hash, ...rest } = role;
   return {

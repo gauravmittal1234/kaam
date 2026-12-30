@@ -135,8 +135,13 @@ test('several are chosen with a count, and what forms ask is answered once', asy
 
   await page.goto('/ready/sites');
   await look(page, 'sites-first');
-  await page.getByRole('button', { name: 'Naukri', exact: true }).click();
-  await expect(page.getByRole('region', { name: 'Sites you use' })).toContainText('Naukri');
+  const list = page.getByRole('list', { name: 'Your sites' });
+  await expect(list.getByRole('button', { name: /Naukri/ })).toHaveCount(1);
+  await list.getByRole('button', { name: /Naukri/ }).click();
+  await page.getByRole('button', { name: 'I use Naukri' }).click();
+  await expect(page.getByRole('heading', { name: 'You use this site' })).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(list.getByRole('button', { name: /Naukri/ })).toContainText('You use it');
   await look(page, 'sites');
 
   await page.goto('/ready/add?from=email');
@@ -182,12 +187,23 @@ test('Rolish applies after a yes: it asks what it does not know, and ends as app
   const question = page.getByRole('alertdialog', { name: 'Let Rolish apply on Naukri?' });
   await expect(question).toContainText('Naukri could limit or close your account');
   await expect(question).toContainText('never sees your password');
-  await expect(question).toContainText(
-    'the resume saved in your Naukri profile, not the one made here',
-  );
+  await expect(question).toContainText('It replaces the resume that recruiters find');
   await expect(question).toContainText('you press send');
   await page.waitForTimeout(400);
   await look(page, 'allow');
+  // Nothing is chosen for them, and an update needs the one that goes back.
+  await question.getByRole('button', { name: 'Allow and apply' }).click();
+  await expect(question).toContainText('Choose what happens to your Naukri resume.');
+  await question.getByLabel(/Update my Naukri resume/).check();
+  await question.getByRole('button', { name: 'Allow and apply' }).click();
+  await expect(question).toContainText('Choose the resume that goes back');
+  await page.getByTestId('usual-resume-file').setInputFiles({
+    name: 'My usual resume.pdf',
+    mimeType: 'application/pdf',
+    buffer: Buffer.from('%PDF-1.4 the usual one'),
+  });
+  await expect(question.getByLabel(/My usual resume\.pdf/)).toBeChecked();
+  await look(page, 'allow-resume');
   await question.getByRole('button', { name: 'Allow and apply' }).click();
   await expect(page.getByRole('heading', { name: 'In line to be sent' })).toBeVisible();
   await expect(page.getByRole('link', { name: 'Connect Chrome' })).toBeVisible();
@@ -198,6 +214,12 @@ test('Rolish applies after a yes: it asks what it does not know, and ends as app
   expect(task).toMatchObject({ site: 'naukri', url: link(1), title: TITLE });
   await page.goto(address);
   await expect(page.getByRole('heading', { name: 'Filling in Naukri' })).toBeVisible();
+  expect(task.profileResume.name).toMatch(/^[A-Z][A-Za-z-]+-Resume\.pdf$/);
+  await runner(`/${task.id}/report`, { state: 'updating_resume' });
+  await expect(page.getByRole('heading', { name: 'Updating your Naukri resume' })).toBeVisible({
+    timeout: 20_000,
+  });
+  await look(page, 'task-updating');
   await look(page, 'task-filling');
 
   // The screen turns by itself.
@@ -228,6 +250,7 @@ test('Rolish applies after a yes: it asks what it does not know, and ends as app
   expect(again.answers).toHaveLength(2);
   // The first one on Naukri is left open for the person, and no other goes there before it.
   expect(again.mayPress).toBe(false);
+  await putThere(runner, again);
   await runner(`/${task.id}/report`, { state: 'needs_you', reason: 'send' });
   await page.goto(address);
   await expect(needs).toContainText('Filled in. You press send');
@@ -253,6 +276,7 @@ test('Rolish applies after a yes: it asks what it does not know, and ends as app
   await expect(page.getByText('2 of 2')).toBeVisible();
   await page.getByRole('button', { name: 'Looks right' }).click();
   await look(page, 'look-last');
+  await expect(page.getByTestId('before-sending')).toContainText('goes on your Naukri profile as');
   await page.getByRole('button', { name: 'Apply to 2 for me' }).click();
   await expect(page.getByRole('heading', { name: '2 are in line' })).toBeVisible();
   await page.getByRole('link', { name: 'See how they go' }).click();
@@ -262,6 +286,7 @@ test('Rolish applies after a yes: it asks what it does not know, and ends as app
   await look(page, 'ready-moving');
   const second = (await runner('/next', { sites: ['naukri'] })).task;
   expect(second).toMatchObject({ mayPress: true, resumed: false });
+  await putThere(runner, second);
   await runner(`/${second.id}/report`, { state: 'submitting' });
   await runner(`/${second.id}/report`, { state: 'unconfirmed' });
   await page.goto('/ready');
@@ -271,19 +296,58 @@ test('Rolish applies after a yes: it asks what it does not know, and ends as app
     .click();
   await expect(page.getByRole('heading', { name: 'Did it go through?' })).toBeVisible();
   await look(page, 'task-unconfirmed');
+  const unclear = page.url();
 
   await page.goto('/ready/sites');
   await look(page, 'sites-on');
-  await page.getByRole('button', { name: /^LinkedIn.*Off$/ }).click();
+  await page.getByRole('button', { name: /LinkedIn.*Off$/ }).click();
   await expect(page.getByText('It can restrict or close your account.')).toBeVisible();
   await page.waitForTimeout(400);
   await look(page, 'site-linkedin');
   await page.keyboard.press('Escape');
-  await page.getByRole('button', { name: /^Naukri.*On$/ }).click();
+  await page.getByRole('button', { name: /Naukri.*On$/ }).click();
+  await expect(page.getByText('A job’s resume is on your profile')).toBeVisible();
+  await page.waitForTimeout(400);
+  await look(page, 'site-naukri');
   await page.getByRole('button', { name: 'Turn off' }).click();
   await expect(page.getByText('Off. Nothing more goes out there.')).toBeVisible();
-  expect((await runner('/next', { sites: ['naukri'] })).task).toBeNull();
+  expect(await runner('/next', { sites: ['naukri'] })).toEqual({ task: null, restore: null });
+
+  // Once the unclear one is settled the usual one goes back, also with Naukri off.
+  await page.goto(unclear);
+  await page.getByRole('button', { name: 'Yes, it is there' }).click();
+  await expect(page.getByRole('heading', { name: 'You applied' })).toBeVisible();
+  const { restore } = await runner('/next', { sites: ['naukri'] });
+  expect(restore).toMatchObject({ purpose: 'usual', resume: { name: 'My usual resume.pdf' } });
+  await runner('/restore/report', { state: 'not_restored', reason: 'changed_page' });
+  await page.goto('/ready');
+  const card = page.getByTestId('put-it-back');
+  await expect(card).toContainText('Put your usual resume back on Naukri');
+  await look(page, 'put-it-back');
+  await card.getByRole('button', { name: 'Let Rolish try again' }).click();
+  await expect(card).toHaveCount(0);
+  const retry = (await runner('/next', { sites: ['naukri'] })).restore;
+  await runner('/restore/report', { ...shown(retry.resume), state: 'restored' });
+  await page.goto('/ready/sites?site=naukri');
+  await page.getByRole('button', { name: 'Allow', exact: true }).click();
+  await expect(page.getByText(/Your usual one went back on/)).toBeVisible();
 });
+
+type Runner = Awaited<ReturnType<typeof connect>>;
+interface GivenFile {
+  name: string;
+  version: string;
+}
+const shown = ({ name, version }: GivenFile) => ({
+  fileName: name,
+  shownDate: 'Uploaded on Dec 31, 2026',
+  version,
+});
+async function putThere(runner: Runner, task: { id: number; profileResume: GivenFile | null }) {
+  if (!task.profileResume) return;
+  await runner(`/${task.id}/report`, { state: 'updating_resume' });
+  await runner(`/${task.id}/report`, { state: 'resume_ready', ...shown(task.profileResume) });
+}
 
 /** Pair a browser as the extension does, and speak for it. */
 async function connect(page: Page, request: APIRequestContext) {
@@ -344,4 +408,45 @@ test('where Rolish does not know the form, the person sends it and only says so'
     usedToday: 1,
     mayPress: false,
   });
+});
+
+test('the Naukri resume is updated once to try it, with no application', async ({
+  page,
+  browser,
+  baseURL,
+  request,
+}) => {
+  test.setTimeout(240_000);
+  await keepInside(page, baseURL as string);
+  seedMatches(await signInAsNew(page, browser, baseURL as string, 'try-naukri'));
+  const runner = await connect(page, request);
+  await page.goto('/ready/sites?site=naukri');
+  await page.getByLabel(/Update my Naukri resume/).check();
+  await page.getByLabel(/My resume in Rolish/).check();
+  await page.waitForTimeout(400);
+  await look(page, 'naukri-allow');
+  await page.getByRole('button', { name: 'Allow', exact: true }).click();
+  await page.getByRole('button', { name: 'Update my Naukri resume now' }).click();
+  await expect(page.getByText('Your Naukri resume will be updated')).toBeVisible();
+  await look(page, 'try-asked');
+
+  const { task, restore } = await runner('/next', { sites: ['naukri'] });
+  expect(task).toBeNull();
+  expect(restore.purpose).toBe('try');
+  await expect(page.getByText('Rolish is at your Naukri profile now')).toBeVisible({
+    timeout: 20_000,
+  });
+  await runner('/restore/report', { ...shown(restore.resume), state: 'restored' });
+  await expect(page.getByText('It worked. Look at your Naukri profile')).toBeVisible({
+    timeout: 20_000,
+  });
+  await expect(page.getByText(/Uploaded on Dec 31, 2026/)).toBeVisible();
+  await look(page, 'try-there');
+  await page.getByRole('button', { name: 'Put my usual one back' }).click();
+  await expect(page.getByText('Your usual one goes back next')).toBeVisible();
+  const back = (await runner('/next', { sites: ['naukri'] })).restore;
+  expect(back.purpose).toBe('usual');
+  await runner('/restore/report', { ...shown(back.resume), state: 'restored' });
+  await expect(page.getByText(/Your usual one went back on/)).toBeVisible({ timeout: 20_000 });
+  await look(page, 'try-back');
 });

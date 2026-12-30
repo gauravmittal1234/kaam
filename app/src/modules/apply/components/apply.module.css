@@ -226,6 +226,13 @@
   border-radius: var(--r-lg);
   background: var(--mar-soft);
 }
+.asks {
+  display: grid;
+}
+.ask .asks {
+  gap: 2px;
+  font: var(--t-meta);
+}
 .ask b {
   font: var(--t-row);
 }
@@ -386,8 +393,95 @@
 .switches button:hover {
   background: var(--tint);
 }
-.switches button > svg {
+.pages {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: var(--r-md);
+  background: var(--sunken);
   color: var(--mute);
+}
+
+/* ---- one choice out of two, each with what it does ---- */
+.options {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  display: grid;
+  gap: 10px;
+  justify-items: start;
+}
+.options legend {
+  margin-bottom: 10px;
+  font: var(--t-label);
+}
+.options label {
+  display: flex;
+  gap: 12px;
+  width: 100%;
+  padding: 14px;
+  border: 1px solid var(--line2);
+  border-radius: var(--r-md);
+  cursor: pointer;
+}
+.options label:has(input:checked) {
+  border-color: var(--ind);
+  background: var(--ind-soft);
+}
+.options label:has(input:focus-visible) {
+  outline: 2px solid var(--ind);
+  outline-offset: 2px;
+}
+.options input[type='radio'] {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  accent-color: var(--ind);
+}
+.options label > span {
+  min-width: 0;
+  display: grid;
+  gap: 4px;
+  justify-items: start;
+  overflow-wrap: anywhere;
+}
+.options b {
+  font: var(--t-row);
+}
+.options em {
+  padding: 2px 10px;
+  border-radius: var(--r-full);
+  background: var(--green-soft);
+  font: var(--t-small);
+  color: var(--green);
+}
+.options small {
+  font: var(--t-meta);
+  color: var(--ink2);
+}
+.part {
+  display: grid;
+  gap: 14px;
+}
+.part + .part {
+  padding-top: 20px;
+  border-top: 1px solid var(--line);
+}
+.part > h3 {
+  font: var(--t-section);
+}
+.now {
+  display: grid;
+  gap: 10px;
+  padding: 14px;
+  border-radius: var(--r-md);
+  background: var(--tint);
+}
+.now > b {
+  font: var(--t-row);
 }
 .switches button:focus-visible {
   outline-offset: -2px;

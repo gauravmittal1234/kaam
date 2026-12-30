@@ -20,6 +20,7 @@ import {
   useToast,
 } from '@/components/ui';
 import { useRouter } from 'next/navigation';
+import type { NaukriResumeView } from '../profile-resume';
 import type { SendingChoice } from '../queue';
 import { ApplyForMe, BeforeSending, type Approved } from './ApplyForMe';
 import styles from './apply.module.css';
@@ -122,12 +123,14 @@ export function PrepareJob({
 export function SendJob({
   job,
   choices,
+  naukri,
   link,
   roleId,
 }: {
   /** Null: Rolish does not send there. */
   job: Approved | null;
   choices: SendingChoice[];
+  naukri: NaukriResumeView;
   link: { url: string; name: string; isExact: boolean } | null;
   roleId: number;
 }) {
@@ -151,7 +154,7 @@ export function SendJob({
     <ActionBar
       note={
         job ? (
-          <BeforeSending sites={[job.site]} choices={choices} />
+          <BeforeSending sites={[job.site]} choices={choices} naukri={naukri} />
         ) : link ? (
           `Opens ${link.name === 'Company’s page' ? 'the company’s page' : link.name}. Your answers stay here to copy.`
         ) : (
@@ -160,7 +163,7 @@ export function SendJob({
       }
     >
       {open}
-      {job ? <ApplyForMe jobs={[job]} choices={choices} /> : null}
+      {job ? <ApplyForMe jobs={[job]} choices={choices} naukri={naukri} /> : null}
     </ActionBar>
   );
 }
