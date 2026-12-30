@@ -1,7 +1,8 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
-import { useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { asksAtHandAction } from '@/app/actions/notetaker';
 import { Button, ButtonLink, Icon } from '@/components/ui';
 import type { StartProblem } from '../../recording/engine';
 import { recording, type Notice, type Snapshot } from '../../recording/controller';
@@ -147,14 +148,8 @@ const ASK_MEMO = [
 
 export function LiveView({ now }: { now: Snapshot }) {
   const router = useRouter();
-  const [text, setText] = useState('');
   const [isSure, setSure] = useState<'finish' | 'discard' | null>(null);
   const isOn = now.phase === 'recording';
-  const add = (event: FormEvent) => {
-    event.preventDefault();
-    void recording().mark(text);
-    setText('');
-  };
   if (now.phase === 'ending' || now.phase === 'sent' || now.phase === 'starting') {
     return (
       <section className={styles.ending} aria-live="polite">
@@ -198,20 +193,21 @@ export function LiveView({ now }: { now: Snapshot }) {
       </section>
     );
   }
+  const isMemo = now.setting === 'memo';
   return (
-    <div className={styles.live} data-testid="live">
+    <div className={styles.live} data-testid="live" data-memo={isMemo || undefined}>
       <section className={styles.deck} aria-label="Recording">
         <header className={styles.deckHead}>
           <p className={styles.state} data-on={isOn || undefined}>
             <i aria-hidden="true" />
             {isOn ? 'Recording' : 'Paused'}
           </p>
-          <p className={styles.clock} data-testid="record-clock">
-            {clockOf(now.ms)}
-          </p>
+          <h2>{now.title}</h2>
         </header>
+        <p className={styles.clock} data-testid="record-clock">
+          {clockOf(now.ms)}
+        </p>
         <Tape now={now} />
-        <NoticeLine now={now} />
         <div className={styles.controls}>
           {isOn ? (
             <button type="button" className={styles.pause} onClick={() => void recording().pause()}>
@@ -234,6 +230,7 @@ export function LiveView({ now }: { now: Snapshot }) {
             Finish
           </button>
         </div>
+        <NoticeLine now={now} />
         {isSure ? (
           <div className={styles.sure} role="group" aria-label="Are you sure?">
             <p>
@@ -271,52 +268,122 @@ export function LiveView({ now }: { now: Snapshot }) {
               : 'Keep this page open and in front. The screen stays awake.'}
         </p>
       </section>
-
-      <section className={styles.jot} aria-labelledby="jot-title">
-        <h2 id="jot-title">{now.setting === 'memo' ? 'Things to tell' : 'Your own notes'}</h2>
-        {now.setting === 'memo' ? (
+      {isMemo ? (
+        <section className={styles.jot} aria-labelledby="jot-title">
+          <h2 id="jot-title">Things to tell</h2>
           <ul className={styles.asks}>
             {ASK_MEMO.map((ask) => (
               <li key={ask}>{ask}</li>
             ))}
           </ul>
-        ) : (
-          <>
-            <form onSubmit={add}>
-              <label className="visually-hidden" htmlFor="jot">
-                A note at {clockOf(now.ms)}
-              </label>
-              <input
-                id="jot"
-                value={text}
-                maxLength={1000}
-                autoComplete="off"
-                placeholder="Type a word to come back to"
-                onChange={(event) => setText(event.target.value)}
-              />
-              <Button type="submit" disabled={text.trim() === ''}>
-                Add
-              </Button>
-            </form>
-            {now.marks.length > 0 ? (
-              <ol className={styles.marks}>
-                {now.marks.toReversed().map((mark) => (
-                  <li key={mark.clientMarkId}>
-                    <span>{clockOf(mark.atMs ?? 0)}</span>
-                    {mark.text}
-                  </li>
-                ))}
-              </ol>
-            ) : (
-              <p className={styles.fine}>
-                Each one keeps its time, and stands beside what was said at that moment.
-              </p>
-            )}
-          </>
-        )}
-      </section>
+        </section>
+      ) : (
+        <Jot now={now} />
+      )}
     </div>
   );
+}
+
+/** One press each, for the moments worth finding again. */
+const QUICK = ['Pay', 'Next step', 'I promised something', 'Come back to this'];
+
+/** Their own notes, which is what there is to do while it records, and what they came to ask. */
+function Jot({ now }: { now: Snapshot }) {
+  const [text, setText] = useState('');
+  const field = useRef<HTMLInputElement>(null);
+  const asks = useAsks(now.interviewId);
+  const add = (note: string) => void recording().mark(note);
+  return (
+    <div className={styles.beside} data-two={asks.length > 0 || undefined}>
+      <section className={styles.jot} aria-labelledby="jot-title">
+        <h2 id="jot-title">Your own notes</h2>
+        <form
+          onSubmit={(event: FormEvent) => {
+            event.preventDefault();
+            add(text);
+            setText('');
+            field.current?.focus();
+          }}
+        >
+          <label className="visually-hidden" htmlFor="jot">
+            A note at {clockOf(now.ms)}
+          </label>
+          <input
+            id="jot"
+            ref={field}
+            value={text}
+            maxLength={1000}
+            autoComplete="off"
+            placeholder="Write a few words"
+            onChange={(event) => setText(event.target.value)}
+          />
+          <Button type="submit" variant="primary" disabled={text.trim() === ''}>
+            Add
+          </Button>
+        </form>
+        <div className={styles.quick} role="group" aria-label="Mark this moment">
+          {QUICK.map((each) => (
+            <button key={each} type="button" onClick={() => add(each)}>
+              {each}
+            </button>
+          ))}
+        </div>
+        {now.marks.length > 0 ? (
+          <ol className={styles.marks}>
+            {now.marks.toReversed().map((mark) => (
+              <li key={mark.clientMarkId}>
+                <span>{clockOf(mark.atMs ?? 0)}</span>
+                {mark.text}
+              </li>
+            ))}
+          </ol>
+        ) : (
+          <p className={styles.fine}>
+            Each note keeps its time, and stands beside what was said at that moment.
+          </p>
+        )}
+      </section>
+      {asks.length > 0 ? (
+        <section className={styles.jot} aria-labelledby="asks-title" data-testid="asks-at-hand">
+          <h2 id="asks-title">Your questions for them</h2>
+          <ul className={styles.asks}>
+            {asks.map((ask) => {
+              const isAsked = now.marks.some((mark) => mark.text === askedOf(ask));
+              return (
+                <li key={ask} data-done={isAsked || undefined}>
+                  <span>{ask}</span>
+                  <button type="button" disabled={isAsked} onClick={() => add(askedOf(ask))}>
+                    {isAsked ? <Icon name="check" size="sm" /> : null}
+                    {isAsked ? 'Asked' : 'Mark asked'}
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      ) : null}
+    </div>
+  );
+}
+const askedOf = (ask: string) => `Asked: ${ask}`.slice(0, 1000).trim();
+
+/** What they prepared to ask. Without a connection there is simply none: the recording goes on. */
+function useAsks(interviewId: string | null): string[] {
+  const [found, setFound] = useState<{ of: string; asks: string[] } | null>(null);
+  useEffect(() => {
+    if (!interviewId) return;
+    let isGone = false;
+    asksAtHandAction(interviewId).then(
+      (result) => {
+        if (!isGone && result.ok) setFound({ of: interviewId, asks: result.asks });
+      },
+      () => undefined,
+    );
+    return () => {
+      isGone = true;
+    };
+  }, [interviewId]);
+  return found && found.of === interviewId ? found.asks : [];
 }
 
 /** A recording whose page was closed. Every way on is a choice, and nothing is lost by waiting. */

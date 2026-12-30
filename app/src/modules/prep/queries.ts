@@ -228,6 +228,13 @@ export async function roleOfInterview(userId: number, interviewId: number): Prom
   return rows[0]?.role_id ?? null;
 }
 
+export async function roleOfPitch(userId: number, pitchId: number): Promise<number | null> {
+  const { rows } = await getDb().execute<{ role_id: number }>(sql`
+    SELECT role_id FROM pitches
+    WHERE id = ${pitchId} AND user_id = ${userId} AND deleted_at IS NULL`);
+  return rows[0]?.role_id ?? null;
+}
+
 export async function updatePrep(
   tx: DbOrTx,
   id: number,

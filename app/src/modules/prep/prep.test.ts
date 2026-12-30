@@ -15,6 +15,7 @@ import {
   findPrepIdForInterview,
   getPrep,
   getPrepStatus,
+  listAsksAtHand,
   listPreps,
   PREPS_PER_DAY,
   refreshPrep,
@@ -96,6 +97,29 @@ describe('a pack from start to finish', () => {
     // The sum is ours: 12,000 × 25% × ₹20 lakh × 1.8%. The one dividing by zero is dropped.
     expect(pack?.practice.guesstimates).toHaveLength(1);
     expect(pack?.practice.guesstimates[0]?.results.at(-1)).toBeCloseTo(108_000_000);
+  });
+
+  it('gives the questions to ask during the interview, to their owner only', async () => {
+    const { interviewId } = await addOutsideInterview(world.asha, {
+      companyName: 'Tidewater Pay',
+      roleTitle: 'Senior Product Manager',
+      startsAt: '2099-01-05T10:00',
+      durationMinutes: 45,
+      format: 'video',
+      place: '',
+      attendees: '',
+      note: '',
+    });
+    expect(await listAsksAtHand(world.asha, { interviewId })).toEqual([]);
+    const { prepId } = await startPrep(world.asha, { interviewId });
+    expect(await listAsksAtHand(world.asha, { interviewId })).toEqual([]);
+    await work();
+    const pack = (await getPrep(world.asha, prepId))?.ready?.pack;
+    const asks = await listAsksAtHand(world.asha, { interviewId });
+    expect(asks.length).toBeGreaterThan(0);
+    expect(asks).toEqual(pack?.ask.map((each) => each.question));
+    const other = await createTestUser('ravi');
+    expect(await listAsksAtHand(other, { interviewId })).toEqual([]);
   });
 
   it('sends the search nothing about the candidate or the job', async () => {

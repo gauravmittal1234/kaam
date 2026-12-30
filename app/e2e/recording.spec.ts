@@ -20,6 +20,9 @@ const LINES: Record<string, string[]> = {
   mic: ['1|3.5|I ran the pricing test at Lantern Labs.'],
 };
 
+const PHONE =
+  'Mozilla/5.0 (Linux; Android 15; Pixel 9) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Mobile Safari/537.36';
+
 let context: BrowserContext;
 
 test.beforeEach(async ({ baseURL }, info) => {
@@ -36,7 +39,14 @@ test.beforeEach(async ({ baseURL }, info) => {
       `--auto-select-tab-capture-source-by-title=${CALL_TITLE}`,
     ],
   });
-  context = await browser.newContext({ baseURL, viewport, isMobile, hasTouch, userAgent });
+  context = await browser.newContext({
+    baseURL,
+    viewport,
+    isMobile,
+    hasTouch,
+    // No phone browser shares the sound of another app or tab, and the page knows a phone by this.
+    userAgent: isMobile ? PHONE : userAgent,
+  });
 });
 test.afterEach(async () => {
   const browser = context.browser();
@@ -123,6 +133,7 @@ test('a call is recorded from the page, seen on every page, survives a reload an
   await expect(page.getByTestId('live')).toBeVisible();
   await expect(page.getByTestId('record-clock')).toHaveText('0:03', { timeout: 15_000 });
 
+  await page.getByRole('button', { name: 'Pay', exact: true }).click();
   await page.getByLabel(/A note at/).fill('Ask about travel');
   await page.getByRole('button', { name: 'Add', exact: true }).click();
   await expect(page.getByText('Ask about travel')).toBeVisible();
@@ -191,19 +202,18 @@ test('a conversation in person is recorded with one microphone, also on a phone'
 }, info) => {
   test.setTimeout(150_000);
   const page = await context.newPage();
-  if (info.project.name !== 'desktop-1440') {
-    // No phone browser shares the sound of another app or tab.
-    await page.addInitScript(() => {
-      Object.defineProperty(MediaDevices.prototype, 'getDisplayMedia', { value: undefined });
-    });
-  }
   await signInAsNew(page, browser, baseURL as string, 'room');
   const sent = await giveWords(page);
   LINES.mic = ['0|2|Why do you want this role?', '2|4|I ran the pricing test at Lantern Labs.'];
   await page.goto('/notetaker/record');
-  await page.getByRole('radio', { name: /In person or on the phone/ }).check();
-  if (info.project.name !== 'desktop-1440') {
-    await expect(page.getByText('In a browser tab')).toBeHidden();
+  const inPerson = page.getByRole('radio', { name: /In person or on the phone/ });
+  if (info.project.name === 'desktop-1440') {
+    await inPerson.check();
+  } else {
+    // Only what works there is offered, and the microphone is picked already.
+    await expect(inPerson).toBeChecked();
+    await expect(page.getByRole('radiogroup').getByRole('radio')).toHaveCount(2);
+    await expect(page.getByText('Your browser will ask you this')).toHaveCount(0);
     await shot(page, 'before-phone');
   }
   await page.getByText('I have told everyone, and nobody minds').click();
@@ -217,6 +227,13 @@ test('a conversation in person is recorded with one microphone, also on a phone'
   await noteReady(page);
   expect(sent).toEqual(['mic/0']);
 
+  if (info.project.name !== 'desktop-1440') {
+    // Closed until asked for, and the row says what is to be put right.
+    const row = page.locator('summary', { hasText: 'Transcript' });
+    await expect(row).toContainText('Say who spoke in');
+    await expect(page.getByTestId('turn').first()).toBeHidden();
+    await row.click();
+  }
   // Nobody is named until the person says who spoke.
   await page
     .getByRole('group', { name: /Who said this at 0:00/ })

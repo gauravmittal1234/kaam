@@ -44,6 +44,8 @@ export interface Snapshot {
   /** The recorder is another tab of this browser. */
   isElsewhere: boolean;
   title: string;
+  /** Which of their interviews it belongs to. */
+  interviewId: string | null;
   setting: PageSessionRequest['setting'];
   mode: PageSessionRequest['mode'];
   surface: Surface;
@@ -65,6 +67,7 @@ const NOTHING: Snapshot = {
   phase: 'none',
   isElsewhere: false,
   title: '',
+  interviewId: null,
   setting: 'call',
   mode: 'everyone',
   surface: null,
@@ -311,6 +314,7 @@ class Controller {
       ...NOTHING,
       phase: 'recording',
       title: session.title,
+      interviewId: session.request.interviewId,
       setting: session.request.setting,
       mode: session.request.mode,
       surface: streams.surface,

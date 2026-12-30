@@ -316,11 +316,15 @@
 }
 
 /* ---- during ---- */
-.live {
+.live,
+.beside {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 340px;
-  gap: 24px;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
   align-items: start;
+}
+.beside[data-two] {
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
 }
 .deck,
 .jot,
@@ -332,18 +336,46 @@
   gap: 20px;
   min-width: 0;
 }
+/* The one dark thing on the page: from across a desk it is plain that this is on. */
+.deck {
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 16px 40px;
+  padding: 28px 32px 20px;
+  background: var(--ind-deep);
+  color: var(--surface);
+}
+.deck > :is(header, .alert, .sure, .fine) {
+  grid-column: 1 / -1;
+}
+.deck :focus-visible {
+  outline-color: var(--mar);
+}
+.deck > .fine {
+  color: var(--ind-band);
+}
 .deckHead {
   display: flex;
-  align-items: baseline;
-  justify-content: space-between;
+  align-items: center;
   gap: 16px;
+  min-width: 0;
+}
+.deckHead h2 {
+  min-width: 0;
+  font: var(--t-row);
+  color: var(--surface);
+  overflow-wrap: anywhere;
 }
 .state {
   display: flex;
   align-items: center;
   gap: 8px;
+  flex: none;
+  padding: 4px 12px 4px 10px;
+  border-radius: var(--r-full);
+  background: rgb(255 255 255 / 0.12);
   font: var(--t-label);
-  color: var(--ink2);
+  color: var(--ind-band);
 }
 .state i,
 .dot {
@@ -353,26 +385,28 @@
   border-radius: 50%;
   background: var(--control);
 }
-.state[data-on],
-.state[data-on] i {
-  color: var(--red);
+.state[data-on] {
+  background: var(--mar);
+  color: var(--ink);
 }
-.state[data-on] i,
+.state[data-on] i {
+  background: var(--ink);
+}
 .dot[data-on] {
   background: var(--red);
 }
 .clock {
-  font: 600 44px/48px var(--disp);
+  /* Wide enough for an hour, so that nothing beside it moves. */
+  min-width: 3.2ch;
+  font: 600 64px/64px var(--disp);
   letter-spacing: -0.03em;
   font-variant-numeric: tabular-nums;
-  color: var(--ink);
+  color: var(--surface);
 }
 /* Two sides, one time: the shape of the conversation as it happens. */
 .tape {
   display: grid;
   gap: 2px;
-  padding: 8px 0;
-  border-block: 1px solid var(--line);
 }
 .lane {
   display: grid;
@@ -381,10 +415,10 @@
   align-items: center;
 }
 .lane[data-side='you'] {
-  color: var(--ind);
+  color: var(--ind-band);
 }
 .lane[data-side='others'] {
-  color: var(--tint-teal-text);
+  color: var(--mar);
 }
 .laneName {
   display: flex;
@@ -410,7 +444,7 @@
   fill: currentcolor;
 }
 .lane line {
-  stroke: var(--line);
+  stroke: rgb(255 255 255 / 0.16);
   stroke-width: 1;
 }
 .tape[data-paused] rect {
@@ -450,15 +484,15 @@
   height: 48px;
   padding: 0 20px;
   border-radius: var(--r-full);
-  border: 1px solid var(--control);
-  background: var(--surface);
+  border: 1px solid var(--ind-band);
+  background: transparent;
   font: var(--t-row);
-  color: var(--ink);
+  color: var(--surface);
   cursor: pointer;
   transition: background-color var(--fast);
 }
 .controls button:hover {
-  background: var(--tint);
+  background: rgb(255 255 255 / 0.12);
 }
 .controls button:disabled {
   opacity: 0.45;
@@ -473,15 +507,15 @@
   width: 12px;
   height: 12px;
   border-radius: 50%;
-  background: var(--red);
+  background: var(--mar);
 }
 .controls .stop {
-  background: var(--ink);
-  border-color: var(--ink);
-  color: var(--surface);
+  background: var(--surface);
+  border-color: var(--surface);
+  color: var(--ink);
 }
 .controls .stop:hover {
-  background: var(--ink2);
+  background: var(--ind-band);
 }
 .stop i {
   width: 12px;
@@ -495,7 +529,8 @@
   justify-items: start;
   padding: 16px;
   border-radius: var(--r-md);
-  background: var(--tint);
+  background: var(--surface);
+  color: var(--ink);
 }
 .sure > p {
   font: var(--t-label);
@@ -515,7 +550,36 @@
   cursor: pointer;
 }
 .jot h2 {
-  font: var(--t-row);
+  font: var(--t-section);
+}
+.quick {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.quick button,
+.asks button {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 32px;
+  padding: 0 14px;
+  border: 1px solid var(--control);
+  border-radius: var(--r-full);
+  background: var(--surface);
+  font: var(--t-meta);
+  color: var(--ink2);
+  cursor: pointer;
+  transition: background-color var(--fast);
+}
+.quick button:hover,
+.asks button:hover {
+  background: var(--ind-soft);
+  border-color: var(--ind);
+  color: var(--ind-press);
+}
+.jot form > button {
+  height: 48px;
 }
 .jot form {
   display: flex;
@@ -524,13 +588,13 @@
 .jot input {
   flex: 1;
   min-width: 0;
-  height: var(--ctl);
-  padding: 0 12px;
+  height: 48px;
+  padding: 0 16px;
   border: 1px solid var(--control);
   border-radius: var(--r-md);
   background: var(--surface);
   color: var(--ink);
-  font: var(--t-body);
+  font: var(--t-read);
 }
 .jot input:focus-visible {
   outline: 2px solid var(--ind);
@@ -549,8 +613,12 @@
 .marks {
   max-height: 320px;
   overflow-y: auto;
+  gap: 0;
+  font: var(--t-read);
 }
 .marks li {
+  padding: 12px 0;
+  border-top: 1px solid var(--line);
   display: grid;
   grid-template-columns: 52px minmax(0, 1fr);
 }
@@ -559,8 +627,24 @@
   font-variant-numeric: tabular-nums;
 }
 .asks li {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
   padding-top: 12px;
   border-top: 1px solid var(--line);
+}
+.asks button {
+  flex: none;
+}
+.asks [data-done] {
+  color: var(--mute);
+}
+.asks button:disabled {
+  border-color: transparent;
+  background: var(--green-soft);
+  color: var(--green);
+  cursor: default;
 }
 .ending {
   justify-items: center;
@@ -717,7 +801,6 @@
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .state[data-on] i,
   .dot[data-on] {
     animation: on 2s ease-in-out infinite;
   }
@@ -730,8 +813,15 @@
 
 @media (max-width: 960px) {
   .before,
-  .live {
+  .beside[data-two] {
     grid-template-columns: minmax(0, 1fr);
+  }
+  .deck {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 16px;
+  }
+  .deck > :is(.tape, .controls) {
+    grid-column: 1 / -1;
   }
   .side {
     padding: 8px var(--pad) 0;
@@ -756,12 +846,36 @@
     width: 100%;
     min-width: 0;
   }
+  /* A small window cannot show what the browser asks: the steps beside it say it. */
+  .shareWindow {
+    display: none;
+  }
+  .live,
+  .beside {
+    gap: 8px;
+  }
+  .deck {
+    padding: 20px 16px 16px;
+  }
   .deckHead {
-    align-items: center;
+    grid-column: 1 / -1;
+    flex-wrap: wrap;
+    gap: 8px 12px;
   }
   .clock {
-    font-size: 36px;
-    line-height: 40px;
+    font-size: 44px;
+    line-height: 48px;
+  }
+  .lane svg {
+    height: 32px;
+  }
+  .jot {
+    padding: 20px 16px;
+    gap: 16px;
+  }
+  .quick button,
+  .asks button {
+    min-height: 40px;
   }
   .lane {
     grid-template-columns: 56px minmax(0, 1fr);

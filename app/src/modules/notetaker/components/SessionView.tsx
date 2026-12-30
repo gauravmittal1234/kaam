@@ -14,6 +14,7 @@ import { SUMMARIES_PER_DAY } from '@/modules/notetaker/limits';
 import { formatDayTime } from '@/modules/outreach/format';
 import { DeleteNotesButton, RetryNotesButton, ThankYou } from './NotetakerControls';
 import {
+  consentFact,
   ConsentRecord,
   DoNext,
   StateNotice,
@@ -23,7 +24,9 @@ import {
   titleOf,
   placeWords,
 } from './NotetakerViews';
+import { Fold } from './fold';
 import { AfterCall, OwnMarks, TakeCopy, type AfterCallFacts } from './AfterCall';
+import folds from './fold.module.css';
 import { Words } from './Words';
 import styles from './notetaker.module.css';
 
@@ -74,8 +77,9 @@ export function SessionView({ notes, facts }: { notes: NotesView; facts: AfterCa
                   isReady ? (
                     <Popover label="Written by an AI">
                       <p>
-                        An AI wrote these from the transcript. Each point shows the words it rests
-                        on and when they were said. Check those before you rely on it.
+                        An AI wrote these from the transcript. Each point rests on words that were
+                        said, with their time. Where they are not shown, press ” to read them. Check
+                        them before you rely on it.
                       </p>
                     </Popover>
                   ) : undefined
@@ -83,11 +87,13 @@ export function SessionView({ notes, facts }: { notes: NotesView; facts: AfterCa
               />
               {isReady ? (
                 <>
-                  <TimeLine
-                    points={notes.points}
-                    transcript={notes.transcript}
-                    lengthMs={lengthMs}
-                  />
+                  <div className={folds.wideOnly}>
+                    <TimeLine
+                      points={notes.points}
+                      transcript={notes.transcript}
+                      lengthMs={lengthMs}
+                    />
+                  </div>
                   <Summary notes={notes} remindOn={remindOn} />
                 </>
               ) : (
@@ -98,64 +104,96 @@ export function SessionView({ notes, facts }: { notes: NotesView; facts: AfterCa
 
           {notes.status === 'ready' || notes.marks.length > 0 ? (
             <Card>
-              <CardHeader title="Your own notes" subtitle="Typed by you. No AI reads them." />
-              <CardBody className={styles.about}>
-                <OwnMarks notes={notes} />
-              </CardBody>
+              <Fold
+                title="Your own notes"
+                fact={notes.marks[0]?.text ?? 'Add something you remember'}
+                count={notes.marks.length}
+              >
+                <div className={folds.wideOnly}>
+                  <CardHeader title="Your own notes" subtitle="Typed by you. No AI reads them." />
+                </div>
+                <CardBody className={styles.about}>
+                  <OwnMarks notes={notes} />
+                </CardBody>
+              </Fold>
             </Card>
           ) : null}
 
           {notes.thankYouText ? (
-            <Card id="thank-you" className={styles.anchor} data-testid="thank-you">
-              <CardHeader title="Say thank you" subtitle="A draft. Rolish does not send it." />
-              <CardBody className={styles.about}>
-                <ThankYou
-                  sessionId={notes.id}
-                  text={notes.thankYouText}
-                  canDraftReply={notes.canDraftReply}
-                />
-                <p className={styles.small}>
-                  {notes.canDraftReply
-                    ? 'It opens in Messages, where you read it once more and approve it before anything is sent.'
-                    : 'Copy it into your own email. It can become a reply draft here once someone has written back about this role and you have no other reply open.'}
-                </p>
-              </CardBody>
+            <Card data-testid="thank-you">
+              <Fold title="Say thank you" fact="A draft to change. Rolish does not send it">
+                <span id="thank-you" className={styles.anchor} />
+                <div className={folds.wideOnly}>
+                  <CardHeader title="Say thank you" subtitle="A draft. Rolish does not send it." />
+                </div>
+                <CardBody className={styles.about}>
+                  <ThankYou
+                    sessionId={notes.id}
+                    text={notes.thankYouText}
+                    canDraftReply={notes.canDraftReply}
+                  />
+                  <p className={styles.small}>
+                    {notes.canDraftReply
+                      ? 'It opens in Messages, where you read it once more and approve it before anything is sent.'
+                      : 'Copy it into your own email. It can become a reply draft here once someone has written back about this role and you have no other reply open.'}
+                  </p>
+                </CardBody>
+              </Fold>
             </Card>
           ) : null}
         </div>
 
         {hasWords ? (
-          <section id="transcript" className={styles.words} aria-labelledby="transcript-title">
-            <header>
-              <h2 id="transcript-title">Transcript</h2>
-              <Popover label="Can be wrong">
-                <p>
-                  Written by a machine. Names and numbers can be wrong, and it can contain words
-                  nobody said, most often where it was quiet. “Others” is everyone but you. Press a
-                  name to change who spoke, and the pencil to put words right.
-                </p>
-              </Popover>
-            </header>
-            <Words
-              sessionId={notes.id}
-              entries={notes.transcript}
-              othersName={notes.othersName}
-              isEdited={notes.isEdited}
-              canRewrite={notes.summaryStatus === 'ready' || notes.summaryStatus === 'skipped'}
-            />
+          <section className={styles.words} aria-labelledby="transcript-title">
+            <Fold title="Transcript" fact={wordsFact(notes, minutes)} className={styles.wordsFold}>
+              <span id="transcript" className={styles.anchor} />
+              <header>
+                <h2 id="transcript-title" className={folds.wideOnly}>
+                  Transcript
+                </h2>
+                <Popover label="Can be wrong">
+                  <p>
+                    Written by a machine. Names and numbers can be wrong, and it can contain words
+                    nobody said, most often where it was quiet. “Others” is everyone but you. Press
+                    a name to change who spoke, and the pencil to put words right.
+                  </p>
+                </Popover>
+              </header>
+              <Words
+                sessionId={notes.id}
+                entries={notes.transcript}
+                othersName={notes.othersName}
+                isEdited={notes.isEdited}
+                canRewrite={notes.summaryStatus === 'ready' || notes.summaryStatus === 'skipped'}
+              />
+            </Fold>
           </section>
         ) : null}
 
         <Card className={styles.noteFoot}>
-          <CardHeader title="How this was recorded" />
-          <CardBody className={styles.about}>
-            <ConsentRecord notes={notes} />
-            <DeleteNotesButton sessionId={notes.id} />
-          </CardBody>
+          <Fold title="How this was recorded" fact={consentFact(notes)}>
+            <div className={folds.wideOnly}>
+              <CardHeader title="How this was recorded" />
+            </div>
+            <CardBody className={styles.about}>
+              <ConsentRecord notes={notes} />
+              <DeleteNotesButton sessionId={notes.id} />
+            </CardBody>
+          </Fold>
         </Card>
       </div>
     </Stack>
   );
+}
+
+/** What a closed transcript tells: something to put right first, otherwise how long it is. */
+function wordsFact(notes: NotesView, minutes: number): string {
+  const unknown = notes.transcript.filter(
+    (entry) => entry.type === 'turn' && entry.speaker === 'Someone',
+  ).length;
+  if (unknown > 0) return `Say who spoke in ${unknown === 1 ? '1 line' : `${unknown} lines`}`;
+  if (notes.isEdited) return 'You changed it after the notes were written';
+  return minutes > 0 ? `Every word of ${minutes} min` : 'Every word';
 }
 
 /** Why there are no notes to read, or not yet. Null when there is nothing to say. */

@@ -18,6 +18,7 @@ import {
   searchNotes,
   type FoundWords,
 } from '@/modules/notetaker';
+import { listAsksAtHand } from '@/modules/prep';
 import { MARK_CHARS } from '@/modules/notetaker/page-contract';
 import { asCandidate, type ActionResult } from './as-candidate';
 
@@ -41,6 +42,17 @@ export async function createPairingCodeAction(): Promise<
   return asCandidate('notetaker.code_failed', async (user) => {
     const { code, expiresAt } = await createPairingCode(user.id);
     return { code, expiresAt: expiresAt.toISOString() };
+  });
+}
+
+/** What they prepared to ask, for the interview that is being recorded. None is no failure. */
+export async function asksAtHandAction(choice: unknown): Promise<ActionResult<{ asks: string[] }>> {
+  return asCandidate('notetaker.asks_failed', async (user) => {
+    const [, kind, id] = /^(int|booked)_([1-9]\d{0,9})$/.exec(String(choice)) ?? [];
+    if (!id) return { asks: [] };
+    const about =
+      kind === 'int' ? { pitchId: idOf(Number(id)) } : { interviewId: idOf(Number(id)) };
+    return { asks: await listAsksAtHand(user.id, about) };
   });
 }
 

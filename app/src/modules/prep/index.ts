@@ -39,6 +39,7 @@ import {
   loadUsableBrief,
   lockKey,
   roleOfInterview,
+  roleOfPitch,
   updatePrep,
   type PrepRow,
 } from './queries';
@@ -418,4 +419,22 @@ export async function findPrepIdForInterview(
 /** The pack for a role, if the candidate has one. */
 export async function findPrepIdForRole(userId: number, roleId: number): Promise<number | null> {
   return (await findPrepFor(userId, { roleId }))?.id ?? null;
+}
+
+/** As many as can be asked at the end of an interview. */
+const ASKS_AT_HAND = 6;
+
+/** The questions a candidate prepared to ask, to have at hand while the interview goes on. */
+export async function listAsksAtHand(
+  userId: number,
+  about: { interviewId: number } | { pitchId: number },
+): Promise<string[]> {
+  const prepId =
+    'interviewId' in about
+      ? await findPrepIdForInterview(userId, about.interviewId)
+      : await roleOfPitch(userId, about.pitchId).then((roleId) =>
+          roleId === null ? null : findPrepIdForRole(userId, roleId),
+        );
+  const prep = prepId === null ? null : await getPrep(userId, prepId);
+  return prep?.ready?.pack.ask.slice(0, ASKS_AT_HAND).map((each) => each.question) ?? [];
 }

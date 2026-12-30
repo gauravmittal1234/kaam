@@ -21,6 +21,9 @@ import { indiaDate, writeDay } from '@/lib/india-time';
 import { formatDayTime } from '@/modules/outreach/format';
 import { KIND_ORDER, KIND_TITLE } from '../copy';
 import { RemindOnDay } from './AfterCall';
+import { Fold } from './fold';
+import { saysTheSame } from './same-words';
+import folds from './fold.module.css';
 import styles from './notetaker.module.css';
 import own from './words.module.css';
 
@@ -223,6 +226,20 @@ function DueDay({ point, remindOn }: { point: PointInput; remindOn: number | nul
   );
 }
 
+/** The words a point rests on. Where they only repeat the line above, they wait for a press. */
+function Quote({ under, children }: { under: string; children: string }) {
+  if (!saysTheSame(under, children)) return <q>{children}</q>;
+  return (
+    <details className={folds.quote}>
+      <summary title="Exact words">
+        <b aria-hidden="true">”</b>
+        <span>Exact words</span>
+      </summary>
+      <q>{children}</q>
+    </details>
+  );
+}
+
 /** What was said and when. The words it rests on stand under it, quietly. */
 export function Points({
   points,
@@ -239,25 +256,36 @@ export function Points({
       {points.map((point, index) => (
         <li key={index} data-testid="point" data-kind={point.kind}>
           <Moment atMs={point.quoteAtMs} transcript={transcript} />
-          <div>
-            <p className={styles.said}>{point.text}</p>
-            <q>{point.quote}</q>
-            <DueDay point={point} remindOn={remindOn} />
-          </div>
           {point.kind === 'question' ? (
-            point.answer ? (
-              <>
-                <Moment atMs={point.answer.atMs} transcript={transcript} />
-                <div className={styles.answer}>
-                  <p className={styles.speaker}>You answered</p>
-                  <p>{point.answer.text}</p>
-                  <q>{point.answer.quote}</q>
-                </div>
-              </>
-            ) : (
-              <p className={styles.unanswered}>No answer was found in the transcript.</p>
-            )
-          ) : null}
+            <Fold
+              as="p"
+              isPlain
+              title={point.text}
+              fact={point.answer ? null : 'No answer was found'}
+            >
+              <div className={`${styles.point} ${folds.holdsQuote}`}>
+                <p className={`${styles.said} ${folds.wideOnly}`}>{point.text}</p>
+                <Quote under={point.text}>{point.quote}</Quote>
+                {point.answer ? (
+                  <div className={`${styles.answer} ${folds.holdsQuote}`}>
+                    <p className={styles.speaker}>
+                      You answered <Moment atMs={point.answer.atMs} transcript={transcript} />
+                    </p>
+                    <p>{point.answer.text}</p>
+                    <Quote under={point.answer.text}>{point.answer.quote}</Quote>
+                  </div>
+                ) : (
+                  <p className={styles.unanswered}>No answer was found in the transcript.</p>
+                )}
+              </div>
+            </Fold>
+          ) : (
+            <div className={`${styles.point} ${folds.holdsQuote}`}>
+              <p className={styles.said}>{point.text}</p>
+              <Quote under={point.text}>{point.quote}</Quote>
+              <DueDay point={point} remindOn={remindOn} />
+            </div>
+          )}
         </li>
       ))}
     </ul>
@@ -299,9 +327,9 @@ export function DoNext({ notes, remindOn }: { notes: NotesView; remindOn: number
         {promised.map((point, index) => (
           <li key={index} data-testid="point" data-kind={point.kind}>
             <Icon name={point.kind === 'next_step' ? 'calendar' : 'check'} />
-            <div>
+            <div className={folds.holdsQuote}>
               <h3>{point.text}</h3>
-              <q>{point.quote}</q>
+              <Quote under={point.text}>{point.quote}</Quote>
               <DueDay point={point} remindOn={remindOn} />
             </div>
             <a href={placeOf(point.quoteAtMs, notes.transcript)} className={styles.doLink}>
@@ -326,6 +354,10 @@ export function DoNext({ notes, remindOn }: { notes: NotesView; remindOn: number
   );
 }
 
+/** What a closed row tells: the first thing said, with its day in front. */
+const factOf = ([first]: PointInput[]): string | null =>
+  first ? (first.dueOn ? `${writeDay(first.dueOn)}: ${first.text}` : first.text) : null;
+
 /** Everything else that was said. What `DoNext` shows is not said twice. */
 export function Summary({ notes, remindOn }: { notes: NotesView; remindOn: number | null }) {
   const promised = promisedOf(notes);
@@ -335,6 +367,8 @@ export function Summary({ notes, remindOn }: { notes: NotesView; remindOn: numbe
   const sections = SECTIONS.map((section) => ({ ...section, points: of(section.kind) })).filter(
     (section) => section.points.length > 0,
   );
+  // On a phone one part stands open: the questions, or what there is when nobody else was recorded.
+  const openKind = sections[0]?.kind;
   return (
     <>
       {sections.length === 0 && promised.length === 0 ? (
@@ -342,24 +376,53 @@ export function Summary({ notes, remindOn }: { notes: NotesView; remindOn: numbe
           <p>Nothing here could be tied to words in the transcript. Read the transcript itself.</p>
         </div>
       ) : null}
-      {sections.map((section) => (
-        <section key={section.kind} className={styles.section} data-kind={section.kind}>
-          <div className={styles.row}>
+      {sections.map((section) =>
+        section.kind === openKind ? (
+          <section key={section.kind} className={styles.section} data-kind={section.kind}>
             <h3>{section.title}</h3>
-            {section.kind === 'prepare' ? <Badge tone="indigo">AI suggestions</Badge> : null}
-          </div>
-          <Points points={section.points} transcript={notes.transcript} remindOn={remindOn} />
-        </section>
-      ))}
+            <Points points={section.points} transcript={notes.transcript} remindOn={remindOn} />
+          </section>
+        ) : (
+          <Fold
+            key={section.kind}
+            as="h3"
+            title={section.title}
+            fact={factOf(section.points)}
+            count={section.points.length}
+            className={styles.part}
+            data-kind={section.kind}
+          >
+            <div className={styles.section}>
+              <h3 className={folds.wideOnly}>{section.title}</h3>
+              {section.kind === 'prepare' ? (
+                <div className={styles.row}>
+                  <Badge tone="indigo">AI suggestions</Badge>
+                </div>
+              ) : null}
+              <Points points={section.points} transcript={notes.transcript} remindOn={remindOn} />
+            </div>
+          </Fold>
+        ),
+      )}
       {practice.length > 0 ? (
-        <section className={styles.section} data-testid="practice" data-kind="practice">
-          <div className={styles.row}>
-            <h3>Practice for next time</h3>
-            <Badge tone="indigo">AI suggestions</Badge>
+        <Fold
+          as="h3"
+          title="Practice for next time"
+          fact="Suggested by an AI"
+          count={practice.length}
+          className={styles.part}
+          data-testid="practice"
+          data-kind="practice"
+        >
+          <div className={styles.section}>
+            <div className={styles.row}>
+              <h3 className={folds.wideOnly}>Practice for next time</h3>
+              <Badge tone="indigo">AI suggestions</Badge>
+            </div>
+            <p className={styles.small}>Ideas, not a judgement. Leave out what does not fit.</p>
+            <Points points={practice} transcript={notes.transcript} />
           </div>
-          <p className={styles.small}>Ideas, not a judgement. Leave out what does not fit.</p>
-          <Points points={practice} transcript={notes.transcript} />
-        </section>
+        </Fold>
       ) : null}
     </>
   );
@@ -459,6 +522,19 @@ export function ConsentRecord({ notes }: { notes: NotesView }) {
       </p>
     </>
   );
+}
+
+/** The same in one line. It claims no more than the record itself does. */
+export function consentFact({ setting, mode, consent, status, hasAudio }: NotesView): string {
+  const who =
+    setting === 'memo'
+      ? 'You alone'
+      : consent.noticeMode === 'told_participants' || consent.micOnlyBasis === 'told_participants'
+        ? 'You told the others'
+        : mode === 'mic_only'
+          ? 'Your microphone only'
+          : 'You and the others';
+  return status === 'ready' && !hasAudio ? `${who}. The sound is deleted` : who;
 }
 
 /** What is done with a recording, behind a link. Every promise about the audio is here. */

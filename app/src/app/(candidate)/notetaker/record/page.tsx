@@ -5,7 +5,7 @@ import { PageHeader, Stack } from '@/components/ui';
 import { requirePageUser } from '@/lib/auth';
 import { isNotetakerOn, listInterviewChoices } from '@/modules/notetaker';
 import { RecordPage, recordStyles } from '@/modules/notetaker/components/record';
-import { pickedFrom } from '../picked';
+import { likelyNow, pickedFrom } from '../picked';
 
 export const metadata: Metadata = {
   title: 'Record an interview',
@@ -23,7 +23,10 @@ export default async function RecordInterviewPage({
   if (!isNotetakerOn()) redirect('/notetaker');
   const { for: choice, interview, how } = await searchParams;
   const interviews = await listInterviewChoices(user.id);
-  const pickedId = await pickedFrom(user.id, interviews, { choice, interview });
+  const isAsked = choice !== undefined || interview !== undefined;
+  const pickedId = isAsked
+    ? await pickedFrom(user.id, interviews, { choice, interview })
+    : await likelyNow(user.id, interviews);
   const isMemo = how === 'memo';
   return (
     <Stack>
