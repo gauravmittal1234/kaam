@@ -3,7 +3,7 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { chromium, expect, test, type BrowserContext, type Page } from '@playwright/test';
-import {closeTour, fictionalEmail, readSignInCode, requestCode } from '../e2e/helpers';
+import { closeTour, fictionalEmail, readSignInCode, requestCode } from '../e2e/helpers';
 
 /**
  * The side panel's real build in Chromium, connected to the real app by a real code. A test

@@ -1,24 +1,13 @@
-import { execFileSync } from 'node:child_process';
-import path from 'node:path';
 import { expect, test, type Page } from '@playwright/test';
-import { expectNoSidewaysScroll, fictionalEmail, readSignInCode, signInAsNew } from './helpers';
+import {
+  expectNoSidewaysScroll,
+  fictionalEmail,
+  readSignInCode,
+  seedMatches,
+  signInAsNew,
+} from './helpers';
 
 /** What a newcomer is shown: the path to the first win, and one tip at a time. */
-
-function seedMatches(email: string): void {
-  execFileSync('npx', ['tsx', 'scripts/e2e-seed-matches.ts', email], {
-    cwd: path.resolve(__dirname, '..'),
-    env: {
-      ...process.env,
-      DATABASE_URL: process.env.TEST_DATABASE_URL ?? 'postgres://localhost/kaam_test',
-      LLM_ADAPTER: 'fake',
-      FAKE_LLM_FIXTURES: './e2e/fixtures/llm.json',
-      LOG_LEVEL: 'error',
-    },
-    stdio: 'pipe',
-    timeout: 60_000,
-  });
-}
 
 /** A tip comes with its page. Long enough to be sure that none does. */
 async function expectNoTip(page: Page): Promise<void> {

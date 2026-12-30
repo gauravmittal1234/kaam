@@ -232,6 +232,11 @@
 .layer[data-docked] .in {
   padding: 16px 16px 0;
 }
+/* A small screen shows one thing at a time: the real one, or the picture of it. */
+.layer[data-docked] [data-picture='beside'],
+.layer[data-docked] .progress > span {
+  display: none;
+}
 .layer[data-docked] .foot {
   padding: 12px 16px 16px;
 }
@@ -264,13 +269,17 @@
     flex-basis: 100%;
     margin-left: 0;
   }
+  /* One line and its two answers. The page itself says what Rolish does. */
+  .layer[data-quiet] .card[data-welcome] .words p {
+    display: none;
+  }
   .layer[data-quiet] .length {
     flex-basis: auto;
     margin-left: auto;
   }
   /* The end of the page can still be scrolled clear of the card. */
   :global(body):has(.layer[data-quiet]) :global(#main) {
-    padding-bottom: 220px;
+    padding-bottom: 140px;
   }
   /* Somebody is typing: the card is out of the way of the field and the keyboard. */
   :global(body):has(#main :is(input, textarea, select):focus) .layer[data-quiet] {

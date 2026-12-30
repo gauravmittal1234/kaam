@@ -362,6 +362,8 @@ function Tour({
   const goBack = () => {
     if (!isBusy && index > 0) goTo(index - 1);
   };
+  /** The real thing is lit. A tab of the bar is not it: the picture says what is behind it. */
+  const isRealLit = shown.lit?.isBest === true && stop.anchors.length > 1;
   const hasPicture = stop.picture && !(stop.isPictureSpare && shown.lit?.isBest);
   return (
     <TourDialog
@@ -378,6 +380,7 @@ function Tour({
         title={stop.title}
         said={`Stop ${index + 1} of ${stops.length}. ${stop.title}. ${stop.text}`}
         onClose={close}
+        isPictureBeside={isRealLit}
         picture={hasPicture ? <TourPicture kind={stop.picture!} name={tour.name} /> : null}
         foot={
           <>
@@ -529,6 +532,7 @@ function Card({
   title,
   said,
   picture,
+  isPictureBeside,
   foot,
   onClose,
   children,
@@ -537,6 +541,8 @@ function Card({
   /** Read out when the card changes: the keyboard stays on its button. */
   said: string;
   picture: ReactNode;
+  /** The real thing shows as well. A small screen then leaves the picture out. */
+  isPictureBeside?: boolean;
   foot: ReactNode;
   onClose: () => void;
   children: ReactNode;
@@ -548,7 +554,7 @@ function Card({
           <h2 id={useContext(TitleId)}>{title}</h2>
           <p>{children}</p>
         </div>
-        {picture ? <div data-picture="">{picture}</div> : null}
+        {picture ? <div data-picture={isPictureBeside ? 'beside' : ''}>{picture}</div> : null}
       </div>
       <div className={styles.foot}>{foot}</div>
       <Close onClose={onClose} />

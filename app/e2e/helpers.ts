@@ -1,3 +1,5 @@
+import { execFileSync } from 'node:child_process';
+import path from 'node:path';
 import { expect, type Browser, type Page } from '@playwright/test';
 import { Pool } from 'pg';
 
@@ -90,6 +92,22 @@ export async function signInAsNew(
   await expect(page).toHaveURL(kind === 'candidate' ? /\/home$/ : /\/hiring$/);
   await closeTour(page);
   return email;
+}
+
+/** Give a signed-in test person the sample profile, preferences and matches. */
+export function seedMatches(email: string): void {
+  execFileSync('npx', ['tsx', 'scripts/e2e-seed-matches.ts', email], {
+    cwd: path.resolve(__dirname, '..'),
+    env: {
+      ...process.env,
+      DATABASE_URL: process.env.TEST_DATABASE_URL ?? 'postgres://localhost/kaam_test',
+      LLM_ADAPTER: 'fake',
+      FAKE_LLM_FIXTURES: './e2e/fixtures/llm.json',
+      LOG_LEVEL: 'error',
+    },
+    stdio: 'pipe',
+    timeout: 60_000,
+  });
 }
 
 /** The number of a company, by its name, in the test database only. */
