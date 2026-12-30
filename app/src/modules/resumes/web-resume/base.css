@@ -834,6 +834,124 @@
     block-size: auto !important;
     content-visibility: visible !important;
   }
+  /* Work reads the same on paper whatever it looks like on a screen: who and when, then the lines. */
+  .wr.wr article:not(.cs-chapter, .dc-row) {
+    display: block !important;
+    min-height: 0 !important;
+    margin: 0 0 14px !important;
+    padding: 0 !important;
+    border: 0 !important;
+  }
+  .wr.wr article:not(.cs-chapter, .dc-row) > * {
+    margin: 0 !important;
+    padding: 0 !important;
+    border: 0 !important;
+  }
+  .wr.wr article:not(.cs-chapter, .dc-row) > header {
+    display: flex !important;
+    flex-wrap: wrap;
+    gap: 0 24px;
+    justify-content: space-between;
+  }
+  .wr.wr article:not(.cs-chapter) :is(h3, h4) {
+    font-size: 21px !important;
+    line-height: 28px !important;
+  }
+  .wr.wr article:not(.cs-chapter) .wr-lines {
+    display: block !important;
+    columns: auto;
+    margin: 4px 0 0 !important;
+  }
+  .wr.wr article:not(.cs-chapter) .wr-lines > li {
+    display: block !important;
+    max-width: none !important;
+    padding: 1px 0 !important;
+    border: 0 !important;
+    font-size: 17px !important;
+    line-height: 25px !important;
+  }
+  .wr.wr .wr-lines .wr-figure {
+    display: none !important;
+  }
+  .wr.wr :is(section, .wr-end) {
+    min-height: 0 !important;
+    margin-top: 0 !important;
+    padding-top: 14px !important;
+    padding-bottom: 0 !important;
+  }
+  .wr.wr section > p,
+  .wr.wr section > .wr-unseen + div > p,
+  .wr.wr .wr-list li,
+  .wr.wr .wr-list p {
+    padding: 0 !important;
+    font-size: 17px !important;
+    line-height: 26px !important;
+  }
+  .wr.wr section > :is(h2, h3):not(.wr-unseen) {
+    margin-bottom: 8px !important;
+    font-size: 25px !important;
+    line-height: 32px !important;
+  }
+  /* Skills are a line for each kind. */
+  .wr.wr .wr-kinds {
+    display: block !important;
+    columns: auto !important;
+  }
+  .wr.wr .wr-kinds > * {
+    display: grid !important;
+    grid-template-columns: 216px minmax(0, 1fr);
+    margin: 0 0 2px !important;
+    padding: 0 !important;
+    border: 0 !important;
+  }
+  .wr.wr .wr-kinds :is(h3, h4) {
+    margin: 0 !important;
+    font-size: 17px !important;
+    font-weight: 400 !important;
+    line-height: 26px !important;
+  }
+  .wr.wr .wr-kinds ul {
+    display: block !important;
+    columns: auto !important;
+    grid-column: 1 / -1;
+  }
+  .wr.wr .wr-kinds :is(h3, h4) + ul {
+    grid-column: 2;
+  }
+  .wr.wr .wr-kinds li {
+    display: inline !important;
+    padding: 0 !important;
+    font-size: 17px !important;
+    line-height: 26px !important;
+  }
+  .wr.wr .wr-kinds > :not(.is-said) li:not(:last-child)::after {
+    content: ', ';
+  }
+  .wr.wr .wr-kinds .wr-skill {
+    display: inline !important;
+    padding: 0 !important;
+  }
+  .wr.wr .wr-kinds small {
+    display: none !important;
+  }
+  /* The addresses stand on paper in one line, without the invitation above them. */
+  .wr.wr .wr-end :is(h2, h3) {
+    display: none !important;
+  }
+  .wr.wr .wr-end-in,
+  .wr.wr .wr-contact {
+    display: block !important;
+    max-width: none;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+  .wr.wr .wr-contact li {
+    display: inline-block !important;
+    margin: 0 28px 0 0 !important;
+    padding: 0 !important;
+    font-size: 17px;
+    line-height: 26px;
+  }
   .wr.wr :is(article, li, summary) {
     break-inside: avoid;
   }

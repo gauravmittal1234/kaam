@@ -223,7 +223,11 @@ describe('the photo on a web resume', () => {
     body.set('photo', new File([new Uint8Array(image)], 'me.png', { type: 'image/png' }));
     for (const [key, value] of Object.entries(fields)) body.set(key, String(value));
     return postPhoto(
-      new Request(`${ORIGIN}/api/resume/photo/web`, { method: 'POST', body, headers: { origin } }),
+      new Request(`${ORIGIN}/api/resume/photo/web`, {
+        method: 'POST',
+        body,
+        headers: { host: 'localhost:3100', origin },
+      }),
     );
   };
   const onPage = () =>
@@ -260,7 +264,7 @@ describe('the photo on a web resume', () => {
     });
     const gone = new Request(`${ORIGIN}/api/resume/photo/web`, {
       method: 'DELETE',
-      headers: { origin: ORIGIN },
+      headers: { host: 'localhost:3100', origin: ORIGIN },
     });
     expect((await dropPhoto(gone)).status).toBe(204);
     expect((await onPage()).status).toBe(404);

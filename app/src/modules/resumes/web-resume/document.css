@@ -846,7 +846,7 @@
   .wr.wr .dc-lines > li {
     display: block;
   }
-  .wr.wr :is(.dc-note, summary, .wr-end) {
+  .wr.wr :is(.dc-note, summary) {
     display: none !important;
   }
   .wr.wr .dc-first .dc-margin::after {

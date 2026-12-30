@@ -1006,7 +1006,48 @@
   .wr.wr .cs-contents {
     display: none;
   }
+  .wr.wr .cs-cover > .cs-in {
+    display: block;
+    padding: 0;
+  }
+  .wr.wr .cs-about {
+    grid-template-columns: 110px minmax(0, 1fr);
+    gap: 28px;
+  }
+  .wr.wr .cs-about:not(:has(img)) {
+    display: block;
+  }
+  .wr.wr .cs-chapter .cs-how {
+    display: block;
+  }
+  .wr.wr .cs-how > div {
+    display: block;
+    margin: 0;
+  }
+  .wr.wr .cs-how > div > p {
+    font-size: 17px;
+    line-height: 25px;
+  }
+  .wr.wr .cs-how > div > :is(h4, p) {
+    display: inline;
+    font-size: 17px !important;
+    line-height: 25px !important;
+  }
+  .wr.wr .cs-how h4::after {
+    content: ':\00a0 ';
+  }
+  .wr.wr .cs-how > div:has(.cs-with) {
+    display: none;
+  }
+  .wr.wr .cs-chapter .cs-where {
+    margin: 0;
+    padding: 0;
+  }
+  .wr.wr .cs-chapter .wr-figure :is(small, .wr-unit) {
+    font-size: 17px;
+  }
   .wr.wr .cs-name {
+    margin: 4px 0 18px;
     padding: 0;
     font-size: 56px;
   }
@@ -1032,9 +1073,18 @@
     font-size: 22px;
   }
   .wr.wr .cs-part {
-    padding: 20px 0;
+    gap: 4px;
+    padding: 14px 0;
   }
   .wr.wr .cs-above {
     display: none;
+  }
+  .wr.wr .cs-person {
+    width: 110px;
+    height: 110px;
+  }
+  .wr.wr .cs-statement {
+    font-size: 26px;
+    line-height: 34px;
   }
 }

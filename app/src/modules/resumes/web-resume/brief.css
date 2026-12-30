@@ -889,7 +889,7 @@
     height: 140px;
     min-height: 0;
   }
-  .wr.wr :is(.br-results, .br-last) {
+  .wr.wr :is(.br-results, .br-last, .br-reach) {
     display: none;
   }
   .wr.wr

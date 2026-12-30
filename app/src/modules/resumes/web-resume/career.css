@@ -980,4 +980,16 @@
   .wr.wr .cr-sky {
     min-height: 0;
   }
+  .wr.wr .cr-best,
+  .wr.wr .cr-best > li {
+    display: block;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    font-size: 17px;
+    line-height: 25px;
+  }
+  .wr.wr .cr-best .wr-figure {
+    display: none;
+  }
 }
