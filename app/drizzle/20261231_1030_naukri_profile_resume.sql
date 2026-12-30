@@ -1,4 +1,4 @@
--- Migration: 20261231_0550_naukri_profile_resume
+-- Migration: 20261231_1030_naukri_profile_resume
 -- Author: kaam-build
 -- Database: postgres/primary
 -- Purpose: The resume on a person's own Naukri profile: whether Rolish may replace it, which one goes back, and which years of work forms get
@@ -68,4 +68,4 @@ ALTER TABLE candidate_preferences
     CHECK (years_for_forms IS NULL OR years_for_forms IN ('said', 'counted'));
 
 INSERT INTO schema_migrations (version, applied_at, applied_by)
-VALUES ('20261231_0550_naukri_profile_resume.sql', now(), 'kaam-build@localhost');
+VALUES ('20261231_1030_naukri_profile_resume.sql', now(), 'kaam-build@localhost');

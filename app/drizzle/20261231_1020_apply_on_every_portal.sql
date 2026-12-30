@@ -1,4 +1,4 @@
--- Migration: 20261231_0540_apply_on_every_portal
+-- Migration: 20261231_1020_apply_on_every_portal
 -- Author: kaam-build
 -- Database: postgres/primary
 -- Purpose: Every major portal in the queue, more reasons why one needs the person, and the first one sent on each site
@@ -38,4 +38,4 @@ ALTER TABLE apply_site_choices
      'wellfound', 'workindia', 'glassdoor'));
 
 INSERT INTO schema_migrations (version, applied_at, applied_by)
-VALUES ('20261231_0540_apply_on_every_portal.sql', now(), 'kaam-build@localhost');
+VALUES ('20261231_1020_apply_on_every_portal.sql', now(), 'kaam-build@localhost');
