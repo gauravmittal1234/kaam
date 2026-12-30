@@ -292,8 +292,11 @@ describe('a page', () => {
   });
 
   it('says how many opened before the weeks it draws', async () => {
-    await jobs(200, 'Product Manager', CITY);
-    await getPool().query(`UPDATE roles SET posted_at = '2026-01-05' WHERE id <= 40`);
+    const ids = await jobs(200, 'Product Manager');
+    await getPool().query(
+      `UPDATE roles SET posted_at = '2026-01-05', updated_at = now() WHERE id = ANY($1)`,
+      [ids.slice(0, 40)],
+    );
     const { words } = await get('/product-manager');
     expect(words.replace(/\s+/g, ' ')).toMatch(/<b>40<\/b> opened earlier, before 19 Oct/);
   });
@@ -320,7 +323,8 @@ describe('a page', () => {
     await jobs(3, 'Product Manager');
     await jobs(2, 'Designer', 'Pune');
     await getPool().query(
-      `UPDATE roles SET description_text = '4+ years of experience.' WHERE id = 1`,
+      `UPDATE roles SET description_text = '4+ years of experience.'
+       WHERE id = (SELECT min(id) FROM roles)`,
     );
     await readNewPostings();
     const all = await get('/search?q=product');
