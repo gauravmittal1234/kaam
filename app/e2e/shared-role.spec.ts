@@ -158,6 +158,7 @@ test('a role is kept while it is written, asked about when its pay is far apart,
     await expect(stranger.getByLabel('Email')).toBeVisible();
     await expectNoSidewaysScroll(stranger);
     await look(stranger, 'closed-job');
+    await expect(stranger.getByRole('button', { name: 'Send code' })).toBeVisible();
     await expect(stranger.getByTestId('shared-job')).toHaveCount(0);
   }
   await stranger.context().close();

@@ -110,3 +110,26 @@
     align-items: center;
   }
 }
+/* A phone: one button in the row with the role and the stage. All of this opens from it. */
+@media (max-width: 640px) {
+  .filters,
+  .filters > .bar {
+    display: contents;
+  }
+  .filters > .bar > :not(.more) {
+    display: none;
+  }
+  .filters .more {
+    order: 3;
+    min-width: 44px;
+    min-height: 44px;
+    padding: 0 12px;
+  }
+  .found {
+    order: 4;
+    flex: 1 0 100%;
+  }
+  .found:empty {
+    display: none;
+  }
+}

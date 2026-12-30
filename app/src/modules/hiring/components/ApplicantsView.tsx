@@ -20,6 +20,7 @@ import {
   Tabs,
   TipSlot,
   shortWhen,
+  Tucked,
 } from '@/components/ui';
 import { sharedText, sharedTextInFull } from '@/lib/shared-facts';
 import type { ApplicationDetail } from '../applications';
@@ -114,61 +115,69 @@ export function ApplicantsView({
       <div className={styles.bar}>
         <h1>Applicants</h1>
         <div className={styles.tools}>
-          {list.roles.length > 1 || place.roleId !== null ? (
-            <RoleFilter roles={list.roles} place={place} />
-          ) : null}
-          {place.view === 'list' ? (
-            <StageFilter
-              value={applicantsHref(place)}
-              options={stageOptions(list, place).map(({ label, href, count }) => ({
-                href,
-                label: `${label} (${count})`,
+          <div className={styles.choose}>
+            {list.roles.length > 1 || place.roleId !== null ? (
+              <RoleFilter roles={list.roles} place={place} />
+            ) : null}
+            {place.view === 'list' ? (
+              <StageFilter
+                value={applicantsHref(place)}
+                options={stageOptions(list, place).map(({ label, href, count }) => ({
+                  href,
+                  label: `${label} (${count})`,
+                }))}
+              />
+            ) : null}
+          </div>
+          <Tucked label="More about applicants">
+            <CompareButton
+              people={list.items.map((item) => ({
+                applicationId: item.applicationId,
+                roleId: item.roleId,
+                roleTitle: item.roleTitle,
+                name: item.candidateName,
+                idea: item.idea,
               }))}
             />
-          ) : null}
-          <CompareButton
-            people={list.items.map((item) => ({
-              applicationId: item.applicationId,
-              roleId: item.roleId,
-              roleTitle: item.roleTitle,
-              name: item.candidateName,
-              idea: item.idea,
-            }))}
-          />
-          {interviews ? (
-            <DrawerButton size="sm" title="Interviews" label="Interviews">
-              {interviews}
-            </DrawerButton>
-          ) : null}
-          <div className={styles.views}>
-            <Segmented
-              isBlock
-              label="Show as"
-              current={place.view}
-              options={[
-                { value: 'list', label: 'List', href: applicantsHref({ ...place, view: 'list' }) },
-                {
-                  value: 'board',
-                  label: 'Board',
-                  href: applicantsHref({ ...place, view: 'board' }),
-                },
-              ]}
-            />
-          </div>
+            {interviews ? (
+              <DrawerButton size="sm" title="Interviews" label="Interviews">
+                {interviews}
+              </DrawerButton>
+            ) : null}
+            <div className={styles.views}>
+              <Segmented
+                isBlock
+                label="Show as"
+                current={place.view}
+                options={[
+                  {
+                    value: 'list',
+                    label: 'List',
+                    href: applicantsHref({ ...place, view: 'list' }),
+                  },
+                  {
+                    value: 'board',
+                    label: 'Board',
+                    href: applicantsHref({ ...place, view: 'board' }),
+                  },
+                ]}
+              />
+            </div>
+          </Tucked>
         </div>
+        {place.view === 'list' ? <StageTabs list={list} place={place} /> : null}
+        {list.everyone >= NARROW_FROM ||
+        (list.everyone > 1 && list.choices.answers.length > 0) ||
+        isCut ||
+        place.narrowing.sort !== 'waiting' ? (
+          <ApplicantFilters
+            place={place}
+            choices={list.choices}
+            shown={list.items.length}
+            everyone={list.everyone}
+          />
+        ) : null}
       </div>
-      {place.view === 'list' ? <StageTabs list={list} place={place} /> : null}
-      {list.everyone >= NARROW_FROM ||
-      (list.everyone > 1 && list.choices.answers.length > 0) ||
-      isCut ||
-      place.narrowing.sort !== 'waiting' ? (
-        <ApplicantFilters
-          place={place}
-          choices={list.choices}
-          shown={list.items.length}
-          everyone={list.everyone}
-        />
-      ) : null}
     </>
   );
   if (place.view === 'board') {

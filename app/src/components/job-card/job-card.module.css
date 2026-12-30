@@ -472,6 +472,45 @@
     }
   }
 }
+/* A phone. The card is one press: it opens the job, and the step waits there, at the thumb. On
+   the card itself there is one thing to do, to keep it. */
+@media (max-width: 640px) {
+  /* A card that can be saved opens a page with its step on it. Any other card keeps its button. */
+  .job[data-look='card']:has([data-corner='icon'])
+    .actions
+    > :is(:not([data-corner]), [data-corner='icon'] ~ [data-corner='icon']) {
+    display: none;
+  }
+  .job[data-look='card'] > .body {
+    padding: 16px;
+  }
+  .job[data-look='card']:has([data-corner='icon']) .who {
+    padding-right: 36px;
+  }
+  .job[data-look='card'] .actions > [data-corner='icon']:first-of-type,
+  .job[data-look='card'] .actions > [data-corner='icon']:not([data-corner='icon'] ~ *) {
+    position: absolute;
+    top: 6px;
+    right: 6px;
+    margin: 0;
+  }
+  .job[data-look='card'] .first {
+    margin-top: 12px;
+  }
+  .job[data-look='card'] .last .reasons {
+    flex: 1 1 auto;
+    width: auto;
+  }
+  .job[data-look='card'] .last .status:has([data-route]) {
+    display: none;
+  }
+  .title {
+    font: 600 18px/24px var(--body);
+  }
+  .job:not([data-look='card']) .title {
+    font: 600 16px/22px var(--body);
+  }
+}
 /* The narrowest phones: a long amount in another currency still sits beside the verdict. */
 @container (max-width: 345px) {
   .pay[data-long] b {

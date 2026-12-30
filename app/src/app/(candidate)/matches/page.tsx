@@ -234,26 +234,28 @@ export default async function MatchesPage({
     />
   );
 
+  const wanted = (
+    <span className={styles.wants}>
+      <span>
+        {firstFew(wants.roleTitles, 2) || 'Any role'} in {firstFew(places, 3) || 'India'}
+      </span>
+      <Link href="/preferences" className={matchStyles.change}>
+        Change
+      </Link>
+      {hasMinimum ? null : (
+        <Link href="/preferences#pay" className={matchStyles.change}>
+          Add least pay
+        </Link>
+      )}
+    </span>
+  );
+
   return (
     <MatchActionsProvider>
       <Stack>
         <JobsHead
           current="for-you"
-          subtitle={
-            <span className={styles.wants}>
-              <span>
-                {firstFew(wants.roleTitles, 2) || 'Any role'} in {firstFew(places, 3) || 'India'}
-              </span>
-              <Link href="/preferences" className={matchStyles.change}>
-                Change
-              </Link>
-              {hasMinimum ? null : (
-                <Link href="/preferences#pay" className={matchStyles.change}>
-                  Add least pay
-                </Link>
-              )}
-            </span>
-          }
+          subtitle={<span className={styles.wantsWide}>{wanted}</span>}
           actions={waysIn}
         />
         <JobsToolbar
@@ -350,6 +352,10 @@ export default async function MatchesPage({
                 Jobs you applied to are in <Link href="/tracker">Applications</Link>.
               </p>
             ) : null}
+            <div className={styles.wantsPhone}>
+              <h2>You are looking for</h2>
+              {wanted}
+            </div>
             <div className={styles.foot}>
               <p>
                 {readiness.lastSyncAt

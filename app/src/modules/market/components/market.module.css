@@ -20,6 +20,9 @@
 }
 
 /* ---- the sentence ---- */
+.wish {
+  display: none;
+}
 .hero {
   display: grid;
   gap: 28px;
@@ -936,5 +939,47 @@
   .read {
     display: grid;
     justify-items: start;
+  }
+}
+
+/* A phone: the wishes in two lines, and the number under them. The sentence opens on "Change". */
+@media (max-width: 640px) {
+  .hero {
+    gap: 20px;
+    padding: 20px 16px;
+  }
+  .wish {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+    color: var(--ink2);
+  }
+  .wish b {
+    display: block;
+    color: var(--ink);
+    font: var(--t-row);
+  }
+  .wish > button {
+    flex: none;
+  }
+  .ask:not([data-open]) {
+    display: none;
+  }
+  .part button,
+  .years button {
+    width: 40px;
+    height: 40px;
+  }
+  .big > b {
+    font: 600 44px/48px var(--disp);
+  }
+  .go > a {
+    width: 100%;
+    min-height: 48px;
+    font-size: 16px;
+  }
+  .split ul {
+    display: grid;
   }
 }

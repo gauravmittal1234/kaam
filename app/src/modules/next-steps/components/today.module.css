@@ -77,29 +77,95 @@
 .today [data-urgent] .words b {
   color: var(--mar-text);
 }
+/* On a phone the first one is the screen's one thing to do, with the button the width of a
+   thumb. The others are rows: the whole row is the press. */
 @media (max-width: 640px) {
+  .today {
+    overflow: visible;
+    border: 0;
+    background: none;
+  }
   .today header {
-    padding: 4px 16px;
+    min-height: 44px;
+    padding: 0 4px;
   }
   .today header a {
     min-height: 44px;
   }
   .today li {
-    align-items: start;
-    padding: 12px 16px;
+    position: relative;
+    grid-template-columns: 40px minmax(0, 1fr) 20px;
+    padding: 14px 16px;
+    border: 1px solid var(--line);
+    border-top-width: 0;
+    background: var(--surface);
   }
-  /* A long button goes under the words, a short one stays beside them. */
-  .line {
-    flex-wrap: wrap;
+  .today li:nth-child(2) {
+    border-top-width: 1px;
+    border-radius: 16px 16px 0 0;
   }
-  .words {
-    flex-basis: 152px;
+  .today li:last-child {
+    border-radius: 0 0 16px 16px;
+  }
+  .today li:nth-child(2):last-child {
+    border-radius: 16px;
+  }
+  .today li:not(:first-child)::after {
+    content: '';
+    width: 8px;
+    height: 8px;
+    border: solid var(--mute);
+    border-width: 2px 2px 0 0;
+    transform: rotate(45deg);
+  }
+  .today li:not(:first-child):active {
+    background: var(--tint);
+  }
+  .today li:not(:first-child) .action > :is(a, button) {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    border: 0;
+    border-radius: 16px;
+    background: none;
+    box-shadow: none;
+    color: transparent;
+  }
+  .words p {
+    display: block;
+    text-wrap: pretty;
+  }
+  .words p > :is(span, b) {
+    display: block;
   }
   .words h3 {
-    font: var(--t-label);
+    font: var(--t-row);
+    text-wrap: pretty;
   }
-  .action > :is(a, button) {
-    min-height: 44px;
-    padding-inline: 12px;
+  .today li:first-child {
+    display: block;
+    margin-bottom: 12px;
+    padding: 20px 16px 16px;
+    border-top-width: 1px;
+    border-radius: 16px;
+  }
+  .today li:first-child .line {
+    display: grid;
+    gap: 16px;
+    margin-top: 12px;
+  }
+  .today li:first-child h3 {
+    font: 600 20px/28px var(--disp);
+    letter-spacing: -0.01em;
+  }
+  .today li:first-child p {
+    margin-top: 4px;
+    font: var(--t-body);
+  }
+  .today li:first-child .action > :is(a, button) {
+    width: 100%;
+    min-height: 48px;
+    font-size: 16px;
   }
 }
