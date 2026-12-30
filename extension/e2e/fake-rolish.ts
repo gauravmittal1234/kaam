@@ -1,6 +1,7 @@
 /** Rolish as the runner sees it, held to the same contract. It keeps the real one's rules. */
 import { createServer, type IncomingMessage } from 'node:http';
 import {
+  PORTAL_SITES,
   nextRequestSchema,
   nextResponseSchema,
   reportSchema,
@@ -20,6 +21,8 @@ interface Line {
 }
 export interface FakeRolish {
   lines: Line[];
+  /** Portals on which one has gone through, so that Rolish may press. */
+  proven: Set<RunnerSite>;
   approve: (site: RunnerSite, url: string, more?: Partial<NextTask>) => Line;
   /** They answered in Rolish, and it is in line again. */
   answer: (line: Line, answers: NextTask['answers']) => void;
@@ -40,6 +43,7 @@ export async function startRolish(): Promise<FakeRolish> {
   const lines: Line[] = [];
   const fake: FakeRolish = {
     lines,
+    proven: new Set(PORTAL_SITES),
     refuse: null,
     hold: null,
     approve: (site, url, more = {}) => {
@@ -66,6 +70,8 @@ export async function startRolish(): Promise<FakeRolish> {
           { question: 'Are you willing to relocate?', answer: 'Yes' },
         ],
         leaseUntil: '',
+        mayPress: true,
+        resumed: false,
         ...more,
       };
       const line: Line = { task, state: 'approved', reports: [] };
@@ -97,11 +103,28 @@ export async function startRolish(): Promise<FakeRolish> {
       if (path === '/api/panel/apply/next') {
         const { sites } = nextRequestSchema.parse(await bodyOf(request));
         const isBusy = lines.some(({ state }) => state === 'running' || state === 'submitting');
+        const mayPress = (site: RunnerSite) =>
+          !(PORTAL_SITES as readonly string[]).includes(site) || fake.proven.has(site);
+        // Others of a site wait while one there waits for a sign-in, or to be sent by hand.
+        const waits = new Set(
+          lines.flatMap(({ state, task, reports }) => {
+            const last = reports.at(-1);
+            const isWaiting =
+              state === 'needs_you' &&
+              last?.state === 'needs_you' &&
+              ['sign_in', 'send'].includes(last.reason);
+            return isWaiting ? [task.site] : [];
+          }),
+        );
         const line = isBusy
           ? undefined
-          : lines.find(({ state, task }) => state === 'approved' && sites.includes(task.site));
+          : lines.find(
+              ({ state, task }) =>
+                state === 'approved' && sites.includes(task.site) && !waits.has(task.site),
+            );
         if (!line) return send(200, { task: null });
         line.state = 'running';
+        line.task.mayPress = mayPress(line.task.site);
         line.task.leaseUntil = new Date(Date.now() + 10 * 60_000).toISOString();
         return send(200, nextResponseSchema.parse({ task: line.task }));
       }
@@ -117,6 +140,7 @@ export async function startRolish(): Promise<FakeRolish> {
               ? [{ ...job(line), reason: last.reason, questions: last.questions ?? [] }]
               : [];
           }),
+          sites: [],
         });
       }
       const [, id, what] = /^\/api\/panel\/apply\/(\d+)\/(report|resume)$/.exec(path) ?? [];
@@ -130,14 +154,18 @@ export async function startRolish(): Promise<FakeRolish> {
       if (fake.hold?.state === report.state) await fake.hold.until;
       if (fake.refuse === report.state) return refuse(500, 'server_error');
       const isOurs = line.state === 'running' || line.state === 'submitting';
-      if (!isOurs && !(line.state === 'unconfirmed' && report.state === 'applied')) {
+      const isLeft = line.state === 'unconfirmed' || line.state === 'needs_you';
+      if (!isOurs && !(isLeft && report.state === 'applied')) {
         return refuse(409, 'conflict');
       }
+      if (report.state === 'submitting' && !line.task.mayPress) return refuse(409, 'conflict');
       line.reports.push(report);
+      if (report.state === 'applied') fake.proven.add(line.task.site);
       // After "submitting" only the site's own word, or its open question, makes it anything but this.
       const isKnown =
         report.state === 'applied' ||
-        (report.state === 'needs_you' && report.reason === 'question');
+        (report.state === 'needs_you' && !['changed_page', 'send'].includes(report.reason)) ||
+        (report.state === 'stopped' && !line.task.resumed);
       const wasPressed = line.state === 'submitting' || line.task.resumed;
       line.state = wasPressed && !isKnown ? 'unconfirmed' : report.state;
       return send(200, { done: true });

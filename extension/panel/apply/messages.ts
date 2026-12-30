@@ -4,7 +4,7 @@ import type { Answer, Question } from './match';
 /** What the page and the worker say to each other. The page asks, the worker decides. */
 
 /** Finer than the contract's reasons. It is shown in the panel and never sent. */
-export type Detail = 'slow' | 'by_hand' | 'no_resume' | 'cut' | 'not_told' | 'closed';
+export type Detail = 'slow' | 'over' | 'by_hand' | 'no_resume' | 'cut' | 'not_told' | 'closed';
 
 export interface FormFile {
   name: string;
@@ -18,11 +18,17 @@ export interface Fill {
   fields: NextTask['fields'];
   answers: Answer[];
   resume: FormFile | null;
+  /** An earlier page of this form took the resume. */
+  isAttached: boolean;
 }
 export type Told =
   | Fill
   /** The one time the page may press. */
   | { do: 'press'; until: number }
+  /** Everything is ready, and the person makes the last press. We look for the confirmation. */
+  | { do: 'yours' }
+  /** To the company's own page: the worker follows. */
+  | { do: 'leave' }
   /** It was pressed: only look for the site's own confirmation. */
   | {
       do: 'watch';
@@ -47,9 +53,15 @@ export type FromPage =
       reason: Need;
       detail?: Detail;
       questions?: Question[];
+      /** How the form is built, without anything that was typed. For the panel, never sent. */
+      form?: string;
       /** The last button was not pressed, or the site itself is still asking. */
       isUnsent: boolean;
     }
+  /** Another step of a long form, or one that waits for their hand. */
+  | { kind: 'apply:step'; isAttached?: boolean; isWaiting?: boolean }
+  /** The job is applied for on the company's page. With an address, or behind a button. */
+  | { kind: 'apply:away'; href: string | null }
   /** The site waits for the person before it answers: a CAPTCHA or a code after the press. */
   | { kind: 'apply:waits'; reason: 'captcha' | 'code' }
   | { kind: 'apply:confirmed'; proof: string }

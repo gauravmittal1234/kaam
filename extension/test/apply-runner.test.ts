@@ -4,7 +4,7 @@ import { ApplyApi, listResponseSchema } from '../panel/apply/api';
 import type { NextTask, Report, RunnerSite } from '../panel/apply/contract';
 import { Runner, type Entered } from '../panel/apply/runner';
 import { isOnSite } from '../panel/apply/sites';
-import { KEYS, LIMITS, type Past, type Run } from '../panel/apply/state';
+import { dayOf, KEYS, LIMITS, type Past, type Run } from '../panel/apply/state';
 
 const START = Date.parse('2026-12-30T10:00:00Z');
 const MINUTE = 60_000;
@@ -18,6 +18,8 @@ const task = (id = 7, more: Partial<NextTask> = {}): NextTask => ({
   fields: { fullName: 'Meera Sample' },
   answers: [],
   leaseUntil: new Date(START + 10 * MINUTE).toISOString(),
+  mayPress: true,
+  resumed: false,
   ...more,
 });
 
@@ -29,6 +31,7 @@ let refuse: ((report: Report) => Error | null) | null;
 let isTabOpen: boolean;
 let entered: Entered;
 let on: RunnerSite[];
+let landed: RunnerSite | null;
 let runner: Runner;
 const browser = {
   open: vi.fn(async (_url: string) => 41),
@@ -36,6 +39,8 @@ const browser = {
   enter: vi.fn(async () => entered),
   halt: vi.fn(async () => undefined),
   again: vi.fn(async () => true),
+  go: vi.fn(async (_tabId: number, _url: string) => undefined),
+  siteAt: vi.fn(async () => landed),
   isOpen: async () => isTabOpen,
 };
 const rolish = {
@@ -77,6 +82,7 @@ beforeEach(() => {
   isTabOpen = true;
   entered = 'in';
   on = ['greenhouse'];
+  landed = null;
   vi.clearAllMocks();
   runner = wakeUp();
 });
@@ -462,5 +468,108 @@ describe('talking to Rolish', () => {
     await expect(good.api.pdf('https://evil.example/api/panel/apply/7/resume')).rejects.toThrow();
     const page = make(() => new Response('<html>'));
     await expect(page.api.pdf(`${ORIGIN}/api/panel/apply/7/resume`)).rejects.toThrow();
+  });
+});
+
+describe('a portal they sign in to', () => {
+  const naukri = (id = 7, more: Partial<NextTask> = {}) =>
+    task(id, { site: 'naukri', url: 'https://www.naukri.com/job-listings-x-1', ...more });
+  beforeEach(() => {
+    on = ['naukri'];
+    queue = [naukri()];
+  });
+
+  const send = { state: 'needs_you', reason: 'send' };
+
+  it('gets the first press from the person, and the next one from Rolish', async () => {
+    queue.push(naukri(8));
+    await fillIn();
+    expect(await runner.hear(41, ready)).toEqual({ do: 'yours' });
+    expect(reports).toEqual([[7, send]]);
+    // The page goes on, and no other form opens over it.
+    expect(browser.halt).not.toHaveBeenCalled();
+    expect(kept.get(KEYS.pause)).toBe('you');
+    await runner.hear(41, { kind: 'apply:confirmed', proof: 'Applied' });
+    expect(reports.at(-1)).toEqual([7, { state: 'applied', proof: 'Applied' }]);
+    expect(kept.get(KEYS.proven)).toEqual({ naukri: now });
+    // The next one follows by itself.
+    expect(run()?.task.id).toBe(8);
+    await runner.loaded(41);
+    await runner.hear(41, hello);
+    expect(await runner.hear(41, ready)).toMatchObject({ do: 'press' });
+  });
+
+  it('gets no press when Rolish says it may not, whatever this browser remembers', async () => {
+    kept.set(KEYS.proven, { naukri: 1 });
+    queue = [naukri(7, { mayPress: false })];
+    await fillIn();
+    expect(await runner.hear(41, ready)).toEqual({ do: 'yours' });
+    expect(reports).toEqual([[7, send]]);
+  });
+
+  it('is not proven by a page that says "applied before"', async () => {
+    await fillIn();
+    await runner.hear(41, { kind: 'apply:confirmed', proof: 'Applied before' });
+    expect(kept.get(KEYS.proven)).toBeUndefined();
+  });
+
+  it('on Indeed every last press is theirs', async () => {
+    on = ['indeed'];
+    kept.set(KEYS.proven, { indeed: 1 });
+    queue = [task(7, { site: 'indeed', url: 'https://in.indeed.com/viewjob?jk=1' })];
+    await fillIn();
+    expect(await runner.hear(41, ready)).toEqual({ do: 'yours' });
+  });
+
+  it('is not asked for after its number for the day, until the next day in India', async () => {
+    kept.set(KEYS.sent, { naukri: { day: dayOf(now), count: 24 } });
+    kept.set(KEYS.proven, { naukri: 1 });
+    await fillIn();
+    await runner.hear(41, ready);
+    await runner.hear(41, { kind: 'apply:confirmed', proof: 'Applied' });
+    rolish.next.mockClear();
+    await runner.go();
+    expect(rolish.next).not.toHaveBeenCalled();
+    now += 24 * 60 * MINUTE;
+    await runner.go();
+    expect(rolish.next).toHaveBeenCalledWith(['naukri']);
+  });
+
+  it('goes on at the company’s page only when that one is switched on', async () => {
+    const away = { kind: 'apply:away', href: null } as const;
+    await fillIn();
+    expect(await runner.hear(41, away)).toEqual({ do: 'leave' });
+    await runner.opened(52, 41);
+    landed = 'lever';
+    await runner.loaded(52);
+    expect(run()?.step).toBe('leaving');
+    on = ['naukri', 'lever'];
+    await runner.loaded(52);
+    expect(run()).toMatchObject({ step: 'opening', site: 'lever', tabId: 52 });
+    expect(await runner.hear(52, hello)).toMatchObject({ do: 'fill', site: 'lever' });
+    // No account is needed there, so it is not a first one.
+    expect(await runner.hear(52, ready)).toMatchObject({ do: 'press' });
+  });
+
+  it('leaves the last press to them there too, while Rolish says that it may not', async () => {
+    on = ['naukri', 'lever'];
+    queue = [naukri(7, { mayPress: false })];
+    await fillIn();
+    await runner.hear(41, { kind: 'apply:away', href: null });
+    landed = 'lever';
+    await runner.loaded(41);
+    await runner.hear(41, hello);
+    expect(await runner.hear(41, ready)).toEqual({ do: 'yours' });
+    expect(reports).toEqual([[7, send]]);
+  });
+
+  it('leaves an unknown company page to them, after a while', async () => {
+    await fillIn();
+    await runner.hear(41, { kind: 'apply:away', href: 'https://careers.brindlecart.example/1' });
+    expect(browser.go).toHaveBeenCalledWith(41, 'https://careers.brindlecart.example/1');
+    await runner.loaded(41);
+    now += MINUTE;
+    await runner.wake();
+    expect(reports.at(-1)).toEqual([7, { state: 'needs_you', reason: 'other_site' }]);
   });
 });

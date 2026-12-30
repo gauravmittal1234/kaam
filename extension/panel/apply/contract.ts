@@ -5,7 +5,12 @@
  */
 import { z } from 'zod';
 
-export const RUNNER_SITES = ['greenhouse', 'lever', 'ashby', 'naukri'] as const;
+/** Companies' own forms. They need no account. */
+export const COMPANY_SITES = ['greenhouse', 'lever', 'ashby'] as const;
+/** Job portals, where the person is signed in in their own Chrome. */
+export const PORTAL_SITES = ['naukri', 'linkedin', 'indeed'] as const;
+export const RUNNER_SITES = [...COMPANY_SITES, ...PORTAL_SITES] as const;
+export type PortalSite = (typeof PORTAL_SITES)[number];
 export type RunnerSite = (typeof RUNNER_SITES)[number];
 
 export const TASK_STATES = [
@@ -22,12 +27,15 @@ export type TaskState = (typeof TASK_STATES)[number];
 export const NEEDS = [
   'sign_in',
   'captcha',
-  /** A one-time code, by email or phone. */
+  /** A one-time code. */
   'code',
   'question',
-  'changed_page',
-  /** The job is applied for on a site that is not one of these. */
+  /** The form is filled in and left open: the person presses send. */
+  'send',
+  /** The job is applied for on another site. */
   'other_site',
+  'changed_page',
+  /** The site says stop, warns, or says that a limit is reached. */
   'blocked',
 ] as const;
 export type Need = (typeof NEEDS)[number];
@@ -35,8 +43,8 @@ export type Need = (typeof NEEDS)[number];
 /** How long one browser may keep an application. */
 export const LEASE_MS = 10 * 60_000;
 
-/** Sites this version does not know are left out, so an older or newer extension still works. */
-export const nextRequestSchema = z.object({ sites: z.array(z.string().max(40)).max(30) });
+/** The sites that Chrome lets this browser open. Those this version does not know are left out, so an older or newer extension still works. */
+export const nextRequestSchema = z.object({ sites: z.array(z.string().max(40)).max(40) });
 
 const questionSchema = z.object({
   question: z.string().trim().min(1).max(500),
@@ -56,12 +64,32 @@ export const nextResponseSchema = z.object({
       fields: z.record(z.string(), z.string()),
       answers: z.array(z.object({ question: z.string(), answer: z.string() })),
       leaseUntil: z.iso.datetime(),
-      /** `submitting` was reported for it before. Its first button is never pressed again. */
-      resumed: z.boolean().optional(),
+      /** False: fill in the form, leave it open, and report `needs_you` with `send`. */
+      mayPress: z.boolean(),
+      /** `submitting` was reported before: carry on with what it asks, never press Apply again. */
+      resumed: z.boolean(),
     })
     .nullable(),
 });
 export type NextTask = NonNullable<z.infer<typeof nextResponseSchema>['task']>;
+
+const listedSchema = z.object({
+  id: z.number().int().positive(),
+  site: z.enum(RUNNER_SITES),
+  title: z.string(),
+  company: z.string(),
+});
+export const listRequestSchema = z.object({});
+export const listResponseSchema = z.object({
+  /** Approved and in line. */
+  waiting: z.array(listedSchema),
+  needsYou: z.array(
+    listedSchema.extend({ reason: z.enum(NEEDS), questions: z.array(questionSchema) }),
+  ),
+  /** Switched on in Rolish, which is the only switch. Chrome's own permission comes on top. */
+  sites: z.array(z.enum(RUNNER_SITES)),
+});
+export type RunnerList = z.infer<typeof listResponseSchema>;
 
 export const reportSchema = z.discriminatedUnion('state', [
   z.object({

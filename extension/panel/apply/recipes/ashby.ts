@@ -3,18 +3,8 @@
  * jobs, without typing or sending. Its class names are the ones Ashby keeps for its customers'
  * own styles, so they should last; the success and failure boxes are named in its public code.
  */
-import {
-  all,
-  isSeen,
-  mustAsk,
-  nativeControlOr,
-  one,
-  setFile,
-  setValue,
-  textOf,
-  until,
-} from '../dom';
-import { normal, pickPlace, type FieldKey } from '../match';
+import { all, isSeen, lookUp, mustAsk, nativeControlOr, one, setFile, textOf, until } from '../dom';
+import { normal, type FieldKey } from '../match';
 import type { Control, Recipe } from '../recipe';
 
 const A = '.ashby-application-form';
@@ -42,28 +32,7 @@ function yesOrNo(box: HTMLElement, described: Described): Control {
   };
 }
 
-/** A field with a list that Ashby looks up, such as a place. */
-function lookUp(input: HTMLInputElement, described: Described): Control {
-  const results = () => all(`${A}-input-autocomplete-popup-result,[role=option]`);
-  return {
-    ...described,
-    kind: 'one',
-    options: async () => [],
-    put: async () => false,
-    choose: async (value) => {
-      input.focus();
-      setValue(input, value.split(',')[0]?.trim() ?? value);
-      const name = await until(() => pickPlace(value, results().map(textOf)), 6000);
-      const result = results().find((it) => name && normal(textOf(it)) === normal(name));
-      if (!result) {
-        setValue(input, '');
-        return false;
-      }
-      result.click();
-      return (await until(() => normal(input.value) === normal(name ?? ''), 1500)) !== null;
-    },
-  };
-}
+const results = () => all(`${A}-input-autocomplete-popup-result,[role=option]`);
 
 export const ashby: Recipe = {
   site: 'ashby',
@@ -107,7 +76,7 @@ export const ashby: Recipe = {
       const buttons = one(`${A}-input-yesno`, block);
       if (buttons) return [yesOrNo(buttons, described)];
       const input = one<HTMLInputElement>('input[role=combobox]', block);
-      if (input) return [lookUp(input, described)];
+      if (input) return [lookUp(input, described, results)];
       return nativeControlOr(block, described);
     }),
   button: () => {

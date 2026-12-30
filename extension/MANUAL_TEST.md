@@ -122,7 +122,7 @@ Build it with `npm run build:panel` in the `extension` folder, load `extension/d
 
 | Step                                                                     | Expect                                                                         |
 | ------------------------------------------------------------------------ | ------------------------------------------------------------------------------ |
-| Open the panel, "Apply"                                                  | Two switches, both off                                                         |
+| Open the panel, "Apply"                                                  | One switch for each site, all off                                              |
 | Press one switch                                                         | Its rules, in a few sentences. It is still off                                 |
 | Press "Turn on"                                                          | Chrome asks about those sites only. Say no: it stays off. Say yes: it is on    |
 | Approve a job on that site, and press "Stop" while the form is filled in | The page says "Stopped". Nothing was sent. Read the form: is everything right? |
@@ -141,14 +141,28 @@ Build it with `npm run build:panel` in the `extension` folder, load `extension/d
 
 Everything here is assumed from public scripts, so go slowly. Sign in to Naukri yourself in the same Chrome first.
 
-| Step                               | Expect, if we assumed right                                                                  |
-| ---------------------------------- | -------------------------------------------------------------------------------------------- |
-| A job with "Apply on company site" | It stops and says that the job is applied for on another site                                |
-| A job with "Apply", signed out     | It stops and asks you to sign in                                                             |
-| A job with "Apply", signed in      | It presses "Apply" once. Questions with a saved answer are answered in the chat on the right |
-| A question without a saved answer  | It stops, and the chat stays open for you                                                    |
-| At the end                         | "Applied". Check "My applies" on Naukri: it is there once                                    |
+| Step                               | Expect, if we assumed right                                                                                                                               |
+| ---------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| A job with "Apply on company site" | It stops and says that the job is applied for on another site                                                                                             |
+| A job with "Apply", signed out     | It stops and asks you to sign in                                                                                                                          |
+| A job with "Apply", signed in      | The first time you press "Apply" yourself, as the sign says. Later Rolish does, once. Questions with a saved answer are answered in the chat on the right |
+| A question without a saved answer  | It stops, and the chat stays open for you                                                                                                                 |
+| At the end                         | "Applied". Check "My applies" on Naukri: it is there once                                                                                                 |
 
-## 4. What to send back
+## 4. LinkedIn and Indeed
 
-For each site: pass or fail for each row, and a picture of the page where it stopped. If it says "The page is not what Rolish knows", the picture is what we need to fix it. If it says "Could not confirm", look on the site first: it may well have gone.
+Both forbid tools like this one, and can restrict or close your account. Decide for yourself. Everything is assumed from public scripts. Sign in yourself first.
+
+| Step                                            | Expect, if we assumed right                                                                                                           |
+| ----------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| Press the switch                                | The warning comes first, with "Use it anyway" and "Not now"                                                                           |
+| The first job on LinkedIn                       | The window is filled in step by step. At the end: "Check it, then press send yourself". Nothing is sent before you do                 |
+| The resume step                                 | The resume from Rolish is on top and chosen, with the company in its name                                                             |
+| "Follow (company)" in the last step             | The tick is gone                                                                                                                      |
+| The second job on LinkedIn                      | Rolish presses send itself                                                                                                            |
+| A job on Indeed                                 | Each step is filled in. If a button waits for you, the sign says "Read this, then press the button yourself". Sending is always yours |
+| A job that is applied for on the company's page | It goes there. It fills in the form if the page is Greenhouse, Lever or Ashby and "Company career pages" is on                        |
+
+## 5. What to send back
+
+If the panel shows "Copy form details", press it and paste what it copied. It holds the words and buttons of the form, and nothing you typed. For each site: pass or fail for each row, and a picture of the page where it stopped. If it says "The page is not what Rolish knows", the picture is what we need to fix it. If it says "Could not confirm", look on the site first: it may well have gone.

@@ -78,7 +78,8 @@ if (linkedin === 'no') {
 // read the sites it answers for itself instead. The build people get never has these.
 if (process.argv.includes('--e2e')) {
   manifest.host_permissions.push(
-    'https://www.linkedin.com/*',
+    'https://*.linkedin.com/*',
+    'https://*.indeed.com/*',
     'https://*.naukri.com/*',
     'https://*.greenhouse.io/*',
     'https://*.lever.co/*',

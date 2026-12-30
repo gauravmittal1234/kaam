@@ -477,7 +477,7 @@ const panel: Panel = {
   },
   forbidSite: (site) => {
     const { run: now } = state.apply;
-    const isRunning = now !== null && placeOf(now.task.site).key === site;
+    const isRunning = now !== null && placeOf(now.site).key === site;
     void keepSite(site, null).then(() => {
       say(`${PLACES[site].name}: off`);
       if (isRunning) tellRunner('apply:stop');
@@ -501,13 +501,14 @@ async function keepSite(site: PlaceKey, since: string | null): Promise<void> {
 async function readApplying(): Promise<void> {
   const [session, local] = await Promise.all([
     chrome.storage.session.get([KEYS.run, KEYS.past]),
-    chrome.storage.local.get([KEYS.pause, KEYS.sites]),
+    chrome.storage.local.get([KEYS.pause, KEYS.sites, KEYS.sent]),
   ]);
   Object.assign(state.apply, {
     run: session[KEYS.run] ?? null,
     past: session[KEYS.past] ?? [],
     pause: local[KEYS.pause] ?? null,
     sites: local[KEYS.sites] ?? {},
+    sent: local[KEYS.sent] ?? {},
   });
 }
 const askList = async (isCurrent: () => boolean) => {
@@ -755,7 +756,7 @@ chrome.storage.onChanged.addListener((changes, area) => {
     chosenRole = null;
     take((visit.newValue as Visit | undefined) ?? null);
   }
-  if ([KEYS.run, KEYS.past, KEYS.pause, KEYS.sites].some((key) => changes[key])) {
+  if ([KEYS.run, KEYS.past, KEYS.pause, KEYS.sites, KEYS.sent].some((key) => changes[key])) {
     void readApplying().then(() => {
       if (state.tab === 'apply' && changes[KEYS.past]) loadList();
       else render();

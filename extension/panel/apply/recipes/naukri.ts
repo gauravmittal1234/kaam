@@ -9,7 +9,7 @@
  *    reported before it, not after the questions.
  *  - Questions then come one at a time in a chat on the right, with "Save" under each.
  *  - While the chat waits for an answer the application is not sent.
- *  - "Apply on company site" leaves Naukri. Rolish does not follow it.
+ *  - "Apply on company site" leaves Naukri, in the same tab or a new one.
  *  - The resume is the one in their Naukri profile. No file is asked for.
  *  - The words of its confirmation, and "Applied" on a job applied to before.
  *
@@ -30,6 +30,8 @@ const DONE =
   /(you have |youve )?successfully applied|applied successfully|application (has been )?(sent|submitted) successfully/;
 const PLACES =
   '[class*=apply-message],[class*=apply-status],[class*=applied],[role=alert],[role=status],[role=dialog],h1,h2';
+
+const ELSEWHERE = /^apply on company (web)?site$/;
 
 const chat = () => seen('.chatbot_Drawer,[id*=ChatbotContainer]')[0] ?? null;
 const lastQuestion = (box: HTMLElement) =>
@@ -93,12 +95,13 @@ export const naukri: Recipe = {
     const found = await until(() => {
       if (naukri.already?.()) return 'already';
       if (named(/^(login|register) to apply$/).length > 0) return 'sign_in';
-      if (named(/^apply on company (web)?site$/).length > 0) return 'elsewhere';
+      if (named(ELSEWHERE).length > 0) return 'elsewhere';
       return naukri.button() ? 'form' : null;
     }, 15_000);
     if (found === 'already' || found === 'form') return found;
     if (found === 'sign_in') return { reason: 'sign_in' };
-    if (found === 'elsewhere') return { reason: 'other_site' };
+    const link = named(ELSEWHERE)[0];
+    if (found === 'elsewhere' && link) return { leave: link };
     return { reason: 'changed_page' };
   },
   already: () =>
@@ -106,6 +109,7 @@ export const naukri: Recipe = {
     !chat() && (named(/^applied$/).length > 0 || seen('#already-applied').length > 0)
       ? 'Naukri says you have applied'
       : null,
+  isAsking: () => chat() !== null,
   attach: null,
   controls: () => [],
   button: () => {

@@ -2,8 +2,8 @@ import { h } from '../src/dom';
 import type { Need, RunnerSite } from './apply/contract';
 import type { Question } from './apply/match';
 import type { Detail } from './apply/messages';
-import { placeOf, PLACE_KEYS, PLACES, type PlaceKey } from './apply/sites';
-import type { Past, Run } from './apply/state';
+import { placeOf, PLACES_HERE, PLACES, type PlaceKey } from './apply/sites';
+import { isEnough, type Past, type Run } from './apply/state';
 import { button, company, facts, notice, section, type Child } from './parts';
 import type { Panel } from './state';
 
@@ -11,11 +11,13 @@ import type { Panel } from './state';
 const READY_PAGE = '/ready';
 
 function stepOf(run: Run): string {
-  const { spoken } = placeOf(run.task.site);
+  const { spoken } = placeOf(run.site);
   if (run.waits === 'code') return 'The page asks for a code. Type it there';
   if (run.waits) return 'The page asks for a check. Do it there';
   if (run.step === 'opening') return `Opening ${spoken}`;
+  if (run.isWaiting) return 'Press the button on the page to go on';
   if (run.step === 'filling') return 'Filling in the form';
+  if (run.step === 'leaving') return 'Going to the company page';
   if (run.step === 'asking') return 'About to send';
   if (run.step === 'pressed') {
     return run.task.resumed ? 'Carrying on where it stopped' : `Waiting for ${spoken} to confirm`;
@@ -42,6 +44,7 @@ export function applyStrip(panel: Panel): Node | null {
 
 const DETAILS: Partial<Record<Detail, string>> = {
   by_hand: 'The form asks for something Rolish cannot put in. Finish it there.',
+  over: 'This job takes no more applications.',
   slow: 'The page took too long. Look at it, then try again in Rolish.',
   no_resume: 'Your resume could not be attached. Nothing was sent.',
   cut: 'It was cut off before sending. Nothing was sent.',
@@ -53,6 +56,7 @@ const NEEDED: Record<Need, string> = {
   captcha: 'The page asks for a check that you are a person. Do it there.',
   code: 'The page asks for a code. Type it there.',
   other_site: 'This job is applied for on another site. Open it and apply there.',
+  send: 'Filled in. Check the page, then press send yourself.',
   question: 'The form asks something only you can answer.',
   changed_page: 'The page is not what Rolish knows. Apply there yourself.',
   blocked: 'The site said stop, so Rolish switched it off.',
@@ -99,9 +103,11 @@ const job = (it: { title: string; company: string; site: RunnerSite }, ...more: 
   );
 
 function siteRow(panel: Panel, key: PlaceKey): Node {
-  const { sites, asking } = panel.state.apply;
-  const { name, note, rules } = PLACES[key];
+  const { sites, asking, sent } = panel.state.apply;
+  const { name, note, rules, isForbidden, sites: its } = PLACES[key];
   const isOn = sites[key] !== undefined;
+  const isDone = isOn && its.every((site) => isEnough(sent, site, Date.now()));
+  const small = isDone ? 'Enough for today. It goes on tomorrow.' : note;
   const isAsking = asking === key;
   return h(
     'li',
@@ -109,7 +115,7 @@ function siteRow(panel: Panel, key: PlaceKey): Node {
     h(
       'div',
       { class: 'site' },
-      h('div', {}, h('b', { id: `n-${key}` }, name), note ? h('small', {}, note) : null),
+      h('div', {}, h('b', { id: `n-${key}` }, name), small ? h('small', {}, small) : null),
       h('button', {
         type: 'button',
         role: 'switch',
@@ -128,7 +134,7 @@ function siteRow(panel: Panel, key: PlaceKey): Node {
           h(
             'div',
             {},
-            button('Turn on', () => panel.allowSite(key), {
+            button(isForbidden ? 'Use it anyway' : 'Turn on', () => panel.allowSite(key), {
               look: 'main',
               key: `allow-${key}`,
             }),
@@ -141,6 +147,7 @@ function siteRow(panel: Panel, key: PlaceKey): Node {
 
 export function applyScreen(panel: Panel): Child[] {
   const { run, past, pause, sites, list, listAt } = panel.state.apply;
+  const { copied } = panel.state;
   const isOn = Object.keys(sites).length > 0;
   // Rolish knows what still needs them. What ended here since it said so is newer, and only this
   // browser knows the tab, and what it could not confirm.
@@ -149,8 +156,8 @@ export function applyScreen(panel: Panel): Child[] {
     .filter(({ id }) => id !== run?.task.id)
     .filter(({ id }) => !['applied', 'unconfirmed'].includes(known(id)?.state ?? ''))
     .map((it) => {
-      const { tabId = null, detail } = known(it.id) ?? {};
-      return { ...it, state: 'needs_you' as const, tabId, ...(detail ? { detail } : {}) };
+      const { tabId = null, detail, form } = known(it.id) ?? {};
+      return { ...it, state: 'needs_you' as const, tabId, detail, form };
     });
   const here = past.filter(
     ({ id, state, at }) =>
@@ -199,7 +206,7 @@ export function applyScreen(panel: Panel): Child[] {
               'div',
               {},
               h('b', {}, run.task.title),
-              h('p', {}, facts(run.task.company, placeOf(run.task.site).row)),
+              h('p', {}, facts(run.task.company, placeOf(run.site).row)),
             ),
             h('p', { class: 'state', role: 'status' }, stepOf(run)),
           ),
@@ -218,6 +225,17 @@ export function applyScreen(panel: Panel): Child[] {
                 h('p', { class: 'when' }, said(it)),
                 it.questions?.length ? questions(it.questions) : null,
                 it.reason === 'question' ? answer(it.id) : null,
+                it.reason === 'changed_page' && it.form
+                  ? button(
+                      copied === `form-${it.id}` ? 'Copied' : 'Copy form details',
+                      () => panel.copy(`form-${it.id}`, it.form ?? ''),
+                      {
+                        look: 'quiet',
+                        key: `form-${it.id}`,
+                        label: 'Copy form details, to send to Rolish',
+                      },
+                    )
+                  : null,
                 it.tabId === null
                   ? null
                   : button('Open the page', () => panel.showTab(it.tabId as number), {
@@ -254,7 +272,7 @@ export function applyScreen(panel: Panel): Child[] {
     section(
       'Sites',
       null,
-      h('ul', { class: 'sites' }, ...PLACE_KEYS.map((key) => siteRow(panel, key))),
+      h('ul', { class: 'sites' }, ...PLACES_HERE.map((key) => siteRow(panel, key))),
     ),
   ];
 }

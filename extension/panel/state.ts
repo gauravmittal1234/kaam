@@ -11,7 +11,7 @@ import {
 } from './contract';
 import type { ApplyList } from './apply/api';
 import type { PlaceKey } from './apply/sites';
-import type { Past, Pause, Run, SiteChoices } from './apply/state';
+import type { Past, Pause, Run, Sent, SiteChoices } from './apply/state';
 import type { Visit } from './visit';
 
 export type Tab = 'page' | 'today' | 'answers' | 'apply';
@@ -40,6 +40,8 @@ export interface Applying {
   past: Past[];
   pause: Pause;
   sites: SiteChoices;
+  /** How many went out today, for each site. */
+  sent: Sent;
   /** Null: this Rolish does not say what waits. */
   list: ApplyList | null;
   /** When it said so. What ended here after that is newer. */
@@ -148,7 +150,16 @@ export const newState = (): State => ({
   answers: null,
   answersFor: null,
   pay: null,
-  apply: { run: null, past: [], pause: null, sites: {}, list: null, listAt: 0, asking: null },
+  apply: {
+    run: null,
+    past: [],
+    pause: null,
+    sites: {},
+    sent: {},
+    list: null,
+    listAt: 0,
+    asking: null,
+  },
   busy: null,
   problem: null,
   copied: null,

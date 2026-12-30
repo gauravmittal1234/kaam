@@ -14,7 +14,7 @@ import { fileURLToPath } from 'node:url';
 import { RUNNER_SITES, type Report, type RunnerSite } from '../panel/apply/contract';
 import { placeOf } from '../panel/apply/sites';
 import { startRolish, TOKEN, type FakeRolish } from './fake-rolish';
-import { addressOf, CITIES, NIGHTS, pageAt, QUESTION, type Variant } from './forms';
+import { addressOf, CITIES, NIGHTS, pageAt, QUESTION, YEARS, type Variant } from './forms';
 
 const DIST = fileURLToPath(new URL('../dist-panel-e2e', import.meta.url));
 /** Set APPLY_SHOTS to a folder to keep a picture of every screen. */
@@ -83,6 +83,7 @@ const worker = async () =>
   context.serviceWorkers()[0] ?? (await context.waitForEvent('serviceworker'));
 const NAMES: Record<RunnerSite, string> = {
   ...{ greenhouse: 'Greenhouse', lever: 'Lever', ashby: 'Ashby', naukri: 'Naukri' },
+  ...{ linkedin: 'LinkedIn', indeed: 'Indeed' },
 };
 async function shot(name: string): Promise<void> {
   if (!SHOTS) return;
@@ -93,11 +94,20 @@ async function shot(name: string): Promise<void> {
 const switchOf = (site: RunnerSite) => panel.getByRole('switch', { name: placeOf(site).name });
 async function turnOn(site: RunnerSite): Promise<void> {
   await switchOf(site).click();
-  await panel.getByRole('button', { name: 'Turn on' }).click();
+  await panel.getByRole('button', { name: /^(Turn on|Use it anyway)$/ }).click();
   await expect(switchOf(site)).toBeChecked();
 }
+/** One has gone through before on every site, so that Rolish may press. */
+const prove = async () =>
+  (await worker()).evaluate(
+    (sites) =>
+      chrome.storage.local.set({ 'apply:proven': Object.fromEntries(sites.map((it) => [it, 1])) }),
+    [...RUNNER_SITES],
+  );
 /** One approved application, and the site switched on: it starts by itself. */
-async function begin(site: RunnerSite, variant: Variant) {
+async function begin(site: RunnerSite, variant: Variant, isFirst = false) {
+  if (isFirst) rolish.proven.clear();
+  else await prove();
   const line = rolish.approve(site, addressOf(site, variant));
   await turnOn(site);
   return line;
@@ -107,13 +117,46 @@ const tabOf = async (site: RunnerSite, variant: Variant): Promise<Page> => {
   await expect.poll(find).toBeTruthy();
   return find() as Page;
 };
+/** The last press, where it is theirs. */
+async function pressAsThem(name: string | RegExp): Promise<Page> {
+  const tab = await signed(/yourself/);
+  await tab.getByRole('button', { name, exact: true }).click();
+  return tab;
+}
+/** The tab in which the sign says this. */
+async function signed(words: string | RegExp): Promise<Page> {
+  let found: Page | undefined;
+  await expect
+    .poll(
+      async () => {
+        for (const tab of context.pages()) {
+          if (
+            tab !== panel &&
+            (await tab
+              .getByText(words)
+              .count()
+              .catch(() => 0)) > 0
+          )
+            found = tab;
+        }
+        return found !== undefined;
+      },
+      { timeout: 25_000 },
+    )
+    .toBe(true);
+  return found as Page;
+}
+const sendOnIndeed = () => pressAsThem('Submit your application');
+/** What Rolish hears before a site has it: on Indeed the last press is always theirs. */
+const before = (site: RunnerSite) => (site === 'indeed' ? 'needs_you' : 'submitting');
 const states = (line: { reports: Report[] }) => line.reports.map(({ state }) => state);
 
 for (const site of RUNNER_SITES) {
   test.describe(NAMES[site], () => {
     test('fills in the form, sends it once and sees the confirmation', async () => {
       const line = await begin(site, 'ok');
-      await expect.poll(() => states(line)).toEqual(['submitting', 'applied']);
+      if (site === 'indeed') await sendOnIndeed();
+      await expect.poll(() => states(line), { timeout: 20_000 }).toEqual([before(site), 'applied']);
       expect(sent).toHaveLength(1);
       const file = 'Meera-Sample-Resume.pdf';
       const expected: Record<RunnerSite, Record<string, unknown>> = {
@@ -137,6 +180,17 @@ for (const site of RUNNER_SITES) {
           'What is your notice period?': '30 days',
           'What is your current company?': 'Northwind Bazaar',
         },
+        linkedin: {
+          ...{ email: 'meera@example.com', 'x-phoneNumber-country': 'India (+91)', q1: '30 days' },
+          ...{ 'x-phoneNumber-nationalNumber': '9876543210', years: '4', follow: false },
+          city: 'Bengaluru, Karnataka, India',
+          chosen: 'Meera-Sample-Resume-Brindlecart.pdf',
+        },
+        indeed: {
+          ...{ first: 'Meera', last: 'Sample', email: 'meera@example.com', q1: '30 days' },
+          ...{ phone: '+919876543210', years: '4' },
+          chosen: 'Meera-Sample-Resume-Brindlecart.pdf',
+        },
       };
       expect(sent[0]).toMatchObject(expected[site]);
       await expect(panel.getByText('Applied', { exact: true })).toBeVisible();
@@ -150,7 +204,7 @@ for (const site of RUNNER_SITES) {
         ...{ state: 'needs_you', reason: 'question' },
         questions: [{ question: QUESTION, options: CITIES }],
       };
-      await expect.poll(() => line.reports.at(-1)).toEqual(asked);
+      await expect.poll(() => line.reports.at(-1), { timeout: 20_000 }).toEqual(asked);
       expect(sent).toEqual([]);
       // Naukri asks only after its button is pressed.
       expect(states(line)).toEqual(site === 'naukri' ? ['submitting', 'needs_you'] : ['needs_you']);
@@ -187,6 +241,14 @@ for (const site of RUNNER_SITES) {
 
     test('no confirmation is "could not confirm", and is not tried again', async () => {
       const line = await begin(site, 'silent');
+      if (site === 'indeed') await sendOnIndeed();
+      if (site === 'indeed') {
+        // They pressed, and they see it. Until the site says so, it stays with them.
+        await expect.poll(() => sent.length).toBe(1);
+        await panel.waitForTimeout(1500);
+        expect(line.reports).toEqual([{ state: 'needs_you', reason: 'send' }]);
+        return;
+      }
       await expect
         .poll(() => states(line), { timeout: 30_000 })
         .toEqual(['submitting', 'unconfirmed']);
@@ -201,9 +263,10 @@ for (const site of RUNNER_SITES) {
     });
 
     test('presses nothing when Rolish did not hear "submitting"', async () => {
+      test.skip(site === 'indeed', 'It is never pressed there.');
       rolish.refuse = 'submitting';
       const line = await begin(site, 'ok');
-      await expect.poll(() => states(line)).toEqual(['stopped']);
+      await expect.poll(() => states(line), { timeout: 20_000 }).toEqual(['stopped']);
       await expect(panel.getByText(/could not be reached, so nothing was sent/)).toBeVisible();
       expect(sent).toEqual([]);
     });
@@ -218,7 +281,9 @@ test('a limit switches the site off', async () => {
 
 test('a job on the company’s own site is left to the person', async () => {
   const line = await begin('naukri', 'elsewhere');
-  await expect.poll(() => line.reports).toEqual([{ state: 'needs_you', reason: 'other_site' }]);
+  await expect
+    .poll(() => line.reports, { timeout: 20_000 })
+    .toEqual([{ state: 'needs_you', reason: 'other_site' }]);
   await expect(panel.getByText(/applied for on another site/)).toBeVisible();
 });
 
@@ -452,4 +517,177 @@ test.describe('one that was pressed before', () => {
       .poll(() => line.reports)
       .toEqual([{ state: 'applied', proof: 'Naukri says you have applied' }]);
   });
+});
+
+test.describe('the first one on a portal', () => {
+  test('is filled in, and the last press is theirs. The second goes by itself', async () => {
+    const first = await begin('linkedin', 'ok', true);
+    const second = rolish.approve('linkedin', addressOf('linkedin', 'ok'));
+    const tab = await signed('Check it, then press send yourself');
+    await expect(
+      panel.getByText('Filled in. Check the page, then press send yourself.'),
+    ).toBeVisible();
+    await panel.waitForTimeout(1500);
+    expect(sent).toEqual([]);
+    expect(first.reports).toEqual([{ state: 'needs_you', reason: 'send' }]);
+    expect(second.state).toBe('approved');
+    await shot('first-one');
+    if (SHOTS) await tab.screenshot({ path: join(SHOTS, 'first-one-on-the-page.png') });
+    await tab.getByRole('button', { name: 'Submit application' }).click();
+    await expect.poll(() => states(first)).toEqual(['needs_you', 'applied']);
+    await expect.poll(() => states(second), { timeout: 25_000 }).toEqual(['submitting', 'applied']);
+    expect(sent).toHaveLength(2);
+  });
+
+  test('on Naukri they press Apply, and Rolish answers the questions', async () => {
+    const line = await begin('naukri', 'ok', true);
+    const tab = await signed('Press Apply yourself, Rolish does the rest');
+    expect(sent).toEqual([]);
+    await tab.locator('#apply-button').click();
+    await expect.poll(() => states(line), { timeout: 20_000 }).toEqual(['needs_you', 'applied']);
+    expect(sent).toHaveLength(1);
+    expect(sent[0]).toMatchObject({ 'What is your notice period?': '30 days' });
+  });
+
+  test('on Naukri, Stop after their press ends the answering', async () => {
+    const line = await begin('naukri', 'question', true);
+    const tab = await signed('Press Apply yourself, Rolish does the rest');
+    await tab.getByRole('button', { name: 'Stop' }).click();
+    await expect(tab.getByText('Stopped. Look if it was sent')).toBeVisible();
+    await tab.locator('#apply-button').click();
+    await tab.waitForTimeout(2000);
+    await expect(tab.locator('.botMsg')).toHaveCount(1);
+    expect(states(line)).toEqual(['needs_you']);
+  });
+
+  test('left alone nothing is sent, and no other form opens over it', async () => {
+    await turnOn('greenhouse');
+    const line = await begin('linkedin', 'ok', true);
+    await signed('Check it, then press send yourself');
+    await expect.poll(() => line.state).toBe('needs_you');
+    rolish.approve('greenhouse', addressOf('greenhouse', 'ok'));
+    await panel.waitForTimeout(8000);
+    expect(states(line)).toEqual(['needs_you']);
+    expect(sent).toEqual([]);
+    expect(context.pages()).toHaveLength(2);
+    await expect(panel.getByText('Finish the open page first.')).toBeVisible();
+  });
+});
+
+for (const site of ['linkedin', 'indeed'] as const) {
+  test(`${NAMES[site]}: a step that takes only their hand waits for it`, async () => {
+    const line = await begin(site, 'hand');
+    const words = 'Read this, then press the button yourself';
+    const tab = await signed(words);
+    await expect(panel.getByText('Press the button on the page to go on')).toBeVisible();
+    await tab.locator('#go,[data-testid=continue-button]').click();
+    await expect(tab.getByText(words)).toHaveCount(0);
+    expect(line.reports).toEqual([]);
+    expect(sent).toEqual([]);
+  });
+
+  test(`${NAMES[site]}: an answer that the site refuses is asked again`, async () => {
+    const line = await begin(site, 'refused');
+    await expect
+      .poll(() => line.reports, { timeout: 25_000 })
+      .toEqual([{ state: 'needs_you', reason: 'question', questions: [{ question: YEARS }] }]);
+    expect(sent).toEqual([]);
+  });
+
+  test(`${NAMES[site]}: the company page is followed when it is one of ours`, async () => {
+    await prove();
+    const line = rolish.approve(site, addressOf(site, 'follow'));
+    await turnOn('greenhouse');
+    await turnOn(site);
+    await expect.poll(() => states(line), { timeout: 25_000 }).toEqual(['submitting', 'applied']);
+    expect(sent).toHaveLength(1);
+  });
+
+  test(`${NAMES[site]}: another company page is left to the person`, async () => {
+    const line = await begin(site, 'elsewhere');
+    await expect
+      .poll(() => line.reports, { timeout: 20_000 })
+      .toEqual([{ state: 'needs_you', reason: 'other_site' }]);
+  });
+
+  test(`${NAMES[site]}: a page that says "applied" is not applied to again`, async () => {
+    const line = await begin(site, 'already');
+    await expect.poll(() => states(line)).toEqual(['applied']);
+    expect(sent).toEqual([]);
+  });
+
+  for (const variant of ['buttons', 'second-file', 'no-resume'] as const) {
+    test(`${NAMES[site]}: ${variant} is left to the person`, async () => {
+      const line = await begin(site, variant);
+      await expect
+        .poll(() => line.reports, { timeout: 25_000 })
+        .toEqual([{ state: 'needs_you', reason: 'changed_page' }]);
+      expect(sent).toEqual([]);
+    });
+  }
+}
+
+for (const variant of ['shadow', 'reminder'] as const) {
+  test(`LinkedIn: ${variant}`, async () => {
+    const line = await begin('linkedin', variant);
+    if (variant === 'reminder') await pressAsThem('Continue applying');
+    await expect.poll(() => states(line), { timeout: 25_000 }).toEqual(['submitting', 'applied']);
+    expect(sent).toHaveLength(1);
+  });
+}
+
+test('a company page in a new tab is followed, and a switched-off one is not', async () => {
+  const line = await begin('naukri', 'follow-tab');
+  await expect
+    .poll(() => line.reports, { timeout: 20_000 })
+    .toEqual([{ state: 'needs_you', reason: 'other_site' }]);
+  await turnOn('greenhouse');
+  const next = rolish.approve('naukri', addressOf('naukri', 'follow-tab'));
+  await panel.reload();
+  await panel.getByRole('tab', { name: 'Apply' }).click();
+  await expect.poll(() => states(next), { timeout: 25_000 }).toEqual(['submitting', 'applied']);
+  expect(sent).toHaveLength(1);
+});
+
+test('LinkedIn’s warning comes first, and enough for a day is enough', async () => {
+  await (
+    await worker()
+  ).evaluate(() => {
+    const day = new Date(Date.now() + 5.5 * 3_600_000).toISOString().slice(0, 10);
+    return chrome.storage.local.set({ 'apply:sent': { linkedin: { day, count: 10 } } });
+  });
+  const line = rolish.approve('linkedin', addressOf('linkedin', 'ok'));
+  await switchOf('linkedin').click();
+  await expect(
+    panel.getByText(
+      'LinkedIn’s rules do not allow tools that apply for you. It can restrict or close your account.',
+    ),
+  ).toBeVisible();
+  await shot('linkedin-warning');
+  await turnOnAnyway();
+  await expect(panel.getByText('Enough for today. It goes on tomorrow.')).toBeVisible();
+  await shot('enough-for-today');
+  await panel.waitForTimeout(1000);
+  expect(line.state).toBe('approved');
+  expect(context.pages()).toHaveLength(1);
+});
+const turnOnAnyway = () => panel.getByRole('button', { name: 'Use it anyway' }).click();
+
+test('a changed page can be copied for us, without anything that is theirs', async () => {
+  await panel.evaluate(() => {
+    navigator.clipboard.writeText = (text: string) => {
+      document.title = text;
+      return Promise.resolve();
+    };
+  });
+  await begin('linkedin', 'buttons');
+  const copy = panel.getByRole('button', { name: 'Copy form details, to send to Rolish' });
+  await expect(copy).toBeVisible({ timeout: 25_000 });
+  await shot('changed-page');
+  await copy.click();
+  const text = await panel.title();
+  expect(text).toContain('Site: LinkedIn');
+  expect(text).toContain(NIGHTS);
+  expect(text).toContain('How many years');
+  expect(text).not.toMatch(/Meera|Sample|example\.com|9876543210|Brindlecart-?\.pdf/);
 });

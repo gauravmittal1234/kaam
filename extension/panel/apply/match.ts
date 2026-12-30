@@ -89,7 +89,7 @@ const LABELS: readonly (readonly [FieldKey, RegExp])[] = [
   ['first', /^(legal )?(first|given) name$/],
   ['last', /^(legal )?((last|family) name|surname)$/],
   ['email', /^(your )?e ?mail( address| id)?$/],
-  ['phone', /^(your )?(phone|mobile|contact)( number| no)?$/],
+  ['phone', /^(your )?(phone|mobile|contact)( phone)?( number| no)?$/],
   ['city', /^(current )?(city|location)( city)?$/],
   ['company', /^(current|present) (company|employer|organi[sz]ation)( name)?$/],
   ['title', /^(current|present) (title|job title|designation)$/],
@@ -200,6 +200,15 @@ export function pickPlace(value: string, options: readonly string[]): string | n
       more.every((part) => option.split(',').map(normal).includes(part)),
   );
   return found.length === 1 ? (found[0] as string) : null;
+}
+
+/** A number without the code that stands beside it: "India (+91)" and "+91 98765 43210". */
+export function nationalNumber(phone: string, country: string): string {
+  const code = /\+\s?(\d{1,4})\D*$/.exec(country)?.[1];
+  const digits = phone.replace(/\D/g, '');
+  return code && phone.trim().startsWith('+') && digits.startsWith(code)
+    ? digits.slice(code.length)
+    : phone;
 }
 
 /** The country in a list with dialling codes, from the number itself. "+1" is many countries. */

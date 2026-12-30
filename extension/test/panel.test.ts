@@ -93,7 +93,10 @@ describe('what applying may do', () => {
 
   it('presses the last button in one place', () => {
     expect(all.match(/\bbutton\.click\(\)/g)).toHaveLength(3);
-    expect(read('apply/page.ts').match(/\.click\(\)/g)).toHaveLength(1);
+    // On to the next step, over to the company's page, and the last press.
+    expect(read('apply/page.ts').match(/\w+\.click\(\)/g)).toEqual([
+      ...['onward.click()', 'link.click()', 'button.click()'],
+    ]);
     expect(read('apply/page.ts')).toMatch(/hasPressed = true;\s+button\.click\(\);/);
   });
 });

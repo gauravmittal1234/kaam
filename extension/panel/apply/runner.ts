@@ -3,16 +3,21 @@ import { reportSchema, type NextTask, type Report, type RunnerSite } from './con
 import type { FormFile, FromPage, Told } from './messages';
 import { APPLY_SITES, isOnSite, placeOf } from './sites';
 import {
+  dayOf,
   holds,
+  isEnough,
   KEYS,
   LIMITS,
   overdue,
   pastOf,
+  sentToday,
   type Gone,
   type Outcome,
   type Past,
   type Pause,
+  type Proven,
   type Run,
+  type Sent,
   type SiteChoices,
 } from './state';
 
@@ -33,6 +38,10 @@ export interface Browser {
    */
   enter(tabId: number): Promise<Entered>;
   halt(tabId: number): Promise<void>;
+  /** Go to an address the page gave, in the same tab. */
+  go(tabId: number, url: string): Promise<void>;
+  /** The site in the tab, if it is one that was allowed. */
+  siteAt(tabId: number): Promise<RunnerSite | null>;
   /** A page that was left to the person is to ask again. False: nobody of ours is in it. */
   again(tabId: number): Promise<boolean>;
   isOpen(tabId: number): Promise<boolean>;
@@ -106,7 +115,8 @@ export class Runner {
 
   private async start(isAsked: boolean): Promise<void> {
     if (await this.store.get<Pause>(KEYS.pause)) return;
-    const sites = await this.sites();
+    const sent = (await this.store.get<Sent>(KEYS.sent)) ?? {};
+    const sites = (await this.sites()).filter((site) => !isEnough(sent, site, this.now()));
     if (sites.length === 0) return;
     const last = (await this.store.get<number>(KEYS.asked)) ?? 0;
     if (!isAsked && this.now() - last < LIMITS.idle) return;
@@ -121,7 +131,8 @@ export class Runner {
     if (!task) return;
     const run: Run = {
       ...{ task, tabId: null, step: 'opening', at: this.now(), fills: 0, until: 0 },
-      ...{ waits: null, isStopping: false, outcome: null },
+      ...{ waits: null, isStopping: false, outcome: null, site: task.site, fromTab: null },
+      ...{ isAttached: false, isWaiting: false },
       // It starts behind the press, and from there no road leads back to one.
       ...(task.resumed ? { step: 'pressed', until: this.now() + LIMITS.resuming } : {}),
     } as Run;
@@ -162,9 +173,10 @@ export class Runner {
   /** The tab where the form still waits with its question, if they left it open. */
   private async takeUp(run: Run): Promise<boolean> {
     const past = (await this.store.get<Past[]>(KEYS.past)) ?? [];
-    const tabId = past.find(({ id }) => id === run.task.id)?.tabId ?? null;
-    if (tabId === null || !(await this.browser.isOpen(tabId))) return false;
-    await this.keep({ ...run, tabId });
+    const before = past.find(({ id }) => id === run.task.id);
+    const tabId = before?.tabId ?? null;
+    if (!before || tabId === null || !(await this.browser.isOpen(tabId))) return false;
+    await this.keep({ ...run, tabId, site: before.site });
     await this.browser.front(tabId).catch(() => undefined);
     if (!(await this.browser.again(tabId))) await this.browser.enter(tabId);
     return true;
@@ -175,7 +187,15 @@ export class Runner {
   /** A page finished loading in some tab. */
   loaded = (tabId: number): Promise<void> =>
     this.inLine(async () => {
-      const run = await this.run();
+      let run = await this.run();
+      if (run?.tabId === tabId && run.step === 'leaving') {
+        // On its way there may be other pages. Only a company page that is switched on is ours.
+        const site = await this.browser.siteAt(tabId);
+        if (!site || placeOf(site).key !== 'company' || !(await this.sites()).includes(site))
+          return;
+        run = this.move(run, { step: 'opening', site, fills: 0, isAttached: false });
+        await this.keep(run);
+      }
       if (run?.tabId === tabId && run.step !== 'telling') {
         const entered = await this.browser.enter(tabId);
         // After the press we wait: the confirmation may still come back to this site.
@@ -185,6 +205,13 @@ export class Runner {
           });
         }
       } else if (await this.theirs(tabId)) await this.browser.enter(tabId);
+    });
+
+  /** The portal opened the company's page in a tab of its own. */
+  opened = (tabId: number, fromTab: number): Promise<void> =>
+    this.inLine(async () => {
+      const run = await this.run();
+      if (run?.step === 'leaving' && run.tabId === fromTab) await this.keep({ ...run, tabId });
     });
 
   closed = (tabId: number): Promise<void> =>
@@ -226,7 +253,7 @@ export class Runner {
     this.inLine(async () => {
       const run = await this.run();
       if (run?.tabId != null) await this.browser.halt(run.tabId).catch(() => undefined);
-      for (const key of [KEYS.run, KEYS.past, KEYS.asked, KEYS.pause, KEYS.sites]) {
+      for (const key of [KEYS.run, KEYS.past, KEYS.asked, KEYS.pause, KEYS.sites, KEYS.proven]) {
         await this.store.set(key, null);
       }
     });
@@ -236,6 +263,10 @@ export class Runner {
     if (message.kind === 'apply:stop') return this.stop().then(() => ({ do: 'nothing' }));
     return this.inLine(async (): Promise<Told> => {
       const run = await this.run();
+      if (run?.step === 'leaving' && run.fromTab === tabId) {
+        await this.look(false);
+        return { do: 'nothing' };
+      }
       if (!run || run.tabId !== tabId || run.step === 'telling') {
         const past = await this.theirs(tabId);
         if (past && message.kind === 'apply:hello') return { do: 'theirs', site: past.site };
@@ -257,7 +288,7 @@ export class Runner {
           return run.step === 'filling' ? this.ask(run) : { do: 'nothing' };
         case 'apply:needs': {
           if (run.step === 'pressed' && !message.isUnsent) return { do: 'nothing' };
-          const { reason, questions, detail } = message;
+          const { reason, questions, detail, form } = message;
           await this.end(run, {
             report: {
               state: 'needs_you',
@@ -265,9 +296,19 @@ export class Runner {
               ...(questions?.length ? { questions } : {}),
             },
             ...(detail ? { detail } : {}),
+            ...(form ? { form } : {}),
           });
           return { do: 'nothing' };
         }
+        case 'apply:step':
+          if (run.step === 'filling') {
+            const isAttached = run.isAttached || message.isAttached === true;
+            const isWaiting = message.isWaiting ?? false;
+            await this.keep({ ...run, at: this.now(), isAttached, isWaiting });
+          }
+          return { do: 'nothing' };
+        case 'apply:away':
+          return this.leave(run, tabId, message.href);
         case 'apply:waits':
           if (run.step === 'pressed' && !run.waits) {
             const until = Math.min(
@@ -294,13 +335,26 @@ export class Runner {
     });
   }
 
-  private watch = ({ task, until }: Run): Told => ({
+  /** The portal only shows the job. The form is on the company's own page. */
+  private async leave(run: Run, tabId: number, href: string | null): Promise<Told> {
+    if (run.step !== 'filling' || placeOf(run.site).key === 'company') return { do: 'nothing' };
+    await this.keep(this.move(run, { step: 'leaving', fromTab: tabId }));
+    if (href === null) return { do: 'leave' };
+    try {
+      await this.browser.go(tabId, href);
+    } catch {
+      await this.end(run, { report: { state: 'needs_you', reason: 'other_site' } });
+    }
+    return { do: 'nothing' };
+  }
+
+  private watch = ({ task, site, until }: Run): Told => ({
     do: 'watch',
-    site: task.site,
+    site,
     until,
     fields: task.fields,
     answers: task.answers,
-    isResumed: task.resumed ?? false,
+    isResumed: task.resumed,
   });
 
   private async hello(run: Run): Promise<Told> {
@@ -319,7 +373,7 @@ export class Runner {
     }
     let resume: FormFile | null = null;
     try {
-      if (APPLY_SITES[task.site].takesFile) {
+      if (APPLY_SITES[run.site].takesFile) {
         resume = { name: task.resume.name, data: await this.rolish.pdf(task.resume.url) };
       }
     } catch {
@@ -329,11 +383,12 @@ export class Runner {
     await this.keep(this.move(run, { step: 'filling', fills: run.fills + 1 }));
     return {
       do: 'fill',
-      site: task.site,
+      site: run.site,
       company: task.company,
       fields: task.fields,
       answers: task.answers,
       resume,
+      isAttached: run.isAttached,
     };
   }
 
@@ -349,6 +404,19 @@ export class Runner {
       await this.end(run, { ...late, detail: 'slow' });
       return { do: 'nothing' };
     }
+    // Until one has gone through on this site, the recipe is not trusted with the last press.
+    // The form stays open as it is, and what they send there is seen and told (`sentByHand`).
+    const { needsAccount, isSentByHand } = APPLY_SITES[run.site];
+    const proven = (await this.store.get<Proven>(KEYS.proven)) ?? {};
+    if (!task.mayPress || isSentByHand || (needsAccount && !proven[run.site])) {
+      if (this.isStopped) {
+        await this.end(run, { report: { state: 'stopped' } });
+        return { do: 'nothing' };
+      }
+      await this.count(run.site);
+      await this.end(run, { report: { state: 'needs_you', reason: 'send' } });
+      return { do: 'yours' };
+    }
     const asking = this.move(run, { step: 'asking' });
     await this.keep(asking);
     try {
@@ -363,6 +431,7 @@ export class Runner {
     }
     const until = Math.min(this.now() + LIMITS.confirming, sure);
     await this.remember(task.id, null);
+    await this.count(run.site);
     await this.keep(this.move(asking, { step: 'pressed', until }));
     return { do: 'press', until };
   }
@@ -374,16 +443,20 @@ export class Runner {
     const safe: Outcome = report.success
       ? { ...outcome, report: report.data }
       : { report: { state: 'unconfirmed' } };
-    if (run.tabId !== null && run.step !== 'pressed') {
+    const isTheirs = safe.report.state === 'needs_you' && safe.report.reason === 'send';
+    if (run.tabId !== null && run.step !== 'pressed' && !isTheirs) {
       await this.browser.halt(run.tabId).catch(() => undefined);
     }
     if (safe.report.state === 'needs_you' && safe.report.reason === 'blocked') {
       // The site said stop. It stays off until the person switches it on again.
-      const { [placeOf(run.task.site).key]: _off, ...others } =
+      const { [placeOf(run.site).key]: _off, ...others } =
         (await this.store.get<SiteChoices>(KEYS.sites)) ?? {};
       await this.store.set(KEYS.sites, others);
     }
-    if (safe.report.state === 'applied') await this.remember(run.task.id, safe.report.proof);
+    if (safe.report.state === 'applied') {
+      await this.remember(run.task.id, safe.report.proof);
+      if (run.step === 'pressed') await this.prove(run.site);
+    }
     if (holds(safe)) {
       if (!(await this.store.get<Pause>(KEYS.pause))) await this.store.set(KEYS.pause, 'you');
       if (run.tabId !== null) await this.browser.front(run.tabId).catch(() => undefined);
@@ -424,6 +497,16 @@ export class Runner {
     if (isHeard) await this.start(true);
   }
 
+  private async count(site: RunnerSite): Promise<void> {
+    const sent = (await this.store.get<Sent>(KEYS.sent)) ?? {};
+    const count = sentToday(sent, site, this.now()) + 1;
+    await this.store.set(KEYS.sent, { ...sent, [site]: { day: dayOf(this.now()), count } });
+  }
+  private async prove(site: RunnerSite): Promise<void> {
+    const proven = (await this.store.get<Proven>(KEYS.proven)) ?? {};
+    if (!proven[site]) await this.store.set(KEYS.proven, { ...proven, [site]: this.now() });
+  }
+
   private async unheard(): Promise<Gone> {
     const gone = (await this.store.get<Gone>(KEYS.gone)) ?? {};
     const day = 24 * 60 * 60 * 1000;
@@ -449,6 +532,8 @@ export class Runner {
     // Written down first. Rolish may not take it now, and may hand this one out again later:
     // then it is told, and the form is not opened a second time.
     await this.remember(sent.id, proof);
+    // The form was ready as Rolish had filled it in.
+    if (sent.state === 'unconfirmed' || sent.reason === 'send') await this.prove(sent.site);
     try {
       await this.rolish.report(sent.id, { state: 'applied', proof });
       await this.remember(sent.id);
@@ -460,5 +545,10 @@ export class Runner {
       KEYS.past,
       past.map((it): Past => (it.id === sent.id ? { ...it, state: 'applied' } : it)),
     );
+    // What had to wait for this page can go on.
+    if (past[0]?.id === sent.id && (await this.store.get<Pause>(KEYS.pause)) === 'you') {
+      await this.store.set(KEYS.pause, null);
+      await this.start(true);
+    }
   }
 }

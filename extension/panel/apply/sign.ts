@@ -11,7 +11,11 @@ export type SignState =
   | 'sent'
   | 'unsure'
   | 'stopped'
-  | 'halted';
+  | 'halted'
+  | 'check'
+  | 'apply'
+  | 'next'
+  | 'left';
 
 const WORDS: Record<SignState, string> = {
   filling: 'Rolish is filling in this form',
@@ -25,8 +29,19 @@ const WORDS: Record<SignState, string> = {
   unsure: 'Could not confirm. Please look',
   stopped: 'Stopped. Nothing was sent',
   halted: 'Stopped. Look if it was sent',
+  check: 'Check it, then press send yourself',
+  apply: 'Press Apply yourself, Rolish does the rest',
+  next: 'Read this, then press the button yourself',
+  left: 'Going to the company page',
 };
-const CAN_STOP: readonly SignState[] = ['filling', 'sending', 'answering'];
+const CAN_STOP: readonly SignState[] = [
+  'filling',
+  'sending',
+  'answering',
+  'check',
+  'apply',
+  'next',
+];
 
 const STYLE = `
 :host { all: initial; position: fixed; z-index: 2147483647; top: 12px; left: 0; right: 0;

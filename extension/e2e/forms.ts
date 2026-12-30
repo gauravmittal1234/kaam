@@ -1,7 +1,8 @@
 /**
- * Small copies of the four sites' forms, for a company that does not exist. The names, ids and
+ * Small copies of the sites' forms, for a company that does not exist. The names, ids and
  * classes are those of the public pages (30 December 2026). Naukri's are assumed: see
- * panel/apply/recipes/naukri.ts. They are served by the test under the sites' own addresses.
+ *  panel/apply/recipes/naukri.ts. Those of LinkedIn and
+ * Indeed are put together from what open-source projects say of them: see RECIPES.md. They are served by the test under the sites' own addresses.
  */
 import type { RunnerSite } from '../panel/apply/contract';
 
@@ -24,8 +25,21 @@ export const VARIANTS = [
   'second-file',
   /** They applied to it on another day. */
   'already',
-  /** Naukri only: the company takes applications on its own site. */
+  /** The company takes applications on its own site, which we do not know. */
   'elsewhere',
+  /** The same, and it is one of ours: in the same tab, or in a new one. */
+  'follow',
+  'follow-tab',
+  /** The site takes a press only from a hand. */
+  'hand',
+  /** The site refuses an answer of theirs, and says so. */
+  'refused',
+  /** LinkedIn only: the window is in the part of the page that is shut off. */
+  'shadow',
+  /** LinkedIn only: a reminder about unsafe jobs comes first. */
+  'reminder',
+  /** The form asks for no resume. */
+  'no-resume',
 ] as const;
 export type Variant = (typeof VARIANTS)[number];
 
@@ -38,7 +52,11 @@ const PATHS: Record<RunnerSite, string> = {
   lever: 'https://jobs.lever.co/brindlecart/2f1c/apply',
   ashby: 'https://jobs.ashbyhq.com/brindlecart/77aa/application',
   naukri: 'https://www.naukri.com/job-listings-senior-product-manager-brindlecart-1',
+  linkedin: 'https://www.linkedin.com/jobs/view/4100200300',
+  indeed: 'https://in.indeed.com/viewjob',
 };
+export const COMPANY = 'https://careers.brindlecart.example/jobs/9';
+export const YEARS = 'How many years have you worked with SQL?';
 export const addressOf = (site: RunnerSite, variant: Variant) => `${PATHS[site]}?v=${variant}`;
 
 const page = (body: string, script = '') =>
@@ -244,6 +262,12 @@ function naukri(variant: Variant): string {
   if (variant === 'elsewhere') {
     return page('<button id="company-site-button">Apply on company site</button>');
   }
+  if (variant === 'follow-tab') {
+    return page(
+      '<button id="company-site-button">Apply on company site</button>',
+      `document.querySelector('#company-site-button').onclick = () => window.open(${JSON.stringify(addressOf('greenhouse', 'ok'))});`,
+    );
+  }
   if (variant === 'already') return page('<button id="already-applied" disabled>Applied</button>');
   const asked = [
     { question: 'What is your notice period?', options: ['15 days', '30 days', '60 days'] },
@@ -283,8 +307,218 @@ document.querySelector('#apply-button').onclick = () => setTimeout(() => ask(0),
   );
 }
 
+/** LinkedIn's Easy Apply. Put together from open-source projects, not seen by us. */
+function linkedin(variant: Variant): string {
+  const job = 'Senior Product Manager at Brindlecart';
+  if (variant === 'elsewhere' || variant === 'follow') {
+    const to = variant === 'follow' ? addressOf('greenhouse', 'ok') : COMPANY;
+    return page(
+      `<a href="${to}" aria-label="Apply to ${job} on company website"><span>Apply</span></a>`,
+    );
+  }
+  if (variant === 'already') return page('<div><span>Applied 3 days ago</span></div>');
+  const block = (inner: string) => `<div data-test-form-element>${inner}</div>`;
+  const text = (id: string, label: string, value = '') =>
+    block(
+      `<label for="${id}">${label}</label><input id="${id}" type="text" value="${value}" required><div class="wrong"></div>`,
+    );
+  const radio = (id: string, label: string, options: string[]) =>
+    block(
+      `<fieldset data-test-form-builder-radio-button-form-component="true"><legend><span><span aria-hidden="true">${label}</span><span class="visually-hidden">${label}</span></span><span class="visually-hidden">Required</span></legend>${options
+        .map(
+          (it, n) =>
+            `<div><input type="radio" id="${id}-${n}" name="${id}" value="${it}" required><label for="${id}-${n}">${it}</label></div>`,
+        )
+        .join('')}</fieldset>`,
+    );
+  const select = (id: string, label: string, options: string[], chosen = '') =>
+    block(
+      `<label for="${id}">${label}</label><select id="${id}" required><option value="Select an option">Select an option</option>${options
+        .map((it) => `<option ${it === chosen ? 'selected' : ''}>${it}</option>`)
+        .join('')}</select>`,
+    );
+  const steps = [
+    `<h3>Contact info</h3>${select('email', 'Email address', ['meera@example.com', 'old@example.com'], 'old@example.com')}
+     ${select('x-phoneNumber-country', 'Phone country code', ['British Indian Ocean Territory (+246)', 'India (+91)', 'United States (+1)'])}
+     ${text('x-phoneNumber-nationalNumber', 'Mobile phone number')}`,
+    ...(variant === 'no-resume'
+      ? []
+      : [
+          `<h3>Resume</h3><div class="jobs-document-upload__container"><label for="jobs-document-upload-file-input-upload-resume">Upload resume</label>
+     <input id="jobs-document-upload-file-input-upload-resume" name="file" type="file"></div>
+     <div class="cards"><div class="jobs-document-upload-redesign-card__container jobs-document-upload-redesign-card__container--selected"><h3>Old-Resume.pdf</h3><input type="radio" name="resume" checked></div></div>`,
+        ]),
+    `<h3>Additional questions</h3>${radio('q1', 'What is your notice period?', ['15 days', '30 days', '60 days'])}
+     ${text('years', YEARS, '4')}
+     ${block(`<label for="city">City</label><input id="city" type="text" role="combobox" aria-autocomplete="list" aria-controls="places" required><div role="listbox" id="places"></div>`)}
+     ${variant === 'question' ? radio('q2', QUESTION, CITIES) : ''}
+     ${variant === 'buttons' ? `<div data-test-form-element><label>${NIGHTS}<span aria-hidden="true">*</span></label><button type="button">Yes</button><button type="button">No</button></div>` : ''}
+     ${variant === 'second-file' ? '<div class="jobs-document-upload__container"><label for="cover">Cover letter</label><input id="cover" name="cover" type="file" required></div>' : ''}`,
+    `<h3>Review your application</h3><p>The employer will also receive a copy of your profile.</p>
+     <input id="follow-company-checkbox" type="checkbox" checked><label for="follow-company-checkbox">Follow Brindlecart</label>`,
+  ];
+  const body = `<button aria-label="Easy Apply filter.">Easy Apply</button>
+    <button class="jobs-apply-button" aria-label="Easy Apply to ${job}"><span>Easy Apply</span></button>
+    ${variant === 'captcha' ? CHALLENGE : ''}
+    <aside><button aria-label="Easy Apply to Chef at Another Place">Easy Apply</button></aside><div id="interop-outlet"></div>`;
+  return page(
+    body,
+    `
+const steps = ${JSON.stringify(steps)};
+const outlet = document.querySelector('#interop-outlet');
+const root = ${variant === 'shadow'} ? outlet.attachShadow({ mode: 'open' }) : outlet;
+const data = {};
+const show = (html) => { root.innerHTML = html; };
+const keep = () => {
+  for (const it of root.querySelectorAll('input,select')) {
+    if (it.type === 'file') { if (it.files[0]) data[it.id === 'cover' ? 'cover' : 'file'] = it.files[0].name; }
+    else if (it.name === 'resume') { if (it.checked) data.chosen = it.parentElement.querySelector('h3').textContent; }
+    else if (it.type === 'radio') { if (it.checked) data[it.name] = it.value; }
+    else if (it.type === 'checkbox') data.follow = it.checked;
+    else data[it.id] = it.value;
+  }
+};
+const open = (index) => {
+  const last = index === steps.length - 1;
+  const [aria, words] = last ? ['Submit application', 'Submit application'] : index === steps.length - 2 ? ['Review your application', 'Review'] : ['Continue to next step', 'Next'];
+  show('<style>.visually-hidden{position:absolute;width:1px;height:1px;overflow:hidden}dialog{position:static}</style><div role="dialog" aria-labelledby="t"><button aria-label="Dismiss">x</button><h2 id="t">Apply to Brindlecart</h2><progress max="100" value="' + index * 30 + '" aria-valuenow="' + index * 30 + '"></progress><form onsubmit="return false">' + steps[index] + '</form><button id="go" aria-label="' + aria + '"><span>' + words + '</span></button></div>');
+  const file = root.querySelector('input[name=file]');
+  if (file) file.onchange = () => setTimeout(() => {
+    const cards = root.querySelector('.cards');
+    for (const it of cards.children) it.classList.remove('jobs-document-upload-redesign-card__container--selected');
+    cards.insertAdjacentHTML('afterbegin', '<div class="jobs-document-upload-redesign-card__container jobs-document-upload-redesign-card__container--selected"><h3></h3><input type="radio" name="resume" checked></div>');
+    cards.querySelector('h3').textContent = file.files[0].name;
+  }, 300);
+  const city = root.querySelector('#city');
+  if (city) city.oninput = () => setTimeout(() => {
+    const places = root.querySelector('#places');
+    places.innerHTML = '';
+    for (const name of city.value ? ['Bengaluru, Karnataka, India', 'Bengaluru Rural, Karnataka, India'] : []) {
+      const it = document.createElement('div');
+      it.setAttribute('role', 'option');
+      it.textContent = name;
+      it.onclick = () => { city.value = name; places.innerHTML = ''; };
+      places.append(it);
+    }
+  }, 150);
+  root.querySelector('#go').onclick = (event) => {
+    if (${variant === 'hand'} && !event.isTrusted) return;
+    if (${variant === 'refused'} && root.querySelector('#years')) {
+      root.querySelector('#years + .wrong').innerHTML = '<div class="artdeco-inline-feedback--error" role="alert">Enter a whole number between 5 and 99</div>';
+      return;
+    }
+    keep();
+    if (!last) return setTimeout(() => open(index + 1), 200);
+    ${after(variant, 'sent(data)', `show('<div role="dialog"><h2>Application sent</h2><p>Your application was sent to Brindlecart!</p><button>Done</button></div>')`)}
+  };
+};
+document.querySelector('.jobs-apply-button').onclick = () => setTimeout(() => {
+  if (${variant !== 'reminder'}) return open(0);
+  show('<div role="dialog"><h2>Job search safety reminder</h2><button>Continue applying</button></div>');
+  root.querySelector('button').onclick = (event) => { if (event.isTrusted) open(0); };
+}, 200);`,
+  );
+}
+
+const INDEED = 'https://smartapply.indeed.com/beta/indeedapply/form';
+/** The job on Indeed. Put together from open-source projects, not seen by us. */
+function indeed(variant: Variant): string {
+  if (variant === 'elsewhere') {
+    return page(`<a href="${COMPANY}"><span>Apply on company site</span></a>`);
+  }
+  if (variant === 'follow') {
+    return page(`<a href="${addressOf('lever', 'ok')}">Apply on company site</a>`);
+  }
+  if (variant === 'already') return page('<button disabled>Applied</button>');
+  return page(
+    `<button id="indeedApplyButton" data-testid="viewjob-indeed-apply">Apply now</button>${variant === 'captcha' ? CHALLENGE : ''}`,
+    `document.querySelector('#indeedApplyButton').onclick = () => location.assign('${INDEED}/contact-info?v=${variant}');`,
+  );
+}
+/** Its form: a page for each step. */
+function indeedStep(url: URL): string | null {
+  const variant = VARIANTS.find((it) => it === url.searchParams.get('v'));
+  const here = url.pathname.split('/form/')[1] ?? '';
+  if (!variant) return null;
+  if (here === 'post-apply')
+    return page('<main><h1>Your application has been submitted!</h1></main>');
+  const text = (id: string, label: string, value = '') =>
+    `<div><label for="${id}">${label} *</label><input id="${id}" name="${id}" value="${value}" required></div>`;
+  const radio = (id: string, label: string, options: string[]) =>
+    `<fieldset><legend>${label} *</legend>${options
+      .map(
+        (it) => `<label><input type="radio" name="${id}" value="${it}"><span>${it}</span></label>`,
+      )
+      .join('')}</fieldset>`;
+  const steps: [string, string][] = [
+    [
+      'contact-info',
+      `<h1>Add your contact information</h1>${text('first', 'First name', 'M')}${text('last', 'Last name')}${text('email', 'Email', 'meera@example.com')}${text('phone', 'Phone number')}`,
+    ],
+    ...(variant === 'no-resume'
+      ? []
+      : ([
+          [
+            'resume-selection',
+            '<h1>Add a resume for the employer</h1><div class="cards"><div><input type="radio" name="resume" checked><span>Old-Resume.pdf</span></div></div><label>Upload a resume<input type="file" name="file"></label>',
+          ],
+        ] as [string, string][])),
+    ['resume-module/profile-skills', '<h1>Add skills to your profile</h1><button>Skip</button>'],
+    [
+      'questions/1',
+      `<h1>Answer these questions from the employer</h1>${radio('q1', 'What is your notice period?', ['15 days', '30 days', '60 days'])}
+      ${text('years', YEARS, '4')}<div class="wrong"></div>
+      ${variant === 'question' ? radio('q2', QUESTION, CITIES) : ''}
+      ${variant === 'buttons' ? `<div><label>${NIGHTS}<span aria-hidden="true">*</span></label><button type="button">Yes</button><button type="button">No</button></div>` : ''}
+      ${variant === 'second-file' ? '<div><label for="cover">Cover letter *</label><input id="cover" type="file" required></div>' : ''}`,
+    ],
+    ['review-module', '<h1>Please review your application</h1><p>Meera Sample</p>'],
+  ];
+  const index = steps.findIndex(([path]) => path === here);
+  const step = steps[index];
+  if (!step) return null;
+  const isLast = index === steps.length - 1;
+  const next = isLast
+    ? '<button data-testid="submit-application-button">Submit your application</button>'
+    : '<button data-testid="continue-button">Continue</button>';
+  return page(
+    `<main>${step[1]}<button data-testid="hp-continue-button-1" style="opacity:0;position:absolute;left:-9999px">Continue</button>${next}</main>`,
+    `
+const data = JSON.parse(sessionStorage.getItem('data') ?? '{}');
+const go = (path) => location.assign('${INDEED}/' + path + '?v=${variant}');
+document.querySelector('[data-testid^=hp-]').onclick = () => sent({ bot: true });
+const file = document.querySelector('input[name=file]');
+if (file) file.onchange = () => setTimeout(() => {
+  document.querySelector('.cards').insertAdjacentHTML('afterbegin', '<div><input type="radio" name="resume"><span></span></div>');
+  document.querySelector('.cards span').textContent = file.files[0].name;
+}, 300);
+const button = document.querySelector('[data-testid=continue-button],[data-testid=submit-application-button]');
+button.onclick = (event) => {
+  if (${variant === 'hand'} && !event.isTrusted) return;
+  if (${isLast}) {
+    if (!event.isTrusted) return sent({ byScript: true });
+    ${after(variant, 'sent(data)', "go('post-apply')")}
+    return;
+  }
+  if (${variant === 'refused'} && document.querySelector('#years')) {
+    document.querySelector('#years').setAttribute('aria-invalid', 'true');
+    document.querySelector('.wrong').textContent = 'Enter 5 or more';
+    return;
+  }
+  for (const it of document.querySelectorAll('input:not([type=file])')) {
+    if (it.name === 'resume') { if (it.checked) data.chosen = it.parentElement.textContent; }
+    else if (it.type !== 'radio' || it.checked) data[it.name] = it.value;
+  }
+  sessionStorage.setItem('data', JSON.stringify(data));
+  setTimeout(() => go('${steps[index + 1]?.[0] ?? ''}'), 200);
+};
+const skip = [...document.querySelectorAll('button')].find((it) => it.textContent === 'Skip');
+if (skip) skip.onclick = () => go('${steps[index + 1]?.[0] ?? ''}');`,
+  );
+}
+
 const FORMS: Record<RunnerSite, (variant: Variant) => string> = {
-  ...{ greenhouse, lever, ashby, naukri },
+  ...{ greenhouse, lever, ashby, naukri, linkedin, indeed },
 };
 
 /** The page at an address, or null when the copies have none there. */
@@ -298,6 +532,8 @@ export function pageAt(address: string): string | null {
   if (url.pathname.endsWith('/thanks')) {
     return page('<h3 data-qa="msg-submit-success">Application submitted!</h3>');
   }
+  if (address === COMPANY) return page('<button>Apply here</button>');
+  if (url.hostname === 'smartapply.indeed.com') return indeedStep(url);
   const site = (Object.keys(PATHS) as RunnerSite[]).find(
     (key) => PATHS[key] === `${url.origin}${url.pathname}`,
   );

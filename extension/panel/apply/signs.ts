@@ -1,4 +1,4 @@
-import { all, isSeen, one, textOf } from './dom';
+import { all, deep, isSeen, one, textOf } from './dom';
 import type { Stop } from './recipe';
 
 /**
@@ -41,10 +41,23 @@ export function code(): boolean {
 
 export const signIn = (): boolean =>
   all<HTMLInputElement>('input[type=password]').some(isSeen) ||
-  /^\/(nlogin|login|signin|sign-in)(\/|$)/.test(location.pathname);
+  /^\/(nlogin|login|signin|sign-in|authwall|uas\/login|checkpoint\/lg|auth|account\/login)(\/|$)/.test(
+    location.pathname,
+  );
 
-const LIMIT =
-  /reached (the|your) (maximum|limit|daily limit|application limit|monthly limit)|daily (quota|limit) (has been |is )?(expired|over|reached|exceeded)|too many (requests|applications)|unusual (activity|traffic)|(account|profile) (has been |is )?(temporarily )?(restricted|suspended|blocked)|you have been blocked|access denied/;
+const LIMIT = new RegExp(
+  [
+    'reached (the|your) (maximum|limit|daily limit|application limit|monthly limit)',
+    'daily (quota|limit) (has been |is )?(expired|over|reached|exceeded)',
+    'too many (requests|applications)',
+    'unusual (activity|traffic)',
+    // LinkedIn, in several wordings. The pause is there against tools like this one.
+    'easy apply limit|limit daily submissions|continue applying tomorrow',
+    'applying (at a|too) fast|paused easy apply|safeguard against automated',
+    '(account|profile) (has been |is )?(temporarily )?(restricted|suspended|blocked)',
+    'you have been blocked|access denied',
+  ].join('|'),
+);
 const PERSON =
   /verify (that )?you are (a )?human|are you a (robot|human)|checking your browser|just a moment/;
 
@@ -53,7 +66,7 @@ const PERSON =
  * well be about "unusual activity". A page with next to nothing on it is read whole.
  */
 export function announced(): string {
-  const parts = all('h1,h2,[role=alert],[role=alertdialog],[role=dialog],[aria-live=assertive]')
+  const parts = deep('h1,h2,[role=alert],[role=alertdialog],[role=dialog],[aria-live=assertive]')
     .filter(isSeen)
     .map(textOf);
   const whole = document.body?.innerText ?? '';
@@ -66,7 +79,9 @@ export function announced(): string {
 export function stopSign(): Stop | null {
   const said = announced();
   if (LIMIT.test(said)) return { reason: 'blocked' };
-  if (captcha() || PERSON.test(said)) return { reason: 'captcha' };
+  // LinkedIn keeps its checks of an account under this path.
+  const isChecked = /^\/checkpoint\/(?!lg)/.test(location.pathname);
+  if (captcha() || isChecked || PERSON.test(said)) return { reason: 'captcha' };
   if (signIn()) return { reason: 'sign_in' };
   if (code()) return { reason: 'code' };
   return null;

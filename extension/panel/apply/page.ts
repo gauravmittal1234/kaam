@@ -3,7 +3,7 @@
  * in the open, and presses only when it is told to, once. It sends Rolish nothing itself.
  */
 import type { RunnerSite } from './contract';
-import { all, goOn, halt, Halted, isHalt, leftOver, wait } from './dom';
+import { all, goOn, halt, Halted, isHalt, leftOver, until, wait } from './dom';
 import {
   fieldOf,
   fieldValue,
@@ -15,10 +15,12 @@ import {
 } from './match';
 import type { Again, Fill, FromPage, Halt, Told } from './messages';
 import {
-  isStop,
+  fileNameFor,
   toFile,
   type Control,
   type Heard,
+  type Leave,
+  type Press,
   type Recipe,
   type Stop,
   type Talk,
@@ -26,12 +28,17 @@ import {
 import { ashby } from './recipes/ashby';
 import { greenhouse } from './recipes/greenhouse';
 import { lever } from './recipes/lever';
+import { indeed } from './recipes/indeed';
+import { linkedin } from './recipes/linkedin';
 import { naukri } from './recipes/naukri';
 import { showSign, type SignState } from './sign';
 import { captcha, code, stopSign, wrongFields } from './signs';
-import { isOnSite } from './sites';
+import { describeForm } from './details';
+import { APPLY_SITES, isOnSite, placeOf } from './sites';
 
-const RECIPES: Record<RunnerSite, Recipe> = { greenhouse, lever, ashby, naukri };
+const RECIPES: Record<RunnerSite, Recipe> = {
+  ...{ greenhouse, lever, ashby, naukri, linkedin, indeed },
+};
 
 const say = async (message: FromPage): Promise<Told> =>
   ((await chrome.runtime.sendMessage(message)) as Told | undefined) ?? { do: 'nothing' };
@@ -50,47 +57,117 @@ async function fillOne(control: Control, told: Fill): Promise<'done' | 'ask' | '
   const options = control.kind === 'text' ? [] : await control.options();
   const plan = planFor({ ...control, options }, told.fields, told.answers);
   if (plan.do === 'fill' && (await control.put(plan.values))) return 'done';
-  if (control.choose && !isSensitive(control.label)) {
+  if (!isSensitive(control.label)) {
     const key = control.field ?? fieldOf(control.label);
     const value = key ? fieldValue(key, told.fields) : null;
-    if (value && (await control.choose(value))) return 'done';
+    if (value && (await control.choose?.(value))) return 'done';
+    // A portal fills in what they told it before, in their own account. That is their answer.
+    if (plan.do !== 'fill' && APPLY_SITES[told.site].needsAccount && control.current?.()) {
+      return 'done';
+    }
   }
   return control.isRequired ? 'ask' : 'skip';
 }
 
-type Filled = 'ready' | 'already' | (Stop & { questions?: Question[] });
+type Filled = 'ready' | 'already' | Leave | (Stop & { questions?: Question[] });
+const STEPS = 20;
+/** How long a step waits for their hand. */
+const HAND = 3.5 * 60_000;
+
+const press: Press = async (onward, look) => {
+  if (onward) {
+    if (isHalt()) throw new Halted();
+    // Whatever a recipe hands over: the last button has its own road, further down.
+    if (onward === RECIPES[current].button()) throw new Error('This is the last press.');
+    onward.click();
+    const found = await until(look, 8000);
+    if (found) return found;
+  }
+  sign('next');
+  await say({ kind: 'apply:step', isWaiting: true });
+  const later = await until(look, HAND);
+  sign('filling');
+  await say({ kind: 'apply:step', isWaiting: false });
+  return later;
+};
+
 async function fill(recipe: Recipe, told: Fill): Promise<Filled> {
   // Before anything else, and again after every step that takes time.
   const before = stopSign();
   if (before) return before;
-  const opened = await recipe.open();
+  const opened = await recipe.open(press);
   if (opened === 'already') return 'already';
   const stop = stopSign();
   if (stop) return stop;
-  if (isStop(opened)) return opened;
-  const form = recipe.form();
-  if (!form) return { reason: 'changed_page' };
+  if (opened !== 'form') return opened;
 
-  if (recipe.attach) {
-    if (!told.resume || !(await recipe.attach(toFile(told.resume)))) {
-      return stopSign() ?? { reason: 'changed_page', detail: 'no_resume' };
+  let { isAttached } = told;
+  for (let count = 0; count < STEPS; count += 1) {
+    const form = recipe.form();
+    if (!form) return stopSign() ?? { reason: 'changed_page' };
+    if (recipe.attach && !isAttached && (!recipe.next || recipe.takesFileHere?.())) {
+      const { resume, company } = told;
+      const name = resume && (recipe.next ? fileNameFor(resume.name, company) : resume.name);
+      if (!resume || !name || !(await recipe.attach(toFile({ ...resume, name })))) {
+        return stopSign() ?? { reason: 'changed_page', detail: 'no_resume' };
+      }
+      isAttached = true;
+      if (recipe.next) await say({ kind: 'apply:step', isAttached });
     }
+    const stopped = await fillStep(recipe, form, told);
+    if (stopped) return stopped;
+    if (recipe.button()) {
+      // A form that never asked for the resume would send another one, or none.
+      if (recipe.attach && !isAttached) return { reason: 'changed_page', detail: 'no_resume' };
+      recipe.tidy?.();
+      return 'ready';
+    }
+    const next = recipe.next?.();
+    if (!next) return { reason: 'changed_page' };
+    const here = recipe.step?.();
+    const moved = await press(next, () => {
+      if (stopSign()) return 'stop';
+      if (recipe.wrong?.().length) return 'wrong';
+      return recipe.form() && recipe.step?.() !== here ? 'on' : null;
+    });
+    if (moved === null) return { reason: 'changed_page', detail: 'slow' };
+    if (moved === 'stop') return stopSign() ?? { reason: 'changed_page' };
+    if (moved === 'wrong') return ask(recipe.wrong?.() ?? []);
+    await say({ kind: 'apply:step' });
   }
-  const unanswered: Question[] = [];
+  return { reason: 'changed_page' };
+}
+
+const questionOf = async (control: Control) =>
+  toAsk({
+    label: control.label,
+    options: control.kind === 'text' ? [] : await control.options(),
+  });
+const ask = async (controls: Control[]): Promise<Stop & { questions?: Question[] }> => ({
+  reason: 'question',
+  questions: await Promise.all(controls.slice(0, QUESTIONS_MAX).map(questionOf)),
+});
+
+/** What is in front now. Null: all of it is filled in, and the page has nothing against it. */
+async function fillStep(
+  recipe: Recipe,
+  form: HTMLElement,
+  told: Fill,
+): Promise<(Stop & { questions?: Question[] }) | null> {
+  const unanswered: Control[] = [];
   let isByHand = false;
   if (recipe.attach) {
     const controls = recipe.controls(form);
     // A form in which we see no name and no address is not the one we know.
-    if (
-      !['email', 'full'].some((key) => controls.some((it) => it.field === key)) &&
-      !controls.some((it) => it.field === 'first')
-    ) {
-      return { reason: 'changed_page' };
-    }
+    const isKnown = controls.some(
+      ({ field }) => field && ['email', 'full', 'first'].includes(field),
+    );
+    if (!recipe.next && !isKnown) return { reason: 'changed_page' };
     // An answer can bring up another question, so the form is read again until nothing is new.
     const met = new Set<string>();
     for (let round = 0; round < 4; round += 1) {
-      const fresh = named([...recipe.controls(form), ...leftOver(form, blocksOf(form))]).filter(
+      const known = recipe.known?.(form) ?? blocksOf(form);
+      const fresh = named([...recipe.controls(form), ...leftOver(form, known)]).filter(
         ([name]) => !met.has(name),
       );
       if (fresh.length === 0) break;
@@ -100,8 +177,7 @@ async function fill(recipe: Recipe, told: Fill): Promise<Filled> {
         if ((await fillOne(control, told)) === 'ask') {
           // An answer given in Rolish would not help: nobody here could put it in.
           if (control.byHand) isByHand = true;
-          const options = control.kind === 'text' ? [] : await control.options();
-          unanswered.push(toAsk({ label: control.label, options }));
+          unanswered.push(control);
         }
       }
     }
@@ -109,14 +185,11 @@ async function fill(recipe: Recipe, told: Fill): Promise<Filled> {
   const after = stopSign();
   if (after) return after;
   if (isByHand) return { reason: 'changed_page', detail: 'by_hand' };
-  if (unanswered.length > 0) {
-    return { reason: 'question', questions: unanswered.slice(0, QUESTIONS_MAX) };
-  }
+  if (unanswered.length > 0) return ask(unanswered);
   // The page may have changed something back, or thinks a value is wrong.
   await wait(300);
   if (recipe.attach && wrongFields(form).length > 0) return { reason: 'changed_page' };
-  if (!recipe.button()) return { reason: 'changed_page' };
-  return 'ready';
+  return null;
 }
 /** Two fields may have the same words over them: the first and the second of that name. */
 function named(controls: Control[]): [string, Control][] {
@@ -134,6 +207,17 @@ const blocksOf = (form: HTMLElement) =>
     form,
   );
 
+/** For the panel, so that they can send it to us. Never the reason that something fails. */
+let theirFields: Record<string, string> = {};
+function describe(): string {
+  try {
+    const root = RECIPES[current].form() ?? document.body;
+    return describeForm(root, placeOf(current).name, theirFields);
+  } catch {
+    return '';
+  }
+}
+
 async function needs(stop: Stop & { questions?: Question[] }, isUnsent: boolean): Promise<void> {
   sign(stop.reason === 'question' ? 'question' : 'yours');
   const mine = turn;
@@ -143,6 +227,7 @@ async function needs(stop: Stop & { questions?: Question[] }, isUnsent: boolean)
     isUnsent,
     ...(stop.detail ? { detail: stop.detail } : {}),
     ...(stop.questions ? { questions: stop.questions } : {}),
+    ...(stop.reason === 'changed_page' ? { form: describe() } : {}),
   });
   if (mine === turn) await lookOn(null);
 }
@@ -167,9 +252,15 @@ let current: RunnerSite = 'greenhouse';
 
 async function watch(recipe: Recipe, told: Extract<Told, { do: 'watch' }>): Promise<void> {
   const { isResumed } = told;
-  const atWork = isResumed || recipe.talk ? 'answering' : 'checking';
   hasPressed = true;
-  sign(atWork);
+  let shown: SignState | null = null;
+  const show = (state: SignState) => {
+    if (state !== shown) sign((shown = state));
+  };
+  const showWork = () => {
+    if (!isHalt()) show(isResumed || recipe.talk ? 'answering' : 'checking');
+  };
+  showWork();
   let { until: end } = told;
   let isWaiting = false;
   for (;;) {
@@ -184,24 +275,65 @@ async function watch(recipe: Recipe, told: Extract<Told, { do: 'watch' }>): Prom
     if (waits && !isWaiting) {
       // It is theirs to solve, here, in the page. We only wait, and look for the confirmation.
       isWaiting = true;
-      sign('yours');
+      show('yours');
       const answer = await say({ kind: 'apply:waits', reason: waits });
       if (answer.do === 'watch') end = answer.until;
     }
     if (!waits) {
-      if (isWaiting) sign(atWork);
       isWaiting = false;
+      showWork();
       const stop = stopSign();
       if (stop?.reason === 'blocked') return needs(stop, true);
       const heard = await talk(recipe, told);
       if (heard?.said === 'needs') return needs(heard, true);
     }
     if (Date.now() > end) {
-      sign('unsure');
+      show('unsure');
       await say({ kind: 'apply:silent' });
-      return;
+      // It may still come, or they may still press.
+      return lookOn(null);
     }
     await wait(400);
+  }
+}
+
+/**
+ * All is ready, and the last press is theirs. Rolish knows it as "needs you". Where a site asks
+ * more after that press, their answers go on being given, and what is missing they write there.
+ */
+async function handOver(recipe: Recipe, told: Talk): Promise<void> {
+  isOver = true;
+  hasPressed = true;
+  const mine = turn;
+  let shown: SignState | null = null;
+  const show = (state: SignState) => {
+    if (state !== shown && !isHalt()) sign((shown = state));
+  };
+  let isTalking = true;
+  let pressedAt = 0;
+  for (const end = Date.now() + LOOK_ON; Date.now() < end && mine === turn; await wait(400)) {
+    const proof = recipe.confirmed();
+    if (proof) {
+      sign('sent');
+      await say({ kind: 'apply:confirmed', proof });
+      return;
+    }
+    if (captcha() || code()) {
+      show('yours');
+    } else if (recipe.isAsking?.()) {
+      if (isTalking) show('answering');
+      const heard = isTalking ? await talk(recipe, told) : undefined;
+      if (heard?.said === 'needs') {
+        isTalking = false;
+        show('question');
+      }
+    } else if (recipe.button()) {
+      pressedAt = 0;
+      show(recipe.talk ? 'apply' : 'check');
+    } else {
+      pressedAt ||= Date.now();
+      show(Date.now() - pressedAt < 60_000 ? 'checking' : 'unsure');
+    }
   }
 }
 
@@ -216,6 +348,17 @@ async function talk(recipe: Recipe, told: Talk): Promise<Heard | undefined> {
   }
 }
 
+/** To the company's own page. The worker sees where it leads, and goes on there or stops. */
+async function leave(link: HTMLElement): Promise<void> {
+  const href =
+    link instanceof HTMLAnchorElement && link.href.startsWith('https:') ? link.href : null;
+  sign('left');
+  const told = await say({ kind: 'apply:away', href });
+  if (told.do === 'leave') link.click();
+  // The signs of life go on, so that the worker does not wait for a page that never opens.
+  await wait(35_000);
+}
+
 async function work(told: Told): Promise<void> {
   if (told.do === 'theirs') {
     current = told.site;
@@ -227,6 +370,7 @@ async function work(told: Told): Promise<void> {
   }
   if (told.do !== 'fill' || !isOnSite(told.site, location.href)) return;
   current = told.site;
+  theirFields = told.fields;
   const recipe = RECIPES[told.site];
   sign('filling');
   const filled = await fill(recipe, told);
@@ -235,10 +379,13 @@ async function work(told: Told): Promise<void> {
     await say({ kind: 'apply:confirmed', proof: 'The site says you have already applied' });
     return;
   }
-  if (filled !== 'ready') return needs(filled, true);
+  if (filled !== 'ready') return 'leave' in filled ? leave(filled.leave) : needs(filled, true);
   if (isHalt()) throw new Halted();
   sign('sending');
   const next = await say({ kind: 'apply:ready' });
+  const { site, fields, answers } = told;
+  const looking = { do: 'watch', site, fields, answers, isResumed: false } as const;
+  if (next.do === 'yours') return handOver(recipe, looking);
   if (next.do !== 'press' || isHalt() || hasPressed) {
     sign('stopped');
     if (next.do === 'press') await say({ kind: 'apply:held' });
@@ -250,8 +397,7 @@ async function work(told: Told): Promise<void> {
   if (stop || !button) return needs(stop ?? { reason: 'changed_page' }, true);
   hasPressed = true;
   button.click();
-  const { site, fields, answers } = told;
-  await watch(recipe, { do: 'watch', site, until: next.until, fields, answers, isResumed: false });
+  await watch(recipe, { ...looking, until: next.until });
 }
 
 /** Signs of life keep the worker's clock going, also when Chrome has put it to sleep. */

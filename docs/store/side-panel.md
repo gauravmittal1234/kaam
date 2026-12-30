@@ -57,7 +57,7 @@ Ten minutes, in Chrome on a computer, signed in to Naukri, LinkedIn and Indeed a
 > Notice period, experience by skill and your resume, one press each.
 >
 > APPLY TO THE JOBS YOU APPROVED
-> Off until you switch a site on. For each job you approved in Rolish, it opens the form in a tab you can see, fills in your details, attaches your resume and sends it once. If the form asks something you have not answered, or wants a check or a code, it stops and leaves the page to you. Stop is always there.
+> Off until you switch a site on. For each job you approved in Rolish, it opens the form in a tab you can see, fills in your details and attaches your resume. The first time on a job portal, and always on Indeed, you press send yourself. After that it is sent once for you. Some portals do not allow such tools: the panel tells you before you switch one on. If the form asks something you have not answered, or wants a check or a code, it stops and leaves the page to you. Stop is always there.
 >
 > TODAY
 > Replies, interviews, people to get back to and saved jobs that wait for you.
@@ -81,8 +81,8 @@ Ten minutes, in Chrome on a computer, signed in to Naukri, LinkedIn and Indeed a
 | --- | --- |
 | `sidePanel` | The whole extension is shown in Chrome's side panel, beside the job. |
 | `activeTab` | To read the job, hiring post or profile on the page the person is looking at, only after they click the icon or use its shortcut. |
-| `scripting` | To run two scripts, both in the package. One reads the page in front once, after that click, and changes nothing on it. The other works only in the tab that was opened for a job the person approved, on a site they switched on: it fills in the application form, attaches their resume, presses the send button once and looks for the site's confirmation. A sign on the page says so, with Stop. |
-| `storage` | To keep the connection to the person's Rolish account, which sites they switched on and when, and which application is being sent, so that it is never sent twice. Until the browser closes: what was read on the last click, and how the last applications ended. |
+| `scripting` | To run two scripts, both in the package. One reads the page in front once, after that click, and changes nothing on it. The other works only in the tab that was opened for a job the person approved, on a site they switched on: it fills in the application form, attaches their resume, sends it once and looks for the site's confirmation. The first one on a job portal is sent by the person. If a portal leads to the company's own form, it goes on there. A sign on the page says so, with Stop. |
+| `storage` | To keep the connection to the person's Rolish account, which sites they switched on and when, how many applications went out today, and which application is being sent, so that it is never sent twice. Until the browser closes: what was read on the last click, and how the last applications ended. |
 | `alarms` | Once a minute while a site is switched on: to see whether an approved job waits, and to end an application that got stuck. Chrome puts the extension to sleep, and this wakes it. With every site off, or after Stop, there is no alarm. |
 | Optional hosts: named job sites (LinkedIn, Naukri, IIMJobs and the others in the manifest) | Asked for inside the panel, never when it is installed. With them, the button "Read this one" in the panel can read the job in front after the person moves to another site. It still reads only on a press, and works without them through the icon. For applying, each switch asks for its own sites alone, after the panel has said what those sites' rules are. |
 | Host: `https://app.rolish.in/*` | The person's own Rolish account, where jobs are compared and saved, and from where approved jobs, the person's answers and their resume come. It is the only server the extension itself talks to. What is put into a form goes to that site, as if the person had typed it. |
@@ -93,7 +93,7 @@ Ten minutes, in Chrome on a computer, signed in to Naukri, LinkedIn and Indeed a
 
 - Personally identifiable information: yes. The first name of the account, and the name, job title, profile address and email address of a person they choose to save. For applying: the person's own name, email, phone, city, links, answers and resume, taken from their Rolish account and put into the form of a job they approved.
 - Personal communications: no.
-- Website content: yes. The text of a job or hiring post on the page they click on. While applying: the questions of the form that have no answer yet, and the site's words that it has the application. Never a cookie or a password.
+- Website content: yes. The text of a job or hiring post on the page they click on. While applying: the questions of the form that have no answer yet, and the site's words that it has the application. Never a cookie or a password. If a form is not as expected, how it is built can be copied by the person on a press; it is sent nowhere by itself.
 - Authentication information: yes. The token that connects this browser.
 - Web history: no. The address of a page is sent only with a job, a post or a profile they clicked on.
 - Location, health, financial information, user activity: no. Pay is the person's own answer for forms: shown on a press, or put into a form that asks for it if they saved an answer to that question. The extension does not collect it.
