@@ -6,49 +6,78 @@ import { startPanel, type PanelWorld, type SitePage } from './panel-world';
 
 /**
  * Makes the pictures of the side panel for the set-up page and the Chrome Web Store, from the
- * panel itself: `PICTURES=1 npm run test:e2e:extension -- panel-pictures.spec.ts`. The opening is
- * one that Razorpay had on its own careers page on 30 December 2026, told in our words. The
- * people are examples, and the pictures say so.
+ * panel itself: `PICTURES=1 npm run test:e2e:extension -- panel-pictures.spec.ts`.
+ *
+ * The first is a real opening on Razorpay's own careers page. Its text is asked for when the
+ * picture is made, so that what the panel says about it is true, and nothing is made once it has
+ * closed. No person stands there. In every picture with a person the company is ours: Brindlecart.
  */
 test.skip(process.env.PICTURES !== '1', 'Only when the pictures are to be made again.');
 
 const APP = path.resolve(__dirname, '../src/modules/panel/pictures');
 const STORE = path.resolve(__dirname, '../../docs/store/pictures');
-const JOB = 'https://job-boards.greenhouse.io/razorpaysoftwareprivatelimited/jobs/4749341005';
+const BOARD = 'https://job-boards.greenhouse.io';
+const REAL = { board: 'razorpaysoftwareprivatelimited', id: 4749341005 };
+const OURS = `${BOARD}/brindlecart/jobs/1001`;
+
+const jobPage = (url: string, posting: { title: string } & Record<string, unknown>): SitePage => ({
+  url,
+  html: `<title>${posting.title}</title><h1>${posting.title}</h1><script type="application/ld+json">${JSON.stringify(
+    {
+      '@type': 'JobPosting',
+      ...posting,
+    },
+  ).replaceAll('<', '\\u003c')}</script>`,
+});
+
+/** The real opening as it is today, from the address Greenhouse gives everybody for this. */
+async function realJob(): Promise<SitePage> {
+  const answer = await fetch(
+    `https://boards-api.greenhouse.io/v1/boards/${REAL.board}/jobs/${REAL.id}`,
+  );
+  if (!answer.ok) throw new Error('That opening has closed: choose another real one.');
+  const job = (await answer.json()) as {
+    title: string;
+    location: { name: string };
+    content: string;
+  };
+  return jobPage(`${BOARD}/${REAL.board}/jobs/${REAL.id}`, {
+    title: job.title,
+    hiringOrganization: { name: 'Razorpay' },
+    jobLocation: { address: { addressLocality: job.location.name } },
+    description: job.content,
+  });
+}
 
 const PAGES = {
-  job: {
-    url: JOB,
-    html: `<title>Senior Product Manager</title><h1>Senior Product Manager</h1>
-      <script type="application/ld+json">${JSON.stringify({
-        '@type': 'JobPosting',
-        title: 'Senior Product Manager',
-        hiringOrganization: { name: 'Razorpay' },
-        jobLocation: { address: { addressLocality: 'Bengaluru' } },
-        description: `<p>Payments products for small businesses, from first idea to revenue.</p><ul>
-          <li>Meet small-business customers often and turn what they need into a plan.</li>
-          <li>Own the product and its go-to-market, with a small engineering team.</li>
-          <li>Run several experiments at once, with user research, and read the numbers in SQL.</li>
-          </ul>`,
-      })}</script>`,
-  },
+  job: jobPage(OURS, {
+    title: 'Senior Product Manager',
+    hiringOrganization: { name: 'Brindlecart' },
+    jobLocation: { address: { addressLocality: 'Bengaluru' } },
+    description: `<p>Checkout and payments for small shops, from first idea to revenue.</p><ul>
+      <li>Meet shop owners often and turn what they need into a plan.</li>
+      <li>Run experiments, and read the numbers in SQL.</li></ul>`,
+  }),
   post: {
     url: 'https://www.linkedin.com/feed/update/urn:li:activity:7100000000000000009/',
     html: `<title>Post</title><main><div data-urn="urn:li:activity:7100000000000000009">
-      <a href="https://www.linkedin.com/in/example-person"><span class="update-components-actor__title"><span aria-hidden="true">Kavya Nair</span></span></a>
-      <span class="update-components-actor__description">Product Lead at Razorpay</span>
-      <div class="update-components-text">We are hiring a Senior Product Manager in Bengaluru, to build for small businesses.<br><br>You will own the product and its go-to-market, run experiments and talk to customers.<br><br>Apply on our careers page, or send me a message with two lines on what you have built.</div>
-      <a href="${JOB}">Apply</a></div></main>`,
+      <a href="https://www.linkedin.com/in/example-person"><span class="update-components-actor__title"><span aria-hidden="true">Meera Iyer</span></span></a>
+      <span class="update-components-actor__description">Head of Product at Brindlecart</span>
+      <div class="update-components-text">We are hiring a Senior Product Manager in Bengaluru, to build for small shops.<br><br>You will own the product and its go-to-market, run experiments and talk to customers.<br><br>Apply on our careers page, or send me a message with two lines on what you have built.</div>
+      <a href="${OURS}">Apply</a></div></main>`,
   },
 } satisfies Record<string, SitePage>;
 
+let real: SitePage;
 let world: PanelWorld;
 test.beforeAll(() => {
   mkdirSync(APP, { recursive: true });
   mkdirSync(STORE, { recursive: true });
+  mkdirSync('test-results', { recursive: true });
 });
 test.beforeEach(async ({ baseURL }) => {
-  world = await startPanel(baseURL as string, Object.values(PAGES));
+  real = await realJob();
+  world = await startPanel(baseURL as string, [real, ...Object.values(PAGES)]);
 });
 test.afterEach(() => world.stop());
 
@@ -105,12 +134,12 @@ test('make the pictures', async () => {
   await dressUp(email);
   await connect();
   await panel.setViewportSize({ width: 380, height: 640 });
-  const take = async (name: string) => {
+  const take = async (name: string, folder = APP) => {
     // No button looks pressed or pointed at in a picture.
     await panel.mouse.move(0, 0);
     await panel.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
     await panel.waitForTimeout(400);
-    const file = path.join(APP, `${name}.png`);
+    const file = path.join(folder, `${name}.png`);
     await panel.screenshot({ path: file });
     return file;
   };
@@ -119,19 +148,26 @@ test('make the pictures', async () => {
   await expect(panel.getByText('Check it before you save')).toBeVisible();
   const post = await take('post');
 
+  await clickIconOn(real);
+  await expect(panel.locator('.fit')).toBeVisible();
+  // For the set-up page a shorter one, so that the button is in it.
+  await panel.setViewportSize({ width: 380, height: 500 });
+  await take('job');
+  await panel.setViewportSize({ width: 380, height: 640 });
+  await panel.getByRole('button', { name: /more reasons?$/ }).click();
+  const job = await take('job-long', 'test-results');
+
   await clickIconOn(PAGES.job);
   await expect(panel.locator('.fit')).toBeVisible();
-  const job = await take('job');
-
   await panel.getByRole('button', { name: 'Save this job' }).click();
   await expect(panel.getByText('Saved from Greenhouse')).toBeVisible();
   await panel.getByRole('button', { name: 'Add', exact: true }).click();
-  await panel.getByLabel('Their name').fill('Kavya Nair');
-  await panel.getByLabel('Job title').fill('Product Lead');
+  await panel.getByLabel('Their name').fill('Meera Iyer');
+  await panel.getByLabel('Job title').fill('Head of Product');
   await panel.getByLabel('In 3 days').check({ force: true });
   await panel.getByRole('button', { name: 'Add to this job' }).click();
-  await panel.getByRole('button', { name: 'Words to send to Kavya Nair' }).click();
-  await expect(panel.getByLabel(/^Up to 300 letters/)).toHaveValue(/Kavya/);
+  await panel.getByRole('button', { name: 'Words to send to Meera Iyer' }).click();
+  await expect(panel.getByLabel(/^Up to 300 letters/)).toHaveValue(/Meera/);
   await panel.evaluate(() => {
     const app = document.getElementById('app') as HTMLElement;
     const people = [...app.querySelectorAll('h2')].find(

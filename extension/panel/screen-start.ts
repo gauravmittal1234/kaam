@@ -1,3 +1,4 @@
+import { READS_LINKEDIN } from './switches';
 import { h } from '../src/dom';
 import { CONNECT_PAGE, LIMITS } from './contract';
 import { icon, mark } from './draw';
@@ -92,9 +93,15 @@ export const idleScreen = (): Child[] => [
   h(
     'ul',
     { class: 'known' },
-    way('briefcase', 'A job', 'On Naukri, IIMJobs, LinkedIn, Indeed or a company’s own page'),
-    way('chat', 'A hiring post', 'Open it on LinkedIn, or select its words on your feed'),
-    way('user', 'A person', 'Their LinkedIn profile, to add them to a job'),
+    way(
+      'briefcase',
+      'A job',
+      `On Naukri, IIMJobs, ${READS_LINKEDIN ? 'LinkedIn, ' : ''}Indeed or a company’s own page`,
+    ),
+    READS_LINKEDIN
+      ? way('chat', 'A hiring post', 'Open it on LinkedIn, or select its words on your feed')
+      : null,
+    READS_LINKEDIN ? way('user', 'A person', 'Their LinkedIn profile, to add them to a job') : null,
   ),
 ];
 
@@ -102,6 +109,10 @@ const SAID = {
   list: [
     'This is a list of jobs',
     'Open one of them, then press the Rolish icon. One job is read at a time.',
+  ],
+  off: [
+    'Rolish does not read LinkedIn',
+    'Copy what you need from the page and type the job in. Every other job site works with one press.',
   ],
   blocked: [
     'Press the Rolish icon to read this page',

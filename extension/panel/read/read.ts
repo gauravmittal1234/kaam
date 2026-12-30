@@ -2,6 +2,7 @@
  * Reads the page in front of the person, once, when they click the Rolish icon on it. It only
  * looks: it changes nothing, clicks nothing, opens nothing and asks no server for anything.
  */
+import { READS_LINKEDIN } from '../switches';
 import type { JobDraft } from '../contract';
 import {
   companyInHeadline,
@@ -484,9 +485,11 @@ function profilePage(url: URL): PageReading {
 export function readPage(address: string = location.href): PageReading {
   const url = new URL(address);
   const site = siteName(url);
-  const nothing = (kind: 'unknown' | 'list'): PageReading => ({
+  const nothing = (kind: 'unknown' | 'list' | 'off'): PageReading => ({
     ...{ kind, site, url: plainAddress(url), job: null, person: null },
   });
+  // Before anything on the page is looked at.
+  if (!READS_LINKEDIN && isOn(url, 'linkedin.com')) return nothing('off');
   const kind = kindByAddress(url);
   if (kind === 'profile') return profilePage(url);
   if (isOn(url, 'linkedin.com') && kind !== 'job') {

@@ -79,8 +79,8 @@ test('a job, a hiring post and a person go from their pages into Rolish', async 
   await clickIconOn(PAGES.post);
   await expect(panel.getByRole('heading', { name: 'Check it before you save' })).toBeVisible();
   await expect(panel.getByLabel('Job title')).toHaveValue('Senior Product Manager');
-  await expect(panel.getByLabel('Company')).toHaveValue('Meesho');
-  await expect(panel.getByLabel('How to apply')).toHaveValue(/hiring@meesho\.example/);
+  await expect(panel.getByLabel('Company')).toHaveValue('Brindlecart');
+  await expect(panel.getByLabel('How to apply')).toHaveValue(/hiring@brindlecart\.example/);
   await shot(panel, '10-post');
   await panel.getByLabel('Job title').fill('Senior Product Manager, Supply');
   await panel.getByRole('button', { name: 'Save the job and the person' }).click();
@@ -92,7 +92,9 @@ test('a job, a hiring post and a person go from their pages into Rolish', async 
   await clickIconOn(PAGES.profile);
   await expect(panel.getByText(/^Hiring manager on Senior Product Manager, Supply/)).toBeVisible();
   await shot(panel, '12-profile');
-  await panel.getByLabel('Which job?').selectOption({ label: 'Senior Product Manager, Meesho' });
+  await panel
+    .getByLabel('Which job?')
+    .selectOption({ label: 'Senior Product Manager, Brindlecart' });
   await panel.getByRole('button', { name: 'Add to this job' }).click();
   await expect(panel.getByRole('heading', { name: 'Write to Meera' })).toBeVisible();
   await shot(panel, '13-profile-added');
@@ -113,7 +115,7 @@ test('a job, a hiring post and a person go from their pages into Rolish', async 
   await expect(app.getByText('Meera Sample').first()).toBeVisible();
   await app.screenshot({ path: 'test-results/panel/20-app-job.png', fullPage: true });
   await app.goto('/tracker');
-  await expect(app.getByText('Meesho').first()).toBeVisible();
+  await expect(app.getByText('Brindlecart').first()).toBeVisible();
   await app.screenshot({ path: 'test-results/panel/21-app-tracker.png' });
   expect(elsewhere).toEqual([]);
 

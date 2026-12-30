@@ -1,5 +1,6 @@
 // Builds the side panel, unpacked, into dist-panel/ (or dist-panel-e2e/ with --e2e).
 //   ROLISH_ORIGIN=https://your-rolish-address node build-panel.mjs
+// ROLISH_PANEL_LINKEDIN=no builds one that reads nothing on LinkedIn.
 import { build } from 'esbuild';
 import { cpSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { checkOrigin, renderManifest } from './scripts/manifest.mjs';
@@ -8,6 +9,11 @@ const root = new URL('./', import.meta.url);
 const folder = process.argv.includes('--e2e') ? 'dist-panel-e2e' : 'dist-panel';
 const outdir = new URL(`${folder}/`, root);
 const origin = checkOrigin(process.env.ROLISH_ORIGIN ?? 'http://localhost:3100');
+const linkedin = process.env.ROLISH_PANEL_LINKEDIN || 'yes';
+if (!['yes', 'no'].includes(linkedin)) {
+  throw new Error(`ROLISH_PANEL_LINKEDIN must be yes or no, not "${linkedin}"`);
+}
+const switches = { __READS_LINKEDIN__: String(linkedin === 'yes') };
 const { version } = JSON.parse(readFileSync(new URL('package.json', root), 'utf8'));
 
 rmSync(outdir, { recursive: true, force: true });
@@ -21,7 +27,11 @@ await build({
   target: 'chrome116',
   minify: true,
   legalComments: 'none',
-  define: { __ROLISH_ORIGIN__: JSON.stringify(origin), __CHUNK_SECONDS__: 'undefined' },
+  define: {
+    __ROLISH_ORIGIN__: JSON.stringify(origin),
+    __CHUNK_SECONDS__: 'undefined',
+    ...switches,
+  },
   logLevel: 'warning',
 });
 // Runs in the page on a click. Its last value is the reading, which Chrome hands back.
@@ -32,6 +42,7 @@ await build({
   bundle: true,
   format: 'iife',
   globalName: 'rolishPage',
+  define: switches,
   footer: { js: 'rolishPage.read();' },
   target: 'chrome116',
   minify: true,
@@ -55,4 +66,6 @@ if (process.argv.includes('--e2e')) {
   );
 }
 writeFileSync(new URL('manifest.json', outdir), JSON.stringify(manifest, null, 2) + '\n');
-console.log(`Built ${folder} for ${origin} (version ${version})`);
+console.log(
+  `Built ${folder} for ${origin} (version ${version}${linkedin === 'no' ? ', without LinkedIn' : ''})`,
+);

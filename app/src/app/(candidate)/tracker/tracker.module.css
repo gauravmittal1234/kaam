@@ -141,6 +141,15 @@
 .status p:first-of-type {
   color: var(--ink2);
 }
+.also {
+  position: relative;
+  z-index: 1;
+  color: var(--ind-press);
+  font: var(--t-label);
+}
+.also:hover {
+  text-decoration: underline;
+}
 /* The steps under the word, as four short bars. Their names are still read out. */
 .meter {
   width: 160px;

@@ -12,7 +12,7 @@ import {
 } from '../panel/read/rules';
 
 const at = (address: string) => new URL(address);
-const post = (text: string, headline = 'Head of Product at Razorpay | Ex-Flipkart') =>
+const post = (text: string, headline = 'Head of Product at Brindlecart | Speaker') =>
   jobFromPost({ text, headline, link: '', url: 'https://www.linkedin.com/x', site: 'LinkedIn' });
 
 describe('addresses', () => {
@@ -72,7 +72,7 @@ Send your resume to talent@razorpay.example with "SPM" in the subject.
 #hiring #productmanager`);
     expect(job).toMatchObject({
       title: 'Senior Product Manager',
-      company: 'Razorpay',
+      company: 'Brindlecart',
       places: 'Bengaluru; Pune',
       experience: '5-8 years',
       pay: '30-45 LPA',
@@ -99,8 +99,8 @@ Send your resume to talent@razorpay.example with "SPM" in the subject.
 
   it('takes the company the post names over the one in the headline', () => {
     expect(
-      post('Join Meesho as a Product Manager. Apply here.', 'Recruiter at TalentCo').company,
-    ).toBe('Meesho');
+      post('Join Brindlecart as a Product Manager. Apply here.', 'Recruiter at TalentCo').company,
+    ).toBe('Brindlecart');
   });
   it('leaves empty what is not said', () => {
     expect(
@@ -114,13 +114,13 @@ Send your resume to talent@razorpay.example with "SPM" in the subject.
 it('reads a headline', () => {
   expect(companyInHeadline('Talent Partner @ CRED • Bengaluru')).toBe('CRED');
   expect(companyInHeadline('Building things')).toBe('');
-  expect(titleInHeadline('Head of Product at Razorpay | Ex-Flipkart')).toBe('Head of Product');
+  expect(titleInHeadline('Head of Product at Brindlecart | Speaker')).toBe('Head of Product');
 });
 
 it('takes a board title apart only where it can', () => {
-  expect(splitBoardTitle('Meesho - Senior Product Manager - Supply (5-8 yrs)')).toEqual({
+  expect(splitBoardTitle('Brindlecart - Senior Product Manager - Supply (5-8 yrs)')).toEqual({
     title: 'Senior Product Manager - Supply',
-    company: 'Meesho',
+    company: 'Brindlecart',
     experience: '5 to 8 years',
   });
   expect(splitBoardTitle('Manager - Strategy (4-7 yrs)')).toMatchObject({

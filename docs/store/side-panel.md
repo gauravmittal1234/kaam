@@ -10,6 +10,23 @@ cd extension && ROLISH_ORIGIN=https://app.rolish.in npm run build:panel && (cd d
 
 The zip is not kept in git. Raise `version` in `extension/package.json` for every upload.
 
+**Without LinkedIn:** put `ROLISH_PANEL_LINKEDIN=no` before `npm run build:panel`. That build reads nothing on LinkedIn; every other site works as before. Set the same in the app's settings, so that its set-up page says the same, and take LinkedIn, the post and the second picture out of the listing below.
+
+## The founder's hand check
+
+Ten minutes, in Chrome on a computer, signed in to Naukri, LinkedIn and Indeed as usual.
+
+1. In `extension/`, run `ROLISH_ORIGIN=https://app.rolish.in npm run build:panel`. The app there must already have this version.
+2. Open `chrome://extensions`, turn on "Developer mode", press "Load unpacked", choose `extension/dist-panel`, and pin Rolish.
+3. Press the Rolish icon: the panel opens on the right and asks for a code. Get one at `app.rolish.in/network/side-panel` and paste it: it connects by itself.
+4. **Naukri:** open one job and press the icon. Title, company, city, experience and pay are those on the page, with "On Naukri", a fit and its reasons.
+5. Press "Save this job": it says "Saved from Naukri". Press the icon again: still one job, already saved.
+6. **LinkedIn job:** open one and press the icon. The same, with "On LinkedIn", and the person who posted it if the page names one.
+7. **LinkedIn hiring post:** open the post by itself and press the icon. "Check it before you save" shows the job and the writer as hiring manager. Correct them, then save both.
+8. **Indeed:** open one job and press the icon. The same as Naukri, with "On Indeed".
+9. In Rolish, Jobs, Saved: every job is there once, with its site, and the writer of the post is under "People on this job".
+10. Anything wrong or empty: send its address and a picture of the panel.
+
 ## Listing
 
 **Name:** Rolish: save and follow jobs
@@ -47,7 +64,7 @@ The zip is not kept in git. Raise `version` in `extension/package.json` for ever
 >
 > Rolish is not connected with Naukri, IIMJobs, LinkedIn, Indeed or any other site named here. The names are theirs.
 
-**Pictures**, 1280 by 800, in `docs/store/pictures/`: `1-save-a-job.png`, `2-hiring-posts.png`, `3-hiring-manager.png`, `4-answers.png`. They are made from the panel itself with `PICTURES=1 npm run test:e2e:extension -- panel-pictures.spec.ts` in `app/`. The opening in them was on Razorpay's careers page on 30 December 2026; the two people are examples, and each picture says "Example". Before sending: decide whether to keep a real company's name in a store picture, since it may read as if Razorpay agreed to it.
+**Pictures**, 1280 by 800, in `docs/store/pictures/`: `1-save-a-job.png`, `2-hiring-posts.png`, `3-hiring-manager.png`, `4-answers.png`. They are made from the panel itself with `PICTURES=1 npm run test:e2e:extension -- panel-pictures.spec.ts` in `app/`. The first shows a real opening on Razorpay's own careers page: its text is fetched when the picture is made, so what the panel says about it is true, and no picture is made once it has closed. Make it again on the day the listing is sent. No person stands in it. In the pictures with a person the company, Brindlecart, is ours. Each says "Example".
 
 **Icon:** `extension/static/icons/icon-128.png`.
 

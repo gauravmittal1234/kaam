@@ -57,7 +57,7 @@ There is no AI in any of this. When a page cannot be read, the person types the 
 
 LinkedIn [does not permit](https://www.linkedin.com/help/linkedin/answer/a1341387) software that copies data from its pages, changes how they look or automates activity, and says it may restrict accounts. Reading one open page when a person presses a button is what common job trackers do. It is still not something LinkedIn allows, and we do not know that it will never act.
 
-What we do about it: one page per press, nothing in the background, no lists, no walking from page to page, no change to the page, nothing sent. If LinkedIn objects, its part of the reader can be taken out alone: jobs from every other site keep working. The other sites have rules of their own, and we have not had them read by a lawyer.
+What we do about it: one page per press, nothing in the background, no lists, no walking from page to page, no change to the page, nothing sent. If LinkedIn objects, one setting builds a panel that reads nothing there (`ROLISH_PANEL_LINKEDIN=no`): jobs from every other site keep working. The other sites have rules of their own, and we have not had them read by a lawyer.
 
 ## What to measure once people use it
 

@@ -15,33 +15,33 @@ const posting = (more: object) => ({
   '@context': 'https://schema.org',
   '@type': 'JobPosting',
   title: 'Senior Product Manager',
-  hiringOrganization: { '@type': 'Organization', name: 'Meesho' },
+  hiringOrganization: { '@type': 'Organization', name: 'Brindlecart' },
   jobLocation: { '@type': 'Place', address: { addressLocality: 'Bengaluru' } },
-  description: long('Meesho is hiring for its supply team.'),
+  description: long('Brindlecart is hiring for its supply team.'),
   ...more,
 });
 
 export const PAGES = {
   naukri: {
-    url: 'https://www.naukri.com/job-listings-senior-product-manager-meesho-bengaluru-5-to-8-years-301?src=x&sid=2',
+    url: 'https://www.naukri.com/job-listings-senior-product-manager-brindlecart-bengaluru-5-to-8-years-301?src=x&sid=2',
     html: page(
-      'Senior Product Manager - Bengaluru - Meesho - 5 to 8 years of experience',
+      'Senior Product Manager - Bengaluru - Brindlecart - 5 to 8 years of experience',
       `<div class="styles_left-section-container__x"><header>
         <h1 class="styles_jd-header-title__r">Senior Product Manager</h1>
-        <div class="styles_jd-header-comp-name__M"><a href="#">Meesho</a><span>4.1</span></div>
+        <div class="styles_jd-header-comp-name__M"><a href="#">Brindlecart</a><span>4.1</span></div>
         <div class="styles_jhc__exp__k"><i></i><span>5 - 8 years</span></div>
         <div class="styles_jhc__salary__j"><span>30-45 Lacs P.A.</span></div>
         <div class="styles_jhc__loc___Du2H"><span><a href="#">Bengaluru</a></span></div></header>
         <section><h2>Job description</h2>
-        <div class="styles_JDC__dang-inner-html__h">${long('Meesho is hiring for its supply team.')}</div></section>
+        <div class="styles_JDC__dang-inner-html__h">${long('Brindlecart is hiring for its supply team.')}</div></section>
         <aside><h2>Similar jobs</h2><a href="#">Product Lead</a></aside></div>`,
     ),
   },
   iimjobs: {
-    url: 'https://www.iimjobs.com/j/meesho-senior-product-manager-supply-1500001?ref=cl',
+    url: 'https://www.iimjobs.com/j/brindlecart-senior-product-manager-supply-1500001?ref=cl',
     html: page(
-      'Meesho - Senior Product Manager - Supply (5-8 yrs)',
-      `<nav>Jobs Courses</nav><main><div class="a1"><h1>Meesho - Senior Product Manager - Supply (5-8 yrs)</h1>
+      'Brindlecart - Senior Product Manager - Supply (5-8 yrs)',
+      `<nav>Jobs Courses</nav><main><div class="a1"><h1>Brindlecart - Senior Product Manager - Supply (5-8 yrs)</h1>
         <div class="b2"><span>Location</span><span>Bangalore</span></div></div>
         <div class="c3"><h2>Job Description</h2><div>${long('We are hiring for our supply team.')}</div></div></main>
         <aside>Jobs you may like</aside>`,
@@ -92,13 +92,13 @@ export const PAGES = {
   linkedinJob: {
     url: 'https://www.linkedin.com/jobs/collections/recommended/?currentJobId=4012345678&eBP=secret',
     html: page(
-      '(3) Senior Product Manager | Meesho | LinkedIn',
+      '(3) Senior Product Manager | Brindlecart | LinkedIn',
       `<div class="list"><h3>Another job in the list</h3></div>
        <div class="jobs-search__job-details"><div class="job-details-jobs-unified-top-card__job-title"><h1>Senior Product Manager</h1></div>
-       <div class="job-details-jobs-unified-top-card__company-name"><a href="/company/meesho">Meesho</a></div>
+       <div class="job-details-jobs-unified-top-card__company-name"><a href="/company/brindlecart">Brindlecart</a></div>
        <div class="job-details-jobs-unified-top-card__primary-description-container"><span class="tvm__text">Bengaluru, Karnataka, India</span><span class="tvm__text"> · 2 days ago</span></div>
-       <div class="hirer-card__hirer-information"><a href="https://www.linkedin.com/in/Meera-Sample?mini=1"><span>Meera Sample</span></a><div>Head of Product at Meesho</div></div>
-       <div id="job-details"><h2>About the job</h2>${long('Meesho is hiring for its supply team.')}</div></div>`,
+       <div class="hirer-card__hirer-information"><a href="https://www.linkedin.com/in/Meera-Sample?mini=1"><span>Meera Sample</span></a><div>Head of Product at Brindlecart</div></div>
+       <div id="job-details"><h2>About the job</h2>${long('Brindlecart is hiring for its supply team.')}</div></div>`,
     ),
   },
   post: {
@@ -108,8 +108,8 @@ export const PAGES = {
       `<main><div data-urn="urn:li:activity:7100000000000000001">
         <a class="update-components-actor__meta-link" href="https://www.linkedin.com/in/meera-sample?mini=1">
           <span class="update-components-actor__title"><span aria-hidden="true">Meera Sample</span><span class="visually-hidden">Meera Sample</span></span></a>
-        <span class="update-components-actor__description"><span aria-hidden="true">Head of Product at Meesho | Speaker</span></span>
-        <div class="update-components-text">We are hiring a Senior Product Manager for supply in Bengaluru.<br><br>5-8 years, 30-45 LPA.<br>Send your resume to hiring@meesho.example with two lines on why.</div>
+        <span class="update-components-actor__description"><span aria-hidden="true">Head of Product at Brindlecart | Speaker</span></span>
+        <div class="update-components-text">We are hiring a Senior Product Manager for supply in Bengaluru.<br><br>5-8 years, 30-45 LPA.<br>Send your resume to hiring@brindlecart.example with two lines on why.</div>
         <button>Like</button></div>
         <div class="comments">Interested! Please check my profile, I am a manager.</div></main>`,
     ),
@@ -126,8 +126,8 @@ export const PAGES = {
     url: 'https://www.linkedin.com/in/Meera-Sample/?trk=secret',
     html: page(
       '(12) Meera Sample | LinkedIn',
-      `<main><h1>Meera Sample</h1><div class="text-body-medium break-words">Head of Product at Meesho | Speaker</div>
-        <button aria-label="Current company: Meesho. Click to skip to experience card">Meesho</button></main>`,
+      `<main><h1>Meera Sample</h1><div class="text-body-medium break-words">Head of Product at Brindlecart | Speaker</div>
+        <button aria-label="Current company: Brindlecart. Click to skip to experience card">Brindlecart</button></main>`,
     ),
   },
   inbox: {

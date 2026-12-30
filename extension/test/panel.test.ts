@@ -114,12 +114,14 @@ describe('talking to Rolish', () => {
   it('sends the address in the body, the token in a header, and no cookies', async () => {
     const fetchFn = vi.fn(async () => Response.json(answer));
     const api = new PanelApi(ORIGIN, async () => 'token-1', fetchFn as unknown as typeof fetch);
-    await api.person('https://www.linkedin.com/in/asha', 'Meesho');
+    await api.person('https://www.linkedin.com/in/asha', 'Brindlecart');
     const [url, init] = fetchFn.mock.calls[0] as unknown as [string, RequestInit];
     expect(url).toBe(`${ORIGIN}/api/panel/v1/person`);
     expect(init).toMatchObject({ method: 'POST', credentials: 'omit', redirect: 'error' });
     expect(init.headers).toMatchObject({ Authorization: 'Bearer token-1' });
-    expect(init.body).toBe('{"profileUrl":"https://www.linkedin.com/in/asha","company":"Meesho"}');
+    expect(init.body).toBe(
+      '{"profileUrl":"https://www.linkedin.com/in/asha","company":"Brindlecart"}',
+    );
   });
 
   it('asks nothing without a token', async () => {

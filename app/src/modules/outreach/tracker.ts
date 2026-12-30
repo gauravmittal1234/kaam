@@ -277,6 +277,7 @@ export async function listTracker(
     const events = all.events.get(pitch.id);
     items.push({
       pitchId: pitch.id,
+      roleId: pitch.roleId,
       roleTitle: pitch.roleTitle,
       isDirect: pitch.isDirect,
       companyId: pitch.companyId,

@@ -143,6 +143,19 @@ export async function listPeopleOnJob(userId: number, roleId: number): Promise<J
   return loadPeople(userId, [roleId]);
 }
 
+/** The jobs among these that already have somebody who hires for them, or a founder, on them. */
+export async function findJobsWithManager(
+  userId: number,
+  roleIds: number[],
+): Promise<ReadonlySet<number>> {
+  const people = await loadPeople(userId, roleIds);
+  return new Set(
+    people
+      .filter(({ relation }) => relation === 'hiring_manager' || relation === 'founder')
+      .map(({ roleId }) => roleId),
+  );
+}
+
 /** Whose day has come, the oldest first. */
 export async function listDuePeople(
   userId: number,

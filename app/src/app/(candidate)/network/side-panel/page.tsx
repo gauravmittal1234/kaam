@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { createPanelCodeAction, removePanelBrowserAction } from '@/app/actions/panel';
 import { ButtonLink, PageHeader, Stack } from '@/components/ui';
 import { requirePageUser } from '@/lib/auth';
+import { getConfig } from '@/lib/config';
 import {
   BrowserList,
   PairingCode,
@@ -43,7 +44,7 @@ export default async function SidePanelPage() {
           </ol>
         }
       >
-        <PanelTour />
+        <PanelTour isWithLinkedIn={getConfig().doesPanelReadLinkedIn} />
         <BrowserList
           browsers={browsers}
           remove={(id) => (

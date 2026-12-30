@@ -31,11 +31,11 @@ test('Naukri: from the parts of its page', async ({ page }) => {
   expect({ kind, site }).toEqual({ kind: 'job', site: 'Naukri' });
   expect(job).toMatchObject({
     title: 'Senior Product Manager',
-    company: 'Meesho',
+    company: 'Brindlecart',
     places: 'Bengaluru',
     pay: '30-45 Lacs P.A.',
     experience: '5 - 8 years',
-    link: 'https://www.naukri.com/job-listings-senior-product-manager-meesho-bengaluru-5-to-8-years-301',
+    link: 'https://www.naukri.com/job-listings-senior-product-manager-brindlecart-bengaluru-5-to-8-years-301',
   });
   expect(job?.description).toContain('• Talk to ten customers a month.');
   expect(job?.description).not.toContain('Similar jobs');
@@ -47,7 +47,7 @@ test('IIMJobs: from the title and the heading over the text', async ({ page }) =
   await open(page, 'iimjobs');
   expect((await read(page)).job).toMatchObject({
     title: 'Senior Product Manager - Supply',
-    company: 'Meesho',
+    company: 'Brindlecart',
     places: 'Bangalore',
     experience: '5 to 8 years',
     source: { site: 'IIMJobs' },
@@ -81,14 +81,14 @@ test('LinkedIn: the open job and who hires for it, not the list beside it', asyn
   const { job, person } = await read(page);
   expect(job).toMatchObject({
     title: 'Senior Product Manager',
-    company: 'Meesho',
+    company: 'Brindlecart',
     places: 'Bengaluru, Karnataka, India',
     link: 'https://www.linkedin.com/jobs/view/4012345678/',
   });
   expect(person).toMatchObject({
     name: 'Meera Sample',
     title: 'Head of Product',
-    company: 'Meesho',
+    company: 'Brindlecart',
     profileUrl: 'https://www.linkedin.com/in/meera-sample',
   });
 });
@@ -99,7 +99,7 @@ test('LinkedIn: a hiring post with its author', async ({ page }) => {
   expect(kind).toBe('post');
   expect(job).toMatchObject({
     title: 'Senior Product Manager',
-    company: 'Meesho',
+    company: 'Brindlecart',
     places: 'Bengaluru',
     pay: '30-45 LPA',
     source: {
@@ -107,9 +107,9 @@ test('LinkedIn: a hiring post with its author', async ({ page }) => {
       url: 'https://www.linkedin.com/feed/update/urn:li:activity:7100000000000000001/',
     },
   });
-  expect(job?.source.howToApply).toContain('hiring@meesho.example');
+  expect(job?.source.howToApply).toContain('hiring@brindlecart.example');
   expect(job?.description).not.toMatch(/Interested!|Like/);
-  expect(person).toMatchObject({ name: 'Meera Sample', email: 'hiring@meesho.example' });
+  expect(person).toMatchObject({ name: 'Meera Sample', email: 'hiring@brindlecart.example' });
 });
 
 test('LinkedIn: on the feed, only the post whose words are selected', async ({ page }) => {
@@ -134,7 +134,7 @@ test('LinkedIn: a profile', async ({ page }) => {
     person: {
       name: 'Meera Sample',
       title: 'Head of Product',
-      company: 'Meesho',
+      company: 'Brindlecart',
       profileUrl: 'https://www.linkedin.com/in/meera-sample',
     },
   });

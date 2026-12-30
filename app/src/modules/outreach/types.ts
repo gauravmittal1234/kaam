@@ -245,6 +245,7 @@ export interface TimelineEvent {
 
 export interface TrackerItem {
   pitchId: number;
+  roleId: number;
   roleTitle: string;
   /** The company has posted no job: `roleTitle` is the work they would do. */
   isDirect: boolean;

@@ -553,7 +553,13 @@ function pageScreen(): Child[] {
   if (visit.status === 'blocked') return nothingScreen(panel, 'blocked');
   const { reading } = visit;
   if (reading?.kind === 'profile') return [moved, ...personScreen(panel)];
-  return [moved, ...nothingScreen(panel, reading?.kind === 'list' ? 'list' : 'unknown')];
+  return [
+    moved,
+    ...nothingScreen(
+      panel,
+      reading?.kind === 'list' || reading?.kind === 'off' ? reading.kind : 'unknown',
+    ),
+  ];
 }
 
 function screen(): Child[] {

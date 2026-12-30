@@ -94,6 +94,7 @@ Needs Chrome or Edge 116 or later.
 
 - `service-worker.ts` opens the panel on a click on the icon and runs `page.js` once in that tab. `page.ts` and `read/` read the page: `rules.ts` is what words and addresses alone can say (unit tests), `read.ts` looks at the page (`e2e/read.spec.ts`, in Chromium, on small pages in `e2e/pages.ts`).
 - `panel.ts` holds what is known and asks Rolish; `screen-*.ts` draw it; `parts.ts` and `draw.ts` are the pieces.
+- `ROLISH_PANEL_LINKEDIN=no` before the build makes a panel that reads nothing on LinkedIn (`panel/switches.ts`, `test/switch.test.ts`).
 - Permissions: `sidePanel`, `activeTab`, `scripting`, `storage`, and one host: the Rolish origin. `test/panel.test.ts` fails if they grow, or if code appears that changes a page, sends from it or runs without a click. The `--e2e` build alone may also read the three sites the tests answer for themselves, because a test cannot press Chrome's icon.
 - `panel/contract.ts` and `panel/linkedin.ts` are copies of the app's files; a test in the app checks that.
 - When a site moves things: add its page to `e2e/pages.ts` as it is now, and change `SITES` in `read.ts`.

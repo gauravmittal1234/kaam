@@ -5,7 +5,7 @@
 import type { JobDraft } from '../contract';
 import { safeLinkedInUrl } from '../linkedin';
 
-export type PageKind = 'job' | 'post' | 'profile' | 'list' | 'unknown';
+export type PageKind = 'job' | 'post' | 'profile' | 'list' | 'unknown' | 'off';
 
 export interface PersonRead {
   name: string;
@@ -149,7 +149,7 @@ export const payOrNone = (text: string): string =>
 const EMAIL = /\b[a-z0-9][a-z0-9._%+-]{0,63}@(?:[a-z0-9-]{1,63}\.)+[a-z]{2,24}\b/i;
 export const emailIn = (text: string): string => (EMAIL.exec(text)?.[0] ?? '').toLowerCase();
 
-/** "Head of Product at Razorpay | Ex-Flipkart" */
+/** "Head of Product at Brindlecart | Speaker" */
 export function companyInHeadline(headline: string): string {
   const [, name] =
     /(?:\bat\b|@)\s*([^|•·,;()\n]{2,60}?)(?=\s*(?:[|•·,;()\n]|\s[-–—]\s|$))/i.exec(headline) ?? [];

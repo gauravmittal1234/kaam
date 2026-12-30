@@ -13,7 +13,7 @@ const Picture = ({ file, alt }: { file: StaticImageData; alt: string }) => (
   <img src={file.src} width={file.width} height={file.height} alt={alt} loading="lazy" />
 );
 
-const SITES = ['Naukri', 'IIMJobs', 'LinkedIn', 'Indeed', 'Hirist', 'Company career pages'];
+const SITES = ['Naukri', 'IIMJobs', 'LinkedIn', 'Indeed', 'Hirist', 'Instahyre', 'Career pages'];
 const PROMISES: readonly (readonly [IconName, string])[] = [
   ['eye', 'It reads a page only when you press its icon there, and only that one page.'],
   ['lock', 'What it read stays in your browser unless it is a job, a hiring post or a profile.'],
@@ -40,8 +40,10 @@ const MORE = [
   },
 ];
 
-/** What the side panel does, shown with the panel itself. */
-export function PanelTour() {
+/** What the side panel does, shown with the panel itself. `isWithLinkedIn` says how it was built. */
+export function PanelTour({ isWithLinkedIn }: { isWithLinkedIn: boolean }) {
+  const sites = SITES.filter((site) => isWithLinkedIn || site !== 'LinkedIn');
+  const more = MORE.filter(({ file }) => isWithLinkedIn || file !== post);
   return (
     <Card className={styles.tour}>
       <div className={styles.first}>
@@ -52,7 +54,7 @@ export function PanelTour() {
             you have been there before. Save it with one more press.
           </p>
           <ul className={styles.sites} aria-label="Where it works">
-            {SITES.map((site) => (
+            {sites.map((site) => (
               <li key={site}>{site}</li>
             ))}
           </ul>
@@ -66,15 +68,18 @@ export function PanelTour() {
           </ul>
         </div>
         <figure className={styles.stage}>
-          <Picture file={job} alt="The panel beside a job: how it fits, and a button to save it" />
-          <figcaption>Example</figcaption>
+          <Picture
+            file={job}
+            alt="The panel beside a job at Razorpay: how it fits, and a button to save it"
+          />
         </figure>
       </div>
       <ul className={styles.more}>
-        {MORE.map(({ file, title, text, alt }) => (
+        {more.map(({ file, title, text, alt }) => (
           <li key={title}>
             <div className={styles.crop}>
               <Picture file={file} alt={alt} />
+              <span>Example</span>
             </div>
             <h3>{title}</h3>
             <p>{text}</p>
