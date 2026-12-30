@@ -42,6 +42,29 @@ put that first, and remove what does not help.
 - The content security policy blocks `style={{…}}`. Use classes, or SVG attributes.
 - Keep `data-testid`s. Where words or places change, change the browser tests in `e2e/` with them.
 
+**The head of a page, with room (961px and wider)**
+
+- `PageDeck` is one white line under the top bar: the places of the section, then what can be done.
+  The name of the page is for the ear only: the top bar already says it. No greeting, no second title.
+- A second white line (`DeckRow`) is for one search and the filters. It returns, slim, on scrolling up.
+- `Strip` stands on the ground right over the list: how many, then what is saved and the order.
+- Pages scroll first (`data-page-first`). Only one slim row stays.
+
+**Filters: one family, everywhere**
+
+`FilterRow` and `SortPill` from `@/components/ui`. Never a native `<select>` for a filter or an order
+on a wide screen, and never a layout of your own.
+
+- A pill for each `FilterPart`, then "All filters", then "Reset" while something is on. A pill that is
+  set is filled and says what is set: "Pune +2", "Last 7 days".
+- A pill opens a panel with ticks or one choice, how many each finds, "Reset" and "Show 149 jobs".
+  Choices count at once and apply on that button. Escape or a press outside leaves without a change.
+- "All filters" has every part in the same order. Parts that are rarely used stand only there (`isTucked`).
+- The order is a pill too, and always says itself: "Sort: Newest".
+- `countFor` asks the server how many a choice would show; `onApply` puts it in the address.
+- A phone has the one button, which opens the same thing as a sheet.
+- Stages of a list are `ChoiceChips`: links in the look of the pills, applied at once.
+
 # The kit
 
 Everything comes from `@/components/ui`, except `ConfirmButton` (`@/components/forms`). See all of

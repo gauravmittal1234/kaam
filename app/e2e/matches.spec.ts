@@ -431,7 +431,11 @@ test('with nothing that fits, the jobs that come close are there with one press 
     .click();
   // Saving goes on to the jobs. They change by themselves, with no reload.
   await expect(page).toHaveURL(/\/matches/);
-  await expect(page.getByText(/ in Kochi/).filter({ visible: true })).toBeVisible();
+  await expect(
+    isPhone(page)
+      ? page.getByText(/ in Kochi/).filter({ visible: true })
+      : page.getByRole('button', { name: 'Where: Kochi' }),
+  ).toBeVisible();
   await expect(page.getByTestId('close-jobs').getByTestId('match-row')).toHaveCount(3, {
     timeout: 20_000,
   });

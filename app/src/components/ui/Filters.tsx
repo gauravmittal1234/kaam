@@ -436,7 +436,9 @@ function Groups({
     <>
       <Find label={find} hint={find} value={typed} onChange={setTyped} />
       {choices}
-      {isFoundNowhere ? <p className={styles.note}>Nothing here has that name.</p> : null}
+      {isFoundNowhere ? (
+        <p className={styles.note}>None there with the filters that are on.</p>
+      ) : null}
     </>
   );
 }
@@ -524,7 +526,7 @@ function Choices({
         </div>
       ))}
       {found.length === 0 && shared === undefined ? (
-        <p className={styles.note}>Nothing here has that name.</p>
+        <p className={styles.note}>None there with the filters that are on.</p>
       ) : null}
       {isLong && !wanted && !isWhole ? (
         <Button size="sm" variant="tonal" onClick={() => setWhole(true)}>
