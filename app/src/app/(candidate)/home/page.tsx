@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { JobCardSkeleton } from '@/components/job-card';
 import { ButtonLink, Card, EmptyState, Stack } from '@/components/ui';
+import phone from '@/components/ui/phone.module.css';
 import { requirePageUser } from '@/lib/auth';
 import { indiaClock, indiaDate, writeMoment } from '@/lib/india-time';
 import { shortRupees } from '@/lib/rupees';
@@ -24,7 +25,7 @@ import {
   MatchRow,
 } from '@/modules/matching/components';
 import { isDraft, listNextSteps, quietLine, type NextStep } from '@/modules/next-steps';
-import { TodayList, type Move } from '@/modules/next-steps/components';
+import { StateWords, TodayList, type Move } from '@/modules/next-steps/components';
 import { MOVES_SHOWN } from '@/modules/next-steps/shown';
 import { listOwnOffers, type OwnOffer } from '@/modules/offers';
 import { breakdownOf } from '@/modules/offers/types';
@@ -63,9 +64,11 @@ export default async function CandidateHomePage() {
   if (!isSetUp) {
     // Before there is a profile and preferences, Home is the way to them and nothing else.
     return guide ? (
-      <Stack>
+      <Stack className={phone.sections}>
         <PathView path={guide.path} panels={setUpPanels(guide.facts)} canHide={false} />
-        <InThree />
+        <div className={styles.inThree}>
+          <InThree />
+        </div>
       </Stack>
     ) : null;
   }
@@ -155,8 +158,9 @@ export default async function CandidateHomePage() {
   const isNew = tracker.items.length === 0 && steps.length === 0;
 
   return (
-    <Stack>
-      <h1 className={styles.hello}>
+    <Stack className={phone.sections}>
+      {/* On a phone the first thing on Home is what to do; the bar over it says whose Home it is. */}
+      <h1 className={`${styles.hello} ${phone.said}`}>
         {greeting(now)}, {profile.fullName.split(' ')[0]}
       </h1>
       {guide && isPathOpen ? (
@@ -222,7 +226,12 @@ export default async function CandidateHomePage() {
           <JobsRail
             isList
             title={isNew ? 'Your first jobs' : 'Jobs for you'}
-            about={`${matches.counts.fits.toLocaleString('en-IN')} open ${matches.counts.fits === 1 ? 'role fits' : 'roles fit'} your preferences`}
+            about={
+              <span className={phone.wide}>
+                {matches.counts.fits.toLocaleString('en-IN')} open{' '}
+                {matches.counts.fits === 1 ? 'role fits' : 'roles fit'} your preferences
+              </span>
+            }
             label="Your best matches"
             link={
               <ButtonLink href="/matches" variant="ghost">
@@ -276,14 +285,14 @@ function NoJobs({ counts }: { counts: MatchList['counts'] | null }) {
           action: 'Edit preferences',
         };
   return (
-    <Card>
+    <Card data-edge>
       <EmptyState
         art="jobs"
         icon="briefcase"
         title={says.title}
         action={<ButtonLink href={says.href}>{says.action}</ButtonLink>}
       >
-        {says.text}
+        <span className={phone.wide}>{says.text}</span>
       </EmptyState>
     </Card>
   );
@@ -327,7 +336,11 @@ const moveOf = (
     ? {
         title: extra.role,
         isJob: true,
-        about: `${shownName(extra.company.name)} · ${step.state ?? step.title}`,
+        about: (
+          <>
+            {shownName(extra.company.name)} · <StateWords text={step.state ?? step.title} />
+          </>
+        ),
       }
     : { title: step.title, about: shownName(quietLine(step)) }),
   company: extra.company,

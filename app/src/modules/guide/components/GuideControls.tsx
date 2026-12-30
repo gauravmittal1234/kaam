@@ -10,7 +10,8 @@ import {
 } from '@/app/actions/guide';
 import type { ActionResult } from '@/app/actions/as-candidate';
 import { reach } from '@/components/forms';
-import { Button, useToast } from '@/components/ui';
+import { Button, Icon, useToast } from '@/components/ui';
+import phone from '@/components/ui/phone.module.css';
 import styles from './path.module.css';
 import { forgetClosedTips } from './TipHost';
 
@@ -40,7 +41,9 @@ export function HidePath() {
         )
       }
     >
-      Hide<span className="visually-hidden"> Get started</span>
+      <span className={phone.said}>Hide</span>
+      <span className="visually-hidden"> Get started</span>
+      <Icon name="x" size="sm" />
     </button>
   );
 }

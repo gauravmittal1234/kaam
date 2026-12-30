@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { ButtonLink, Card } from '@/components/ui';
+import phone from '@/components/ui/phone.module.css';
 import { getCompanyLogos } from '@/modules/companies';
 import { listMatches, type MatchListItem } from '@/modules/matching';
 import {
@@ -35,10 +36,13 @@ export async function CloseJobs({
   const nearest = [...items].sort((a, b) => a.misses.length - b.misses.length).slice(0, SHOWN);
   const logos = await getCompanyLogos(nearest.map((item) => item.companyId));
   return (
-    <Card className={styles.close} data-testid="close-jobs">
+    <Card className={styles.close} data-edge data-testid="close-jobs">
       <header>
-        <h2>No open role fits your preferences right now</h2>
-        <p>
+        <h2>
+          No <span className={phone.wide}>open </span>role fits
+          <span className={phone.wide}> your preferences right now</span>
+        </h2>
+        <p className={phone.wide}>
           {total === 1
             ? 'One open role misses'
             : `${total.toLocaleString('en-IN')} open roles miss`}{' '}

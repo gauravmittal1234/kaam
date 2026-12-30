@@ -16,7 +16,12 @@ export function PathFinished({ children }: { children: string }) {
   }, []);
   if (isClosed) return null;
   return (
-    <section className={styles.finished} data-testid="path-finished" aria-label="Get started">
+    <section
+      className={styles.finished}
+      data-edge
+      data-testid="path-finished"
+      aria-label="Get started"
+    >
       <span className={styles.burst}>
         <SuccessMark />
         {Array.from({ length: SPARKS }, (_, index) => (

@@ -38,7 +38,12 @@ export function TodayList({ moves }: { moves: Move[] }) {
   const all = `See all ${moves.length.toLocaleString('en-IN')}`;
   const isFolded = moves.length > MOVES_ON_PHONE && !isWhole;
   return (
-    <section className={styles.today} data-testid="next-steps" aria-labelledby="next-title">
+    <section
+      className={styles.today}
+      data-edge
+      data-testid="next-steps"
+      aria-labelledby="next-title"
+    >
       <header>
         <h2 id="next-title">Next for you</h2>
         {more > 0 ? <Link href="/tracker">{more.toLocaleString('en-IN')} more</Link> : null}
