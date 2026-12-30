@@ -166,7 +166,7 @@ export async function buyPass(
     );
     if (open) return open.id;
     const { rowCount: today } = await tx.query(
-      `SELECT 1 FROM plan_passes WHERE ${mine(owner)} AND kind = 'bought' AND created_at > $2`,
+      `SELECT 1 FROM plan_passes WHERE ${mine(owner)} AND kind = 'bought' AND payment_started_at > $2`,
       [ownerId(owner), new Date(now.getTime() - DAY_MS)],
     );
     if ((today ?? 0) >= PURCHASES_PER_DAY) {

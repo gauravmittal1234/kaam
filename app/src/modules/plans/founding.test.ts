@@ -141,8 +141,13 @@ describe('taking a place', () => {
 
   it('is only for a company Rolish has reviewed and does not hold', async () => {
     const newcomer = await makeCompany('Newcomer');
+    const set = (change: string) =>
+      getPool().query(`UPDATE companies SET ${change} WHERE id = $1`, [newcomer]);
+    await set(`created_by_user_id = ${meera}`);
     const take = (id: number) =>
       acceptFounding({ userId: meera, companyId: id }, { mayBeNamed: false }, { now: NOW });
+    await expect(take(newcomer)).rejects.toThrow('review your company first');
+    await set(`reviewed_at = now(), held_at = now(), hold_reason = 'other', held_by = 'staff:1'`);
     await expect(take(newcomer)).rejects.toThrow('review your company first');
     expect(await countPlacesLeft()).toBe(100);
   });
