@@ -56,10 +56,8 @@ export async function LimitNote({
             ) : null}
           </ul>
         ) : null}
-        <p>
-          {feature.stays}
-          {also ? ` ${also}` : ''}
-        </p>
+        <p>{feature.stays}</p>
+        {also ? <p>{also}</p> : null}
         {children ? <div className={styles.other}>{children}</div> : null}
       </div>
       <div className={styles.ways}>

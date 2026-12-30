@@ -159,6 +159,7 @@ export function PitchWorkspace({
     files,
     hasArrived,
     arrive,
+    news,
   };
   // Between the words and what stands beside them, a link may lead into a closed panel.
   const follow = (event: MouseEvent) => {
