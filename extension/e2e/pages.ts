@@ -145,6 +145,29 @@ export const PAGES = {
         <button aria-label="Current company: Brindlecart. Click to skip to experience card">Brindlecart</button></main>`,
     ),
   },
+  // The newer page: no h1, no names on its parts, and other people beside the profile.
+  profileNew: {
+    url: 'https://www.linkedin.com/in/meera-sample/',
+    html: page(
+      '(4) Meera Sample | LinkedIn',
+      `<main><section><div><img alt=""></div><div class="_x"><div><h2>Meera Sample</h2><svg></svg><p>She/Her</p><p>· 2nd</p></div>
+        <p>Management Trainee at Brindlecart</p><p>Shamli, Uttar Pradesh, India</p><p>·</p><p><a href="/in/meera-sample/overlay/contact-info/">Contact info</a></p>
+        <p>441 connections</p><a href="/search"><img src="data:image/gif;base64,R0lGODlhAQABAAAAACw=" alt="">Harsh is a mutual connection</a><button>Accept</button></div>
+        <div><button><img src="data:image/gif;base64,R0lGODlhAQABAAAAACw=" alt="">Brindlecart</button><button><img alt="">A Sample Institute of Technology</button></div></section>
+        <section><h2>Highlights</h2><p>Meera follows you</p></section></main>
+       <aside><h2>More profiles for you</h2><p>Another One</p><p>Founder at Elsewhere Labs</p></aside>`,
+    ),
+  },
+  // The line about them names no company: the job they have now does.
+  profileJob: {
+    url: 'https://www.linkedin.com/in/meera-sample/',
+    html: page(
+      'Meera Sample | LinkedIn',
+      `<main><section><h2>Meera Sample</h2><p>Ex-PM at Elsewhere Labs | Building for small shops</p><p>Pune, India · <a href="#c">Contact info</a></p></section>
+       <section><div><h2>Experience</h2></div><ul><li><p>Brindlecart</p><p>Full-time · 3 yrs 2 mos</p><ul><li><p>Group Product Manager</p><p>Jan 2025 - Present · 2 yrs</p></li><li><p>Product Manager</p><p>Nov 2023 - Jan 2025 · 1 yr 3 mos</p></li></ul></li></ul></section>
+       <section><h2>Education</h2><p>A Sample Institute</p></section></main>`,
+    ),
+  },
   inbox: {
     url: 'https://mail.example.com/inbox?token=abc',
     html: page('Inbox', '<h1>Inbox</h1><p>Your bank statement is ready.</p>'),

@@ -68,6 +68,8 @@ const SYSTEMS: [string, string][] = [
   ['workable.com', 'Workable'],
   ['bamboohr.com', 'BambooHR'],
 ];
+/** Every site and system above, by the end of its host: those the manifest may ask for. */
+export const JOB_HOSTS: readonly string[] = [...SITES, ...SYSTEMS].map(([end]) => end);
 const under = (host: string, end: string) => host === end || host.endsWith(`.${end}`);
 export const isOn = (url: URL, end: string): boolean => under(url.hostname, end);
 
@@ -158,6 +160,39 @@ export function companyInHeadline(headline: string): string {
 /** The part of a headline that names what they do. */
 export const titleInHeadline = (headline: string): string =>
   line(headline.split(/\s+(?:at|@)\s+|\s*[|•·]\s*/i)[0] ?? '', 200);
+
+// --- profiles -------------------------------------------------------------------------------
+
+const KINDS =
+  '(?:full-time|part-time|self-employed|freelance|contract|internship|apprenticeship|trainee|seasonal|permanent)';
+const NOW = /\b(?:19|20)\d\d\s*[-–—]\s*present\b/i;
+const WITH_KIND = new RegExp(`\\s*·\\s*${KINDS}\\b.*$`, 'i');
+const ONLY_KIND = new RegExp(`^${KINDS}$`, 'i');
+const HOW_LONG = new RegExp(`^(?:${KINDS}\\s*·\\s*)?\\d+\\s*(?:yrs?|mos?)\\b[^-–—]*$`, 'i');
+/**
+ * The job somebody has now, from the lines under "Experience": the first with "Present" in its
+ * dates. One job says title, company, dates. Several at one company say the company and how long,
+ * then each title with its dates.
+ */
+export function currentJobIn(lines: readonly string[]): { title: string; company: string } {
+  const at = lines.findIndex((item) => NOW.test(item));
+  if (at < 1) return { title: '', company: '' };
+  const above = lines[at - 1] ?? '';
+  const named = (title: string | undefined, company: string | undefined) => ({
+    title: line(title ?? '', 200),
+    company: line(company ?? '', 120),
+  });
+  if (WITH_KIND.test(above)) return named(lines[at - 2], above.replace(WITH_KIND, ''));
+  for (let long = at - 1; long >= Math.max(1, at - 4); long -= 1) {
+    if (!HOW_LONG.test(lines[long] ?? '')) continue;
+    const titles = lines.slice(long + 1, at).filter((item) => !ONLY_KIND.test(item));
+    return named(titles.at(-1), lines[long - 1]);
+  }
+  return named(lines[at - 2], above);
+}
+/** Where they were, or are leaving, is not where they work. */
+export const isPastInHeadline = (headline: string): boolean =>
+  /^\W*(?:ex|former(?:ly)?|previously|past)\b/i.test(headline);
 
 // --- hiring posts ---------------------------------------------------------------------------
 

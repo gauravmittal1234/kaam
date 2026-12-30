@@ -1,4 +1,5 @@
 import { errors } from '@/lib/errors';
+import { getCatalogue } from '@/modules/job-search';
 import { listMatchedRoles } from '@/modules/matching';
 import { getAppliedForRoles, listPitches } from '@/modules/pitch';
 import {
@@ -47,17 +48,24 @@ export async function lookUpPerson(
 ): Promise<PersonResponse> {
   const address = profileAddress(input.profileUrl);
   const person = await findInNetwork(userId, address);
-  const company = person?.companyName || input.company;
-  const [on, matches, choices] = await Promise.all([
+  // What their profile says today, before what was kept of them once.
+  const company = input.company.trim() || person?.companyName || '';
+  const [on, matches, choices, catalogue] = await Promise.all([
     listPeopleWithProfile(userId, address),
     listMatchedRoles(userId),
     listJobChoices(userId),
+    getCatalogue(),
   ]);
   const atTheirs = (role: { company: string }) =>
     company !== '' && isSameCompany(role.company, company);
+  const open = catalogue.open
+    .filter((job) => atTheirs({ company: job.companyName }))
+    .map((job) => jobOut({ roleId: job.id, title: job.title, companyName: job.companyName }));
   const here = [
     ...new Map(
-      [...choices, ...matches.map(jobOut)].filter(atTheirs).map((job) => [job.roleId, job]),
+      [...[...choices, ...matches.map(jobOut)].filter(atTheirs), ...open].map(
+        (job) => [job.roleId, job] as const,
+      ),
     ).values(),
   ].slice(0, LIMITS.jobs);
   return {

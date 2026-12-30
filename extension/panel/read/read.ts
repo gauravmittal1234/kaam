@@ -6,10 +6,12 @@ import { READS_LINKEDIN } from '../switches';
 import type { JobDraft } from '../contract';
 import {
   companyInHeadline,
+  currentJobIn,
   emailIn,
   experienceIn,
   isBoard,
   isOn,
+  isPastInHeadline,
   jobFromPost,
   kindByAddress,
   modeIn,
@@ -58,6 +60,13 @@ function textOf(root: Node | null | undefined, max = MOST_TEXT): string {
   walk(root);
   return tidyText(out, max);
 }
+
+/** The same words, one line of the page at a time. */
+const linesOf = (root: Element, max: number): string[] =>
+  textOf(root, max)
+    .split('\n')
+    .map((item) => tidy(item.replace(/^•\s*/, ''), 300))
+    .filter(Boolean);
 
 /** HTML inside structured data, sometimes escaped twice. Parsed apart from the page: nothing runs. */
 function textOfHtml(html: string): string {
@@ -299,10 +308,7 @@ function linkedInHead(): JobHead | null {
   for (let step = 0; part && step < 8 && !companyOf(part); step += 1) part = part.parentElement;
   if (!part) return null;
   const company = companyOf(part);
-  const lines = textOf(part, 4000)
-    .split('\n')
-    .map((item) => tidy(item.replace(/^•\s*/, ''), 300))
-    .filter(Boolean);
+  const lines = linesOf(part, 4000);
   const at = lines.findIndex((item) => UNDER_TITLE.test(item));
   const above = (lines[at - 1] ?? '').replace(/\s*(with verification|,?\s*verified( job)?)$/i, '');
   const title = above === company ? '' : tidy(above, 200);
@@ -523,20 +529,88 @@ function postPage(url: URL): PageReading | null {
   };
 }
 
+const PRONOUNS_OR_DEGREE =
+  /^·?\s*(?:·|(?:he|she|they|him|her)\b.*|(?:1st|2nd|3rd\+?)\b.*|verified.*)?$/i;
+const SCHOOL = /\b(university|institute|college|school|academy|vidyalaya|iit|iim|nit|bits)\b/i;
+/**
+ * The top of a profile, read by its order: the name, the line about them, and the place beside
+ * "Contact info". The newer page has no names on its parts.
+ */
+function profileHead(name: string): { headline: string; company: string } {
+  const main = document.querySelector('main') ?? document.body;
+  const words = (element: Element) => tidy(element.textContent ?? '', 300);
+  const contact = [...main.querySelectorAll('a,button,span')].find((item) =>
+    /^contact info$/i.test(words(item)),
+  );
+  const isName = (item: string) => name !== '' && item.toLowerCase().startsWith(name.toLowerCase());
+  let card: Element | null = contact ?? null;
+  let lines: string[] = [];
+  for (let step = 0; card && step < 12; step += 1, card = card.parentElement) {
+    lines = linesOf(card, 4000);
+    if (lines.some(isName)) break;
+    if (card === main) return { headline: '', company: '' };
+  }
+  if (!card || !lines.some(isName)) return { headline: '', company: '' };
+  const after = lines.slice(lines.findIndex(isName) + 1);
+  const at = after.findIndex((item) => !isName(item) && !PRONOUNS_OR_DEGREE.test(item));
+  const isPlace = (item = '') => /\bcontact info$/i.test(item);
+  const headline = isPlace(after[at]) || isPlace(after[at + 1]) ? '' : (after[at] ?? '');
+  // Beside the name: where they work, then where they studied, each with its logo.
+  let beside = '';
+  for (let step = 0, box: Element | null = card; box && box !== main && step < 3; step += 1) {
+    beside ||=
+      [...box.querySelectorAll('a,button,li,[role="button"]')]
+        .filter((item) => item.querySelector('img') && isShown(item))
+        .map(words)
+        .find(
+          (item) => item && !isName(item) && !/\b(mutual|connections?|followers?)\b/i.test(item),
+        ) ?? '';
+    // Never into the parts under the top, which name other people and places.
+    if (box.tagName === 'SECTION') break;
+    box = box.parentElement;
+  }
+  return {
+    headline: tidy(headline, 300),
+    company: beside && beside.length <= 120 && !SCHOOL.test(beside) ? beside : '',
+  };
+}
+
+/** The lines under "Experience". Empty when that part of the profile has not loaded yet. */
+function experienceLines(): string[] {
+  const main = document.querySelector('main') ?? document.body;
+  const heading = [...main.querySelectorAll('h2,h3')].find((item) =>
+    /^experience$/i.test(textOf(item, 100).trim()),
+  );
+  let part: Element | null = heading ?? null;
+  for (let step = 0; part && part !== main && step < 6; step += 1, part = part.parentElement) {
+    const lines = linesOf(part, 6000);
+    if (lines.length < 4) continue;
+    const under = lines.slice(lines.findIndex((item) => /^experience$/i.test(item)) + 1);
+    const end = under.findIndex((item) => /^education$/i.test(item));
+    return end === -1 ? under : under.slice(0, end);
+  }
+  return [];
+}
+
 function profilePage(url: URL): PageReading {
   const site = siteName(url);
   const address = profileOf(url.href);
   const titled = document.title.replace(/^\(\d+\+?\)\s*/, '').split(/\s+[|–-]\s+/);
   const name = nameIn(pick(document, 'main h1 | h1', 120) || (titled[0] ?? ''));
-  const headline = pick(
-    document,
-    'main .text-body-medium.break-words | .top-card-layout__headline | main [data-generated-suggestion-target]',
-    300,
-  );
+  const head = profileHead(name);
+  const headline =
+    pick(
+      document,
+      'main .text-body-medium.break-words | .top-card-layout__headline | main [data-generated-suggestion-target]',
+      300,
+    ) || head.headline;
   const [, employer = ''] =
     /^Current company:\s*(.+?)(?:\.\s|$)/i.exec(
       document.querySelector('[aria-label^="Current company"]')?.getAttribute('aria-label') ?? '',
     ) ?? [];
+  const now = currentJobIn(experienceLines());
+  const said = isPastInHeadline(headline) ? '' : companyInHeadline(headline);
+  const company = tidy(employer, 120) || said || now.company || head.company;
   return {
     kind: 'profile',
     site,
@@ -544,8 +618,10 @@ function profilePage(url: URL): PageReading {
     job: null,
     person: {
       name,
-      title: titleInHeadline(headline),
-      company: tidy(employer, 120) || companyInHeadline(headline),
+      title:
+        (sameWords(now.company, company) && now.title) ||
+        (isPastInHeadline(headline) ? '' : titleInHeadline(headline)),
+      company,
       profileUrl: address,
       email: '',
     },

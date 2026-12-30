@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   companyInHeadline,
+  currentJobIn,
   jobFromPost,
   kindByAddress,
   plainAddress,
@@ -166,5 +167,20 @@ describe('structured data', () => {
       title: '7',
       pay: '',
     });
+  });
+});
+
+describe('the job somebody has now', () => {
+  it.each([
+    [['Trainee', 'MediBuddy · Full-time', 'Jul 2026 - Present · 6 mos'], 'Trainee', 'MediBuddy'],
+    [['Founder', 'Kite Labs', '2020 – Present'], 'Founder', 'Kite Labs'],
+    [
+      ['Zepto', '2 yrs 1 mo', 'Mumbai, India', 'Lead', 'Full-time', 'May 2025 - Present · 1 yr'],
+      'Lead',
+      'Zepto',
+    ],
+    [['Trainee', 'MediBuddy', 'Jul 2020 - Jul 2021 · 1 yr'], '', ''],
+  ])('reads %j', (lines, title, company) => {
+    expect(currentJobIn(lines)).toEqual({ title, company });
   });
 });

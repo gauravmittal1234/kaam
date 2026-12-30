@@ -36,6 +36,8 @@ export interface State {
   visit: Visit | null;
   /** The person is on another tab or page than the one that was read. */
   hasMoved: boolean;
+  /** They let the panel read job sites on a press inside it. */
+  hasSites: boolean;
   /** The job as read from the page and corrected here. */
   draft: JobDraft | null;
   view: JobView | null;
@@ -110,6 +112,7 @@ export const newState = (): State => ({
   tab: 'page',
   visit: null,
   hasMoved: false,
+  hasSites: false,
   draft: null,
   view: null,
   isEditing: false,
@@ -142,6 +145,8 @@ export interface Panel {
   copy: (key: string, text: string) => void;
   pair: (code: string) => void;
   readAgain: () => void;
+  /** Let "Read this one" work on the job sites, without the icon. */
+  allowSites: () => void;
   byHand: () => void;
   look: () => void;
   openJob: (roleId: number) => void;
@@ -150,6 +155,10 @@ export interface Panel {
   setApplied: (on: string | null) => void;
   addPersonToJob: () => void;
   removePerson: (personId: number) => void;
+  /** The job to put the person on. Empty: none. */
+  pickJob: (roleId: string) => void;
+  /** Their company was corrected: the jobs there are looked up again. */
+  nameCompany: (company: string) => void;
   addToJob: () => void;
   addToNetwork: () => void;
   write: (writing: Omit<Writing, 'words' | 'kind'>) => void;

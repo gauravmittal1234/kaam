@@ -99,13 +99,19 @@ export function choice<T extends string>(
   options: readonly (readonly [T, string])[],
   value: T,
   onPick: (value: T) => void,
+  /** More choices under a name of their own. */
+  groups: readonly (readonly [string, readonly (readonly [T, string])[]])[] = [],
 ) {
   const select = h('select', {
     id: `f-${key}`,
     name: key,
     onchange: (event: Event) => onPick((event.target as HTMLSelectElement).value as T),
   });
-  for (const [name, text] of options) select.append(h('option', { value: name }, text));
+  const toOption = ([name, text]: readonly [T, string]) => h('option', { value: name }, text);
+  select.append(...options.map(toOption));
+  for (const [name, items] of groups) {
+    if (items.length > 0) select.append(h('optgroup', { label: name }, ...items.map(toOption)));
+  }
   select.value = value;
   return h(
     'div',

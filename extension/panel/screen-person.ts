@@ -20,6 +20,12 @@ export function personScreen(panel: Panel): Child[] {
   const { newPerson, found, busy, target, writing } = panel.state;
   const put = (change: object) => Object.assign(newPerson, change);
   const jobs = found ? [...found.here, ...found.others] : [];
+  const [here = [], others = []] = [found?.here, found?.others].map((list) =>
+    list?.map((job) => [String(job.roleId), `${job.title}, ${job.company}`] as const),
+  );
+  const company = newPerson.company.trim();
+  // What the page said is at the top already: the fields come out only to correct it.
+  const isOpen = panel.state.isEditing || !newPerson.name.trim();
   const isLoading = busy === 'person' && !found;
   return [
     h(
@@ -52,6 +58,12 @@ export function personScreen(panel: Panel): Child[] {
             'div',
             { class: 'head' },
             h('h2', {}, jobs.length > 0 ? 'Add them to a job' : 'Keep them in your network'),
+            isOpen
+              ? null
+              : button('Edit details', () => panel.show({ isEditing: true }, 'person-form'), {
+                  look: 'quiet',
+                  key: 'edit-person',
+                }),
           ),
           jobs.length === 0
             ? h('p', {}, 'Save a job first, and you can put the people who hire for it on it.')
@@ -63,7 +75,7 @@ export function personScreen(panel: Panel): Child[] {
               class: 'form',
               onsubmit: (event) => {
                 event.preventDefault();
-                if (jobs.length > 0) panel.addToJob();
+                if (target) panel.addToJob();
                 else panel.addToNetwork();
               },
             },
@@ -71,12 +83,25 @@ export function personScreen(panel: Panel): Child[] {
               ? choice(
                   'job',
                   'Which job?',
-                  jobs.map((job) => [String(job.roleId), `${job.title}, ${job.company}`] as const),
+                  here.length > 0 && target ? [] : [['', 'Choose a job'] as const],
                   target,
-                  (value) => Object.assign(panel.state, { target: value }),
+                  panel.pickJob,
+                  [
+                    [`At ${company || 'their company'}`, here],
+                    [here.length > 0 ? 'Your other jobs' : 'Your jobs', others],
+                  ],
                 )
               : null,
-            jobs.length > 0
+            here.length === 0 && jobs.length > 0 && !target
+              ? h(
+                  'p',
+                  { class: 'hint' },
+                  company
+                    ? `No open job at ${company} on Rolish yet.`
+                    : 'Add their company to see the jobs there.',
+                )
+              : null,
+            target
               ? choice(
                   'relation',
                   'Who are they for this job?',
@@ -85,34 +110,38 @@ export function personScreen(panel: Panel): Child[] {
                   (relation) => put({ relation }),
                 )
               : null,
-            field('name', 'Name', {
-              value: newPerson.name,
-              max: 120,
-              required: true,
-              onInput: (name) => put({ name }),
-            }),
-            h(
-              'div',
-              { class: 'pair' },
-              field('role', 'Job title', {
-                value: newPerson.title,
-                max: 200,
-                onInput: (title) => put({ title }),
-              }),
-              field('company', 'Company', {
-                value: newPerson.company,
-                max: 200,
-                onInput: (company) => put({ company }),
-              }),
-            ),
-            jobs.length > 0
+            isOpen
+              ? field('name', 'Name', {
+                  value: newPerson.name,
+                  max: 120,
+                  required: true,
+                  onInput: (name) => put({ name }),
+                })
+              : null,
+            isOpen
+              ? h(
+                  'div',
+                  { class: 'pair' },
+                  field('role', 'Job title', {
+                    value: newPerson.title,
+                    max: 200,
+                    onInput: (title) => put({ title }),
+                  }),
+                  field('company', 'Company', {
+                    value: newPerson.company,
+                    max: 200,
+                    onInput: panel.nameCompany,
+                  }),
+                )
+              : null,
+            target
               ? field('note', 'Note to yourself', {
                   value: newPerson.note,
                   max: 500,
                   onInput: (note) => put({ note }),
                 })
               : null,
-            jobs.length > 0 ? reminder(newPerson.remindOn, (remindOn) => put({ remindOn })) : null,
+            target ? reminder(newPerson.remindOn, (remindOn) => put({ remindOn })) : null,
           ),
         )
       : null,
@@ -120,9 +149,10 @@ export function personScreen(panel: Panel): Child[] {
 }
 
 export function personBar(panel: Panel): Child[] {
-  const { found, busy, writing } = panel.state;
+  const { found, busy, writing, target } = panel.state;
   if (!found || writing) return [];
-  const hasJobs = found.here.length + found.others.length > 0;
+  // Already kept, and no job chosen: there is nothing to add yet.
+  if (!target && found.person) return [];
   const submit = h(
     'button',
     {
@@ -133,11 +163,11 @@ export function personBar(panel: Panel): Child[] {
       disabled: busy !== null,
       'aria-busy': busy === 'put' ? 'true' : undefined,
     },
-    h('span', {}, hasJobs ? 'Add to this job' : 'Keep in my network'),
+    h('span', {}, target ? 'Add to this job' : 'Keep in my network'),
   );
   return [
     submit,
-    hasJobs && !found.person
+    target && !found.person
       ? h(
           'div',
           { class: 'also' },

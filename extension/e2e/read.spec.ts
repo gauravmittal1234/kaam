@@ -154,6 +154,23 @@ test('LinkedIn: a profile', async ({ page }) => {
   });
 });
 
+test('LinkedIn, the newer page of a profile: what they do and where', async ({ page }) => {
+  await open(page, 'profileNew');
+  expect((await read(page)).person).toMatchObject({
+    name: 'Meera Sample',
+    title: 'Management Trainee',
+    company: 'Brindlecart',
+  });
+});
+
+test('LinkedIn: a profile whose line names no company they work at now', async ({ page }) => {
+  await open(page, 'profileJob');
+  expect((await read(page)).person).toMatchObject({
+    title: 'Group Product Manager',
+    company: 'Brindlecart',
+  });
+});
+
 test('any other page: nothing of it is taken', async ({ page }) => {
   await open(page, 'inbox');
   const reading = await read(page);

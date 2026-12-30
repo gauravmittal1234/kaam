@@ -255,7 +255,7 @@ export const personResponseSchema = z.object({
     .nullable(),
   /** The jobs this person is on already. */
   on: z.array(jobPerson.extend({ job: jobChoice })).max(20),
-  /** The candidate's jobs at this person's company, best first. */
+  /** Jobs at this person's company: the candidate's own first, then others open on Rolish. */
   here: z.array(jobChoice).max(LIMITS.jobs),
   /** Their other jobs to choose from: saved ones and applications, newest first. */
   others: z.array(jobChoice).max(40),

@@ -56,6 +56,11 @@ cpSync(new URL('panel/fonts/', root), new URL('fonts/', outdir), { recursive: tr
 cpSync(new URL('static/icons/', root), new URL('icons/', outdir), { recursive: true });
 const template = readFileSync(new URL('panel/manifest.template.json', root), 'utf8');
 const manifest = renderManifest(template, origin, version);
+if (linkedin === 'no') {
+  manifest.optional_host_permissions = manifest.optional_host_permissions.filter(
+    (site) => !site.includes('linkedin'),
+  );
+}
 // A test cannot press Chrome's own icon, which is what allows a page to be read. Its build may
 // read the three sites it answers for itself instead. The build people get never has these.
 if (process.argv.includes('--e2e')) {

@@ -250,6 +250,21 @@ describe('beside a profile', () => {
     expect((await listConnections(world.asha, {})).total).toBe(1);
   });
 
+  it('offers the open jobs at their company to somebody who has none saved there', async () => {
+    const world = await setUpPitchWorld();
+    const role = await roleRow(world.roleId);
+    const token = await connect(await createTestUser('newcomer'));
+    const at = async (company: string) =>
+      (await call(person, { profileUrl: PROFILE, company }, token)).data;
+    expect((await at(` ${role.name.toUpperCase()} `)).here).toContainEqual({
+      roleId: world.roleId,
+      title: role.title,
+      company: role.name,
+    });
+    expect((await at('Elsewhere Labs')).here).toEqual([]);
+    expect((await at('')).here).toEqual([]);
+  });
+
   it('keeps someone added by hand when a file without them is uploaded, until all are deleted', async () => {
     const asha = await createTestUser('asha');
     const token = await connect(asha);

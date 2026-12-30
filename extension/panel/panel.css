@@ -25,6 +25,9 @@
   --ind-press: #2a2da8;
   --ind-soft: #ecedfc;
   --ind-band: #c9cbf5;
+  /* The ground: tinted, so that the panel never runs into the white page beside it. */
+  --ground: #dfe0fa;
+  --on-ind: #dcddfb;
   --mar: #ffb020;
   --mar-soft: #fff1d6;
   --mar-text: #6b4400;
@@ -47,7 +50,7 @@ body {
   display: flex;
   flex-direction: column;
   min-width: 300px;
-  background: var(--surface);
+  background: var(--ground);
   color: var(--ink2);
   font:
     400 14px/20px 'Inter',
@@ -144,7 +147,10 @@ button {
   position: relative;
   flex: none;
   z-index: 2;
-  border-bottom: 1px solid var(--line);
+  background: var(--ind);
+}
+#top > :not(.menu) :focus-visible {
+  outline-color: #fff;
 }
 .brand {
   display: flex;
@@ -157,7 +163,10 @@ button {
   display: flex;
   align-items: center;
   gap: 8px;
-  color: var(--ink);
+  color: #fff;
+}
+.logo .mark .body {
+  fill: #fff;
 }
 .mark {
   width: 18px;
@@ -184,7 +193,7 @@ button {
   border: 0;
   border-radius: 8px;
   background: none;
-  color: var(--mute);
+  color: var(--on-ind);
   font-size: 13px;
   transition: background 120ms var(--ease);
 }
@@ -194,8 +203,8 @@ button {
 }
 .account:hover,
 .account[aria-expanded='true'] {
-  background: var(--sunken);
-  color: var(--ink);
+  background: var(--ind-press);
+  color: #fff;
 }
 .menu {
   position: absolute;
@@ -230,7 +239,7 @@ button {
   padding: 0;
   border: 0;
   background: none;
-  color: var(--mute);
+  color: var(--on-ind);
   font-weight: 600;
 }
 .tabs button:focus-visible {
@@ -238,24 +247,24 @@ button {
   outline-offset: -4px;
 }
 .tabs button:hover {
-  color: var(--ink);
+  color: #fff;
 }
 .tabs button::after {
   content: '';
   position: absolute;
   right: 0;
-  bottom: -1px;
+  bottom: 0;
   left: 0;
-  height: 2px;
-  border-radius: 2px 2px 0 0;
+  height: 3px;
+  border-radius: 3px 3px 0 0;
   background: transparent;
   transition: background 180ms var(--ease);
 }
 .tabs [aria-selected='true'] {
-  color: var(--ink);
+  color: #fff;
 }
 .tabs [aria-selected='true']::after {
-  background: var(--ind);
+  background: var(--mar);
 }
 
 /* --- the screen -------------------------------------------------------------------------------- */
@@ -263,9 +272,9 @@ button {
   flex: 1;
   display: flex;
   flex-direction: column;
-  gap: 20px;
+  gap: 12px;
   min-height: 0;
-  padding: 20px 16px 24px;
+  padding: 16px 12px 20px;
   overflow: hidden auto;
   overscroll-behavior: contain;
 }
@@ -281,8 +290,18 @@ button {
     transform: translateY(4px);
   }
 }
-section + section {
-  padding-top: 20px;
+/* What belongs together stands on one white card. */
+#app > :is(section, .hero, .title, .week, .known, .steps, .welcome, .skeleton) {
+  padding: 16px;
+  border-radius: 12px;
+  background: var(--surface);
+}
+#app > :is(.hint, .promise) {
+  padding: 0 4px;
+  color: var(--ink2);
+}
+#app > section > section {
+  padding-top: 16px;
   border-top: 1px solid var(--line);
 }
 section > * + * {
@@ -447,7 +466,7 @@ section > * + * {
   gap: 10px;
   padding: 10px 12px;
   border-radius: 8px;
-  background: var(--tint);
+  background: var(--surface);
 }
 .notice > div {
   flex: 1;
@@ -511,11 +530,17 @@ section > * + * {
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  margin: -20px -16px 0;
-  padding: 6px 8px 6px 16px;
-  background: var(--sunken);
+  margin: -16px -12px 0;
+  padding: 8px 12px 8px 16px;
+  background: var(--mar);
   color: var(--ink);
+  font-weight: 600;
   font-size: 13px;
+}
+.moved .btn.quiet,
+.moved .btn.quiet:not(:disabled):hover {
+  background: var(--ink);
+  color: #fff;
 }
 
 /* How it fits: the figure, its word, and a plain bar. */
@@ -722,6 +747,7 @@ details ul {
 }
 .answers {
   border: 1px solid var(--line);
+  background: var(--surface);
   border-radius: 12px;
   overflow: hidden;
 }
@@ -742,11 +768,6 @@ details ul {
 }
 
 /* --- the poster -------------------------------------------------------------------------------------- */
-.poster {
-  padding: 12px !important;
-  border: 1px solid var(--line) !important;
-  border-radius: 12px;
-}
 .keep {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto;
@@ -903,8 +924,8 @@ legend {
   display: grid;
   gap: 4px;
   padding: 12px 16px;
-  border-top: 1px solid var(--line);
   background: var(--surface);
+  box-shadow: 0 -4px 16px rgba(32, 35, 138, 0.1);
 }
 #bar:empty {
   display: none;

@@ -78,6 +78,7 @@ Ten minutes, in Chrome on a computer, signed in to Naukri, LinkedIn and Indeed a
 | `activeTab` | To read the job, hiring post or profile on the page the person is looking at, only after they click the icon or use its shortcut. |
 | `scripting` | To run the script that reads that one page once, after that click. The script is in the package. It changes nothing on the page. |
 | `storage` | To keep the connection to the person's Rolish account, and, until the browser closes, what was read on the last click. |
+| Optional hosts: named job sites (LinkedIn, Naukri, IIMJobs and the others in the manifest) | Asked for inside the panel, never when it is installed. With them, the button "Read this one" in the panel can read the job in front after the person moves to another site. It still reads only on a press, and works without them through the icon. |
 | Host: `https://app.rolish.in/*` | The person's own Rolish account, where jobs are compared and saved. It is the only server the extension talks to. |
 
 **Remote code:** No. Everything is in the package.

@@ -23,7 +23,7 @@ import {
   type Tab,
   type Writing,
 } from './state';
-import { readTab, visitKey, type Visit } from './visit';
+import { askForSites, hasSites, readTab, visitKey, type Visit } from './visit';
 
 const ACCOUNT_KEY = 'account';
 const top = document.getElementById('top') as HTMLElement;
@@ -117,6 +117,8 @@ function take(visit: Visit | null): void {
   turns.page += 1;
   running.page = null;
   problems.page = null;
+  clearTimeout(lookUpSoon);
+  isJobPicked = false;
   Object.assign(state, {
     ...{ visit, hasMoved: false, view: null, found: null, writing: null, open: null, target: '' },
     draft: reading?.job ? structuredClone(reading.job) : null,
@@ -124,7 +126,9 @@ function take(visit: Visit | null): void {
     isPosterKept: true,
     newPerson: (reading?.kind === 'profile' ? read : null) ?? emptyPerson(),
     appliedOn: '',
-    isEditing: reading?.job ? reading.kind === 'post' || missingIn(reading.job).length > 0 : false,
+    isEditing: reading?.job
+      ? reading.kind === 'post' || missingIn(reading.job).length > 0
+      : reading?.kind === 'profile' && !(read?.name && read.title && read.company),
   });
   if (visit?.status === 'done') state.tab = 'page';
   if (!state.account) return render();
@@ -157,15 +161,23 @@ function look(): void {
   });
 }
 
+let lookUpSoon: ReturnType<typeof setTimeout> | undefined;
+let isJobPicked = false;
 function lookUp(): void {
+  clearTimeout(lookUpSoon);
   const { profileUrl } = state.newPerson;
   if (!profileUrl) return render();
   void run('page', 'person', async (isCurrent) => {
     const found = await api.person(profileUrl, state.newPerson.company);
     if (!isCurrent()) return;
     state.found = found;
-    state.target = String([...found.here, ...found.others][0]?.roleId ?? '');
-    if (!state.newPerson.name && found.person) state.newPerson.name = found.person.name;
+    // Only a job at their own company is suggested. Any other is for the person to choose.
+    if (!isJobPicked) state.target = String(found.here[0]?.roleId ?? '');
+    const { newPerson } = state;
+    if (!found.person) return;
+    newPerson.name ||= found.person.name;
+    newPerson.company ||= found.person.companyName ?? '';
+    newPerson.title ||= found.person.position ?? '';
   });
 }
 
@@ -253,6 +265,12 @@ const panel: Panel = {
       const [tab] = await chrome.tabs.query({ active: true, windowId });
       if (tab?.id !== undefined) await readTab(windowId, tab.id);
     })();
+  },
+  allowSites: () => {
+    void askForSites().then((isAllowed) => {
+      state.hasSites = isAllowed;
+      if (isAllowed) panel.readAgain();
+    });
   },
   byHand: () => {
     const reading = state.visit?.reading;
@@ -346,6 +364,19 @@ const panel: Panel = {
       },
       'Removed',
     );
+  },
+  pickJob: (roleId) => {
+    isJobPicked = true;
+    state.target = roleId;
+    render();
+  },
+  nameCompany: (company) => {
+    state.newPerson.company = company;
+    clearTimeout(lookUpSoon);
+    // Not while they are still typing.
+    lookUpSoon = setTimeout(() => {
+      if (state.found && !running.page) lookUp();
+    }, 700);
   },
   addToJob: () => {
     const person = { ...state.newPerson, name: state.newPerson.name.trim() };
@@ -543,7 +574,7 @@ function pageScreen(): Child[] {
     ? h(
         'div',
         { class: 'moved' },
-        h('span', {}, 'You are on another page now.'),
+        h('span', {}, 'You are on another page'),
         button('Read this one', panel.readAgain, { look: 'quiet', key: 'read' }),
       )
     : null;
@@ -670,6 +701,7 @@ void (async () => {
     chrome.storage.local.get(ACCOUNT_KEY),
     chrome.storage.session.get(key),
   ]);
+  state.hasSites = await hasSites();
   state.account = (kept[ACCOUNT_KEY] as Account | undefined) ?? null;
   state.appliedOn = indiaDay();
   take((visits[key] as Visit | undefined) ?? null);

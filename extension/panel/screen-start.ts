@@ -74,7 +74,7 @@ export function connectScreen(panel: Panel): Child[] {
       'p',
       { class: 'promise' },
       icon('lock'),
-      'It reads a page only when you press its icon there. It never sends or fills in anything for you.',
+      'It reads a page only when you press for it. It never sends or fills in anything for you.',
     ),
   ];
 }
@@ -114,6 +114,10 @@ const SAID = {
     'Rolish does not read LinkedIn',
     'Copy what you need from the page and type the job in. Every other job site works with one press.',
   ],
+  ask: [
+    'Let Rolish read job sites',
+    `You have moved to another site. Allow job sites once, and “Read this one” works on Naukri, IIMJobs, ${READS_LINKEDIN ? 'LinkedIn' : 'Indeed'} and others. A page is still read only when you press.`,
+  ],
   blocked: [
     'Press the Rolish icon to read this page',
     'Chrome lets Rolish read a page only after you press the icon on it. Some pages, like Chrome’s own, cannot be read at all.',
@@ -124,10 +128,17 @@ const SAID = {
   ],
 } as const;
 
-export function nothingScreen(panel: Panel, why: keyof typeof SAID): Child[] {
-  const [title, text] = SAID[why];
+export function nothingScreen(panel: Panel, why: Exclude<keyof typeof SAID, 'ask'>): Child[] {
+  const isAsking = why === 'blocked' && !panel.state.hasSites;
+  const [title, text] = SAID[isAsking ? 'ask' : why];
   return [
     h('div', { class: 'title' }, h('h1', {}, title), h('p', {}, text)),
+    isAsking
+      ? button('Allow job sites', panel.allowSites, { look: 'main', key: 'allow-sites' })
+      : null,
+    isAsking
+      ? h('p', { class: 'hint' }, 'Any other site: press the Rolish icon beside the address bar.')
+      : null,
     why === 'list'
       ? null
       : button('Type the job in yourself', panel.byHand, { icon: 'edit', key: 'by-hand' }),

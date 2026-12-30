@@ -2,7 +2,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { PanelApi } from '../panel/api';
 import { indiaDay, writeDay } from '../panel/parts';
-import { jobFromPost } from '../panel/read/rules';
+import { JOB_HOSTS, jobFromPost } from '../panel/read/rules';
 import { cleanCode } from '../panel/screen-start';
 import { missingIn, relationOf } from '../panel/state';
 import { readTab, visitKey } from '../panel/visit';
@@ -22,11 +22,15 @@ describe('what the panel may do', () => {
       'storage',
     ]);
     expect(manifest.host_permissions).toEqual([`${ORIGIN}/*`]);
+    // Asked for in the panel, once. Each is a job site by name, never every site.
+    expect(manifest.optional_host_permissions).toEqual(
+      JOB_HOSTS.map((host) => `https://*.${host}/*`),
+    );
     expect((manifest.description as string).length).toBeLessThanOrEqual(132);
     const allowed = new Set([
       ...['manifest_version', 'name', 'short_name', 'version', 'description', 'icons', 'action'],
       ...['minimum_chrome_version', 'side_panel', 'commands', 'background', 'permissions'],
-      ...['host_permissions', 'content_security_policy'],
+      ...['host_permissions', 'optional_host_permissions', 'content_security_policy'],
     ]);
     expect(Object.keys(manifest).filter((key) => !allowed.has(key))).toEqual([]);
   });
