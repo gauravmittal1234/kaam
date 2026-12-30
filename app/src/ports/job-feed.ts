@@ -47,6 +47,8 @@ export interface FeedRole {
   pay: FeedPay | null;
   /** What the board's list said of it, for a board that keeps descriptions apart. */
   listHash?: string;
+  /** The same job in further places: each place's own page, by the name in `locations`. */
+  placeLinks?: Record<string, string>;
 }
 
 /** What a board sent with its last answer, to ask it "has this changed?" next time. */
@@ -76,6 +78,8 @@ export interface FeedResult {
   isCutShort?: boolean;
   /** The list may be missing some postings: nothing may be taken for gone. */
   isIncomplete?: boolean;
+  /** How many postings the board has in all, when only some of them were taken. */
+  onBoard?: number;
 }
 
 export interface ListRolesOptions {
@@ -85,8 +89,9 @@ export interface ListRolesOptions {
   known?: ReadonlyMap<string, string>;
 }
 
+/** 'refused': the host does not want us there. 'busy': it asked us to slow down. */
 export type JobFeedErrorKind =
-  'not_found' | 'timeout' | 'unavailable' | 'invalid_response' | 'rejected';
+  'not_found' | 'timeout' | 'unavailable' | 'invalid_response' | 'rejected' | 'refused' | 'busy';
 
 /** A failed feed read. The message never carries response bodies. */
 export class JobFeedError extends Error {

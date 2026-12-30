@@ -15,9 +15,11 @@ import {
   applyUnchanged,
   finishSyncRun,
   loadBoardStamp,
+  loadBoardStop,
   loadListHashes,
   lockCompanyRoles,
   saveBoardStamp,
+  saveBoardStop,
   saveRefusedPostings,
   startSyncRun,
   type PreparedRole,
@@ -70,6 +72,7 @@ function contentHash(role: FeedRole, stated: StatedEngagement): string {
         role.applyUrl,
         role.pay,
         ...(isExtra ? [stated] : []),
+        ...(role.placeLinks ? [role.placeLinks] : []),
       ]),
     )
     .digest('hex');
@@ -101,6 +104,7 @@ const storableSchema = z.object({
   department: plain(200).nullable(),
   employmentType: plain(40).nullable(),
   applyUrl: plain(1000).refine(isPlainHttpsLink),
+  placeLinks: z.record(z.string(), plain(1000).refine(isPlainHttpsLink)).optional(),
   locations: z
     .array(plain(200).min(1))
     .max(50)
@@ -176,6 +180,9 @@ export async function syncCompanyRoles(
     };
   };
 
+  const stop = await loadBoardStop(companyId, board);
+  if (stop) return failed(stop);
+
   let fetched: Awaited<ReturnType<ReturnType<typeof getPorts>['jobFeed']['listRoles']>>;
   try {
     fetched = await getPorts().jobFeed.listRoles(
@@ -187,7 +194,13 @@ export async function syncCompanyRoles(
       },
     );
   } catch (error) {
-    if (error instanceof JobFeedError) return failed(error.message);
+    if (error instanceof JobFeedError) {
+      if (error.kind === 'refused') {
+        await saveBoardStop(companyId, board, error.message, now);
+        log.error('roles.board_stopped', { board, reason: error.message });
+      }
+      return failed(error.message);
+    }
     log.error('roles.sync_crashed', { runId, err: error });
     return failed('The sync stopped unexpectedly.');
   }
@@ -246,6 +259,7 @@ export async function syncCompanyRoles(
           updatedCount: applied.updated,
           closedCount: applied.closed,
           reopenedCount: applied.reopened,
+          onBoard: fetched.onBoard ?? null,
         },
         tx,
       );

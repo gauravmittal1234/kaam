@@ -8,7 +8,7 @@ import { findBoardCompany } from '@/modules/companies';
 import { getMatchForRole } from '@/modules/matching';
 import { domainOfEmail, isPersonalOrDisposable, registrableDomain } from '@/modules/hiring';
 import { findSharedRole } from '@/modules/roles';
-import { JobFeedError, type FeedRole, type JobFeedProvider } from '@/ports/job-feed';
+import { JobFeedError, type FeedRole } from '@/ports/job-feed';
 import { LlmError } from '@/ports/llm';
 import { getPorts } from '@/ports/registry';
 import { WebResearchError, type WebPage } from '@/ports/web-research';

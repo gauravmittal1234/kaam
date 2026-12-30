@@ -173,7 +173,7 @@ describe('SmartRecruiters board', () => {
       kind: 'rejected',
     });
     expect(asked).toEqual([]);
-    const feed = new LiveJobFeed({ ...options, isSmartRecruitersOn: true });
+    const feed = new LiveJobFeed({ ...options, sources: ['smartrecruiters'] });
     expect((await feed.listRoles(source)).roles).toHaveLength(1);
   });
 });

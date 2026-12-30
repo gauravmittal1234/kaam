@@ -11,7 +11,7 @@ import {
   upsertBoardCompany,
   upsertSampleCompany,
 } from './index';
-import { COMPANY_SEED_LIST, SMARTRECRUITERS_SEED_LIST } from './seed-list';
+import { COMPANY_SEED_LIST, LARGE_EMPLOYERS } from './seed-list';
 import { boardCompanyInputSchema } from './types';
 
 beforeEach(() => resetDatabase());
@@ -108,14 +108,14 @@ describe('companies', () => {
 });
 
 describe('the curated company list', () => {
-  const EVERY = [...COMPANY_SEED_LIST, ...SMARTRECRUITERS_SEED_LIST];
+  const EVERY = [...COMPANY_SEED_LIST, ...LARGE_EMPLOYERS];
 
-  it('leaves SmartRecruiters alone until it is switched on', async () => {
+  it('leaves the large employers alone until their kind of site is named', async () => {
     await addMissingCuratedCompanies();
     expect(await listBoardCompanies()).toHaveLength(COMPANY_SEED_LIST.length);
-    vi.stubEnv('SMARTRECRUITERS_ENABLED', '1');
+    vi.stubEnv('JOB_SOURCES', 'successfactors,oracle');
     resetConfig();
-    expect(await addMissingCuratedCompanies()).toBe(SMARTRECRUITERS_SEED_LIST.length);
+    expect(await addMissingCuratedCompanies()).toBe(LARGE_EMPLOYERS.length);
     expect(await listBoardCompanies()).toHaveLength(EVERY.length);
     vi.unstubAllEnvs();
     resetConfig();

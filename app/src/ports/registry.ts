@@ -125,7 +125,7 @@ export function buildPorts(config: Config): Ports {
         case 'fake':
           return new FakeJobFeed();
         case 'live':
-          return new LiveJobFeed({ isSmartRecruitersOn: getConfig().isSmartRecruitersOn });
+          return new LiveJobFeed({ sources: getConfig().jobSources });
         case 'off':
           return offPort<Ports['jobFeed']>('job feed');
         default:

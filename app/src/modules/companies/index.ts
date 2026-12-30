@@ -13,7 +13,7 @@ import {
   writeSampleCompany,
 } from './queries';
 import { queueCompanyLogo } from './logos';
-import { COMPANY_SEED_LIST, SMARTRECRUITERS_SEED_LIST } from './seed-list';
+import { COMPANY_SEED_LIST, LARGE_EMPLOYERS } from './seed-list';
 import {
   boardCompanyInputSchema,
   sampleCompanyInputSchema,
@@ -83,9 +83,9 @@ export async function upsertBoardCompany(
 
 /** The companies whose boards may be read as this server is set up. */
 export const curatedCompanies = (): BoardCompanyInput[] =>
-  getConfig().isSmartRecruitersOn
-    ? [...COMPANY_SEED_LIST, ...SMARTRECRUITERS_SEED_LIST]
-    : COMPANY_SEED_LIST;
+  [...COMPANY_SEED_LIST, ...LARGE_EMPLOYERS].filter((company) =>
+    getConfig().jobSources.includes(company.board.provider),
+  );
 
 /**
  * Add the curated companies that are not on record yet, and say how many were added.
@@ -122,10 +122,8 @@ export async function getCompany(id: number): Promise<CompanyRecord | null> {
 
 /** Every company whose roles are read from a public board, as this server is set up. */
 export async function listBoardCompanies(): Promise<BoardCompanyRef[]> {
-  const { isSmartRecruitersOn } = getConfig();
-  return (await loadBoardCompanies()).filter(
-    (company) => company.provider !== 'smartrecruiters' || isSmartRecruitersOn,
-  );
+  const { jobSources } = getConfig();
+  return (await loadBoardCompanies()).filter((company) => jobSources.includes(company.provider));
 }
 
 /**

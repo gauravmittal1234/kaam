@@ -5,7 +5,9 @@ import {
   eq,
   gt,
   inArray,
+  isNotNull,
   isNull,
+  lt,
   notInArray,
   or,
   sql,
@@ -18,6 +20,7 @@ import type { BoardStamp, FeedPay, FeedRole } from '@/ports/job-feed';
 import { detectIndiaFit, type PlacedLocation } from './location';
 import {
   boardStamps,
+  boardStops,
   refusedPostings,
   roleLocations,
   roleSyncRuns,
@@ -75,6 +78,7 @@ export async function finishSyncRun(
     updatedCount?: number;
     closedCount?: number;
     reopenedCount?: number;
+    onBoard?: number | null;
     error?: string | null;
   },
   tx: DbOrTx = getDb(),
@@ -166,6 +170,63 @@ export async function saveBoardStamp(
     .insert(boardStamps)
     .values({ companyId, ...row })
     .onConflictDoUpdate({ target: boardStamps.companyId, set: row });
+}
+
+/** Why a board is left alone. Null: it is not. */
+export async function loadBoardStop(companyId: number, board: string): Promise<string | null> {
+  const [row] = await getDb()
+    .select({ reason: boardStops.reason })
+    .from(boardStops)
+    .where(and(eq(boardStops.companyId, companyId), eq(boardStops.board, board)));
+  return row?.reason ?? null;
+}
+
+export async function saveBoardStop(
+  companyId: number,
+  board: string,
+  reason: string,
+  now: Date,
+): Promise<void> {
+  const row = { board, reason: reason.slice(0, 500), updatedAt: now };
+  await getDb()
+    .insert(boardStops)
+    .values({ companyId, ...row })
+    .onConflictDoUpdate({ target: boardStops.companyId, set: row });
+}
+
+/** The large boards read less than `hours` ago: once a day is enough for them. */
+export async function loadRestingBoards(
+  now: Date,
+  { onBoard, hours }: { onBoard: number; hours: number },
+): Promise<Set<number>> {
+  const { rows } = await getDb().execute<{ company_id: number }>(sql`
+    SELECT DISTINCT company_id FROM role_sync_runs
+    WHERE status = 'succeeded' AND on_board >= ${onBoard}
+      AND started_at > ${now.toISOString()}::timestamptz - make_interval(hours => ${hours})`);
+  return new Set(rows.map((row) => row.company_id));
+}
+
+/**
+ * Close the jobs of these kinds of board that nobody saw for so long: their board was stopped or
+ * switched off, or gives only a part of its list each time. Returns how many.
+ */
+export async function closeUnseen(
+  providers: RoleProvider[],
+  now: Date,
+  days: number,
+): Promise<number> {
+  const rows = await getDb()
+    .update(roles)
+    .set({ closedAt: now, updatedAt: now })
+    .where(
+      and(
+        inArray(roles.provider, providers),
+        isNull(roles.closedAt),
+        lt(roles.lastSeenAt, new Date(now.getTime() - days * 24 * 3_600_000)),
+      ),
+    )
+    .returning({ id: roles.id });
+  return rows.length;
 }
 
 /** The `listHash` of every posting of a board that was read, shown or refused. */
@@ -302,6 +363,7 @@ async function replaceLocations(
   placed: PlacedLocation[],
   now: Date,
   isNew: boolean,
+  links: Record<string, string> = {},
 ): Promise<void> {
   if (!isNew) {
     await tx
@@ -316,6 +378,7 @@ async function replaceLocations(
       name: place.name,
       indiaCity: place.indiaCity,
       isIndia: place.isIndia,
+      applyUrl: links[place.name] ?? null,
       position,
     })),
   );
@@ -381,7 +444,7 @@ export async function applyPostings(
         })
         .returning({ id: roles.id });
       if (!row) throw new Error('Role row was not created.');
-      await replaceLocations(tx, row.id, posting.placed, now, true);
+      await replaceLocations(tx, row.id, posting.placed, now, true, posting.placeLinks);
       createdIds.push(row.id);
       counts.created += 1;
       continue;
@@ -393,7 +456,7 @@ export async function applyPostings(
         .update(roles)
         .set({ ...columns(posting), updatedAt: now })
         .where(eq(roles.id, before.id));
-      await replaceLocations(tx, before.id, posting.placed, now, false);
+      await replaceLocations(tx, before.id, posting.placed, now, false, posting.placeLinks);
       counts.updated += 1;
     } else if (posting.listHash && before.listHash !== posting.listHash) {
       await tx.update(roles).set({ listHash: posting.listHash }).where(eq(roles.id, before.id));
@@ -625,6 +688,17 @@ export async function loadRole(
   const places = await loadLocations([id, ...others.map((other) => other.id)]);
   const { payMin, payMax, payCurrency, payInterval, ownerUserId, ...rest } = row;
   const isPrivate = ownerUserId !== null;
+  const ownPages = await getDb()
+    .select({ name: roleLocations.name, applyUrl: roleLocations.applyUrl })
+    .from(roleLocations)
+    .where(
+      and(
+        eq(roleLocations.roleId, id),
+        isNull(roleLocations.deletedAt),
+        isNotNull(roleLocations.applyUrl),
+      ),
+    )
+    .orderBy(asc(roleLocations.position));
   return {
     ...rest,
     isPrivate,
@@ -633,11 +707,14 @@ export async function loadRole(
     pay: payOf({ payMin, payMax, payCurrency, payInterval }),
     isOpen: row.closedAt === null,
     locations: places.get(id) ?? [],
-    otherPostings: others.map((other) => ({
-      id: other.id,
-      locations: (places.get(other.id) ?? []).map((place) => place.name),
-      applyUrl: other.applyUrl,
-    })),
+    otherPostings: [
+      ...ownPages.map((page) => ({ id, locations: [page.name], applyUrl: page.applyUrl ?? '' })),
+      ...others.map((other) => ({
+        id: other.id,
+        locations: (places.get(other.id) ?? []).map((place) => place.name),
+        applyUrl: other.applyUrl,
+      })),
+    ],
   };
 }
 

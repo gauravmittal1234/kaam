@@ -1,4 +1,4 @@
-import { JOB_BOARDS } from '@/lib/job-boards';
+import { boardAddress, JOB_BOARDS } from '@/lib/job-boards';
 import { RequestLimiter } from '@/lib/http/limit';
 import { writeDay, indiaDate } from '@/lib/india-time';
 import { getLogger } from '@/lib/logger';
@@ -88,7 +88,7 @@ export async function judgeBoard(
   now: number,
 ): Promise<Finding> {
   const { provider, token, jobId } = link;
-  const { name: siteName, home } = JOB_BOARDS[provider];
+  const { name: siteName } = JOB_BOARDS[provider];
   const company =
     known.find(
       ({ board }) =>
@@ -96,7 +96,7 @@ export async function judgeBoard(
     ) ?? null;
   const whose = company ? `${company.name}’s own job board` : `the “${token}” board on ${siteName}`;
   const source = `${siteName}’s public list of jobs, read in the last 5 minutes`;
-  const board = { href: `${home}${token}`, label: 'Open the board' };
+  const board = { href: boardAddress(provider, token), label: 'Open the board' };
 
   let jobs: Board;
   try {

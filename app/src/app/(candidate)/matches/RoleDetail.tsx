@@ -673,7 +673,7 @@ export async function RoleDetail({
           </p>
           <ul className={styles.others}>
             {role.otherPostings.map((posting) => (
-              <li key={posting.id}>
+              <li key={`${posting.id} ${posting.applyUrl}`}>
                 <a href={posting.applyUrl} target="_blank" rel="noopener noreferrer">
                   {posting.locations.join(', ') || 'Another posting'}
                   <span className="visually-hidden"> (opens in a new tab)</span>

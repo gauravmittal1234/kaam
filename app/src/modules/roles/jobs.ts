@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { getConfig } from '@/lib/config';
-import { JOB_BOARD_IDS } from '@/lib/job-boards';
+import { isOptionalBoard, JOB_BOARD_IDS } from '@/lib/job-boards';
 import { enqueueUnique } from '@/lib/jobs/queue';
 import { registerJobHandler, registeredHandlers, type JobHandler } from '@/lib/jobs/worker';
 import {
@@ -17,9 +17,11 @@ import {
 } from './index';
 import {
   bringScheduleForward,
+  closeUnseen,
   firstUnannouncedChange,
   forgetOldSyncs,
   isRoundRunning,
+  loadRestingBoards,
 } from './queries';
 import { syncCompanyRoles } from './sync';
 
@@ -38,6 +40,11 @@ const SYNC_TIMEOUT_MS = 3 * 60 * 1000;
 /** A board with a request for each new posting: 300 of them, a second and a bit apart. */
 const LONG_SYNC_TIMEOUT_MS = 15 * 60 * 1000;
 
+/** A board with this many postings is read once a day, whatever JOB_SYNC_HOURS says. */
+const LARGE_BOARD = { onBoard: 1000, hours: 22 };
+/** Jobs of an optional board that nobody saw for this long are closed. */
+const UNSEEN_DAYS = 7;
+
 const syncPayload = z.object({ companyId: z.number().int().positive() });
 
 const lookAtRound = () =>
@@ -47,7 +54,9 @@ if (!registeredHandlers()[SCHEDULE_SYNC_JOB]) {
   registerJobHandler(SCHEDULE_SYNC_JOB, async () => {
     const start = Date.now();
     const booked = new Map<string, number>();
+    const resting = await loadRestingBoards(new Date(start), LARGE_BOARD);
     for (const { id, provider } of await listBoardCompanies()) {
+      if (resting.has(id)) continue;
       const before = booked.get(provider) ?? 0;
       booked.set(provider, before + 1);
       await enqueueUnique(
@@ -61,6 +70,10 @@ if (!registeredHandlers()[SCHEDULE_SYNC_JOB]) {
     // For a worker that stopped between saving a change and saying so.
     if (await firstUnannouncedChange(ROLES_CHANGED_JOB)) await lookAtRound();
     await forgetOldSyncs(new Date(start), SYNC_COMPANY_JOB);
+    const optional = JOB_BOARD_IDS.filter(isOptionalBoard);
+    if ((await closeUnseen(optional, new Date(start), UNSEEN_DAYS)) > 0) {
+      await enqueueUnique(ROLES_CHANGED_JOB, {});
+    }
   });
 }
 
@@ -80,7 +93,7 @@ if (!registeredHandlers()[SYNC_COMPANY_JOB]) {
   // The kind without a board system is what older versions queued.
   registerJobHandler(SYNC_COMPANY_JOB, syncCompany, { timeoutMs: LONG_SYNC_TIMEOUT_MS });
   for (const provider of JOB_BOARD_IDS) {
-    const timeoutMs = provider === 'smartrecruiters' ? LONG_SYNC_TIMEOUT_MS : SYNC_TIMEOUT_MS;
+    const timeoutMs = isOptionalBoard(provider) ? LONG_SYNC_TIMEOUT_MS : SYNC_TIMEOUT_MS;
     registerJobHandler(syncJobFor(provider), syncCompany, { timeoutMs });
   }
 }

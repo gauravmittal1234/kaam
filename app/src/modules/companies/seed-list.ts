@@ -75,7 +75,6 @@ const CONSUMER: Industry = 'Consumer apps';
 const GAMING: Industry = 'Media and gaming';
 const HARDWARE: Industry = 'Manufacturing and hardware';
 const SERVICES: Industry = 'Consulting and services';
-const RETAIL: Industry = 'E-commerce and retail';
 
 /** Added after a count of open jobs in India, board by board. Each had five or more. */
 const COUNTED_ON = '2026-12-30';
@@ -390,40 +389,35 @@ const FIRST: Entry[] = [
   },
 ];
 
-/** On SmartRecruiters, read only when SMARTRECRUITERS_ENABLED=1. The largest have hundreds of jobs. */
-const ON_SMARTRECRUITERS: [name: string, domain: string, token: string, industry?: Industry][] = [
-  ['Accor', 'accor.com', 'accorhotel'],
-  ['AECOM', 'aecom.com', 'aecom2', SERVICES],
-  ['Arista Networks', 'arista.com', 'aristanetworks', HARDWARE],
-  ['Blend360', 'blend360.com', 'blend360', DATA],
-  ['Bosch', 'bosch.com', 'boschgroup', HARDWARE],
-  ['Continental', 'continental.com', 'continental', HARDWARE],
-  ['Endava', 'endava.com', 'endava', SERVICES],
-  ['Eurofins', 'eurofins.com', 'eurofins'],
-  ['Experian', 'experian.com', 'experian'],
-  ['Freshworks', 'freshworks.com', 'freshworks', SAAS],
-  ['Grab', 'grab.com', 'grab', CONSUMER],
-  ['H&M', 'hmgroup.com', 'hmgroup', RETAIL],
-  ['ixigo', 'ixigo.com', 'ixigo', CONSUMER],
-  ['LinkedIn', 'linkedin.com', 'linkedin3'],
-  ['Nagarro', 'nagarro.com', 'nagarro1', SERVICES],
-  ['NielsenIQ', 'nielseniq.com', 'nielseniq', DATA],
-  ['Sutherland', 'sutherlandglobal.com', 'sutherland', SERVICES],
-  ['Swiggy', 'swiggy.com', 'swiggy', CONSUMER],
-  ['Turner & Townsend', 'turnerandtownsend.com', 'turnertownsend', SERVICES],
-  ['Version 1', 'version1.com', 'version1', SERVICES],
-  ['Wabtec', 'wabteccorp.com', 'wabtec', HARDWARE],
-  ['Western Digital', 'westerndigital.com', 'westerndigital', HARDWARE],
-  ['Wise', 'wise.com', 'wise', FINTECH],
-  ['WNS', 'wns.com', 'wnsglobalservices144', SERVICES],
+/** Read only when JOB_SOURCES names their kind of careers site. */
+const LARGE: [
+  name: string,
+  domain: string,
+  provider: BoardProvider,
+  token: string,
+  industry?: Industry,
+][] = [
+  ['Asian Paints', 'asianpaints.com', 'successfactors', 'careers.asianpaints.com'],
+  ['Cipla', 'cipla.com', 'successfactors', 'careers.cipla.com'],
+  ['HCLTech', 'hcltech.com', 'successfactors', 'careers.hcltech.com', SERVICES],
+  ['Wipro', 'wipro.com', 'successfactors', 'careers.wipro.com', SERVICES],
+  [
+    'Hexaware',
+    'hexaware.com',
+    'oracle',
+    'fa-etqo-saasfaprod1.fa.ocs.oraclecloud.com_CX_1',
+    SERVICES,
+  ],
+  ['Kotak Mahindra Bank', 'kotak.com', 'oracle', 'hcbt.fa.em2.oraclecloud.com_CX_1', FINTECH],
+  ['Oracle', 'oracle.com', 'oracle', 'eeho.fa.us2.oraclecloud.com_CX_45001', SAAS],
 ];
 
-export const SMARTRECRUITERS_SEED_LIST: BoardCompanyInput[] = ON_SMARTRECRUITERS.map(
-  ([name, domain, token, industry]) =>
+export const LARGE_EMPLOYERS: BoardCompanyInput[] = LARGE.map(
+  ([name, domain, provider, token, industry]) =>
     company({
       name,
       domain,
-      board: ['smartrecruiters', token],
+      board: [provider, token],
       ...(industry ? { industry } : {}),
       checkedOn: '2026-12-31',
     }),

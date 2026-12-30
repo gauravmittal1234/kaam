@@ -19,18 +19,18 @@ Goal: real open roles from public career-page feeds, linked to companies, scored
 
 ## Tasks (test first)
 
-| # | Task | Files | Tests |
-|---|---|---|---|
-| 1 | Port shape, HTML to text, HTTP helper | `ports/job-feed.ts`, `adapters/job-feed/{html-to-text,http}.ts` | entities, scripts dropped, lists, paragraphs; timeout, retry bounds, User-Agent |
-| 2 | Three adapters and the router | `adapters/job-feed/{greenhouse,lever,ashby,live}.ts`, `fixtures/*.json`, config and registry | fixture responses normalised; missing fields tolerated; bad posting dropped; bad envelope fails; `*.live.test.ts` behind `LIVE_FEEDS=1` |
-| 3 | Tables | `drizzle/20261226_02xx_*.sql`, module `schema.ts` files, `test/db.ts`, `e2e/global-setup.ts` | constraint tests |
-| 4 | Companies | `modules/companies/*` | upsert by board, facts with sources, seed list shape (domains, enums, unique boards) |
-| 5 | Roles: location detection, sync, close and reopen, de-duplication, history | `modules/roles/*` | India detection table; sync idempotent; two misses close; failure isolates; duplicates grouped |
-| 6 | Scoring | `modules/matching/score.ts` | each dimension, hard preferences, unknown facts left out, pay only in rupees |
-| 7 | Recompute, states, AI note, jobs | `modules/matching/{recompute,explain,queries,jobs}.ts`, `lib/jobs/queue.ts` (`enqueueUnique`) | stored reasons, saved and dismissed survive recompute, AI note bounded and data delimited, another user's match untouched |
-| 8 | Scheduler, `npm run sync:roles` | `modules/roles/jobs.ts`, `scripts/sync-roles.ts` | scheduler enqueues one job per company; one failing company does not stop the rest |
-| 9 | Screens and actions | `app/(candidate)/matches/**`, `app/actions/matches.ts`, `modules/matching/components/*`, top bar, home | action tests (signed out, hiring, other user's record); Playwright: ranked list, filter, save, dismiss and undo, detail, empty states, 375 and 1440 |
-| 10 | Seed, docs, real sync run | `scripts/seed-data.ts`, `docs/*` | seed twice without duplicates |
+| #   | Task                                                                       | Files                                                                                                  | Tests                                                                                                                                               |
+| --- | -------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | Port shape, HTML to text, HTTP helper                                      | `ports/job-feed.ts`, `adapters/job-feed/{html-to-text,http}.ts`                                        | entities, scripts dropped, lists, paragraphs; timeout, retry bounds, User-Agent                                                                     |
+| 2   | Three adapters and the router                                              | `adapters/job-feed/{greenhouse,lever,ashby,live}.ts`, `fixtures/*.json`, config and registry           | fixture responses normalised; missing fields tolerated; bad posting dropped; bad envelope fails; `*.live.test.ts` behind `LIVE_FEEDS=1`             |
+| 3   | Tables                                                                     | `drizzle/20261226_02xx_*.sql`, module `schema.ts` files, `test/db.ts`, `e2e/global-setup.ts`           | constraint tests                                                                                                                                    |
+| 4   | Companies                                                                  | `modules/companies/*`                                                                                  | upsert by board, facts with sources, seed list shape (domains, enums, unique boards)                                                                |
+| 5   | Roles: location detection, sync, close and reopen, de-duplication, history | `modules/roles/*`                                                                                      | India detection table; sync idempotent; two misses close; failure isolates; duplicates grouped                                                      |
+| 6   | Scoring                                                                    | `modules/matching/score.ts`                                                                            | each dimension, hard preferences, unknown facts left out, pay only in rupees                                                                        |
+| 7   | Recompute, states, AI note, jobs                                           | `modules/matching/{recompute,explain,queries,jobs}.ts`, `lib/jobs/queue.ts` (`enqueueUnique`)          | stored reasons, saved and dismissed survive recompute, AI note bounded and data delimited, another user's match untouched                           |
+| 8   | Scheduler, `npm run sync:roles`                                            | `modules/roles/jobs.ts`, `scripts/sync-roles.ts`                                                       | scheduler enqueues one job per company; one failing company does not stop the rest                                                                  |
+| 9   | Screens and actions                                                        | `app/(candidate)/matches/**`, `app/actions/matches.ts`, `modules/matching/components/*`, top bar, home | action tests (signed out, hiring, other user's record); Playwright: ranked list, filter, save, dismiss and undo, detail, empty states, 375 and 1440 |
+| 10  | Seed, docs, real sync run                                                  | `scripts/seed-data.ts`, `docs/*`                                                                       | seed twice without duplicates                                                                                                                       |
 
 ## Interfaces later phases rely on
 

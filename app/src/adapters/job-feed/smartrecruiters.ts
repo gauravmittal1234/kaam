@@ -21,7 +21,7 @@ import {
  * GET https://api.smartrecruiters.com/v1/companies/{id}/postings/{postingId}
  * Docs: https://developers.smartrecruiters.com/docs/posting-api (checked 31 Dec 2026).
  *
- * Off unless SMARTRECRUITERS_ENABLED=1. It answers without a key, but its docs speak of
+ * ON HOLD, off, and no company of theirs is on our list. It answers without a key, but its docs speak of
  * customers with a key and its robots.txt keeps out every client but one: whoever switches it
  * on should have asked them first.
  *

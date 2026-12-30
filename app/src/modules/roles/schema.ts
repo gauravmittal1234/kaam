@@ -82,6 +82,8 @@ export const roleLocations = pgTable('role_locations', {
   name: varchar('name', { length: 200 }).notNull(),
   indiaCity: varchar('india_city', { length: 60 }),
   isIndia: boolean('is_india').notNull(),
+  /** The posting for this place, when it is not the role's own. */
+  applyUrl: varchar('apply_url', { length: 1000 }),
   position: smallint('position').notNull(),
   createdAt: ts('created_at').notNull().defaultNow(),
   updatedAt: ts('updated_at').notNull().defaultNow(),
@@ -100,6 +102,7 @@ export const roleSyncRuns = pgTable('role_sync_runs', {
   updatedCount: integer('updated_count').notNull().default(0),
   closedCount: integer('closed_count').notNull().default(0),
   reopenedCount: integer('reopened_count').notNull().default(0),
+  onBoard: integer('on_board'),
   error: varchar('error', { length: 500 }),
   createdAt: ts('created_at').notNull().defaultNow(),
   updatedAt: ts('updated_at').notNull().defaultNow(),
@@ -112,6 +115,15 @@ export const boardStamps = pgTable('board_stamps', {
   rules: smallint('rules').notNull(),
   etag: varchar('etag', { length: 500 }),
   lastModified: varchar('last_modified', { length: 500 }),
+  createdAt: ts('created_at').notNull().defaultNow(),
+  updatedAt: ts('updated_at').notNull().defaultNow(),
+});
+
+/** Boards that told us to stay away: not asked again until the row is taken out by hand. */
+export const boardStops = pgTable('board_stops', {
+  companyId: integer('company_id').primaryKey(),
+  board: varchar('board', { length: 130 }).notNull(),
+  reason: varchar('reason', { length: 500 }).notNull(),
   createdAt: ts('created_at').notNull().defaultNow(),
   updatedAt: ts('updated_at').notNull().defaultNow(),
 });

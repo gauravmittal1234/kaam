@@ -155,6 +155,7 @@ export const APPLICATION_TABLES = [
   'role_sync_runs',
   'role_facts',
   'board_stamps',
+  'board_stops',
   'refused_postings',
   'role_locations',
   'roles',
