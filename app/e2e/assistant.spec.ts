@@ -433,6 +433,18 @@ test('the sections and Sign out stay on the screen between phone and desktop wid
     await menu.click();
     await expect(page.getByRole('button', { name: 'Sign out' })).toBeHidden();
   }
+  // A small phone shows the whole menu at once, and a very low one keeps Sign out in sight.
+  for (const height of [740, 480]) {
+    await page.setViewportSize({ width: 360, height });
+    await page.getByRole('button', { name: /Your menu/ }).click();
+    await expect(page.getByRole('button', { name: 'Sign out' })).toBeInViewport({ ratio: 1 });
+    const hidden = await page
+      .locator('#account-menu')
+      .evaluate((panel) => panel.scrollHeight - panel.clientHeight);
+    if (height === 740) expect(hidden).toBeLessThanOrEqual(0);
+    else expect(hidden).toBeGreaterThan(0);
+    await page.getByRole('button', { name: /Your menu/ }).click();
+  }
 });
 
 test('a hiring account cannot connect an assistant', async ({ page, browser, baseURL }) => {

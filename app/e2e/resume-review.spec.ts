@@ -139,8 +139,15 @@ test('the tabs stay where they are with the same count, and marks keep a dark ba
     await page.goto(path);
     const tab = page.getByRole('link', { name: /^Review/ }).first();
     await expect(tab).toContainText(/\d/);
-    const box = await tab.boundingBox();
-    seen.push(`${await tab.innerText()} at ${Math.round(box!.x)}, ${Math.round(box!.y)}`);
+    // On a phone the row scrolls to the open tab, so a tab's place is counted in the row.
+    const open = page.getByRole('navigation', { name: 'Resume' }).locator('[aria-current]');
+    await expect(open).toBeInViewport({ ratio: 0.99 });
+    const at = await tab.evaluate((element) => {
+      const box = element.getBoundingClientRect();
+      const row = element.closest('nav')!;
+      return [box.x - row.getBoundingClientRect().x + row.scrollLeft, box.y].map(Math.round);
+    });
+    seen.push(`${await tab.innerText()} at ${at.join(', ')}`);
   }
   expect(new Set(seen).size, seen.join(' | ')).toBe(1);
 
