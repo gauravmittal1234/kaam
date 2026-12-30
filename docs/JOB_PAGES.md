@@ -38,6 +38,10 @@ Read on 30 December 2026. Read them again before changing anything here.
 | [Crawling](https://developers.google.com/crawling/docs/crawl-budget) and [filters](https://developers.google.com/crawling/docs/faceted-navigation)                                                               | Search is closed in robots.txt; 304 for unchanged pages; 429 for whoever asks without end                    |
 | [Helpful content](https://developers.google.com/search/docs/fundamentals/creating-helpful-content)                                                                                                               | Method and limits stand on every page                                                                        |
 
+## Samples are never public
+
+A company or role whose name says "fictional", or that stands at an address nobody can own (`.example`, `.test`, `example.com` and the like), is left out by the database query every page, count, report, sitemap and picture is made from: `app/src/modules/job-pages/fictional.ts`. The tests "sample companies and roles" hold it.
+
 ## What is weak
 
 - 39 companies is a small part of the market, and 5 cities. The way to more pages is more job boards, not lower thresholds.

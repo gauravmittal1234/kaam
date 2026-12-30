@@ -2,6 +2,7 @@ import { sqlPool } from '@/lib/db/tx';
 import { getCompanyLogos } from '@/modules/companies';
 import { openedAt } from '@/modules/company-pages';
 import { getCatalogue, type Catalogue, type CatalogueJob } from '@/modules/job-search';
+import { isRealRoleSql } from './fictional';
 import { kindOf } from './kinds';
 import { listPostedIds } from './posted';
 
@@ -127,16 +128,16 @@ async function read(
   // A role posted here is on these pages only while its company lets it be.
   const isFresh = (job: CatalogueJob) =>
     job.provider === 'kaam' ? posted.has(job.id) : (readAt.get(job.companyId) ?? 0) >= since;
-  const jobs = catalogue.jobs.filter((job) => isShown(job) && isFresh(job));
-  const companyIds = [...new Set(jobs.map((job) => job.companyId))];
-  const [{ rows: links }, logos] = await Promise.all([
-    sqlPool().query<{ id: number; apply_url: string }>(
-      `SELECT id, apply_url FROM roles WHERE id = ANY($1)`,
-      [jobs.map((job) => job.id)],
-    ),
-    getCompanyLogos(companyIds),
-  ]);
+  const candidates = catalogue.jobs.filter((job) => isShown(job) && isFresh(job));
+  const { rows: links } = await sqlPool().query<{ id: number; apply_url: string }>(
+    `SELECT r.id, r.apply_url FROM roles r INNER JOIN companies c ON c.id = r.company_id
+     WHERE r.id = ANY($1) AND ${isRealRoleSql('r', 'c')}`,
+    [candidates.map((job) => job.id)],
+  );
   const linkOf = new Map(links.map((row) => [row.id, row.apply_url]));
+  const jobs = candidates.filter((job) => linkOf.has(job.id));
+  const companyIds = [...new Set(jobs.map((job) => job.companyId))];
+  const logos = await getCompanyLogos(companyIds);
   const all = jobs.map((job): PageJob => {
     const isPostedHere = job.provider === 'kaam';
     return {

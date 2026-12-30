@@ -17,7 +17,12 @@ function table(snapshot: Snapshot, pages: Pages): Html {
     jobs === 0
       ? html`<span aria-label="none">0</span>`
       : pages.all.has(path)
-        ? html`<a href="${path}" aria-label="${words}: ${many(jobs, 'job')}">${count(jobs)}</a>`
+        ? html`<a
+            class="${jobs >= 100 ? 'h3' : jobs >= 30 ? 'h2' : 'h1'}"
+            href="${path}"
+            aria-label="${words}: ${many(jobs, 'job')}"
+            >${count(jobs)}</a
+          >`
         : html`<a
             class="few"
             href="${ROOT}/search?${search}"
@@ -89,10 +94,12 @@ export function hubPage(
         <div class="oj-title"><h1>Open jobs in India today</h1></div>
         <p class="lede">
           ${many(facts.jobs, 'job')} at ${companies}, each with a link to the company’s own posting.
-          ${count(facts.thisWeek)} opened in the last seven days.
         </p>
         <p class="oj-read">
           Read from the companies’ own job boards ${isSameDay ? 'on ' : ''}${readOn(snapshot)}.
+        </p>
+        <p class="oj-new">
+          <b>${count(facts.thisWeek)}</b> <span>opened in the last seven days</span>
         </p>
         ${searchForm({}, choices(pages), 'What are you looking for?')}
       </div>
@@ -100,11 +107,11 @@ export function hubPage(
     <section class="oj-sec">
       <div class="wrap">
         <h2>By kind of work and city</h2>
-        <p>Press a number to see those jobs.</p>
         ${table(snapshot, pages)}
-        <p class="oj-small">
-          A job open in two cities counts in both. The filled numbers have a page with who is hiring
-          and what the postings ask for: that takes at least 10 jobs at three companies.
+        <p class="oj-small oj-wide">
+          Press a number to see those jobs. A job open in two cities counts in both. The filled
+          numbers have a page with who is hiring and what the postings ask for: that takes at least
+          10 jobs at three companies.
         </p>
       </div>
     </section>
@@ -113,20 +120,19 @@ export function hubPage(
         <div>
           <h2>Newest</h2>
           <ul class="oj-jobs">
-            ${newest.slice(0, 7).map((job) => jobRow(job, at, true))}
+            ${newest.slice(0, 6).map((job) => jobRow(job, at, true))}
           </ul>
         </div>
-        <figure class="oj-chart">
-          <figcaption>
-            <h2>When they opened</h2>
-            <p>
-              Jobs that are open today, by the week they opened.
-              <span class="oj-key">This week</span>
-            </p>
-          </figcaption>
-          ${openedColumns(snapshot.open, at)}
+        <div>
+          <figure class="oj-draw">
+            <figcaption>
+              <h2>When they opened <small>Open jobs, by week</small></h2>
+              <span class="oj-key">The last seven days</span>
+            </figcaption>
+            ${openedColumns(snapshot.open, at)}
+          </figure>
           ${report && html`<p class="oj-rep"><a href="${pathOf.report(report.month)}">What India’s product companies are hiring for, ${monthName(report.month)}</a><br />Our monthly count of these jobs, free to quote.</p>`}
-        </figure>
+        </div>
       </div>
     </section>
     <section class="oj-sec">

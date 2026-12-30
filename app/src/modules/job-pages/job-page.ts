@@ -50,6 +50,18 @@ export function jobPage(job: PostedJob, snapshot: Snapshot, pages: Pages): PageO
           ${at ? html`<a href="${at}">${job.companyName}</a>` : job.companyName}, ${job.place}
         </p>
         ${apply}
+        <aside class="oj-card" aria-label="The job in short">
+          <dl class="oj-known">
+            ${facts.map(
+              ([name, value]) =>
+                value &&
+                html`<div>
+                  <dt>${name}</dt>
+                  <dd>${value}</dd>
+                </div>`,
+            )}
+          </dl>
+        </aside>
       </div>
     </header>
     <div class="wrap oj-main">
@@ -57,23 +69,10 @@ export function jobPage(job: PostedJob, snapshot: Snapshot, pages: Pages): PageO
         <h2>About the job</h2>
         ${descriptionHtml(job.description)}
       </section>
-      <aside aria-label="The job in short">
-        <h2>In short</h2>
-        <dl class="oj-known">
-          ${facts.map(
-            ([name, value]) =>
-              value &&
-              html`<div>
-                <dt>${name}</dt>
-                <dd>${value}</dd>
-              </div>`,
-          )}
-        </dl>
-        <p class="oj-plain">
-          ${job.companyName} posted this job on Rolish itself, from a checked work
-          email.${isPrivate && !job.applyLink && ' Rolish is in private testing, so you need an invite to sign in.'}
-        </p>
-      </aside>
+      <p class="oj-plain">
+        ${job.companyName} posted this job on Rolish itself, from a checked work
+        email.${isPrivate && !job.applyLink && ' Rolish is in private testing, so you need an invite to sign in.'}
+      </p>
     </div>
   </article>`;
   return {

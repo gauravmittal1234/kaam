@@ -1,5 +1,10 @@
 // The job pages read and work in full without this file.
 const byId = (id) => document.getElementById(id);
+const openTo = (job) => {
+  // A list may stand in a closed group of a closed list.
+  for (let rest = job.closest('details'); rest; rest = rest.parentElement.closest('details'))
+    rest.open = true;
+};
 
 // A dot in the chart leads to its job, also when the job stands under "more jobs".
 document.addEventListener('click', (event) => {
@@ -7,8 +12,7 @@ document.addEventListener('click', (event) => {
   const job = dot && byId(dot.hash.slice(1));
   if (!job) return;
   event.preventDefault();
-  const rest = job.closest('details');
-  if (rest) rest.open = true;
+  openTo(job);
   const isStill = matchMedia('(prefers-reduced-motion: reduce)').matches;
   job.scrollIntoView({ block: 'center', behavior: isStill ? 'instant' : 'smooth' });
   document.querySelectorAll('.oj-job.lit').forEach((lit) => lit.classList.remove('lit'));
@@ -18,7 +22,7 @@ document.addEventListener('click', (event) => {
 // An address with #job-1 opens the list it stands in.
 const asked = /^#job-\d+$/.test(location.hash) && byId(location.hash.slice(1));
 if (asked && asked.closest('details')) {
-  asked.closest('details').open = true;
+  openTo(asked);
   asked.scrollIntoView({ block: 'center' });
 }
 

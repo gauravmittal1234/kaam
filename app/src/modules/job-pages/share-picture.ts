@@ -91,9 +91,11 @@ function wrap(text: string, size: number, weight: number, width: number, most: n
   return [...lines.slice(0, most - 1), `${lines[most - 1]!.replace(/[,.]?$/, '')}…`];
 }
 
-const INK = '#12142B';
-const INK2 = '#3F4359';
+const WHITE = '#FFFFFF';
+const PALE = '#D5D7F7';
 const INDIGO = '#3B3FD8';
+const DEEP = '#2B2EB4';
+const MARIGOLD = '#FFB020';
 
 export function pictureSvg({ heading, sentence, rows }: Picture): string {
   const size = heading.length > 44 ? 58 : 70;
@@ -101,29 +103,29 @@ export function pictureSvg({ heading, sentence, rows }: Picture): string {
     `<g transform="translate(${x} ${y})">${line.svg}</g>`;
   let y = 128 + size * 0.78;
   let words = '';
-  for (const line of wrap(heading, size, 600, 1040, 3)) {
-    words += put(draw(line, size, 600, INK), 72, y);
+  for (const line of wrap(heading, size, 700, 1040, 3)) {
+    words += put(draw(line, size, 700, WHITE), 72, y);
     y += size * 1.1;
   }
   y += 4;
   for (const line of wrap(sentence, 30, 400, 1040, 2)) {
-    words += put(draw(line, 30, 400, INK2), 72, y);
+    words += put(draw(line, 30, 400, PALE), 72, y);
     y += 42;
   }
   // As many rows as fit between the words and the edge.
   const shown = rows.slice(0, Math.min(5, Math.floor((604 - y) / 46)));
   const top = Math.max(1, ...shown.map((row) => row.count));
   let row = 604 - shown.length * 46;
-  for (const { name, count } of shown) {
+  for (const [index, { name, count }] of shown.entries()) {
     const long = wrap(name, 25, 400, 390, 1)[0]!;
     const bar = Math.max(6, (count / top) * 560);
-    words += put(draw(long, 25, 400, INK), 72, row + 24);
-    words += `<rect x="480" y="${row + 4}" width="${bar.toFixed(1)}" height="24" rx="5" fill="${INDIGO}"/>`;
-    words += put(draw(count.toLocaleString('en-IN'), 25, 600, INK), 480 + bar + 14, row + 25);
+    words += put(draw(long, 25, 400, WHITE), 72, row + 24);
+    words += `<rect x="480" y="${row + 4}" width="${bar.toFixed(1)}" height="24" rx="5" fill="${index === 0 ? MARIGOLD : WHITE}"/>`;
+    words += put(draw(count.toLocaleString('en-IN'), 25, 600, WHITE), 480 + bar + 14, row + 25);
     row += 46;
   }
-  const brand = draw('rolish.in', 28, 600, INDIGO);
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630"><title>${escape(heading)}</title><rect width="1200" height="630" fill="#ECEDFB"/>${put(brand, 72, 92)}${words}</svg>`;
+  const brand = draw('rolish.in', 28, 600, WHITE);
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630"><title>${escape(heading)}</title><rect width="1200" height="630" fill="${INDIGO}"/><path fill="${DEEP}" d="M0 0H520A315 315 0 0 1 520 630H0Z"/>${put(brand, 72, 92)}${words}</svg>`;
 }
 
 const DRAWN_KEPT = 120;

@@ -45,6 +45,12 @@ const readBoard = (companyId: number, at = new Date(NOW.getTime() - DAY)) =>
     [companyId, at],
   );
 
+/** The helper's links stand at an address nobody can own, which marks a sample role. */
+const realLinks = () =>
+  getPool().query(
+    `UPDATE roles SET apply_url = replace(apply_url, 'jobs.example.test', 'jobs.board.in')`,
+  );
+
 let boards: number[];
 /** `count` open jobs, one after the other at each of the companies. */
 async function jobs(count: number, title: string, city = CITY, at = boards) {
@@ -53,6 +59,7 @@ async function jobs(count: number, title: string, city = CITY, at = boards) {
     ids.push(
       await addOpenRole({ companyId: at[i % at.length]!, title: `${title} ${i + 1}`, city }),
     );
+  await realLinks();
   return ids;
 }
 
@@ -204,11 +211,93 @@ describe('what is never listed', () => {
     const { words } = await get('/product-manager');
     expect(words).not.toContain('JobPosting');
     expect(words).not.toContain('ItemList');
-    expect(words).toContain('https://jobs.example.test/');
+    expect(words).toContain('https://jobs.board.in/');
+  });
+});
+
+describe('sample companies and roles', () => {
+  const PLACES = [
+    '',
+    '/product-manager',
+    '/product-manager/bengaluru',
+    '/in/bengaluru',
+    '/companies/lantern-freight',
+    '/search',
+    '/search?q=product',
+    '/sitemap.xml',
+  ];
+
+  it('reach no page, no count, no sitemap and no picture, however they are marked', async () => {
+    await jobs(16, 'Product Manager');
+    // What makes the pair a page of its own.
+    await jobs(8, 'Product Manager, Growth', 'Pune');
+    const before = new Map<string, string>();
+    const plain = (words: string) => words.replace(/\s+/g, ' ');
+    for (const path of PLACES) before.set(path, plain((await get(path)).words));
+    const picture = (await get('/files/share/product-manager.png')).headers.get('etag');
+
+    const add = async (name: string, columns = {}, count = 12) => {
+      const id = await addCompany(name);
+      await readBoard(id);
+      for (const [column, value] of Object.entries(columns))
+        await getPool().query(`UPDATE companies SET ${column} = $2 WHERE id = $1`, [id, value]);
+      return { id, roles: await jobs(count, 'Product Manager, Sample', CITY, [id]) };
+    };
+    await add('Paper Moon (fictional)');
+    await add('Paper Sun (Fictional)');
+    await add('Paper Star', { website_domain: 'paperstar.example' });
+    await add('Paper Comet', { email_domain: 'mail.papercomet.test' });
+    await jobs(3, 'Product Manager (fictional)');
+    // A sample job board: its links lead to an address nobody can own.
+    const board = await add('Paper Planet');
+    await getPool().query(`UPDATE roles SET apply_url = 'https://x.invalid/1' WHERE id = ANY($1)`, [
+      board.roles,
+    ]);
+
+    for (const path of PLACES) expect(plain((await get(path)).words), path).toBe(before.get(path));
+    expect((await get('/files/share/product-manager.png')).headers.get('etag')).toBe(picture);
+    for (const slug of ['paper-moon-fictional', 'paper-sun-fictional', 'paper-star', 'paper-comet'])
+      expect((await get(`/companies/${slug}`)).status, slug).toBe(404);
+    // A real company on our books whose only jobs are samples: known, and with nothing to show.
+    expect((await get('/companies/paper-planet')).status).toBe(410);
+  });
+
+  it('are not in the monthly report', async () => {
+    for (let i = 0; i < 18; i += 1) {
+      const id = await addCompany(`Company ${String.fromCharCode(65 + i)}`);
+      await readBoard(id);
+      boards.push(id);
+    }
+    await jobs(310, 'Product Manager');
+    const sample = await addCompany('Paper Moon (fictional)');
+    await readBoard(sample);
+    await jobs(20, 'Product Manager', CITY, [sample]);
+    await getPool().query(`UPDATE roles SET description_text = '4+ years of experience. SQL.'`);
+    await readNewPostings();
+    forgetSnapshot();
+    const facts = reportFactsOf(await getSnapshot(NOW), NOW)!;
+    expect(facts.jobs).toBe(310);
+    expect(facts.companies).toHaveLength(22);
+    expect(JSON.stringify(facts)).not.toMatch(/fictional/i);
   });
 });
 
 describe('a page', () => {
+  it('shows three jobs of a group, and holds the link of every one of them', async () => {
+    const ids = await jobs(24, 'Product Manager');
+    const { words } = await get('/product-manager');
+    for (const id of ids) expect(words).toContain(`id="job-${id}"`);
+    const first = words.slice(words.indexOf('oj-group'), words.indexOf('<details class="oj-rest"'));
+    expect(first.match(/id="job-/g)).toHaveLength(3);
+  });
+
+  it('says how many opened before the weeks it draws', async () => {
+    await jobs(200, 'Product Manager', CITY);
+    await getPool().query(`UPDATE roles SET posted_at = '2026-01-05' WHERE id <= 40`);
+    const { words } = await get('/product-manager');
+    expect(words.replace(/\s+/g, ' ')).toMatch(/<b>40<\/b> opened earlier, before 19 Oct/);
+  });
+
   it('names itself, its place and its own address, and runs nothing written in it', async () => {
     await jobs(12, 'Product Manager');
     await getPool().query(
@@ -283,7 +372,7 @@ describe('a role posted on Rolish', () => {
       : first;
   };
   beforeEach(async () => {
-    meera = await addVerifiedHiringUser('meera', 'meera@harbourline.example', {
+    meera = await addVerifiedHiringUser('meera', 'meera@harbourline.in', {
       companyName: 'Harbourline',
     });
     await getPool().query('UPDATE companies SET reviewed_at = now() WHERE id = $1', [
@@ -338,6 +427,14 @@ describe('a role posted on Rolish', () => {
   it('is gone with 410 the moment it closes, and when the company takes it off', async () => {
     const id = await post();
     expect((await page(id)).status).toBe(200);
+    await getPool().query(`UPDATE companies SET name = 'Harbourline (fictional)' WHERE id = $1`, [
+      meera.companyId,
+    ]);
+    expect((await page(id)).status).toBe(410);
+    expect((await get('/sitemap.xml')).words).not.toContain('/open-jobs/job/');
+    await getPool().query(`UPDATE companies SET name = 'Harbourline' WHERE id = $1`, [
+      meera.companyId,
+    ]);
     await setRoleOpen(meera.actor, id, false);
     expect((await page(id)).status).toBe(410);
     expect((await get('/sitemap.xml')).words).not.toContain('/open-jobs/job/');
@@ -373,14 +470,14 @@ describe('a role posted on Rolish', () => {
     const outside = await post({
       title: 'Engineer, Ledger',
       applyMethod: 'link',
-      applyLink: 'https://harbourline.example/jobs/1',
+      applyLink: 'https://harbourline.in/jobs/1',
     });
     process.env.INVITED_EMAILS = 'asha@example.test';
     resetConfig();
     expect((await page(id)).status).toBe(410);
     const { status, words } = await page(outside);
     expect(status).toBe(200);
-    expect(words).toContain('href="https://harbourline.example/jobs/1"');
+    expect(words).toContain('href="https://harbourline.in/jobs/1"');
   });
 });
 

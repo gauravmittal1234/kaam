@@ -3,18 +3,18 @@
   padding: 0;
 }
 .oj h1 {
-  font-weight: 500;
-  font-size: clamp(34px, 3.7vw, 54px);
-  line-height: 1.08;
-  letter-spacing: -0.02em;
+  font-weight: 700;
+  font-size: clamp(42px, 5vw, 72px);
+  line-height: 1;
+  letter-spacing: -0.035em;
   text-wrap: balance;
-  max-width: 17em;
+  max-width: 11em;
 }
 .oj h2 {
-  font-weight: 500;
-  font-size: clamp(24px, 2.1vw, 30px);
-  line-height: 1.2;
-  letter-spacing: -0.015em;
+  font-weight: 700;
+  font-size: clamp(28px, 2.9vw, 42px);
+  line-height: 1.08;
+  letter-spacing: -0.03em;
 }
 .oj h3 {
   font-weight: 500;
@@ -58,14 +58,52 @@
   text-decoration-color: currentColor;
 }
 
+/* The field: the two pieces of the logo, as large as the page */
 .oj-top {
-  background: var(--wash);
-  padding: clamp(24px, 2.8vw, 40px) 0 clamp(32px, 3.4vw, 52px);
+  --field: var(--ind);
+  --piece: var(--ind-deep);
+  --soft: #d5d7f7;
+  position: relative;
+  isolation: isolate;
+  color: #fff;
+  padding: 28px 0 clamp(40px, 4.4vw, 64px);
+}
+.oj-top::before {
+  content: '';
+  position: absolute;
+  z-index: -2;
+  inset: 0;
+  background:
+    radial-gradient(circle at 100% 100%, var(--mar) 0 320px, transparent 321px),
+    radial-gradient(circle 640px at 42vw 240px, var(--piece) 0 639px, transparent 640px),
+    linear-gradient(90deg, var(--piece) 42vw, transparent 42vw), var(--field);
+}
+.oj-report .oj-top {
+  --field: var(--ink);
+  --piece: var(--ind);
+}
+.oj-company .oj-top {
+  --field: var(--ink);
+  --piece: #22254b;
+  --soft: #c9cbdd;
+}
+.oj-top :focus-visible {
+  outline-color: var(--mar);
+}
+.oj-top .crumbs {
+  margin-bottom: 26px;
+}
+.oj-top .crumbs :is(ol, a, li),
+.oj-top .crumbs li + li::before {
+  color: var(--soft);
+}
+.oj .oj-top .crumbs a:hover {
+  color: #fff;
 }
 .oj-top .wrap {
   display: grid;
-  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
-  column-gap: clamp(40px, 6vw, 96px);
+  grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr);
+  column-gap: clamp(36px, 5vw, 76px);
   align-content: start;
 }
 .oj-top .wrap > * {
@@ -75,42 +113,122 @@
   grid-column: 1/-1;
 }
 .oj-title {
-  display: flex;
-  align-items: center;
-  gap: 18px;
+  display: grid;
+  justify-items: start;
+  gap: 22px;
 }
 .oj-top .lede {
-  margin-top: 18px;
-  max-width: 34em;
-  color: var(--ink2);
-  font-size: clamp(18px, 1.5vw, 21px);
-  line-height: 1.5;
+  margin-top: 22px;
+  max-width: 26em;
+  color: #fff;
+  font-size: clamp(20px, 1.7vw, 24px);
+  line-height: 1.4;
+}
+.oj-top .lede a {
+  color: inherit;
 }
 .oj-read {
-  margin-top: 8px;
-  color: var(--mute);
+  margin-top: 10px;
+  color: var(--soft);
   font-size: var(--s);
   line-height: 1.5;
+  max-width: 32em;
 }
 .oj-go {
   display: flex;
   flex-wrap: wrap;
   gap: 12px 20px;
   align-items: center;
-  margin-top: 26px;
+  margin-top: 28px;
 }
+.oj-go .btn,
+.oj-find .btn {
+  min-height: 54px;
+  font-weight: 600;
+  border-radius: 14px;
+}
+.oj-top .oj-go .btn {
+  background: var(--mar);
+  color: var(--ink);
+}
+.oj-top .oj-go .btn:hover {
+  background: var(--sheet);
+}
+.oj-top .oj-go .btn.line {
+  background: #fff;
+  box-shadow: none;
+}
+.oj-top .oj-go .btn.line:hover {
+  background: var(--wash);
+}
+
+/* the drawing, a white card on the field */
 .oj-top .oj-chart {
   grid-column: 2;
-  grid-row: 2/8;
+  grid-row: 2/9;
+  align-self: start;
   margin: 0;
+  padding: 14px;
+  border-radius: 26px;
+  background: var(--paper);
+  color: var(--ink);
+  box-shadow: 0 34px 60px -30px rgba(8, 9, 40, 0.6);
 }
 .oj-chart figcaption {
   margin: 0;
-  color: var(--ink2);
-}
-.oj-chart h2 {
-  font-size: var(--t3);
   color: var(--ink);
+}
+.oj-new {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+.oj-new b {
+  font-weight: 700;
+  font-size: clamp(56px, 5.4vw, 80px);
+  line-height: 1;
+  letter-spacing: -0.045em;
+}
+.oj-new span {
+  font-weight: 600;
+  font-size: var(--t3);
+  line-height: 1.25;
+  max-width: 8em;
+}
+.oj-chart .oj-new {
+  background: var(--mar);
+  border-radius: 16px;
+  padding: 16px 22px;
+}
+.oj-draw {
+  margin: 0;
+  padding: 20px 22px 22px;
+  border-radius: 16px;
+  background: var(--ink);
+  color: #fff;
+}
+.oj-chart .oj-draw {
+  margin-top: 10px;
+}
+.oj-draw h2 {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 2px 16px;
+  font-size: var(--t);
+  font-weight: 600;
+  letter-spacing: 0;
+  line-height: 1.5;
+}
+.oj-draw :is(small, figcaption) {
+  color: #c9cbdd;
+}
+.oj-draw figcaption {
+  margin: 0;
+}
+.oj-draw figcaption h2 {
+  color: #fff;
 }
 .oj-key {
   white-space: nowrap;
@@ -118,23 +236,19 @@
 .oj-key::before {
   content: '';
   display: inline-block;
-  width: 12px;
-  height: 12px;
-  border-radius: 50%;
-  background: var(--ind);
-  margin: 0 6px 0 4px;
-  vertical-align: -1px;
-}
-.oj-key.pay::before {
+  width: 14px;
+  height: 14px;
+  border-radius: 4px;
   background: var(--mar);
-  border-radius: 3px;
+  margin: 0 8px 0 0;
+  vertical-align: -1px;
 }
 
 /* every open job, in the month it opened */
 .oj-when {
   display: grid;
-  gap: 12px;
-  margin-top: 20px;
+  gap: 10px;
+  margin-top: 14px;
 }
 .oj-when li {
   display: grid;
@@ -160,7 +274,7 @@
   width: 12px;
   height: 12px;
   border-radius: 50%;
-  background: #a3a6ec;
+  background: #8f93f5;
   position: relative;
 }
 .oj-dots a::after {
@@ -169,22 +283,22 @@
   inset: -2px;
 }
 .oj-dots a.new {
-  background: var(--ind);
+  background: var(--mar);
 }
 .oj-dots a:hover {
-  background: var(--ink);
+  background: #fff;
 }
 .oj-weeks {
   display: grid;
   grid-auto-flow: column;
   grid-auto-columns: minmax(0, 1fr);
-  gap: 4px;
-  margin-top: 20px;
+  gap: 6px;
+  margin-top: 14px;
 }
 .oj-weeks li {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  grid-template-rows: 24px 150px 24px;
+  grid-template-rows: 26px 170px 24px;
   text-align: center;
   font-size: 14px;
   line-height: 20px;
@@ -194,28 +308,45 @@
 .oj-weeks b {
   font-weight: 500;
   font-variant-numeric: tabular-nums;
-  color: var(--ink2);
 }
 .oj-weeks svg {
   width: 100%;
   height: 100%;
-  border-bottom: 1px solid var(--line2);
+  border-bottom: 2px solid #6a6e8e;
   overflow: visible;
 }
 .oj-weeks rect {
-  fill: #a3a6ec;
+  fill: #8f93f5;
 }
 .oj-weeks .new rect {
-  fill: var(--ind);
+  fill: var(--mar);
+}
+.oj-weeks .new b {
+  color: var(--mar);
 }
 .oj-weeks li:hover rect {
-  fill: var(--ink);
+  fill: #fff;
 }
 .oj-weeks small {
   font-size: 14px;
   line-height: 28px;
   white-space: nowrap;
+  justify-self: start;
+}
+.oj-weeks li:last-child small {
   justify-self: end;
+}
+.oj-before {
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid #383b58;
+  font-size: var(--s);
+  line-height: 1.5;
+  color: #d6d8ea;
+}
+.oj-before b {
+  color: #fff;
+  font-weight: 600;
 }
 
 /* search */
@@ -237,20 +368,87 @@
   padding-right: 36px;
   text-overflow: ellipsis;
 }
-.oj-hub .oj-top .wrap,
+.oj-top .oj-find {
+  grid-column: 1/-1;
+  margin-top: 36px;
+  padding: 24px;
+  border-radius: 26px;
+  background: var(--paper);
+  color: var(--ink);
+  box-shadow: 0 34px 60px -30px rgba(8, 9, 40, 0.6);
+}
+.oj-top .oj-find :focus-visible {
+  outline-color: var(--ind);
+}
+/* The search stands half on the field, half below it */
+.oj-hub .oj-top,
+.oj-search .oj-top {
+  padding-bottom: 0;
+}
+.oj-hub .oj-top::before,
+.oj-search .oj-top::before {
+  bottom: 60px;
+}
+/* On the first page the marigold piece itself says how many are new */
+.oj-hub .oj-top .wrap {
+  grid-template-columns: minmax(0, 1fr) 380px;
+}
+.oj-hub .oj-top::before {
+  background:
+    radial-gradient(
+      circle at 100% 100%,
+      var(--mar) 0 max(459px, 50vw - 261px),
+      transparent max(460px, 50vw - 260px)
+    ),
+    radial-gradient(circle 640px at 42vw 240px, var(--piece) 0 639px, transparent 640px),
+    linear-gradient(90deg, var(--piece) 42vw, transparent 42vw), var(--field);
+}
+.oj-hub .oj-top .oj-new {
+  grid-column: 2;
+  grid-row: 2/5;
+  align-self: end;
+  color: var(--ink);
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  padding: 0 0 6px 130px;
+}
+.oj-hub .oj-new b {
+  font-size: 120px;
+}
+.oj-hub .oj-new span {
+  font-size: 22px;
+}
 .oj-search .oj-top .wrap,
-.oj-one .oj-top .wrap,
 .oj-report .oj-top .wrap {
   grid-template-columns: minmax(0, 1fr);
 }
-.oj-top .oj-find {
-  margin-top: 28px;
+/* one job: what holds, in short, on the field */
+.oj-card {
+  padding: 26px 28px;
+  border-radius: 26px;
+  background: var(--paper);
+  color: var(--ink);
+  box-shadow: 0 34px 60px -30px rgba(8, 9, 40, 0.6);
+}
+.oj-top .oj-card {
+  grid-column: 2;
+  grid-row: 2/9;
+  align-self: start;
+}
+.oj .oj-top .oj-study {
+  color: #fff;
+}
+.oj .oj-top .oj-study:hover {
+  color: #fff;
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 .oj-list .oj-find {
   grid-template-columns: repeat(3, minmax(0, 1fr)) auto;
   margin: 20px 0 8px;
-  padding: 20px;
-  border-radius: var(--r);
+  padding: 22px;
+  border-radius: 20px;
   background: var(--ground);
 }
 .oj-list .oj-q {
@@ -269,15 +467,69 @@
 .oj-group {
   margin-top: 36px;
 }
-.oj-group h3 {
+.oj-group h3,
+.oj-fold h3 {
   display: flex;
   align-items: center;
   gap: 14px;
-  font-size: var(--t3);
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: -0.015em;
+  line-height: 1.3;
+}
+.oj-group h3 {
   padding-bottom: 12px;
+  border-bottom: 2px solid var(--ink);
+}
+/* the other groups, a line each */
+.oj-folds {
+  margin-top: 36px;
   border-bottom: 1px solid var(--line2);
 }
-.oj-group h3 small {
+.oj-fold summary {
+  position: relative;
+  padding: 14px 34px 14px 0;
+  border-top: 1px solid var(--line2);
+  cursor: pointer;
+  list-style: none;
+}
+.oj-fold summary::-webkit-details-marker {
+  display: none;
+}
+.oj-fold summary::after {
+  content: '';
+  position: absolute;
+  right: 6px;
+  top: 50%;
+  width: 9px;
+  height: 9px;
+  margin-top: -8px;
+  border: solid var(--ind);
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+}
+.oj-fold[open] summary::after {
+  transform: rotate(225deg);
+  margin-top: -2px;
+}
+.oj-fold summary:hover h3 {
+  color: var(--ind);
+}
+.oj-fold h3 {
+  font-size: var(--t3);
+  font-weight: 600;
+}
+.oj-fold h3 .oj-mark {
+  margin: -4px 0;
+}
+.oj-fold .oj-jobs {
+  padding-bottom: 12px;
+}
+.oj-fold .oj-all {
+  padding-bottom: 20px;
+}
+.oj-group h3 small,
+.oj-fold h3 small {
   margin-left: auto;
   white-space: nowrap;
 }
@@ -296,10 +548,12 @@
   font-size: 18px;
 }
 .oj-title .oj-mark {
-  width: 56px;
-  height: 56px;
-  border-radius: 14px;
-  font-size: 24px;
+  width: 72px;
+  height: 72px;
+  border-radius: 18px;
+  font-size: 32px;
+  font-weight: 700;
+  color: var(--ink);
 }
 .oj-job {
   display: grid;
@@ -384,6 +638,7 @@
   min-height: 48px;
   border-top: 1px solid var(--line);
   color: var(--ind);
+  font-weight: 600;
   font-size: var(--s);
   cursor: pointer;
   list-style: none;
@@ -413,6 +668,12 @@
 .oj-asks > section,
 .oj-say {
   margin-top: 32px;
+}
+.oj-asks h3,
+.oj-say h3 {
+  font-size: var(--t3);
+  font-weight: 700;
+  letter-spacing: -0.015em;
 }
 .oj-asks p {
   margin-top: 8px;
@@ -521,18 +782,18 @@
   grid-column: 1/-1;
   max-width: 50em;
 }
-/* one job: its own words first, what holds in short beside them */
+.oj-one .oj-main {
+  grid-template-columns: minmax(0, 1fr);
+}
+.oj-one .oj-main {
+  gap: 28px;
+}
+/* the website puts long text after what stands beside it */
 .oj-one .oj-words {
-  order: 0;
-}
-.oj-one aside {
-  order: 1;
-}
-.oj-one aside h2 {
-  margin-bottom: 18px;
+  order: -1;
 }
 .oj-one .oj-plain {
-  margin-top: 24px;
+  max-width: 680px;
 }
 
 /* the first page */
@@ -596,18 +857,28 @@
   text-align: left;
 }
 .oj-table td a {
-  color: var(--ind);
+  color: var(--ink);
   background: var(--ind-soft);
   margin: 3px 0 3px 6px;
-  padding: 8px;
+  padding: 10px 12px;
+  font-weight: 600;
+}
+/* the more jobs, the stronger */
+.oj .oj-table td .h2 {
+  background: #b9bcf8;
+}
+.oj .oj-table td .h3 {
+  background: var(--ind);
+  color: #fff;
 }
 .oj .oj-table td a:hover {
-  background: var(--ind);
+  background: var(--ink);
   color: #fff;
 }
 .oj .oj-table td .few {
   background: none;
   color: var(--ink2);
+  font-weight: 400;
 }
 .oj .oj-table td .few:hover {
   background: var(--ind-soft);
@@ -633,22 +904,20 @@
 .oj-two .oj-jobs {
   margin-top: 10px;
 }
-.oj-two .oj-chart {
-  margin: 0;
-}
 .oj-rep {
-  margin-top: 28px;
-  padding: 18px 20px;
-  border-radius: 12px;
-  background: var(--ground);
+  margin-top: 18px;
+  padding: 22px 24px;
+  border-radius: 20px;
+  background: var(--sheet);
   font-size: var(--s);
   line-height: 1.5;
-  color: var(--ink2);
+  color: var(--ink);
 }
 .oj-rep a {
   color: var(--ink);
-  font-weight: 500;
-  font-size: var(--t);
+  font-weight: 700;
+  font-size: var(--t3);
+  line-height: 1.3;
 }
 .oj-cos {
   display: grid;
@@ -685,15 +954,15 @@
   content: '';
   position: absolute;
   inset: 0 24px;
-  border-radius: 20px;
-  background: var(--mar-soft);
+  border-radius: 26px;
+  background: var(--mar);
   z-index: -1;
 }
 .oj-note .wrap > * {
   margin-inline: clamp(0px, 2.6vw, 36px);
 }
 .oj-note p {
-  color: var(--ink2);
+  color: var(--ink);
   margin-top: 8px;
   max-width: 44em;
 }
@@ -712,7 +981,8 @@
   gap: 36px 40px;
 }
 .oj-near h2 {
-  font-size: var(--t);
+  font-size: var(--t3);
+  letter-spacing: -0.015em;
   line-height: 1.4;
   padding-bottom: 6px;
 }
@@ -732,7 +1002,8 @@
   padding: clamp(44px, 4.6vw, 68px) 0 var(--air);
 }
 .oj-how h2 {
-  font-size: var(--t);
+  font-size: var(--t3);
+  letter-spacing: -0.015em;
 }
 .oj-how p {
   margin-top: 6px;
@@ -759,87 +1030,256 @@
   max-width: 680px;
 }
 
-/* the monthly report */
+/* the monthly report: a field for each finding, a sentence to quote and its drawing */
 .oj-report h1 {
-  max-width: 15em;
+  max-width: 13em;
 }
-.oj-more {
-  text-decoration: underline;
-  text-underline-offset: 4px;
-  text-decoration-color: var(--line2);
-}
-.oj .oj-find-s {
+.oj-sum {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr);
-  gap: 28px clamp(40px, 6vw, 96px);
-  padding-block: clamp(44px, 4.8vw, 72px);
-  align-items: start;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+  margin-top: clamp(32px, 3.6vw, 52px);
 }
-.oj-find-s + .oj-find-s {
-  border-top: 1px solid var(--line);
+.oj-sum > div {
+  display: flex;
+  flex-direction: column-reverse;
+  justify-content: flex-end;
+  padding: 24px 28px 22px;
+  border-radius: 26px;
+  background: #fff;
+  color: var(--ink);
 }
-.oj-find-s h2 {
-  font-size: clamp(26px, 2.5vw, 36px);
-  line-height: 1.16;
+.oj-sum .new {
+  background: var(--sheet);
 }
-.oj-find-s > div > h2 + p {
-  margin-top: 14px;
-  color: var(--ink2);
+.oj-sum dt {
+  font-weight: 500;
+  line-height: 1.35;
 }
-.oj-report .oj-bars {
-  margin-top: 4px;
+.oj-sum dd {
+  font-size: clamp(52px, 6.4vw, 96px);
+  line-height: 1;
+  font-weight: 700;
+  letter-spacing: -0.045em;
+}
+.oj .oj-f {
+  --bar: var(--ind);
+  --first: var(--ind);
+  --words: var(--ink2);
+  padding: clamp(56px, 6.4vw, 96px) 0;
+}
+.oj .oj-f.ind {
+  background: var(--ind);
+  color: #fff;
+  --bar: #b9bcf8;
+  --first: var(--mar);
+  --words: #e4e5fb;
+}
+.oj .oj-f.ink {
+  background: var(--ink);
+  color: #fff;
+  --bar: #8f93f5;
+  --first: var(--mar);
+  --words: #d6d8ea;
+}
+.oj .oj-f.mar {
+  background: var(--mar);
+  --bar: var(--ink);
+  --first: #fff;
+  --words: var(--ink);
+}
+.oj .oj-f.sheet {
+  background: var(--sheet);
+  --words: var(--ink);
+}
+.oj-f:is(.ind, .ink) :focus-visible {
+  outline-color: var(--mar);
+}
+.oj-f h2 {
+  font-size: clamp(36px, 5vw, 72px);
+  line-height: 1.02;
+  letter-spacing: -0.04em;
+  max-width: 14.5em;
+  text-wrap: balance;
+}
+.oj-f .oj-bars {
+  gap: 10px;
+  margin-top: clamp(28px, 3.4vw, 48px);
+}
+.oj-f .oj-bars > div {
+  grid-template-columns: minmax(150px, 0.34fr) minmax(0, 1fr);
+  gap: 20px;
+  font-size: var(--t);
+}
+.oj-f .oj-bar {
+  height: 32px;
+}
+.oj-f .oj-bar rect {
+  fill: var(--bar);
+}
+.oj-f .oj-bars > div:first-child {
+  font-weight: 600;
+}
+.oj-f .oj-bars > div:first-child .oj-bar rect {
+  fill: var(--first);
+}
+.oj-f .oj-bars b {
+  font-size: 22px;
+  font-weight: 700;
+}
+.oj .oj-f .oj-bars a {
+  text-decoration-color: currentColor;
+  text-decoration-thickness: 1px;
+}
+.oj .oj-f:not(.white, .sheet) a:not(.btn):hover {
+  color: inherit;
+  text-decoration-thickness: 2px;
+}
+.oj-f-n {
+  display: flex;
+  justify-content: space-between;
+  align-items: end;
+  gap: 12px 64px;
+  margin-top: clamp(28px, 3vw, 44px);
+  color: var(--words);
+  line-height: 1.5;
+}
+.oj-f-n > p:first-child {
+  max-width: 38em;
+}
+.oj-src {
+  font-size: var(--s);
+  flex: none;
+}
+.oj-cols {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: clamp(8px, 1.6vw, 24px);
+  margin-top: clamp(28px, 3.4vw, 48px);
+}
+.oj-cols li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto clamp(180px, 22vw, 300px) auto;
+  gap: 10px;
+}
+.oj-cols b {
+  font-size: clamp(30px, 4vw, 56px);
+  line-height: 1;
+  font-weight: 700;
+  letter-spacing: -0.04em;
+  font-variant-numeric: tabular-nums;
+}
+.oj-cols svg {
+  width: 100%;
+  height: 100%;
+}
+.oj-cols rect {
+  fill: var(--bar);
+}
+.oj-cols .most rect {
+  fill: var(--first);
+}
+.oj-cols li > span {
+  font-weight: 600;
+  line-height: 1.3;
+}
+.oj-kinds {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+  margin-top: clamp(28px, 3.4vw, 48px);
+}
+.oj-kinds li {
+  padding: 24px 26px 26px;
+  border-radius: 22px;
+  background: var(--ink);
+  color: #fff;
+}
+.oj-kinds h3 {
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: -0.015em;
+}
+.oj-kinds p {
+  display: flex;
+  flex-wrap: wrap;
   gap: 8px;
+  margin-top: 14px;
 }
-.oj-report .oj-bars > div {
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr);
+.oj-kinds span {
+  padding: 4px 12px;
+  border-radius: 8px;
+  background: #2f3250;
+  font-size: var(--s);
+  line-height: 1.5;
 }
-.oj-report .oj-bar {
-  height: 20px;
+.oj-kinds span:first-child {
+  background: var(--sheet);
+  color: var(--ink);
+  font-weight: 600;
 }
 .oj-sq {
-  margin: 0;
+  margin: clamp(28px, 3.4vw, 48px) 0 0;
+}
+.oj-sq figcaption {
+  color: inherit;
+  margin-top: 18px;
 }
 .oj-squares {
   width: 100%;
   height: auto;
 }
 .oj-squares .no {
-  fill: #dcdeea;
+  fill: #7175ea;
 }
 .oj-squares .yes {
   fill: var(--mar);
 }
 .oj-names {
-  columns: 3;
-  column-gap: 32px;
-  font-size: var(--s);
+  columns: 4;
+  column-gap: 40px;
+  margin-top: clamp(28px, 3.4vw, 48px);
   line-height: 1.4;
 }
 .oj-names li {
   display: flex;
   justify-content: space-between;
   gap: 12px;
-  padding: 6px 0;
+  padding: 8px 0;
   break-inside: avoid;
+  border-bottom: 1px solid var(--line);
 }
 .oj-names span {
   font-variant-numeric: tabular-nums;
-  color: var(--mute);
+  font-weight: 700;
+}
+.oj-half {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
+  gap: 28px clamp(40px, 6vw, 96px);
+  align-items: start;
+}
+.oj-half h2 {
+  font-size: clamp(34px, 4vw, 56px);
+}
+.oj-half h2 + p {
+  margin-top: 14px;
 }
 .oj-method {
   color: var(--ink2);
   display: grid;
-  gap: 14px;
+  gap: 16px;
 }
 .oj-cite {
-  background: var(--ground);
-  border-radius: 12px;
-  padding: 16px 20px;
+  background: var(--paper);
+  border-radius: 20px;
+  padding: 24px 28px;
   overflow-wrap: anywhere;
-  color: var(--ink);
-}
-.oj-report > .wrap {
-  padding-bottom: var(--air);
+  font-size: var(--t3);
+  line-height: 1.45;
+  font-weight: 500;
 }
 
 @media (max-width: 1100px) {
@@ -855,6 +1295,7 @@
     justify-self: start;
   }
   .oj-cos,
+  .oj-kinds,
   .oj-near .wrap {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
@@ -868,20 +1309,41 @@
   }
 }
 @media (max-width: 900px) {
-  .oj-one aside {
-    order: -1;
+  .oj .oj-top::before {
+    background:
+      radial-gradient(circle at -760px 300px, var(--piece) 0 1099px, transparent 1100px),
+      var(--field);
   }
-  .oj-top .wrap,
+  .oj .oj-top .wrap,
+  .oj-half,
   .oj-main,
   .oj-about,
-  .oj-two .wrap,
-  .oj .oj-find-s {
+  .oj-two .wrap {
     grid-template-columns: minmax(0, 1fr);
   }
-  .oj-top .oj-chart {
+  .oj-top :is(.oj-chart, .oj-card),
+  .oj-hub .oj-top .oj-new {
     grid-column: 1;
     grid-row: auto;
-    margin-top: 36px;
+    margin-top: 28px;
+  }
+  .oj-hub .oj-top .oj-new {
+    flex-direction: row;
+    align-items: center;
+    align-self: start;
+    gap: 16px;
+    padding: 14px 22px;
+    border-radius: 20px;
+    background: var(--mar);
+  }
+  .oj-hub .oj-new b {
+    font-size: 56px;
+  }
+  .oj-hub .oj-top .oj-find {
+    margin-top: 14px;
+  }
+  .oj-f-n {
+    display: grid;
   }
   .oj-note .wrap {
     flex-direction: column;
@@ -892,11 +1354,6 @@
   }
 }
 @media (max-width: 640px) {
-  .oj-title {
-    align-items: flex-start;
-    flex-direction: column;
-    gap: 12px;
-  }
   .oj-go .btn {
     flex: 1 1 auto;
   }
@@ -914,9 +1371,138 @@
     grid-template-columns: 84px minmax(0, 1fr) auto;
     gap: 10px;
   }
-  /* the last eight weeks, so that each has room for its number */
-  .oj-weeks li:nth-child(-n + 8) {
+  .oj-top {
+    padding: 20px 0 28px;
+  }
+  .oj-top .crumbs {
+    margin-bottom: 18px;
+  }
+  .oj h1 {
+    font-size: clamp(36px, 10.6vw, 44px);
+  }
+  .oj-title {
+    gap: 16px;
+  }
+  .oj-title .oj-mark {
+    width: 56px;
+    height: 56px;
+    border-radius: 14px;
+    font-size: 26px;
+  }
+  .oj-top .lede {
+    margin-top: 16px;
+  }
+  .oj-top .oj-chart {
+    padding: 10px;
+    border-radius: 22px;
+  }
+  .oj-chart .oj-new {
+    padding: 12px 18px;
+  }
+  .oj-draw {
+    padding: 16px;
+  }
+  .oj-weeks {
+    gap: 4px;
+  }
+  .oj-weeks li {
+    grid-template-rows: 26px 110px 24px;
+  }
+  .oj-top .oj-find {
+    padding: 18px;
+    border-radius: 22px;
+  }
+  .oj-main {
+    padding-block: 32px 40px;
+    gap: 40px;
+  }
+  .oj-group {
+    margin-top: 28px;
+  }
+  .oj-folds {
+    margin-top: 28px;
+  }
+  .oj .oj-near,
+  .oj .oj-sec {
+    padding-top: 40px;
+  }
+  .oj .oj-how {
+    padding: 32px 0 40px;
+  }
+  /* the pages near this one, as short names to press */
+  .oj-near ul {
+    display: flex;
+    gap: 8px;
+    margin: 4px -20px 0;
+    padding: 4px 20px;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .oj-near li {
+    flex: none;
+  }
+  /* on a phone the words are enough: kind, city and years are on the page of the answers */
+  .oj-list .oj-find .field:not(.oj-q) {
     display: none;
+  }
+  .oj-list .oj-find {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 10px;
+    padding: 18px;
+  }
+  .oj-list .oj-q {
+    grid-column: 1;
+  }
+  .oj-list .oj-find .btn {
+    grid-column: 2;
+    min-height: 50px;
+    padding-inline: 18px;
+  }
+  .oj-asks .oj-bars > div:nth-child(n + 7),
+  .oj-wide {
+    display: none;
+  }
+  .oj-about blockquote {
+    font-size: var(--t);
+  }
+  .oj-fold summary {
+    padding-block: 11px;
+  }
+  .oj-note h2 {
+    font-size: 26px;
+  }
+  .oj-sum {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+  .oj-sum > div {
+    padding: 16px 18px;
+    border-radius: 20px;
+  }
+  .oj-sum .new {
+    grid-column: 1/-1;
+  }
+  .oj-kinds {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+  }
+  .oj-kinds li {
+    padding: 18px 20px 20px;
+  }
+  .oj .oj-f .oj-bars > div {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 2px;
+  }
+  .oj-f .oj-bar {
+    height: 24px;
+  }
+  .oj-cols li > span {
+    font-size: var(--s);
+    font-weight: 500;
+  }
+  .oj-cite {
+    padding: 18px 20px;
+    font-size: var(--t);
   }
   .oj-do {
     gap: 0 18px;
@@ -946,11 +1532,19 @@
     gap: 10px;
   }
   .oj-near .wrap {
-    gap: 28px 0;
+    gap: 24px 0;
     grid-template-columns: minmax(0, 1fr);
   }
+  .oj-near li {
+    padding: 0;
+  }
   .oj-near li a {
-    padding: 4px 0;
+    padding: 10px 14px;
+    border-radius: 12px;
+    background: var(--ground);
+  }
+  .oj-near li span {
+    display: none;
   }
   .oj-note .wrap {
     padding-inline: 0;
@@ -973,13 +1567,9 @@
   .oj-table thead th:nth-child(2) {
     padding-right: 0;
   }
-  .oj-bars > div,
-  .oj-report .oj-bars > div {
+  .oj-bars > div {
     grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
     gap: 10px;
-  }
-  .oj .oj-find-s {
-    gap: 20px;
   }
 }
 @media (prefers-reduced-motion: reduce) {

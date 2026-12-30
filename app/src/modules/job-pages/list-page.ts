@@ -3,15 +3,14 @@ import type { CompanyRecord } from '@/modules/companies';
 import { getConfig } from '@/lib/config';
 import { factsOf, YEARS, type JobFacts } from './facts';
 import { count, html, isoDay, listed, longDay, many, type Html } from './html';
-import { ALL_KINDS } from './kinds';
+import { ALL_KINDS, kindOfSlug } from './kinds';
 import { cityNamed, closedOn, pagePath, pathOf, ROOT, type ListPage, type Pages } from './pages';
 import {
   bars,
   byCompany,
-  jobRows,
+  jobGroups,
   mark,
-  openedColumns,
-  openedDots,
+  openedCard,
   openForText,
   payText,
   readOn,
@@ -46,23 +45,27 @@ export const choices = (pages: Pages) => ({
   years: YEARS.map((band): [string, string] => [band.slug, band.name]),
 });
 
+const countOf = (page: ListPage, facts: JobFacts): string =>
+  `${many(facts.jobs, 'open job')}${page.type === 'company' ? '' : ` at ${many(facts.companies.length, 'company', 'companies')}`}.`;
+
 /** One sentence with the numbers somebody would quote: also what a search result shows. */
 function sentenceOf(page: ListPage, facts: JobFacts): string {
-  const jobs = many(facts.jobs, 'open job');
   const week =
     facts.thisWeek > 0
       ? `${count(facts.thisWeek)} opened in the last seven days.`
       : 'None opened in the last seven days.';
-  return page.type === 'company'
-    ? `${jobs}. ${week}`
-    : `${jobs} at ${many(facts.companies.length, 'company', 'companies')}. ${week}`;
+  return `${countOf(page, facts)} ${week}`;
 }
 
 const MANY_DOTS = 130;
 
-/** A line that speaks to the applicant is about the job's comforts, not about the company. */
+/** A line that speaks to the applicant is about the job's comforts, and one about
+ * its culture says nothing of what the company does. */
 const isAboutCompany = (does: WhatItDoes | null | undefined): does is WhatItDoes =>
-  !!does && !/\byou(r|’re|'re)?\b/i.test(does.text);
+  !!does &&
+  !/\byou(r|’re|'re)?\b|\b(culture|inclusi|belong|diversity|equal (employment|opportunit))/i.test(
+    does.text,
+  );
 
 async function saysOf(
   id: number,
@@ -97,7 +100,7 @@ function asks(page: ListPage, facts: JobFacts, pages: Pages): Html {
   const top = skills.top.filter((skill) => skill.count > 1).slice(0, 8);
   return html`<div class="oj-asks">
     ${
-      (page.type === 'company' || page.type === 'city') &&
+      page.type === 'city' &&
       facts.kinds.length > 1 &&
       html`<section>
         <h3>The work</h3>
@@ -221,12 +224,20 @@ async function aboutCompany(
   };
 }
 
+/** Under a heading that says the rest: "Cities", "Bengaluru". */
+const nameOf = (page: ListPage): string =>
+  page.type === 'company'
+    ? page.company.name
+    : page.type === 'city'
+      ? page.city.name
+      : page.kind.name;
+
 /** Pages near this one, by the words people use for them. */
 function near(page: ListPage, pages: Pages): Html {
   const link = (to: ListPage) =>
     html`<li>
       <a href="${pagePath(to)}"
-        >${to.type === 'pair' ? headingOf(to).replace(' jobs in ', ' in ') : headingOf(to).replace(' in India', '')}</a
+        >${to.type === 'pair' && page.type === 'kind' ? to.city.name : nameOf(to)}</a
       >
       <span>${count(to.jobs.length)}</span>
     </li>`;
@@ -325,9 +336,8 @@ export async function listPage(
   );
   const top = facts.companies.slice(0, 3).map((each) => each.name);
   const skills = facts.skills.top.slice(0, 3).map((skill) => skill.name);
-  const isDots = jobs.length <= MANY_DOTS;
 
-  const body = html`<div class="oj">
+  const body = html`<div class="oj ${company ? 'oj-company' : 'oj-work'}">
     <header class="oj-top">
       <div class="wrap">
         ${crumbs(trail)}
@@ -335,7 +345,7 @@ export async function listPage(
           ${company && mark(company, 56)}
           <h1>${heading}</h1>
         </div>
-        <p class="lede">${sentence}${known && ` ${known} is the same city.`}</p>
+        <p class="lede">${countOf(page, facts)}${known && ` ${known} is the same city.`}</p>
         <p class="oj-read">
           ${snapshot.readTo !== null && `Read from the companies’ own job boards ${isoDay(snapshot.readFrom!) === isoDay(snapshot.readTo) ? 'on ' : ''}${readOn(snapshot)}.`}
         </p>
@@ -343,18 +353,7 @@ export async function listPage(
           <a class="btn" href="#jobs">See the jobs</a
           ><a class="btn line" href="#asks">What they ask for</a>
         </p>
-        <figure class="oj-chart">
-          <figcaption>
-            <h2>When they opened</h2>
-            <p>
-              ${isDots ? 'Each dot is a job that is open today. ' : 'Jobs that are open today, by the week they opened. '}<span
-                class="oj-key"
-                >${isDots ? 'The last seven days' : 'This week'}</span
-              >
-            </p>
-          </figcaption>
-          ${isDots ? openedDots(jobs, at) : openedColumns(jobs, at)}
-        </figure>
+        ${openedCard(jobs, at, facts.thisWeek, jobs.length <= MANY_DOTS)}
       </div>
     </header>
     ${about && html`<div class="wrap">${about.words}</div>`}
@@ -427,18 +426,28 @@ export async function listPage(
 function byKind(jobs: PageJob[], now: number): Html {
   const groups = new Map<string, PageJob[]>();
   for (const job of jobs) groups.set(job.kind ?? '', [...(groups.get(job.kind ?? '') ?? []), job]);
-  return html`${[...groups]
-    .sort(([a, x], [b, y]) => Number(a === '') - Number(b === '') || y.length - x.length)
-    .map(
-      ([slug, own]) =>
-        html`<section class="oj-group">
-          <h3>
-            <span>${ALL_KINDS.find((kind) => kind.slug === slug)?.name ?? 'Other work'}</span
-            ><small>${many(own.length, 'job')}</small>
-          </h3>
-          ${jobRows(own, now)}
-        </section>`,
-    )}`;
+  const other = groups.get('') ?? [];
+  groups.delete('');
+  const ordered = [...groups].sort(([, x], [, y]) => y.length - x.length);
+  // Kinds of one or two jobs share a line, as small companies do on the other pages.
+  const large = ordered.filter(([, own]) => own.length > 2);
+  const small = ordered.filter(([, own]) => own.length <= 2);
+  const together = small.flatMap(([, own]) => own);
+  return jobGroups(
+    [
+      ...large.map(([slug, own]) => ({ name: kindOfSlug(slug)!.name, jobs: own })),
+      ...(together.length > 0
+        ? [
+            {
+              name: `${many(small.length, `${large.length > 0 ? 'more ' : ''}kind`, `${large.length > 0 ? 'more ' : ''}kinds`)} of work, one or two jobs each`,
+              jobs: together,
+            },
+          ]
+        : []),
+      ...(other.length > 0 ? [{ name: 'Other work', jobs: other }] : []),
+    ],
+    now,
+  );
 }
 
 /** What Rolish adds to a list of jobs: said once, where the list ends. */

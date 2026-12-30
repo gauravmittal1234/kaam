@@ -5,6 +5,7 @@ import { callerOf, RequestLimiter } from '@/lib/http/limit';
 import { getLogger } from '@/lib/logger';
 import { companyIsReviewedSql, loadLogoImage } from '@/modules/companies';
 import { countBy, factsOf } from './facts';
+import { isRealCompanySql } from './fictional';
 import { count, html, isoDay, many } from './html';
 import { hubPage } from './hub-page';
 import { jobPage } from './job-page';
@@ -116,7 +117,7 @@ async function knownCompany(slug: string): Promise<string | null> {
   const { rows } = await sqlPool().query<{ name: string }>(
     `SELECT c.name FROM companies c
      WHERE c.deleted_at IS NULL AND NOT c.is_private AND ${companyIsReviewedSql('c')}
-       AND c.name NOT ILIKE '%(fictional)%'`,
+       AND ${isRealCompanySql('c')}`,
   );
   return rows.find((row) => slugOf(row.name) === slug)?.name ?? null;
 }

@@ -72,25 +72,75 @@ export function jobRow(job: PageJob, now: number, isCompanySaid = false): Html {
   </li>`;
 }
 
-/** Shown before "Show all": enough to see what a company looks for. */
-const SHOWN = 4;
+/** Shown of each group before the rest is asked for: enough to see what a company looks for. */
+const SHOWN = 3;
+/** Groups that stand open. The others are a line each, one press from their jobs. */
+const OPEN_GROUPS = 3;
+/** Of those lines, how many before the rest of them is one press away too. */
+const LINES = 6;
 
 /** Jobs under one heading, the newest first, the rest one press away and always on the page. */
-export function jobRows(jobs: PageJob[], now: number, shown = SHOWN): Html {
-  const first = jobs.length <= shown + 1 ? jobs : jobs.slice(0, shown);
-  const rest = jobs.slice(first.length);
+export function jobRows(jobs: PageJob[], now: number, isCompanySaid = false): Html {
+  const rest = jobs.slice(SHOWN);
   return html`<ul class="oj-jobs">
-      ${first.map((job) => jobRow(job, now))}
+      ${jobs.slice(0, SHOWN).map((job) => jobRow(job, now, isCompanySaid))}
     </ul>
     ${
       rest.length > 0 &&
       html`<details class="oj-rest">
         <summary>${many(rest.length, 'more job')}</summary>
         <ul class="oj-jobs">
-          ${rest.map((job) => jobRow(job, now))}
+          ${rest.map((job) => jobRow(job, now, isCompanySaid))}
         </ul>
       </details>`
     }`;
+}
+
+export interface JobGroup {
+  /** What stands before the name, such as a logo. */
+  mark?: Html;
+  name: string;
+  /** The page about it, when there is one. */
+  to?: string | null;
+  jobs: PageJob[];
+  isCompanySaid?: boolean;
+}
+
+/** The first groups with their newest jobs, the others closed: a phone shows all of them at once. */
+export function jobGroups(groups: JobGroup[], now: number): Html {
+  const most = groups.length <= OPEN_GROUPS + 1 ? groups.length : OPEN_GROUPS;
+  const title = ({ mark: sign, name, to }: JobGroup, isLinked: boolean) =>
+    html`${sign}<span>${to && isLinked ? html`<a href="${to}">${name}</a>` : name}</span>`;
+  const fold = (group: JobGroup) =>
+    html`<details class="oj-fold">
+      <summary>
+        <h3>${title(group, false)}<small>${many(group.jobs.length, 'job')}</small></h3>
+      </summary>
+      <ul class="oj-jobs">
+        ${group.jobs.map((job) => jobRow(job, now, group.isCompanySaid))}
+      </ul>
+      ${group.to && html`<p class="oj-all"><a href="${group.to}">All about ${group.name}</a></p>`}
+    </details>`;
+  const lines = groups.slice(most);
+  const shown = lines.length <= LINES + 1 ? lines.length : LINES;
+  return html`${groups.slice(0, most).map(
+    (group) =>
+      html`<section class="oj-group">
+        <h3>${title(group, true)}<small>${many(group.jobs.length, 'job')}</small></h3>
+        ${jobRows(group.jobs, now, group.isCompanySaid)}
+      </section>`,
+  )}${
+    lines.length > 0 &&
+    html`<div class="oj-folds">
+      ${lines.slice(0, shown).map(fold)}${
+        shown < lines.length &&
+        html`<details class="oj-rest">
+          <summary>Show ${count(lines.length - shown)} more</summary>
+          ${lines.slice(shown).map(fold)}
+        </details>`
+      }
+    </div>`
+  }`;
 }
 
 export function byCompany(jobs: PageJob[], snapshot: Snapshot, pages: Pages, now: number): Html {
@@ -99,34 +149,37 @@ export function byCompany(jobs: PageJob[], snapshot: Snapshot, pages: Pages, now
   const ordered = [...groups].sort(
     ([, a], [, b]) => b.length - a.length || a[0]!.companyName.localeCompare(b[0]!.companyName),
   );
-  const [large, small] = [2, 0].map((over) =>
-    ordered.filter(([, own]) => own.length > over && (over > 0 || own.length <= 2)),
-  ) as [typeof ordered, typeof ordered];
-  const rest = small.flatMap(([, own]) => own);
-  return html`${large.map(([id, own]) => {
-    const company = snapshot.companies.get(id)!;
-    const to = pathOf.company(company);
-    return html`<section class="oj-group">
-      <h3>
-        ${mark(company)}<span
-          >${pages.all.has(to) ? html`<a href="${to}">${company.name}</a>` : company.name}</span
-        ><small>${many(own.length, 'job')}</small>
-      </h3>
-      ${jobRows(own, now)}
-    </section>`;
-  })}${
-    rest.length > 0 &&
-    html`<section class="oj-group">
-      <h3>
-        <span
-          >${large.length > 0 ? `${many(small.length, 'more company', 'more companies')}, one or two jobs each` : 'One or two jobs each'}</span
-        ><small>${many(rest.length, 'job')}</small>
-      </h3>
-      <ul class="oj-jobs">
-        ${rest.map((job) => jobRow(job, now, true))}
-      </ul>
-    </section>`
-  }`;
+  const large = ordered.filter(([, own]) => own.length > 2);
+  const small = ordered.filter(([, own]) => own.length <= 2);
+  const rest: JobGroup[] =
+    small.length === 0
+      ? []
+      : [
+          {
+            name:
+              large.length > 0
+                ? `${many(small.length, 'more company', 'more companies')}, one or two jobs each`
+                : 'One or two jobs each',
+            jobs: small.flatMap(([, own]) => own),
+            isCompanySaid: true,
+          },
+        ];
+  return jobGroups(
+    [
+      ...large.map(([id, own]): JobGroup => {
+        const company = snapshot.companies.get(id)!;
+        const to = pathOf.company(company);
+        return {
+          mark: mark(company),
+          name: company.name,
+          to: pages.all.has(to) ? to : null,
+          jobs: own,
+        };
+      }),
+      ...rest,
+    ],
+    now,
+  );
 }
 
 /** Bars of one colour, each with its number. The words are the table: nothing is only drawn. */
@@ -192,22 +245,40 @@ export function openedDots(jobs: PageJob[], now: number): Html {
   </ul>`;
 }
 
-/** The same for hundreds of jobs: a column a week. */
-export function openedColumns(jobs: PageJob[], now: number, weeks = 16): Html {
-  const { weeks: all } = openedByWeek(jobs, now, weeks);
-  const top = Math.max(1, ...all.map((week) => week.jobs.length));
+const WEEKS_DRAWN = 10;
+
+/** The same for hundreds of jobs: a column for each seven days, the last seven in marigold. */
+export function openedColumns(jobs: PageJob[], now: number): Html {
+  const { weeks, before } = openedByWeek(jobs, now, WEEKS_DRAWN);
+  const top = Math.max(1, ...weeks.map((week) => week.jobs.length));
   return html`<ol class="oj-weeks">
-    ${all.map((week, index) => {
-      const height = Math.max(week.jobs.length > 0 ? 2 : 0, (week.jobs.length / top) * 100);
-      const words = `Week of ${shortDay(week.from, now)}: ${many(week.jobs.length, 'job')}`;
-      return html`<li title="${words}" ${index === all.length - 1 && html` class="new"`}>
-        <span class="oj-hear">${words}</span><b aria-hidden="true">${week.jobs.length}</b
-        ><svg aria-hidden="true">
-          <rect width="100%" y="${100 - height}%" height="${height}%" rx="4" /></svg
-        ><small aria-hidden="true">${index % 4 === 3 ? shortDay(week.from, now) : ''}</small>
-      </li>`;
-    })}
-  </ol>`;
+      ${weeks.map((week, index) => {
+        const height = Math.max(week.jobs.length > 0 ? 2 : 0, (week.jobs.length / top) * 100);
+        const words = `Seven days from ${shortDay(week.from, now)}: ${many(week.jobs.length, 'job')}`;
+        return html`<li title="${words}" ${index === weeks.length - 1 && html` class="new"`}>
+          <span class="oj-hear">${words}</span><b aria-hidden="true">${week.jobs.length}</b
+          ><svg aria-hidden="true">
+            <rect width="100%" y="${100 - height}%" height="${height}%" rx="4" /></svg
+          ><small aria-hidden="true">${index % 3 === 0 ? shortDay(week.from, now) : ''}</small>
+        </li>`;
+      })}
+    </ol>
+    ${before.length > 0 && html`<p class="oj-before"><b>${count(before.length)}</b> opened earlier, before ${shortDay(weeks[0]!.from, now)}</p>`}`;
+}
+
+/** The drawing in the head of a page: how many are new, in large, and when all of them opened. */
+export function openedCard(jobs: PageJob[], now: number, thisWeek: number, isDots: boolean): Html {
+  return html`<figure class="oj-chart">
+    <figcaption>
+      <p class="oj-new"><b>${count(thisWeek)}</b> <span>opened in the last seven days</span></p>
+    </figcaption>
+    <div class="oj-draw">
+      <h2>
+        When they opened <small>${isDots ? 'One dot is one open job' : 'Open jobs, by week'}</small>
+      </h2>
+      ${isDots ? openedDots(jobs, now) : openedColumns(jobs, now)}
+    </div>
+  </figure>`;
 }
 
 /** "How long they stay open", as far as we have seen. */

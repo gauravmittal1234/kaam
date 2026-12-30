@@ -1,4 +1,4 @@
-import { skillsAsked, mondayOf } from '@/modules/company-pages';
+import { skillsAsked } from '@/modules/company-pages';
 import type { PageJob } from './snapshot';
 
 /** What a set of open jobs adds up to. Counting only: every number can be checked in the list. */
@@ -107,26 +107,28 @@ export function factsOf(open: PageJob[], closed: PageJob[], now: number): JobFac
 }
 
 export interface OpenedWeek {
-  /** Its Monday in India, in milliseconds. */
+  /** Its first moment, in milliseconds. */
   from: number;
   jobs: PageJob[];
 }
 
-/** Every open job by the week it opened, the oldest first. What came earlier stands apart. */
+/**
+ * Every open job by the seven days it opened in, the oldest first. The last seven end now, so
+ * that they hold the same jobs as `thisWeek`. What came earlier stands apart.
+ */
 export function openedByWeek(
   open: PageJob[],
   now: number,
   count: number,
 ): { weeks: OpenedWeek[]; before: PageJob[] } {
-  const last = mondayOf(now);
   const weeks = Array.from({ length: count }, (_, index): OpenedWeek => ({
-    from: last - (count - 1 - index) * WEEK,
+    from: now - (count - index) * WEEK,
     jobs: [],
   }));
   const before: PageJob[] = [];
   for (const job of open) {
-    const index = count - 1 - Math.round((last - mondayOf(job.openedAt)) / WEEK);
-    (index < 0 ? before : weeks[Math.min(index, count - 1)]!.jobs).push(job);
+    const index = count - 1 - Math.max(0, Math.floor((now - job.openedAt) / WEEK));
+    (index < 0 ? before : weeks[index]!.jobs).push(job);
   }
   return { weeks, before };
 }

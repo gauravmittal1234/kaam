@@ -3,6 +3,7 @@ import { sqlPool } from '@/lib/db/tx';
 import type { Engagement, WorkMode } from '@/lib/engagement';
 import { companyIsReviewedSql } from '@/modules/companies';
 import { splitPosted } from '@/modules/hiring/posted-text';
+import { isRealRoleSql } from './fictional';
 import { html, isoDay, type Html } from './html';
 import { siteUrl } from './shell';
 
@@ -45,6 +46,7 @@ function mayBeListedSql(now: string): string {
   return `r.provider = 'kaam' AND r.owner_user_id IS NULL AND r.closed_at IS NULL
     AND r.india_fit IN ('india', 'remote_india')
     AND c.deleted_at IS NULL AND NOT c.is_private AND ${companyIsReviewedSql('c')}
+    AND ${isRealRoleSql('r', 'c')}
     AND p.may_be_listed AND p.updated_at > ${now}::timestamptz - interval '${LISTED_DAYS} days'
     ${isOpenToAll ? '' : `AND p.apply_method = 'link'`}`;
 }
