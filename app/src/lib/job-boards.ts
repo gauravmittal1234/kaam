@@ -33,6 +33,9 @@ export const JOB_BOARDS = {
     address: (token) => `https://careers.smartrecruiters.com/${token}`,
     isOptional: true,
   },
+  // Off on the live server since 31 Dec 2026, like Oracle below: the terms of Asian Paints allow
+  // personal use only, those of Wipro and Hexaware no copying without their written permission, and
+  // the others could not be read. Read an employer's terms before its kind of board goes on.
   /** The token is the careers site's own host. */
   successfactors: {
     name: 'SuccessFactors',

@@ -72,6 +72,19 @@ async function queueReads(
 const lookAtRound = () =>
   enqueueUnique(ROUND_DONE_JOB, {}, { runAt: new Date(Date.now() + ROUND_LOOK_MS) });
 
+/**
+ * Close the jobs of optional boards that nobody can vouch for: those nobody saw for a week, and
+ * at once all those of a kind of board that was switched off.
+ */
+async function closeOldJobs(now: Date): Promise<void> {
+  const { jobSources } = getConfig();
+  const [on, off] = [true, false].map((isOn) =>
+    JOB_BOARD_IDS.filter((id) => isOptionalBoard(id) && jobSources.includes(id) === isOn),
+  );
+  const closed = (await closeUnseen(on!, now, UNSEEN_DAYS)) + (await closeUnseen(off!, now, 0));
+  if (closed > 0) await enqueueUnique(ROLES_CHANGED_JOB, {});
+}
+
 if (!registeredHandlers()[SCHEDULE_SYNC_JOB]) {
   registerJobHandler(SCHEDULE_SYNC_JOB, async () => {
     const start = Date.now();
@@ -84,10 +97,7 @@ if (!registeredHandlers()[SCHEDULE_SYNC_JOB]) {
     // For a worker that stopped between saving a change and saying so.
     if (await firstUnannouncedChange(ROLES_CHANGED_JOB)) await lookAtRound();
     await forgetOldSyncs(new Date(start), SYNC_COMPANY_JOB);
-    const optional = JOB_BOARD_IDS.filter(isOptionalBoard);
-    if ((await closeUnseen(optional, new Date(start), UNSEEN_DAYS)) > 0) {
-      await enqueueUnique(ROLES_CHANGED_JOB, {});
-    }
+    await closeOldJobs(new Date(start));
   });
 }
 
@@ -131,6 +141,7 @@ if (!registeredHandlers()[ROUND_DONE_JOB]) {
 export async function ensureSyncScheduled(jobFeed: 'fake' | 'live' | 'off'): Promise<boolean> {
   if (jobFeed !== 'live') return false;
   await addMissingCuratedCompanies();
+  await closeOldJobs(new Date());
   if ((await enqueueUnique(SCHEDULE_SYNC_JOB, {})) !== null) return true;
   // Booked by an earlier start, perhaps when boards were read less often.
   const now = Date.now();

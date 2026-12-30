@@ -11,7 +11,7 @@ import { JobFeedError } from '@/ports/job-feed';
 import { overridePorts, resetPorts } from '@/ports/registry';
 import { resetDatabase } from '@/test/db';
 import { getRole, SCHEDULE_SYNC_JOB, syncCompanyRoles, syncJobFor } from './index';
-import './jobs';
+import { ensureSyncScheduled } from './jobs';
 
 /** The careers sites of large employers: read once a day, in part, and only where welcome. */
 
@@ -179,9 +179,15 @@ describe('a large employer', () => {
     expect(await syncCompanyRoles(companyId)).toMatchObject({ status: 'succeeded', created: 1 });
   });
 
-  it('is left alone when its kind is switched off', async () => {
+  it('is left alone when its kind is switched off, and its jobs close at the next start', async () => {
+    feed.set(BOARD, [fakeFeedRole()]);
+    await syncCompanyRoles(companyId, { now: ago(1) });
+    await ensureSyncScheduled('live');
+    expect((await role())!.isOpen).toBe(true);
     vi.stubEnv('JOB_SOURCES', '');
     resetConfig();
+    await ensureSyncScheduled('live');
+    expect((await role())!.isOpen).toBe(false);
     expect(await schedule()).toBe(0);
   });
 });
