@@ -491,7 +491,10 @@ test('contract work is posted, found, filtered and chosen, and its rate is never
   await kinds.getByRole('button', { name: 'Full time' }).click();
   await expectNoSidewaysScroll(page);
   await shot(page, 'contract-preferences');
-  await page.getByRole('button', { name: 'Save preferences' }).click();
+  // On a phone the part is a sheet with its own Save.
+  await page
+    .getByRole('button', { name: isPhone(page) ? 'Save' : 'Save preferences', exact: true })
+    .click();
   await expect(page.getByText('Preferences saved.')).toBeVisible();
   await expect(async () => {
     await page.goto('/matches?view=outside&work=contract');

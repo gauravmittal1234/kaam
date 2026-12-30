@@ -199,7 +199,7 @@ test.describe('Insider sessions', () => {
       // note of the sheet it opens.
       const book = candidate.getByRole('button', { name: 'Pick a time', exact: true });
       await expect(book).toBeInViewport({ ratio: 1 });
-      await expect(candidate.getByText(/^30 minutes, ₹600/)).toBeInViewport({ ratio: 1 });
+      await expect(candidate.getByText(/^20 minutes, ₹600/)).toBeInViewport({ ratio: 1 });
       await expect(time).toHaveCount(0);
       await starter.click();
       await expect(starter).toHaveAttribute('aria-pressed', 'true');

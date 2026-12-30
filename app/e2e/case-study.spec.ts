@@ -82,8 +82,7 @@ test('a candidate reads the case study, moves through its plan, changes one part
   await expect(topics).toContainText('one of your 10 drafts a day');
   await expectNoSidewaysScroll(page);
   await topics.getByRole('button', { name: 'Write it', exact: true }).click();
-  await expect(page.getByTestId('pitch-progress')).toBeVisible();
+  // It is still open, with the new words. The writing itself can be over before a look at it.
+  await expect(card.getByText(/Version history \(3\)/)).toBeVisible({ timeout: 90_000 });
   await expect(status).toHaveText('Needs your review', { timeout: 90_000 });
-  // It is still open, with the new words.
-  await expect(card.getByText(/Version history \(3\)/)).toBeVisible();
 });
