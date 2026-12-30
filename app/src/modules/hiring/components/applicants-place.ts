@@ -1,3 +1,4 @@
+import { OFFER_TIMES } from '@/lib/desk-part';
 import type { ApplicationStage } from '../constants';
 import { narrowingQuery, type Narrowing } from '../narrow';
 
@@ -21,4 +22,13 @@ export function applicantsHref(
   for (const [name, value] of narrowingQuery(narrowing)) query.set(name, value);
   if (open) query.set('open', String(open));
   return query.size > 0 ? `/hiring/applicants?${query}` : '/hiring/applicants';
+}
+
+/**
+ * Where the main button beside the list leads: the conversation, or a place on the application.
+ * "Offer times" opens the form with the times there, so that nobody has to press it twice.
+ */
+export function actionHref(applicationId: number, place: string): string {
+  if (place === '#messages') return `/hiring/messages?application=${applicationId}`;
+  return `/hiring/applications/${applicationId}${place === '#interviews' ? `#${OFFER_TIMES}` : place}`;
 }
