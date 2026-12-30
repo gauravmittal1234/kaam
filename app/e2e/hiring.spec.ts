@@ -184,6 +184,13 @@ test('a hiring user checks their work email, posts a role, and a candidate finds
   // It says that it worked and gives the link; nothing asks to improve what was just written.
   await expect(hiring.page.getByTestId('role-posted')).toContainText('Your role is live');
   await expect(hiring.page.getByTestId('share-role')).toContainText(title);
+  // The picture that goes with the link is really drawn, not only given its room.
+  const picture = hiring.page.getByRole('img', { name: /^The picture that goes with the link/ });
+  await expect
+    .poll(() => picture.evaluate((image: HTMLImageElement) => image.naturalWidth), {
+      timeout: 30_000,
+    })
+    .toBe(1200);
   await expect(hiring.page.getByRole('link', { name: 'Improve the role' })).toHaveCount(0);
   // The description is shown as text: the script in it did not run.
   await expect(hiring.page.getByTestId('role-description')).toContainText('<script>');

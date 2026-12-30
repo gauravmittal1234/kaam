@@ -719,6 +719,8 @@
     display: table-cell;
     padding: 14px 20px 14px 0;
     vertical-align: top;
+    /* A column is never narrower than its longest word: "Monday" stays in one piece. */
+    overflow-wrap: break-word;
   }
   .measures :is(th, td):first-child {
     padding-left: 14px;
