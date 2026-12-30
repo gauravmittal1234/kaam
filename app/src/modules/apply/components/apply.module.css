@@ -210,6 +210,9 @@
   display: grid;
   gap: 8px;
 }
+.words .acts > button[aria-label] {
+  margin-left: -12px;
+}
 .words .acts:empty {
   display: none;
 }
@@ -418,5 +421,20 @@
   .ask {
     border-radius: 0;
     margin-inline: calc(-1 * var(--gutter));
+  }
+}
+
+/* ---- a row on a phone: the title gets the width, the place and the reason go under it ---- */
+.onPhone {
+  display: none;
+}
+@media (max-width: 640px) {
+  .onPhone {
+    display: grid;
+    gap: 2px;
+  }
+  .onPhone > span {
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
 }

@@ -7,6 +7,7 @@ import { checkStartup } from '@/lib/startup';
 import { getConfig } from '@/lib/config';
 import { enqueueUnique } from '@/lib/jobs/queue';
 import { ACCOUNT_UPKEEP_JOB } from '@/modules/account-deletion';
+import { SITE_MAIL_EVERY_MS, SITE_MAIL_JOB } from '@/modules/apply';
 import { COMPANY_LOGO_JOB, COMPANY_LOGOS_SWEEP_JOB } from '@/modules/companies';
 import { GROUPS_DIGEST_JOB, GROUPS_UPKEEP_JOB } from '@/modules/groups';
 import { GROWTH_SWEEP_JOB } from '@/modules/growth';
@@ -189,6 +190,15 @@ async function main(): Promise<void> {
   };
   const panelTimer = setInterval(panel, PANEL_UPKEEP_EVERY_MS);
   panel();
+  // The emails of job sites, for people who allowed it. Off for everybody unless it is switched on.
+  const siteMail = () => {
+    if (!getConfig().isAlertMailEnabled) return;
+    enqueueUnique(SITE_MAIL_JOB, {}, { maxAttempts: 1 }).catch((error: unknown) =>
+      logger.warn('apply.site_mail_not_queued', { err: error }),
+    );
+  };
+  const siteMailTimer = setInterval(siteMail, SITE_MAIL_EVERY_MS);
+  siteMail();
   // Interviews: reminders a day and an hour before.
   const interviews = () => {
     enqueueUnique(INTERVIEW_UPKEEP_JOB, {}, { maxAttempts: 1 }).catch((error: unknown) =>
@@ -288,6 +298,7 @@ async function main(): Promise<void> {
     clearInterval(notetakerTimer);
     clearInterval(spokenTimer);
     clearInterval(panelTimer);
+    clearInterval(siteMailTimer);
     clearInterval(interviewsTimer);
     clearInterval(accountsTimer);
     clearInterval(peopleTimer);

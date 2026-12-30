@@ -21,6 +21,7 @@ import {
   saveAnswersForm,
   saveSite,
   saveWords,
+  setAlertMail,
   sayApplied,
   settleUnconfirmed,
   stopTask,
@@ -53,6 +54,15 @@ export async function prepareJobAction(
     const made = await prepareJob(user.id, idOf(roleId));
     refresh();
     return made;
+  });
+}
+
+/** Whether Rolish may look for job sites' emails in their Gmail. */
+export async function setAlertMailAction(isOn: unknown): Promise<ActionResult> {
+  return asCandidate('apply.alert_mail_failed', async (user) => {
+    await setAlertMail(user.id, isOn === true);
+    refresh();
+    return {};
   });
 }
 

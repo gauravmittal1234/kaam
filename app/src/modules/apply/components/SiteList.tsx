@@ -6,10 +6,12 @@ import {
   forbidSiteAction,
   removeSiteAction,
   saveSiteAction,
+  setAlertMailAction,
 } from '@/app/actions/apply';
 import { Problem, useRun } from '@/components/forms';
 import {
   Button,
+  ButtonLink,
   Card,
   CardBody,
   CardHeader,
@@ -130,6 +132,32 @@ export function SendingChoices({ choices }: { choices: ChoiceView[] }) {
           </div>
         ) : null}
       </Drawer>
+    </Card>
+  );
+}
+
+/** Only there once reading job emails is open at all, and then off until the person allows it. */
+export function AlertMail({ isOn, isConnected }: { isOn: boolean; isConnected: boolean }) {
+  const { pending, error, run } = useRun();
+  return (
+    <Card data-edge>
+      <CardHeader title="Job emails in your Gmail" subtitle={isOn ? 'On' : 'Off'} />
+      <CardBody className={styles.form}>
+        <p className={styles.quiet}>
+          Rolish opens emails from the job sites in our list, and no others. It keeps the jobs, not
+          the emails.
+        </p>
+        <Problem error={error} />
+        <div className={styles.acts}>
+          {!isOn && !isConnected ? (
+            <ButtonLink href="/preferences">Connect Gmail</ButtonLink>
+          ) : (
+            <Button busy={pending} onClick={() => run(() => setAlertMailAction(!isOn))}>
+              {isOn ? 'Turn off' : 'Allow'}
+            </Button>
+          )}
+        </div>
+      </CardBody>
     </Card>
   );
 }

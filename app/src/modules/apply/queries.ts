@@ -113,6 +113,55 @@ export async function loadApplySettings(userId: number): Promise<ApplySettings> 
   return row ?? NO_SETTINGS;
 }
 
+/** Their yes to looking for job sites' emails in their Gmail, or its end. */
+export async function setMailOn(userId: number, at: Date | null): Promise<void> {
+  await sqlPool().query(
+    `INSERT INTO apply_settings AS s (user_id, mail_on_at) VALUES ($1, $2)
+     ON CONFLICT (user_id) DO UPDATE SET
+       mail_on_at = CASE WHEN $2::timestamptz IS NULL THEN NULL
+                         ELSE COALESCE(s.mail_on_at, $2) END,
+       mail_read_at = CASE WHEN $2::timestamptz IS NULL THEN NULL ELSE s.mail_read_at END,
+       updated_at = now()`,
+    [userId, at],
+  );
+}
+
+/** Whose inbox is looked at next. Each is marked as it is taken, so one that fails waits its turn. */
+export async function takeDueInboxes(
+  now: Date,
+  before: Date,
+  most: number,
+): Promise<{ userId: number; readAt: Date | null; onAt: Date }[]> {
+  const { rows } = await sqlPool().query<{ userId: number; readAt: Date | null; onAt: Date }>(
+    `WITH due AS (
+       SELECT id, mail_read_at FROM apply_settings
+        WHERE mail_on_at IS NOT NULL AND (mail_read_at IS NULL OR mail_read_at < $2)
+        ORDER BY mail_read_at NULLS FIRST, id LIMIT $3 FOR UPDATE SKIP LOCKED)
+     UPDATE apply_settings s SET mail_read_at = $1 FROM due WHERE s.id = due.id
+     RETURNING s.user_id AS "userId", due.mail_read_at AS "readAt", s.mail_on_at AS "onAt"`,
+    [now, before, most],
+  );
+  return rows;
+}
+
+/** False when this email was looked at before. */
+export async function noteMailSeen(userId: number, key: string): Promise<boolean> {
+  const { rowCount } = await sqlPool().query(
+    'INSERT INTO site_mail_seen (user_id, mail_key) VALUES ($1, $2) ON CONFLICT DO NOTHING',
+    [userId, key],
+  );
+  return rowCount === 1;
+}
+export async function forgetMailSeen(userId: number, key: string): Promise<void> {
+  await sqlPool().query('DELETE FROM site_mail_seen WHERE user_id = $1 AND mail_key = $2', [
+    userId,
+    key,
+  ]);
+}
+export async function clearMailSeen(before: Date): Promise<void> {
+  await sqlPool().query('DELETE FROM site_mail_seen WHERE created_at < $1', [before]);
+}
+
 export async function putAnswers(
   userId: number,
   answers: { workPermission: string; relocation: string },

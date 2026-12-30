@@ -3,8 +3,8 @@ import { Frame, PageHeader, Stack } from '@/components/ui';
 import phone from '@/components/ui/phone.module.css';
 import { requirePageUser } from '@/lib/auth';
 import { indiaDate, writeDay } from '@/lib/india-time';
-import { getReadyList, listChoices, listOwnSites } from '@/modules/apply';
-import { SendingChoices, SiteList } from '@/modules/apply/components';
+import { getAlertMail, getReadyList, listChoices, listOwnSites } from '@/modules/apply';
+import { AlertMail, SendingChoices, SiteList } from '@/modules/apply/components';
 import { missingFirst } from '../set-up';
 
 export const metadata: Metadata = { title: 'Job sites' };
@@ -13,9 +13,14 @@ export const dynamic = 'force-dynamic';
 export default async function SitesPage() {
   const user = await requirePageUser('candidate');
   const missing = await missingFirst(user.id);
-  const [list, choices, mine] = missing
-    ? [null, [], []]
-    : await Promise.all([getReadyList(user.id), listChoices(user.id), listOwnSites(user.id)]);
+  const [list, choices, mine, alerts] = missing
+    ? [null, [], [], null]
+    : await Promise.all([
+        getReadyList(user.id),
+        listChoices(user.id),
+        listOwnSites(user.id),
+        getAlertMail(user.id),
+      ]);
   return (
     <Stack className={phone.sections}>
       <PageHeader
@@ -27,12 +32,15 @@ export default async function SitesPage() {
         <Frame
           kind="work"
           right={
-            <SendingChoices
-              choices={choices.map(({ chosenAt, ...choice }) => ({
-                ...choice,
-                since: chosenAt ? writeDay(indiaDate(chosenAt)) : null,
-              }))}
-            />
+            <>
+              <SendingChoices
+                choices={choices.map(({ chosenAt, ...choice }) => ({
+                  ...choice,
+                  since: chosenAt ? writeDay(indiaDate(chosenAt)) : null,
+                }))}
+              />
+              {alerts ? <AlertMail {...alerts} /> : null}
+            </>
           }
         >
           <SiteList sites={list?.sites ?? []} mine={mine} />

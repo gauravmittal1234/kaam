@@ -23,6 +23,8 @@ export {
   undoReceipt,
   type Kept,
 } from './finds';
+export { getAlertMail, readDueInboxes, setAlertMail, type AlertMailView } from './inbox';
+export { SITE_MAIL_EVERY_MS, SITE_MAIL_JOB } from './job-kinds';
 export { isBareText } from './bare';
 export { removeSite, saveSite } from './linked';
 export { getApplyPulse, getReadyList, type ReadyList, type SiteCounts } from './list';
@@ -79,6 +81,7 @@ export async function getApplyCopy(userId: number) {
   }
   return {
     jobSites: sites,
+    readsJobEmailsInGmailSince: settings.mailOnAt,
     answersKeptForForms: {
       workPermission: settings.workPermission,
       relocation: settings.relocation,

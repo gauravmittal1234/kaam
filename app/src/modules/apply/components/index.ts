@@ -6,7 +6,7 @@ export { Live } from './Live';
 export { LookThrough, type LookItem } from './LookThrough';
 export { ReadyBoard } from './ReadyBoard';
 export { ReadyStrip } from './ReadyStrip';
-export { SendingChoices, SiteList } from './SiteList';
+export { AlertMail, SendingChoices, SiteList } from './SiteList';
 export { TaskPanel } from './TaskPanel';
 export { WordsForJob } from './WordsForJob';
 export { Changes } from './Changes';

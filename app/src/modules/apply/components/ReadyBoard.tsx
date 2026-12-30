@@ -142,7 +142,7 @@ export function ReadyBoard({
           }
         >
           {ready.map((row) => (
-            <JobRow key={row.roleId} row={row} value={row.where} />
+            <JobRow key={row.roleId} row={row} value={row.where} isPlace />
           ))}
         </Part>
       ) : null}
@@ -170,6 +170,7 @@ export function ReadyBoard({
                 key={row.roleId}
                 row={row}
                 value={row.where}
+                isPlace
                 action={
                   <label className={styles.pick}>
                     <input
@@ -221,6 +222,7 @@ export function ReadyBoard({
               key={row.roleId}
               row={row}
               value={row.where}
+              isPlace
               action={row.isFromReceipt ? <FromReceipt roleId={row.roleId} /> : undefined}
             />
           ))}
@@ -280,11 +282,14 @@ function JobRow({
   row,
   value,
   tone = 'quiet',
+  isPlace,
   action,
 }: {
   row: Row;
   value: string | null;
   tone?: 'quiet' | 'needs';
+  /** The value is where to apply. On a phone it moves under the title, which needs the width. */
+  isPlace?: boolean;
   action?: ReactNode;
 }) {
   return (
@@ -295,8 +300,16 @@ function JobRow({
       }
       picture={<CompanyMark name={row.companyName} logo={row.logo} />}
       title={row.title}
-      detail={[row.companyName, row.why || row.place].filter(Boolean).join(' · ')}
-      value={value}
+      detail={
+        <>
+          <Wide>{[row.companyName, row.why || row.place].filter(Boolean).join(' · ')}</Wide>
+          <span className={styles.onPhone}>
+            <span>{[row.companyName, isPlace ? value : null].filter(Boolean).join(' · ')}</span>
+            {row.why ? <span>{row.why.split(':')[0]}</span> : null}
+          </span>
+        </>
+      }
+      value={isPlace ? <Wide>{value}</Wide> : value}
       valueTone={tone}
       action={action}
     />

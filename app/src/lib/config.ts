@@ -158,6 +158,9 @@ const schema = z.object({
   // "1" lets assistants read the text of replies that came from a real Gmail mailbox.
   // Off until a lawyer has read Google's rules on passing Gmail text to other AI tools.
   MCP_SHARE_GMAIL_TEXT: z.enum(['0', '1']).default('0'),
+  // "1" lets people allow Rolish to read job sites' emails in their Gmail. Off until the privacy
+  // notice says so and Google has approved it: see "Job emails" in docs/PENDING.md.
+  ALERT_MAIL_ENABLED: z.enum(['0', '1']).default('0'),
   // The public website's address: the only other site whose pages may post to the waitlist.
   SITE_URL: z.url({ protocol: /^https?$/ }).optional(),
   // Who runs Rolish, and where people write about their data. Shown in the waitlist notice.
@@ -233,6 +236,8 @@ export interface Config {
   grievanceOfficer: { name: string; email: string } | null;
   /** Connect-your-AI: the kill switch, the limits, and whether Gmail text may be read. */
   mcp: { isEnabled: boolean; callsPerMinute: number; callsPerDay: number; shareGmailText: boolean };
+  /** People may let Rolish read job sites' emails in their Gmail. */
+  isAlertMailEnabled: boolean;
   /** The early-access list. In production it takes nobody in until all three values are set. */
   waitlist: {
     isOpen: boolean;
@@ -599,6 +604,7 @@ export function loadConfig(options: LoadConfigOptions = {}): Config {
       callsPerDay: values.MCP_CALLS_PER_DAY,
       shareGmailText: values.MCP_SHARE_GMAIL_TEXT === '1',
     },
+    isAlertMailEnabled: values.ALERT_MAIL_ENABLED === '1',
     waitlist: waitlistConfig(values),
     databaseUrl: values.NODE_ENV === 'test' ? values.TEST_DATABASE_URL : values.DATABASE_URL,
     databasePoolSize: values.DATABASE_POOL_SIZE,
