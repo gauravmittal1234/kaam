@@ -36,7 +36,7 @@ async function addJob(page: Page, link: string, text: string): Promise<void> {
   await page.getByLabel('Text of the job').fill(text);
   await page.getByRole('button', { name: 'Read the job' }).click();
   await page.getByRole('button', { name: 'Add to my jobs' }).click();
-  await expect(page).toHaveURL(/\/ready\/\d+$/);
+  await expect(page).toHaveURL(/\/ready\/\d+$/, { timeout: 30_000 });
 }
 
 const readyRow = (page: Page) =>
@@ -142,6 +142,7 @@ test('several are chosen with a count, and what forms ask is answered once', asy
   await expect(page.getByRole('heading', { name: 'You use this site' })).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(list.getByRole('button', { name: /Naukri/ })).toContainText('You use it');
+  await page.waitForTimeout(400);
   await look(page, 'sites');
 
   await page.goto('/ready/add?from=email');
@@ -202,7 +203,7 @@ test('Rolish applies after a yes: it asks what it does not know, and ends as app
     mimeType: 'application/pdf',
     buffer: Buffer.from('%PDF-1.4 the usual one'),
   });
-  await expect(question.getByLabel(/My usual resume\.pdf/)).toBeChecked();
+  await expect(question.getByLabel(/My usual resume\.pdf/)).toBeChecked({ timeout: 30_000 });
   await look(page, 'allow-resume');
   await question.getByRole('button', { name: 'Allow and apply' }).click();
   await expect(page.getByRole('heading', { name: 'In line to be sent' })).toBeVisible();

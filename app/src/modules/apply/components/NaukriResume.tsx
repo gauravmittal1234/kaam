@@ -167,6 +167,7 @@ export function NaukriResumeSettings({
   return (
     <section className={styles.part}>
       <h3>Your Naukri resume</h3>
+      {isChanged ? null : <Now view={view} hasBrowser={hasBrowser} />}
       <ResumeChoice view={view} pick={pick} onPick={setPick} />
       <Problem error={error} />
       {isChanged ? (
@@ -186,9 +187,7 @@ export function NaukriResumeSettings({
             Save
           </Button>
         </div>
-      ) : (
-        <Now view={view} hasBrowser={hasBrowser} />
-      )}
+      ) : null}
     </section>
   );
 }
