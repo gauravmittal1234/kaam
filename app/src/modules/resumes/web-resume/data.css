@@ -1,0 +1,889 @@
+@font-face {
+  font-family: 'WR Geist';
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url('/web-fonts/geist.1.woff2') format('woff2');
+  unicode-range: U+0020-00FF, U+2013-2026, U+20AC, U+20B9, U+2190-2212;
+}
+@font-face {
+  font-family: 'WR Geist';
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url('/web-fonts/geist-ext.1.woff2') format('woff2');
+  unicode-range: U+0100-024F;
+}
+.wr-data {
+  --head: 'WR Geist', system-ui, sans-serif;
+  --round: 6px;
+  --round-p: 4px;
+  font:
+    400 17px/1.55 'WR Geist',
+    system-ui,
+    sans-serif;
+}
+/* Pine */
+.wr-data-pine {
+  --ink: #10211e;
+  --soft: #566662;
+  --line: #d9e1df;
+  --edge: #a3b1ad;
+  --stone: #eef3f1;
+  --main: #0b6e5b;
+  --main-hover: #074a3d;
+  --acc: #0b6e5b;
+  --pale: #a9b9b4;
+  --t0: #e6f1ed;
+  --t1: #d3e8e1;
+  --t2: #a5d2c5;
+  --t3: #4fa28c;
+  --t4: #0b6e5b;
+  --on-t3: #071a15;
+}
+/* Blue */
+.wr-data-blue {
+  --ink: #101c30;
+  --soft: #55617a;
+  --line: #d8dfe9;
+  --edge: #a2aec0;
+  --stone: #eef2f8;
+  --main: #1c56a6;
+  --main-hover: #113c7a;
+  --acc: #1c56a6;
+  --pale: #a8b6cc;
+  --t0: #e6eef9;
+  --t1: #d5e3f5;
+  --t2: #b0cbee;
+  --t3: #6b9cdb;
+  --t4: #1c56a6;
+  --on-t3: #07152b;
+}
+/* Plum */
+.wr-data-plum {
+  --ink: #241629;
+  --soft: #695c6e;
+  --line: #e4dce6;
+  --edge: #b7a9bb;
+  --stone: #f5f0f6;
+  --main: #6d3a86;
+  --main-hover: #4e2563;
+  --acc: #6d3a86;
+  --pale: #c3b3c9;
+  --t0: #f2eaf5;
+  --t1: #e8daed;
+  --t2: #d6bfe0;
+  --t3: #ae82c2;
+  --t4: #6d3a86;
+  --on-t3: #1d0a26;
+}
+
+.da-in {
+  width: min(1240px, 100% - 80px);
+  margin-inline: auto;
+}
+.da :is(h1, h2, h3, h4) {
+  font-weight: 500;
+  letter-spacing: -0.03em;
+}
+
+/* The head */
+.da-head {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  border-bottom: 1px solid var(--line);
+  background: #fff;
+}
+.da-head .da-in {
+  display: flex;
+  gap: 30px;
+  align-items: center;
+  height: 70px;
+}
+.da-me {
+  overflow: hidden;
+  margin-right: auto;
+  font-size: 18px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.da-head nav {
+  display: flex;
+  flex: none;
+  gap: 28px;
+}
+.da-head nav > * {
+  padding: 8px 0;
+}
+.da-head nav > :is(:hover, [aria-current]) {
+  color: var(--acc);
+}
+.da-head .wr-button {
+  flex: none;
+}
+
+/* The first screen */
+.da-who {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 64px;
+  align-items: stretch;
+  padding: 64px 0;
+}
+.da-who.has-photo {
+  grid-template-columns: minmax(0, 1fr) 330px;
+}
+.da-who > div {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.da-who > div > :first-child {
+  font-size: clamp(46px, 6.2cqw, 88px);
+  line-height: 0.98;
+  letter-spacing: -0.05em;
+}
+.wr-name-l .da-who > div > :first-child {
+  font-size: clamp(38px, 4.8cqw, 66px);
+  letter-spacing: -0.04em;
+}
+.wr-name-xl .da-who > div > :first-child {
+  font-size: clamp(32px, 3.6cqw, 50px);
+  line-height: 1.05;
+  letter-spacing: -0.035em;
+}
+.da-who > img {
+  width: 330px;
+  height: 100%;
+  min-height: 330px;
+  max-height: 460px;
+  border-radius: 4px;
+  object-fit: cover;
+  object-position: 50% 20%;
+}
+.da-role {
+  margin-top: 18px;
+  font-size: 23px;
+  line-height: 1.35;
+}
+.da-role span {
+  display: block;
+  color: var(--soft);
+}
+.da-lead {
+  max-width: 40em;
+  margin-top: 14px;
+  color: var(--soft);
+  font-size: 19px;
+  text-wrap: pretty;
+}
+.da-do {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 26px;
+}
+.da-three {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: 24px 28px;
+  margin-top: auto;
+  padding-top: 42px;
+}
+.da-three dt {
+  padding-top: 12px;
+  border-top: 2px solid var(--ink);
+  font-weight: 600;
+}
+.da-three dd {
+  text-wrap: pretty;
+  margin-top: 4px;
+  color: var(--soft);
+  font-size: 16px;
+  line-height: 1.45;
+}
+
+/* The parts */
+.da-sec {
+  padding: 84px 0;
+  border-top: 1px solid var(--line);
+}
+.da-sec > .da-in > :is(h2, h3),
+.da-tools > :is(h2, h3) {
+  font-size: clamp(30px, 3cqw, 40px);
+  line-height: 1.08;
+}
+.da-sub {
+  max-width: 60ch;
+  margin-top: 8px;
+  color: var(--soft);
+}
+.da-lines + .da-sub {
+  max-width: none;
+  margin-top: 24px;
+}
+
+/* The career as steps */
+.da-climb {
+  display: flex;
+  gap: 3px;
+  align-items: flex-end;
+  min-height: 500px;
+  margin-top: 12px;
+}
+.da-step.da-step {
+  --size: calc(var(--ht, 0) + var(--hu, 0));
+  position: relative;
+  display: flex;
+  flex: calc(var(--wt, 0) + var(--wu, 0)) 1 150px;
+  flex-direction: column;
+  min-width: 0;
+  min-height: calc(5px * var(--size));
+  padding: 20px;
+  background: var(--t1);
+  transition: filter 0.2s;
+}
+.da-step:hover {
+  filter: brightness(0.965);
+}
+.da-step[aria-pressed='true'] {
+  box-shadow: inset 0 -5px 0 #f0a63a;
+}
+.da-step.is-1 {
+  background: var(--t0);
+}
+.da-step.is-3 {
+  background: var(--t2);
+}
+.da-step.is-4 {
+  background: var(--t3);
+  color: var(--on-t3);
+}
+.da-step.is-5 {
+  background: var(--t4);
+  color: #fff;
+}
+.da-step > :is(h3, h4) {
+  font-size: 21px;
+  line-height: 1.18;
+  letter-spacing: -0.02em;
+}
+.da-company {
+  margin-top: 3px;
+}
+.da-facts {
+  display: grid;
+  gap: 12px;
+  margin-top: auto;
+  padding-top: 20px;
+  font-size: 15px;
+  line-height: 1.3;
+}
+.da-facts span {
+  display: block;
+}
+.da-facts b {
+  display: block;
+  font-size: 26px;
+  font-weight: 500;
+  line-height: 1.15;
+  letter-spacing: -0.035em;
+}
+.da-step small {
+  margin-top: auto;
+  padding-top: 16px;
+  font-size: 15px;
+  font-variant-numeric: tabular-nums;
+}
+.da-facts + small {
+  margin-top: 0;
+}
+
+/* Before and after */
+.da-slopes {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 56px 48px;
+  margin-top: 46px;
+}
+.da-slopes.is-4 {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.da-slopes.is-2 {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.da-slope {
+  position: relative;
+  height: 230px;
+  margin-bottom: 18px;
+  border-bottom: 1px solid var(--edge);
+}
+.da-slope svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.da-slope polygon {
+  fill: var(--t0);
+}
+.da-slope line {
+  stroke: var(--t4);
+  stroke-width: 2.5;
+}
+.da-slope > span {
+  position: absolute;
+  top: calc((var(--ft, 0) + var(--fu, 0)) * 1%);
+  white-space: nowrap;
+  transform: translateY(-100%);
+}
+.da-was {
+  left: 0;
+  padding-bottom: 9px;
+  color: var(--soft);
+  font-size: 19px;
+}
+.da-is {
+  right: 0;
+  padding-bottom: 12px;
+  font-size: 42px;
+  font-weight: 500;
+  line-height: 1;
+  letter-spacing: -0.045em;
+}
+.da-is small {
+  font-size: 18px;
+  letter-spacing: 0;
+}
+.da-slopes :is(h3, h4) {
+  font-size: 19px;
+  line-height: 1.35;
+  letter-spacing: -0.01em;
+}
+.da-slopes p {
+  margin-top: 4px;
+  color: var(--soft);
+  font-size: 16px;
+}
+
+/* One dot is one */
+.da-dots {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 36px 56px;
+  align-items: flex-end;
+  margin-top: 40px;
+}
+.da-dots:has(li:nth-child(4)) {
+  justify-content: space-between;
+}
+.da-dots li {
+  max-width: 100%;
+}
+.da-dots svg {
+  max-width: 100%;
+  height: auto;
+}
+.da-dots path {
+  fill: none;
+  stroke: var(--t4);
+  stroke-width: 9.2;
+  stroke-linecap: round;
+}
+.da-dots b {
+  display: block;
+  margin-top: 16px;
+  font-size: 34px;
+  font-weight: 500;
+  line-height: 1.1;
+  letter-spacing: -0.04em;
+}
+.da-dots span {
+  color: var(--soft);
+}
+
+/* The stories */
+.da-stories {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 40px 28px;
+  align-items: start;
+  margin-top: 38px;
+}
+.da-stories.is-3 {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.da-stories:is(.is-1, .is-2) {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.da-story {
+  display: block;
+}
+.da-story .wr-face {
+  height: 220px;
+}
+.da-stories.is-3 .wr-face {
+  height: 270px;
+}
+.da-stories:is(.is-1, .is-2) .wr-face {
+  height: 340px;
+}
+.da-story .wr-face.is-words {
+  padding: 24px;
+}
+.da-story .wr-move {
+  font-size: 44px;
+  letter-spacing: -0.045em;
+}
+.da-story > :is(b, span:not(.wr-face)) {
+  display: block;
+}
+.da-story > b {
+  margin-top: 16px;
+  font-size: 20px;
+  font-weight: 500;
+  line-height: 1.25;
+  letter-spacing: -0.02em;
+}
+.da-story:hover > b {
+  color: var(--acc);
+}
+.da-story > span:not(.wr-face) {
+  margin-top: 4px;
+  color: var(--soft);
+  font-size: 16px;
+}
+
+/* Over the years */
+.da-lines {
+  margin-top: 34px;
+}
+.da-line {
+  display: grid;
+  grid-template-columns: 210px minmax(0, 1fr);
+  gap: 24px;
+  align-items: center;
+  min-height: 50px;
+  border-top: 1px solid var(--line);
+}
+.da-lines.is-jobs .da-line {
+  grid-template-columns: 340px minmax(0, 1fr);
+}
+.da-line button {
+  min-height: 48px;
+  padding: 10px 0;
+  font-weight: 500;
+}
+.da-line button span {
+  display: block;
+  color: var(--soft);
+  font-weight: 400;
+}
+.da-line button:hover {
+  color: var(--acc);
+}
+.da-line button[aria-pressed='true'] {
+  color: var(--acc);
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 6px;
+}
+.da-track {
+  position: relative;
+  height: 14px;
+  background: linear-gradient(var(--line), var(--line)) 0 50% / 100% 1px no-repeat;
+}
+.da-track i {
+  position: absolute;
+  top: 0;
+  left: calc((var(--ft, 0) + var(--fu, 0)) * 1%);
+  width: calc((var(--wt, 0) + var(--wu, 0)) * 1%);
+  height: 14px;
+  border-radius: 3px;
+  background: var(--t3);
+}
+.da-axis.da-axis {
+  min-height: 34px;
+  color: var(--soft);
+  font-size: 15px;
+}
+.da-axis > div {
+  position: relative;
+  height: 22px;
+}
+.da-axis > div span {
+  position: absolute;
+  left: calc((var(--ft, 0) + var(--fu, 0)) * 1%);
+  white-space: nowrap;
+  transform: translateX(-50%);
+}
+
+/* How they work */
+.da-how {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 36px 64px;
+  margin-top: 36px;
+}
+.da-how dt {
+  font-size: 19px;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+}
+.da-how dd {
+  max-width: 34em;
+  margin-top: 4px;
+  color: var(--soft);
+}
+
+/* Every line of work */
+.da-tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px 24px;
+  align-items: end;
+  justify-content: space-between;
+}
+.da-tools > div {
+  display: flex;
+  gap: 8px;
+}
+.da-tools input {
+  width: 280px;
+  min-width: 0;
+  height: 46px;
+  padding: 0 14px;
+  border: 1px solid var(--edge);
+  border-radius: 6px;
+  background: #fff;
+}
+.da-tools input::placeholder {
+  color: var(--soft);
+  opacity: 1;
+}
+.da-tools button {
+  height: 46px;
+  padding: 0 16px;
+  border-radius: 6px;
+  box-shadow: inset 0 0 0 1px var(--edge);
+  white-space: nowrap;
+}
+.da-tools button:hover {
+  background: var(--stone);
+}
+.da-tools button[aria-pressed='true'] {
+  background: var(--ink);
+  color: #fff;
+}
+.da-said {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  min-height: 44px;
+  margin-top: 6px;
+  color: var(--soft);
+}
+.da-said button {
+  min-height: 44px;
+  color: var(--acc);
+  font-weight: 600;
+}
+.da-job {
+  display: grid;
+  grid-template-columns: 280px minmax(0, 1fr);
+  gap: 40px;
+  padding: 30px 0;
+  border-top: 1px solid var(--line);
+}
+.da-all {
+  margin-top: 14px;
+}
+.da-job:last-of-type {
+  padding-bottom: 0;
+}
+.da-job :is(h3, h4) {
+  font-size: 21px;
+  line-height: 1.2;
+}
+.da-job > div:first-child p {
+  display: flex;
+  font-size: 16px;
+  gap: 10px;
+  align-items: center;
+  margin-top: 4px;
+  color: var(--soft);
+}
+.da-job > div:first-child p:empty {
+  display: none;
+}
+.da-job .wr-lines li {
+  max-width: 74ch;
+  padding: 7px 0;
+}
+.da-job .wr-lines li:first-child {
+  padding-top: 0;
+}
+.da-job .wr-fig {
+  color: var(--main-hover);
+}
+.da-none {
+  padding: 30px 0;
+  border-top: 1px solid var(--line);
+}
+
+/* What is about them */
+.da-blocks {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 48px;
+}
+.da-block > :is(h3, h4):first-child {
+  margin-bottom: 10px;
+  font-size: 21px;
+}
+.da-block p {
+  max-width: 66ch;
+  color: var(--soft);
+}
+.da-block p + p {
+  margin-top: 10px;
+}
+.da-block li {
+  color: var(--soft);
+}
+.da-studies li + li {
+  margin-top: 16px;
+}
+.da-studies :is(b, span) {
+  display: block;
+}
+.da-studies b {
+  color: var(--ink);
+  font-weight: 500;
+}
+.da-blocks.is-one {
+  display: block;
+}
+.da-blocks.is-one > .da-block {
+  display: grid;
+  grid-template-columns: 280px minmax(0, 1fr);
+  gap: 16px 40px;
+}
+
+/* The end */
+.da-end {
+  padding: 72px 0 26px;
+  background: var(--ink);
+  color: #fff;
+}
+.da-end .da-in {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 24px 40px;
+  align-items: center;
+}
+.da-end :is(h2, h3) {
+  margin-right: auto;
+  font-size: clamp(34px, 4cqw, 54px);
+  line-height: 1.08;
+}
+.da-end .wr-ways {
+  display: flex;
+  flex: 1 0 100%;
+  flex-wrap: wrap;
+  order: 1;
+  gap: 0 32px;
+  min-width: 0;
+}
+.da-end .wr-ways a:hover {
+  color: var(--t2);
+}
+.da-end .wr-button,
+.da-end a.wr-button:hover {
+  background: #fff;
+  color: var(--ink);
+  box-shadow: none;
+}
+.da-end .wr-foot {
+  flex-basis: 100%;
+  order: 2;
+  padding-top: 10px;
+  border-top: 1px solid color-mix(in srgb, var(--pale) 30%, transparent);
+  color: var(--pale);
+}
+
+@container wr (max-width: 1120px) {
+  .da-slopes.is-4 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .da-stories.is-4 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .da-stories.is-4 .wr-face {
+    height: 300px;
+  }
+  .da-who.has-photo {
+    grid-template-columns: minmax(0, 1fr) 280px;
+    gap: 40px;
+  }
+  .da-who > img {
+    width: 280px;
+  }
+}
+@container wr (max-width: 940px) {
+  .da-in {
+    width: calc(100% - 40px);
+  }
+  .da-head {
+    display: none;
+  }
+  .da-who.da-who {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 26px;
+    padding: 40px 0;
+  }
+  .da-who.has-photo {
+    padding-top: 20px;
+  }
+  .da-who > img {
+    order: -1;
+    width: 100%;
+    height: min(92cqw, 440px);
+    min-height: 0;
+  }
+  .da-role {
+    margin-top: 12px;
+    font-size: 20px;
+  }
+  .da-do {
+    display: none;
+  }
+  .da-three {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 18px;
+    padding-top: 28px;
+  }
+  .da-sec {
+    padding: 56px 0;
+  }
+  .da-climb {
+    flex-direction: column-reverse;
+    align-items: flex-start;
+    min-height: 0;
+    margin-top: 24px;
+  }
+  .da-step.da-step {
+    flex: none;
+    width: calc(45% + 55% * var(--size) / 100);
+    min-height: 0;
+    padding: 16px;
+  }
+  .da-facts {
+    margin-top: 0;
+    padding-top: 12px;
+  }
+  .da-step small {
+    padding-top: 10px;
+  }
+  .da-slopes.da-slopes {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 32px 20px;
+    margin-top: 30px;
+  }
+  .da-slope {
+    height: 130px;
+  }
+  .da-is {
+    font-size: 30px;
+  }
+  .da-is small {
+    font-size: 15px;
+  }
+  .da-was {
+    font-size: 16px;
+  }
+  .da-slopes :is(h3, h4) {
+    font-size: 17px;
+  }
+  .da-stories.da-stories {
+    grid-template-columns: none;
+    grid-auto-columns: 78%;
+    grid-auto-flow: column;
+    gap: 14px;
+    margin-inline: -20px;
+    padding-inline: 20px;
+    overflow-x: auto;
+    scroll-padding: 20px;
+    scroll-snap-type: x mandatory;
+    scrollbar-width: none;
+  }
+  .da-stories.is-1 {
+    grid-auto-columns: 100%;
+  }
+  .da-story {
+    scroll-snap-align: start;
+  }
+  .da-stories.da-stories .wr-face {
+    height: 220px;
+  }
+  .da-dots {
+    gap: 32px 36px;
+  }
+  .da-line,
+  .da-lines.is-jobs .da-line {
+    grid-template-columns: 112px minmax(0, 1fr);
+    gap: 12px;
+  }
+  .da-lines.is-jobs .da-line:not(.da-axis) {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+    padding-bottom: 14px;
+  }
+  .da-lines.is-jobs .da-axis {
+    grid-template-columns: 0 minmax(0, 1fr);
+    gap: 0;
+  }
+  .da-how {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 24px;
+  }
+  .da-tools > div {
+    width: 100%;
+  }
+  .da-tools input {
+    flex: 1;
+    width: 0;
+  }
+  .da-job,
+  .da-blocks.is-one > .da-block {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+  }
+  .da-blocks {
+    gap: 34px;
+  }
+  .da-end {
+    padding: 56px 0 24px;
+  }
+}
+@container wr (max-width: 360px) {
+  .da-axis > div span:nth-child(even) {
+    display: none;
+  }
+}
+@media print {
+  .wr.wr :is(.da-step, .da-track i) {
+    print-color-adjust: exact;
+  }
+  .wr.wr .da-stories {
+    display: block;
+    margin: 12pt 0 0;
+    padding: 0;
+  }
+  .wr.wr .da-story + .da-story {
+    margin-top: 8pt;
+  }
+}
