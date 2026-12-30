@@ -1,7 +1,7 @@
 import { execFileSync } from 'node:child_process';
 import path from 'node:path';
 import { expect, test, type Browser, type Page } from '../e2e/test';
-import { expectNoSidewaysScroll, signInAsNew, startPitchFromJobs } from '../e2e/helpers';
+import { expectNoSidewaysScroll, isPhone, signInAsNew, startPitchFromJobs } from '../e2e/helpers';
 import { closeSheet, openPanel, openSend, sendPitchNow } from '../e2e/pitch-panels';
 import { FAKE_GOOGLE_URL } from '../playwright.gmail.config';
 
@@ -42,6 +42,14 @@ const mailboxAt = async (address: string) =>
 
 const unique = () => `${Date.now()}${Math.floor(Math.random() * 1e4)}`;
 const card = (page: Page) => page.getByTestId('mailbox-card');
+
+/** Preferences, at the mailbox. On a phone it is behind a row that opens a sheet. */
+async function openMailbox(page: Page): Promise<void> {
+  await page.goto('/preferences');
+  if (!isPhone(page)) return;
+  await page.getByRole('button', { name: /^Gmail/ }).click();
+  await expect(page.getByRole('dialog', { name: 'Gmail' })).toBeVisible();
+}
 
 /** On the consent screen: choose the account, tick boxes, continue. */
 async function agree(
@@ -139,7 +147,7 @@ test('connect from a pitch, send, read the reply, disconnect', async ({
   await noTokens(page);
 
   // Preferences: whose mailbox it is, and the way out, asked about first.
-  await page.goto('/preferences');
+  await openMailbox(page);
   await expect(card(page).getByTestId('mailbox-address')).toHaveText(address);
   await expectNoSidewaysScroll(page);
   await noTokens(page);
@@ -173,7 +181,7 @@ test('every way connecting can go wrong is said plainly, and trying again works'
   test.setTimeout(180_000);
   const address = `ravi.${unique()}@gmail.example`;
   await signInAsNew(page, browser, baseURL as string, 'gmail-trouble');
-  await page.goto('/preferences');
+  await openMailbox(page);
   const note = card(page).getByTestId('mailbox-note');
 
   await page.getByTestId('connect-gmail').click();
@@ -245,7 +253,7 @@ test('an unconfirmed send is settled by hand, and an ended connection is reconne
   });
   await expect(page.getByTestId('send-pitch')).toHaveCount(0);
   await expectNoSidewaysScroll(page);
-  await page.goto('/preferences');
+  await openMailbox(page);
   await expect(card(page)).toHaveAttribute('data-state', 'needs_reconnect');
   await expect(card(page)).toContainText(`Google has ended the connection to ${address}`);
   await expectNoSidewaysScroll(page);

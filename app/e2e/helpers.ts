@@ -72,6 +72,22 @@ export async function expectNoSidewaysScroll(page: Page): Promise<void> {
     };
   }, page.viewportSize()?.width);
   expect(overflow, `sticks out: ${out.join(' | ')}`).toBeLessThanOrEqual(0);
+  await expectSheetsOnScreen(page);
+}
+
+/** An open dialog or sheet, once it has slid in, ends on the screen: its last button can be pressed. */
+export async function expectSheetsOnScreen(page: Page): Promise<void> {
+  await expect
+    .poll(
+      () =>
+        page.evaluate(() =>
+          [...document.querySelectorAll('dialog[open]')]
+            .map((dialog) => Math.round(dialog.getBoundingClientRect().bottom - innerHeight))
+            .filter((under) => under > 0),
+        ),
+      { message: 'a sheet goes on under the edge of the screen' },
+    )
+    .toEqual([]);
 }
 
 /**

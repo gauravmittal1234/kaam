@@ -186,12 +186,20 @@
     border-radius: 20px 20px 0 0;
     transform: translateY(48px);
   }
+  /* Said again, since the rule above weighs as much as `.overlay[open]` and comes after it: without
+     this the sheet stops short and its last button is under the edge of the screen. */
+  .dialog[open]:not([role='alertdialog']),
+  .dialog.sheet[open] {
+    transform: none;
+  }
   .drawer .in {
     height: auto;
     padding-bottom: env(safe-area-inset-bottom);
   }
   @starting-style {
-    .drawer[open] {
+    .drawer[open],
+    .dialog[open]:not([role='alertdialog']),
+    .dialog.sheet[open] {
       transform: translateY(48px);
     }
   }

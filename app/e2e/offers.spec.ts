@@ -392,6 +392,7 @@ test('an interview and an offer go from the hiring team to the candidate and bac
   const line = 'We enjoyed reading your idea.';
   await hiring.getByRole('dialog').getByRole('button', { name: line }).click();
   await expect(hiring.getByTestId('decline-preview')).toContainText(line);
+  await expectNoSidewaysScroll(hiring);
   await hiring.getByRole('dialog').getByRole('button', { name: 'Decline', exact: true }).click();
   await expect(team).toContainText('Cancelled');
   await page.goto(`/tracker/${pitchId}`);
