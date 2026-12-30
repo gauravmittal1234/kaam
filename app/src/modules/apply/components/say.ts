@@ -21,7 +21,7 @@ export function beforeSending(
       .join(', ');
   const [first, always, byHand] = [names('after_first'), names('person'), names('by_hand')];
   return [
-    ...(sites.includes('naukri') && naukri.mode ? [naukriResume(naukri)] : []),
+    ...(sites.includes('naukri') && naukri.mode ? [naukriResume(naukri, sites.length)] : []),
     ...(first ? [`Your first on ${first}: Rolish fills it in, you press send.`] : []),
     ...(always ? [`On ${always}, Rolish fills it in and you press send.`] : []),
     ...(byHand ? [`On ${byHand}, Rolish opens the job. You fill it in and send it.`] : []),
@@ -32,9 +32,9 @@ export interface OnNaukri {
   jobFileName: string;
 }
 /** Which resume goes on Naukri, as they chose it. */
-export const naukriResume = ({ mode, jobFileName }: OnNaukri): string =>
+export const naukriResume = ({ mode, jobFileName }: OnNaukri, count = 1): string =>
   mode === 'update'
-    ? `The resume above goes on your Naukri profile as ${jobFileName}, until your usual one is back.`
+    ? `${count > 1 ? 'Each job’s' : 'This'} resume goes on your Naukri profile as ${jobFileName}, until your usual one is back.`
     : 'Naukri sends the resume saved in your Naukri profile, not the one made here.';
 
 export function stateWord(task: { state: TaskState; reason: Need | null }): string {

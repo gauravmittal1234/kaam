@@ -226,10 +226,8 @@
   border-radius: var(--r-lg);
   background: var(--mar-soft);
 }
-.asks {
-  display: grid;
-}
 .ask .asks {
+  display: grid;
   gap: 2px;
   font: var(--t-meta);
 }
@@ -333,6 +331,9 @@
 .said p {
   white-space: pre-line;
   overflow-wrap: anywhere;
+}
+.form + .points {
+  margin-top: 16px;
 }
 .points + * {
   margin-top: 16px;
