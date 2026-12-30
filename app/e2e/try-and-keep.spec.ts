@@ -1,6 +1,6 @@
 import { readFile } from 'node:fs/promises';
 import { expect, test } from './test';
-import { expectNoSidewaysScroll, signInAsNew } from './helpers';
+import { expectNoSidewaysScroll, isPhone, signInAsNew } from './helpers';
 
 test('How it works can be tried: nothing goes before Send, and nothing is kept', async ({
   page,
@@ -37,7 +37,12 @@ test('Account gives a person a copy of their own data, and says what is not in i
 }) => {
   const email = await signInAsNew(page, browser, baseURL!, 'keeps');
   await page.goto('/account');
-  await expect(page.getByRole('heading', { name: 'Who can see what' })).toBeVisible();
+  // On a phone it is a row that opens a sheet.
+  await expect(
+    isPhone(page)
+      ? page.getByRole('button', { name: 'Who sees what' })
+      : page.getByRole('heading', { name: 'Who can see what' }),
+  ).toBeVisible();
   await expectNoSidewaysScroll(page);
   const [file] = await Promise.all([
     page.waitForEvent('download'),
