@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import { ButtonLink, Icon, PageHeader, Stack, Tucked } from '@/components/ui';
+import phone from '@/components/ui/phone.module.css';
 import { requirePageUser } from '@/lib/auth';
 import { getCompanyLogos } from '@/modules/companies';
 import { getOwnInsider, isBookingOn, listInsiders, paymentsMode } from '@/modules/insiders';
@@ -43,9 +44,14 @@ export default async function InsidersPage({
   const parts = [
     {
       title: 'Where you have a match or pitch',
+      short: 'At your companies',
       people: insiders.filter((insider) => insider.isAtYourCompany),
     },
-    { title: 'At other companies', people: insiders.filter((insider) => !insider.isAtYourCompany) },
+    {
+      title: 'At other companies',
+      short: 'At others',
+      people: insiders.filter((insider) => !insider.isAtYourCompany),
+    },
   ].filter((part) => part.people.length > 0);
   return (
     <Stack>
@@ -74,7 +80,7 @@ export default async function InsidersPage({
         <section className={styles.invite} aria-labelledby="none">
           <div>
             <h2 id="none">Nobody fits all of that</h2>
-            <p>Let one thing go, or see everyone.</p>
+            <p className={phone.wide}>Let one thing go, or see everyone.</p>
           </div>
           <ButtonLink href="/insiders">See everyone</ButtonLink>
         </section>
@@ -82,7 +88,7 @@ export default async function InsidersPage({
         <section className={meet.pair} aria-labelledby="none">
           <div>
             <h2 id="none">No insiders yet</h2>
-            <p>
+            <p className={phone.wide}>
               People who work at companies on Rolish appear here once they say when they are free.
               This is what a call with one gives you.
             </p>
@@ -92,7 +98,10 @@ export default async function InsidersPage({
       )}
       {parts.map((part, index) => (
         <section key={part.title} className={styles.people} aria-labelledby={`people-${index}`}>
-          <h2 id={`people-${index}`}>{part.title}</h2>
+          <h2 id={`people-${index}`}>
+            <span className={phone.wide}>{part.title}</span>
+            <span className={phone.phone}>{part.short}</span>
+          </h2>
           <PeopleRows
             people={part.people}
             logos={logos}
@@ -111,7 +120,7 @@ export default async function InsidersPage({
         </div>
       ) : null}
       {insiders.length > 0 && !isFiltered && filters.page === 1 ? (
-        <section className={meet.pair} aria-labelledby="gives">
+        <section className={`${meet.pair} ${phone.wide}`} aria-labelledby="gives">
           <div>
             <h2 id="gives">What a call gives you</h2>
             <p>
@@ -126,7 +135,7 @@ export default async function InsidersPage({
       <section className={styles.invite}>
         <div>
           <h2>{own ? 'You are an insider' : 'Know a company from the inside?'}</h2>
-          <p>
+          <p className={phone.wide}>
             You set your price. At the usual one you get {formatPaise(SESSION_KINDS[0].payoutPaise)}{' '}
             for {SESSION_KINDS[0].minutes} minutes, {formatPaise(SESSION_KINDS[1].payoutPaise)} for{' '}
             {SESSION_KINDS[1].minutes}.

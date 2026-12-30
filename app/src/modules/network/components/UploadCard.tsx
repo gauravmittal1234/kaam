@@ -3,6 +3,7 @@
 import { useRouter } from 'next/navigation';
 import { createContext, useContext, useRef, useState, type ReactNode } from 'react';
 import { Button, ButtonLink, Card, Icon } from '@/components/ui';
+import phone from '@/components/ui/phone.module.css';
 import { MAX_CONNECTIONS_FILE_BYTES, type ImportFormat } from '../constants';
 import styles from './network.module.css';
 
@@ -74,7 +75,7 @@ export function BringRow() {
     <Card className={styles.bringRow} data-testid="export-guide">
       <div>
         <h2>Bring everyone from LinkedIn</h2>
-        <p>
+        <p className={phone.wide}>
           On a computer, choose <strong>Download larger data archive, including connections</strong>
           . They email you a link in up to two days.
         </p>
@@ -86,7 +87,8 @@ export function BringRow() {
         rel="noopener noreferrer"
         prefetch={false}
       >
-        Ask LinkedIn for the file
+        <span className={phone.wide}>Ask LinkedIn for the file</span>
+        <span className={phone.phone}>Ask LinkedIn</span>
         <Icon name="external" size="sm" />
       </ButtonLink>
     </Card>

@@ -10,6 +10,7 @@ import {
   Icon,
   Stack,
 } from '@/components/ui';
+import phone from '@/components/ui/phone.module.css';
 import { requirePageUser } from '@/lib/auth';
 import {
   canModerate,
@@ -94,7 +95,9 @@ export default async function GroupPage({ params }: { params: Promise<{ groupId:
         <section className={room.pair}>
           <div>
             <h2>Join to read and write posts.</h2>
-            <p>This is how members will see you, with the day you joined. Nothing else is shown.</p>
+            <p className={phone.wide}>
+              This is how members will see you, with the day you joined. Nothing else is shown.
+            </p>
             <AsOthersSee name={profile.displayName} line="Joined today" />
             <p className={room.quiet}>
               <Icon name="shield" size="sm" />
@@ -102,7 +105,9 @@ export default async function GroupPage({ params }: { params: Promise<{ groupId:
               time.
             </p>
           </div>
-          <ExampleRoom />
+          <div className={`${room.exampleIn} ${phone.wide}`}>
+            <ExampleRoom />
+          </div>
         </section>
         <GrievanceNote />
       </Stack>
@@ -147,7 +152,7 @@ export default async function GroupPage({ params }: { params: Promise<{ groupId:
               : 'Send your friends one link. When one of them joins, you can write to each other here.'}
           </OnlyYou>
         ) : (
-          <Card>
+          <Card data-edge>
             <CardBody>
               <Composer
                 target={{ kind: 'post', groupId: group.groupId }}

@@ -60,7 +60,7 @@ export function AddPerson({
   companies?: string[];
   variant?: ButtonVariant;
   size?: ButtonSize;
-  /** In the title's row of a phone: the plus alone, the words for a screen reader. */
+  /** In a row of a list on a phone: the plus alone, the words for a screen reader. */
   isIconOnPhone?: boolean;
 }) {
   const router = useRouter();

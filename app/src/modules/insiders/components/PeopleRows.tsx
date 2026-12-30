@@ -1,5 +1,6 @@
 import Link from 'next/link';
-import { CompanyMark } from '@/components/ui';
+import { CompanyMark, Icon } from '@/components/ui';
+import phone from '@/components/ui/phone.module.css';
 import { shownName } from '@/lib/shown-name';
 import type { InsiderCard } from '../browse';
 import {
@@ -52,8 +53,11 @@ export function PeopleRows({
                     {insider.firstName}
                   </Link>
                 </h3>
-                <p>{insider.roleTitle}</p>
-                <p className={styles.at}>
+                <p>
+                  {insider.roleTitle}
+                  <span className={phone.phone}>, {shownName(insider.companyName)}</span>
+                </p>
+                <p className={`${styles.at} ${phone.wide}`}>
                   <CompanyMark
                     name={insider.companyName}
                     logo={logos.get(insider.companyId) ?? null}
@@ -62,8 +66,19 @@ export function PeopleRows({
                   {shownName(insider.companyName)}
                 </p>
               </div>
+              {/* A phone shows who it is and how soon. What they tell, and all times, are on their page. */}
+              <span className={styles.soon}>
+                {isBookingOn && insider.times[0] ? (
+                  <>
+                    <span className="visually-hidden">Free from </span>
+                    {formatDate(indiaDateOf(insider.times[0]))}
+                  </>
+                ) : (
+                  <Icon name="next" size="sm" />
+                )}
+              </span>
             </div>
-            <div className={styles.tells}>
+            <div className={`${styles.tells} ${phone.wide}`}>
               {insider.about ? <p className={styles.says}>{insider.about}</p> : null}
               <p>
                 <b>Ask about</b> {topics.map((one) => TOPIC_SHORT[one].toLowerCase()).join(', ')}
@@ -78,7 +93,7 @@ export function PeopleRows({
               </p>
             </div>
             {isBookingOn ? (
-              <div className={styles.free}>
+              <div className={`${styles.free} ${phone.wide}`}>
                 <p>
                   <b>{insider.timesMinutes} minutes</b> {formatPaise(price)}
                   {testMark(mode)}

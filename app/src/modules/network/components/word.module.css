@@ -220,3 +220,41 @@
     clip-path: inset(50%);
   }
 }
+/* On a phone: a question, and a list to add somebody at. */
+@media (max-width: 640px) {
+  .board[data-small] .ask {
+    padding: 16px var(--pad) 4px;
+  }
+  .side {
+    padding: 0 var(--pad) 8px;
+    background: none;
+  }
+  .seats {
+    gap: 0;
+  }
+  .seats li {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    gap: 0 12px;
+    min-height: 64px;
+    padding: 8px 0;
+    border-radius: 0;
+  }
+  .seats li + li {
+    border-top: 1px solid var(--line);
+  }
+  .seats li > :last-child {
+    grid-column: auto;
+    margin: 0;
+    justify-self: end;
+  }
+  .seats a {
+    display: block;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+  .seats .iconOnPhone {
+    border-radius: var(--r-full);
+    background: var(--ind-soft);
+    color: var(--ind);
+  }
+}

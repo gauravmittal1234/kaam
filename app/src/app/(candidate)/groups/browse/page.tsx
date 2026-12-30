@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { ButtonLink, Frame, Icon, PageHeader, Stack } from '@/components/ui';
+import phone from '@/components/ui/phone.module.css';
 import { requirePageUser } from '@/lib/auth';
 import {
   countOpenGroups,
@@ -63,12 +64,14 @@ export default async function BrowseGroupsPage({
         kind="rail"
         right={
           <>
-            <ExampleRoom />
+            <div className={phone.wide}>
+              <ExampleRoom />
+            </div>
             <div className={room.own}>
               <Icon name="plus" />
               <div>
                 <Link href={start}>Start your own group</Link>
-                <p>Open to all, or only for people you invite.</p>
+                <p className={phone.wide}>Open to all, or only for people you invite.</p>
               </div>
             </div>
           </>

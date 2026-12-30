@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { Icon } from '@/components/ui';
+import { Icon, Unfold } from '@/components/ui';
 import styles from './groups.module.css';
 
 export interface MenuItem {
@@ -10,6 +10,10 @@ export interface MenuItem {
   /** Takes something away: shown in red, last. */
   isDanger?: boolean;
 }
+
+/** On a phone the menu is a sheet, drawn at the end of the page. */
+const isInSheet = (target: EventTarget | null) =>
+  target instanceof Element && target.closest('dialog') !== null;
 
 /** The rarely used things about a post, a comment or a member. Plain buttons, so Tab moves through them. */
 export function MoreMenu({ about, items }: { about: string; items: MenuItem[] }) {
@@ -20,6 +24,7 @@ export function MoreMenu({ about, items }: { about: string; items: MenuItem[] })
   useEffect(() => {
     if (!isOpen) return;
     const onPointer = (event: PointerEvent) => {
+      if (isInSheet(event.target)) return;
       if (!root.current?.contains(event.target as Node)) setOpen(false);
     };
     const onKey = (event: KeyboardEvent) => {
@@ -41,7 +46,8 @@ export function MoreMenu({ about, items }: { about: string; items: MenuItem[] })
       className={styles.more}
       ref={root}
       onBlur={(event) => {
-        if (event.relatedTarget && !root.current?.contains(event.relatedTarget)) setOpen(false);
+        const next = event.relatedTarget;
+        if (next && !root.current?.contains(next) && !isInSheet(next)) setOpen(false);
       }}
     >
       <button
@@ -56,23 +62,25 @@ export function MoreMenu({ about, items }: { about: string; items: MenuItem[] })
         <Icon name="more" />
       </button>
       {isOpen ? (
-        <ul className={styles.morePanel}>
-          {items.map((item) => (
-            <li key={item.label}>
-              <button
-                type="button"
-                data-danger={item.isDanger || undefined}
-                onClick={() => {
-                  setOpen(false);
-                  button.current?.focus();
-                  item.onPick();
-                }}
-              >
-                {item.label}
-              </button>
-            </li>
-          ))}
-        </ul>
+        <Unfold title="More" onClose={() => setOpen(false)}>
+          <ul className={styles.morePanel}>
+            {items.map((item) => (
+              <li key={item.label}>
+                <button
+                  type="button"
+                  data-danger={item.isDanger || undefined}
+                  onClick={() => {
+                    setOpen(false);
+                    button.current?.focus();
+                    item.onPick();
+                  }}
+                >
+                  {item.label}
+                </button>
+              </li>
+            ))}
+          </ul>
+        </Unfold>
       ) : null}
     </div>
   );

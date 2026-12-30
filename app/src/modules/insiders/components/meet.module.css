@@ -648,3 +648,63 @@
     font: var(--t-row);
   }
 }
+
+.soon {
+  display: none;
+}
+/* ---- as in an app: topics in one row with the filters before them, people as rows ---- */
+@media (max-width: 640px) {
+  .find {
+    display: flex;
+    align-items: center;
+  }
+  .find h2 {
+    position: absolute;
+    clip-path: inset(50%);
+  }
+  .find .wants {
+    flex: 1;
+    min-width: 0;
+    margin-left: 0;
+    padding-left: 0;
+  }
+  .rows,
+  .pair {
+    margin-inline: calc(-1 * var(--gutter));
+    border: 0;
+    border-radius: 0;
+  }
+  .rows > li {
+    padding: 12px var(--gutter);
+  }
+  .who {
+    align-items: center;
+    gap: 12px;
+  }
+  .who > div {
+    flex: 1;
+  }
+  .who > :first-child {
+    width: 48px;
+    height: 48px;
+  }
+  .who h3 {
+    font: var(--t-row);
+  }
+  .who p {
+    font: var(--t-meta);
+    color: var(--mute);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .who p > span {
+    display: inline;
+  }
+  .soon {
+    flex: none;
+    display: block;
+    font: 600 14px/20px var(--body);
+    color: var(--ind);
+  }
+}

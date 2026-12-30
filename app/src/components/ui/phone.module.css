@@ -5,8 +5,13 @@
     display: none;
   }
 }
+/* Around an `ActionBar` that only a phone has: no box of its own, so the bar still sticks. */
+.foot {
+  display: contents;
+}
 @media (min-width: 641px) {
-  .phone {
+  .phone,
+  .foot {
     display: none;
   }
 }

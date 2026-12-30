@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import { Card, DrawerButton, Icon, PageHeader, Stack, Tucked } from '@/components/ui';
+import phone from '@/components/ui/phone.module.css';
 import { requirePageUser } from '@/lib/auth';
 import { getCompanyLogos } from '@/modules/companies';
 import { NetworkTabs } from '@/modules/insiders/components';
@@ -137,7 +138,9 @@ export default async function NetworkPage({
           <WordBoard seats={seats} places={places} />
           <Card className={styles.bring}>
             <h2>Or bring everyone at once</h2>
-            <p>LinkedIn gives you a file of your connections. Each job then shows who you know.</p>
+            <p className={phone.wide}>
+              LinkedIn gives you a file of your connections. Each job then shows who you know.
+            </p>
             <FirstStep />
           </Card>
           <Card className={styles.guide}>
@@ -197,54 +200,55 @@ export default async function NetworkPage({
             </>
           }
           actions={
-            <>
+            <Tucked label="More about your network">
               <AddPerson
                 places={places}
                 companies={seats.map((seat) => seat.companyName)}
                 size="md"
-                isIconOnPhone
               />
-              <Tucked label="More about your network">
-                <DrawerButton label="Your file and privacy" title="Your file and privacy">
-                  <div className={styles.fileDrawer}>
-                    {overview.notInLatestExport > 0 ? (
+              <DrawerButton label="Your file and privacy" title="Your file and privacy">
+                <div className={styles.fileDrawer}>
+                  {overview.notInLatestExport > 0 ? (
+                    <p className={styles.small}>
+                      {overview.notInLatestExport.toLocaleString('en-IN')}{' '}
+                      {overview.notInLatestExport === 1 ? 'person is' : 'people are'} no longer in
+                      your export.
+                    </p>
+                  ) : null}
+                  <UploadForm hasConnections />
+                  <details className={styles.how}>
+                    <summary>
+                      How to get the file from LinkedIn
+                      <Icon name="down" size="sm" />
+                    </summary>
+                    <div>
+                      <ExportGuide />
+                      <FileNote />
+                    </div>
+                  </details>
+                  {isAiSortingOn() && unsorted > 0 ? (
+                    <section>
+                      <h3>Sort by kind of role</h3>
                       <p className={styles.small}>
-                        {overview.notInLatestExport.toLocaleString('en-IN')}{' '}
-                        {overview.notInLatestExport === 1 ? 'person is' : 'people are'} no longer in
-                        your export.
+                        {unsorted.toLocaleString('en-IN')}{' '}
+                        {unsorted === 1 ? 'person has' : 'people have'} none yet. The AI is sent the
+                        job titles only: no names, profile addresses or companies.
                       </p>
-                    ) : null}
-                    <UploadForm hasConnections />
-                    <details className={styles.how}>
-                      <summary>
-                        How to get the file from LinkedIn
-                        <Icon name="down" size="sm" />
-                      </summary>
-                      <div>
-                        <ExportGuide />
-                        <FileNote />
-                      </div>
-                    </details>
-                    {isAiSortingOn() && unsorted > 0 ? (
-                      <section>
-                        <h3>Sort by kind of role</h3>
-                        <p className={styles.small}>
-                          {unsorted.toLocaleString('en-IN')}{' '}
-                          {unsorted === 1 ? 'person has' : 'people have'} none yet. The AI is sent
-                          the job titles only: no names, profile addresses or companies.
-                        </p>
-                        <AiSortButton />
-                      </section>
-                    ) : null}
-                    <Promises />
-                    <DeleteAllConnections total={overview.total} />
-                  </div>
-                </DrawerButton>
-              </Tucked>
-            </>
+                      <AiSortButton />
+                    </section>
+                  ) : null}
+                  <Promises />
+                  <DeleteAllConnections total={overview.total} />
+                </div>
+              </DrawerButton>
+            </Tucked>
           }
         />
         {tabs}
+        <p className={`${phone.phone} ${styles.onlyYou}`}>
+          <Icon name="lock" size="sm" />
+          Only you see this
+        </p>
         <UploadSummary />
         <ConnectionsBrowser
           key={`${overview.total}:${initialCompany}`}

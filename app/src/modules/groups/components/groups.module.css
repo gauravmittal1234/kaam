@@ -1524,3 +1524,99 @@
     display: none;
   }
 }
+
+/* ---- as in an app: your groups as a row of round marks, posts from edge to edge ---- */
+@media (max-width: 640px) {
+  .home {
+    gap: 8px;
+  }
+  .homeFeed,
+  .homeSide {
+    gap: 8px;
+  }
+  .homeGroups {
+    margin-inline: calc(-1 * var(--gutter));
+    background: var(--surface);
+  }
+  .homeGroups .mine {
+    display: flex;
+    gap: 4px;
+    margin: 0;
+    padding: 12px 8px;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .homeGroups .mine li {
+    flex: 0 0 76px;
+    flex-direction: column;
+    gap: 6px;
+    width: 76px;
+    padding: 0 2px;
+    border: 0;
+    background: none;
+    text-align: center;
+  }
+  .homeGroups .mine li > div {
+    flex: none;
+    width: 100%;
+  }
+  .homeGroups .mine li > span {
+    width: 52px;
+    height: 52px;
+    border-radius: var(--r-full);
+  }
+  .homeGroups .mine li:has([data-unread]) > span {
+    box-shadow:
+      0 0 0 2px var(--surface),
+      0 0 0 4px var(--ind);
+  }
+  .homeGroups .mine a {
+    font: 500 12px/16px var(--body);
+  }
+  /* How many are in it is on its page. New ones are a ring. */
+  .homeGroups .mine li p {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .feed > li,
+  .feed > li[data-waiting] {
+    padding: 14px var(--pad) 4px;
+    background: var(--surface);
+  }
+  .post {
+    gap: 8px;
+  }
+  .byline p {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .begin {
+    margin-inline: calc(-1 * var(--gutter));
+    border: 0;
+    border-radius: 0;
+  }
+  .begin li {
+    min-height: 48px;
+    align-items: center;
+  }
+  .begin li svg {
+    grid-row: auto;
+  }
+  /* The menu of a post is a sheet: lines from edge to edge. */
+  :global(dialog) .morePanel {
+    position: static;
+    max-width: none;
+    margin: 0 -12px;
+    padding: 0;
+    border: 0;
+    box-shadow: none;
+  }
+  :global(dialog) .morePanel button {
+    min-height: 52px;
+    font: var(--t-body);
+  }
+}

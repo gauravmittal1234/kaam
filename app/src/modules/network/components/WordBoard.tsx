@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { Card, CompanyMark } from '@/components/ui';
+import phone from '@/components/ui/phone.module.css';
 import type { Places } from '../known';
 import type { CompanyLink } from '../links';
 import { AddPerson } from './AddPerson';
@@ -40,8 +41,8 @@ export function WordBoard({
       data-testid="word-board"
     >
       <div className={styles.ask}>
-        <h2>{isSmall ? 'Know someone at one of these?' : 'Who can put in a word for you?'}</h2>
-        <p>
+        <h2>{isSmall ? 'Know someone here?' : 'Who can put in a word for you?'}</h2>
+        <p className={phone.wide}>
           {seats.length > 0
             ? 'Add one person you know where a job fits you. The job then has a note ready for them to pass on.'
             : 'Add people you know and where they work. When a job there fits you, a note for them to pass on is ready.'}
@@ -51,7 +52,7 @@ export function WordBoard({
           <AddPerson places={places} companies={companies} variant="primary" size="md" />
         )}
         {own.length > 0 ? (
-          <div className={styles.from}>
+          <div className={`${styles.from} ${phone.wide}`}>
             <p>Think of someone from</p>
             <ul>
               {own.map((place) => (
@@ -65,7 +66,7 @@ export function WordBoard({
       </div>
       {seats.length > 0 ? (
         <div className={styles.side}>
-          <h3>Jobs that fit you</h3>
+          <h3 className={phone.wide}>Jobs that fit you</h3>
           <ul className={styles.seats} aria-label="Companies with a job that fits you">
             {seats.map((seat) => (
               <li key={seat.roleId} data-testid="word-seat">
@@ -86,6 +87,7 @@ export function WordBoard({
                   at={seat.link?.place}
                   places={places}
                   companies={companies}
+                  isIconOnPhone
                 />
               </li>
             ))}

@@ -1262,3 +1262,15 @@
     clip-path: inset(50%);
   }
 }
+@media (max-width: 640px) {
+  .people {
+    gap: 8px;
+  }
+  .invite {
+    flex-wrap: nowrap;
+    margin-inline: calc(-1 * var(--gutter));
+    padding: 12px var(--gutter);
+    border-radius: 0;
+    background: var(--surface);
+  }
+}

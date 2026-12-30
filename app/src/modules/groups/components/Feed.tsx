@@ -71,10 +71,10 @@ export function Feed({
           <Segmented label="Show" options={lenses} current={lens} onChange={setLens} />
         </div>
       ) : null}
-      <ul className={styles.feed} aria-label="Posts">
+      <ul className={styles.feed} aria-label="Posts" data-edge>
         {shown.map((post) => (
           <li key={post.postId} data-waiting={post === waiting || undefined}>
-            {post === waiting ? <p className={room.waits}>Nobody has answered yet</p> : null}
+            {post === waiting ? <p className={room.waits}>No answer yet</p> : null}
             <PostCard
               post={post}
               canModerate={canModerate}
