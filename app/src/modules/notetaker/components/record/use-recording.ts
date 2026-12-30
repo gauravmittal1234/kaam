@@ -34,7 +34,7 @@ export const PROBLEM: Record<StartProblem, string> = {
   share_no_sound:
     'You shared a picture without its sound, so nothing was recorded. Start again and turn on the switch for sound at the bottom of the window.',
   unsupported:
-    'This browser cannot record sound for Rolish. Use a current version of Chrome or Edge.',
+    'This browser cannot record sound for Rolish. Use a current Chrome or Edge, or an iPhone with iOS 18.4 or newer.',
 };
 
 /** 4:05 or 1:04:05. */

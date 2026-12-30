@@ -199,7 +199,7 @@ test('a conversation in person is recorded with one microphone, also on a phone'
   const sent = await giveWords(page);
   LINES.mic = ['0|2|Why do you want this role?', '2|4|I ran the pricing test at Lantern Labs.'];
   await page.goto('/notetaker/record');
-  await page.getByText('In person or on the phone').click();
+  await page.getByRole('radio', { name: /In person or on the phone/ }).check();
   if (info.project.name !== 'desktop-1440') {
     await expect(page.getByText('In a browser tab')).toBeHidden();
     await shot(page, 'before-phone');
