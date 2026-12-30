@@ -68,12 +68,15 @@ export type SiteChoices = Partial<Record<RunnerSite, string>>;
 /** Pressed, and Rolish has not yet heard how it ended. Never to be opened again. */
 export type Gone = Record<string, { at: number; proof: string | null }>;
 
+declare const __CONFIRM_SECONDS__: number | undefined;
 export const SECOND = 1000;
 export const LIMITS = {
   opening: 60 * SECOND,
   filling: 4 * 60 * SECOND,
   /** For the site to say that it has the application. */
-  confirming: 60 * SECOND,
+  confirming:
+    // A shorter wait in the build for tests only.
+    (typeof __CONFIRM_SECONDS__ === 'number' ? __CONFIRM_SECONDS__ : 60) * SECOND,
   /** The same, while a CAPTCHA or a code waits for the person. */
   person: 8 * 60 * SECOND,
   /** The lease must outlast a press by at least this much. */

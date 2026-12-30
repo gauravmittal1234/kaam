@@ -30,6 +30,7 @@ await build({
   define: {
     __ROLISH_ORIGIN__: JSON.stringify(origin),
     __CHUNK_SECONDS__: 'undefined',
+    __CONFIRM_SECONDS__: process.argv.includes('--e2e') ? '6' : 'undefined',
     ...switches,
   },
   logLevel: 'warning',

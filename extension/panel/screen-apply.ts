@@ -237,7 +237,7 @@ export function applyScreen(panel: Panel): Child[] {
       : null,
     ended.length > 0
       ? section(
-          'Done',
+          'Earlier',
           null,
           h('ul', { class: 'rows' }, ...ended.map((it) => job(it, h('p', {}, said(it))))),
         )

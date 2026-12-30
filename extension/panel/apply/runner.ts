@@ -21,13 +21,17 @@ export interface Rolish {
   report(id: number, report: Report): Promise<void>;
   pdf(address: string): Promise<string>;
 }
+export type Entered = 'in' | 'away' | 'not_loaded';
 /** The few things the runner does with Chrome. */
 export interface Browser {
   /** Open in front, where the person sees it. */
   open(url: string): Promise<number>;
   front(tabId: number): Promise<void>;
-  /** Put our script in the page. False: it is not on a site that was allowed. */
-  enter(tabId: number): Promise<boolean>;
+  /**
+   * Put our script in the page. `away`: it is not on a site that was allowed. `not_loaded`: it is,
+   * and the page did not come, so Chrome tries again by itself.
+   */
+  enter(tabId: number): Promise<Entered>;
   halt(tabId: number): Promise<void>;
   isOpen(tabId: number): Promise<boolean>;
 }
@@ -146,9 +150,9 @@ export class Runner {
     this.inLine(async () => {
       const run = await this.run();
       if (run?.tabId === tabId && run.step !== 'telling') {
-        const isIn = await this.browser.enter(tabId);
+        const entered = await this.browser.enter(tabId);
         // After the press we wait: the confirmation may still come back to this site.
-        if (!isIn && (run.step === 'opening' || run.step === 'filling')) {
+        if (entered === 'away' && (run.step === 'opening' || run.step === 'filling')) {
           await this.end(run, {
             report: { state: 'needs_you', reason: 'changed_page' },
             detail: 'other_site',
@@ -211,6 +215,11 @@ export class Runner {
         if (past && message.kind === 'apply:confirmed') await this.sentByHand(past, message.proof);
         return { do: 'nothing' };
       }
+      // Nobody holds the line, so the worker that was telling Rolish is gone. See `look`.
+      if (run.step === 'asking') {
+        await this.look(false);
+        return { do: 'nothing' };
+      }
       switch (message.kind) {
         case 'apply:hello':
           return this.hello(run);
@@ -268,7 +277,6 @@ export class Runner {
 
   private async hello(run: Run): Promise<Told> {
     if (run.step === 'pressed') return this.watch(run);
-    if (run.step === 'asking') return { do: 'nothing' };
     const { task } = run;
     if (run.fills >= LIMITS.fills) {
       await this.end(run, { report: { state: 'needs_you', reason: 'changed_page' } });
@@ -403,10 +411,14 @@ export class Runner {
     );
   }
   private async sentByHand(sent: Past, proof: string): Promise<void> {
+    // Written down first. Rolish may not take it now, and may hand this one out again later:
+    // then it is told, and the form is not opened a second time.
+    await this.remember(sent.id, proof);
     try {
       await this.rolish.report(sent.id, { state: 'applied', proof });
+      await this.remember(sent.id);
     } catch {
-      return;
+      // Kept for the next time.
     }
     const past = (await this.store.get<Past[]>(KEYS.past)) ?? [];
     await this.store.set(

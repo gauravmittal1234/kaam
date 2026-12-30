@@ -3,7 +3,7 @@ import { ACCOUNT_KEY, type Account } from '../state';
 import { ApplyApi } from './api';
 import type { FromPage, FromPanel, Halt } from './messages';
 import { Runner, type Browser, type Store } from './runner';
-import { APPLY_SITES, SITE_KEYS } from './sites';
+import { APPLY_SITES, isOnSite, SITE_KEYS } from './sites';
 import { KEYS, type Run, type SiteChoices } from './state';
 
 const ALARM = 'apply';
@@ -38,9 +38,11 @@ const browser: Browser = {
   async enter(tabId) {
     try {
       await chrome.scripting.executeScript({ target: { tabId }, files: ['apply-page.js'] });
-      return true;
+      return 'in';
     } catch {
-      return false;
+      // Chrome tells us the address only of a site that was allowed.
+      const { url } = await chrome.tabs.get(tabId).catch(() => ({ url: undefined }));
+      return SITE_KEYS.some((key) => url && isOnSite(key, url)) ? 'not_loaded' : 'away';
     }
   },
   async halt(tabId) {

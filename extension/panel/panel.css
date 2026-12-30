@@ -1009,6 +1009,13 @@ legend {
   border-radius: 8px;
   background: var(--tint);
 }
+.rows .asked li {
+  display: block;
+}
+.rows li > div > .btn.quiet {
+  margin-left: -9px;
+  margin-right: 9px;
+}
 .asked li + li {
   margin-top: 10px;
 }

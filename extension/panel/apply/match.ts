@@ -115,7 +115,7 @@ export const isSensitive = (label: string): boolean => SENSITIVE.test(normal(lab
 
 export function fieldOf(label: string): FieldKey | null {
   if (isSensitive(label)) return null;
-  const words = normal(label);
+  const words = normal(label).replace(/^(what is|whats|(please )?enter) (your|the) /, '');
   return LABELS.find(([, pattern]) => pattern.test(words))?.[0] ?? null;
 }
 

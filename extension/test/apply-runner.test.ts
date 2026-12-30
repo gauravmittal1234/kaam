@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { PanelApiError } from '../panel/api';
 import { ApplyApi } from '../panel/apply/api';
 import type { NextTask, Report, RunnerSite } from '../panel/apply/contract';
-import { Runner } from '../panel/apply/runner';
+import { Runner, type Entered } from '../panel/apply/runner';
 import { isOnSite } from '../panel/apply/sites';
 import { KEYS, LIMITS, type Past, type Run } from '../panel/apply/state';
 
@@ -27,13 +27,13 @@ let queue: NextTask[];
 let reports: [number, Report][];
 let refuse: ((report: Report) => Error | null) | null;
 let isTabOpen: boolean;
-let canEnter: boolean;
+let entered: Entered;
 let on: RunnerSite[];
 let runner: Runner;
 const browser = {
   open: vi.fn(async (_url: string) => 41),
   front: vi.fn(async () => undefined),
-  enter: vi.fn(async () => canEnter),
+  enter: vi.fn(async () => entered),
   halt: vi.fn(async () => undefined),
   isOpen: async () => isTabOpen,
 };
@@ -74,7 +74,7 @@ beforeEach(() => {
   reports = [];
   refuse = null;
   isTabOpen = true;
-  canEnter = true;
+  entered = 'in';
   on = ['greenhouse'];
   vi.clearAllMocks();
   runner = wakeUp();
@@ -135,6 +135,16 @@ describe('one application', () => {
     expect(isOnSite('naukri', 'https://www.naukri.com/job-listings-x-1')).toBe(true);
     expect(isOnSite('naukri', 'http://www.naukri.com/job-listings-x-1')).toBe(false);
     expect(isOnSite('lever', 'https://jobs.lever.co@evil.example/x')).toBe(false);
+  });
+
+  it('waits for a page that did not load, and leaves one that went elsewhere', async () => {
+    entered = 'not_loaded';
+    await runner.wake();
+    await runner.loaded(41);
+    expect(reports).toEqual([]);
+    entered = 'away';
+    await runner.loaded(41);
+    expect(past()[0]).toMatchObject({ reason: 'changed_page', detail: 'other_site' });
   });
 
   it('listens only to its own tab', async () => {
@@ -229,7 +239,8 @@ describe('a worker that was put to sleep', () => {
     await fillIn();
     kept.set(KEYS.run, { ...run(), step: 'asking' });
     runner = wakeUp();
-    await runner.wake();
+    // The page is the first to notice, and does not know why.
+    await runner.hear(41, { kind: 'apply:needs', reason: 'changed_page', isUnsent: true });
     expect(states()).toEqual(['stopped']);
     expect(past()[0]).toMatchObject({ detail: 'cut' });
   });
@@ -360,6 +371,19 @@ describe('when the person is needed', () => {
     expect(reports.at(-1)).toEqual([7, { state: 'applied', proof: 'Thank you' }]);
     expect(past()[0]).toMatchObject({ state: 'applied' });
   });
+});
+
+it('what they sent by hand is never sent again, also when Rolish hears of it late', async () => {
+  await fillIn();
+  await runner.hear(41, { kind: 'apply:needs', reason: 'question', isUnsent: true });
+  refuse = () => new PanelApiError('conflict', 'x');
+  await runner.hear(41, { kind: 'apply:confirmed', proof: 'Thank you' });
+  expect(past()[0]).toMatchObject({ state: 'applied' });
+  refuse = null;
+  queue = [task(7)];
+  await runner.go();
+  expect(browser.open).toHaveBeenCalledTimes(1);
+  expect(reports.at(-1)).toEqual([7, { state: 'applied', proof: 'Thank you' }]);
 });
 
 it('another account finds nothing of the one before', async () => {

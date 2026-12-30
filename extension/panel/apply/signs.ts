@@ -57,7 +57,7 @@ export function announced(): string {
     .filter(isSeen)
     .map(textOf);
   const whole = document.body?.innerText ?? '';
-  return [document.title, ...parts, whole.length < 1200 ? whole : '']
+  return [document.title, ...parts, whole.length < 400 ? whole : '']
     .join(' . ')
     .toLowerCase()
     .replace(/[^\p{L}\p{N}.]+/gu, ' ');
