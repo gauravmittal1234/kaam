@@ -32,7 +32,7 @@ test('the funnel starts empty, fills with what was sent, and moves with the pace
   await page.goto('/home');
   const card = page.getByTestId('home-funnel');
   await expect(card.getByTestId('funnel-week')).toContainText('0 of 10 sent');
-  await expect(card.getByRole('link', { name: 'See your plan' })).toBeVisible();
+  await expect(card.getByRole('link', { name: 'Weekly goal' })).toBeVisible();
   await expectNoSidewaysScroll(page);
 
   // Nothing is booked, so the calendar is the real fortnight with nothing on it.
@@ -49,7 +49,7 @@ test('the funnel starts empty, fills with what was sent, and moves with the pace
   await expect(card.getByTestId('funnel-week')).toContainText(/[1-9]\d* of 10 sent/);
   await expect(card.getByTestId('next-interview')).toHaveCount(0);
   await expectNoSidewaysScroll(page);
-  await card.getByRole('link', { name: 'See your plan' }).click();
+  await card.getByRole('link', { name: 'Weekly goal' }).click();
   await expect(page).toHaveURL(/\/progress$/);
 
   // This week and one job come first. Where the pace leads waits behind a press.

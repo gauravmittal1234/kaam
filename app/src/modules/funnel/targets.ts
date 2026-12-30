@@ -79,7 +79,7 @@ export function headline(counts: Counts, target: Target): string {
 
 /**
  * The headline on Home. A long way to go is said as this week's part of it, which a person can
- * do something about; the whole way is on Your plan.
+ * do something about; the whole way is on Weekly goal.
  */
 export function homeHeadline(counts: Counts, target: Target, sent: number, goal: number): string {
   const isFar =
