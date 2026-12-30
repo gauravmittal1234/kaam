@@ -204,8 +204,10 @@ test('a hiring user checks their work email, posts a role, and a candidate finds
   });
   await page.goto(`/matches/${roleId}`);
   await expect(page.getByRole('heading', { level: 1, name: title })).toBeVisible();
-  await expect(page.getByTestId('role-meta')).toContainText('Posted on Rolish');
-  await expect(page.getByTestId('role-meta')).toContainText('On site');
+  await expect(page.getByTestId('role-meta').filter({ visible: true })).toContainText(
+    'Posted on Rolish',
+  );
+  await expect(page.getByTestId('role-meta').filter({ visible: true })).toContainText('On site');
   await expect(page.getByTestId('role-description')).toContainText('<script>');
   await expect(page.getByTestId('company-about')).toContainText(about);
   await expect(page.getByTestId('company-about')).toContainText('Written by Tidewater Pay');
@@ -723,8 +725,8 @@ test('a company its own hiring user added takes no applications until Rolish rev
   await expect(listed).toContainText('On site');
   await expectNoSidewaysScroll(page);
   await page.goto(`/matches/${roleId}`);
-  await expect(page.getByTestId('not-reviewed')).toBeVisible();
-  await expect(page.getByTestId('not-reviewed')).toContainText(domain);
+  await expect(page.getByTestId('not-reviewed').filter({ visible: true })).toBeVisible();
+  await expect(page.getByTestId('not-reviewed').filter({ visible: true })).toContainText(domain);
   await expect(page.getByRole('link', { name: /^Start pitch for/ })).toHaveCount(0);
   await expectNoSidewaysScroll(page);
 
