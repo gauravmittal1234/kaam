@@ -1,7 +1,7 @@
 import { PanelApiError } from '../api';
 import { reportSchema, type NextTask, type Report, type RunnerSite } from './contract';
 import type { FormFile, FromPage, Told } from './messages';
-import { APPLY_SITES, isOnSite } from './sites';
+import { APPLY_SITES, isOnSite, placeOf } from './sites';
 import {
   holds,
   KEYS,
@@ -33,6 +33,8 @@ export interface Browser {
    */
   enter(tabId: number): Promise<Entered>;
   halt(tabId: number): Promise<void>;
+  /** A page that was left to the person is to ask again. False: nobody of ours is in it. */
+  again(tabId: number): Promise<boolean>;
   isOpen(tabId: number): Promise<boolean>;
 }
 export interface Store {
@@ -74,6 +76,8 @@ export class Runner {
 
   /** Look where things stand: on an alarm, when Chrome starts, and with every sign of life. */
   wake = (): Promise<void> => this.inLine(() => this.look(false));
+  /** Rolish has one in line, as the panel just read. After Stop still nothing starts. */
+  check = (): Promise<void> => this.inLine(() => this.look(true));
   /** They pressed for it. */
   go = (): Promise<void> =>
     this.inLine(async () => {
@@ -95,7 +99,9 @@ export class Runner {
     if (late) return this.end(run, late);
     if (run.tabId === null) return this.open(run);
     // The page may have loaded while nobody listened. Entering twice does nothing.
-    if (run.step === 'opening') await this.browser.enter(run.tabId);
+    if (run.step === 'opening' || (run.task.resumed && run.fills === 0)) {
+      await this.browser.enter(run.tabId);
+    }
   }
 
   private async start(isAsked: boolean): Promise<void> {
@@ -116,9 +122,12 @@ export class Runner {
     const run: Run = {
       ...{ task, tabId: null, step: 'opening', at: this.now(), fills: 0, until: 0 },
       ...{ waits: null, isStopping: false, outcome: null },
+      // It starts behind the press, and from there no road leads back to one.
+      ...(task.resumed ? { step: 'pressed', until: this.now() + LIMITS.resuming } : {}),
     } as Run;
     const before = (await this.unheard())[task.id];
-    if (before) {
+    // One that is resumed was pressed, and Rolish knows it.
+    if (before && (before.proof || !task.resumed)) {
       // It was pressed here and Rolish did not hear how it ended. Never a second time.
       return this.end(run, {
         report: before.proof ? { state: 'applied', proof: before.proof } : { state: 'unconfirmed' },
@@ -126,8 +135,9 @@ export class Runner {
     }
     if (!sites.includes(task.site) || !isOnSite(task.site, task.url)) {
       return this.end(run, {
-        report: { state: 'needs_you', reason: 'changed_page' },
-        detail: 'other_site',
+        report: task.resumed
+          ? { state: 'unconfirmed' }
+          : { state: 'needs_you', reason: 'other_site' },
       });
     }
     await this.keep(run);
@@ -136,11 +146,28 @@ export class Runner {
 
   private async open(run: Run): Promise<void> {
     try {
+      if (run.task.resumed && (await this.takeUp(run))) return;
       const tabId = await this.browser.open(run.task.url);
       await this.keep({ ...run, tabId });
     } catch {
-      await this.end(run, { report: { state: 'stopped' }, detail: 'cut' });
+      await this.end(
+        run,
+        run.task.resumed
+          ? { report: { state: 'unconfirmed' } }
+          : { report: { state: 'stopped' }, detail: 'cut' },
+      );
     }
+  }
+
+  /** The tab where the form still waits with its question, if they left it open. */
+  private async takeUp(run: Run): Promise<boolean> {
+    const past = (await this.store.get<Past[]>(KEYS.past)) ?? [];
+    const tabId = past.find(({ id }) => id === run.task.id)?.tabId ?? null;
+    if (tabId === null || !(await this.browser.isOpen(tabId))) return false;
+    await this.keep({ ...run, tabId });
+    await this.browser.front(tabId).catch(() => undefined);
+    if (!(await this.browser.again(tabId))) await this.browser.enter(tabId);
+    return true;
   }
 
   // --- what happens in the tab ------------------------------------------------------------
@@ -154,8 +181,7 @@ export class Runner {
         // After the press we wait: the confirmation may still come back to this site.
         if (entered === 'away' && (run.step === 'opening' || run.step === 'filling')) {
           await this.end(run, {
-            report: { state: 'needs_you', reason: 'changed_page' },
-            detail: 'other_site',
+            report: { state: 'needs_you', reason: 'other_site' },
           });
         }
       } else if (await this.theirs(tabId)) await this.browser.enter(tabId);
@@ -181,7 +207,8 @@ export class Runner {
     await this.store.set(KEYS.pause, 'stop');
     this.isStopped = true;
     const run = await this.run();
-    if (run?.tabId != null && run.step !== 'pressed') {
+    // After the press the page only stops answering, and still looks for the confirmation.
+    if (run?.tabId != null) {
       await this.browser.halt(run.tabId).catch(() => undefined);
     }
     await this.inLine(async () => {
@@ -273,10 +300,18 @@ export class Runner {
     until,
     fields: task.fields,
     answers: task.answers,
+    isResumed: task.resumed ?? false,
   });
 
   private async hello(run: Run): Promise<Told> {
-    if (run.step === 'pressed') return this.watch(run);
+    if (run.step === 'pressed') {
+      if (!run.task.resumed || run.fills > 0) return this.watch(run);
+      const sure = Date.parse(run.task.leaseUntil) - LIMITS.margin;
+      const until = Math.min(this.now() + LIMITS.confirming, sure);
+      const next = { ...run, fills: 1, until };
+      await this.keep(next);
+      return this.watch(next);
+    }
     const { task } = run;
     if (run.fills >= LIMITS.fills) {
       await this.end(run, { report: { state: 'needs_you', reason: 'changed_page' } });
@@ -344,7 +379,7 @@ export class Runner {
     }
     if (safe.report.state === 'needs_you' && safe.report.reason === 'blocked') {
       // The site said stop. It stays off until the person switches it on again.
-      const { [run.task.site]: _off, ...others } =
+      const { [placeOf(run.task.site).key]: _off, ...others } =
         (await this.store.get<SiteChoices>(KEYS.sites)) ?? {};
       await this.store.set(KEYS.sites, others);
     }

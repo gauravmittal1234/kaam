@@ -19,6 +19,8 @@ export interface Control extends Omit<Asked, 'options'> {
   put: (values: string[]) => Promise<boolean>;
   /** Instead of an exact option: a place from a list the site looks up, or a dialling code. */
   choose?: (value: string) => Promise<boolean>;
+  /** Nobody here can fill it in: a second file, or a kind of field that is not known. */
+  byHand?: true;
 }
 
 /** After the press, for a site that asks its questions only then. */
@@ -48,6 +50,8 @@ export interface Recipe {
   button: () => HTMLElement | null;
   /** The site's own words that it has the application. Never a guess from a missing form. */
   confirmed: () => string | null;
+  /** The page says they have applied before, on a later visit too. Its own words. */
+  already?: () => string | null;
   /** Only for a site that asks after the press. Called again and again until confirmed. */
   talk?: (talk: Talk) => Promise<Heard>;
 }

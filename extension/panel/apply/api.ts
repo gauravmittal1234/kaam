@@ -6,8 +6,8 @@ const BASE = '/api/panel/apply';
 const MAX_RESUME = 10 * 1024 * 1024;
 
 /**
- * What waits, for the panel's list. Not in the first contract: a server without it answers 404
- * and the panel says less.
+ * What waits, and what needs the person. A server without it answers 404, and the panel says only
+ * what happened in this browser.
  */
 const row = z.object({
   id: z.number().int().positive(),
@@ -15,19 +15,19 @@ const row = z.object({
   title: z.string(),
   company: z.string(),
 });
-export const listResponseSchema = z.object({
-  waiting: z.array(row).max(50),
-  needsYou: z
-    .array(
-      row.extend({
-        reason: z.enum(NEEDS),
-        questions: z
-          .array(z.object({ question: z.string(), options: z.array(z.string()).optional() }))
-          .default([]),
-      }),
-    )
-    .max(50),
+const needing = row.extend({
+  // A newer Rolish may know more reasons than this version. The page is there to look at.
+  reason: z.enum(NEEDS).catch('changed_page'),
+  questions: z
+    .array(z.object({ question: z.string(), options: z.array(z.string()).optional() }))
+    .default([]),
 });
+/** The rows this version can show. One of a site it does not know hides only itself. */
+const rows = <T extends z.ZodType>(kind: T) =>
+  z
+    .array(z.unknown())
+    .transform((all) => all.flatMap((it) => kind.safeParse(it).data ?? []) as z.infer<T>[]);
+export const listResponseSchema = z.object({ waiting: rows(row), needsYou: rows(needing) });
 export type ApplyList = z.infer<typeof listResponseSchema>;
 
 /** The runner's part of talking to Rolish. A request that hangs is a request that failed. */

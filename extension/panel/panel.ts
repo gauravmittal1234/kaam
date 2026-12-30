@@ -8,9 +8,8 @@ import { PanelApi, PanelApiError } from './api';
 import { CONNECT_PAGE, PAIRING_CODE_PATTERN, type JobView } from './contract';
 import { icon, mark, wordmark } from './draw';
 import { ApplyApi } from './apply/api';
-import type { RunnerSite } from './apply/contract';
 import type { FromPanel } from './apply/messages';
-import { APPLY_SITES } from './apply/sites';
+import { originsOf, placeOf, PLACES, type PlaceKey } from './apply/sites';
 import { KEYS } from './apply/state';
 import { button, indiaDay, notice, skeleton, type Child } from './parts';
 import { answersScreen, todayScreen } from './screen-day';
@@ -461,21 +460,26 @@ const panel: Panel = {
     if (site) reveal(`rules-${site}`);
   },
   allowSite: (site) => {
-    // Chrome asks its own question, for this one site. Nothing is awaited before it.
+    // Chrome asks its own question, for this switch alone. Nothing is awaited before it.
     void chrome.permissions
-      .request({ origins: [APPLY_SITES[site].origin] })
+      .request({ origins: originsOf(site) })
       .catch(() => false)
       .then(async (isAllowed) => {
-        if (!isAllowed) return say(`${APPLY_SITES[site].name} stays off`);
+        if (!isAllowed) {
+          state.apply.asking = null;
+          render();
+          return say(`${PLACES[site].name}: still off`);
+        }
         await keepSite(site, new Date().toISOString());
-        say(`${APPLY_SITES[site].name} is on`);
+        say(`${PLACES[site].name}: on`);
         tellRunner('apply:go');
       });
   },
   forbidSite: (site) => {
-    const isRunning = state.apply.run?.task.site === site;
+    const { run: now } = state.apply;
+    const isRunning = now !== null && placeOf(now.task.site).key === site;
     void keepSite(site, null).then(() => {
-      say(`${APPLY_SITES[site].name} is off`);
+      say(`${PLACES[site].name}: off`);
       if (isRunning) tellRunner('apply:stop');
     });
   },
@@ -486,7 +490,7 @@ const panel: Panel = {
 const tellRunner = (kind: FromPanel['kind']) =>
   void chrome.runtime.sendMessage({ kind } satisfies FromPanel).catch(() => undefined);
 /** On since this moment, or off. */
-async function keepSite(site: RunnerSite, since: string | null): Promise<void> {
+async function keepSite(site: PlaceKey, since: string | null): Promise<void> {
   const { [site]: _before, ...others } = state.apply.sites;
   state.apply.asking = null;
   state.apply.sites = since ? { ...others, [site]: since } : others;
@@ -506,12 +510,23 @@ async function readApplying(): Promise<void> {
     sites: local[KEYS.sites] ?? {},
   });
 }
-const loadList = () =>
-  void run('apply', 'apply', async (isCurrent) => {
-    // An older Rolish cannot list them. The rest of the screen does not need it.
-    const list = await applyApi.list().catch(() => null);
-    if (isCurrent()) state.apply.list = list;
-  });
+const askList = async (isCurrent: () => boolean) => {
+  // An older Rolish cannot list them. The rest of the screen does not need it.
+  const list = await applyApi.list().catch(() => null);
+  if (!isCurrent()) return;
+  Object.assign(state.apply, { list, listAt: Date.now() });
+  // Approved or answered a moment ago: it need not wait for the runner's next look.
+  if (list?.waiting.length && !state.apply.run) tellRunner('apply:look');
+};
+const loadList = () => void run('apply', 'apply', askList);
+/** They may have answered or approved something in Rolish in the meantime. */
+const lookAgain = () => {
+  if (state.tab !== 'apply' || !state.account || running.apply || document.hidden) return;
+  const { token } = state.account;
+  void askList(() => state.account?.token === token).then(render);
+};
+window.addEventListener('focus', lookAgain);
+document.addEventListener('visibilitychange', lookAgain);
 /** The job they picked instead of the one on the page. */
 let chosenRole: number | null = null;
 const openChosen = panel.openJob;

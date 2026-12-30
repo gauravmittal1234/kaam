@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { PanelApiError } from '../panel/api';
-import { ApplyApi } from '../panel/apply/api';
+import { ApplyApi, listResponseSchema } from '../panel/apply/api';
 import type { NextTask, Report, RunnerSite } from '../panel/apply/contract';
 import { Runner, type Entered } from '../panel/apply/runner';
 import { isOnSite } from '../panel/apply/sites';
@@ -35,6 +35,7 @@ const browser = {
   front: vi.fn(async () => undefined),
   enter: vi.fn(async () => entered),
   halt: vi.fn(async () => undefined),
+  again: vi.fn(async () => true),
   isOpen: async () => isTabOpen,
 };
 const rolish = {
@@ -131,7 +132,7 @@ describe('one application', () => {
     queue = [task(7, { url: 'https://greenhouse.io.example/jobs/7' })];
     await runner.wake();
     expect(browser.open).not.toHaveBeenCalled();
-    expect(reports).toEqual([[7, { state: 'needs_you', reason: 'changed_page' }]]);
+    expect(reports).toEqual([[7, { state: 'needs_you', reason: 'other_site' }]]);
     expect(isOnSite('naukri', 'https://www.naukri.com/job-listings-x-1')).toBe(true);
     expect(isOnSite('naukri', 'http://www.naukri.com/job-listings-x-1')).toBe(false);
     expect(isOnSite('lever', 'https://jobs.lever.co@evil.example/x')).toBe(false);
@@ -144,7 +145,7 @@ describe('one application', () => {
     expect(reports).toEqual([]);
     entered = 'away';
     await runner.loaded(41);
-    expect(past()[0]).toMatchObject({ reason: 'changed_page', detail: 'other_site' });
+    expect(past()[0]).toMatchObject({ reason: 'other_site' });
   });
 
   it('listens only to its own tab', async () => {
@@ -334,11 +335,11 @@ describe('when the person is needed', () => {
     expect(run()?.task.id).toBe(8);
   });
 
-  it.each(['captcha', 'sign_in', 'blocked'] as const)(
+  it.each(['captcha', 'code', 'sign_in', 'blocked'] as const)(
     '%s: its tab stays in front and nothing opens over it',
     async (reason) => {
       queue = [task(7), task(8)];
-      kept.set(KEYS.sites, { greenhouse: 'x', lever: 'y' });
+      kept.set(KEYS.sites, { company: 'x', naukri: 'y' });
       await fillIn();
       await runner.hear(41, { kind: 'apply:needs', reason, isUnsent: true });
       await runner.wake();
@@ -347,7 +348,7 @@ describe('when the person is needed', () => {
       expect(kept.get(KEYS.pause)).toBe('you');
       // A site that says stop is switched off here too.
       expect(Object.keys(kept.get(KEYS.sites) as object)).toEqual(
-        reason === 'blocked' ? ['lever'] : ['greenhouse', 'lever'],
+        reason === 'blocked' ? ['naukri'] : ['company', 'naukri'],
       );
     },
   );
@@ -387,10 +388,54 @@ it('what they sent by hand is never sent again, also when Rolish hears of it lat
 });
 
 it('another account finds nothing of the one before', async () => {
-  kept.set(KEYS.sites, { greenhouse: 'x' });
+  kept.set(KEYS.sites, { company: 'x' });
   await fillIn();
   await runner.forget();
   expect([...kept.keys()]).toEqual([]);
+});
+
+describe('one that was pressed in an earlier run', () => {
+  beforeEach(() => void (queue = [task(7, { resumed: true })]));
+
+  it('is only watched: no road leads to a press', async () => {
+    expect(await fillIn()).toMatchObject({ do: 'watch', isResumed: true });
+    expect(await runner.hear(41, ready)).toEqual({ do: 'nothing' });
+    runner = wakeUp();
+    expect(await runner.hear(41, hello)).toMatchObject({ do: 'watch' });
+    await runner.hear(41, { kind: 'apply:silent' });
+    expect(reports).toEqual([[7, { state: 'unconfirmed' }]]);
+  });
+
+  it('takes the tab where the form still stands', async () => {
+    kept.set(KEYS.past, [{ id: 7, tabId: 33, state: 'needs_you', reason: 'question' }]);
+    await runner.wake();
+    expect(browser.open).not.toHaveBeenCalled();
+    expect(browser.again).toHaveBeenCalledWith(33);
+    expect(await runner.hear(33, hello)).toMatchObject({ do: 'watch', isResumed: true });
+    const questions = [{ question: 'And one more?' }];
+    await runner.hear(33, { kind: 'apply:needs', reason: 'question', questions, isUnsent: true });
+    expect(reports).toEqual([[7, { state: 'needs_you', reason: 'question', questions }]]);
+  });
+
+  it.each([
+    ['its page does not open', { url: 'https://job-boards.greenhouse.io/x' }, true],
+    ['its address is not on the site', { url: 'https://example.com/x' }, false],
+  ])('is "could not confirm" when %s', async (_name, more, isFailing) => {
+    queue = [task(7, { resumed: true, ...more })];
+    if (isFailing) browser.open.mockRejectedValueOnce(new Error('x'));
+    await runner.wake();
+    expect(reports).toEqual([[7, { state: 'unconfirmed' }]]);
+  });
+});
+
+it('a list with a site or a reason this version does not know shows the rest', () => {
+  const row = { id: 1, site: 'naukri', title: 'Designer', company: 'Brindlecart' };
+  const list = listResponseSchema.parse({
+    waiting: [row, { ...row, site: 'later' }],
+    needsYou: [{ ...row, reason: 'something new' }],
+  });
+  expect(list.waiting).toEqual([row]);
+  expect(list.needsYou).toEqual([{ ...row, reason: 'changed_page', questions: [] }]);
 });
 
 describe('talking to Rolish', () => {

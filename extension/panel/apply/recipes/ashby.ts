@@ -3,7 +3,17 @@
  * jobs, without typing or sending. Its class names are the ones Ashby keeps for its customers'
  * own styles, so they should last; the success and failure boxes are named in its public code.
  */
-import { all, isSeen, nativeControlOr, one, setFile, setValue, textOf, until } from '../dom';
+import {
+  all,
+  isSeen,
+  mustAsk,
+  nativeControlOr,
+  one,
+  setFile,
+  setValue,
+  textOf,
+  until,
+} from '../dom';
 import { normal, pickPlace, type FieldKey } from '../match';
 import type { Control, Recipe } from '../recipe';
 
@@ -84,7 +94,7 @@ export const ashby: Recipe = {
   },
   controls: (form) =>
     all(`${A}-field-entry`, form).flatMap((block): Control[] => {
-      if (one('input[type=file]', block)) return [];
+      if (one('input#_systemfield_resume', block)) return [];
       const title = one(`${A}-question-title`, block);
       const described = {
         label: textOf(title),
@@ -92,6 +102,8 @@ export const ashby: Recipe = {
           /(^|\s)_required_/.test(title?.className ?? '') || one('[required]', block) !== null,
         field: FIELDS[block.dataset.fieldPath ?? ''] ?? null,
       };
+      // A second file.
+      if (one('input[type=file]', block)) return mustAsk(described);
       const buttons = one(`${A}-input-yesno`, block);
       if (buttons) return [yesOrNo(buttons, described)];
       const input = one<HTMLInputElement>('input[role=combobox]', block);

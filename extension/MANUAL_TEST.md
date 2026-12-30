@@ -122,12 +122,12 @@ Build it with `npm run build:panel` in the `extension` folder, load `extension/d
 
 | Step                                                                     | Expect                                                                         |
 | ------------------------------------------------------------------------ | ------------------------------------------------------------------------------ |
-| Open the panel, "Apply"                                                  | Four sites, all off                                                            |
-| Press the switch of one site                                             | Its rules, in a few sentences. It is still off                                 |
-| Press "Turn on"                                                          | Chrome asks about that one site only. Say no: it stays off. Say yes: it is on  |
+| Open the panel, "Apply"                                                  | Two switches, both off                                                         |
+| Press one switch                                                         | Its rules, in a few sentences. It is still off                                 |
+| Press "Turn on"                                                          | Chrome asks about those sites only. Say no: it stays off. Say yes: it is on    |
 | Approve a job on that site, and press "Stop" while the form is filled in | The page says "Stopped". Nothing was sent. Read the form: is everything right? |
 
-## 2. Greenhouse, Lever and Ashby, one job each
+## 2. Company career pages: Greenhouse, Lever and Ashby, one job each
 
 | Step                                  | Expect                                                                                         |
 | ------------------------------------- | ---------------------------------------------------------------------------------------------- |

@@ -19,7 +19,17 @@ export const TASK_STATES = [
 ] as const;
 export type TaskState = (typeof TASK_STATES)[number];
 
-export const NEEDS = ['sign_in', 'captcha', 'question', 'changed_page', 'blocked'] as const;
+export const NEEDS = [
+  'sign_in',
+  'captcha',
+  /** A one-time code, by email or phone. */
+  'code',
+  'question',
+  'changed_page',
+  /** The job is applied for on a site that is not one of these. */
+  'other_site',
+  'blocked',
+] as const;
 export type Need = (typeof NEEDS)[number];
 
 /** How long one browser may keep an application. */
@@ -46,6 +56,8 @@ export const nextResponseSchema = z.object({
       fields: z.record(z.string(), z.string()),
       answers: z.array(z.object({ question: z.string(), answer: z.string() })),
       leaseUntil: z.iso.datetime(),
+      /** `submitting` was reported for it before. Its first button is never pressed again. */
+      resumed: z.boolean().optional(),
     })
     .nullable(),
 });

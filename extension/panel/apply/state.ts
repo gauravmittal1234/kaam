@@ -1,6 +1,7 @@
 import type { Need, NextTask, Report, RunnerSite } from './contract';
 import type { Question } from './match';
 import type { Detail } from './messages';
+import type { PlaceKey } from './sites';
 
 /**
  * What the runner remembers. Chrome puts the worker to sleep after half a minute, so all of it is
@@ -25,7 +26,7 @@ export interface Run {
   step: Step;
   /** When this step began. */
   at: number;
-  /** How often a page of this run asked what to do before the press. */
+  /** How often a page of this run asked what to do before the press. Resumed: whether it did. */
   fills: number;
   /** After the press: when we stop waiting for the site's confirmation. */
   until: number;
@@ -63,8 +64,8 @@ export const KEYS = {
   gone: 'apply:gone',
 } as const;
 
-/** The sites that are on, and when that was chosen. */
-export type SiteChoices = Partial<Record<RunnerSite, string>>;
+/** The switches that are on, and when that was chosen. */
+export type SiteChoices = Partial<Record<PlaceKey, string>>;
 /** Pressed, and Rolish has not yet heard how it ended. Never to be opened again. */
 export type Gone = Record<string, { at: number; proof: string | null }>;
 
@@ -77,6 +78,8 @@ export const LIMITS = {
   confirming:
     // A shorter wait in the build for tests only.
     (typeof __CONFIRM_SECONDS__ === 'number' ? __CONFIRM_SECONDS__ : 60) * SECOND,
+  /** To open the page of one that was pressed before. */
+  resuming: 2 * 60 * SECOND,
   /** The same, while a CAPTCHA or a code waits for the person. */
   person: 8 * 60 * SECOND,
   /** The lease must outlast a press by at least this much. */
@@ -100,7 +103,7 @@ export function overdue(run: Run, now: number): Outcome | null {
 
 /** The page in front waits for the person, so no other one is opened over it. */
 export const holds = ({ report }: Outcome): boolean =>
-  report.state === 'needs_you' && ['captcha', 'sign_in', 'blocked'].includes(report.reason);
+  report.state === 'needs_you' && ['captcha', 'code', 'sign_in', 'blocked'].includes(report.reason);
 
 export const pastOf = (run: Run, outcome: Outcome, now: number): Past => {
   const { report, detail } = outcome;

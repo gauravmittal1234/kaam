@@ -3,7 +3,18 @@
  * Read on 30 December 2026 on one public job, without typing or sending; its confirmation page
  * was opened by its address. Not seen: the page after a real press, and a form with checkboxes.
  */
-import { all, isSeen, key, nativeControlOr, one, setFile, setValue, textOf, until } from '../dom';
+import {
+  all,
+  isSeen,
+  key,
+  mustAsk,
+  nativeControlOr,
+  one,
+  setFile,
+  setValue,
+  textOf,
+  until,
+} from '../dom';
 import { normal, pickDialCode, pickPlace, type FieldKey } from '../match';
 import type { Control, Recipe } from '../recipe';
 
@@ -113,19 +124,25 @@ export const greenhouse: Recipe = {
   controls: (form) => {
     const blocks = all(BLOCKS, form).filter((block) => !one(BLOCKS, block));
     return blocks.flatMap((block): Control[] => {
-      if (one('.file-upload', block)) return [];
+      if (one('.file-upload input#resume', block)) return [];
       const label = one('label.label,legend,.label', block);
+      const isMarked =
+        /\*\s*$/.test(textOf(label)) || one('.file-upload[aria-required=true]', block) !== null;
+      // A second file, or a kind of field we do not know.
+      if (one('.file-upload', block)) {
+        return mustAsk({ label: textOf(label), isRequired: isMarked, field: null });
+      }
       const list = one<HTMLInputElement>('input[role=combobox]:not([type=search])', block);
       const field =
         list ?? one<HTMLInputElement>('input:not([type=search]),textarea,select', block);
-      if (!field) return [];
+      if (!field) return mustAsk({ label: textOf(label), isRequired: isMarked, field: null });
       const described = {
         label: textOf(label),
         isRequired:
           field.getAttribute('aria-required') === 'true' ||
           field.required ||
           block.getAttribute('aria-required') === 'true' ||
-          /\*\s*$/.test(textOf(label)),
+          isMarked,
         field: FIELDS[field.id] ?? null,
       };
       return list ? [pickList(block, list, described)] : nativeControlOr(block, described);

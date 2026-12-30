@@ -102,7 +102,7 @@ Needs Chrome or Edge 116 or later.
 
 ### Applying to approved jobs
 
-`panel/apply/`, in the same extension. A person approves a job in Rolish. This part opens it in a tab they can see, fills in the form, attaches the resume, presses the button once and looks for the site's own confirmation. Nothing happens on a site until it is switched on in the panel's "Apply" tab, where its rules are read first and Chrome asks for that one site.
+`panel/apply/`, in the same extension. A person approves a job in Rolish. This part opens it in a tab they can see, fills in the form, attaches the resume, presses the button once and looks for the site's own confirmation. Nothing happens on a site until it is switched on in the panel's "Apply" tab, where its rules are read first and Chrome asks for that switch alone. One switch, "Company career pages", covers Greenhouse, Lever and Ashby: nobody has to know those names (`PLACES` in `sites.ts`).
 
 | File                    | Job                                                                                                       |
 | ----------------------- | --------------------------------------------------------------------------------------------------------- |
@@ -116,7 +116,7 @@ Needs Chrome or Edge 116 or later.
 
 What it keeps to:
 
-- **Never twice.** Rolish hears "submitting", and `pressed` is written down, before the page may press. If either fails, nothing is pressed. After the press it only waits; no confirmation is reported as "could not confirm" and is not tried again.
+- **Never twice.** Rolish hears "submitting", and `pressed` is written down, before the page may press. If either fails, nothing is pressed. After the press it only waits; no confirmation is reported as "could not confirm" and is not tried again. One that was pressed before (`resumed`) is only looked at: an open question form is carried on with, and nothing leads back to the first button.
 - **Never a guess.** An answer is used only for the very question it was given to, and only if it is one of the options. Pay, notice period, right to work, disability, gender, caste and age are never filled from the profile. A required question without an answer goes back to the person.
 - **No tricks.** It solves no CAPTCHA, types no code or password, reads no cookie, imitates no hand and hides nothing. At any of these it stops and leaves the tab to the person.
 - Rolish hears only how it went, the questions of the form, and the site's own words of confirmation.

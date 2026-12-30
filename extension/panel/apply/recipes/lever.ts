@@ -5,7 +5,18 @@
  * Lever reads the resume and writes what it finds into empty fields, so the file goes first and
  * our own values after it.
  */
-import { all, isSeen, key, nativeControlOr, one, setFile, setValue, textOf, until } from '../dom';
+import {
+  all,
+  isSeen,
+  key,
+  mustAsk,
+  nativeControlOr,
+  one,
+  setFile,
+  setValue,
+  textOf,
+  until,
+} from '../dom';
 import { normal, pickPlace, type FieldKey } from '../match';
 import type { Control, Recipe } from '../recipe';
 
@@ -65,15 +76,16 @@ export const lever: Recipe = {
   },
   controls: (form) =>
     all('li.application-question', form).flatMap((block): Control[] => {
-      if (block.matches('.awli-application-row') || one('input[type=file]', block)) return [];
+      if (block.matches('.awli-application-row') || one('input[name=resume]', block)) return [];
       const label = one('.application-label .text', block) ?? one('.application-label', block);
       const field = one<HTMLInputElement>('input:not([type=hidden]),textarea,select', block);
-      if (!field) return [];
       const described = {
         label: textOf(label),
-        isRequired: field.required || one('.required,.required-field', block) !== null,
-        field: FIELDS[field.name] ?? null,
+        isRequired: field?.required || one('.required,.required-field', block) !== null,
+        field: FIELDS[field?.name ?? ''] ?? null,
       };
+      // Buttons, a second file, or a kind of field we do not know.
+      if (!field || field.type === 'file') return mustAsk(described);
       const controls = nativeControlOr(block, described);
       return field.id === 'location-input' ? controls.map((it) => place(field, it)) : controls;
     }),

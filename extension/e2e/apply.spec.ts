@@ -12,8 +12,9 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { RUNNER_SITES, type Report, type RunnerSite } from '../panel/apply/contract';
+import { placeOf } from '../panel/apply/sites';
 import { startRolish, TOKEN, type FakeRolish } from './fake-rolish';
-import { addressOf, CITIES, pageAt, QUESTION, type Variant } from './forms';
+import { addressOf, CITIES, NIGHTS, pageAt, QUESTION, type Variant } from './forms';
 
 const DIST = fileURLToPath(new URL('../dist-panel-e2e', import.meta.url));
 /** Set APPLY_SHOTS to a folder to keep a picture of every screen. */
@@ -89,10 +90,11 @@ async function shot(name: string): Promise<void> {
   await panel.bringToFront();
   await panel.screenshot({ path: join(SHOTS, `${name}.png`), fullPage: true });
 }
+const switchOf = (site: RunnerSite) => panel.getByRole('switch', { name: placeOf(site).name });
 async function turnOn(site: RunnerSite): Promise<void> {
-  await panel.getByRole('switch', { name: NAMES[site] }).click();
-  await panel.getByRole('button', { name: `Turn on ${NAMES[site]}` }).click();
-  await expect(panel.getByRole('switch', { name: NAMES[site] })).toBeChecked();
+  await switchOf(site).click();
+  await panel.getByRole('button', { name: 'Turn on' }).click();
+  await expect(switchOf(site)).toBeChecked();
 }
 /** One approved application, and the site switched on: it starts by itself. */
 async function begin(site: RunnerSite, variant: Variant) {
@@ -211,12 +213,12 @@ for (const site of RUNNER_SITES) {
 test('a limit switches the site off', async () => {
   const line = await begin('naukri', 'limit');
   await expect.poll(() => line.reports).toEqual([{ state: 'needs_you', reason: 'blocked' }]);
-  await expect(panel.getByRole('switch', { name: 'Naukri' })).not.toBeChecked();
+  await expect(switchOf('naukri')).not.toBeChecked();
 });
 
 test('a job on the company’s own site is left to the person', async () => {
   const line = await begin('naukri', 'elsewhere');
-  await expect.poll(() => line.reports).toEqual([{ state: 'needs_you', reason: 'changed_page' }]);
+  await expect.poll(() => line.reports).toEqual([{ state: 'needs_you', reason: 'other_site' }]);
   await expect(panel.getByText(/applied for on another site/)).toBeVisible();
 });
 
@@ -317,15 +319,137 @@ test('a site is off until its rules are read, and can be switched off again', as
   rolish.approve('naukri', addressOf('naukri', 'ok'));
   await expect(panel.getByRole('heading', { name: 'Rolish can apply for you' })).toBeVisible();
   await shot('all-off');
-  await panel.getByRole('switch', { name: 'Naukri' }).click();
+  await switchOf('naukri').click();
   await expect(panel.getByText(/could limit or close your account/)).toBeVisible();
-  await expect(panel.getByRole('switch', { name: 'Naukri' })).not.toBeChecked();
+  await expect(switchOf('naukri')).not.toBeChecked();
   await shot('site-rules');
   await panel.getByRole('button', { name: 'Not now' }).click();
   await expect(panel.getByText(/could limit or close your account/)).toHaveCount(0);
   await turnOn('lever');
   await shot('waiting-nothing');
-  await panel.getByRole('switch', { name: 'Lever' }).click();
-  await expect(panel.getByRole('switch', { name: 'Lever' })).not.toBeChecked();
+  await switchOf('lever').click();
+  await expect(switchOf('lever')).not.toBeChecked();
   expect(context.pages()).toHaveLength(1);
+});
+
+test('a required yes or no is asked, and nothing is pressed', async () => {
+  const line = await begin('ashby', 'buttons');
+  await expect
+    .poll(() => line.reports)
+    .toEqual([
+      {
+        ...{ state: 'needs_you', reason: 'question' },
+        questions: [{ question: NIGHTS, options: ['Yes', 'No'] }],
+      },
+    ]);
+  const tab = await tabOf('ashby', 'buttons');
+  // The one that was answered is pressed in, the one that was not is as it was.
+  await expect(tab.locator('[data-field-path="9d3a"] [aria-pressed=true]')).toHaveText('Yes');
+  await expect(tab.locator('[data-field-path="9d3b"] [aria-pressed=true]')).toHaveCount(0);
+  expect(sent).toEqual([]);
+});
+
+for (const [site, variant] of [
+  ['greenhouse', 'buttons'],
+  ['lever', 'buttons'],
+  ['greenhouse', 'second-file'],
+  ['lever', 'second-file'],
+  ['ashby', 'second-file'],
+] as const) {
+  test(`${site}: ${variant} that must be answered is left to the person`, async () => {
+    const line = await begin(site, variant);
+    await expect.poll(() => line.reports).toEqual([{ state: 'needs_you', reason: 'changed_page' }]);
+    await expect(panel.getByText(/something Rolish cannot put in/)).toBeVisible();
+    expect(sent).toEqual([]);
+  });
+}
+
+test('the sign stays on one line in a narrow window', async () => {
+  let letGo = () => {};
+  rolish.hold = { state: 'submitting', until: new Promise((done) => (letGo = done)) };
+  await begin('ashby', 'ok');
+  const tab = await tabOf('ashby', 'ok');
+  await expect(tab.getByText('Rolish is about to send it')).toBeVisible();
+  for (const width of [320, 380, 1000]) {
+    await tab.setViewportSize({ width, height: 700 });
+    const box = await tab.locator('rolish-sign').boundingBox();
+    expect(box?.height).toBe(40);
+    expect(box?.x).toBeGreaterThanOrEqual(12);
+    expect((box?.x ?? 0) + (box?.width ?? 0)).toBeLessThanOrEqual(width - 12);
+    if (SHOTS && width === 320) await tab.screenshot({ path: join(SHOTS, 'sign-narrow.png') });
+  }
+  letGo();
+});
+
+/** What the panel asked Chrome for, answered here in Chrome's place. */
+async function answerChrome(isAllowed: boolean): Promise<() => Promise<unknown>> {
+  await panel.evaluate((answer) => {
+    const asked: unknown[] = [];
+    Object.assign(globalThis, { asked });
+    chrome.permissions.request = ((it: unknown) => {
+      asked.push(it);
+      return Promise.resolve(answer);
+    }) as typeof chrome.permissions.request;
+  }, isAllowed);
+  return () => panel.evaluate(() => (globalThis as { asked?: unknown }).asked);
+}
+test('one switch for company pages asks Chrome once for all three', async () => {
+  const asked = await answerChrome(true);
+  await turnOn('greenhouse');
+  await expect(panel.getByText('Greenhouse, Lever, Ashby')).toBeVisible();
+  expect(await asked()).toEqual([
+    {
+      origins: ['https://*.greenhouse.io/*', 'https://*.lever.co/*', 'https://*.ashbyhq.com/*'],
+    },
+  ]);
+});
+test('when Chrome’s question is declined the switch stays off', async () => {
+  await answerChrome(false);
+  const line = rolish.approve('lever', addressOf('lever', 'ok'));
+  await switchOf('lever').click();
+  await panel.getByRole('button', { name: 'Turn on' }).click();
+  await expect(panel.getByRole('button', { name: 'Turn on' })).toHaveCount(0);
+  await expect(switchOf('lever')).not.toBeChecked();
+  expect(line.reports).toEqual([]);
+});
+
+test.describe('one that was pressed before', () => {
+  const answers = [{ question: QUESTION, answer: 'Pune office' }];
+
+  test('goes on in the open form with the new answer', async () => {
+    const line = await begin('naukri', 'question');
+    await expect.poll(() => states(line)).toEqual(['submitting', 'needs_you']);
+    await expect(panel.getByText(QUESTION)).toBeVisible();
+    await expect(panel.getByRole('button', { name: 'Open the page' })).toBeVisible();
+    rolish.answer(line, answers);
+    // They come back to the panel.
+    await panel.bringToFront();
+    await panel.evaluate(() => window.dispatchEvent(new Event('focus')));
+    await expect.poll(() => states(line)).toEqual(['submitting', 'needs_you', 'applied']);
+    expect(sent).toHaveLength(1);
+    expect(sent[0]).toMatchObject({ [QUESTION]: 'Pune office' });
+    await expect(panel.getByText('Applied', { exact: true })).toBeVisible();
+  });
+
+  test('without the form it is looked at, and never pressed again', async () => {
+    const line = rolish.approve('naukri', addressOf('naukri', 'ok'), { resumed: true });
+    await turnOn('naukri');
+    const tab = await tabOf('naukri', 'ok');
+    await tab.evaluate(() => {
+      const button = document.querySelector('#apply-button') as HTMLElement;
+      button.addEventListener('click', () => (document.title = 'PRESSED'));
+    });
+    await expect(tab.getByText('Rolish is carrying on here')).toBeVisible();
+    await expect.poll(() => states(line), { timeout: 30_000 }).toEqual(['unconfirmed']);
+    expect(await tab.title()).not.toBe('PRESSED');
+    expect(sent).toEqual([]);
+  });
+
+  test('is "applied" when the page says so by now', async () => {
+    const line = rolish.approve('naukri', addressOf('naukri', 'already'), { resumed: true });
+    await turnOn('naukri');
+    await expect
+      .poll(() => line.reports)
+      .toEqual([{ state: 'applied', proof: 'Naukri says you have applied' }]);
+  });
 });

@@ -10,7 +10,7 @@ import {
   type TodayResponse,
 } from './contract';
 import type { ApplyList } from './apply/api';
-import type { RunnerSite } from './apply/contract';
+import type { PlaceKey } from './apply/sites';
 import type { Past, Pause, Run, SiteChoices } from './apply/state';
 import type { Visit } from './visit';
 
@@ -42,8 +42,10 @@ export interface Applying {
   sites: SiteChoices;
   /** Null: this Rolish does not say what waits. */
   list: ApplyList | null;
-  /** The site whose rules are being read before it is switched on. */
-  asking: RunnerSite | null;
+  /** When it said so. What ended here after that is newer. */
+  listAt: number;
+  /** The switch whose rules are being read before it goes on. */
+  asking: PlaceKey | null;
 }
 
 /** Everything the panel shows. It lives in memory only; the account alone is kept. */
@@ -146,7 +148,7 @@ export const newState = (): State => ({
   answers: null,
   answersFor: null,
   pay: null,
-  apply: { run: null, past: [], pause: null, sites: {}, list: null, asking: null },
+  apply: { run: null, past: [], pause: null, sites: {}, list: null, listAt: 0, asking: null },
   busy: null,
   problem: null,
   copied: null,
@@ -187,9 +189,9 @@ export interface Panel {
   showPay: () => void;
   downloadResume: () => void;
   /** Read a site's rules first (its key), or close them again. */
-  askSite: (site: RunnerSite | null) => void;
-  allowSite: (site: RunnerSite) => void;
-  forbidSite: (site: RunnerSite) => void;
+  askSite: (site: PlaceKey | null) => void;
+  allowSite: (site: PlaceKey) => void;
+  forbidSite: (site: PlaceKey) => void;
   stopApplying: () => void;
   goOnApplying: () => void;
   showTab: (tabId: number) => void;

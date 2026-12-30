@@ -1,9 +1,9 @@
 import { ROLISH_ORIGIN } from '../../src/config';
 import { ACCOUNT_KEY, type Account } from '../state';
 import { ApplyApi } from './api';
-import type { FromPage, FromPanel, Halt } from './messages';
+import type { Again, FromPage, FromPanel, Halt } from './messages';
 import { Runner, type Browser, type Store } from './runner';
-import { APPLY_SITES, isOnSite, SITE_KEYS } from './sites';
+import { APPLY_SITES, isOnSite, placeOf, SITE_KEYS } from './sites';
 import { KEYS, type Run, type SiteChoices } from './state';
 
 const ALARM = 'apply';
@@ -48,6 +48,14 @@ const browser: Browser = {
   async halt(tabId) {
     await chrome.tabs.sendMessage(tabId, { kind: 'apply:halt' } satisfies Halt);
   },
+  async again(tabId) {
+    try {
+      const message: Again = { kind: 'apply:again' };
+      return ((await chrome.tabs.sendMessage(tabId, message)) as unknown) === true;
+    } catch {
+      return false;
+    }
+  },
   isOpen: (tabId) =>
     chrome.tabs.get(tabId).then(
       () => true,
@@ -60,7 +68,7 @@ async function allowedSites() {
   const allowed = await Promise.all(
     SITE_KEYS.map(
       async (key) =>
-        choices[key] !== undefined &&
+        choices[placeOf(key).key] !== undefined &&
         (await chrome.permissions.contains({ origins: [APPLY_SITES[key].origin] })),
     ),
   );
@@ -113,7 +121,7 @@ export function startApplying(): void {
       if (isOurs) {
         if (message.kind === 'apply:stop') settle(runner.stop());
         else if (message.kind === 'apply:go') settle(runner.go());
-        else if (message.kind === 'apply:look') settle(runner.wake());
+        else if (message.kind === 'apply:look') settle(runner.check());
         return false;
       }
       const tabId = sender.tab?.id;

@@ -1034,6 +1034,10 @@ legend {
   gap: 12px;
   min-height: 44px;
 }
+.site b,
+.site small {
+  display: block;
+}
 .toggle {
   position: relative;
   flex: none;

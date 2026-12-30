@@ -4,7 +4,7 @@ import type { Answer, Question } from './match';
 /** What the page and the worker say to each other. The page asks, the worker decides. */
 
 /** Finer than the contract's reasons. It is shown in the panel and never sent. */
-export type Detail = 'other_site' | 'code' | 'slow' | 'no_resume' | 'cut' | 'not_told' | 'closed';
+export type Detail = 'slow' | 'by_hand' | 'no_resume' | 'cut' | 'not_told' | 'closed';
 
 export interface FormFile {
   name: string;
@@ -24,7 +24,15 @@ export type Told =
   /** The one time the page may press. */
   | { do: 'press'; until: number }
   /** It was pressed: only look for the site's own confirmation. */
-  | { do: 'watch'; site: RunnerSite; until: number; fields: Fill['fields']; answers: Answer[] }
+  | {
+      do: 'watch';
+      site: RunnerSite;
+      until: number;
+      fields: Fill['fields'];
+      answers: Answer[];
+      /** Pressed in an earlier run. The page may say by now that they have applied. */
+      isResumed: boolean;
+    }
   /** The person has taken over: only look whether they sent it themselves. */
   | { do: 'theirs'; site: RunnerSite }
   | { do: 'nothing' };
@@ -51,6 +59,10 @@ export type FromPage =
   | { kind: 'apply:stop' };
 
 export type FromPanel = { kind: 'apply:stop' } | { kind: 'apply:go' } | { kind: 'apply:look' };
+/** To a page that was left to the person: ask again what to do. */
+export interface Again {
+  kind: 'apply:again';
+}
 /** To the page, at any moment. */
 export interface Halt {
   kind: 'apply:halt';

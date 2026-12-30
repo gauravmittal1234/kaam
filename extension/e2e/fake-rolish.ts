@@ -21,6 +21,8 @@ interface Line {
 export interface FakeRolish {
   lines: Line[];
   approve: (site: RunnerSite, url: string, more?: Partial<NextTask>) => Line;
+  /** They answered in Rolish, and it is in line again. */
+  answer: (line: Line, answers: NextTask['answers']) => void;
   /** Answer reports of this state with an error, until it is null again. */
   refuse: Report['state'] | null;
   /** Hold reports of this state until it is let go. */
@@ -69,6 +71,11 @@ export async function startRolish(): Promise<FakeRolish> {
       const line: Line = { task, state: 'approved', reports: [] };
       lines.push(line);
       return line;
+    },
+    answer: (line, answers) => {
+      line.task.answers.push(...answers);
+      line.task.resumed = line.reports.some(({ state }) => state === 'submitting');
+      line.state = 'approved';
     },
     close: () =>
       new Promise((done) => {
@@ -127,9 +134,12 @@ export async function startRolish(): Promise<FakeRolish> {
         return refuse(409, 'conflict');
       }
       line.reports.push(report);
-      // The real one: after "submitting" only the site's own word makes it anything but this.
-      line.state =
-        line.state === 'submitting' && report.state !== 'applied' ? 'unconfirmed' : report.state;
+      // After "submitting" only the site's own word, or its open question, makes it anything but this.
+      const isKnown =
+        report.state === 'applied' ||
+        (report.state === 'needs_you' && report.reason === 'question');
+      const wasPressed = line.state === 'submitting' || line.task.resumed;
+      line.state = wasPressed && !isKnown ? 'unconfirmed' : report.state;
       return send(200, { done: true });
     })().catch(() => refuse(400, 'invalid'));
   });

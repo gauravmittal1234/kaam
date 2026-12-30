@@ -8,6 +8,8 @@ import type { Control } from './recipe';
 export class Halted extends Error {}
 let isHalted = false;
 export const halt = () => void (isHalted = true);
+/** They asked for it again. */
+export const goOn = () => void (isHalted = false);
 export const isHalt = () => isHalted;
 
 export const wait = (ms: number) => new Promise<void>((done) => setTimeout(done, ms));
@@ -156,7 +158,15 @@ export function leftOver(form: HTMLElement, known: readonly HTMLElement[]): Cont
     if (known.some((block) => block.contains(it))) continue;
     found.set(it.name || it.id || String(found.size), it);
   }
-  return [...found.values()].flatMap((it) => {
+  // Choices made of buttons have no field at all.
+  const groups = all('[role=radiogroup][aria-required=true],[role=group][aria-required=true]', form)
+    .filter((it) => !known.some((block) => block.contains(it)) && !one('input,select,textarea', it))
+    .flatMap((it) => {
+      const named = document.getElementById(it.getAttribute('aria-labelledby') ?? '');
+      const label = textOf(named) || it.getAttribute('aria-label') || textOf(it);
+      return mustAsk({ label, isRequired: true, field: null });
+    });
+  const fields = [...found.values()].flatMap((it) => {
     const { type, name } = it as HTMLInputElement;
     let block = it.closest<HTMLElement>('fieldset,li,label,div') ?? form;
     if (['radio', 'checkbox'].includes(type) && name) {
@@ -174,16 +184,27 @@ export function leftOver(form: HTMLElement, known: readonly HTMLElement[]): Cont
       textOf((it as HTMLInputElement).labels?.[0]) ||
       it.getAttribute('aria-label') ||
       textOf(block);
-    const control = nativeControl(block, { label, isRequired: true });
-    return control ? [control] : [];
+    return nativeControlOr(block, { label, isRequired: true, field: null });
   });
+  return [...fields, ...groups];
 }
 
 /** The same, as a list. A field that cannot be used, and must be, is still asked about. */
 export function nativeControlOr(block: HTMLElement, described: Described): Control[] {
   const control = nativeControl(block, described);
   if (control) return [control];
-  return described.isRequired
-    ? [{ ...described, kind: 'text', options: async () => [], put: async () => false }]
-    : [];
+  return mustAsk(described);
 }
+/** A field nobody here can fill in: a second file, or something not known. Never passed over. */
+export const mustAsk = (described: Described): Control[] =>
+  described.isRequired
+    ? [
+        {
+          ...described,
+          kind: 'text',
+          options: async () => [],
+          put: async () => false,
+          byHand: true,
+        },
+      ]
+    : [];

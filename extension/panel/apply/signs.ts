@@ -68,7 +68,7 @@ export function stopSign(): Stop | null {
   if (LIMIT.test(said)) return { reason: 'blocked' };
   if (captcha() || PERSON.test(said)) return { reason: 'captcha' };
   if (signIn()) return { reason: 'sign_in' };
-  if (code()) return { reason: 'captcha', detail: 'code' };
+  if (code()) return { reason: 'code' };
   return null;
 }
 

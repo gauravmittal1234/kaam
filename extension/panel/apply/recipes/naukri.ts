@@ -91,16 +91,21 @@ export const naukri: Recipe = {
   open: async () => {
     if (!/^\/job-listings-/.test(location.pathname)) return { reason: 'changed_page' };
     const found = await until(() => {
-      if (named(/^applied$/).length > 0 || seen('#already-applied').length > 0) return 'already';
+      if (naukri.already?.()) return 'already';
       if (named(/^(login|register) to apply$/).length > 0) return 'sign_in';
       if (named(/^apply on company (web)?site$/).length > 0) return 'elsewhere';
       return naukri.button() ? 'form' : null;
     }, 15_000);
     if (found === 'already' || found === 'form') return found;
     if (found === 'sign_in') return { reason: 'sign_in' };
-    if (found === 'elsewhere') return { reason: 'changed_page', detail: 'other_site' };
+    if (found === 'elsewhere') return { reason: 'other_site' };
     return { reason: 'changed_page' };
   },
+  already: () =>
+    // While the chat is open the application has not gone, whatever the button says.
+    !chat() && (named(/^applied$/).length > 0 || seen('#already-applied').length > 0)
+      ? 'Naukri says you have applied'
+      : null,
   attach: null,
   controls: () => [],
   button: () => {

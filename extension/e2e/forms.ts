@@ -18,12 +18,19 @@ export const VARIANTS = [
   /** It takes the application and says nothing. */
   'silent',
   'limit',
+  /** Yes or no, as two buttons without any field, which must be pressed. */
+  'buttons',
+  /** A letter that has to be attached as a second file. */
+  'second-file',
+  /** They applied to it on another day. */
+  'already',
   /** Naukri only: the company takes applications on its own site. */
   'elsewhere',
 ] as const;
 export type Variant = (typeof VARIANTS)[number];
 
 export const QUESTION = 'Which city would you work from?';
+export const NIGHTS = 'Can you work nights?';
 export const CITIES = ['Bengaluru office', 'Pune office'];
 
 const PATHS: Record<RunnerSite, string> = {
@@ -38,7 +45,7 @@ const page = (body: string, script = '') =>
   `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Senior Product Manager</title>
 <style>body{font:16px system-ui;max-width:640px;margin:72px auto;padding:0 16px}
 .field-wrapper,.phone-input>div,li,.ashby-application-form-field-entry{display:block;margin:12px 0}
-[hidden]{display:none}</style></head><body><h1>Senior Product Manager</h1>
+[hidden]{display:none}[aria-pressed=true]{background:#1d4ed8;color:#fff}</style></head><body><h1>Senior Product Manager</h1>
 <p>Brindlecart sells kitchen things to small shops in eleven cities. You would own how orders are placed, paid for and returned, with one designer and five engineers. In the first months you would talk to shop owners, find out where orders go wrong, and fix the two things that cost them the most time. You have spotted unusual activity in payments before, dealt with an account that was blocked by mistake, and know what a one-time code is for. We work from the office three days a week.</p>
 ${body}<script>
 const sent = (data) => fetch('/sent' + location.search, { method: 'POST', body: JSON.stringify(data) });
@@ -81,6 +88,8 @@ function greenhouse(variant: Variant): string {
       .replace(/<input required[^>]*>/, '')
       .replace('<span aria-hidden="true">*</span>', '')}
     ${variant === 'question' ? select('question_3', QUESTION, CITIES, 'field-wrapper') : ''}
+    ${variant === 'buttons' ? `<div class="field-wrapper"><label class="label">${NIGHTS}<span aria-hidden="true">*</span></label><div><button type="button">Yes</button><button type="button">No</button></div></div>` : ''}
+    ${variant === 'second-file' ? '<div class="field-wrapper"><div role="group" aria-required="true" class="file-upload"><div class="label upload-label">Cover Letter<span class="required">*</span></div><input id="cover_letter" type="file"></div></div>' : ''}
     ${variant === 'captcha' ? CHALLENGE : '<iframe title="badge" src="https://www.google.com/recaptcha/enterprise/anchor" width="256" height="60"></iframe>'}
     <div class="application--submit"><button type="submit">Submit application</button></div></form>`;
   return page(
@@ -140,7 +149,9 @@ function lever(variant: Variant): string {
       <div class="dropdown-container"><div class="dropdown-results"></div></div></div></label></li>
     ${text('org', 'Current company ')}${text('urls[LinkedIn]', 'LinkedIn URL', false)}</ul>
     <ul>${choice('cards[0df5][field0]', 'What is your notice period?', ['15 days', '30 days', '60 days'])}
-    ${variant === 'question' ? choice('cards[0df5][field1]', QUESTION, CITIES) : ''}</ul>
+    ${variant === 'question' ? choice('cards[0df5][field1]', QUESTION, CITIES) : ''}
+    ${variant === 'buttons' ? `<li class="application-question"><div class="application-label"><div class="text">${NIGHTS}<span class="required">✱</span></div></div><div class="application-field"><button type="button">Yes</button><button type="button">No</button></div></li>` : ''}
+    ${variant === 'second-file' ? '<li class="application-question"><div class="application-label">Cover letter<span class="required">✱</span></div><input type="file" name="cover"></li>' : ''}</ul>
     ${variant === 'captcha' ? CHALLENGE : ''}
     <button id="btn-submit" type="button" data-qa="btn-submit">Submit application</button></form>`;
   return page(
@@ -191,14 +202,22 @@ function ashby(variant: Variant): string {
       title,
       `<div class="${A}-input-radio-group">${options.map((it, index) => `<div class="${A}-input-radio-group-option"><input type="radio" id="${path}-${index}" name="${path}" value="${it}" required><label for="${path}-${index}">${it}</label></div>`).join('')}</div>`,
     );
+  const yesNo = (path: string, title: string) =>
+    entry(
+      path,
+      title,
+      `<div class="${A}-input-yesno"><button type="button" class="${A}-input-yesno-option" data-option="yes" aria-pressed="false">Yes</button><button type="button" class="${A}-input-yesno-option" data-option="no" aria-pressed="false">No</button></div>`,
+    );
   const body = `<div class="${A}-autofill-pane"><h3>Autofill from resume</h3><input type="file" id="autofill"></div>
     <div class="${A}-container">
     ${text('_systemfield_name', 'Name')}${text('_systemfield_email', 'Email', 'email')}${text('6f9c', 'Phone number', 'tel')}
     ${entry('_systemfield_resume', 'Resume', `<div class="${A}-input-file"><input type="file" id="_systemfield_resume" required><p class="here"></p></div>`)}
     ${text('21ee', 'LinkedIn&nbsp; Url', 'text', false)}
-    ${entry('9d3a', 'Are you willing to relocate?', `<div class="${A}-input-yesno"><button type="button" class="${A}-input-yesno-option" data-option="yes" aria-pressed="false">Yes</button><button type="button" class="${A}-input-yesno-option" data-option="no" aria-pressed="false">No</button></div>`)}
+    ${yesNo('9d3a', 'Are you willing to relocate?')}
     ${radio('aa01', 'What is your notice period?', ['15 days', '30 days', '60 days'])}
     ${variant === 'question' ? radio('aa02', QUESTION, CITIES) : ''}
+    ${variant === 'buttons' ? yesNo('9d3b', NIGHTS) : ''}
+    ${variant === 'second-file' ? entry('cc01', 'Cover letter', `<div class="${A}-input-file"><input type="file" id="cc01" required></div>`) : ''}
     ${variant === 'captcha' ? CHALLENGE : ''}
     <button class="${A}-submit-button"><span>Submit Application</span></button></div>`;
   return page(
@@ -225,6 +244,7 @@ function naukri(variant: Variant): string {
   if (variant === 'elsewhere') {
     return page('<button id="company-site-button">Apply on company site</button>');
   }
+  if (variant === 'already') return page('<button id="already-applied" disabled>Applied</button>');
   const asked = [
     { question: 'What is your notice period?', options: ['15 days', '30 days', '60 days'] },
     { question: 'What is your current company?', options: [] },
