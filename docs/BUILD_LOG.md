@@ -1163,3 +1163,10 @@ maestro -p web test --headless --screen-size 1440x900 -e APP=http://localhost:31
 - 38 new migrations, `20261230_0300` to `20261230_0493`. They belong together.
 - Browser tests now wait until a page has all its parts (`app/e2e/test.ts`). Before, a test could count a part twice while it was still on its way; nobody could see that.
 - Not tried: a real call, a real phone, a real assistant, Naukri and LinkedIn as they are today, Safari and Firefox.
+
+## 30 December 2026: the phone version as an app
+
+- After an independent mobile design review (30 findings) and the founder's note that phones were "very verbose", every phone screen was built again to one set of rules (decisions 913 to 918).
+- The words of the interface on the first screen fell from 63 to 39 on Home, 49 to 28 on All jobs and 86 to 40 at the start of a pitch. Lists of jobs, people and companies show more rows than before, so their count of all words did not fall.
+- Still long: recording an interview and sending a recording (the consent text), one job, and the review of a pitch (the email itself).
+- No migration.
