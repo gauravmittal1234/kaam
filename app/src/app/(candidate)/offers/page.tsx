@@ -22,6 +22,7 @@ import {
   SHOWN_DAYS,
   WhileWaiting,
 } from '@/modules/interviews/components';
+import { isNotetakerOn } from '@/modules/notetaker';
 import { listOwnOffers } from '@/modules/offers';
 import {
   AddOutsideOffer,
@@ -88,6 +89,7 @@ export default async function OffersPage() {
                   others={ahead}
                   withTitle
                   canPrepare={canPrepare}
+                  canRecord={isNotetakerOn()}
                   applications={applications}
                 />
               </div>
@@ -139,6 +141,7 @@ export default async function OffersPage() {
             others={ahead}
             withTitle
             canPrepare={canPrepare}
+            canRecord={isNotetakerOn()}
             applications={applications}
           />
         </Card>

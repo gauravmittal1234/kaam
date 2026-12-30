@@ -227,11 +227,14 @@
 .timeLine [data-kind='follow_up'] {
   --kind: var(--mar);
 }
-.timeLine [data-kind='role'] {
-  --kind: var(--tint-plum-text);
-}
-.timeLine [data-kind='team'] {
+.timeLine [data-kind='role'],
+.timeLine [data-kind='team'],
+.timeLine [data-kind='pay'],
+.timeLine [data-kind='process'] {
   --kind: var(--tint-teal-text);
+}
+.timeLine [data-kind='went_well'] {
+  --kind: var(--green);
 }
 .timeLine [data-kind='practice'] {
   --kind: var(--ind-band);
@@ -287,10 +290,9 @@
   color: var(--ink);
   overflow-wrap: anywhere;
 }
-.points > li > div {
+.point {
   display: grid;
   gap: 4px;
-  max-width: 64ch;
   min-width: 0;
 }
 .said {
@@ -301,15 +303,31 @@
   color: var(--mute);
 }
 .answer {
+  display: grid;
+  gap: 4px;
+  margin-top: 8px;
   padding: 12px 16px;
   border-radius: 4px 14px 14px;
   background: var(--ind-soft);
 }
+.answer .moment {
+  padding: 0 10px;
+  background: var(--surface);
+}
+.answer .moment:hover {
+  background: var(--ind);
+}
+.answer > details > summary {
+  top: 9px;
+  right: 8px;
+}
 .answer .speaker {
+  display: flex;
+  align-items: center;
+  gap: 8px;
   color: var(--ind-press);
 }
 .unanswered {
-  grid-column: 2;
   font: var(--t-meta);
   color: var(--mute);
 }
@@ -386,7 +404,7 @@
   font: var(--t-row);
   overflow-wrap: anywhere;
 }
-.doNext :is(p, q) {
+.doNext li :is(p, q) {
   display: block;
   margin-top: 4px;
   color: var(--ink2);
@@ -422,7 +440,7 @@
   background: var(--surface);
   scroll-margin-top: calc(var(--nav-h) + 16px);
 }
-.words > header {
+.words header {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -434,11 +452,21 @@
   font: var(--t-section);
 }
 .wordsIn {
-  padding: 20px var(--pad);
+  position: relative;
+  padding: 8px var(--pad) 20px;
 }
 @media (min-width: 961px) {
+  /* The card is the height of the window, and only the words in it move. */
+  .wordsFold,
+  .wordsFold::details-content {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    flex: 1;
+  }
   .note[data-has-words] {
     grid-template-columns: minmax(0, 1fr) minmax(0, 420px);
+    grid-template-rows: auto 1fr;
     column-gap: 24px;
   }
   .note[data-has-words] .words {
@@ -458,6 +486,10 @@
   .noteFoot {
     grid-column: 1;
   }
+}
+
+.note .about {
+  padding-top: 0;
 }
 
 /* ---- the sample, before there is a note ---- */
@@ -531,6 +563,10 @@
   align-items: center;
   justify-content: space-between;
   gap: 16px;
+}
+.comingHead > span {
+  display: flex;
+  gap: 20px;
 }
 .comingHead h2 {
   font: var(--t-section);
@@ -879,8 +915,40 @@
     grid-template-columns: 104px minmax(0, 1fr);
   }
   .wordsIn {
-    max-height: 440px;
+    max-height: 60dvh;
     overflow-y: auto;
+  }
+  .words > details > header {
+    justify-content: flex-end;
+    padding: 0 16px;
+    border: 0;
+  }
+  .note,
+  .noteMain {
+    gap: 8px;
+  }
+  .part {
+    border-top: 1px solid var(--line);
+  }
+  .part > .section {
+    padding-top: 4px;
+    border-top: 0;
+  }
+  .points > li {
+    grid-template-columns: 48px minmax(0, 1fr);
+  }
+  .section[data-kind='question'] {
+    gap: 4px;
+    padding-bottom: 8px;
+  }
+  .section[data-kind='question'] .points {
+    gap: 0;
+  }
+  .section[data-kind='question'] .points > li > .moment {
+    margin-top: 9px;
+  }
+  .section[data-kind='question'] .point {
+    padding-bottom: 12px;
   }
   .first {
     padding: 20px var(--pad);

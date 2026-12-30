@@ -7,12 +7,12 @@
  */
 import { cache } from 'react';
 import { hasInsiderPlace, isBookingOn } from '@/modules/insiders';
-import { hasNotesPlace, isRecorderOut } from '@/modules/notetaker';
+import { hasNotesPlace, isNotetakerOn } from '@/modules/notetaker';
 
 export interface Openings {
   /** Payments are on, or the person is an insider or has a session. */
   insiders: boolean;
-  /** The recorder can be added from the store, or the person has a recording or a browser. */
+  /** Rolish can write a recording down (decision 820), or the person already has one. */
   interviewNotes: boolean;
 }
 
@@ -20,7 +20,7 @@ export interface Openings {
 export const getOpenings = cache(async (userId: number): Promise<Openings> => {
   const [insiders, interviewNotes] = await Promise.all([
     isBookingOn() || hasInsiderPlace(userId),
-    isRecorderOut() || hasNotesPlace(userId),
+    isNotetakerOn() || hasNotesPlace(userId),
   ]);
   return { insiders, interviewNotes };
 });

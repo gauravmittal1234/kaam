@@ -27,6 +27,8 @@ export interface Listened {
   soundSeconds: number;
   /** Stretches that could be a voice, with a little room on each side. */
   speech: Span[];
+  /** Pauses: stretches hardly louder than the background, for a second and a half or more. */
+  quiet?: Span[];
 }
 
 /** No honest recording sent in one piece holds more sound than this, unless the caller says so. */
@@ -53,6 +55,12 @@ const JOIN_SECONDS = 0.4;
 /** A stretch needs this many voiced steps, or it is a click. */
 const LEAST_STEPS = 5;
 const ROOM_SECONDS = 0.3;
+
+/** Quieter than twice (6 dB over) the background for this long is a pause. */
+const PAUSE_OVER_BACKGROUND = 2;
+const PAUSE_SECONDS = 1.5;
+/** Judged over a tenth of a second, so that one click does not hide a pause. */
+const PAUSE_STEPS = 5;
 
 /** Less sound than this in a piece is a click, not a word. */
 const LEAST_SOUND_SECONDS = 0.25;
@@ -116,7 +124,7 @@ export function packets(bytes: Uint8Array): Packet[] | null {
 }
 
 /** How long one Opus packet plays, from its own first bytes (RFC 6716, section 3.1). */
-function packetSeconds(data: Uint8Array): number {
+export function packetSeconds(data: Uint8Array): number {
   const first = data[0] as number;
   const config = first >> 3;
   const frameMs =
@@ -150,6 +158,28 @@ function pitchOf(samples: Float32Array): number {
     best = Math.max(best, both / (Math.sqrt(one * other) || 1));
   }
   return best;
+}
+
+function pausesIn(
+  steps: { at: number; level: number }[],
+  background: number,
+  seconds: number,
+): Span[] {
+  const most = Math.max(background * PAUSE_OVER_BACKGROUND, SILENT_LEVEL);
+  const found: Span[] = [];
+  let since: number | null = null;
+  const close = (end: number) => {
+    if (since !== null && end - since >= PAUSE_SECONDS) found.push({ start: since, end });
+    since = null;
+  };
+  for (let index = 0; index < steps.length; index += PAUSE_STEPS) {
+    const group = steps.slice(index, index + PAUSE_STEPS);
+    const at = (group[0] as { at: number }).at;
+    if (group.reduce((sum, { level }) => sum + level, 0) / group.length <= most) since ??= at;
+    else close(at);
+  }
+  close(seconds);
+  return found;
 }
 
 /** Listen to one piece, or null when it is not a recording this can read and decode. */
@@ -231,6 +261,7 @@ export async function listen(
     seconds,
     soundSeconds: (steps.filter((step) => step.level > SILENT_LEVEL).length * STEP) / RATE,
     speech,
+    quiet: pausesIn(steps, background, seconds),
   };
 }
 

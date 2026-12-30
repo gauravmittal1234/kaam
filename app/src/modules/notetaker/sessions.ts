@@ -21,6 +21,13 @@ import { findEmployerPolicy } from './employer-policies';
 import { NotetakerError, refuse } from './failure';
 import { ownInterview } from './interviews';
 import { NOTETAKER_TRANSCRIBE_JOB } from './job-kinds';
+import {
+  PAGE_NOTICE_TEXT,
+  PAGE_NOTICE_VERSION,
+  tracksOf,
+  type Setting,
+  type Source,
+} from './page-contract';
 import { AUDIO_PERIOD_MS, AUDIO_SECONDS_LIMIT, DAY_MS, SESSIONS_PER_DAY } from './limits';
 import {
   addUsage,
@@ -45,7 +52,10 @@ import {
  * the contract changes, add the new one and keep the old: installed extensions lag behind.
  */
 const sha256 = (text: string) => createHash('sha256').update(text, 'utf8').digest('hex');
-const KNOWN_NOTICES: Readonly<Record<number, string>> = { [NOTICE_VERSION]: sha256(NOTICE_TEXT) };
+const KNOWN_NOTICES: Readonly<Record<number, string>> = {
+  [NOTICE_VERSION]: sha256(NOTICE_TEXT),
+  [PAGE_NOTICE_VERSION]: sha256(PAGE_NOTICE_TEXT),
+};
 
 const isKnownNotice = (consent: ConsentRecord) =>
   KNOWN_NOTICES[consent.noticeVersion] === consent.noticeTextSha256;
@@ -63,7 +73,7 @@ export function sessionIdFrom(raw: string): number {
 export async function createRecording(
   userId: number,
   request: CreateSessionRequest,
-  options: { now?: Date } = {},
+  options: { now?: Date; source?: Source; setting?: Setting } = {},
 ): Promise<CreateSessionResponse> {
   const now = options.now ?? new Date();
   await assertCandidate(userId);
@@ -76,7 +86,9 @@ export async function createRecording(
   const policy = !interview
     ? 'not_checked'
     : (findEmployerPolicy(interview.companyName)?.policy ?? 'no_known_rule');
-  if (policy === 'forbids' && request.employerCheck.overrideConfirmedAt === null) {
+  // Telling what they remember afterwards records nobody else: no employer rule is about that.
+  const isBarred = policy === 'forbids' && options.setting !== 'memo';
+  if (isBarred && request.employerCheck.overrideConfirmedAt === null) {
     throw new NotetakerError(
       'employer_forbids',
       'This employer does not allow candidates to use notetakers.',
@@ -108,6 +120,8 @@ export async function createRecording(
       pitchId: interview?.pitchId ?? null,
       bookedInterviewId: interview?.bookedInterviewId ?? null,
       request,
+      source: options.source ?? 'extension',
+      setting: options.setting ?? 'call',
       employerPolicy: policy,
       now,
     });
@@ -119,7 +133,7 @@ export async function createRecording(
       action: 'notetaker.recording_started',
       subjectType: 'notetaker_session',
       subjectId: id,
-      detail: { mode: request.mode, overrode: policy === 'forbids' },
+      detail: { mode: request.mode, overrode: isBarred },
     });
   }
   return {
@@ -168,7 +182,7 @@ export async function finishRecording(
     const tracks = request.tracks.map((item) => item.track);
     if (
       new Set(tracks).size !== tracks.length ||
-      (session.mode === 'mic_only' && tracks.includes('tab'))
+      tracks.some((track) => !tracksOf(session).includes(track))
     ) {
       throw refuse.invalid();
     }
@@ -200,11 +214,10 @@ export async function closeAbandoned(sessionId: number, now: Date): Promise<void
       0,
       ...chunks.map((chunk) => (chunk.startMs ?? 0) + (chunk.durationMs ?? 0)),
     );
-    const tracks: Track[] = session.mode === 'mic_only' ? ['mic'] : ['tab', 'mic'];
     await close(
       tx,
       sessionId,
-      tracks.map((track) => ({ track, chunkCount: 0 })),
+      tracksOf(session).map((track) => ({ track, chunkCount: 0 })),
       { endedAt: new Date(session.startedAt.getTime() + lastMs), reason: 'interrupted', now },
     );
     return true;

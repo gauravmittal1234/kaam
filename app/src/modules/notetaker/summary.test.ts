@@ -33,6 +33,10 @@ const notes = (over: Partial<AiNotes> = {}): AiNotes => ({
   answers: [],
   role: [],
   team: [],
+  pay: [],
+  process: [],
+  wentWell: [],
+  prepare: [],
   nextSteps: [],
   followUps: [],
   practice: [],
@@ -76,6 +80,7 @@ describe('checkNotes', () => {
         text: 'Six people, in Pune.',
         quote: 'The team is six people in Pune.',
         quoteAtMs: 20_000,
+        dueOn: null,
         answer: null,
       },
     ]);

@@ -4,17 +4,32 @@
  * `access.ts` and `wall.test.ts`. Other code imports from here only.
  */
 export { isNotetakerOn, isRecorderOut, NOTETAKER_OFF, recorderStoreUrl } from './access';
-export { checkEmployer, listInterviews } from './interviews';
+export {
+  checkEmployer,
+  listInterviewChoices,
+  listInterviews,
+  type InterviewChoice,
+} from './interviews';
 export { createPairingCode, listBrowsers, removeBrowser, type PairedBrowser } from './pairing';
 export { deleteAllForUser, deleteNotes } from './sessions';
 export { NOTETAKER_SUMMARY_JOB, NOTETAKER_TRANSCRIBE_JOB, NOTETAKER_UPKEEP_JOB } from './job-kinds';
 export {
+  addMark,
+  correctWords,
+  deleteMark,
   draftThankYou,
   getNotes,
   hasNotesPlace,
+  linkNotes,
+  listAskedQuestions,
   listNotes,
+  nameOthers,
+  nameSpeaker,
   retrySummary,
+  searchNotes,
+  type AskedQuestion,
   type ConsentView,
+  type FoundWords,
   type NotesSummary,
   type NotesView,
 } from './notes';

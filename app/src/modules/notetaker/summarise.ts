@@ -17,7 +17,7 @@ import {
   type SegmentRow,
   type SessionRow,
 } from './queries';
-import { buildCheckRequest, buildNotesRequest, checkNotes, keepSupported } from './summary';
+import { buildCheckRequest, buildNotesRequest, checkNotes, keepSupported, modeOf } from './summary';
 import { thankYouBody } from '@/lib/thank-you';
 
 /** Failures in which the AI did no work, so nothing was paid and the try does not count. */
@@ -28,13 +28,14 @@ type Kept = ReturnType<typeof keepSupported>;
 /** Both passes. `onPaid` is called once the first has answered: from then on nothing is free. */
 async function takeNotes(
   segments: SegmentRow[],
-  mode: SessionRow['mode'],
+  session: SessionRow,
   onPaid: () => void,
 ): Promise<Kept> {
   const { llm } = getPorts();
+  const mode = modeOf(session);
   const notes = await llm.generateStructured(buildNotesRequest(segments, mode));
   onPaid();
-  const proposed = checkNotes(notes, segments, mode);
+  const proposed = checkNotes(notes, segments, mode, session.startedAt);
   if (proposed.pairs.length === 0) return { points: [], mentions: [] };
   return keepSupported(proposed, await llm.generateStructured(buildCheckRequest(proposed.pairs)));
 }
@@ -75,7 +76,7 @@ export async function runSummary(sessionId: number, options: { now?: Date } = {}
     if (!started) return;
     let isPaid = false;
     try {
-      kept = await takeNotes(segments, session.mode, () => {
+      kept = await takeNotes(segments, session, () => {
         isPaid = true;
       });
     } catch (error) {

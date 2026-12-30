@@ -7,6 +7,7 @@ import type {
   Platform,
   Track,
 } from './contract';
+import type { MarkInput, Setting, Source } from './page-contract';
 
 /**
  * All database access for the notetaker. Rows here are deleted for real: the contract and
@@ -237,6 +238,13 @@ export interface SessionRow {
   summaryStatus: SummaryStatus;
   summaryAttemptCount: number;
   thankYouText: string | null;
+  source: Source;
+  /** 'room': one microphone heard everybody. 'memo': the candidate alone, afterwards. */
+  setting: Setting;
+  /** What the candidate calls the other side. */
+  othersName: string | null;
+  /** Words or speakers were changed since the notes were written. */
+  editedAt: Date | null;
 }
 
 const SESSION = `id, user_id AS "userId", pitch_id AS "pitchId",
@@ -249,7 +257,8 @@ const SESSION = `id, user_id AS "userId", pitch_id AS "pitchId",
   is_consent_notice_copied AS "isNoticeCopied", consent_received_at AS "consentReceivedAt",
   employer_policy AS "employerPolicy", employer_override_at AS "employerOverrideAt",
   summary_status AS "summaryStatus", summary_attempt_count AS "summaryAttemptCount",
-  thank_you_text AS "thankYouText"`;
+  thank_you_text AS "thankYouText", source, setting, others_name AS "othersName",
+  edited_at AS "editedAt"`;
 
 export async function findByClientId(tx: Sql, userId: number, clientSessionId: string) {
   return first(
@@ -267,6 +276,8 @@ export async function insertSession(
     pitchId: number | null;
     bookedInterviewId: number | null;
     request: CreateSessionRequest;
+    source: Source;
+    setting: Setting;
     employerPolicy: EmployerCheckRecord['result'];
     now: Date;
   },
@@ -277,8 +288,8 @@ export async function insertSession(
        extension_version, chunk_seconds, started_at, consent_notice_mode, consent_confirmed_at,
        consent_notice_version, consent_notice_sha256, is_consent_notice_copied,
        consent_received_at, employer_result, employer_policy, employer_override_at, created_at,
-       mic_only_basis, interview_id)
-     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $14, $18, $19)
+       mic_only_basis, interview_id, source, setting)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $14, $18, $19, $20, $21)
      RETURNING id`,
     [
       row.userId,
@@ -300,6 +311,8 @@ export async function insertSession(
       request.employerCheck.overrideConfirmedAt,
       request.consent.micOnlyBasis,
       row.bookedInterviewId,
+      row.source,
+      row.setting,
     ],
   );
   return (rows[0] as { id: number }).id;
@@ -341,6 +354,22 @@ export async function listSessions(
     [userId, filter.pitchId ?? null],
   );
   return rows;
+}
+
+/** What a list says of each: the questions asked, and what comes next. */
+export async function loadGists(
+  ids: number[],
+): Promise<Map<number, { asked: number; next: string | null }>> {
+  if (ids.length === 0) return new Map();
+  const { rows } = await sqlPool().query<{ id: number; asked: number; next: string | null }>(
+    `SELECT notetaker_session_id AS id,
+            (count(*) FILTER (WHERE kind = 'question'))::int AS asked,
+            (array_agg(text ORDER BY id) FILTER (WHERE kind = 'next_step'))[1] AS next
+     FROM notetaker_points WHERE notetaker_session_id = ANY($1::int[])
+     GROUP BY notetaker_session_id`,
+    [ids],
+  );
+  return new Map(rows.map(({ id, asked, next }) => [id, { asked, next }]));
 }
 
 /** A recording that was not deleted, or a browser that may still send one. */
@@ -392,9 +421,10 @@ export async function settleTranscript(
 export async function emptySession(tx: Sql, id: number): Promise<void> {
   await tx.query('DELETE FROM notetaker_points WHERE notetaker_session_id = $1', [id]);
   await tx.query('DELETE FROM notetaker_segments WHERE notetaker_session_id = $1', [id]);
+  await tx.query('DELETE FROM notetaker_marks WHERE notetaker_session_id = $1', [id]);
   await tx.query(
     `UPDATE notetaker_sessions SET status = 'deleting', summary_status = 'none',
-            thank_you_text = NULL, updated_at = now() WHERE id = $1`,
+            thank_you_text = NULL, others_name = NULL, updated_at = now() WHERE id = $1`,
     [id],
   );
 }
@@ -633,14 +663,21 @@ export interface SegmentRow {
   text: string;
   /** No clear speech was found at this moment: shown as such, never used for notes. */
   isUncertain: boolean;
+  /** Said by the candidate, on the transcript. Empty: the track says which side it was. */
+  side?: 'you' | 'others' | null;
+  speakerName?: string | null;
+  isCorrected?: boolean;
+  /** One microphone heard everybody, so its track says nothing about who spoke. */
+  isRoom?: boolean;
 }
 
 export async function listSegments(sessionId: number, tx: Sql = sqlPool()): Promise<SegmentRow[]> {
   const { rows } = await tx.query<SegmentRow>(
-    `SELECT id, track, start_ms AS "startMs", end_ms AS "endMs", text,
-            is_uncertain AS "isUncertain"
-     FROM notetaker_segments
-     WHERE notetaker_session_id = $1 ORDER BY start_ms, id`,
+    `SELECT g.id, g.track, g.start_ms AS "startMs", g.end_ms AS "endMs", g.text,
+            g.is_uncertain AS "isUncertain", g.side, g.speaker_name AS "speakerName",
+            g.is_corrected AS "isCorrected", s.setting = 'room' AS "isRoom"
+     FROM notetaker_segments g JOIN notetaker_sessions s ON s.id = g.notetaker_session_id
+     WHERE g.notetaker_session_id = $1 ORDER BY g.start_ms, g.id`,
     [sessionId],
   );
   return rows;
@@ -677,7 +714,17 @@ export async function returnUsage(id: number): Promise<void> {
 // --- notes -------------------------------------------------------------------------
 
 export type PointKind =
-  'question' | 'answer' | 'role' | 'team' | 'next_step' | 'follow_up' | 'practice';
+  | 'question'
+  | 'answer'
+  | 'role'
+  | 'team'
+  | 'pay'
+  | 'process'
+  | 'next_step'
+  | 'follow_up'
+  | 'went_well'
+  | 'prepare'
+  | 'practice';
 
 export interface PointInput {
   kind: PointKind;
@@ -686,6 +733,8 @@ export interface PointInput {
   quote: string;
   quoteAtMs: number;
   answer: { text: string; quote: string; atMs: number } | null;
+  /** The day the quote names, 'YYYY-MM-DD'. */
+  dueOn?: string | null;
 }
 
 export async function saveNotes(
@@ -698,8 +747,8 @@ export async function saveNotes(
   for (const [position, point] of points.entries()) {
     await tx.query(
       `INSERT INTO notetaker_points (notetaker_session_id, kind, position, text, quote,
-         quote_at_ms, answer_text, answer_quote, answer_at_ms)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)`,
+         quote_at_ms, answer_text, answer_quote, answer_at_ms, due_on)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)`,
       [
         sessionId,
         point.kind,
@@ -710,12 +759,13 @@ export async function saveNotes(
         point.answer?.text ?? null,
         point.answer?.quote ?? null,
         point.answer?.atMs ?? null,
+        point.dueOn ?? null,
       ],
     );
   }
   await tx.query(
     `UPDATE notetaker_sessions SET summary_status = 'ready', thank_you_text = $2,
-            updated_at = now() WHERE id = $1`,
+            edited_at = NULL, updated_at = now() WHERE id = $1`,
     [sessionId, thankYouText],
   );
 }
@@ -729,7 +779,8 @@ export async function listPoints(sessionId: number): Promise<PointInput[]> {
     }
   >(
     `SELECT kind, text, quote, quote_at_ms AS "quoteAtMs", answer_text AS "answerText",
-            answer_quote AS "answerQuote", answer_at_ms AS "answerAtMs"
+            answer_quote AS "answerQuote", answer_at_ms AS "answerAtMs",
+            to_char(due_on, 'YYYY-MM-DD') AS "dueOn"
      FROM notetaker_points WHERE notetaker_session_id = $1 ORDER BY position`,
     [sessionId],
   );
@@ -778,6 +829,162 @@ export async function usageFreeAt(
     ),
   );
   return row && new Date(row.at.getTime() + period.ms);
+}
+
+// --- what the candidate changes and adds -------------------------------------------
+
+export interface MarkRow {
+  id: number;
+  atMs: number | null;
+  text: string;
+  createdAt: Date;
+}
+
+export async function listMarks(sessionId: number): Promise<MarkRow[]> {
+  const { rows } = await sqlPool().query<MarkRow>(
+    `SELECT id, at_ms AS "atMs", text, created_at AS "createdAt" FROM notetaker_marks
+     WHERE notetaker_session_id = $1 ORDER BY at_ms NULLS LAST, id`,
+    [sessionId],
+  );
+  return rows;
+}
+
+export async function countMarks(tx: Sql, sessionId: number): Promise<number> {
+  const { rows } = await tx.query<{ n: number }>(
+    'SELECT count(*)::int AS n FROM notetaker_marks WHERE notetaker_session_id = $1',
+    [sessionId],
+  );
+  return rows[0]?.n ?? 0;
+}
+
+export async function insertMark(tx: Sql, sessionId: number, mark: MarkInput): Promise<void> {
+  await tx.query(
+    `INSERT INTO notetaker_marks (notetaker_session_id, client_mark_id, at_ms, text)
+     VALUES ($1, $2, $3, $4) ON CONFLICT (notetaker_session_id, client_mark_id) DO NOTHING`,
+    [sessionId, mark.clientMarkId, mark.atMs, mark.text],
+  );
+}
+
+export async function removeMark(tx: Sql, sessionId: number, markId: number): Promise<void> {
+  await tx.query('DELETE FROM notetaker_marks WHERE notetaker_session_id = $1 AND id = $2', [
+    sessionId,
+    markId,
+  ]);
+}
+
+/** Put the words of one sentence right. What a person typed is no longer uncertain. */
+export async function changeWords(
+  tx: Sql,
+  sessionId: number,
+  segmentId: number,
+  text: string,
+): Promise<boolean> {
+  const { rowCount } = await tx.query(
+    `UPDATE notetaker_segments SET text = $3, is_corrected = true, is_uncertain = false,
+            updated_at = now()
+     WHERE notetaker_session_id = $1 AND id = $2 AND text <> $3`,
+    [sessionId, segmentId, text],
+  );
+  return rowCount === 1;
+}
+
+export async function changeSpeaker(
+  tx: Sql,
+  sessionId: number,
+  segmentIds: number[],
+  speaker: { side: 'you' | 'others'; name: string | null },
+): Promise<void> {
+  await tx.query(
+    `UPDATE notetaker_segments SET side = $3, speaker_name = $4, updated_at = now()
+     WHERE notetaker_session_id = $1 AND id = ANY($2::int[])`,
+    [sessionId, segmentIds, speaker.side, speaker.name],
+  );
+}
+
+export async function setOthersName(tx: Sql, sessionId: number, name: string | null) {
+  await tx.query(
+    'UPDATE notetaker_sessions SET others_name = $2, updated_at = now() WHERE id = $1',
+    [sessionId, name],
+  );
+}
+
+export async function markEdited(tx: Sql, sessionId: number, now: Date): Promise<void> {
+  await tx.query('UPDATE notetaker_sessions SET edited_at = $2, updated_at = $2 WHERE id = $1', [
+    sessionId,
+    now,
+  ]);
+}
+
+export async function linkSession(
+  tx: Sql,
+  sessionId: number,
+  link: { pitchId: number | null; bookedInterviewId: number | null },
+): Promise<void> {
+  await tx.query(
+    `UPDATE notetaker_sessions SET pitch_id = $2, interview_id = $3, updated_at = now()
+     WHERE id = $1`,
+    [sessionId, link.pitchId, link.bookedInterviewId],
+  );
+}
+
+export interface FoundRow {
+  sessionId: number;
+  source: 'said' | 'note' | 'mark';
+  atMs: number | null;
+  text: string;
+  side: 'You' | 'Others' | null;
+}
+
+/** Every place in a person's own notes that holds these words, the newest interview first. */
+export async function findWords(userId: number, words: string, limit: number): Promise<FoundRow[]> {
+  const like = `%${words.replace(/[\\%_]/g, (character) => `\\${character}`)}%`;
+  const { rows } = await sqlPool().query<FoundRow>(
+    `WITH own AS (
+       SELECT id, setting, started_at FROM notetaker_sessions
+       WHERE user_id = $1 AND status = 'ready')
+     SELECT f.session_id AS "sessionId", f.source, f.at_ms AS "atMs", f.text, f.side
+     FROM (
+       SELECT p.notetaker_session_id AS session_id, 'note' AS source, p.quote_at_ms AS at_ms,
+              p.text, NULL AS side, 1 AS rank
+       FROM notetaker_points p JOIN own ON own.id = p.notetaker_session_id
+       WHERE p.text ILIKE $2 OR p.answer_text ILIKE $2
+       UNION ALL
+       SELECT m.notetaker_session_id, 'mark', m.at_ms, m.text, NULL, 2
+       FROM notetaker_marks m JOIN own ON own.id = m.notetaker_session_id
+       WHERE m.text ILIKE $2
+       UNION ALL
+       SELECT g.notetaker_session_id, 'said', g.start_ms, g.text,
+              CASE WHEN g.side = 'you' THEN 'You' WHEN g.side = 'others' OR g.track = 'tab'
+                   THEN 'Others' WHEN own.setting = 'room' THEN NULL ELSE 'You' END, 3
+       FROM notetaker_segments g JOIN own ON own.id = g.notetaker_session_id
+       WHERE g.text ILIKE $2 AND NOT g.is_uncertain
+     ) f JOIN own ON own.id = f.session_id
+     ORDER BY own.started_at DESC, f.rank, f.at_ms NULLS LAST LIMIT $3`,
+    [userId, like, limit],
+  );
+  return rows;
+}
+
+interface AskedRow {
+  sessionId: number;
+  pitchId: number | null;
+  bookedInterviewId: number | null;
+  startedAt: Date;
+  atMs: number;
+  text: string;
+}
+
+/** The questions people were really asked, the newest first. */
+export async function listAsked(userId: number, limit: number): Promise<AskedRow[]> {
+  const { rows } = await sqlPool().query<AskedRow>(
+    `SELECT s.id AS "sessionId", s.pitch_id AS "pitchId", s.interview_id AS "bookedInterviewId",
+            s.started_at AS "startedAt", p.quote_at_ms AS "atMs", p.text
+     FROM notetaker_points p JOIN notetaker_sessions s ON s.id = p.notetaker_session_id
+     WHERE s.user_id = $1 AND s.status = 'ready' AND p.kind = 'question'
+     ORDER BY s.started_at DESC, p.position LIMIT $2`,
+    [userId, limit],
+  );
+  return rows;
 }
 
 // --- upkeep ------------------------------------------------------------------------

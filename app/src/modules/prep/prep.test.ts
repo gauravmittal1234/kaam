@@ -2,12 +2,13 @@ import { readFileSync } from 'node:fs';
 import { afterAll, beforeEach, describe, expect, it } from 'vitest';
 import { FakeWebSearch } from '@/adapters/fakes/fake-web-search';
 import { getPool } from '@/lib/db';
+import { indiaClock } from '@/lib/india-time';
 import { eraseSteps } from '@/modules/account-deletion/steps';
 import '@/worker/handlers';
 import { addOutsideInterview } from '@/modules/interviews';
 import { overridePorts, resetPorts } from '@/ports/registry';
 import { LlmError } from '@/ports/llm';
-import { addCandidate, setUpPitchWorld, type PitchWorld } from '@/test/pitch';
+import { addCandidate, draftedPitch, setUpPitchWorld, type PitchWorld } from '@/test/pitch';
 import { createTestUser } from '@/test/users';
 import {
   deletePrep,
@@ -15,6 +16,7 @@ import {
   findPrepIdForInterview,
   getPrep,
   getPrepStatus,
+  listAsksAtHand,
   listPreps,
   PREPS_PER_DAY,
   refreshPrep,
@@ -96,6 +98,32 @@ describe('a pack from start to finish', () => {
     // The sum is ours: 12,000 × 25% × ₹20 lakh × 1.8%. The one dividing by zero is dropped.
     expect(pack?.practice.guesstimates).toHaveLength(1);
     expect(pack?.practice.guesstimates[0]?.results.at(-1)).toBeCloseTo(108_000_000);
+  });
+
+  it('gives the questions to ask during the interview, to their owner only', async () => {
+    const pitchId = await draftedPitch(world);
+    const { interviewId } = await addOutsideInterview(world.asha, {
+      pitchId,
+      companyName: '',
+      roleTitle: '',
+      startsAt: indiaClock(new Date(Date.now() + 86_400_000)).slice(0, 16),
+      durationMinutes: 45,
+      format: 'video',
+      place: '',
+      attendees: '',
+      note: '',
+    });
+    const { prepId } = await startPrep(world.asha, { roleId: world.roleId });
+    expect(await listAsksAtHand(world.asha, { interviewId })).toEqual([]);
+    await work();
+    const pack = (await getPrep(world.asha, prepId))?.ready?.pack;
+    const asks = pack?.ask.map((each) => each.question);
+    expect(asks).toHaveLength(2);
+    expect(await listAsksAtHand(world.asha, { interviewId })).toEqual(asks);
+    expect(await listAsksAtHand(world.asha, { pitchId })).toEqual(asks);
+    const other = await createTestUser('ravi');
+    expect(await listAsksAtHand(other, { interviewId })).toEqual([]);
+    expect(await listAsksAtHand(other, { pitchId })).toEqual([]);
   });
 
   it('sends the search nothing about the candidate or the job', async () => {

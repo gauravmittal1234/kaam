@@ -42,6 +42,16 @@ it('refuses a hiring account in every function that takes a user', async () => {
   const id = await recordAndFinish(asha);
   const h = await createTestUser('priya', 'hiring');
   const calls: Record<string, () => Promise<unknown>> = {
+    addMark: () =>
+      notetaker.addMark(h, id, { clientMarkId: crypto.randomUUID(), atMs: null, text: 'A note.' }),
+    correctWords: () => notetaker.correctWords(h, id, [{ id: 1, text: 'Words.' }]),
+    deleteMark: () => notetaker.deleteMark(h, id, 1),
+    linkNotes: () => notetaker.linkNotes(h, id, null),
+    listAskedQuestions: () => notetaker.listAskedQuestions(h),
+    listInterviewChoices: () => notetaker.listInterviewChoices(h),
+    nameOthers: () => notetaker.nameOthers(h, id, 'Ravi'),
+    nameSpeaker: () => notetaker.nameSpeaker(h, id, [1], { side: 'you', name: null }),
+    searchNotes: () => notetaker.searchNotes(h, 'team'),
     checkEmployer: () => notetaker.checkEmployer(h, 'int_100'),
     createPairingCode: () => notetaker.createPairingCode(h),
     deleteNotes: () => notetaker.deleteNotes(h, id),
@@ -74,8 +84,11 @@ describe('who can reach the module', () => {
       'app/(candidate-records)/',
       'app/actions/notetaker.ts',
       'app/api/notetaker/v1/',
+      'app/api/notetaker/page/',
       // Whether to show the way in. Candidate accounts only: see openings.test.ts.
       'modules/openings/',
+      // Whether to lead to the recorder when an interview is about to begin.
+      'modules/next-steps/',
       'test/notetaker.ts',
       'worker/handlers.ts',
       'worker/main.ts',
@@ -90,7 +103,7 @@ describe('who can reach the module', () => {
   it('has tables that nothing else names, apart from the test set-up', () => {
     const named = outside
       .filter((file) =>
-        /\bnotetaker_(sessions|chunks|segments|points|tokens|usage|pairing)/.test(text(file)),
+        /\bnotetaker_(sessions|chunks|segments|points|tokens|usage|pairing|marks)/.test(text(file)),
       )
       .map(relative);
     expect(named).toEqual(['test/tables.ts']);
