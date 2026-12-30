@@ -293,7 +293,17 @@ test('connect, use every tool, review what it drafted, and remove it', async ({
 
     // An app that speaks the 2025 protocol, allowed only to read.
     await page.goto(await older.askToConnect());
-    await consent(page).getByLabel('Let it prepare drafts too').uncheck();
+    // The switch is drawn as it stands: on at first, off once pressed.
+    const drafts = consent(page).getByRole('switch', { name: 'Let it prepare drafts too' });
+    const knob = () =>
+      drafts.evaluate((input) => {
+        const drawn = input.parentElement?.querySelector('i');
+        return drawn ? getComputedStyle(drawn, '::after').transform : 'nothing drawn';
+      });
+    await expect(drafts).toBeChecked();
+    await expect.poll(knob).toBe('matrix(1, 0, 0, 1, 24, 0)');
+    await drafts.uncheck();
+    await expect.poll(knob).toBe('none');
     await consent(page).getByRole('button', { name: 'Approve' }).click();
     await older.finish();
     expect((await older.client.listTools()).tools.map((tool) => tool.name)).toEqual(
