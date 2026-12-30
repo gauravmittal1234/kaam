@@ -1,6 +1,7 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { PanelApi } from '../panel/api';
+import { APPLY_SITES } from '../panel/apply/sites';
 import { indiaDay, writeDay } from '../panel/parts';
 import { JOB_HOSTS, jobFromPost } from '../panel/read/rules';
 import { cleanCode } from '../panel/screen-start';
@@ -17,6 +18,8 @@ describe('what the panel may do', () => {
   it('asks for exactly these permissions, and one host: Rolish', () => {
     expect([...(manifest.permissions as string[])].sort()).toEqual([
       'activeTab',
+      // Wakes the runner once a minute while a site is on. Chrome shows no warning for it.
+      'alarms',
       'scripting',
       'sidePanel',
       'storage',
@@ -58,6 +61,40 @@ describe('what the panel may do', () => {
     expect(inPage).not.toMatch(
       /\bfetch\b|XMLHttpRequest|sendBeacon|WebSocket|chrome\.|\.click\(|\.submit\(|dispatchEvent|(?<!searchParams)\.append\(|appendChild|\.remove\(|setAttribute|insertBefore|innerHTML|localStorage|sessionStorage|document\.cookie|location\.(assign|replace)|\.value\s*=[^=]/,
     );
+  });
+});
+
+describe('what applying may do', () => {
+  const folder = (name: string) =>
+    readdirSync(new URL(`../panel/${name}`, import.meta.url))
+      .filter((file) => file.endsWith('.ts'))
+      .map((file) => read(`${name}${file}`).replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, ''))
+      .join('\n');
+  const all = folder('apply/') + folder('apply/recipes/');
+
+  it('asks Chrome for one site at a time, each on the list of job sites', () => {
+    const { optional_host_permissions: optional } = renderManifest(
+      read('manifest.template.json'),
+      ORIGIN,
+      '0.1.0',
+    );
+    for (const { origin } of Object.values(APPLY_SITES)) expect(optional).toContain(origin);
+    expect(read('panel.ts').match(/permissions\s*\.request/g)).toHaveLength(1);
+  });
+
+  it('hides nothing, solves nothing and reads no cookie or password', () => {
+    expect(all).not.toMatch(
+      /document\.cookie|chrome\.(cookies|debugger|webRequest|declarativeNetRequest|proxy)|localStorage|sessionStorage|navigator\.(webdriver|userAgent)|userAgent|Math\.random|innerHTML|XMLHttpRequest|sendBeacon|WebSocket|MouseEvent\('mouse(move|over|enter)/,
+    );
+    // The page script never asks the network for anything.
+    expect(folder('apply/recipes/') + read('apply/page.ts')).not.toMatch(/\bfetch\b/);
+    expect(all).not.toMatch(/type=password\][^;]*value/);
+  });
+
+  it('presses the last button in one place', () => {
+    expect(all.match(/\bbutton\.click\(\)/g)).toHaveLength(3);
+    expect(read('apply/page.ts').match(/\.click\(\)/g)).toHaveLength(1);
+    expect(read('apply/page.ts')).toMatch(/hasPressed = true;\s+button\.click\(\);/);
   });
 });
 
