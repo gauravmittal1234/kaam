@@ -65,11 +65,14 @@ export function workText(job: {
 export const workNote = (job: {
   engagement: Engagement | null;
   contractMonths: number | null;
+  employmentType?: string | null | undefined;
   workMode?: WorkMode | null | undefined;
 }): string | null =>
   workText({
     ...job,
-    engagement: job.engagement === 'full_time' ? null : job.engagement,
+    ...(kindOfWorkText(job) === ENGAGEMENT_LABEL.full_time
+      ? { engagement: null, employmentType: null }
+      : {}),
     workMode: job.workMode === 'remote' ? null : job.workMode,
   }) || null;
 
