@@ -1,0 +1,444 @@
+/* The small samples on the cards of the guided tour. */
+.example {
+  position: relative;
+  display: grid;
+  gap: 12px;
+  margin-bottom: 4px;
+  padding: 14px 14px 30px;
+  border-radius: var(--r-lg);
+  background: var(--tint);
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+.example :is(ul, ol, dl, dd) {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.example > figcaption {
+  position: absolute;
+  right: 12px;
+  bottom: 8px;
+  font: var(--t-small);
+  color: var(--mute);
+}
+.example [role='group'] > button {
+  padding: 0 6px;
+}
+.example b {
+  display: block;
+  font: 600 14px/20px var(--body);
+  color: var(--ink);
+}
+.example small {
+  display: block;
+  font: var(--t-meta);
+  color: var(--mute);
+}
+.example p {
+  font: var(--t-meta);
+  color: var(--ink2);
+}
+.lines {
+  display: grid;
+  gap: 6px;
+  margin-top: 10px;
+}
+.lines i {
+  height: 6px;
+  border-radius: 3px;
+  background: var(--sunken);
+}
+.lines i:last-child {
+  width: 62%;
+}
+
+.jobs {
+  display: grid;
+}
+.jobs li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 0;
+}
+.jobs li + li {
+  border-top: 1px solid var(--line);
+}
+.jobs li > div {
+  flex: 1;
+  min-width: 0;
+}
+
+.why {
+  display: grid;
+  gap: 12px;
+}
+.why li {
+  display: flex;
+  gap: 10px;
+  color: var(--green);
+}
+.why li[data-gap] {
+  color: var(--mute);
+}
+.why p {
+  color: var(--ink);
+}
+.why small + small,
+.why p > small:not(:first-child) {
+  margin-top: 4px;
+}
+
+.sheet {
+  padding: 12px 14px 14px;
+  border-radius: var(--r-md);
+  background: var(--surface);
+  box-shadow: 0 1px 2px rgba(18, 20, 43, 0.08);
+  animation: show var(--enter) var(--ease);
+}
+.sheet p {
+  /* As tall as the longest of the three, so that the card keeps its size. */
+  min-height: 54px;
+  margin-top: 4px;
+}
+@keyframes show {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+}
+
+.letter div {
+  display: flex;
+  gap: 12px;
+  padding: 6px 0;
+  border-bottom: 1px solid var(--line);
+}
+.letter dt {
+  width: 40px;
+  font: var(--t-meta);
+  color: var(--mute);
+}
+.letter dd {
+  min-width: 0;
+  font: 600 13px/18px var(--body);
+  overflow-wrap: anywhere;
+}
+.steps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+}
+.steps li {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font: 600 13px/18px var(--body);
+  color: var(--ind);
+}
+.steps li[data-done] {
+  font-weight: 400;
+  color: var(--green);
+}
+
+.browser {
+  border-radius: var(--r-md);
+  background: var(--surface);
+  box-shadow: 0 2px 10px rgba(18, 20, 43, 0.12);
+  overflow: hidden;
+}
+.browser > span {
+  display: flex;
+  gap: 4px;
+  padding: 8px 10px;
+}
+.browser > span i {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--line2);
+}
+.browser > div {
+  padding: 18px 16px 16px;
+  background: var(--ink);
+}
+.browser b {
+  font: 600 20px/24px var(--disp);
+  letter-spacing: -0.02em;
+  color: #fff;
+  overflow-wrap: anywhere;
+}
+.browser small {
+  margin-top: 4px;
+  color: var(--ind-band);
+}
+.browser ul {
+  display: grid;
+  grid-template-columns: 1.6fr 1fr 1fr;
+  gap: 6px;
+  margin-top: 14px;
+}
+.browser li {
+  height: 36px;
+  border-radius: var(--r-sm);
+  background: var(--ind);
+}
+.browser li:nth-child(2) {
+  background: var(--mar);
+}
+.browser li:nth-child(3) {
+  background: var(--ind-band);
+}
+
+.example .ask {
+  font: 600 14px/20px var(--body);
+  color: var(--ink);
+}
+.voice {
+  width: 100%;
+  height: 24px;
+  fill: var(--ind);
+}
+.voice rect {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: speak 900ms var(--ease) 2 alternate;
+}
+.voice rect:nth-child(3n) {
+  animation-delay: -300ms;
+}
+.voice rect:nth-child(3n + 1) {
+  animation-delay: -600ms;
+}
+@keyframes speak {
+  from {
+    transform: scaleY(0.35);
+  }
+}
+.notes {
+  display: grid;
+  gap: 6px;
+}
+.notes li {
+  display: flex;
+  gap: 8px;
+  font: var(--t-meta);
+  color: var(--green);
+}
+.notes li[data-change] {
+  color: var(--ink);
+}
+
+.known {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+.known > div {
+  min-width: 0;
+}
+.group {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: var(--ind-soft);
+  color: var(--ind);
+}
+
+.chat {
+  display: grid;
+  gap: 8px;
+  justify-items: start;
+}
+.chat p {
+  max-width: 86%;
+  padding: 8px 12px;
+  border-radius: 14px 14px 14px 4px;
+  background: var(--surface);
+  box-shadow: inset 0 0 0 1px var(--line);
+  color: var(--ink);
+  overflow-wrap: anywhere;
+  animation: show var(--move) var(--ease) both;
+}
+.chat p[data-own] {
+  justify-self: end;
+  border-radius: 14px 14px 4px;
+  background: var(--ind);
+  box-shadow: none;
+  color: #fff;
+  animation-delay: 500ms;
+}
+
+.example .wanted {
+  font: 600 16px/28px var(--body);
+  color: var(--ink);
+}
+.wanted span {
+  color: var(--ind);
+  border-bottom: 2px solid var(--ind-band);
+}
+
+.compare {
+  width: 100%;
+  border-collapse: collapse;
+  font: var(--t-meta);
+}
+.compare :is(th, td) {
+  padding: 6px 0;
+  text-align: left;
+}
+.compare thead th {
+  font: 600 13px/18px var(--body);
+}
+.compare tbody :is(th, td) {
+  border-top: 1px solid var(--line);
+}
+.compare tbody th {
+  font: var(--t-meta);
+  color: var(--ink2);
+}
+.dots {
+  display: inline-flex;
+  gap: 4px;
+}
+.dots i {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--line2);
+  transition: background-color var(--move) var(--ease);
+}
+.dots i[data-on] {
+  background: var(--ind);
+}
+
+.told {
+  display: flex;
+  gap: 10px;
+}
+.told > div {
+  /* The longest answer sets the height, so that the buttons stay where they are. */
+  min-height: 76px;
+  animation: show var(--enter) var(--ease);
+}
+.told p {
+  color: var(--ink);
+}
+
+.skills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+}
+.skills li {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font: var(--t-meta);
+  color: var(--green);
+}
+.skills li[data-gap] {
+  color: var(--mute);
+}
+.team {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.team > span:not(:first-child, :nth-child(2)) {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  border: 1px dashed var(--control);
+  color: var(--ind);
+}
+.team small {
+  margin-left: 6px;
+}
+
+/* The first card: the road, and the light that goes along it once. */
+.road {
+  position: relative;
+  flex: none;
+  height: 132px;
+  background: var(--ink);
+  overflow: hidden;
+}
+.road > svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  fill: none;
+}
+.road > svg path {
+  stroke: var(--mar);
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  stroke-dasharray: 900;
+  animation: travel 2.4s var(--ease) both;
+}
+@keyframes travel {
+  from {
+    stroke-dashoffset: 900;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+.road ol {
+  margin: 0;
+  list-style: none;
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  align-items: center;
+  justify-items: center;
+  padding: 0 20px;
+}
+.road li {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 14px;
+  background: #fff;
+  color: var(--ink);
+  animation: land var(--move) var(--spring) both;
+}
+.road li:nth-child(odd) {
+  margin-top: 28px;
+}
+.road li:nth-child(even) {
+  margin-bottom: 28px;
+}
+.road li:nth-child(1) {
+  animation-delay: 120ms;
+}
+.road li:nth-child(2) {
+  animation-delay: 260ms;
+}
+.road li:nth-child(3) {
+  animation-delay: 400ms;
+}
+.road li:nth-child(4) {
+  animation-delay: 540ms;
+}
+.road li:nth-child(5) {
+  animation-delay: 680ms;
+}
+.road li:nth-child(6) {
+  animation-delay: 820ms;
+}
+@keyframes land {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.8);
+  }
+}

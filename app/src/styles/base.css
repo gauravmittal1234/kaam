@@ -27,8 +27,8 @@ body {
   overflow-x: hidden;
 }
 
-/* The page behind a dialog stays where it is. */
-body:has(dialog:modal) {
+/* The page behind a dialog stays where it is. The guided tour moves it, and keeps its scroll bar. */
+body:has(dialog:modal:not([data-tour-dialog])) {
   overflow: hidden;
 }
 

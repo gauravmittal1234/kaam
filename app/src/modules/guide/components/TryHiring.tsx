@@ -101,7 +101,11 @@ const TOLD: Record<Answer, { label: string; mark: string; told: string }> = {
   decline: { label: 'Decline', mark: 'Declined', told: STAGE_NOTICE.not_moving_forward },
 };
 
-export function TryHiring() {
+export function TryHiring({
+  end = { href: '/hiring/roles', label: 'Go to your roles' },
+}: {
+  end?: { href: string; label: string };
+}) {
   const [at, setAt] = useState(0);
   const [role, setRole] = useState<Role>('Product Manager');
   const [place, setPlace] = useState<Place>('Bengaluru');
@@ -117,7 +121,7 @@ export function TryHiring() {
     <Try
       at={at}
       onGo={setAt}
-      end={{ href: '/hiring/roles', label: 'Go to your roles' }}
+      end={end}
       steps={[
         {
           title: 'Say who you need',
