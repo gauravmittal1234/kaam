@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { ButtonLink, Icon, PageHeader, Stack } from '@/components/ui';
+import { ButtonLink, Icon, PageHeader, Stack, Tucked } from '@/components/ui';
 import { requirePageUser } from '@/lib/auth';
 import { getCompanyLogos } from '@/modules/companies';
 import { getOwnInsider, isBookingOn, listInsiders, paymentsMode } from '@/modules/insiders';
@@ -53,16 +53,22 @@ export default async function InsidersPage({
         title="Insiders"
         subtitle="A call with someone who works there. Referrals are never sold."
         actions={
-          <ButtonLink href="/insiders/sessions" variant="quiet">
-            <Icon name="calendar" size="sm" />
-            My sessions
-          </ButtonLink>
+          <Tucked label="More about insiders">
+            <ButtonLink href="/insiders/sessions" variant="quiet">
+              <Icon name="calendar" size="sm" />
+              My sessions
+            </ButtonLink>
+          </Tucked>
         }
       />
       <NetworkTabs current="/insiders" hasInsiders />
-      <NotOpenYet mode={mode} />
+      <NotOpenYet mode={mode} isShort />
       {isOn && companies.length > 0 ? (
-        <FindInsiders filters={filters} companies={companies} />
+        <FindInsiders
+          filters={filters}
+          companies={companies}
+          found={hasMore || filters.page > 1 ? null : insiders.length}
+        />
       ) : null}
       {insiders.length > 0 ? null : isFiltered ? (
         <section className={styles.invite} aria-labelledby="none">

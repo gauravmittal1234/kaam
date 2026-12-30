@@ -168,6 +168,12 @@ export function HowItWorks({
       <PageHeader
         title="How Rolish works"
         subtitle={isCandidate ? 'Try it with an example job.' : 'Try it with an example role.'}
+        actions={
+          <ButtonLink href={tourHref(who)}>
+            <Icon name="flag" size="sm" />
+            Take the tour
+          </ButtonLink>
+        }
       />
       {isCandidate ? <TryCandidate /> : <TryHiring />}
       <div className={styles.more}>
@@ -185,12 +191,8 @@ export function HowItWorks({
         </section>
         <aside className={styles.again}>
           <h2>Want a hand as you go?</h2>
-          <p>
-            The tour goes through the app with you. Tips show one at a time, beside the button they
-            are about.
-          </p>
+          <p>Tips show one at a time, beside the button they are about.</p>
           <div className={styles.buttons}>
-            <ButtonLink href={tourHref(who)}>Take the tour</ButtonLink>
             <ShowTipsAgain />
             {isPathHidden ? <ShowPathAgain home={isCandidate ? '/home' : '/hiring'} /> : null}
           </div>

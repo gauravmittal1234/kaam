@@ -171,11 +171,15 @@ export default async function GroupsPage() {
                 </div>
               </li>
             ))}
+            <li className={styles.find}>
+              <span aria-hidden="true">
+                <Icon name="search" />
+              </span>
+              <div>
+                <Link href="/groups/browse">Find open groups</Link>
+              </div>
+            </li>
           </ul>
-          <ButtonLink href="/groups/browse" variant="ghost" className={styles.find}>
-            <Icon name="search" size="sm" />
-            Find open groups
-          </ButtonLink>
         </aside>
         <Stack className={styles.homeFeed}>
           {shared.length > 0 ? (
@@ -212,7 +216,7 @@ export default async function GroupsPage() {
               </Card>
             )
           ) : (
-            <Feed groupId={null} first={recent} canModerate={false} name={profile.displayName} />
+            <Feed groupId={null} first={recent} canModerate={false} />
           )}
         </Stack>
         <aside className={styles.homeSide}>

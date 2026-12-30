@@ -3,7 +3,7 @@
 import { useState, type ReactNode } from 'react';
 import type { GuidePath } from '../types';
 import { HidePath } from './GuideControls';
-import { StepMark } from './PathParts';
+import { StepAt, StepMark } from './PathParts';
 import styles from './path.module.css';
 
 /**
@@ -63,6 +63,7 @@ export function PathView({
           );
         })}
       </ol>
+      <StepAt steps={steps} openId={current} />
       <div key={current} className={styles.open} data-testid="next-steps">
         {panels[current]}
       </div>

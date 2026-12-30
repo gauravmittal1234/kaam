@@ -167,6 +167,7 @@ test('a candidate with jobs sees their own, and goes on after a reload and elsew
 
   // Asked for from Me, it starts at its first stop.
   await page.getByRole('button', { name: /Me/ }).first().click();
+  await page.getByRole('link', { name: 'Help', exact: true }).click();
   await page.getByRole('link', { name: 'Take the tour' }).click();
   await expect(tour).toHaveAttribute('data-stop', 'jobs', { timeout: 30_000 });
 });

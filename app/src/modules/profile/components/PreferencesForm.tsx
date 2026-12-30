@@ -123,6 +123,8 @@ export interface PreferencesFormProps {
   /** The candidate's mailbox, a part of the settings. Not on the first run. */
   mailbox?: ReactNode;
   isMailboxFirst?: boolean;
+  /** Who writes the drafts: saves by itself. Not on the first run. */
+  writer?: ReactNode;
   /** The emails Rolish sends and writes: cards that each save by themselves. Not on the first run. */
   emails?: ReactNode;
 }
@@ -160,6 +162,7 @@ const SECTIONS = [
   { href: '#places', label: 'Places' },
   { href: '#pay', label: 'Pay' },
   { href: '#companies', label: 'Companies' },
+  { href: '#writer', label: 'Your drafts' },
   { href: '#emails', label: 'Morning email' },
   { href: '#email-rules', label: 'Email rules' },
   { href: '#mailbox', label: 'Mailbox' },
@@ -176,6 +179,7 @@ export function PreferencesForm({
   fit = null,
   mailbox,
   isMailboxFirst = false,
+  writer,
   emails,
 }: PreferencesFormProps) {
   const router = useRouter();
@@ -693,6 +697,7 @@ export function PreferencesForm({
           </ActionBar>
         ) : null}
       </form>
+      {writer}
       {emails}
       {isMailboxFirst ? null : mailbox}
     </SettingsFrame>

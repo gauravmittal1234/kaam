@@ -4,6 +4,7 @@ import { expect, test, type Page } from './test';
 import {
   expectNoSidewaysScroll,
   fictionalEmail,
+  isPhone,
   readSignInCode,
   signInAsNew,
   startPitchFromJobs,
@@ -75,9 +76,13 @@ test('connect, use every tool, review what it drafted, and remove it', async ({
   const email = await signInAsNew(page, browser, origin, 'assistant');
   runScript('e2e-seed-matches', email);
 
-  // The screen: found from the "Me" menu, with the address to copy and each assistant's steps.
+  // The screen: a tab beside Preferences, which is in the "Me" menu, with the address to copy and each assistant's steps.
   await page.getByRole('button', { name: /Your menu/ }).click();
-  await page.getByRole('link', { name: 'Connect your AI' }).first().click();
+  await page.getByRole('link', { name: 'Preferences', exact: true }).click();
+  await page
+    .getByRole('navigation', { name: 'Settings' })
+    .getByRole('link', { name: 'Connect your AI' })
+    .click();
   await expect(page).toHaveURL(/\/connect-ai$/);
   await expect(page.getByRole('heading', { level: 1, name: 'Connect your AI' })).toBeVisible();
   // It opens on what most people use, with nothing to type in a terminal.
@@ -86,6 +91,16 @@ test('connect, use every tool, review what it drafted, and remove it', async ({
     'true',
   );
   await expect(page.getByTestId('copy-address')).toHaveText(`${origin}/mcp`);
+  // It is set up on a computer. On a phone that is said first, with the steps to mail to oneself.
+  const steps = page.getByRole('link', { name: 'Send me the steps' });
+  if (isPhone(page)) {
+    const mail = decodeURIComponent((await steps.getAttribute('href')) as string);
+    expect(mail).toMatch(/^mailto:[^?]+@/);
+    expect(mail).toContain(`Server address: ${origin}/mcp`);
+    expect(mail).toContain('choose Add custom connector');
+  } else {
+    await expect(steps).toBeHidden();
+  }
   await expect(page.getByRole('tab')).toHaveCount(2);
   await page.getByRole('button', { name: 'Use Claude Code or Codex instead' }).click();
   await expect(page.getByTestId('copy-command')).toHaveText(

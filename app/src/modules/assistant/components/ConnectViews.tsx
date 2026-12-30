@@ -20,7 +20,7 @@ import {
   type ConnectionView,
 } from '../constants';
 import styles from './assistant.module.css';
-import { ExampleChat, Glyph, RemoveConnection, SetupSteps } from './ConnectControls';
+import { ExampleChat, Glyph, OnComputer, RemoveConnection, SetupSteps } from './ConnectControls';
 
 /** The Connect your AI screen: the steps beside an example, the connected apps, and the limits. */
 
@@ -29,16 +29,20 @@ export function SetupCard({
   isLocal,
   offMessage,
   isConnected,
+  email,
 }: {
   address: string;
   isLocal: boolean;
   /** Set when connecting is switched off for everyone. */
   offMessage: string | null;
   isConnected: boolean;
+  /** Their own address, for the steps they send to themselves. */
+  email: string;
 }) {
   return (
     <Card className={styles.start}>
       <div className={styles.pick}>
+        {offMessage ? null : <OnComputer address={address} email={email} />}
         <h2>{isConnected ? 'Connect another app' : 'Which assistant do you use?'}</h2>
         {offMessage ? (
           <p className={styles.warn} role="status">

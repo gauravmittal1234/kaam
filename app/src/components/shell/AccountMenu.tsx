@@ -6,6 +6,7 @@ import { Fragment, useEffect, useRef, useState } from 'react';
 import { forgetUnsaved } from '@/components/forms/unsaved';
 import { Avatar, Icon, type IconName } from '@/components/ui';
 import { isCurrentLink, type NavLink } from './NavTabs';
+import own from './AccountMenu.module.css';
 import styles from './Shell.module.css';
 
 export interface MenuLink {
@@ -23,7 +24,13 @@ export interface MenuLink {
 }
 
 export interface AccountMenuProps {
-  user: { displayName: string | null; email: string; roleLabel: string };
+  user: {
+    displayName: string | null;
+    email: string;
+    roleLabel: string;
+    /** Their own page, which their name at the top of the menu leads to. */
+    page?: { href: string; label: string };
+  };
   /** Groups of links, with a line between them. */
   groups?: MenuLink[][];
   /** The main sections. A page under one of them is marked there and not here. */
@@ -80,6 +87,18 @@ export function AccountMenu({ user, groups = [], tabs = [], signOut }: AccountMe
     };
   }, [isOpen]);
 
+  const person = (
+    <>
+      <Avatar name={name} size="lg" />
+      <div>
+        <p className={styles.name}>{user.displayName ?? user.roleLabel}</p>
+        <p className={styles.email}>
+          <EmailText email={user.email} />
+        </p>
+      </div>
+    </>
+  );
+
   return (
     <div
       className={styles.menu}
@@ -107,19 +126,27 @@ export function AccountMenu({ user, groups = [], tabs = [], signOut }: AccountMe
         </span>
       </button>
       <div id="account-menu" className={styles.panel} hidden={!isOpen}>
-        <div className={styles.person}>
-          <Avatar name={name} size="lg" />
-          <div>
-            <p className={styles.name}>{user.displayName ?? user.roleLabel}</p>
-            <p className={styles.email}>
-              <EmailText email={user.email} />
-            </p>
-          </div>
-        </div>
+        {user.page ? (
+          <Link
+            href={user.page.href}
+            className={`${styles.person} ${own.person}`}
+            onClick={() => setOpenOn(null)}
+          >
+            {person}
+            <span className={own.go}>
+              {user.page.label}
+              <Icon name="next" size="sm" />
+            </span>
+          </Link>
+        ) : (
+          <div className={styles.person}>{person}</div>
+        )}
         {groups.map((links, index) => (
           <ul
             key={links[0]?.href}
-            className={styles.group}
+            className={
+              index === 0 && groups.length > 1 ? `${styles.group} ${own.tiles}` : styles.group
+            }
             // The first of several groups is the tools: two by two, to be seen and not searched.
             data-tiles={(index === 0 && groups.length > 1) || undefined}
           >
@@ -144,7 +171,12 @@ export function AccountMenu({ user, groups = [], tabs = [], signOut }: AccountMe
             ))}
           </ul>
         ))}
-        <form action={signOut} onSubmit={forgetUnsaved} className={styles.group}>
+        {/* Always in sight: the rest scrolls behind it where the screen is short. */}
+        <form
+          action={signOut}
+          onSubmit={forgetUnsaved}
+          className={`${styles.group} ${own.signOut}`}
+        >
           <button type="submit">
             <Icon name="exit" />
             Sign out

@@ -176,7 +176,7 @@ test('with a pass used to the last pitch, their own AI still writes one, and eve
   const roleId = await matchedRole(email);
   const ownAi = page.getByRole('radio', { name: /^My own AI/ });
 
-  await page.goto('/connect-ai');
+  await page.goto('/preferences');
   await expect(page.getByTestId('writer-setting')).toContainText(
     'Uses one of your pitches. With a pass it does not.',
   );

@@ -1,0 +1,31 @@
+.open.open {
+  display: none;
+}
+.count {
+  position: absolute;
+  top: -6px;
+  right: -6px;
+  min-width: 20px;
+  padding: 0 6px;
+  border-radius: var(--r-full);
+  background: var(--ind);
+  color: #fff;
+  font: 600 12px/20px var(--body);
+}
+.fields {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 20px;
+}
+@media (max-width: 640px) {
+  .open.open {
+    display: inline-flex;
+    flex: none;
+    width: 48px;
+    min-height: 48px;
+    padding: 0;
+    border-color: transparent;
+    background: var(--sunken);
+    box-shadow: none;
+  }
+}

@@ -1,0 +1,43 @@
+/* What only the menu under the person's picture has. The panel itself is in Shell.module.css. */
+.person.person {
+  color: var(--ink);
+}
+.person.person:hover {
+  background: var(--tint);
+  text-decoration: none;
+}
+.person.person:focus-visible {
+  outline-offset: -2px;
+}
+.person.person > div {
+  flex: 1;
+}
+.go {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font: var(--t-label);
+  color: var(--ind);
+}
+.signOut {
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
+  background: var(--surface);
+}
+/* A phone shows all of it at once: smaller tiles, and what a tile is for only when it is news. */
+@media (max-width: 640px) {
+  .person.person {
+    padding: 12px 16px;
+  }
+  .tiles.tiles[data-tiles] a {
+    justify-content: center;
+    gap: 4px;
+    min-height: 64px;
+    padding: 8px 12px;
+  }
+  .tiles.tiles[data-tiles] small:not([data-live]) {
+    display: none;
+  }
+}

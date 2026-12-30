@@ -99,7 +99,7 @@ export async function rewriteAboutTopicAction(
 export async function setWriterChoiceAction(writer: unknown): Promise<ActionResult> {
   return asCandidate('pitch.set_writer_failed', async (user) => {
     await setWriterChoice(user.id, writer);
-    revalidatePath('/connect-ai');
+    revalidatePath('/preferences');
     return {};
   });
 }

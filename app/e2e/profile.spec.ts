@@ -151,10 +151,13 @@ test('a candidate pastes a resume, checks what was read, confirms, and sets pref
   await expect(page).toHaveURL(/\/matches$/);
   await expect(page.getByRole('heading', { level: 1, name: 'Jobs', exact: true })).toBeVisible();
 
-  // The profile is what was confirmed.
+  // The profile is what was confirmed. It is a tab beside the resume that is made from it.
   const nav = page.getByRole('navigation', { name: 'Main' });
-  await page.getByRole('button', { name: 'Your menu' }).click();
-  await page.getByRole('link', { name: 'Profile', exact: true }).click();
+  await nav.getByRole('link', { name: 'Resume' }).click();
+  await page
+    .getByRole('navigation', { name: 'Resume' })
+    .getByRole('link', { name: 'Profile', exact: true })
+    .click();
   await expect(page).toHaveURL(/\/profile$/);
   await expect(page.getByRole('heading', { level: 2, name: 'Asha Sample' })).toBeVisible();
   await expect(page.getByText('Senior Product Manager, payments', { exact: true })).toBeVisible();

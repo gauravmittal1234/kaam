@@ -6,6 +6,7 @@ import { TourHost } from '@/modules/guide/components';
 import { countHiringWaiting, getHiringPageActor } from '@/modules/hiring';
 import { arePlansOn } from '@/modules/plans';
 import { Shell } from './Shell';
+import { HELP_WORDS } from './find-places';
 import { TopBar } from './TopBar';
 
 /** Every hiring screen: signed in, and a hiring member, inside the hiring navigation. */
@@ -67,29 +68,32 @@ export async function HiringFrame({ children }: { children: ReactNode }) {
               icon: 'gear',
               words: 'settings your name job title email sign out leave delete',
             },
-            ...(tour
-              ? [
-                  {
-                    href: tourHref('hiring'),
-                    label: 'Take the tour',
-                    icon: 'flag' as const,
-                    words: 'help guide',
-                  },
-                ]
-              : []),
-            {
-              href: '/hiring/how-it-works',
-              label: 'How Rolish works',
-              icon: 'info',
-              words: 'help',
-            },
+            // The tour starts from its page.
+            { href: '/hiring/how-it-works', label: 'Help', icon: 'info', words: HELP_WORDS },
           ],
         ]}
-        pages={
-          actor && !isOnHold
-            ? [{ href: '/hiring/roles/new', label: 'Post a role', icon: 'plus', words: 'new job' }]
-            : []
-        }
+        pages={[
+          ...(actor && !isOnHold
+            ? [
+                {
+                  href: '/hiring/roles/new',
+                  label: 'Post a role',
+                  icon: 'plus' as const,
+                  words: 'new job',
+                },
+              ]
+            : []),
+          ...(tour
+            ? [
+                {
+                  href: tourHref('hiring'),
+                  label: 'Take the tour',
+                  icon: 'flag' as const,
+                  words: 'help guide',
+                },
+              ]
+            : []),
+        ]}
         search={
           actor && !isOnHold
             ? { label: 'people, employers, roles', find: findInHiringAction }

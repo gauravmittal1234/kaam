@@ -163,8 +163,6 @@ export function PostCard({
   showGroup = false,
   linkToPost = true,
   isAlone = false,
-  answerAs,
-  isAnswering = false,
   onGone,
 }: {
   post: PostView;
@@ -174,22 +172,22 @@ export function PostCard({
   linkToPost?: boolean;
   /** The post a page is about: its words are larger. */
   isAlone?: boolean;
-  /** The reader's name in groups. */
-  answerAs?: string;
-  /** The box to answer in is open from the start. */
-  isAnswering?: boolean;
   onGone?: () => void;
 }) {
   const [panel, setPanel] = useState<Panel>(null);
-  const [isWriting, setWriting] = useState(isAnswering);
   const { act, error, pending } = useAct(() => {
     setPanel(null);
     onGone?.();
   });
   const href = `/groups/${post.groupId}/posts/${post.postId}`;
+  // The post opens with its comments and the box to write one.
   const comments =
     post.commentCount === 0
-      ? 'Open post'
+      ? post.isHidden
+        ? 'Open post'
+        : kindOf(post) === 'question' && !post.isYours
+          ? 'Answer'
+          : 'Comment'
       : `${post.commentCount} ${post.commentCount === 1 ? 'comment' : 'comments'}`;
 
   return (
@@ -278,22 +276,9 @@ export function PostCard({
           <Link href={href} data-testid="open-post">
             <Icon name="chat" size="sm" />
             {comments}
+            <span className="visually-hidden"> on the post by {post.authorName}</span>
           </Link>
-          {post.isHidden || isWriting ? null : (
-            <button type="button" onClick={() => setWriting(true)}>
-              {kindOf(post) === 'question' && !post.isYours ? 'Answer' : 'Comment'}
-              <span className="visually-hidden"> on the post by {post.authorName}</span>
-            </button>
-          )}
         </div>
-      ) : null}
-      {linkToPost && isWriting && !post.isHidden ? (
-        <Composer
-          target={{ kind: 'comment', postId: post.postId }}
-          name={answerAs}
-          onDone={() => setWriting(false)}
-          onCancel={isAnswering ? undefined : () => setWriting(false)}
-        />
       ) : null}
       {panel === 'report' ? (
         <ReportForm kind="post" id={post.postId} onClose={() => setPanel(null)} />

@@ -1,7 +1,7 @@
 import { execFileSync } from 'node:child_process';
 import path from 'node:path';
 import { expect, test, type Browser, type Page } from './test';
-import { codeIn, expectNoSidewaysScroll, signInAsNew } from './helpers';
+import { codeIn, expectNoSidewaysScroll, isPhone, signInAsNew } from './helpers';
 
 const APP_DIR = path.resolve(__dirname, '..');
 
@@ -148,12 +148,19 @@ test.describe('Insider sessions', () => {
     await expect(candidate.getByTestId('payments-not-live')).toContainText(
       'Booking is not open yet',
     );
+    // On a phone these are in a sheet behind one button. The topics stay in the open.
+    if (isPhone(candidate)) await candidate.getByRole('button', { name: /^Filters/ }).click();
     await candidate
       .getByLabel('Company', { exact: true })
+      .filter({ visible: true })
       .selectOption({ label: 'Tidewater Pay (fictional)' });
-    await candidate.getByLabel('Only companies I have a match or pitch with').check();
+    await candidate
+      .getByLabel('Only companies I have a match or pitch with')
+      .filter({ visible: true })
+      .check();
     // Each choice shows at once: there is nothing else to press.
     await expect(candidate).toHaveURL(/companyId=\d+&mine=1/);
+    if (isPhone(candidate)) await candidate.getByRole('button', { name: /^Show \d+ pe/ }).click();
     await candidate.getByRole('button', { name: 'The team', exact: true }).click();
     await expect(candidate).toHaveURL(/topic=team/);
     const row = candidate

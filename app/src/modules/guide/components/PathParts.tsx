@@ -29,22 +29,36 @@ export function StepMark({ step, index }: { step: PathStep; index: number }) {
   );
 }
 
+/** For a phone, where the marks stand without their names: the one they are at, in words. */
+export function StepAt({ steps, openId }: { steps: PathStep[]; openId: string | null }) {
+  const index = steps.findIndex((step) => step.id === openId);
+  if (index < 0) return null;
+  return (
+    <p className={styles.at} aria-hidden="true">
+      Step {index + 1} of {steps.length}: <b>{steps[index]!.label}</b>
+    </p>
+  );
+}
+
 /** The steps alone, for a screen that already holds the first of them. Nothing to press. */
 export function PathSteps({ steps, openId }: { steps: PathStep[]; openId: string | null }) {
   return (
-    <ol className={styles.steps} data-alone data-count={steps.length} aria-label="Get started">
-      {steps.map((step, index) => (
-        <li
-          key={step.id}
-          data-state={step.state}
-          aria-current={step.id === openId ? 'step' : undefined}
-        >
-          <span>
-            <StepMark step={step} index={index} />
-          </span>
-        </li>
-      ))}
-    </ol>
+    <div className={styles.alone}>
+      <ol className={styles.steps} data-count={steps.length} aria-label="Get started">
+        {steps.map((step, index) => (
+          <li
+            key={step.id}
+            data-state={step.state}
+            aria-current={step.id === openId ? 'step' : undefined}
+          >
+            <span>
+              <StepMark step={step} index={index} />
+            </span>
+          </li>
+        ))}
+      </ol>
+      <StepAt steps={steps} openId={openId} />
+    </div>
   );
 }
 

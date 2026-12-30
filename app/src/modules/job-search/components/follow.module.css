@@ -1,0 +1,12 @@
+/* On, the bell is filled. No box around it: it is a state, not a tick to notice first. */
+.follow[aria-pressed='true'][aria-pressed] {
+  border-color: var(--line2);
+  background: var(--surface);
+  color: var(--ink);
+}
+.follow[aria-pressed='true'][aria-pressed]:hover {
+  background: var(--tint);
+}
+.follow[aria-pressed='true'] svg {
+  color: var(--ind);
+}

@@ -8,6 +8,9 @@ export interface Place {
   words?: string;
 }
 
+/** What else the page behind Help is looked for by. */
+export const HELP_WORDS = 'how rolish works questions';
+
 /** Something of the person's own that a search found: an applicant, a role. */
 export interface FoundItem extends Place {
   /** What tells it apart: the role an applicant is for. */

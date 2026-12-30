@@ -172,9 +172,6 @@
 .homeFeed {
   min-width: 0;
 }
-.find {
-  justify-self: start;
-}
 .safety {
   padding: 0 12px;
 }
@@ -813,6 +810,20 @@
   position: relative;
   z-index: 1;
 }
+/* The last of them leads to the others. */
+.find > span {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: var(--r-md);
+  background: var(--ind-soft);
+  color: var(--ind);
+}
+.mine .find a {
+  color: var(--ind);
+}
 .unread {
   color: var(--ind);
   font-weight: 600;
@@ -917,14 +928,10 @@
   padding: 0 12px;
   border-radius: var(--r-md);
   font: var(--t-label);
-  font-size: 13px;
-  color: var(--ink2);
+  color: var(--ind);
 }
 .postFoot > :first-child {
   margin-left: -12px;
-}
-.postFoot button {
-  color: var(--ind);
 }
 .postFoot :is(a, button):hover {
   background: var(--tint);

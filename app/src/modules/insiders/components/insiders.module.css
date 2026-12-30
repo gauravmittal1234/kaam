@@ -6,35 +6,8 @@
   gap: 16px;
 }
 .tabs {
-  display: flex;
-  gap: 24px;
+  composes: tabs from '../../../components/ui/Tabs.module.css';
   border-bottom: 1px solid var(--line2);
-}
-.tabs a {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  min-height: 48px;
-  margin-bottom: -1px;
-  border-bottom: 2px solid transparent;
-  font: 500 14px/20px var(--body);
-  color: var(--mute);
-}
-.tabs a:hover {
-  color: var(--ink);
-}
-.tabs a[aria-current] {
-  color: var(--ink);
-  font-weight: 600;
-  border-bottom-color: var(--ink);
-}
-.tabs small {
-  padding: 0 8px;
-  border-radius: var(--r-full);
-  background: var(--sunken);
-  font: var(--t-small);
-  line-height: 20px;
-  color: var(--ink2);
 }
 .section {
   padding: 16px var(--pad);
@@ -1141,17 +1114,6 @@
   }
 }
 @media (max-width: 767px) {
-  /* The row scrolls, with the current part in view. */
-  .tabs {
-    gap: 16px;
-    overflow-x: auto;
-    scrollbar-width: none;
-  }
-  .tabs a {
-    flex: none;
-    margin-bottom: 0;
-    white-space: nowrap;
-  }
   .hoursRow,
   .changeRow {
     grid-template-columns: repeat(2, minmax(0, 1fr)) auto;

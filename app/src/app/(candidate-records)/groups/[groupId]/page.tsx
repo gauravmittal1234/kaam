@@ -165,12 +165,7 @@ export default async function GroupPage({ params }: { params: Promise<{ groupId:
             </Card>
           )
         ) : (
-          <Feed
-            groupId={group.groupId}
-            first={feed}
-            canModerate={moderates}
-            name={profile.displayName}
-          />
+          <Feed groupId={group.groupId} first={feed} canModerate={moderates} />
         )}
       </Frame>
     </Stack>

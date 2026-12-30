@@ -29,6 +29,10 @@
 .few:not(:has(> :not([hidden]))) {
   display: none;
 }
+.few > .bar {
+  padding: 0;
+  border: 0;
+}
 .line {
   padding: 12px var(--pad);
   border-bottom: 1px solid var(--line);
@@ -780,14 +784,11 @@
     border-color: transparent;
     color: var(--ind);
   }
+  /* They are in the sheet that the button beside the search opens. */
   .pills {
-    flex-wrap: nowrap;
-    overflow-x: auto;
-    margin: 0 calc(-1 * var(--pad));
-    padding: 2px var(--pad);
-    scrollbar-width: none;
-  }
-  .pills::-webkit-scrollbar {
     display: none;
+  }
+  .search input {
+    min-height: 48px;
   }
 }

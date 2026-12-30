@@ -405,7 +405,8 @@
     align-self: start;
     margin: -8px -8px 0 0;
   }
-  .follow button {
+  /* The bell alone, filled when it is on. */
+  .follow button:is(button, [aria-pressed='true'][aria-pressed]) {
     width: 44px;
     min-height: 44px;
     padding: 0;
@@ -415,9 +416,6 @@
     box-shadow: none;
     font-size: 0;
     gap: 0;
-  }
-  .follow button[aria-pressed='true'] {
-    color: var(--ind);
   }
   .follow button svg {
     width: 20px;

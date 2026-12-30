@@ -45,6 +45,12 @@
   grid-template-columns: minmax(0, 1fr);
   gap: 16px;
 }
+.findTop {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
 .find h2 {
   font: 600 24px/32px var(--disp);
   letter-spacing: -0.015em;
@@ -578,11 +584,18 @@
   }
 }
 @media (max-width: 640px) {
-  .where {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+  /* The people come first: a line, the topics, and the rest behind one button. */
+  .find {
+    gap: 8px;
   }
-  .where > :first-child {
-    grid-column: 1 / -1;
+  .find h2 {
+    font: var(--t-section);
+  }
+  .where {
+    display: none;
+  }
+  .wants button {
+    min-height: 44px;
   }
   /* One row to swipe, so the people are on the first screen. */
   .find .wants {
@@ -623,5 +636,15 @@
   }
   .speaks {
     display: none;
+  }
+  .tells,
+  .free > p {
+    font: var(--t-read);
+  }
+  .free a span {
+    font: 500 14px/20px var(--body);
+  }
+  .free a b {
+    font: var(--t-row);
   }
 }

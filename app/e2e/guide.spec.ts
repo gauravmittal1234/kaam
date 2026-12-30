@@ -52,7 +52,9 @@ test('a new candidate is shown one step at a time, and only the records tick the
   // Put away, it stays away, and can be brought back.
   await guide.getByRole('button', { name: 'Hide Get started' }).click();
   await expect(guide).toHaveCount(0);
-  await expect(page.getByRole('status').filter({ hasText: 'How Rolish works' })).toBeVisible();
+  await expect(
+    page.getByRole('status').filter({ hasText: 'press your picture, then Help' }),
+  ).toBeVisible();
   await page.reload();
   await expect(open).toContainText('Pitch your best match');
   await expect(guide).toHaveCount(0);

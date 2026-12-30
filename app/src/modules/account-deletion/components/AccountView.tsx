@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import type { ReactNode } from 'react';
-import { Avatar, Badge, ButtonLink, Icon, PageHeader } from '@/components/ui';
+import { Avatar, Badge, ButtonLink, Icon } from '@/components/ui';
 import type { AccountKind } from '@/lib/db/schema';
 import { SettingsFrame } from '@/modules/accounts/components';
 import { DeleteAccount } from './DeleteAccount';
@@ -61,14 +61,25 @@ export function AccountView({
             <Avatar name={name ?? email} size="xl" />
           )}
           <div className={styles.text}>
-            <h2>{name ?? email}</h2>
+            {name ? (
+              <h2>{name}</h2>
+            ) : (
+              <>
+                <h2>
+                  <Link href={kind === 'candidate' ? '/profile' : '/hiring/verify'}>
+                    Add your name
+                  </Link>
+                </h2>
+                <p>{email}</p>
+              </>
+            )}
             {about?.headline ? <p className={styles.headline}>{about.headline}</p> : null}
             <p className={styles.small}>
               {about?.place ? <span>{about.place}</span> : null}
               {joinedOn ? <span>On Rolish since {SINCE.format(joinedOn)}</span> : null}
             </p>
           </div>
-          {kind === 'candidate' ? (
+          {kind === 'candidate' && name ? (
             <ButtonLink href="/profile">
               <Icon name="edit" size="sm" />
               Edit profile
@@ -125,13 +136,8 @@ export function AccountView({
       </section>
     </div>
   );
-  if (kind === 'hiring')
-    return (
-      <>
-        <PageHeader title="Account" />
-        {parts}
-      </>
-    );
+  // Its title and tabs are the frame's.
+  if (kind === 'hiring') return parts;
   return (
     <SettingsFrame current="/account" title="Account">
       {parts}

@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { Card, DrawerButton, Icon, PageHeader, Stack } from '@/components/ui';
+import { Card, DrawerButton, Icon, PageHeader, Stack, Tucked } from '@/components/ui';
 import { requirePageUser } from '@/lib/auth';
 import { getCompanyLogos } from '@/modules/companies';
 import { NetworkTabs } from '@/modules/insiders/components';
@@ -202,42 +202,45 @@ export default async function NetworkPage({
                 places={places}
                 companies={seats.map((seat) => seat.companyName)}
                 size="md"
+                isIconOnPhone
               />
-              <DrawerButton label="Your file and privacy" title="Your file and privacy">
-                <div className={styles.fileDrawer}>
-                  {overview.notInLatestExport > 0 ? (
-                    <p className={styles.small}>
-                      {overview.notInLatestExport.toLocaleString('en-IN')}{' '}
-                      {overview.notInLatestExport === 1 ? 'person is' : 'people are'} no longer in
-                      your export.
-                    </p>
-                  ) : null}
-                  <UploadForm hasConnections />
-                  <details className={styles.how}>
-                    <summary>
-                      How to get the file from LinkedIn
-                      <Icon name="down" size="sm" />
-                    </summary>
-                    <div>
-                      <ExportGuide />
-                      <FileNote />
-                    </div>
-                  </details>
-                  {isAiSortingOn() && unsorted > 0 ? (
-                    <section>
-                      <h3>Sort by kind of role</h3>
+              <Tucked label="More about your network">
+                <DrawerButton label="Your file and privacy" title="Your file and privacy">
+                  <div className={styles.fileDrawer}>
+                    {overview.notInLatestExport > 0 ? (
                       <p className={styles.small}>
-                        {unsorted.toLocaleString('en-IN')}{' '}
-                        {unsorted === 1 ? 'person has' : 'people have'} none yet. The AI is sent the
-                        job titles only: no names, profile addresses or companies.
+                        {overview.notInLatestExport.toLocaleString('en-IN')}{' '}
+                        {overview.notInLatestExport === 1 ? 'person is' : 'people are'} no longer in
+                        your export.
                       </p>
-                      <AiSortButton />
-                    </section>
-                  ) : null}
-                  <Promises />
-                  <DeleteAllConnections total={overview.total} />
-                </div>
-              </DrawerButton>
+                    ) : null}
+                    <UploadForm hasConnections />
+                    <details className={styles.how}>
+                      <summary>
+                        How to get the file from LinkedIn
+                        <Icon name="down" size="sm" />
+                      </summary>
+                      <div>
+                        <ExportGuide />
+                        <FileNote />
+                      </div>
+                    </details>
+                    {isAiSortingOn() && unsorted > 0 ? (
+                      <section>
+                        <h3>Sort by kind of role</h3>
+                        <p className={styles.small}>
+                          {unsorted.toLocaleString('en-IN')}{' '}
+                          {unsorted === 1 ? 'person has' : 'people have'} none yet. The AI is sent
+                          the job titles only: no names, profile addresses or companies.
+                        </p>
+                        <AiSortButton />
+                      </section>
+                    ) : null}
+                    <Promises />
+                    <DeleteAllConnections total={overview.total} />
+                  </div>
+                </DrawerButton>
+              </Tucked>
             </>
           }
         />

@@ -39,16 +39,7 @@ export function YourPlan({
   const kept = allowances.filter((one) => one.left === null).map((one) => one.feature.many);
   return (
     <Stack>
-      <PageHeader
-        title={isTeam ? 'Your team’s plan' : 'Your plan'}
-        actions={
-          isLimited ? (
-            <ButtonLink href={choosePath(audience)} variant="primary">
-              See what a pass adds
-            </ButtonLink>
-          ) : undefined
-        }
-      />
+      <PageHeader title={isTeam ? 'Your team’s plan' : 'Your plan'} />
       {note ? (
         <p className={styles.test} role="note">
           <Icon name="info" size="sm" />
@@ -58,39 +49,46 @@ export function YourPlan({
       <News audience={audience} open={open} paid={paid} running={running} now={now} />
 
       <div className={styles.hero} data-testid="plan-now">
-        {running?.startsAt && running.endsAt ? (
-          <PassCard
-            tone="on"
-            label={isTeam ? 'Your team has' : 'You have'}
-            title={planName(running)}
-            foot={<Days startsAt={running.startsAt} endsAt={running.endsAt} now={now} />}
-          >
-            <p>
-              On until the end of {lastDayOf(running)}. Then it ends by itself and nothing is
-              charged.
-            </p>
-          </PassCard>
-        ) : (
-          <PassCard
-            tone="free"
-            label={isTeam ? 'Your team has' : 'You have'}
-            title="Free"
-            foot={
-              ended ? (
-                <p>
-                  Your {planName(ended)} ended on {lastDayOf(ended)}. What you made with it is
-                  yours.
-                </p>
-              ) : undefined
-            }
-          >
-            <p>
-              {kept.length > 0
-                ? `You were here before passes were, so ${kept.join(' and ')} have no limit.`
-                : 'It has no end date, and starts again each month.'}
-            </p>
-          </PassCard>
-        )}
+        <div className={styles.now}>
+          {running?.startsAt && running.endsAt ? (
+            <PassCard
+              tone="on"
+              label={isTeam ? 'Your team has' : 'You have'}
+              title={planName(running)}
+              foot={<Days startsAt={running.startsAt} endsAt={running.endsAt} now={now} />}
+            >
+              <p>
+                On until the end of {lastDayOf(running)}. Then it ends by itself and nothing is
+                charged.
+              </p>
+            </PassCard>
+          ) : (
+            <PassCard
+              tone="free"
+              label={isTeam ? 'Your team has' : 'You have'}
+              title="Free"
+              foot={
+                ended ? (
+                  <p>
+                    Your {planName(ended)} ended on {lastDayOf(ended)}. What you made with it is
+                    yours.
+                  </p>
+                ) : undefined
+              }
+            >
+              <p>
+                {kept.length > 0
+                  ? `You were here before passes were, so ${kept.join(' and ')} have no limit.`
+                  : 'It has no end date, and starts again each month.'}
+              </p>
+            </PassCard>
+          )}
+          {isLimited ? (
+            <ButtonLink href={choosePath(audience)} variant="primary">
+              See what a pass adds
+            </ButtonLink>
+          ) : null}
+        </div>
         <Card className={styles.month}>
           <h2>What is left</h2>
           <Usage allowances={allowances} />

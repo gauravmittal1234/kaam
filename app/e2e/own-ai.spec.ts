@@ -58,7 +58,7 @@ test('a candidate has their own AI write the pitch by copy and paste, and has on
   seedMatchesFor(email);
 
   // The setting, for every new draft.
-  await page.goto('/connect-ai');
+  await page.goto('/preferences');
   const setting = page.getByTestId('writer-setting');
   await expect(setting.getByRole('radio', { name: /^Rolish/ })).toBeChecked();
   await setting.getByRole('radio', { name: /^My own AI/ }).check();

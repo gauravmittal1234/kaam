@@ -1,7 +1,8 @@
 import { execFileSync } from 'node:child_process';
+import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { expect, test, type Page } from './test';
-import { expectNoSidewaysScroll, openRole, signInAsNew } from './helpers';
+import { expectNoSidewaysScroll, isPhone, openMore, openRole, signInAsNew } from './helpers';
 
 const APP_DIR = path.resolve(__dirname, '..');
 const FIXTURES = path.resolve(APP_DIR, 'src/test/fixtures');
@@ -22,6 +23,17 @@ function seedMatches(email: string): void {
     timeout: 60_000,
   });
 }
+
+/** The same file with six more made-up people in it: enough for a search and filters. */
+const withMorePeople = (file: string): string =>
+  [
+    file.trimEnd(),
+    ...['Asa', 'Bela', 'Chet', 'Dina', 'Esha', 'Firoz'].map(
+      (name) =>
+        `${name},Example,https://www.linkedin.com/in/${name.toLowerCase()}-example-fictional,,Fernhill Labs (fictional),Analyst,05 May 2022`,
+    ),
+    '',
+  ].join('\n');
 
 async function upload(page: Page, file: string): Promise<void> {
   await page.getByTestId('connections-file').setInputFiles(path.join(FIXTURES, file));
@@ -64,8 +76,27 @@ test.describe('Network: connections from the candidate’s own LinkedIn export',
     await upload(page, 'connections-old-format.csv');
     await expect(page.getByTestId('network-total')).toHaveText('6');
     await expect(page.getByTestId('connection-row')).toHaveCount(6);
-    // Grouped by company: the company filter counts people per company.
-    const company = page.getByLabel('Company', { exact: true });
+    // Six people are read at a glance: no search and no filters yet.
+    const search = page.getByLabel('Search by name');
+    await expect(search).toHaveCount(0);
+    await openMore(page, 'More about your network');
+    await page.getByRole('button', { name: 'Your file and privacy' }).click();
+    const file = readFileSync(path.join(FIXTURES, 'connections-old-format.csv'), 'utf8');
+    await page.getByTestId('connections-file').setInputFiles({
+      name: 'Connections.csv',
+      mimeType: 'text/csv',
+      buffer: Buffer.from(withMorePeople(file)),
+    });
+    await page.getByTestId('upload-connections').click();
+    await expect(page.getByTestId('network-total')).toHaveText('12');
+    await page.goto('/network');
+    await expect(page.getByTestId('connection-row')).toHaveCount(12);
+    await expect(search).toBeVisible();
+
+    // Grouped by company: the company filter counts people per company. On a phone the filters
+    // are behind one button beside the search.
+    if (isPhone(page)) await page.getByRole('button', { name: /^Filters/ }).click();
+    const company = page.getByLabel('Company', { exact: true }).filter({ visible: true });
     await expect(
       company.locator('option', { hasText: 'Tidewater Pay (fictional) (2)' }),
     ).toHaveCount(1);
@@ -76,6 +107,7 @@ test.describe('Network: connections from the candidate’s own LinkedIn export',
     );
     // A cell that began with "=" is shown as plain text and runs nothing.
     await company.selectOption({ label: 'All companies' });
+    if (isPhone(page)) await page.getByRole('button', { name: 'Show 12 people' }).click();
     await expect(page.getByTestId('connection-row').filter({ hasText: '=HYPERLINK(' })).toHaveCount(
       1,
     );
@@ -84,8 +116,7 @@ test.describe('Network: connections from the candidate’s own LinkedIn export',
     await expectNoSidewaysScroll(page);
 
     // Search by name goes through an action, never the address bar.
-    await page.getByLabel('Search by name').fill('Farah');
-    await page.getByRole('button', { name: 'Search', exact: true }).click();
+    await search.fill('Farah');
     await expect(page.getByTestId('connection-row')).toHaveCount(1);
     expect(page.url()).not.toContain('Farah');
 
@@ -169,6 +200,7 @@ test.describe('Network: connections from the candidate’s own LinkedIn export',
     await expect(page.getByTestId('company-missing')).toHaveCount(0);
 
     // Deleting everything is real.
+    await openMore(page, 'More about your network');
     await page.getByRole('button', { name: 'Your file and privacy' }).click();
     await page.getByRole('button', { name: 'Delete all connections' }).click();
     await page.getByRole('button', { name: 'Yes, delete all' }).click();

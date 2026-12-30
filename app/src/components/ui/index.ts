@@ -44,6 +44,7 @@ export { DocumentView, type RailItem } from './DocumentView';
 export { StepView } from './StepView';
 export { ActionBar } from './ActionBar';
 export { Segmented } from './Segmented';
+export { FilterSheet } from './FilterSheet';
 export { Fold } from './Fold';
 export { Tucked } from './Tucked';
 export { Bars, ProgressRing, ProgressStrip, RangeBar, Sparkline, type ChartTone } from './Charts';
