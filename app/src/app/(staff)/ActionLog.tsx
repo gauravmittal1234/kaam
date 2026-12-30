@@ -6,6 +6,7 @@ import styles from './staff.module.css';
 
 const LABEL: Record<string, string> = {
   'company.approve': 'approved company',
+  'company.try_board_again': 'let the job board be tried again of company',
   'company.decline': 'declined company',
   'company.unapprove': 'took back the approval of company',
   'company.hold': 'put on hold company',

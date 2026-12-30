@@ -80,6 +80,14 @@ describe('a host that does not want us', () => {
     expect(asked).toEqual(['https://careers.firm.example/robots.txt']);
   });
 
+  it('is asked for its rules anew when a person has it tried again', async () => {
+    let rules = 'User-agent: *\nDisallow: /';
+    const { read } = host(() => answer(200, rules)(), answer(200, EMPTY));
+    await expect(read()).rejects.toMatchObject({ kind: 'refused' });
+    rules = 'User-agent: *\nAllow: /';
+    expect((await read()).roles).toEqual([]);
+  });
+
   it('is left alone when it will not show its rules, or shows a page for people', async () => {
     for (const status of [401, 403]) {
       const { asked, read } = host(answer(status), answer(200, EMPTY));
