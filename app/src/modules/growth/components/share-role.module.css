@@ -176,10 +176,29 @@
   .ways button {
     flex: 1;
   }
+  /* The heading, the post, then what to do with it. */
+  .say {
+    display: contents;
+  }
+  .say h2 {
+    margin: 24px 16px 0;
+  }
+  .say > p {
+    margin: 4px 16px 0;
+  }
   .post {
-    order: -1;
-    margin: 12px 12px 0;
+    order: 1;
+    margin: 16px 12px 0;
     border-radius: 14px;
     overflow: hidden;
+  }
+  .ways {
+    order: 2;
+    margin: 16px 12px 0;
+  }
+  .brought {
+    order: 3;
+    margin: 0;
+    padding: 24px 16px;
   }
 }

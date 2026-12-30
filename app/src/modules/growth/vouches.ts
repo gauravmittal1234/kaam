@@ -45,12 +45,18 @@ export interface TeamVouch {
   isRemoved: boolean;
 }
 
+/** How the team's company is named to others: its kind, and its name for the tick. */
+export interface VouchFrom {
+  companyName: string;
+  kind: string;
+}
+
 /** The team's own vouch, and whether one can be written now. */
 export async function getTeamVouch(
   actor: HiringActor,
   applicationId: number,
   { now = new Date() }: { now?: Date } = {},
-): Promise<{ vouch: TeamVouch | null; canVouch: boolean }> {
+): Promise<{ vouch: TeamVouch | null; canVouch: boolean; from: VouchFrom | null }> {
   const row = first(
     await sqlPool().query<{
       isTold: boolean;
@@ -60,21 +66,26 @@ export async function getTeamVouch(
       authorName: string | null;
       createdAt: Date | null;
       status: VouchStatus | null;
+      companyName: string;
+      industry: string | null;
     }>(
       `SELECT a.stage = 'not_moving_forward' AND NOT EXISTS (SELECT 1 FROM application_events e
            WHERE e.application_id = a.id AND e.occurred_at > $3) AS "isTold",
          v.line, v.saw, v.may_name_company AS "mayNameCompany", u.display_name AS "authorName",
-         v.created_at AS "createdAt", v.status
-       FROM applications a LEFT JOIN vouches v ON v.application_id = a.id
+         v.created_at AS "createdAt", v.status, c.name AS "companyName", c.industry
+       FROM applications a JOIN companies c ON c.id = a.company_id LEFT JOIN vouches v ON v.application_id = a.id
        LEFT JOIN users u ON u.id = v.author_user_id AND u.deleted_at IS NULL
        WHERE a.id = $1 AND a.company_id = $2`,
       [applicationId, actor.companyId, now],
     ),
   );
-  if (!row) return { vouch: null, canVouch: false };
-  if (row.line === null || row.createdAt === null) return { vouch: null, canVouch: row.isTold };
+  if (!row) return { vouch: null, canVouch: false, from: null };
+  const from = { companyName: row.companyName, kind: kindText(row.industry) };
+  if (row.line === null || row.createdAt === null)
+    return { vouch: null, canVouch: row.isTold, from };
   return {
     canVouch: false,
+    from,
     vouch: {
       line: row.line,
       saw: (row.saw ?? []).filter(isSaw),
@@ -254,6 +265,7 @@ export interface ShownVouch {
 export async function listShownVouches(
   userIds: number[],
   identifying: ReadonlyMap<number, string[]>,
+  { exceptCompanyId = null }: { exceptCompanyId?: number | null } = {},
 ): Promise<Map<number, ShownVouch[]>> {
   const found = new Map<number, ShownVouch[]>();
   if (userIds.length === 0) return found;
@@ -270,8 +282,9 @@ export async function listShownVouches(
        CASE WHEN v.may_name_company THEN c.name END AS "companyName"
      FROM vouches v JOIN companies c ON c.id = v.company_id
      WHERE v.candidate_user_id = ANY($1) AND v.status = 'shown'
+       AND ($2::int IS NULL OR v.company_id <> $2)
      ORDER BY v.created_at DESC, v.id DESC`,
-    [userIds],
+    [userIds, exceptCompanyId],
   );
   // A company that Rolish has not checked, or has put on hold, vouches for nobody.
   const standings = await loadCompanyStandings(rows.map((row) => row.companyId));
@@ -294,3 +307,24 @@ export async function listShownVouches(
 /** The kind of company as one phrase. */
 export const kindText = (industry: string | null): string =>
   industry ? `${industry} company` : 'A company on Rolish';
+
+/**
+ * What other teams saw in the person behind an application to the caller's own company. Their name
+ * is on it already, so the line needs no check for it.
+ */
+export async function listVouchesOnApplication(
+  actor: HiringActor,
+  applicationId: number,
+): Promise<ShownVouch[]> {
+  const row = first(
+    await sqlPool().query<{ userId: number }>(
+      'SELECT candidate_user_id AS "userId" FROM applications WHERE id = $1 AND company_id = $2',
+      [applicationId, actor.companyId],
+    ),
+  );
+  if (!row) return [];
+  const found = await listShownVouches([row.userId], new Map(), {
+    exceptCompanyId: actor.companyId,
+  });
+  return found.get(row.userId) ?? [];
+}

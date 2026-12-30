@@ -607,7 +607,9 @@ export function RoleDetailView({
         actions={
           role.isEditable ? (
             <>
-              {role.isOpen && !isJustPosted && !isHeldBack ? <CopyLink url={shareUrl} /> : null}
+              {role.isOpen && !share && !isJustPosted && !isHeldBack ? (
+                <CopyLink url={shareUrl} />
+              ) : null}
               {role.isOpen ? (
                 <ButtonLink href={`/hiring/roles/${role.roleId}/edit`}>
                   <Icon name="edit" size="sm" />

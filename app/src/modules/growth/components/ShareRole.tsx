@@ -62,8 +62,8 @@ export function ShareRole({
       <div className={styles.say}>
         <h2 id={id}>Share this role</h2>
         <p>
-          People who know you answer faster than strangers. Change the words so they sound like you,
-          then post them yourself.
+          Change the words so they sound like you, then post them yourself. The link brings people
+          straight to the job.
         </p>
         <ol className={styles.ways}>
           <li>

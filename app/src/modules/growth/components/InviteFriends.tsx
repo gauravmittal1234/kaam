@@ -30,8 +30,8 @@ export function InviteFriends({
         <div className={styles.say}>
           <h1 id="invite-title">Bring a friend who is looking</h1>
           <p>
-            Two people who search together keep going longer than one. Send your link to somebody
-            you would like to see get the job.
+            Send your link to somebody you would like to see get the job. You see here how far they
+            get.
           </p>
           {isGiven || terms.pitches === null ? (
             <GiftTicket pitches={terms.pitches} friend={null} side="inviter" />

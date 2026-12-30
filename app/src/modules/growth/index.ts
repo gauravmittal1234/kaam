@@ -42,12 +42,14 @@ export {
 } from './role-share';
 export { GIFT_PITCHES, REWARDED_FRIENDS_A_YEAR } from './limits';
 export { shareWords } from './share-rules';
-export { listGrowthWeeks, type GrowthWeek } from './stats';
+export { listGrowthWeeks, type GrowthWeek, type LoopCount } from './stats';
 export {
   decideVouch,
   getTeamVouch,
   listOwnVouches,
+  kindText,
   listShownVouches,
+  listVouchesOnApplication,
   takeBackVouch,
   writeVouch,
   type OwnVouch,

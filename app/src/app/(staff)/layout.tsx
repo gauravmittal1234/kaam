@@ -35,6 +35,7 @@ export default async function StaffLayout({ children }: { children: ReactNode })
             ? [{ ...link('/staff/plans'), label: 'Passes', icon: 'rupee' as const }]
             : []),
           { ...link('/staff/invitations'), label: 'Invitations', icon: 'send' },
+          { href: '/staff/growth', label: 'Growth', icon: 'star' },
           { href: '/staff/pages', label: 'Web pages', icon: 'link' },
           { href: '/staff/waitlist', label: 'Waitlist', icon: 'user' },
           { href: '/staff/answers', label: 'Answers', icon: 'chat' },

@@ -112,6 +112,13 @@ export function plainSkills(
     .slice(0, 20);
 }
 
+/** Names a team's line must not give away: their own, and every firm and school on the profile. */
+export const namesOf = (profile: ConfirmedProfile): string[] => [
+  profile.fullName,
+  ...profile.experience.map((job) => job.company),
+  ...profile.education.map((entry) => entry.institution),
+];
+
 export function cardOf(
   profile: ConfirmedProfile,
   preferences: Preferences,

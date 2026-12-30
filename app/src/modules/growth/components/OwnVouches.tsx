@@ -1,6 +1,5 @@
 'use client';
 
-import { useRouter } from 'next/navigation';
 import { decideVouchAction } from '@/app/actions/growth';
 import { ConfirmButton, Problem, useRun } from '@/components/forms';
 import { Button, useToast } from '@/components/ui';
@@ -49,16 +48,12 @@ export function OwnVouches({
 }
 
 function Item({ item, isFindable }: { item: OwnVouchItem; isFindable: boolean }) {
-  const { run, isPending, problem } = useRun();
+  const { run, pending, error } = useRun();
   const toast = useToast();
-  const router = useRouter();
   const decide = (decision: 'show' | 'hide') =>
-    void run(
+    run(
       () => decideVouchAction(item.id, decision),
-      () => {
-        toast(decision === 'show' ? 'Other hiring teams can see it' : 'Nobody else sees it');
-        router.refresh();
-      },
+      () => toast(decision === 'show' ? 'Other hiring teams can see it' : 'Nobody else sees it'),
     );
   const isShown = item.status === 'shown';
   return (
@@ -81,28 +76,30 @@ function Item({ item, isFindable }: { item: OwnVouchItem; isFindable: boolean })
               : 'It shows with pitches that reach a team on Rolish.'
             : 'Nobody else sees it now.'}
         </p>
-        <Problem>{problem}</Problem>
+        <Problem error={error} />
         <div className={styles.do}>
           <Button
             variant={isShown ? 'outline' : 'primary'}
-            busy={isPending}
+            busy={pending}
             onClick={() => decide(isShown ? 'hide' : 'show')}
           >
             {isShown ? 'Stop showing it' : 'Show it to other teams'}
           </Button>
           {item.status === 'waiting' ? (
-            <Button variant="ghost" disabled={isPending} onClick={() => decide('hide')}>
+            <Button variant="ghost" disabled={pending} onClick={() => decide('hide')}>
               Keep it to myself
             </Button>
           ) : null}
           <ConfirmButton
             label="Remove"
             title="Remove this vouch?"
+            question="The words are deleted for good. The team can see that you removed it."
             confirmLabel="Remove it"
-            onConfirm={() => decideVouchAction(item.id, 'remove')}
-          >
-            The words are deleted for good. The team can see that you removed it.
-          </ConfirmButton>
+            action={() => decideVouchAction(item.id, 'remove')}
+            variant="ghost"
+            size="md"
+            isDestructive
+          />
         </div>
       </div>
     </li>

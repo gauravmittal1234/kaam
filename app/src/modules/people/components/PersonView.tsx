@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { Badge, Icon } from '@/components/ui';
 import { ENGAGEMENT_LABEL } from '@/lib/engagement';
 import { noticeText } from '@/lib/shared-facts';
+import { VouchNote } from '@/modules/growth/components/VouchNote';
 import { familyName } from '../card';
 import type { Fit, FitLine, PersonCard } from '../types';
 import styles from './person.module.css';
@@ -61,6 +62,9 @@ export function PersonView({
         </div>
         {isSample ? <Badge tone="indigo">Sample</Badge> : mark}
       </header>
+      {card.vouches?.map(({ id, ...vouch }) => (
+        <VouchNote key={id} {...vouch} />
+      ))}
       {fit ? (
         <section>
           <Part>Beside your role</Part>

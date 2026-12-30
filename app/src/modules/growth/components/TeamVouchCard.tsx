@@ -1,6 +1,5 @@
 'use client';
 
-import { useRouter } from 'next/navigation';
 import { useId, useState } from 'react';
 import { takeBackVouchAction, writeVouchAction } from '@/app/actions/growth';
 import { ConfirmButton, Problem, useRun } from '@/components/forms';
@@ -36,9 +35,8 @@ export function TeamVouchCard({
   const [line, setLine] = useState('');
   const [saw, setSaw] = useState<Saw[]>([]);
   const [mayName, setMayName] = useState(false);
-  const { run, isPending, problem } = useRun();
+  const { run, pending, error } = useRun();
   const toast = useToast();
-  const router = useRouter();
   const id = useId();
 
   if (vouch) {
@@ -62,11 +60,10 @@ export function TeamVouchCard({
             <ConfirmButton
               label="Take it back"
               title="Take this vouch back?"
+              question="It goes from every place it shows. Your team can write another one."
               confirmLabel="Take it back"
-              onConfirm={() => takeBackVouchAction(applicationId)}
-            >
-              It goes from every place it shows. Your team can write another one.
-            </ConfirmButton>
+              action={() => takeBackVouchAction(applicationId)}
+            />
           </>
         )}
       </section>
@@ -83,12 +80,9 @@ export function TeamVouchCard({
         <form
           onSubmit={(event) => {
             event.preventDefault();
-            void run(
+            run(
               () => writeVouchAction(applicationId, { line, saw, mayNameCompany: mayName }),
-              () => {
-                toast('Sent to them to decide');
-                router.refresh();
-              },
+              () => toast('Sent to them to decide'),
             );
           }}
         >
@@ -144,9 +138,9 @@ export function TeamVouchCard({
               />
             </div>
           ) : null}
-          <Problem>{problem}</Problem>
+          <Problem error={error} />
           <div className={styles.do}>
-            <Button type="submit" variant="primary" busy={isPending} disabled={saw.length === 0}>
+            <Button type="submit" variant="primary" busy={pending} disabled={saw.length === 0}>
               Send it to them
             </Button>
             <Button variant="ghost" onClick={() => setOpen(false)}>
