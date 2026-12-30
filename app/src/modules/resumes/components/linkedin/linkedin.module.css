@@ -649,3 +649,17 @@
     font-size: 16px;
   }
 }
+
+/* The choices under the steps already show the same words. */
+@media (max-width: 640px) {
+  .desk .preview {
+    display: none;
+  }
+  .desk .panel {
+    margin-inline: calc(-1 * var(--gutter));
+    padding: 16px var(--gutter);
+    background: var(--surface);
+    border: 0;
+    border-radius: 0;
+  }
+}

@@ -78,14 +78,17 @@ export default async function GroupsPage() {
     // What anybody may see of an open group: its name, what it is for and its size. Never its posts.
     return (
       <Stack>
-        <PageHeader title="Groups" actions={appear} />
+        <PageHeader title="Groups" actions={<Tucked label="More about groups">{appear}</Tucked>} />
         {tabs}
         <section className={room.pair}>
           <div>
             <h2>You are not in any group yet</h2>
             <p>
               <span className={phone.wide}>People looking for work, helping each other. </span>
-              Only members read the posts, and hiring teams cannot see any of it.
+              <span className={phone.wide}>
+                Only members read the posts, and hiring teams cannot see any of it.
+              </span>
+              <span className={phone.phone}>Hiring teams cannot see groups.</span>
             </p>
             {open.length === 0 ? (
               <p className={room.quiet}>

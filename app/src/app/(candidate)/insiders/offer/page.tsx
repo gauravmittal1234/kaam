@@ -12,6 +12,7 @@ import {
   Stack,
   type BadgeTone,
 } from '@/components/ui';
+import phone from '@/components/ui/phone.module.css';
 import { requirePageUser } from '@/lib/auth';
 import { shownName } from '@/lib/shown-name';
 import { getOwnInsider, getPayoutBalance, paymentsMode, type OwnInsider } from '@/modules/insiders';
@@ -93,8 +94,9 @@ export default async function OfferPage() {
   if (!own || !state) {
     return (
       <Stack>
-        <PageHeader title="Be an insider" actions={privacy} />
+        <PageHeader title="Be an insider" actions={<div className={phone.wide}>{privacy}</div>} />
         <NetworkTabs current="/insiders" hasInsiders />
+        <div className={phone.phone}>{privacy}</div>
         <BecomeInsider />
         <NotOpenYet mode={paymentsMode()} />
         {balance.lines.length > 0 ? payouts : null}
@@ -140,8 +142,9 @@ export default async function OfferPage() {
   );
   return (
     <Stack>
-      <PageHeader title="Your insider page" actions={privacy} />
+      <PageHeader title="Your insider page" actions={<div className={phone.wide}>{privacy}</div>} />
       <NetworkTabs current="/insiders" hasInsiders />
+      <div className={phone.phone}>{privacy}</div>
       <section className={meet.stand} aria-label="Where you stand">
         <div>
           <Badge tone={state[1]}>{state[0]}</Badge>

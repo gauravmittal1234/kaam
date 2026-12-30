@@ -136,19 +136,19 @@ export default async function NetworkPage({
           <PageHeader title="Network" />
           {tabs}
           <WordBoard seats={seats} places={places} />
-          <Card className={styles.bring}>
+          <Card className={styles.bring} data-edge>
             <h2>Or bring everyone at once</h2>
             <p className={phone.wide}>
               LinkedIn gives you a file of your connections. Each job then shows who you know.
             </p>
             <FirstStep />
           </Card>
-          <Card className={styles.guide}>
+          <Card className={styles.guide} data-edge>
             <div>
               <h2>Have the file already?</h2>
               <p>
-                Bring only <span className={styles.file}>Connections.csv</span>. The rest of the
-                archive is private to you.
+                Bring only <span className={styles.file}>Connections.csv</span>.
+                <span className={phone.wide}> The rest of the archive is private to you.</span>
               </p>
               <details className={styles.how}>
                 <summary>

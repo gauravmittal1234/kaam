@@ -708,3 +708,20 @@
     color: var(--ind);
   }
 }
+
+@media (max-width: 640px) {
+  .waits {
+    margin-inline: calc(-1 * var(--gutter));
+    border-radius: 0;
+  }
+  .waits li {
+    flex-wrap: nowrap;
+    padding: 12px var(--gutter);
+  }
+  .waits li > div {
+    flex: 1;
+  }
+  .waits p + p {
+    font: var(--t-meta);
+  }
+}

@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { ButtonLink, Card, CardHeader, PageHeader, Stack } from '@/components/ui';
+import phone from '@/components/ui/phone.module.css';
 import { requirePageUser } from '@/lib/auth';
 import { shownName } from '@/lib/shown-name';
 import { getCompanyLogos } from '@/modules/companies';
@@ -76,7 +77,10 @@ function Slim({ session }: { session: SessionView }) {
       <div>
         <Link href={`/insiders/sessions/${session.sessionId}`}>{session.otherName}</Link>
         <p className={styles.small}>
-          {formatWhen(session.startsAt)}, {session.minutes} minutes. {whoOf(session)}
+          {formatWhen(session.startsAt)}
+          <span className={phone.wide}>
+            , {session.minutes} minutes. {whoOf(session)}
+          </span>
         </p>
       </div>
       <StatusBadge session={session} />
@@ -91,7 +95,7 @@ function Past({ session }: { session: SessionView }) {
       <OtherFace session={session} />
       <div>
         <Link href={`/insiders/sessions/${session.sessionId}`}>{session.otherName}</Link>
-        <p>{whoOf(session)}</p>
+        <p className={phone.wide}>{whoOf(session)}</p>
       </div>
       <p>
         {formatWhen(session.startsAt)}
@@ -149,12 +153,14 @@ export default async function SessionsPage() {
               <div>
                 <p>How was your call with {session.otherName}?</p>
                 <p>
-                  {formatWhen(session.startsAt)}. {whoOf(session)}.
+                  {formatWhen(session.startsAt)}
+                  <span className={phone.wide}>. {whoOf(session)}.</span>
                   {session.status === 'confirmed' ? ' Your answer closes the session.' : ''}
                 </p>
               </div>
               <ButtonLink href={`/insiders/sessions/${session.sessionId}`}>
-                Say how it went
+                <span className={phone.wide}>Say how it went</span>
+                <span className={phone.phone}>Answer</span>
               </ButtonLink>
             </li>
           ))}
@@ -197,7 +203,7 @@ export default async function SessionsPage() {
         </section>
       )}
       {past.length > 0 ? (
-        <Card>
+        <Card data-edge>
           <CardHeader title="Past sessions" />
           <ul className={styles.past} aria-label="Past sessions">
             {past.map((session) => (

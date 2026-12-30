@@ -133,3 +133,9 @@
     gap: 8px;
   }
 }
+
+@media (max-width: 640px) {
+  .settings {
+    margin-top: -12px;
+  }
+}

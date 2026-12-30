@@ -2,6 +2,7 @@
 
 import { useState, type ReactNode } from 'react';
 import { Button, Icon } from '@/components/ui';
+import phone from '@/components/ui/phone.module.css';
 import { countOf, type Feature, type Plan } from '../plans';
 import { formatRupees } from '../words';
 import { BuyDialog, type BuyingProps } from './BuyDialog';
@@ -46,7 +47,7 @@ export function Plans({
   return (
     <div className={styles.stage} data-audience={buying.audience} data-testid="plans">
       <div className={styles.field} aria-hidden="true" />
-      <h1>
+      <h1 className={phone.wide}>
         {isTeam ? 'Free to post.' : 'Free to start.'}
         <br />
         Pay once for more

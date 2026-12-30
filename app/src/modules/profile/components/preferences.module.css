@@ -374,10 +374,8 @@
   padding-top: 8px;
 }
 @media (max-width: 640px) {
-  .form {
-    margin-inline: calc(-1 * var(--gutter));
-  }
   .parts {
+    margin-inline: calc(-1 * var(--gutter));
     border: 0;
     border-radius: 0;
   }

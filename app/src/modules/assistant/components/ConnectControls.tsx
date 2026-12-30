@@ -58,7 +58,7 @@ export function OnComputer({ address, email }: { address: string; email: string 
     <div className={styles.onComputer}>
       <p>
         <b>Set this up on a computer</b>
-        We mail you the steps.
+        Mail yourself the steps.
       </p>
       <ButtonLink href={stepsMail(address, email)} variant="primary">
         <Icon name="send" size="sm" />

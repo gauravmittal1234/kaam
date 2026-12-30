@@ -129,7 +129,7 @@ export function InviteFriends({
           ) : null}
           <SheetRows>
             <SheetRow icon="lock" title="Who sees what">
-              <section>
+              <section className={styles.see}>
                 <h2 className={phone.wide}>Who sees what</h2>
                 <dl>
                   <dt>You see</dt>

@@ -898,3 +898,19 @@
     padding: 12px var(--pad);
   }
 }
+
+@media (max-width: 640px) {
+  .noteFoot {
+    display: grid;
+  }
+  :global(dialog) .notePin,
+  :global(dialog) .notePin > * {
+    width: 100%;
+  }
+}
+
+@media (max-width: 640px) {
+  .bringRow h2 {
+    font: 500 16px/24px var(--body);
+  }
+}

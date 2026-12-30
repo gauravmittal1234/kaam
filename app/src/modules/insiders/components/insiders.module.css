@@ -1274,3 +1274,24 @@
     background: var(--surface);
   }
 }
+
+@media (max-width: 640px) {
+  .become {
+    margin-inline: calc(-1 * var(--gutter));
+    border: 0;
+    border-radius: 0;
+  }
+}
+
+@media (max-width: 640px) {
+  .hero,
+  .side,
+  .slim {
+    margin-inline: calc(-1 * var(--gutter));
+    border-inline: 0;
+    border-radius: 0;
+  }
+  .slim {
+    padding: 12px var(--gutter);
+  }
+}

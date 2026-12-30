@@ -36,6 +36,7 @@ export function WordBoard({
   return (
     <Card
       className={styles.board}
+      data-edge
       data-small={isSmall || undefined}
       data-alone={seats.length === 0 || undefined}
       data-testid="word-board"

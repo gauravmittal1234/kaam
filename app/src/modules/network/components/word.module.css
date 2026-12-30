@@ -258,3 +258,11 @@
     color: var(--ind);
   }
 }
+
+@media (max-width: 640px) {
+  .form > button[type='submit'],
+  .form [type='submit'] {
+    width: 100%;
+    min-height: 48px;
+  }
+}

@@ -41,18 +41,7 @@ export function YourPlan({
   return (
     <Stack>
       <PageHeader title={isTeam ? 'Your team’s plan' : 'Your plan'} />
-      {note ? (
-        <div className={styles.test} role="note">
-          <Icon name="info" size="sm" />
-          <p className={phone.wide}>{note}</p>
-          <p className={phone.phone}>Test only. Nobody is charged.</p>
-          <span className={phone.phone}>
-            <Popover isIconOnly isAtEnd label="About the test">
-              {note}
-            </Popover>
-          </span>
-        </div>
-      ) : null}
+      {note ? <TestNote note={note} /> : null}
       <News audience={audience} open={open} paid={paid} running={running} now={now} />
 
       <div className={styles.hero} data-testid="plan-now">
@@ -92,8 +81,10 @@ export function YourPlan({
           )}
           {isLimited ? (
             <ButtonLink href={choosePath(audience)} variant="primary">
-              See <span className={phone.wide}>what a pass adds</span>
-              <span className={phone.phone}>passes</span>
+              <span>
+                See <span className={phone.wide}>what a pass adds</span>
+                <span className={phone.phone}>passes</span>
+              </span>
             </ButtonLink>
           ) : null}
         </div>
@@ -181,6 +172,22 @@ export function YourPlan({
         </section>
       </div>
     </Stack>
+  );
+}
+
+/** Said wherever a pass is shown while no money moves. A phone has the rest behind the (i). */
+export function TestNote({ note }: { note: string }) {
+  return (
+    <div className={styles.test} role="note">
+      <Icon name="info" size="sm" />
+      <p className={phone.wide}>{note}</p>
+      <p className={phone.phone}>Test only. Nobody is charged.</p>
+      <span className={phone.phone}>
+        <Popover isIconOnly isAtEnd label="About the test">
+          {note}
+        </Popover>
+      </span>
+    </div>
   );
 }
 

@@ -2,6 +2,7 @@ import Link from 'next/link';
 import type { Allowance } from '../allowance';
 import { choosePath } from '../plans';
 import { A_PASS_ADDS, leftText } from '../words';
+import phone from '@/components/ui/phone.module.css';
 import styles from './limit.module.css';
 
 /** The mark of everything that a pass adds more of: the same wherever it stands. */
@@ -20,7 +21,10 @@ export function PassLine({ allowance, back }: { allowance: Allowance; back?: str
     <p className={styles.line} data-testid="pass-line">
       <PassMark />
       <span>
-        {text} <Link href={choosePath(allowance.feature.audience, back)}>{A_PASS_ADDS}</Link>
+        {text}{' '}
+        <Link className={phone.wide} href={choosePath(allowance.feature.audience, back)}>
+          {A_PASS_ADDS}
+        </Link>
       </span>
     </p>
   );

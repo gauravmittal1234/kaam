@@ -441,3 +441,31 @@
     font: 600 24px/32px var(--disp);
   }
 }
+
+@media (max-width: 640px) {
+  .card {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-inline: calc(-1 * var(--gutter));
+    padding: 12px var(--gutter);
+    border: 0;
+    border-radius: 0;
+    background: var(--surface);
+  }
+  .card h2 {
+    font: var(--t-row);
+  }
+}
+
+@media (max-width: 640px) {
+  .begin {
+    margin-inline: calc(-1 * var(--gutter));
+    border: 0;
+    border-radius: 0;
+  }
+  .start > button {
+    width: 100%;
+    min-height: 48px;
+  }
+}

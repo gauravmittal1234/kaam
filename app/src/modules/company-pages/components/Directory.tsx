@@ -153,8 +153,14 @@ function Row({ one }: { one: DirectoryCompany }) {
           {facts.join(' · ') || 'Nothing published about its size or stage yet'}
         </p>
         <p className={phone.phone}>
-          {[one.industry, `${one.jobs.toLocaleString('en-IN')} open`].filter(Boolean).join(' · ')}
-          {one.fits > 0 ? <strong> · {one.fits.toLocaleString('en-IN')} fit you</strong> : null}
+          {one.fits > 0 ? (
+            <strong>
+              {one.fits.toLocaleString('en-IN')} of {one.jobs.toLocaleString('en-IN')} fit you
+            </strong>
+          ) : (
+            `${one.jobs.toLocaleString('en-IN')} open`
+          )}
+          {one.industry ? ` · ${one.industry}` : null}
         </p>
         {one.known > 0 || one.answers ? (
           <p className={`${styles.signs} ${phone.wide}`}>

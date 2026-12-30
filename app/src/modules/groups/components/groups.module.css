@@ -1620,3 +1620,16 @@
     font: var(--t-body);
   }
 }
+
+@media (max-width: 640px) {
+  .start,
+  .shareSheet {
+    margin-inline: calc(-1 * var(--gutter));
+    border: 0;
+    border-radius: 0;
+  }
+  .startFoot > button:last-child {
+    flex: 1;
+    min-height: 48px;
+  }
+}

@@ -36,3 +36,10 @@
     padding: 0 6px;
   }
 }
+
+@media (max-width: 640px) {
+  /* The tabs hang from the bar at the top of the screen. */
+  .head {
+    margin-top: -12px;
+  }
+}
