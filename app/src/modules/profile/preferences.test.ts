@@ -198,6 +198,9 @@ describe('minimum pay stays private', () => {
       // The side panel gives a person their own figures to copy into a form, only when they
       // press for them. panel/panel.test.ts pins that no other answer carries them.
       file === 'modules/panel/answers.ts' ||
+      // The answers for application forms: current pay is theirs to give out. The least they
+      // accept is not among them. apply/apply.test.ts pins that.
+      file === 'modules/apply/answers.ts' ||
       // The market page sets the candidate's own pay beside what postings state, for them alone.
       // market/market.test.ts pins that neither figure is in the page's address.
       file.startsWith('modules/market/');

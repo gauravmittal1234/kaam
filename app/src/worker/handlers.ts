@@ -26,6 +26,7 @@ import '@/modules/staff/jobs';
 import '@/modules/waitlist/jobs';
 
 // What each module erases when somebody deletes their account.
+import '@/modules/apply/account';
 import '@/modules/assistant/account';
 import '@/modules/debrief/account';
 import '@/modules/doors/account';

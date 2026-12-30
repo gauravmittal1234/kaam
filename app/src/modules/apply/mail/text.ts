@@ -36,14 +36,18 @@ const decode = (text: string) =>
   );
 
 /** Signs that take no room, which emails use to fill the preview line. */
-const UNSEEN = /[\u00ad\u034f\u061c\u115f\u1160\u17b4\u17b5\u180e\u200b-\u200f\u202a-\u202e\u2060-\u206f\ufeff]/g;
+const UNSEEN =
+  /[\u00ad\u034f\u061c\u115f\u1160\u17b4\u17b5\u180e\u200b-\u200f\u202a-\u202e\u2060-\u206f\ufeff]/g;
 const BLOCK =
   /^<\/?(?:p|div|br|hr|tr|td|th|table|tbody|ul|ol|li|h[1-6]|section|article|header|footer|center|blockquote)\b/i;
 const HREF = /\bhref\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/i;
 export const MAIL_CHARS = 200_000;
 
 export const cleanLine = (text: string) =>
-  text.replace(UNSEEN, '').replace(/[\s\u00a0]+/g, ' ').trim();
+  text
+    .replace(UNSEEN, '')
+    .replace(/[\s\u00a0]+/g, ' ')
+    .trim();
 
 export function htmlToMailText(html: string): string {
   const body = html

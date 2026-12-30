@@ -10,7 +10,7 @@ ALTER TABLE candidate_private_pay
   ADD CONSTRAINT candidate_private_pay_expected_range
     CHECK (expected_pay_inr IS NULL OR expected_pay_inr BETWEEN 0 AND 1000000000);
 
--- One job made ready: the resume for it and the words that go with it. The person sends it themself.
+-- One job made ready: the resume for it and the words that go with it. Nothing goes out from here.
 CREATE TABLE ready_applications (
   id          integer GENERATED ALWAYS AS IDENTITY (START WITH 100) PRIMARY KEY,
   user_id     integer NOT NULL REFERENCES users (id),

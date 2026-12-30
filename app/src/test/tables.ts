@@ -3,6 +3,9 @@
  * `resetDatabase` and by the browser tests' global setup. Add new tables here, once.
  */
 export const APPLICATION_TABLES = [
+  'form_answers',
+  'apply_site_choices',
+  'apply_tasks',
   'site_mail_seen',
   'site_receipts',
   'job_finds',

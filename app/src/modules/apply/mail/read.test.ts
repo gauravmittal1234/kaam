@@ -31,10 +31,14 @@ describe('links in these emails', () => {
       isJob: true,
     });
     expect(
-      linkOnSite('https://in.linkedin.com/comm/jobs/view/pm-at-tidewater-3712345678?mid=P', linkedin),
+      linkOnSite(
+        'https://in.linkedin.com/comm/jobs/view/pm-at-tidewater-3712345678?mid=P',
+        linkedin,
+      ),
     ).toEqual({ url: 'https://www.linkedin.com/jobs/view/3712345678/', isJob: true });
     expect(
-      linkOnSite('https://in.indeed.com/rc/clk/dl?jk=0a1b2c3d4e5f6071&tk=P', siteOf('indeed')!)?.url,
+      linkOnSite('https://in.indeed.com/rc/clk/dl?jk=0a1b2c3d4e5f6071&tk=P', siteOf('indeed')!)
+        ?.url,
     ).toBe('https://in.indeed.com/rc/clk/dl?jk=0a1b2c3d4e5f6071');
   });
 
@@ -130,7 +134,8 @@ describe('an alert email', () => {
   it('brings a job once, and no more than the limit', () => {
     const many = Array.from(
       { length: MOST_JOBS + 5 },
-      (_, n) => `Product Manager <https://www.linkedin.com/jobs/view/37123${1000 + n}/>\nTidewater\nPune`,
+      (_, n) =>
+        `Product Manager <https://www.linkedin.com/jobs/view/37123${1000 + n}/>\nTidewater\nPune`,
     );
     const read = readSiteMail([...many, many[0]].join('\n\n'));
     expect(read).toMatchObject({ kind: 'jobs', skipped: 5 });

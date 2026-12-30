@@ -129,14 +129,17 @@ export async function makeResumeFile(
   kind: FileKind,
   /** The job it is aimed at, for the templates that name it. */
   aim: AimJob | null = null,
+  /** The same resume as it was put for one job. What the person hid is already out of it. */
+  made: { source: ResumeSource; company: string } | null = null,
 ): Promise<MadeFile | null> {
-  const source = await getResumeSource(userId);
+  const source = made?.source ?? (await getResumeSource(userId));
   if (!source) return null;
-  const settings = await getResumeSettings(userId);
+  const own = await getResumeSettings(userId);
+  const settings = made ? { ...own, hiddenJobs: [], hiddenLines: [], skillOrder: [] } : own;
   const photo = await readPhoto(userId);
   const look = { accent: settings.accent, photo };
   const layout = layoutOf(source, settings, { aim, now: thisMonth(), hasPhoto: photo !== null });
-  const name = fileNameFor(layout.name, 'Resume', kind);
+  const name = fileNameFor(made ? `${layout.name} - ${made.company}` : layout.name, 'Resume', kind);
   await recordAudit({
     actorUserId: userId,
     action: 'resume.downloaded',

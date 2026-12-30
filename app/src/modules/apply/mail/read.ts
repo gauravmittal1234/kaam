@@ -75,7 +75,9 @@ function linesOf(text: string, site: JobSiteKind | null): Line[] {
         ? urls.flatMap((url) => linkOnSite(url.replace(/[).,;\]]+$/, ''), site) ?? [])
         : [];
       return {
-        text: cleanLine(raw.replace(URL_IN, ' ')).slice(0, 400).replace(/[:>\s]+$/, ''),
+        text: cleanLine(raw.replace(URL_IN, ' '))
+          .slice(0, 400)
+          .replace(/[:>\s]+$/, ''),
         link: links.find((link) => link.isJob) ?? links[0] ?? null,
       };
     });
@@ -91,8 +93,9 @@ function siteIn(text: string): JobSiteKind | null {
   const [most] = [...votes].sort((a, b) => b[1] - a[1]);
   if (most) return siteOf(most[0]);
   return (
-    SITES.find(({ name }) => new RegExp(`(?<![\\p{L}\\d.])${name}(?![\\p{L}\\d])`, 'iu').test(text)) ??
-    null
+    SITES.find(({ name }) =>
+      new RegExp(`(?<![\\p{L}\\d.])${name}(?![\\p{L}\\d])`, 'iu').test(text),
+    ) ?? null
   );
 }
 
@@ -240,11 +243,17 @@ function receivedIn(lines: Line[]): Extract<MailRead, { kind: 'received' }>['job
       if (title !== undefined) {
         const what = cleanLine(found[title] ?? '');
         if (!isName(what, 160)) continue;
-        return { title: what, company: who, url: head.find((each) => each.link?.isJob)?.link?.url ?? null };
+        return {
+          title: what,
+          company: who,
+          url: head.find((each) => each.link?.isJob)?.link?.url ?? null,
+        };
       }
       // The company is in the sentence, and the job stands under it, with the company again.
       const under = head.slice(at + 1).filter(({ text }) => text !== '' && !isNoise(text));
-      const place = under.findIndex(({ text }) => parted(text).company?.toLowerCase() === who.toLowerCase());
+      const place = under.findIndex(
+        ({ text }) => parted(text).company?.toLowerCase() === who.toLowerCase(),
+      );
       const what = place > 0 ? under[place - 1] : undefined;
       if (what && isName(what.text, 160)) {
         const url = what.link?.isJob ? what.link.url : null;

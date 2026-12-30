@@ -1,0 +1,301 @@
+import { first, sqlPool, type Sql } from '@/lib/db/tx';
+import type { FormQuestion, Need, RunnerSite, TaskState } from './runner-contract';
+
+/** The only file that names the queue's tables. Every statement takes the owner's id. */
+
+export interface TaskRecord {
+  id: number;
+  roleId: number;
+  site: RunnerSite;
+  url: string;
+  state: TaskState;
+  reason: Need | null;
+  questions: FormQuestion[];
+  /** What they answered for this one application. */
+  answers: SavedAnswer[];
+  /** The fingerprint of what they read and approved. */
+  version: string;
+  leasedBy: number | null;
+  leaseUntil: Date | null;
+  tries: number;
+  proof: string | null;
+  finishedAt: Date | null;
+}
+
+const TASK = `id, role_id AS "roleId", site, url, state, reason, questions, answers,
+  version,  leased_by AS "leasedBy", lease_until AS "leaseUntil", tries, proof, finished_at AS "finishedAt"`;
+
+export async function loadTasks(userId: number): Promise<TaskRecord[]> {
+  const { rows } = await sqlPool().query<TaskRecord>(
+    `SELECT ${TASK} FROM apply_tasks WHERE user_id = $1 ORDER BY updated_at DESC, id DESC LIMIT 1000`,
+    [userId],
+  );
+  return rows;
+}
+
+export async function loadTask(tx: Sql, userId: number, id: number): Promise<TaskRecord | null> {
+  return first(
+    await tx.query<TaskRecord>(
+      `SELECT ${TASK} FROM apply_tasks WHERE user_id = $1 AND id = $2 FOR UPDATE`,
+      [userId, id],
+    ),
+  );
+}
+export async function loadTaskForRole(
+  tx: Sql,
+  userId: number,
+  roleId: number,
+): Promise<TaskRecord | null> {
+  return first(
+    await tx.query<TaskRecord>(
+      `SELECT ${TASK} FROM apply_tasks WHERE user_id = $1 AND role_id = $2 FOR UPDATE`,
+      [userId, roleId],
+    ),
+  );
+}
+
+/** Approved, for the first time or again. Any lease and any earlier outcome are gone. */
+export async function putApproved(
+  tx: Sql,
+  userId: number,
+  task: { roleId: number; site: RunnerSite; url: string; version: string },
+  now: Date,
+): Promise<void> {
+  await tx.query(
+    `INSERT INTO apply_tasks (user_id, role_id, site, url, version, state, approved_at, updated_at)
+     VALUES ($1, $2, $3, $4, $5, 'approved', $6, $6)
+     ON CONFLICT (user_id, role_id) DO UPDATE SET
+       site = EXCLUDED.site, url = EXCLUDED.url, version = EXCLUDED.version, state = 'approved', reason = NULL,
+       questions = '[]', approved_at = EXCLUDED.approved_at, leased_by = NULL,
+       lease_until = NULL, tries = 0, proof = NULL, finished_at = NULL,
+       updated_at = EXCLUDED.updated_at`,
+    [userId, task.roleId, task.site, task.url, task.version, now],
+  );
+}
+
+export interface Move {
+  state: Exclude<TaskState, 'running' | 'submitting'>;
+  reason?: Need | null;
+  questions?: FormQuestion[];
+  proof?: string | null;
+}
+
+/** Out of a browser's hands, whatever the state. */
+export async function endLease(
+  tx: Sql,
+  userId: number,
+  id: number,
+  move: Move,
+  now: Date,
+): Promise<void> {
+  await tx.query(
+    `UPDATE apply_tasks SET state = $3::varchar, reason = $4, questions = $5, proof = $6,
+       leased_by = NULL, lease_until = NULL,
+       finished_at = CASE WHEN $3 = 'approved' THEN NULL ELSE $7::timestamptz END, updated_at = $7
+     WHERE user_id = $1 AND id = $2`,
+    [
+      userId,
+      id,
+      move.state,
+      move.reason ?? null,
+      JSON.stringify(move.questions ?? []),
+      move.proof ?? null,
+      now,
+    ],
+  );
+}
+
+/** Their answers for this application, and back in line. What they approved stays approved. */
+export async function requeue(
+  tx: Sql,
+  userId: number,
+  id: number,
+  answers: SavedAnswer[],
+  now: Date,
+): Promise<void> {
+  await tx.query(
+    `UPDATE apply_tasks SET state = 'approved', reason = NULL, questions = '[]', answers = $3,
+       tries = 0, finished_at = NULL, updated_at = $4
+     WHERE user_id = $1 AND id = $2 AND state = 'needs_you'`,
+    [userId, id, JSON.stringify(answers), now],
+  );
+}
+
+export async function startLease(
+  tx: Sql,
+  userId: number,
+  id: number,
+  lease: { by: number; until: Date },
+  now: Date,
+): Promise<void> {
+  await tx.query(
+    `UPDATE apply_tasks SET state = 'running', reason = NULL, questions = '[]', leased_by = $3,
+       lease_until = $4, tries = tries + 1, updated_at = $5
+     WHERE user_id = $1 AND id = $2 AND state = 'approved'`,
+    [userId, id, lease.by, lease.until, now],
+  );
+}
+
+export async function markSubmitting(
+  tx: Sql,
+  userId: number,
+  id: number,
+  until: Date,
+  now: Date,
+): Promise<void> {
+  await tx.query(
+    `UPDATE apply_tasks SET state = 'submitting', submitted_at = $4, updated_at = $4,
+       lease_until = GREATEST(lease_until, $3)
+     WHERE user_id = $1 AND id = $2 AND state = 'running'`,
+    [userId, id, until, now],
+  );
+}
+
+/** Leases that ran out. Before the last press it goes back in line. After it, nobody knows. */
+export async function endOldLeases(
+  tx: Sql,
+  userId: number,
+  now: Date,
+  mostTries: number,
+): Promise<void> {
+  await tx.query(
+    `UPDATE apply_tasks SET
+       state = CASE WHEN state = 'submitting' THEN 'unconfirmed'
+                    WHEN tries >= $3 THEN 'needs_you' ELSE 'approved' END,
+       reason = CASE WHEN state = 'running' AND tries >= $3 THEN 'changed_page' END,
+       finished_at = CASE WHEN state = 'submitting' OR tries >= $3 THEN $2::timestamptz END,
+       leased_by = NULL, lease_until = NULL, updated_at = $2
+     WHERE user_id = $1 AND state IN ('running', 'submitting') AND lease_until <= $2`,
+    [userId, now, mostTries],
+  );
+}
+
+export async function hasLiveLease(tx: Sql, userId: number): Promise<boolean> {
+  const { rows } = await tx.query(
+    `SELECT 1 FROM apply_tasks WHERE user_id = $1 AND state IN ('running', 'submitting')`,
+    [userId],
+  );
+  return rows.length > 0;
+}
+
+/** Approved, on a site that is on, that has room today and does not wait for them to sign in. */
+export async function loadWaiting(
+  tx: Sql,
+  userId: number,
+  sites: { site: string; perDay: number }[],
+  dayStart: Date,
+): Promise<TaskRecord[]> {
+  const { rows } = await tx.query<TaskRecord>(
+    `SELECT ${TASK} FROM apply_tasks t
+     JOIN unnest($2::text[], $3::int[]) AS s (name, per_day) ON s.name = t.site
+     WHERE t.user_id = $1 AND t.state = 'approved'
+       AND EXISTS (SELECT 1 FROM apply_site_choices c
+                   WHERE c.user_id = $1 AND c.site = t.site AND c.off_at IS NULL)
+       AND NOT EXISTS (SELECT 1 FROM apply_tasks w
+                       WHERE w.user_id = $1 AND w.site = t.site AND w.state = 'needs_you'
+                         AND w.reason = 'sign_in')
+       AND (SELECT count(*) FROM apply_tasks d
+            WHERE d.user_id = $1 AND d.site = t.site AND d.submitted_at >= $4) < s.per_day
+     ORDER BY t.approved_at, t.id LIMIT 50 FOR UPDATE OF t`,
+    [userId, sites.map(({ site }) => site), sites.map(({ perDay }) => perDay), dayStart],
+  );
+  return rows;
+}
+
+export async function countSubmitted(
+  userId: number,
+  dayStart: Date,
+): Promise<Map<RunnerSite, number>> {
+  const { rows } = await sqlPool().query<{ site: RunnerSite; n: number }>(
+    `SELECT site, count(*)::int AS n FROM apply_tasks
+     WHERE user_id = $1 AND submitted_at >= $2 GROUP BY site`,
+    [userId, dayStart],
+  );
+  return new Map(rows.map(({ site, n }) => [site, n]));
+}
+
+// --- the choice for each site --------------------------------------------------------
+
+export interface SiteChoice {
+  site: RunnerSite;
+  chosenAt: Date;
+  offReason: 'person' | 'blocked' | null;
+}
+
+export async function loadChoices(db: Sql, userId: number): Promise<SiteChoice[]> {
+  const { rows } = await db.query<SiteChoice>(
+    `SELECT site, chosen_at AS "chosenAt", off_reason AS "offReason"
+     FROM apply_site_choices WHERE user_id = $1 ORDER BY id`,
+    [userId],
+  );
+  return rows;
+}
+
+export async function putChoice(
+  tx: Sql,
+  userId: number,
+  site: RunnerSite,
+  wording: string,
+  now: Date,
+): Promise<void> {
+  await tx.query(
+    `INSERT INTO apply_site_choices (user_id, site, wording, chosen_at, updated_at)
+     VALUES ($1, $2, $3, $4, $4)
+     ON CONFLICT (user_id, site) DO UPDATE SET wording = EXCLUDED.wording,
+       chosen_at = EXCLUDED.chosen_at, off_at = NULL, off_reason = NULL, updated_at = $4`,
+    [userId, site, wording, now],
+  );
+}
+
+export async function turnSiteOff(
+  tx: Sql,
+  userId: number,
+  site: RunnerSite,
+  reason: 'person' | 'blocked',
+  now: Date,
+): Promise<void> {
+  await tx.query(
+    `UPDATE apply_site_choices SET off_at = $4, off_reason = $3, updated_at = $4
+     WHERE user_id = $1 AND site = $2`,
+    [userId, site, reason, now],
+  );
+}
+
+// --- answers to forms' own questions ---------------------------------------------------
+
+export interface SavedAnswer {
+  question: string;
+  answer: string;
+}
+
+export async function loadSavedAnswers(db: Sql, userId: number): Promise<SavedAnswer[]> {
+  const { rows } = await db.query<SavedAnswer>(
+    `SELECT question, answer FROM form_answers WHERE user_id = $1 ORDER BY updated_at DESC, id
+     LIMIT 300`,
+    [userId],
+  );
+  return rows;
+}
+
+export async function putSavedAnswer(
+  tx: Sql,
+  userId: number,
+  key: string,
+  saved: SavedAnswer,
+  now: Date,
+): Promise<void> {
+  await tx.query(
+    `INSERT INTO form_answers (user_id, question_key, question, answer, updated_at)
+     VALUES ($1, $2, $3, $4, $5)
+     ON CONFLICT (user_id, question_key) DO UPDATE SET
+       question = EXCLUDED.question, answer = EXCLUDED.answer, updated_at = EXCLUDED.updated_at`,
+    [userId, key, saved.question, saved.answer, now],
+  );
+}
+
+export async function deleteSavedAnswer(userId: number, key: string): Promise<void> {
+  await sqlPool().query('DELETE FROM form_answers WHERE user_id = $1 AND question_key = $2', [
+    userId,
+    key,
+  ]);
+}

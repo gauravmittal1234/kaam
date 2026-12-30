@@ -5,10 +5,11 @@
  * preferences, notice period and matches are never part of it: see `ResumeSource`.
  */
 export { addressProblem } from './address';
-export { buildResume } from './build';
+export { buildResume, jobKeys, withoutHidden } from './build';
 export { downloadOf } from './file-response';
 export { dispositionFor, fileNameFor } from './files';
 export { hasMadeResume } from './made';
+export { isRightPlace, isSameFact, Known, profileText } from './linkedin/check';
 export { countAsked } from './linkedin/plain';
 export {
   getMakeover,
