@@ -667,6 +667,9 @@
   }
 }
 @media (max-width: 640px) {
+  .none {
+    margin-top: 0;
+  }
   .onComputer {
     display: grid;
     gap: 16px;

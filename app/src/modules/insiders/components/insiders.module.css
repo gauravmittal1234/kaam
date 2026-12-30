@@ -9,6 +9,11 @@
   composes: tabs from '../../../components/ui/Tabs.module.css';
   border-bottom: 1px solid var(--line2);
 }
+@media (max-width: 640px) {
+  .tabs {
+    margin-top: -12px;
+  }
+}
 .section {
   padding: 16px var(--pad);
   border-top: 1px solid var(--line);
