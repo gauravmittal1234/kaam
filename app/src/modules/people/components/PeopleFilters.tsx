@@ -5,6 +5,7 @@ import { useOptimistic, useState, useTransition } from 'react';
 import { Button, Drawer, Icon, SelectField } from '@/components/ui';
 import { ENGAGEMENT_LABEL, ENGAGEMENTS, type Engagement } from '@/lib/engagement';
 import { peopleHref, type PeopleFilters as Filters } from '../filters';
+import phone from '@/components/ui/phone.module.css';
 import styles from './people.module.css';
 
 const YEARS = [2, 4, 6, 8, 10, 15];
@@ -167,8 +168,8 @@ export function PeopleFilters({
             </>
           ) : (
             <>
-              <b>{everyone}</b> {everyone === 1 ? 'person' : 'people'}. Most of what the role asks
-              for comes first.
+              <b>{everyone}</b> {everyone === 1 ? 'person' : 'people'}
+              <span className={phone.wide}>. Most of what the role asks for comes first.</span>
             </>
           )}
         </span>

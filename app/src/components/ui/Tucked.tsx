@@ -27,7 +27,21 @@ export function Tucked({
   const [isOpen, setIsOpen] = useState(false);
   const root = useRef<HTMLDivElement>(null);
   const things = useRef<HTMLDivElement>(null);
+  /** Something in here was pressed, and may have opened a dialog. */
+  const wasPressed = useRef(false);
   const id = useId();
+
+  // The menu closes under a dialog. What opened it is then out of sight and cannot take the
+  // keyboard back when the dialog closes, so the button of the menu does.
+  useEffect(() => {
+    const onDialogClose = (event: Event) => {
+      if (!wasPressed.current || !(event.target instanceof HTMLDialogElement)) return;
+      wasPressed.current = false;
+      if (document.activeElement === document.body) root.current?.querySelector('button')?.focus();
+    };
+    document.addEventListener('close', onDialogClose, true);
+    return () => document.removeEventListener('close', onDialogClose, true);
+  }, []);
 
   // On a phone a sheet from the foot, above everything else on the screen.
   useEffect(() => {
@@ -84,7 +98,9 @@ export function Tucked({
         </Button>
       </div>
       <div ref={things} id={id} popover="manual" className={styles.things}>
-        <div className={styles.sheet}>{children}</div>
+        <div className={styles.sheet} onClickCapture={() => (wasPressed.current = true)}>
+          {children}
+        </div>
       </div>
     </div>
   );

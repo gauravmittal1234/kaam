@@ -16,6 +16,7 @@ import { readOpenJobs } from './open-jobs';
 import { CandidateScene, HiringScene } from './Scene';
 import { SharedJob } from './SharedJob';
 import { SignInForm } from './SignInForm';
+import phone from '@/components/ui/phone.module.css';
 import styles from './SignIn.module.css';
 import { TypedProvider } from './Typed';
 
@@ -84,9 +85,14 @@ export default async function SignInPage({ searchParams }: Props) {
             : undefined
       }
       note={
-        config.invitedEmails
-          ? privately
-          : 'New or returning, it is the same button. We email you a code, and there is no password.'
+        config.invitedEmails ? (
+          privately
+        ) : (
+          <>
+            <span className={phone.wide}>New or returning, it is the same button. </span>
+            We email you a code, and there is no password.
+          </>
+        )
       }
       job={jobId ?? undefined}
       startAs={as === 'hiring' ? 'hiring' : 'candidate'}

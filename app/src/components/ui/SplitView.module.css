@@ -184,3 +184,10 @@
     padding: 10px 12px calc(12px + env(safe-area-inset-bottom));
   }
 }
+
+/* On a phone the title of a list stands in the top bar: nothing is left here to give room to. */
+@media (max-width: 640px) {
+  .listHead:has([data-bar]) {
+    padding: 0;
+  }
+}

@@ -54,7 +54,7 @@ export function SignInForm({
   /** Beside a job, whose title is the title of the page. */
   jobHeading?: { title: string; text: string; /** No job stands beside it. */ isAlone?: boolean };
   /** Under the button: how signing in works here, or who may. */
-  note?: string;
+  note?: ReactNode;
   showDevMailboxLink: boolean;
   /** Set when signing in to connect an app, which is for candidates only. */
   returnTo?: string;

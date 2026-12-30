@@ -22,6 +22,7 @@ import { nextMove, type NextMove } from '../next-move';
 import type { ScorecardDesk } from '../scorecards';
 import { backedClaims, headlineOf, ideaOf } from '../sent-text';
 import { CLOSED_STAGES, STAGE_LABEL, toldBy } from '../types';
+import phone from '@/components/ui/phone.module.css';
 import styles from './application.module.css';
 import { Answers } from './Answers';
 import { Desk, DeskButton, type DeskKey, type DeskPart } from './Desk';
@@ -262,7 +263,7 @@ export function ApplicationView({
         <div className={styles.column}>
           <Card data-testid="application-content" id="sent" className={styles.anchor}>
             <div className={styles.idea}>
-              <p>Their idea for you</p>
+              <p className={phone.wide}>Their idea for you</p>
               <h2 data-testid="their-idea">{ideaOf(application)}</h2>
               {application.hasVoiceIntro ? (
                 <div className={styles.voice}>
@@ -291,7 +292,10 @@ export function ApplicationView({
             />
             <p className={styles.all}>
               {words ? <span className={styles.toldPhone}>{words}</span> : null}
-              This is everything they chose to share. Rolish shows you nothing else about them.
+              <span className={phone.wide}>
+                This is everything they chose to share. Rolish shows you nothing else about them.
+              </span>
+              <span className={phone.phone}>This is all they chose to share.</span>
             </p>
           </Card>
         </div>

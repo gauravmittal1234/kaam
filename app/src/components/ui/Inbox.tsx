@@ -4,6 +4,7 @@ import { shownName } from '@/lib/shown-name';
 import { ButtonLink } from './Button';
 import { Icon } from './Icon';
 import styles from './Inbox.module.css';
+import { PageHeader } from './Page';
 import { RecordList, RecordRow } from './RecordRow';
 import { SplitList, SplitPane, SplitView } from './SplitView';
 import { shortWhen } from './when';
@@ -42,9 +43,12 @@ export function Inbox({
                   <Link href={href}>Messages</Link>
                 </p>
               ) : (
-                <h1>Messages</h1>
+                <PageHeader
+                  title="Messages"
+                  actions={note ? <span data-tucked>{note}</span> : undefined}
+                />
               )}
-              {note}
+              {isOpen ? note : null}
             </div>
           }
         >

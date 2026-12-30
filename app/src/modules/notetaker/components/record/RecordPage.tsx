@@ -16,6 +16,7 @@ import { LIMITS } from '../../contract';
 import { BrokenNote, LiveView } from './LiveView';
 import { openStreams, problemOf } from './open-streams';
 import { PROBLEM, useInBrowser, useRecording } from './use-recording';
+import phone from '@/components/ui/phone.module.css';
 import styles from './record.module.css';
 
 type Place = 'tab' | 'app' | 'room' | 'voice' | 'memo';
@@ -248,8 +249,13 @@ function Before({
         {place === 'memo' ? (
           <Step title="Say it as you would tell a friend">
             <p className={styles.lead}>
-              The questions, your answers, what they said about the job and what happens next. A few
-              minutes are enough, in English, Hindi or both. Rolish sorts it into notes.
+              <span className={phone.wide}>
+                The questions, your answers, what they said about the job and what happens next. A
+                few minutes are enough, in English, Hindi or both. Rolish sorts it into notes.
+              </span>
+              <span className={phone.phone}>
+                What they asked, what you said, what comes next. English, Hindi or both.
+              </span>
             </p>
           </Step>
         ) : (
@@ -270,15 +276,21 @@ function Before({
                   <Icon name={each.icon} />
                   <span>
                     <b>{each.title}</b>
-                    <span>{each.about}</span>
+                    <span className={phone.wide}>{each.about}</span>
+                    {each.id === 'room' ? (
+                      <span className={phone.phone}>Put a phone call on speaker</span>
+                    ) : null}
                   </span>
                 </label>
               ))}
             </div>
             {canShare ? null : (
               <p className={styles.fine}>
-                For a call on Meet, Zoom or Teams, open Rolish in Chrome or Edge on a computer. Only
-                those pass the call’s sound on.
+                <span className={phone.wide}>
+                  For a call on Meet, Zoom or Teams, open Rolish in Chrome or Edge on a computer.
+                  Only those pass the call’s sound on.
+                </span>
+                <span className={phone.phone}>Meet, Zoom or Teams: use a computer.</span>
               </p>
             )}
             {place === 'app' ? <p className={styles.tip}>{APP_SOUND[system]}</p> : null}

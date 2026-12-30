@@ -14,6 +14,7 @@ import {
 } from 'react';
 import { postRoleAction, updateRoleAction } from '@/app/actions/hiring';
 import { reach } from '@/components/forms';
+import phone from '@/components/ui/phone.module.css';
 import {
   ActionBar,
   Button,
@@ -21,6 +22,7 @@ import {
   Card,
   Field,
   Icon,
+  ProgressStrip,
   SelectField,
   TagInput,
   TextAreaField,
@@ -186,6 +188,14 @@ const IN_SENTENCE = [
   'payTo',
 ] as const;
 
+/** On a phone a new role is asked for in these parts, one a screen. */
+const STEPS: RolePlace[][] = [
+  [...IN_SENTENCE],
+  ['description', 'skills'],
+  ['applyLink', 'questions'],
+];
+const isOnPhone = () => window.matchMedia('(max-width: 640px)').matches;
+
 /** Post a role, or edit one, with what candidates will see beside it. `roleId` set means edit. */
 export function RoleForm({
   roleId,
@@ -208,6 +218,8 @@ export function RoleForm({
   const id = useId();
   const [pending, start] = useTransition();
   const [error, setError] = useState<string | null>(null);
+  const [step, setStep] = useState(0);
+  const form = useRef<HTMLFormElement>(null);
   /** The places that stopped the last press. Each says why until it is put right. */
   const [asked, setAsked] = useState<RolePlace[]>([]);
   const [begun] = useState(() => startFrom(initial));
@@ -302,18 +314,32 @@ export function RoleForm({
     }
   };
 
+  /** On a phone: to a part of the form, read from its top. */
+  const goTo = (next: number) => {
+    flushSync(() => setStep(next));
+    window.scrollTo({ top: 0 });
+    form.current?.querySelector<HTMLElement>('[data-now] h2')?.focus({ preventScroll: true });
+  };
+
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     // A skill that was typed and not added yet counts too.
     const unfinished = String(new FormData(event.currentTarget).get('add-skill') ?? '');
     const skills = separate([...typed.skills, unfinished]);
-    const found = problemsWith(skills);
+    // Before the last part, only this one has to be right.
+    const isPart = !roleId && step < STEPS.length - 1 && isOnPhone();
+    const all = Object.entries(problemsWith(skills));
+    const found = Object.fromEntries(
+      isPart ? all.filter(([place]) => STEPS[step]?.includes(place as RolePlace)) : all,
+    ) as typeof now;
     setError(null);
     // A skill left in its field is one of them now, so that the count on the screen is right.
     if (found.skills) set({ skills });
     setAsked(Object.keys(found) as RolePlace[]);
     const [first] = Object.keys(found);
     if (first) {
+      const part = STEPS.findIndex((places) => places.includes(first as RolePlace));
+      if (!roleId && part !== step) flushSync(() => setStep(part));
       const place = document.getElementById(`${id}-${first}`);
       const field = 'input, textarea';
       const wrongIn = first === 'questions' ? wrongQuestion(typed.questions, place) : null;
@@ -324,9 +350,11 @@ export function RoleForm({
       return;
     }
     if (range && wide !== 'meant') {
+      if (step > 0) flushSync(() => setStep(0));
       setWide('asked');
       return;
     }
+    if (isPart) return goTo(step + 1);
     const input = {
       title: typed.title,
       workMode: typed.workMode,
@@ -362,6 +390,7 @@ export function RoleForm({
     });
   };
 
+  const part = (at: number) => ({ 'data-step': at, 'data-now': at === step ? '' : undefined });
   const inYears = payPeriod === 'year';
   /** Each reason once, under the first place it is about. Two places can share one. */
   const reasonAt = new Map<string, RolePlace>();
@@ -379,12 +408,23 @@ export function RoleForm({
 
   return (
     <form
+      ref={form}
       className={styles.form}
+      data-steps={roleId ? undefined : ''}
       onSubmit={submit}
       onBlur={checkFigures}
       noValidate
       data-testid="role-form"
     >
+      {roleId ? null : (
+        <div className={phone.phone}>
+          <ProgressStrip
+            label={`Part ${step + 1} of ${STEPS.length}`}
+            value={step + 1}
+            of={STEPS.length}
+          />
+        </div>
+      )}
       <Card className={styles.fields}>
         {kept.isFound ? (
           <p className={styles.found} role="status">
@@ -395,8 +435,8 @@ export function RoleForm({
             </Button>
           </p>
         ) : null}
-        <section aria-labelledby={`${id}-need`}>
-          <h2 id={`${id}-need`} className="visually-hidden">
+        <section aria-labelledby={`${id}-need`} {...part(0)}>
+          <h2 id={`${id}-need`} tabIndex={-1} className="visually-hidden">
             The role in a sentence
           </h2>
           <div className={styles.sentence}>
@@ -585,11 +625,16 @@ export function RoleForm({
                 </div>
               </div>
             ) : null}
-            <p>Years and pay may stay empty. Pay you fill in is shown to candidates.</p>
+            <p>
+              <span className={phone.wide}>Years and pay may stay empty. </span>
+              Pay you fill in is shown to candidates.
+            </p>
           </div>
         </section>
-        <section ref={work} aria-labelledby={`${id}-who`}>
-          <h2 id={`${id}-who`}>The work itself</h2>
+        <section ref={work} aria-labelledby={`${id}-who`} {...part(1)}>
+          <h2 id={`${id}-who`} tabIndex={-1}>
+            The work itself
+          </h2>
           {starters.length > 0 ? (
             <div className={styles.starters} role="group" aria-label="Start a line with">
               {starters.map((starter) => (
@@ -611,7 +656,6 @@ export function RoleForm({
             aria-required
             error={wrong.description}
             placeholder="What will they make better in the first six months?"
-            hint="Candidates see it exactly as typed."
           />
           <div id={`${id}-skills`}>
             <TagInput
@@ -626,8 +670,10 @@ export function RoleForm({
             />
           </div>
         </section>
-        <section aria-labelledby={`${id}-apply`}>
-          <h2 id={`${id}-apply`}>Applying</h2>
+        <section aria-labelledby={`${id}-apply`} {...part(2)}>
+          <h2 id={`${id}-apply`} tabIndex={-1}>
+            Applying
+          </h2>
           <div className={styles.pair}>
             <SelectField
               label="How candidates apply"
@@ -684,17 +730,19 @@ export function RoleForm({
           ) : null}
         </section>
       </Card>
-      <RolePreview
-        typed={typed}
-        pay={{
-          min: payProblem(payPeriod, payMinInr) ? null : payMinInr,
-          max: payProblem(payPeriod, payMaxInr) ? null : payMaxInr,
-          interval: payPeriod,
-        }}
-        company={company}
-        logo={logo}
-        isNew={!roleId}
-      />
+      <div {...part(2)} className={styles.previewPart}>
+        <RolePreview
+          typed={typed}
+          pay={{
+            min: payProblem(payPeriod, payMinInr) ? null : payMinInr,
+            max: payProblem(payPeriod, payMaxInr) ? null : payMaxInr,
+            interval: payPeriod,
+          }}
+          company={company}
+          logo={logo}
+          isNew={!roleId}
+        />
+      </div>
       {kept.isKept ? (
         <p className={styles.draft}>
           <span>Draft kept in this browser</span>
@@ -715,9 +763,27 @@ export function RoleForm({
         }
       >
         <Button type="submit" variant="primary" busy={pending}>
-          {roleId ? 'Save changes' : 'Post role'}
+          {roleId ? (
+            'Save changes'
+          ) : step === STEPS.length - 1 ? (
+            'Post role'
+          ) : (
+            <>
+              <span className={phone.wide}>Post role</span>
+              <span className={phone.phone}>Next</span>
+            </>
+          )}
         </Button>
-        <ButtonLink href={roleId ? `/hiring/roles/${roleId}` : '/hiring/roles'} variant="ghost">
+        {step > 0 ? (
+          <Button variant="ghost" className={phone.phone} onClick={() => goTo(step - 1)}>
+            Back
+          </Button>
+        ) : null}
+        <ButtonLink
+          href={roleId ? `/hiring/roles/${roleId}` : '/hiring/roles'}
+          variant="ghost"
+          className={roleId ? undefined : phone.wide}
+        >
           Cancel
         </ButtonLink>
       </ActionBar>

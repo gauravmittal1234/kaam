@@ -269,3 +269,37 @@
     font: var(--t-meta);
   }
 }
+
+/* ---- the head: on a wide screen one row with the choice of a role, on a phone the top bar ---- */
+.bar > header,
+.bar > header > div:first-of-type {
+  display: contents;
+}
+.bar > header h1 {
+  letter-spacing: -0.02em;
+}
+.bar > header > div > div:first-child {
+  flex: 1 1 0;
+}
+.bar [data-page-actions] {
+  order: 1;
+}
+.bar > :is(.stages, [data-testid='applicant-filters']) {
+  order: 2;
+}
+/* A phone: a row is a name and one line. The rest is on the next screen. */
+@media (max-width: 640px) {
+  .bar::before {
+    display: none;
+  }
+  .about {
+    -webkit-line-clamp: 1;
+  }
+  .new {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}

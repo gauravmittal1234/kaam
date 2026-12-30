@@ -320,3 +320,25 @@
   color: var(--ink);
   font-weight: 600;
 }
+
+/* The place of the preview in the grid is its own. */
+.previewPart {
+  display: contents;
+}
+/* A new role on a phone: one part a screen. */
+@media (max-width: 640px) {
+  .form[data-steps] [data-step]:not([data-now]) {
+    display: none;
+  }
+  .form {
+    gap: 8px;
+  }
+  .fields {
+    margin-inline: calc(var(--gutter) * -1);
+    border-inline: 0;
+    border-radius: 0;
+  }
+  .fields h2:focus {
+    outline: 0;
+  }
+}

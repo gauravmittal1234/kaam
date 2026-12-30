@@ -534,3 +534,29 @@
     padding-top: 4px;
   }
 }
+
+/* ---- a phone, as an app shows it ---- */
+@media (max-width: 640px) {
+  .parts,
+  .part {
+    gap: 8px;
+  }
+  .everyone,
+  .part > [data-card],
+  .part > .facts {
+    margin-inline: calc(var(--gutter) * -1);
+    border-inline: 0;
+    border-radius: 0;
+  }
+  .everyone {
+    gap: 12px;
+    padding-block: 16px 8px;
+  }
+  .everyone h2 {
+    font: var(--t-section);
+  }
+  /* The figure at the edge says who is new. */
+  .phoneOnly .stageBar {
+    display: none;
+  }
+}

@@ -478,3 +478,21 @@
     display: none;
   }
 }
+
+/* ---- a phone, as an app shows it ---- */
+@media (max-width: 640px) {
+  .triage {
+    gap: 8px;
+  }
+  /* Edge to edge, and no box round it. */
+  .read,
+  .line,
+  .roles > :last-child {
+    margin-inline: calc(var(--gutter) * -1);
+    border-inline: 0;
+    border-radius: 0;
+  }
+  .said {
+    -webkit-line-clamp: 1;
+  }
+}

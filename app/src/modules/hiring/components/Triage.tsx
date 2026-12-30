@@ -18,6 +18,7 @@ import type { AttentionItem } from '../inbox';
 import { MoveButton, PassButton } from './HiringControls';
 import styles from './home.module.css';
 import { toldBy } from '../types';
+import phone from '@/components/ui/phone.module.css';
 import { NEED } from './needs';
 
 /** A new applicant to decide on: their own words only. */
@@ -92,10 +93,13 @@ export function Triage({ waiting, reads }: { waiting: AttentionItem[]; reads: To
                 </Link>
               </h2>
               <p>
-                New application for <b>{read.roleTitle}</b>
+                <span className={phone.wide}>New application for </span>
+                <b>{read.roleTitle}</b>
               </p>
               {read.background.length > 0 ? (
-                <p className={styles.background}>{shownName(read.background.join(' · '))}</p>
+                <p className={`${styles.background} ${phone.wide}`}>
+                  {shownName(read.background.join(' · '))}
+                </p>
               ) : null}
             </div>
             {count > 1 ? (
@@ -144,7 +148,10 @@ export function Triage({ waiting, reads }: { waiting: AttentionItem[]; reads: To
             ) : null}
             {read.opening ? <p className={styles.opening}>{read.opening}</p> : null}
             {read.claims.length > 0 ? (
-              <ul className={styles.claims} aria-label="What they say that their resume says too">
+              <ul
+                className={`${styles.claims} ${phone.wide}`}
+                aria-label="What they say that their resume says too"
+              >
                 {read.claims.map((claim) => (
                   <li key={claim}>
                     <Icon name="check" size="sm" />
@@ -165,19 +172,21 @@ export function Triage({ waiting, reads }: { waiting: AttentionItem[]; reads: To
               </div>
               <ButtonLink
                 variant="quiet"
+                className={phone.wide}
                 href={`/hiring/applications/${read.applicationId}#${OFFER_TIMES}`}
               >
                 Offer times
               </ButtonLink>
               <PassButton applicationId={read.applicationId} candidateName={read.candidateName} />
             </div>
-            <p>{toldBy('Shortlist', 'shortlisted')}</p>
+            <p className={phone.wide}>{toldBy('Shortlist', 'shortlisted')}</p>
+            <p className={phone.phone}>Shortlist: they are told.</p>
           </footer>
         </section>
       ) : null}
       {others.length > 0 ? (
         <Card className={styles.line}>
-          <RecordList title={read ? 'Also waiting for you' : 'Waiting for you'}>
+          <RecordList title={read ? 'Also waiting' : 'Waiting for you'}>
             {shown.map((item) => {
               const need = NEED[item.kind];
               const isNew = item.kind === 'new_application';
@@ -194,7 +203,7 @@ export function Triage({ waiting, reads }: { waiting: AttentionItem[]; reads: To
                       <span className={styles.said}>
                         {item.kind === 'times_asked' && item.note ? `“${item.note}”` : item.idea}
                       </span>
-                      <span className={styles.forRole}>{item.roleTitle}</span>
+                      <span className={`${styles.forRole} ${phone.wide}`}>{item.roleTitle}</span>
                     </>
                   }
                   value={need.short}

@@ -19,6 +19,7 @@ import type { PrepListItem, PrepSummary } from '../types';
 import { SaidRing } from './Practise';
 import { PrepareForRoleButton } from './PrepControls';
 import { keyOf } from './store-key';
+import phone from '@/components/ui/phone.module.css';
 import styles from './list.module.css';
 
 const STATUS: Record<
@@ -133,7 +134,10 @@ export function ComingList({
 export function PitchedJobs({ pitches, logos }: { pitches: PitchSummary[]; logos?: CompanyLogos }) {
   return (
     <Card data-testid="prep-pitched">
-      <CardHeader title="Jobs you are going for" subtitle="Be ready before they call." />
+      <CardHeader
+        title="Jobs you are going for"
+        subtitle={<span className={phone.wide}>Be ready before they call.</span>}
+      />
       <ul className={styles.jobs} aria-label="Jobs you are going for">
         {pitches.map((pitch) => (
           <JobCard

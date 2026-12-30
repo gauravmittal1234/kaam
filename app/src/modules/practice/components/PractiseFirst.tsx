@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { ButtonLink, Icon } from '@/components/ui';
 import { Dial } from './Dial';
+import phone from '@/components/ui/phone.module.css';
 import styles from './first.module.css';
 
 const LEVELS = [
@@ -14,7 +15,7 @@ export function PractiseFirst({ canPrepare }: { canPrepare: boolean }) {
     <section className={styles.first} data-testid="practise-first">
       <div>
         <h2>Practise before they call</h2>
-        <p>
+        <p className={phone.wide}>
           An interviewer asks, you answer out loud. Then you see what worked, the one thing to
           change, and a stronger answer made from your own facts.
         </p>

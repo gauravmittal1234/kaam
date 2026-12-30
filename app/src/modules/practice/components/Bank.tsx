@@ -1,13 +1,22 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { startPracticeAction } from '@/app/actions/practice';
 import { Problem, useRun } from '@/components/forms';
 import { Button, Icon } from '@/components/ui';
 import type { BankQuestion } from '../bank';
 import { ASKED_LABEL, QUESTION_KINDS, type AskedKind } from '../types';
+import phone from '@/components/ui/phone.module.css';
 import styles from './places.module.css';
+
+const PHONE = '(max-width: 640px)';
+const isOnPhone = () => window.matchMedia(PHONE).matches;
+const watchPhone = (onChange: () => void) => {
+  const query = window.matchMedia(PHONE);
+  query.addEventListener('change', onChange);
+  return () => query.removeEventListener('change', onChange);
+};
 
 /** Questions by kind. Each opens to what they listen for and a shape, and can be practised alone. */
 export function Bank({
@@ -32,16 +41,20 @@ export function Bank({
     return [...kinds].sort((a, b) => count(b) - count(a))[0] ?? 'intro';
   });
   const [kind, setKind] = useState<AskedKind>(first);
-  const [open, setOpen] = useState<string | null>(
-    () => questions.find((each) => each.kind === first)?.key ?? null,
-  );
+  // With room the first one shows what is inside. On a phone the questions come first.
+  const isPhone = useSyncExternalStore(watchPhone, isOnPhone, () => false);
+  const [pressed, setOpen] = useState<string | null | undefined>(undefined);
+  const open =
+    pressed === undefined && !isPhone
+      ? (questions.find((each) => each.kind === kind)?.key ?? null)
+      : pressed;
   const [starting, setStarting] = useState<string | null>(null);
   const row = useRef<HTMLDivElement>(null);
   // On a phone the kinds run off the side: the chosen one is brought into view.
   useEffect(() => {
-    const pressed = row.current?.querySelector<HTMLElement>('[aria-pressed="true"]');
-    if (row.current && pressed) {
-      row.current.scrollLeft = pressed.offsetLeft - row.current.offsetLeft - 16;
+    const chosen = row.current?.querySelector<HTMLElement>('[aria-pressed="true"]');
+    if (row.current && chosen) {
+      row.current.scrollLeft = chosen.offsetLeft - row.current.offsetLeft - 16;
     }
   }, [kind]);
   const shown = questions.filter((each) => each.kind === kind);
@@ -49,7 +62,7 @@ export function Bank({
     <section className={styles.bank} data-testid="question-bank">
       <header>
         <h2>Question bank</h2>
-        <p>
+        <p className={phone.wide}>
           {questions.length} questions {forWork ? `for ${forWork}` : 'they ask in most interviews'}
         </p>
       </header>
@@ -61,7 +74,7 @@ export function Bank({
             aria-pressed={each === kind}
             onClick={() => {
               setKind(each);
-              setOpen(questions.find((question) => question.kind === each)?.key ?? null);
+              setOpen(undefined);
             }}
           >
             {ASKED_LABEL[each]}

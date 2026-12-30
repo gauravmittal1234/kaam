@@ -1,12 +1,34 @@
-/* What only a wide screen has room to say. Nothing about consent, money, privacy or AI goes here
+/* It wins over the display of whatever carries it: which file comes last is not certain.
+   What only a wide screen has room to say. Nothing about consent, money, privacy or AI goes here
    unless the phone says it shorter in the same place. */
 @media (max-width: 640px) {
   .wide {
-    display: none;
+    display: none !important;
   }
 }
 @media (min-width: 641px) {
   .phone {
-    display: none;
+    display: none !important;
+  }
+}
+
+/* A link with an icon and a word (`wide`): in the top bar of a phone only its icon. Give the link
+   its `aria-label`, and the wrapper `data-tucked`. */
+.icon {
+  display: inline-flex;
+}
+@media (max-width: 640px) {
+  .icon > a {
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    border-color: transparent;
+    background: none;
+    box-shadow: none;
+    color: var(--ink);
+  }
+  .icon > a > svg {
+    width: 22px;
+    height: 22px;
   }
 }

@@ -428,3 +428,24 @@ span.clock {
 .after form {
   gap: 10px;
 }
+
+/* In the top bar of a phone what is recorded and who sees it is one icon. Its name is still heard. */
+.how {
+  display: inline-flex;
+}
+@media (max-width: 640px) {
+  .how > span > button {
+    width: 44px;
+    height: 44px;
+    margin: 0;
+    padding: 0 12px;
+    gap: 24px;
+    overflow: hidden;
+    justify-content: flex-start;
+  }
+  .how > span > button > svg {
+    flex: none;
+    width: 20px;
+    height: 20px;
+  }
+}

@@ -27,6 +27,7 @@ import {
   VerifyForm,
   type OwnFacts,
 } from './CompanyControls';
+import phone from '@/components/ui/phone.module.css';
 import styles from './settings.module.css';
 
 const PAGES = [
@@ -79,6 +80,12 @@ export function CompanyFrame({
   const Name = current === '/hiring/verify' ? 'h1' : 'p';
   return (
     <div className={styles.frame} data-testid={rest['data-testid']}>
+      {/* On a phone the top bar names the place, and the card under it is only the company. */}
+      {company && Name === 'h1' ? (
+        <div className={phone.phone}>
+          <PageHeader title="Company" />
+        </div>
+      ) : null}
       {company ? (
         <Card className={styles.cover}>
           <div className={styles.band} aria-hidden="true" />
@@ -164,7 +171,7 @@ export function VerifyFirst({
               </li>
             </ul>
           </div>
-          <figure className={styles.scene}>
+          <figure className={`${styles.scene} ${phone.wide}`}>
             <figcaption>What an applicant sends you</figcaption>
             <div className={styles.sample}>
               <span className={styles.from}>
@@ -288,7 +295,9 @@ export function CompanyView({
           <div className={styles.again}>
             <div>
               <h2>Check your work email again by {formatDay(recheck.by)}</h2>
-              <p>We ask every so often, so people who have left do not keep the candidates.</p>
+              <p className={phone.wide}>
+                We ask every so often, so people who have left do not keep the candidates.
+              </p>
             </div>
             <VerifyForm
               displayName={account.displayName ?? ''}
@@ -325,8 +334,11 @@ export function CompanyView({
               <p>{own.about}</p>
             ) : (
               <p data-empty>
-                Nothing written yet. Two or three sentences tell a candidate who they would work
-                for.
+                Nothing written yet.
+                <span className={phone.wide}>
+                  {' '}
+                  Two or three sentences tell a candidate who they would work for.
+                </span>
               </p>
             )}
             {own.about && !company.isReviewed ? (

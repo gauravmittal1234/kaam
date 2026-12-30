@@ -17,6 +17,7 @@ import {
   type PracticeKind,
 } from '../types';
 import { Dial } from './Dial';
+import phone from '@/components/ui/phone.module.css';
 import styles from './setup.module.css';
 
 const KIND_ICON: Record<PracticeKind, IconName> = {
@@ -89,7 +90,7 @@ export function Setup({
               <Icon name={KIND_ICON[each]} />
               <span>
                 <b>{KIND_LABEL[each]}</b>
-                <small>{KIND_ABOUT[each]}</small>
+                <small className={phone.wide}>{KIND_ABOUT[each]}</small>
               </span>
               <i aria-hidden="true">
                 <Icon name="check" size="sm" />
@@ -144,7 +145,7 @@ export function Setup({
           </fieldset>
         </div>
       </div>
-      <aside className={styles.ahead}>
+      <aside className={styles.ahead} data-action-bar>
         <div className={styles.dial}>
           <Dial
             mood="listening"
@@ -155,11 +156,13 @@ export function Setup({
             <Icon name={isVoice ? 'mic' : 'text'} />
           </Dial>
         </div>
-        <h2>
+        <h2 className={phone.wide}>
           {ASKER[kind]}, {count} questions
         </h2>
-        <p>{from ? `Taken from your preparation for ${from}.` : 'Picked for the work you do.'}</p>
-        <ul aria-label="What it asks about">
+        <p className={phone.wide}>
+          {from ? `Taken from your preparation for ${from}.` : 'Picked for the work you do.'}
+        </p>
+        <ul className={phone.wide} aria-label="What it asks about">
           {parts.map(({ part, times }) => (
             <li key={part}>
               {ASKED_LABEL[part]}

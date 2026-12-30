@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
-import { Badge, Card, Icon, type IconName } from '@/components/ui';
+import { Art, Badge, Card, Icon, type IconName } from '@/components/ui';
+import phone from '@/components/ui/phone.module.css';
 import styles from './start.module.css';
 
 /**
@@ -31,11 +32,15 @@ export function StartWith({
     <Card {...rest} className={styles.start} data-wide={isWide || undefined}>
       <div className={styles.say}>
         <div>
+          {/* A phone shows what an app shows on an empty screen: a picture, a few words, one button. */}
+          <div className={phone.phone}>
+            <Art name="hiring" />
+          </div>
           <h2>{title}</h2>
-          <p>{text}</p>
+          <p className={phone.wide}>{text}</p>
           {action}
         </div>
-        <ul>
+        <ul className={phone.wide}>
           {points.map((point) => (
             <li key={point.text}>
               <Icon name={point.icon} size="sm" />
@@ -44,7 +49,7 @@ export function StartWith({
           ))}
         </ul>
       </div>
-      <section className={styles.example} aria-label={exampleLabel}>
+      <section className={`${styles.example} ${phone.wide}`} aria-label={exampleLabel}>
         <p>
           <Badge tone="indigo">Example</Badge>
         </p>

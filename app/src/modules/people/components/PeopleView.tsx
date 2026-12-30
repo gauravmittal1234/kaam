@@ -24,6 +24,7 @@ import { InvitationReply, InvitationSeen, InviteButton, WithdrawButton } from '.
 import { PeopleFilters } from './PeopleFilters';
 import { InvitationTalk } from './InvitationTalk';
 import { lineOf, PersonView } from './PersonView';
+import phone from '@/components/ui/phone.module.css';
 import styles from './people.module.css';
 
 function PeopleTabs({ current, waiting }: { current: 'search' | 'sent'; waiting: number }) {
@@ -168,8 +169,7 @@ export function PeopleView({
       toolbar={
         <>
           <div className={styles.bar}>
-            <h1>Find people</h1>
-            {tabs}
+            <PageHeader title="Find people" actions={tabs} />
           </div>
           {note}
           <PeopleFilters
@@ -208,7 +208,7 @@ export function PeopleView({
                       detail={
                         <>
                           <span className={styles.facts}>{lineOf(card).join(' · ')}</span>
-                          <span className={styles.has}>{skillsLine(fit)}</span>
+                          <span className={`${styles.has} ${phone.wide}`}>{skillsLine(fit)}</span>
                         </>
                       }
                       value={`${metCount(fit)} of ${askedCount(fit)} fit`}
@@ -317,8 +317,10 @@ export function InvitationsView({
       isOpen={isOpen && open !== null}
       toolbar={
         <div className={styles.bar}>
-          <h1>Find people</h1>
-          <PeopleTabs current="sent" waiting={waiting} />
+          <PageHeader
+            title="Find people"
+            actions={<PeopleTabs current="sent" waiting={waiting} />}
+          />
         </div>
       }
       list={

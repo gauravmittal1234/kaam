@@ -82,7 +82,11 @@ export default async function NotetakerPage() {
       <PageHeader
         title="Interview notes"
         subtitle={items.length > 0 ? 'Only you can see them.' : undefined}
-        actions={<HowItWorks />}
+        actions={
+          <span data-tucked className={words.how}>
+            <HowItWorks />
+          </span>
+        }
       />
       {isOn ? <Ways hasExtension={recorderStoreUrl() !== null} /> : null}
       {next}
@@ -112,23 +116,21 @@ function Ways({ hasExtension }: { hasExtension: boolean }) {
           <span className={words.wide}>
             A video call, a phone call or in person. Nothing to install.
           </span>
-          {/* A phone cannot record its own calls. */}
-          <span className={words.phone}>In person, or a phone call on speaker.</span>
         </Link>
         <Link href="/notetaker/record?how=memo">
           <Icon name="chat" />
           <b>Say what you remember</b>
-          <span>Speak for a few minutes afterwards</span>
+          <span className={words.wide}>Speak for a few minutes afterwards</span>
         </Link>
         <Link href="/notetaker/upload">
           <Icon name="upload" />
           <b>Send a recording</b>
-          <span>One you made yourself</span>
+          <span className={words.wide}>One you made yourself</span>
         </Link>
         <Link href="/notetaker/write">
           <Icon name="edit" />
           <b>Write it down</b>
-          <span>With a thank-you mail</span>
+          <span className={words.wide}>With a thank-you mail</span>
         </Link>
       </nav>
       {hasExtension ? (

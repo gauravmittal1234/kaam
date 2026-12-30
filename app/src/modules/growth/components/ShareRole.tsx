@@ -6,6 +6,7 @@ import { reach } from '@/components/forms';
 import { Avatar, Button, Icon, useToast } from '@/components/ui';
 import type { RoleShare } from '../role-share';
 import { linkedInShare, whatsAppShare } from '../share-rules';
+import phone from '@/components/ui/phone.module.css';
 import styles from './share-role.module.css';
 
 /**
@@ -94,7 +95,10 @@ export function ShareRole({
           <h2 id={id}>Share this role</h2>
           {startsClosed ? toggle : null}
         </header>
-        <p>LinkedIn opens with your words copied. Paste them, change them, post.</p>
+        <p>
+          LinkedIn opens with your words copied. Paste them
+          <span className={phone.wide}>, change them, post</span>.
+        </p>
         <ol className={styles.ways}>
           <li>
             <Button
@@ -131,8 +135,11 @@ export function ShareRole({
           <h3>Who it brought</h3>
           {opened === 0 && counts.every((one) => one.applied === 0) ? (
             <p>
-              Nobody has opened your link yet. Each of you has your own, so you see here whose post
-              worked.
+              Nobody has opened your link yet.
+              <span className={phone.wide}>
+                {' '}
+                Each of you has your own, so you see here whose post worked.
+              </span>
             </p>
           ) : (
             <>

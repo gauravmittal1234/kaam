@@ -25,11 +25,13 @@ import type { Applicant } from '../inbox';
 import type { CompanyRoleDetail, CompanyRoleSummary } from '../roles';
 import { APPLICANTS_SHOWN, CLOSED_STAGES, IN_REVIEW, STAGE_LABEL } from '../types';
 import type { RoleCriteria } from '../scorecards';
+import phone from '@/components/ui/phone.module.css';
 import { CriteriaButton } from './CriteriaEditor';
 import { Clamp } from './Clamp';
 import { BackgroundLine } from './BackgroundLine';
 import { CopyLink, RoleOpenButton, StageMover } from './HiringControls';
 import { NEED } from './needs';
+import { PostRole } from './PostRole';
 import { NoRoles, RoleDrafts } from './RoleDrafts';
 import { OnlyNewest } from './parts';
 import home from './home.module.css';
@@ -237,13 +239,6 @@ export function RolesTable({
   );
 }
 
-const postRole = (
-  <ButtonLink href="/hiring/roles/new" variant="primary">
-    <Icon name="plus" size="sm" />
-    Post a role
-  </ButtonLink>
-);
-
 const none = Object.fromEntries(
   APPLICATION_STAGES.map((stage) => [stage, 0]),
 ) as CompanyRoleSummary['counts'];
@@ -294,13 +289,15 @@ function Everyone({ roles }: { roles: CompanyRoleSummary[] }) {
             ? `${plural(waiting, 'person', 'people')} to read`
             : 'You have read everybody'}
         </h2>
-        <p>
+        <p className={phone.wide}>
           {waiting > 0
             ? `Across ${plural(roles.filter((role) => role.counts.new > 0).length, 'role')}. Each waits for an answer from your team.`
             : 'Nobody waits for a first answer.'}
         </p>
         {waiting > 0 ? (
-          <ButtonLink href="/hiring/applicants?stage=new">Read them</ButtonLink>
+          <ButtonLink className={phone.wide} href="/hiring/applicants?stage=new">
+            Read them
+          </ButtonLink>
         ) : (
           <ButtonLink href="/hiring/people">Find more people</ButtonLink>
         )}
@@ -385,7 +382,7 @@ export function RolesView({
   );
   return (
     <Stack>
-      <PageHeader title="Roles" actions={postRole} />
+      <PageHeader title="Roles" actions={<PostRole variant="primary" />} />
       {isInReview ? <ReviewNote /> : <Everyone roles={open} />}
       <div className={styles.parts} data-testid="roles-list">
         <RoleDrafts person={person} />
@@ -449,7 +446,11 @@ function RoleBoard({ role, applicants }: { role: CompanyRoleDetail; applicants: 
                         {item.candidateName}
                       </Link>
                     }
-                    lead={<BackgroundLine isCard background={item.background} />}
+                    lead={
+                      <div className={phone.wide}>
+                        <BackgroundLine isCard background={item.background} />
+                      </div>
+                    }
                     detail={item.idea}
                     foot={
                       <>
@@ -461,7 +462,9 @@ function RoleBoard({ role, applicants }: { role: CompanyRoleDetail; applicants: 
                             formatDay(item.receivedAt)
                           )}
                         </span>
-                        <StageMover isIcon {...item} current={item.stage} />
+                        <span className={phone.wide}>
+                          <StageMover isIcon {...item} current={item.stage} />
+                        </span>
                       </>
                     }
                   />
@@ -559,8 +562,9 @@ function LookFor({
           ) : (
             <div className={styles.lookStart}>
               <div>
-                <h3>Agree on it before the first interview</h3>
-                <p>
+                <h3 className={phone.wide}>Agree on it before the first interview</h3>
+                <p className={phone.phone}>Score everybody on the same things.</p>
+                <p className={phone.wide}>
                   Three to six things this role needs. Everybody scores the same ones on their own,
                   and then you see where you agree. Candidates never see them.
                 </p>
@@ -677,7 +681,8 @@ export function RoleDetailView({
           </h2>
           {role.total > 0 ? (
             <ButtonLink href={`/hiring/applicants?role=${role.roleId}`} variant="ghost" size="sm">
-              Read them one by one
+              <span className={phone.wide}>Read them one by one</span>
+              <span className={phone.phone}>All</span>
             </ButtonLink>
           ) : null}
         </header>

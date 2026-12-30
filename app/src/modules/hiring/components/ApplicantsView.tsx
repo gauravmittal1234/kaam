@@ -34,6 +34,7 @@ import { nextMove, type NextMove } from '../next-move';
 import { headlineOf, ideaOf } from '../sent-text';
 import { APPLICANTS_SHOWN, IN_REVIEW, STAGE_LABEL, toldBy } from '../types';
 import { ApplicantFilters, ShowEveryone } from './ApplicantFilters';
+import phone from '@/components/ui/phone.module.css';
 import { applicantsHref, type ApplicantsPlace } from './applicants-place';
 import styles from './applicants.module.css';
 import { SampleApplicants } from './samples';
@@ -114,57 +115,59 @@ export function ApplicantsView({
     <>
       {top}
       <div className={styles.bar}>
-        <h1>Applicants</h1>
-        <div className={styles.tools}>
-          <div className={styles.choose}>
-            {list.roles.length > 1 || place.roleId !== null ? (
-              <RoleFilter roles={list.roles} place={place} />
-            ) : null}
-            {place.view === 'list' ? (
-              <StageFilter
-                value={applicantsHref(place)}
-                options={stageOptions(list, place).map(({ label, href, count }) => ({
-                  href,
-                  label: `${label} (${count})`,
+        <PageHeader
+          title="Applicants"
+          actions={
+            <Tucked label="More about applicants">
+              <CompareButton
+                people={list.items.map((item) => ({
+                  applicationId: item.applicationId,
+                  roleId: item.roleId,
+                  roleTitle: item.roleTitle,
+                  name: item.candidateName,
+                  idea: item.idea,
                 }))}
               />
-            ) : null}
-          </div>
-          <Tucked label="More about applicants">
-            <CompareButton
-              people={list.items.map((item) => ({
-                applicationId: item.applicationId,
-                roleId: item.roleId,
-                roleTitle: item.roleTitle,
-                name: item.candidateName,
-                idea: item.idea,
+              {interviews ? (
+                <DrawerButton size="sm" title="Interviews" label="Interviews">
+                  {interviews}
+                </DrawerButton>
+              ) : null}
+              <div className={styles.views}>
+                <Segmented
+                  isBlock
+                  label="Show as"
+                  current={place.view}
+                  options={[
+                    {
+                      value: 'list',
+                      label: 'List',
+                      href: applicantsHref({ ...place, view: 'list' }),
+                    },
+                    {
+                      value: 'board',
+                      label: 'Board',
+                      href: applicantsHref({ ...place, view: 'board' }),
+                    },
+                  ]}
+                />
+              </div>
+            </Tucked>
+          }
+        />
+        <div className={styles.choose}>
+          {list.roles.length > 1 || place.roleId !== null ? (
+            <RoleFilter roles={list.roles} place={place} />
+          ) : null}
+          {place.view === 'list' ? (
+            <StageFilter
+              value={applicantsHref(place)}
+              options={stageOptions(list, place).map(({ label, href, count }) => ({
+                href,
+                label: `${label} (${count})`,
               }))}
             />
-            {interviews ? (
-              <DrawerButton size="sm" title="Interviews" label="Interviews">
-                {interviews}
-              </DrawerButton>
-            ) : null}
-            <div className={styles.views}>
-              <Segmented
-                isBlock
-                label="Show as"
-                current={place.view}
-                options={[
-                  {
-                    value: 'list',
-                    label: 'List',
-                    href: applicantsHref({ ...place, view: 'list' }),
-                  },
-                  {
-                    value: 'board',
-                    label: 'Board',
-                    href: applicantsHref({ ...place, view: 'board' }),
-                  },
-                ]}
-              />
-            </div>
-          </Tucked>
+          ) : null}
         </div>
         {place.view === 'list' ? <StageTabs list={list} place={place} /> : null}
         {list.everyone >= NARROW_FROM ||
@@ -339,16 +342,27 @@ function ApplicantRows({
         hiddenTitle={place.roleId ? `for ${applicant.roleTitle}` : undefined}
         detail={
           <>
-            <BackgroundLine background={applicant.background} />
+            <div className={phone.wide}>
+              <BackgroundLine background={applicant.background} />
+            </div>
             <span className={styles.about}>{applicant.idea}</span>
             {foot.length > 0 ? (
-              <span className={styles.forRole} data-testid="row-foot">
+              <span className={`${styles.forRole} ${phone.wide}`} data-testid="row-foot">
                 {foot.join(' · ')}
               </span>
             ) : null}
           </>
         }
-        value={need ? NEED[need.kind].short : STAGE_LABEL[applicant.stage]}
+        value={
+          need?.kind === 'new_application' ? (
+            // Four rows that all say New say nothing: a phone keeps the point beside the name.
+            <span className={styles.new}>{NEED[need.kind].short}</span>
+          ) : need ? (
+            NEED[need.kind].short
+          ) : (
+            STAGE_LABEL[applicant.stage]
+          )
+        }
         valueTone={need ? 'needs' : 'quiet'}
         isCurrent={applicant.applicationId === openId}
         isInPlace
@@ -474,7 +488,9 @@ function ApplicantPane({
                   : (headline ?? application.roleTitle),
               )}
             </p>
-            <p data-testid="shared-facts">{sharedTextInFull(application.shared).join(' · ')}</p>
+            <p className={phone.wide} data-testid="shared-facts">
+              {sharedTextInFull(application.shared).join(' · ')}
+            </p>
           </div>
           <ButtonLink href={full} size="sm" variant="ghost">
             <span className={styles.wide}>Full application</span>
@@ -489,7 +505,7 @@ function ApplicantPane({
             <p className={styles.next} data-yours={move.isYours || undefined}>
               {move.text}
               {move.action && 'stage' in move.action ? (
-                <span>{toldBy(move.action.label, move.action.stage)}</span>
+                <span className={phone.wide}>{toldBy(move.action.label, move.action.stage)}</span>
               ) : null}
             </p>
             <div className={styles.actions} data-tip="applicant-answer">
@@ -511,7 +527,7 @@ function ApplicantPane({
     >
       <div className={styles.read}>
         <DotLine
-          className={styles.facts}
+          className={`${styles.facts} ${phone.wide}`}
           items={[
             application.roleTitle,
             STAGE_LABEL[stage],

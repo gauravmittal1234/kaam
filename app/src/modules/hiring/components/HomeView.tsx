@@ -11,7 +11,9 @@ import type { CompanyRoleSummary } from '../roles';
 import { backedClaims, figureOf, headlineOf, ideaOf, openingOf } from '../sent-text';
 import { IN_REVIEW, STAGE_LABEL } from '../types';
 import type { HiringAccount } from '../verify';
+import phone from '@/components/ui/phone.module.css';
 import styles from './home.module.css';
+import { PostRole } from './PostRole';
 import { SampleCard } from './SampleApplication';
 import { PostFirstRole, RoleDrafts } from './RoleDrafts';
 import { busiestFirst, RolesTable } from './RoleViews';
@@ -73,17 +75,7 @@ export function HiringHomeView({
   }
   const open = home.roles.filter((role) => role.isOpen);
   const isWaiting = company !== null && !company.isReviewed;
-  const header = (
-    <PageHeader
-      title={shownName(company?.name ?? 'Hiring')}
-      actions={
-        <ButtonLink href="/hiring/roles/new">
-          <Icon name="plus" size="sm" />
-          Post a role
-        </ButtonLink>
-      }
-    />
-  );
+  const header = <PageHeader title={shownName(company?.name ?? 'Hiring')} actions={<PostRole />} />;
   const content = (
     <>
       {company && recheck?.isDueSoon ? (
@@ -109,7 +101,10 @@ export function HiringHomeView({
         <header>
           <h2>Open roles</h2>
           <ButtonLink href="/hiring/roles" variant="ghost" size="sm">
-            {home.roles.length === 1 ? 'See your role' : `All ${home.roles.length} roles`}
+            <span className={phone.wide}>
+              {home.roles.length === 1 ? 'See your role' : `All ${home.roles.length} roles`}
+            </span>
+            <span className={phone.phone}>All</span>
           </ButtonLink>
         </header>
         <Card>

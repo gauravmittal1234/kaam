@@ -8,6 +8,7 @@ import { ButtonLink, Icon } from '@/components/ui';
 import { writeDay } from '@/lib/india-time';
 import { shownName } from '@/lib/shown-name';
 import type { Debrief, Kept } from '../types';
+import phone from '@/components/ui/phone.module.css';
 import styles from './debrief.module.css';
 
 /** An interview that is over and has no notes yet. */
@@ -26,7 +27,7 @@ export function WriteNow({ fresh, isFirst }: { fresh: Fresh[]; isFirst: boolean 
     <section className={styles.now} data-testid="debrief-start">
       <div>
         <h2>{next ? `How was ${shownName(next.companyName)}?` : 'Just out of an interview?'}</h2>
-        <p>
+        <p className={phone.wide}>
           {next
             ? `${next.roleTitle}, ${next.when}. Write down what they asked while you still know.`
             : 'Write down what they asked and what was promised. Ten minutes now saves the next round.'}
@@ -46,7 +47,7 @@ export function WriteNow({ fresh, isFirst }: { fresh: Fresh[]; isFirst: boolean 
           {next ? <Link href="/notetaker/write">Another interview</Link> : null}
         </div>
       </div>
-      <ol aria-label="What you write down" data-first={isFirst || undefined}>
+      <ol className={phone.wide} aria-label="What you write down" data-first={isFirst || undefined}>
         <li>
           <Icon name="chat" />
           <span>
@@ -101,13 +102,13 @@ export function DebriefList({ notes }: { notes: Debrief[] }) {
                     )),
                   )}
                 </span>
-                <p>
+                <p className={phone.wide}>
                   {note.questions.length} asked, {share(note, 'well')} went well
                 </p>
               </div>
             ) : null}
             {open[0] ? (
-              <p className={styles.openOne}>
+              <p className={`${styles.openOne} ${phone.wide}`}>
                 <b>{open[0].isMine ? 'You' : 'They'}</b> {open[0].what}
                 {open.length > 1 ? ` and ${open.length - 1} more` : ''}
               </p>

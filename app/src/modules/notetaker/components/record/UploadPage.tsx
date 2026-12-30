@@ -16,6 +16,7 @@ import { BadFile, canReadFiles, openFile, piecesOf, type FileProblem } from '../
 import { sha256Hex } from '../../recording/sender';
 import { LiveView } from './LiveView';
 import { useInBrowser, useRecording } from './use-recording';
+import phone from '@/components/ui/phone.module.css';
 import styles from './record.module.css';
 import own from './upload.module.css';
 
@@ -139,7 +140,10 @@ export function UploadPage({
           >
             <Icon name={file ? 'check' : 'upload'} />
             <span>
-              <b>{file ? file.name : 'Choose a file, or drop it here'}</b>
+              <b>
+                {file ? file.name : 'Choose a file'}
+                {file ? null : <span className={phone.wide}>, or drop it here</span>}
+              </b>
               <span>
                 {file
                   ? `${(file.size / 1024 / 1024).toFixed(1)} MB. Press to choose another`
@@ -157,8 +161,9 @@ export function UploadPage({
             onChange={(event) => choose(event.target.files?.[0])}
           />
           <p className={styles.fine}>
-            It is opened on your device. Only its sound goes to Rolish, and is deleted once it is
-            written down, at most 72 hours later.
+            <span className={phone.wide}>It is opened on your device. </span>
+            Only its sound goes to Rolish, and is deleted once it is written down, at most 72 hours
+            later.
           </p>
         </section>
         <section className={styles.step}>

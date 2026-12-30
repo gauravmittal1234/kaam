@@ -328,3 +328,8 @@
     display: none;
   }
 }
+
+/* The title and the two lists beside each other; on a phone the title is in the top bar. */
+.bar > header {
+  flex: 1;
+}

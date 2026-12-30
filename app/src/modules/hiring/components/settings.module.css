@@ -776,3 +776,28 @@
     font: var(--t-meta);
   }
 }
+
+/* ---- a phone, as an app shows it ---- */
+@media (max-width: 640px) {
+  .cover,
+  .main > [data-card] {
+    margin-inline: calc(var(--gutter) * -1);
+    border-inline: 0;
+    border-radius: 0;
+  }
+  .frame,
+  .main {
+    gap: 8px;
+  }
+  /* Colour over a list of settings only pushes them down. */
+  .band {
+    display: none;
+  }
+}
+
+@media (max-width: 640px) {
+  .company > :first-child {
+    margin-top: 16px;
+    box-shadow: none;
+  }
+}

@@ -20,6 +20,7 @@ import {
 import { ComingList, inOrder, NextUp, PitchedJobs } from '@/modules/prep/components';
 import { canHearAnswers, getBank, listPractice } from '@/modules/practice';
 import { Bank, History, PractiseFirst } from '@/modules/practice/components';
+import phone from '@/components/ui/phone.module.css';
 import place from './prep-page.module.css';
 
 export const metadata: Metadata = { title: 'Interview prep' };
@@ -67,10 +68,12 @@ export default async function PrepListPage() {
         subtitle="Walk in knowing the company, the questions and your own answers."
         actions={
           isOn && items.length > 0 ? (
-            <ButtonLink href="/prep/new">
-              <Icon name="plus" size="sm" />
-              Another interview
-            </ButtonLink>
+            <span data-tucked className={phone.icon}>
+              <ButtonLink href="/prep/new" aria-label="Another interview">
+                <Icon name="plus" size="sm" />
+                <span className={phone.wide}>Another interview</span>
+              </ButtonLink>
+            </span>
           ) : undefined
         }
       />
@@ -122,7 +125,9 @@ export default async function PrepListPage() {
             <Icon name="text" />
             <span>
               <b>After an interview</b>
-              Write down what they asked, and get your thank-you mail.
+              <span className={phone.wide}>
+                Write down what they asked, and get your thank-you mail.
+              </span>
             </span>
           </Link>
         </aside>
