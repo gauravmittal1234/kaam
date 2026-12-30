@@ -57,10 +57,19 @@ export async function requestCode(
  */
 export async function expectNoSidewaysScroll(page: Page): Promise<void> {
   await expect(page.getByText('Loading…', { exact: true })).toHaveCount(0);
-  const overflow = await page.evaluate(
-    () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
-  );
-  expect(overflow).toBeLessThanOrEqual(0);
+  // What sticks out is named, so that a failure says where to look.
+  const { overflow, out } = await page.evaluate(() => {
+    const { scrollWidth, clientWidth } = document.documentElement;
+    if (scrollWidth <= clientWidth) return { overflow: 0, out: [] };
+    return {
+      overflow: scrollWidth - clientWidth,
+      out: [...document.querySelectorAll('body *')]
+        .filter((node) => node.getBoundingClientRect().right > clientWidth)
+        .map((node) => `${node.tagName} ${node.className} "${node.textContent?.slice(0, 40)}"`)
+        .slice(0, 8),
+    };
+  });
+  expect(overflow, `sticks out: ${out.join(' | ')}`).toBeLessThanOrEqual(0);
 }
 
 /**

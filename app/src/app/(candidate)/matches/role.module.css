@@ -185,6 +185,10 @@
   font: var(--t-small);
   color: var(--mute);
 }
+.pairs.pairs.pairs li > div p span {
+  font: inherit;
+  color: inherit;
+}
 .pairs li > div:last-child span {
   color: var(--green);
 }
@@ -499,10 +503,6 @@
   }
   .pairs li > div:last-child p {
     color: var(--ink2);
-  }
-  .pairs.pairs.pairs li > div p span {
-    font: inherit;
-    color: inherit;
   }
   .pairs small {
     margin-top: 0;

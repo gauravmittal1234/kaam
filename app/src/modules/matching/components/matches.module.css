@@ -227,6 +227,9 @@
   }
   .corner > .word {
     position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
     clip-path: inset(50%);
   }
   .corner > svg {
@@ -253,6 +256,10 @@
     gap: 0;
     margin-inline: calc(-1 * var(--gutter));
     background: var(--surface);
+  }
+  /* In a section that goes from edge to edge already. */
+  [data-edge] .cards {
+    margin-inline: 0;
   }
   .cards.cards > li[data-look] {
     border-width: 0 0 1px;

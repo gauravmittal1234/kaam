@@ -2,6 +2,7 @@ import { expect, test, type Page } from './test';
 import {
   expectNoSidewaysScroll,
   fictionalEmail,
+  isPhone,
   readSignInCode,
   seedMatches,
   signInAsNew,
@@ -78,6 +79,14 @@ test('a tip shows once beside its control, never in the way, and comes back only
   const tip = page.getByTestId('tip').filter({ visible: true });
 
   await page.goto(job);
+  // On a phone nothing is explained beside its control: the screen has to say it by its form.
+  if (isPhone(page)) {
+    await expect(
+      page.getByRole('link', { name: /^Start pitch/ }).filter({ visible: true }),
+    ).toHaveCount(1);
+    await expect(tip).toHaveCount(0);
+    return;
+  }
   await expect(tip).toHaveCount(1);
   await expect(tip).toContainText('Like this job? Write a pitch');
   const start = page.getByRole('link', { name: /^Start pitch/ }).filter({ visible: true });

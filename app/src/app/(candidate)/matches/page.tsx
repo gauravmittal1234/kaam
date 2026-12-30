@@ -7,9 +7,11 @@ import {
   EmptyState,
   Icon,
   Popover,
+  Short,
   Stack,
   TipSlot,
   Tucked,
+  Wide,
 } from '@/components/ui';
 import phone from '@/components/ui/phone.module.css';
 import { requirePageUser } from '@/lib/auth';
@@ -89,7 +91,7 @@ export default async function MatchesPage({
     return (
       <Stack>
         <JobsHead current="for-you" actions={readiness.status === 'no_sync' ? null : waysIn} />
-        <Card>
+        <Card data-edge>
           {readiness.status === 'no_profile' ? (
             <EmptyState
               art="resume"
@@ -97,8 +99,10 @@ export default async function MatchesPage({
               tall
               action={<SetUpLink userId={user.id} />}
             >
-              Matches are worked out from a profile you have checked. Add your resume and confirm
-              what we read from it.
+              <Wide>
+                Matches are worked out from a profile you have checked. Add your resume and confirm
+                what we read from it.
+              </Wide>
             </EmptyState>
           ) : readiness.status === 'no_preferences' ? (
             <EmptyState
@@ -111,8 +115,10 @@ export default async function MatchesPage({
                 </ButtonLink>
               }
             >
-              Your profile is confirmed. Add the roles and places you would consider, and matches
-              will be worked out from them.
+              <Wide>
+                Your profile is confirmed. Add the roles and places you would consider, and matches
+                will be worked out from them.
+              </Wide>
             </EmptyState>
           ) : readiness.status === 'no_sync' ? (
             <EmptyState
@@ -121,8 +127,10 @@ export default async function MatchesPage({
               tall
               action={<div className={styles.offs}>{waysIn}</div>}
             >
-              Roles come from companies’ public job boards. None has been read so far. You can add a
-              job you found yourself, or write to a company you like.
+              <Wide>
+                Roles come from companies’ public job boards. None has been read so far. You can add
+                a job you found yourself, or write to a company you like.
+              </Wide>
             </EmptyState>
           ) : (
             <>
@@ -137,8 +145,12 @@ export default async function MatchesPage({
                   </ButtonLink>
                 }
               >
-                Every open role is being compared with your profile and preferences. This usually
-                takes under a minute, and this page looks again by itself.
+                <Wide>
+                  Every open role is being compared with your profile and preferences. This usually
+                  takes
+                </Wide>
+                <Short>Usually</Short> under a minute
+                <Wide>, and this page looks again by itself</Wide>.
               </EmptyState>
             </>
           )}
@@ -183,7 +195,9 @@ export default async function MatchesPage({
     : [];
   const isPick = (item: MatchListItem) => picks.some((pick) => pick.roleId === item.roleId);
   // One question at a time: while a tip is about to open here, this one waits for another visit.
-  const isAsked = picksChoice?.isAnswered === false && !(await hasTipAt(user, '/matches'));
+  // A phone shows no tips, so there it waits for nothing.
+  const isAsked = picksChoice?.isAnswered === false;
+  const isAfterTip = isAsked && (await hasTipAt(user, '/matches'));
   // They come first in the list they belong to, once.
   const jobs = [...picks, ...list.items.filter((item) => !isPick(item))];
   const items = [...jobs, ...closest];
@@ -288,7 +302,7 @@ export default async function MatchesPage({
                 {filters.view === 'fits' && !isFiltered && list.counts.outside > 0 ? (
                   <CloseJobs userId={user.id} now={now} isMain />
                 ) : (
-                  <Card>
+                  <Card data-edge>
                     <NothingToShow
                       filters={filters}
                       isOn={isOn}
@@ -322,7 +336,7 @@ export default async function MatchesPage({
                   <ol className={matchStyles.cards} aria-label={`Jobs: ${list.total}`}>
                     {jobs.slice(0, ASK_AFTER).map((item) => row(item))}
                     {isAsked ? (
-                      <li>
+                      <li className={isAfterTip ? phone.phone : undefined}>
                         <MorningAsk />
                       </li>
                     ) : null}
@@ -613,28 +627,34 @@ function NothingToShow({
   if (view === 'saved') {
     return (
       <EmptyState art="nothing" title="Nothing saved yet">
-        Save a role from your matches to keep it here. A job you add yourself is kept here too.
+        <Wide>
+          Save a role from your matches to keep it here. A job you add yourself is kept here too.
+        </Wide>
       </EmptyState>
     );
   }
   if (view === 'dismissed') {
     return (
       <EmptyState art="nothing" title="Nothing here yet">
-        Roles you mark as not for you are kept here, and you can put them back.
+        <Wide>Roles you mark as not for you are kept here, and you can put them back.</Wide>
       </EmptyState>
     );
   }
   if (view === 'outside') {
     return (
       <EmptyState title="Nothing outside your preferences">
-        Every open role we compared fits the role, place and pay you asked for.
+        <Wide>Every open role we compared fits the role, place and pay you asked for.</Wide>
       </EmptyState>
     );
   }
   return (
     <EmptyState
       art="jobs"
-      title="No open role fits your preferences right now"
+      title={
+        <>
+          No <Wide>open </Wide>role fits<Wide> your preferences right now</Wide>
+        </>
+      }
       action={
         <div className={styles.offs}>
           <ButtonLink href="/preferences" variant="primary">
@@ -646,7 +666,7 @@ function NothingToShow({
         </div>
       }
     >
-      New roles are read from company job boards through the day. Check back later.
+      <Wide>New roles are read from company job boards through the day. Check back later.</Wide>
     </EmptyState>
   );
 }

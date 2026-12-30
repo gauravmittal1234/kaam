@@ -108,6 +108,10 @@ export function MoreMenu({
         data-more
         popover={isIconOnPhone ? 'manual' : undefined}
         hidden={!isOpen}
+        onClick={(event) => {
+          // One that is done with a press answers with a notice, which the sheet would cover.
+          if ((event.target as Element).closest('[data-closes]')) setIsOpen(false);
+        }}
       >
         {children}
       </div>

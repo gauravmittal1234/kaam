@@ -4,7 +4,7 @@ import { Icon, type IconName } from './Icon';
 import styles from './EmptyState.module.css';
 
 export interface EmptyStateProps {
-  title: string;
+  title: ReactNode;
   /** One or two plain sentences: what is missing and what happens next. */
   children?: ReactNode;
   /** What the thing that is missing is: a file, a message. */

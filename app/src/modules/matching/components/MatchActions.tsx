@@ -164,6 +164,7 @@ export function NotForMeButton({
       variant={iconOnly ? 'outline' : 'ghost'}
       iconOnly={iconOnly}
       data-corner={iconOnly ? 'icon' : undefined}
+      data-closes
       aria-busy={pendingId === roleId || undefined}
       title={iconOnly ? 'Not for me' : undefined}
       aria-label={`Not for me: ${title}`}

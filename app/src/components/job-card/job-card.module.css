@@ -488,9 +488,24 @@
     flex-wrap: nowrap;
     font: var(--t-body);
   }
+  /* One line, whatever the job says of itself: the parts give way together. */
+  .meta > span {
+    flex: 0 1 auto;
+    min-width: 3ch;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .meta[data-long] > span {
+    white-space: nowrap;
+  }
   /* The checked domain of a company nobody has looked at is never cut. */
   .meta:has(> .domain) {
     flex-wrap: wrap;
+  }
+  .meta > .domain.domain {
+    flex: none;
+    max-width: 100%;
+    white-space: normal;
   }
   .meta > .name,
   .meta[data-long] > .name {
@@ -506,6 +521,14 @@
   .meta > .more > :not(b),
   .noAmount,
   .body:has(.fit) :is(.lead, .last) > :is(ul, .reasons) {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  /* What fits is not what the list is about where nothing has a verdict. */
+  .body :is(.lead, .last) [data-kind='fit'] {
     position: absolute;
     width: 1px;
     height: 1px;
@@ -528,6 +551,9 @@
   /* The colour is the word. Where the post says too little, the word stays. */
   .fit:not([data-band='thin']) > .word {
     position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
     clip-path: inset(50%);
   }
   .fit:not([data-band='thin'])::after {
@@ -595,6 +621,9 @@
     > .first
     > .fit {
     position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
     clip-path: inset(50%);
   }
 }

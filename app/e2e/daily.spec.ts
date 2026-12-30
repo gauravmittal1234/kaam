@@ -2,7 +2,7 @@ import { execFileSync } from 'node:child_process';
 import path from 'node:path';
 import { expect, test, type Page } from './test';
 import { makePdf } from '../src/test/pdf';
-import { expectNoSidewaysScroll, signInAsNew, startPitchFromJobs } from './helpers';
+import { expectNoSidewaysScroll, isPhone, signInAsNew, startPitchFromJobs } from './helpers';
 
 /** The small daily things: the morning email, rules for emails, and what stays to be done. */
 
@@ -38,9 +38,12 @@ test('the morning email is asked about once, and is changed in Preferences', asy
   await page.goto('/matches');
   const ask = page.getByTestId('picks-ask');
   // One thing at a time: on a first visit the hint comes first, and the question the next time.
-  await page.getByTestId('tip').getByRole('button', { name: 'Got it' }).click();
-  await expect(ask).toBeHidden();
-  await page.reload();
+  // A phone has no hints, so the question is there at once.
+  if (!isPhone(page)) {
+    await page.getByTestId('tip').getByRole('button', { name: 'Got it' }).click();
+    await expect(ask).toBeHidden();
+    await page.reload();
+  }
   await expect(ask).toContainText('New jobs in your inbox?');
   // The jobs come first: on a phone the first one starts in the upper half of the screen.
   await expect(page.getByTestId('match-row').first()).toBeVisible();
