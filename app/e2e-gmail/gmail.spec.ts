@@ -1,6 +1,6 @@
 import { execFileSync } from 'node:child_process';
 import path from 'node:path';
-import { expect, test, type Browser, type Page } from '@playwright/test';
+import { expect, test, type Browser, type Page } from '../e2e/test';
 import { expectNoSidewaysScroll, signInAsNew, startPitchFromJobs } from '../e2e/helpers';
 import { closeSheet, openPanel, openSend, sendPitchNow } from '../e2e/pitch-panels';
 import { FAKE_GOOGLE_URL } from '../playwright.gmail.config';

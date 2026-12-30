@@ -1,6 +1,6 @@
 import { execFileSync } from 'node:child_process';
 import path from 'node:path';
-import { expect, test, type Browser, type Page } from '@playwright/test';
+import { expect, test, type Browser, type Page } from './test';
 import { expectNoSidewaysScroll, signInAsNew, startPitchFromJobs } from './helpers';
 import { connectBrowser, sendRecording } from './notetaker-client';
 import { closeSheet, openPanel, sendPitchNow } from './pitch-panels';

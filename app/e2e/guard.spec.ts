@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './test';
 import { expectNoSidewaysScroll } from './helpers';
 
 test('an unauthenticated visit to the candidate home goes to sign-in', async ({ page }) => {

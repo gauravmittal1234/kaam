@@ -1,6 +1,6 @@
 import { execFileSync } from 'node:child_process';
 import path from 'node:path';
-import { expect, test, type Browser, type Page } from '@playwright/test';
+import { expect, test, type Browser, type Page } from './test';
 import { SITE_URL } from '../playwright.config';
 import { expectNoSidewaysScroll, fictionalEmail, readSignInCode, requestCode } from './helpers';
 
