@@ -28,6 +28,7 @@ import {
   insertMark,
   linkSession,
   listAsked,
+  loadGists,
   listMarks,
   markEdited,
   removeMark,
@@ -57,6 +58,9 @@ export interface NotesSummary {
   endedAt: Date | null;
   status: Exclude<SessionStatus, 'deleting'>;
   summaryStatus: SummaryStatus;
+  /** In a list: how many questions were asked, and the first next step. */
+  asked?: number;
+  next?: string | null;
 }
 
 export interface ConsentView {
@@ -120,7 +124,8 @@ export async function listNotes(
 ): Promise<NotesSummary[]> {
   await assertCandidate(userId);
   const [rows, names] = await Promise.all([listSessions(userId, filter), interviewNames(userId)]);
-  return rows.map((row) => summaryOf(row, names));
+  const gists = await loadGists(rows.map((row) => row.id));
+  return rows.map((row) => ({ ...summaryOf(row, names), ...gists.get(row.id) }));
 }
 
 /** Whether they have a recording or a connected browser: they keep their way in. */
@@ -364,7 +369,16 @@ export async function listAskedQuestions(
 ): Promise<AskedQuestion[]> {
   await assertCandidate(userId);
   const [rows, names] = await Promise.all([listAsked(userId, most), interviewNames(userId)]);
-  return rows.map(({ bookedInterviewId, ...row }) => {
+  // The same question from two rounds is one to practise.
+  const seen = new Set<string>();
+  const once = rows.filter(({ text }) => {
+    const key = text
+      .toLowerCase()
+      .replace(/[^\p{L}\p{N}]+/gu, ' ')
+      .trim();
+    return !seen.has(key) && seen.add(key);
+  });
+  return once.map(({ bookedInterviewId, ...row }) => {
     const interview = names({ pitchId: row.pitchId, bookedInterviewId });
     return {
       ...row,

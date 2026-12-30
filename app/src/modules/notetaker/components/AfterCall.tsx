@@ -27,6 +27,7 @@ export function AfterCall({ notes, facts }: { notes: NotesView; facts: AfterCall
   const toast = useToast();
   const { pending, error, run } = useRun();
   const [interviewId, setInterviewId] = useState('');
+  const hasQuestions = notes.points.some((point) => point.kind === 'question');
   return (
     <section aria-label="Use these notes">
       <div className={own.after}>
@@ -87,18 +88,24 @@ export function AfterCall({ notes, facts }: { notes: NotesView; facts: AfterCall
         ) : null}
         <div>
           <b>Look back on it</b>
-          <p>The questions and promises are filled in. Add how it went.</p>
+          <p>
+            {hasQuestions
+              ? 'The questions and promises are filled in. Add how it went.'
+              : 'Write down how it went while it is fresh.'}
+          </p>
           <ButtonLink size="sm" href={`/notetaker/write?from=${notes.id}`}>
             Add how it went
           </ButtonLink>
         </div>
-        <div>
-          <b>Ready for the next round</b>
-          <p>Practise what they really asked, aloud.</p>
-          <ButtonLink size="sm" href="/prep#asked">
-            Practise
-          </ButtonLink>
-        </div>
+        {hasQuestions ? (
+          <div>
+            <b>Ready for the next round</b>
+            <p>Practise what they really asked, aloud.</p>
+            <ButtonLink size="sm" href="/prep#asked">
+              Practise
+            </ButtonLink>
+          </div>
+        ) : null}
       </div>
       <Problem error={error} />
     </section>

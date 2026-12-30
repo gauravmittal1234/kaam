@@ -3,7 +3,7 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 8px 16px;
-  padding: 0 var(--pad) 12px;
+  padding: 12px var(--pad);
 }
 .find {
   flex: 1 1 160px;
@@ -380,4 +380,25 @@
 }
 .asked li > :is(button, p) {
   flex: none;
+}
+
+.gist {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 12px;
+  margin-top: 2px;
+  font: var(--t-meta);
+  color: var(--ink2);
+}
+/* A name to press is a name, without the sign for more to read. */
+.head button[popovertarget] > svg {
+  display: none;
+}
+.head button[popovertarget] {
+  min-height: 24px;
+  font: inherit;
+  color: inherit;
+}
+.head button[popovertarget]:hover {
+  text-decoration: underline;
 }

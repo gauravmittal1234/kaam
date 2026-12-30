@@ -62,7 +62,12 @@ export default async function NotetakerPage() {
       <>
         <div className={styles.comingHead}>
           <h2>Your next interview</h2>
-          {coming.length > 1 ? <Link href="/prep">See all {coming.length}</Link> : null}
+          <span>
+            {isNotetakerOn() && nearest.kind === 'interview' ? (
+              <Link href={`/notetaker/record?interview=${nearest.interview.id}`}>Record it</Link>
+            ) : null}
+            {coming.length > 1 ? <Link href="/prep">See all {coming.length}</Link> : null}
+          </span>
         </div>
         <ComingList items={[nearest]} logos={logos} now={new Date()} needsJob={new Set()} />
       </>

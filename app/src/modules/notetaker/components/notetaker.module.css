@@ -227,11 +227,14 @@
 .timeLine [data-kind='follow_up'] {
   --kind: var(--mar);
 }
-.timeLine [data-kind='role'] {
-  --kind: var(--tint-plum-text);
-}
-.timeLine [data-kind='team'] {
+.timeLine [data-kind='role'],
+.timeLine [data-kind='team'],
+.timeLine [data-kind='pay'],
+.timeLine [data-kind='process'] {
   --kind: var(--tint-teal-text);
+}
+.timeLine [data-kind='went_well'] {
+  --kind: var(--green);
 }
 .timeLine [data-kind='practice'] {
   --kind: var(--ind-band);
@@ -434,11 +437,13 @@
   font: var(--t-section);
 }
 .wordsIn {
-  padding: 20px var(--pad);
+  position: relative;
+  padding: 8px var(--pad) 20px;
 }
 @media (min-width: 961px) {
   .note[data-has-words] {
     grid-template-columns: minmax(0, 1fr) minmax(0, 420px);
+    grid-template-rows: auto 1fr;
     column-gap: 24px;
   }
   .note[data-has-words] .words {
@@ -531,6 +536,10 @@
   align-items: center;
   justify-content: space-between;
   gap: 16px;
+}
+.comingHead > span {
+  display: flex;
+  gap: 20px;
 }
 .comingHead h2 {
   font: var(--t-section);

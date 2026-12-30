@@ -73,17 +73,18 @@ const foundIn = ({ points }: NotesView) => {
   const of = (kind: string) => points.filter((point) => point.kind === kind);
   const promise = (isMine: boolean) => (point: NotesView['points'][number]) => ({
     isMine,
-    what: point.text.slice(0, LIMITS.promise),
+    // The notes speak to the person; in their own mail it is "my case study".
+    what: (isMine ? point.text.replace(/\byour\b/g, 'my') : point.text).slice(0, LIMITS.promise),
     dueOn: point.dueOn ?? null,
   });
   return {
     askedThere: of('question')
       .slice(0, LIMITS.questions)
       .map((point) => point.text.slice(0, LIMITS.question)),
-    promisedThere: [...of('follow_up').map(promise(true)), ...of('next_step').map(promise(false))].slice(
-      0,
-      LIMITS.promises,
-    ),
+    promisedThere: [
+      ...of('follow_up').map(promise(true)),
+      ...of('next_step').map(promise(false)),
+    ].slice(0, LIMITS.promises),
     learnedThere: ['role', 'team', 'pay', 'process']
       .flatMap(of)
       .map((point) => point.text)

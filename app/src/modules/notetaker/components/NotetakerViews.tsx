@@ -63,7 +63,9 @@ export function StatusBadge({ notes }: { notes: NotesSummary }) {
           ? ['red', 'Not written up']
           : notes.summaryStatus === 'pending'
             ? ['amber', 'Notes on their way']
-            : ['green', 'Ready'];
+            : notes.summaryStatus === 'ready'
+              ? ['green', 'Ready']
+              : ['neutral', notes.summaryStatus === 'failed' ? 'Transcript only' : 'No notes'];
   return <Badge tone={tone}>{words}</Badge>;
 }
 
@@ -91,6 +93,14 @@ export function NotesList({ items, label }: { items: NotesSummary[]; label: stri
                 ? ' · your microphone only'
                 : ''}
             </p>
+            {notes.asked || notes.next ? (
+              <p className={own.gist}>
+                {notes.asked ? (
+                  <span>{notes.asked === 1 ? '1 question' : `${notes.asked} questions`}</span>
+                ) : null}
+                {notes.next ? <span>Next: {notes.next}</span> : null}
+              </p>
+            ) : null}
           </div>
           <StatusBadge notes={notes} />
         </li>
@@ -141,6 +151,15 @@ const SECTIONS = KIND_ORDER.filter((kind) => kind !== 'practice').map((kind) => 
   title: KIND_TITLE[kind],
 }));
 
+/** The marks on the line, in few colours: all about the job share one. */
+const LEGEND: { title: string; of: PointKind[] }[] = [
+  { title: 'What they asked', of: ['question'] },
+  { title: 'What you said', of: ['answer'] },
+  { title: 'What comes next', of: ['next_step', 'follow_up'] },
+  { title: 'About the job', of: ['role', 'team', 'pay', 'process'] },
+  { title: 'What landed well', of: ['went_well'] },
+];
+
 /** The call as one line, with a mark where each point was said. */
 export function TimeLine({
   points,
@@ -151,10 +170,11 @@ export function TimeLine({
   transcript: TranscriptEntry[];
   lengthMs: number;
 }) {
-  const said = points.filter((point) => point.kind !== 'practice');
+  // What an AI suggests was not said at any moment.
+  const said = points.filter((point) => !['practice', 'prepare'].includes(point.kind));
   if (said.length === 0) return null;
   const end = Math.max(lengthMs, ...said.map((point) => point.quoteAtMs), 1);
-  const kinds = SECTIONS.filter(({ kind }) => said.some((point) => point.kind === kind));
+  const kinds = LEGEND.filter(({ of }) => said.some((point) => of.includes(point.kind)));
   // The ends keep a whole mark inside the line.
   const at = (ms: number) => `${(1.5 + (ms / end) * 97).toFixed(2)}%`;
   return (
@@ -177,8 +197,8 @@ export function TimeLine({
       <div className={styles.ends}>
         <span>0:00</span>
         <ul>
-          {kinds.map(({ kind, title }) => (
-            <li key={kind} data-kind={kind}>
+          {kinds.map(({ of, title }) => (
+            <li key={title} data-kind={of[0]}>
               {title}
             </li>
           ))}

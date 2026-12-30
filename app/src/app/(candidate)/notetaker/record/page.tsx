@@ -4,7 +4,7 @@ import { redirect } from 'next/navigation';
 import { PageHeader, Stack } from '@/components/ui';
 import { requirePageUser } from '@/lib/auth';
 import { isNotetakerOn, listInterviewChoices } from '@/modules/notetaker';
-import { RecordPage } from '@/modules/notetaker/components/record';
+import { RecordPage, recordStyles } from '@/modules/notetaker/components/record';
 import { pickedFrom } from '../picked';
 
 export const metadata: Metadata = {
@@ -36,7 +36,9 @@ export default async function RecordInterviewPage({
           ) : (
             <>
               Nothing to install, and nobody joins the call. Already over?{' '}
-              <Link href="/notetaker/record?how=memo">Say what you remember</Link>
+              <Link className={recordStyles.over} href="/notetaker/record?how=memo">
+                Say what you remember
+              </Link>
             </>
           )
         }

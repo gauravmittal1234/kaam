@@ -356,6 +356,22 @@ export async function listSessions(
   return rows;
 }
 
+/** What a list says of each: the questions asked, and what comes next. */
+export async function loadGists(
+  ids: number[],
+): Promise<Map<number, { asked: number; next: string | null }>> {
+  if (ids.length === 0) return new Map();
+  const { rows } = await sqlPool().query<{ id: number; asked: number; next: string | null }>(
+    `SELECT notetaker_session_id AS id,
+            (count(*) FILTER (WHERE kind = 'question'))::int AS asked,
+            (array_agg(text ORDER BY id) FILTER (WHERE kind = 'next_step'))[1] AS next
+     FROM notetaker_points WHERE notetaker_session_id = ANY($1::int[])
+     GROUP BY notetaker_session_id`,
+    [ids],
+  );
+  return new Map(rows.map(({ id, asked, next }) => [id, { asked, next }]));
+}
+
 /** A recording that was not deleted, or a browser that may still send one. */
 export async function loadHasPlace(userId: number): Promise<boolean> {
   const { rows } = await sqlPool().query<{ has: boolean }>(
