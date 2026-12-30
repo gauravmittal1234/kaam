@@ -345,7 +345,7 @@ it('sends no more than the site’s number a day', async () => {
     `WITH r AS (
        INSERT INTO roles (company_id, provider, external_id, title, description_text, apply_url,
                           india_fit, content_hash, first_seen_at, last_seen_at)
-       SELECT company_id, provider, 'copy' || n, title, description_text, '', india_fit,
+       SELECT company_id, provider, 'copy' || n, title, description_text, apply_url, india_fit,
               content_hash, first_seen_at, last_seen_at
        FROM roles, generate_series(1, 25) n WHERE id = $3 RETURNING id)
      INSERT INTO apply_tasks (user_id, role_id, site, url, state, version, approved_at, submitted_at)
