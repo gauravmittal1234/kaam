@@ -66,7 +66,7 @@ export default async function FriendInvitePage({ params }: Props) {
         <main id="main" tabIndex={-1} className={styles.main}>
           <div className={styles.say}>
             <p className={styles.pair} aria-hidden="true">
-              <span>{initialsFor(name)}</span>
+              <span>{invite.inviterName ? initialsFor(name) : <Icon name="user" />}</span>
               <i />
               <span>You</span>
             </p>

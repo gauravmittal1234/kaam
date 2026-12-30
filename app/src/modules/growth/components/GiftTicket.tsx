@@ -40,7 +40,7 @@ export function GiftTicket({
         {side === 'friend' ? 'When you send' : 'When your friend sends'} a first pitch. On top of
         what is free, to use at any time.
         {side === 'friend'
-          ? ` ${other} gets theirs for up to ${REWARDED_FRIENDS_A_YEAR} friends a year.`
+          ? ` ${friend ?? 'Your friend'} gets theirs for up to ${REWARDED_FRIENDS_A_YEAR} friends a year.`
           : ''}
       </small>
     </div>

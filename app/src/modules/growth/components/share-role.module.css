@@ -68,6 +68,10 @@
   font-weight: 600;
   color: var(--green);
 }
+/* Said aloud when it fills, so it stays in the page, but it takes no room. */
+.ways span:empty {
+  position: absolute;
+}
 .brought {
   margin-top: auto;
   padding-top: 28px;

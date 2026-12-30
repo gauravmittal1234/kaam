@@ -333,6 +333,7 @@ describe('a friend brings a friend', () => {
       [asha],
     );
     expect(uses.map(({ gift }) => gift)).toEqual([false, false, false, false, false, true, true]);
+    expect((await getAllowance({ userId: asha }, 'pitch', { now: days(1) })).usedThisMonth).toBe(7);
     await expect(takeOneIn(asha, 'pitch:8')).rejects.toThrow(/and the 2 you were given/);
   });
 

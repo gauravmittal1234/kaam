@@ -69,6 +69,19 @@ test('a friend comes by an invite and sends a pitch, and its page brings somebod
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(/^Asha invited you to Rolish$/);
   await expect(page.locator('body')).not.toContainText('Asha Sample');
   await expect(page.getByText('Asha will see')).toBeVisible();
+  // The example is whole at once on a large screen, and a phone has one thing to do.
+  const example = page.getByRole('complementary');
+  if (page.viewportSize()!.width > 800) {
+    await expect(example).toContainText('Example');
+    expect(
+      await example.evaluate(
+        (node) =>
+          node.getAnimations({ subtree: true }).filter((one) => 'animationName' in one).length,
+      ),
+    ).toBe(0);
+  } else {
+    await expect(example).toBeHidden();
+  }
   await look(page, 'invite');
   await page.getByRole('link', { name: /Join with Asha/ }).click();
   await expect(page).toHaveURL(/\/sign-in$/);

@@ -275,6 +275,12 @@ test('a hiring user checks their work email, posts a role, and a candidate finds
   await expect(row).toHaveCount(1);
   await expect(row).toContainText('Asha Sample');
   await expect(row).toContainText('Applied through Rolish');
+  // Somebody has applied, so sharing it is one row until it is asked for.
+  const sharing = hiring.page.getByTestId('share-role');
+  await expect(sharing.getByRole('textbox')).toHaveCount(0);
+  await sharing.getByRole('button', { name: 'Share' }).click();
+  await expect(sharing.getByRole('textbox')).toBeVisible();
+  await expectNoSidewaysScroll(hiring.page);
   await expect(hiring.page.getByRole('region', { name: 'New', exact: true })).toContainText('1');
   // And among everyone who applied, by role and by stage, with a badge in the navigation.
   await hiring.page.goto(`/hiring/applicants?role=${roleId}&stage=new`);
