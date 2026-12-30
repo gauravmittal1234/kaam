@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { getConfig } from '@/lib/config';
 import { getCompanyLogos } from '@/modules/companies';
 import {
   getCompanyRole,
@@ -37,6 +38,7 @@ export default async function NewRolePage({
     <RoleFormView
       company={account.company ?? { name: 'Your company', isReviewed: false }}
       logo={logos.get(actor.companyId)}
+      isListingAsked={getConfig().areJobPagesOn}
       person={user.id}
       from={from && !from.isEditable ? from : undefined}
       isFirst={!roles.some((role) => role.isEditable)}

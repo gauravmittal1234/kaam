@@ -121,6 +121,15 @@ printf 'postgres://nobody:wrong@localhost:5432/none' | refused sudo rolish set D
 [ "$(get "$APP/api/health")" = '{"ok":true}' ] || die 'the app did not survive'
 printf 'asha.invited@example.test,ravi.invited@example.test' | sudo rolish set INVITED_EMAILS
 sudo grep -c '^INVITED_EMAILS=' /etc/rolish/rolish.env | has -x 1 || die 'the setting is there twice'
+get -o /dev/null -w '%{http_code}' "$SITE/open-jobs" | has '^404' || die 'the job pages are there while they are off'
+printf 1 | sudo rolish set JOB_PAGES_ENABLED
+for _ in $(seq 20); do get -o /dev/null -w '%{http_code}' "$SITE/open-jobs" | has '^200' && break; sleep 2; done
+get -o "$work/jobs" -D "$work/jobs-heads" -w '%{http_code}' "$SITE/open-jobs" | has '^200' || die 'the job pages do not answer'
+[ "$(grep -ci '^x-content-type-options:' "$work/jobs-heads")" = 1 ] || die 'a header of the job pages is sent twice'
+get -o /dev/null -w '%{http_code}' "$SITE/open-jobs/sitemap.xml" | has '^200' || die 'the job pages have no sitemap'
+get -o /dev/null -w '%{redirect_url}' "$APP/open-jobs" | has "^$SITE/open-jobs" || die 'the job pages stand on two addresses'
+get "$SITE/" | has -i '<title>' || die 'the website is gone with the job pages on'
+printf 0 | sudo rolish set JOB_PAGES_ENABLED
 sudo rolish staff add ravi.invited@example.test 'Ravi Sample'
 sudo rolish staff list | has 'Staff: 1' || die 'the staff command does not work'
 

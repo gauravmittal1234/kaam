@@ -1,7 +1,7 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { STAFF_COOKIE } from '@/lib/auth/staff-cookie';
 import { PATH_HEADER } from '@/lib/auth/shared-job';
-import { buildCsp, securityHeaders } from '@/lib/security-headers';
+import { buildCsp, DOCUMENT_CSP, securityHeaders } from '@/lib/security-headers';
 
 /**
  * Runs before every page request: sets the security headers, with a fresh nonce
@@ -44,6 +44,12 @@ export function proxy(request: NextRequest): NextResponse {
   if (/^\/r\//.test(request.nextUrl.pathname)) {
     response.headers.set('Referrer-Policy', 'no-referrer');
     response.headers.set('Cache-Control', 'private, no-store');
+  }
+  // Pages about open jobs: plain documents on the website's address, with its own files only.
+  if (/^\/open-jobs(\/|$)/.test(request.nextUrl.pathname)) {
+    response.headers.set('Content-Security-Policy', DOCUMENT_CSP);
+    // On the website's own address "includeSubDomains" would speak for every other one as well.
+    if (!isDev) response.headers.set('Strict-Transport-Security', 'max-age=31536000');
   }
   // Google's answer carries a code in the address. These headers win over the route's own.
   if (request.nextUrl.pathname === '/api/gmail/callback') {

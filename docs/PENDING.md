@@ -29,7 +29,7 @@ Nothing here stops the private testing. It is in the order it matters.
 10. Google Search Console: look in a day or two whether the sitemap was read. Do not delete its record at GoDaddy.
 11. The Chrome Web Store account is declared **non-trader**. Change it to trader before an extension is listed; that shows a legal name, phone and address publicly.
 12. Press **Disconnect** once at the end of the Gmail test, and say yes to one test alert email from the server.
-13. Switches that are off, for you to open: `CHECK_ENABLED` ("Is this job real?"), `PREVIEW_ENABLED` (open jobs without an account), `PREVIEW_RESUME_ENABLED`, and `INVITE_REQUESTS_ENABLED` ("Ask for an invite" on the website, which keeps people's email addresses).
+13. Switches that are off, for you to open: `CHECK_ENABLED` ("Is this job real?"), `PREVIEW_ENABLED` (open jobs without an account), `PREVIEW_RESUME_ENABLED`, `JOB_PAGES_ENABLED` (open jobs, companies and the monthly hiring report at rolish.in/open-jobs, for search engines: steps in `docs/SERVER.md`), and `INVITE_REQUESTS_ENABLED` ("Ask for an invite" on the website, which keeps people's email addresses).
 14. The list of recently funded startups needs a look every week, about 45 minutes (`docs/RAISED_LIST.md`). After 14 days the page says it is old.
 15. The free AWS plan ends about 27 June 2027. Upgrade before that or the server closes.
 16. An accountant's look at the in-hand salary calculator, before many people trust it.
