@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto';
 import { getDb } from '@/lib/db';
 import { getLogger } from '@/lib/logger';
+import { experienceYears } from '@/lib/work-years';
 import { getCompany } from '@/modules/companies';
 import type { DbOrTx } from '@/lib/db';
 import { errors } from '@/lib/errors';
@@ -43,6 +44,7 @@ const PAGE = 500;
 /** Scores roles for one candidate. Null: their profile or preferences are not there yet. */
 async function scorerFor(
   userId: number,
+  now: Date,
 ): Promise<((role: MatchableRole) => Promise<ComputedMatch>) | null> {
   const [profile, preferences] = await Promise.all([
     getConfirmedProfile(userId),
@@ -51,6 +53,7 @@ async function scorerFor(
   if (!profile || !preferences.isSaved) return null;
   const { minimumPayInr } = await getOwnPay(userId);
   const skills = profile.skills.map((skill) => skill.name);
+  const years = experienceYears(profile, now);
 
   const companies = new Map<number, ScoreInput['company']>();
   const companyFacts = async (companyId: number) => {
@@ -68,7 +71,7 @@ async function scorerFor(
   };
   return async (role) => {
     const scored = scoreRole({
-      profile: { skills },
+      profile: { skills, years },
       preferences,
       minimumPayInr,
       role,
@@ -96,7 +99,7 @@ export async function matchAddedRole(
   role: MatchableRole,
   now: Date,
 ): Promise<void> {
-  const score = await scorerFor(userId);
+  const score = await scorerFor(userId, now);
   if (!score)
     throw errors.validation('Confirm your profile and say what you are looking for first.');
   await writeAddedMatch(tx, userId, await score(role), now);
@@ -110,7 +113,7 @@ export async function scoreUnsaved(
   userId: number,
   role: MatchableRole,
 ): Promise<ComputedMatch | null> {
-  const score = await scorerFor(userId);
+  const score = await scorerFor(userId, new Date());
   return score ? score(role) : null;
 }
 
@@ -124,7 +127,7 @@ export async function scoreSharedRoles(
   roleIds: number[],
 ): Promise<ComputedMatch[]> {
   if (roleIds.length === 0) return [];
-  const score = await scorerFor(userId);
+  const score = await scorerFor(userId, new Date());
   if (!score) return [];
   return Promise.all((await listSharedRolesById(roleIds)).map(score));
 }
@@ -139,7 +142,7 @@ export async function recomputeMatchesForUser(
   // is held, so of two that overlap, the one that writes last read the newer profile.
   const done = await getDb().transaction(async (tx) => {
     await lockCandidateMatches(tx, userId);
-    const score = await scorerFor(userId);
+    const score = await scorerFor(userId, now);
     if (!score) return null;
 
     const matches: ComputedMatch[] = [];

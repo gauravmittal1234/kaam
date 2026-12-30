@@ -62,6 +62,7 @@ export {
   type ScoreInput,
   type SkillReading,
 } from './score';
+export { isForFreshers, levelFor, readYears, type YearsAsked } from './years';
 export {
   evidencePairs,
   postingSections,

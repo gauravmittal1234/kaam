@@ -291,11 +291,14 @@ function choose(all: Found[]): YearsAsked | null {
 
 // --- in words --------------------------------------------------------------------------------
 
-const yearsText = (years: number) => (years === 1 ? '1 year' : `${years} years`);
+export const yearsText = (years: number) => (years === 1 ? '1 year' : `${years} years`);
+
+/** Nothing but "freshers welcome": no number of years to compare with. */
+export const isForFreshers = ({ min, max }: YearsAsked): boolean => min === 0 && !max;
 
 /** "Asks for 3 to 5 years.", "Open to freshers." */
 export const asksText = ({ min, max }: YearsAsked): string =>
-  min === 0 && !max
+  isForFreshers({ min, max })
     ? 'Open to freshers.'
     : max === null || max === min
       ? `Asks for ${yearsText(min)}.`

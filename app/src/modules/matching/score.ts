@@ -2,6 +2,7 @@ import { ENGAGEMENT_LABEL, engagementText, workKindOf, type Engagement } from '@
 import type { Preferences } from '@/modules/profile';
 import { indiaCityOf, type MatchableRole } from '@/modules/roles';
 import { scoreCeiling, type Dimension, type MatchReason, type ReasonKind } from './types';
+import { asksText, isForFreshers, levelFor, readYears, yearsText, type YearsAsked } from './years';
 
 /**
  * Scores one role for one candidate with fixed rules. No AI, no randomness: the same
@@ -23,7 +24,8 @@ export const WEIGHTS: Record<Dimension, number> = {
 };
 
 export interface ScoreInput {
-  profile: { skills: string[] };
+  /** `years`: whole years of work. Null or left out: the profile does not say. */
+  profile: { skills: string[]; years?: number | null };
   preferences: Preferences;
   /** The candidate's own minimum, whole rupees a year. Never written into a reason. */
   minimumPayInr: number | null;
@@ -31,6 +33,8 @@ export interface ScoreInput {
   company: { industry: string | null; fundingStage: string | null; sizeBand: string | null };
   /** What `readSkills` found, when the posting was read before: its text is not searched again. */
   reading?: SkillReading;
+  /** What `readYears` found, for the same reason. Null: the posting does not say. */
+  asks?: YearsAsked | null;
 }
 
 /** Which of somebody's skills a posting names, and which common ones it names that they lack. */
@@ -73,7 +77,7 @@ const FAMILIES: [string, RegExp][] = [
   ],
   [
     'engineering',
-    /\b(engineer\w*|developer|sde|swe|programmer|architect|devops|sre|qa|tester|tech(nical)? lead)\b/,
+    /\b(engineer\w*|developer|sde|sdet|swe|mts|member of technical staff|programmer|architect|devops|sre|qa|tester|tech(nical)? lead)\b/,
   ],
   [
     'product',
@@ -94,8 +98,12 @@ const FAMILIES: [string, RegExp][] = [
   ],
 ];
 
+/** "SDE3" and "SDE-3" are "sde 3": one spelling for every rule below. */
+const spaced = (title: string) =>
+  title.toLowerCase().replace(/\b(sde|sdet|swe|mts)[-_]?(?=[1-5iv]+\b)/g, '$1 ');
+
 export function roleFamilyOf(title: string): string | null {
-  const text = title.toLowerCase();
+  const text = spaced(title);
   for (const [family, pattern] of FAMILIES) if (pattern.test(text)) return family;
   return null;
 }
@@ -123,11 +131,27 @@ const LEVELS: [number, RegExp][] = [
   [1, /\b(junior|jr|associate|assistant|entry|graduate|fresher)\b/],
 ];
 
-/** 0 (internship) to 6 (executive). A title with no level word is mid (2). */
+/**
+ * The number after the name of a job: "SDE 3", "Software Engineer II", "Analyst (III)". Not a
+ * number of years, openings or anything else that is counted.
+ */
+const NUMBERED =
+  /\b(?:sde|sdet|swe|mts|engineer|developer|programmer|analyst|scientist|designer|manager|consultant|specialist|tester|accountant|writer|pm|qa|(?:in|of) test|technical staff) ?[-–—,(/]? ?(iii|ii|iv|i|v|[1-5])\b(?! ?(?:[-–—+.,/]|to\b) ?\d| ?\+| ?(?:years?|yrs?|months?|days?|positions?|openings?|roles?|vacanc\w+|x|shifts?)\b)/;
+/** "Software Engineer, Payments III": Roman, and the last word. */
+const NUMBERED_LAST = /\b(?:engineer|developer|analyst|scientist|designer)\b.* (iii|ii|iv)\)?$/;
+const LEVEL_OF_NUMBER: Record<string, number> = {
+  ...{ i: 1, ii: 2, iii: 3, iv: 4, v: 4 },
+  ...{ 1: 1, 2: 2, 3: 3, 4: 4, 5: 4 },
+};
+
+/** 0 (internship) to 6 (executive). A title with no level word or number is mid (2). */
 export function levelOf(title: string): number {
-  const text = title.toLowerCase();
-  for (const [level, pattern] of LEVELS) if (pattern.test(text)) return level;
-  return 2;
+  const text = spaced(title).replace(/\s+/g, ' ').trim();
+  // Here "staff" is everybody, not a level.
+  const words = text.replace(/\bmembers? of (?:the )?technical staff\b/, 'mts');
+  for (const [level, pattern] of LEVELS) if (pattern.test(words)) return level;
+  const number = (NUMBERED.exec(words) ?? NUMBERED_LAST.exec(words))?.[1];
+  return number === undefined ? 2 : (LEVEL_OF_NUMBER[number] ?? 2);
 }
 
 // ---------------------------------------------------------------------------
@@ -143,8 +167,8 @@ const LEVEL_WORDS = new Set(
 function coreTokens(title: string): string[] {
   return [
     ...new Set(
-      title
-        .toLowerCase()
+      spaced(title)
+        .replace(/\b(?:sde|swe)\b/g, 'software engineer')
         .split(/[^a-z0-9+#&]+/)
         .filter((token) => token && !LEVEL_WORDS.has(token)),
     ),
@@ -363,6 +387,42 @@ export function readSkills(
 const list = (values: string[]) => values.join(', ');
 
 // ---------------------------------------------------------------------------
+// Years of work
+// ---------------------------------------------------------------------------
+
+/** What is left of a score when two years are missing. Each further year takes some more. */
+const REACH_SHORT = 0.75;
+const REACH_PER_YEAR = 0.1;
+const REACH_LEAST = 0.4;
+/** Somebody with many years, in a job that names an upper end far below them. */
+const REACH_OVER = 0.9;
+/** "5+ years" gives no upper end: this many more is still such a job. */
+const OPEN_END = 5;
+
+/** "Asks for 5 years. You have 4.", "Open to freshers. You have 2 years." */
+const yearsReason = (asks: YearsAsked, years: number) =>
+  `${asksText(asks)} You have ${
+    years === 0 ? 'less than a year' : isForFreshers(asks) ? yearsText(years) : years
+  }.`;
+
+/** One year short is a small gap. Two or more is a job for somebody else, however well it fits. */
+function compareYears(
+  asks: YearsAsked,
+  years: number,
+): { share: number; kind: 'fit' | 'gap'; reachOf: number } {
+  const short = asks.min - years;
+  if (short >= 2) {
+    const reachOf = Math.max(REACH_LEAST, REACH_SHORT - REACH_PER_YEAR * (short - 2));
+    return { share: 0, kind: 'gap', reachOf };
+  }
+  if (short === 1) return { share: 0.6, kind: 'gap', reachOf: 1 };
+  const over = years - (asks.max ?? asks.min + OPEN_END);
+  if (over <= 2) return { share: 1, kind: 'fit', reachOf: 1 };
+  if (over <= 4) return { share: 0.5, kind: 'gap', reachOf: 1 };
+  return { share: 0.2, kind: 'gap', reachOf: asks.max === null ? 1 : REACH_OVER };
+}
+
+// ---------------------------------------------------------------------------
 // Scoring
 // ---------------------------------------------------------------------------
 
@@ -371,6 +431,8 @@ export function scoreRole(input: ScoreInput): ScoreResult {
   const reasons: MatchReason[] = [];
   let earned = 0;
   let possible = 0;
+  /** Under 1 when the job is for somebody with clearly more, or far fewer, years of work. */
+  let reach = 1;
   const add = (dimension: Dimension, share: number | null, kind: ReasonKind, text: string) => {
     reasons.push({ kind, dimension, text });
     // `null`: nothing to compare, so the dimension is left out of the total.
@@ -453,25 +515,55 @@ export function scoreRole(input: ScoreInput): ScoreResult {
     });
   }
 
-  // --- Level ------------------------------------------------------------------
-  const level = levelOf(role.title);
-  const wantedLevels = preferences.roleTitles.map(levelOf);
-  if (wantedLevels.length > 0) {
-    const nearest = wantedLevels.reduce((best, each) =>
-      Math.abs(each - level) < Math.abs(best - level) ? each : best,
-    );
-    const distance = Math.abs(nearest - level);
+  // --- Years of work, and level by the title where they are not known -----------
+  const years = input.profile.years ?? null;
+  const asks = input.asks === undefined ? readYears(role) : input.asks;
+  if (asks && years !== null) {
+    const { share, kind, reachOf } = compareYears(asks, years);
+    reach = reachOf;
+    add('seniority', share, kind, yearsReason(asks, years));
+  } else {
+    const level = levelOf(role.title);
     const name = LEVEL_NAMES[level] as string;
-    if (distance === 0) {
-      add('seniority', 1, 'fit', `${name} level, the same as a role you asked for.`);
-    } else {
+    const wantedLevels = preferences.roleTitles.map(levelOf);
+    // Somebody who asked for that level by name knows best, unless they have only just started.
+    const isTooHigh =
+      years !== null &&
+      level - levelFor(years) >= 2 &&
+      (years < 2 || !wantedLevels.includes(level));
+    if (isTooHigh) {
+      reach = REACH_SHORT;
+      add('seniority', 0, 'gap', `${name} level, usual for more years than you have.`);
+    } else if (wantedLevels.length > 0) {
+      const nearest = wantedLevels.reduce((best, each) =>
+        Math.abs(each - level) < Math.abs(best - level) ? each : best,
+      );
+      const distance = Math.abs(nearest - level);
+      if (distance === 0) {
+        add('seniority', 1, 'fit', `${name} level, the same as a role you asked for.`);
+      } else {
+        add(
+          'seniority',
+          distance === 1 ? 0.6 : distance === 2 ? 0.2 : 0,
+          'gap',
+          `${name} level, which is ${level < nearest ? 'below' : 'above'} the roles you asked for (${(LEVEL_NAMES[nearest] as string).toLowerCase()}).`,
+        );
+      }
+    }
+    if (asks) {
       add(
         'seniority',
-        distance === 1 ? 0.6 : distance === 2 ? 0.2 : 0,
-        'gap',
-        `${name} level, which is ${level < nearest ? 'below' : 'above'} the roles you asked for (${(LEVEL_NAMES[nearest] as string).toLowerCase()}).`,
+        null,
+        'note',
+        `${asksText(asks)} Your profile does not say how many you have.`,
       );
+    } else if (years !== null) {
+      add('seniority', null, 'note', 'The posting does not say how many years.');
     }
+  }
+  if (reach < 1) {
+    const gap = reasons.find((each) => each.dimension === 'seniority');
+    if (gap) gap.isFar = true;
   }
 
   // --- Place ------------------------------------------------------------------
@@ -575,7 +667,9 @@ export function scoreRole(input: ScoreInput): ScoreResult {
   }
 
   const total = () =>
-    possible > 0 ? Math.min(scoreCeiling(reasons), Math.round((100 * earned) / possible)) : 0;
+    possible > 0
+      ? Math.min(scoreCeiling(reasons), Math.round((100 * reach * earned) / possible))
+      : 0;
   const isOutside = () => reasons.some((reason) => reason.kind === 'outside');
   const withoutPay = { scoreWithoutPay: total(), isOutsideWithoutPay: isOutside() };
 
