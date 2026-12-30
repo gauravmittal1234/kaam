@@ -73,7 +73,9 @@ it('never builds a site with a form while a legal setting is missing or the noti
 it('leaves the form off the committed site, and shows no gap on any page', () => {
   for (const name of readdirSync(SITE).filter((file) => file.endsWith('.html'))) {
     const page = readFileSync(path.join(SITE, name), 'utf8');
-    expect(page, name).not.toMatch(/<form|not set|\[[A-Za-z]/);
+    // The free tools have forms that stay in the browser. One with an address sends something.
+    expect(page, name).not.toMatch(/<form[^>]*\saction=|not set/);
+    expect(page.replace(/<(script|style)\b.*?<\/\1>/gs, ''), name).not.toMatch(/>[^<]*\[[A-Za-z]/);
   }
 });
 

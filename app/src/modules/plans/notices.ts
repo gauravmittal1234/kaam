@@ -3,7 +3,9 @@ import { first, sqlPool } from '@/lib/db/tx';
 import { getLogger } from '@/lib/logger';
 import { paymentsMode } from '@/lib/payments-mode';
 import { getPorts } from '@/ports/registry';
-import type { PassRow } from './passes';
+import type { EndReason } from './founding';
+import { passPath, type PassRow } from './passes';
+import { FOUNDING } from './plans';
 import { formatRupees, lastDayOf, planName, testMark } from './words';
 
 /** Emails about a pass, to who paid. One that cannot be sent is logged and undoes nothing. */
@@ -42,7 +44,44 @@ export const tellEnding = (pass: PassRow) =>
     text: `Nothing renews and nothing is charged. What you made stays yours to open and use, and what is free each month goes on. If you want more after that day, you can buy another pass whenever you like.`,
   });
 
-async function tell(pass: PassRow, { subject, text }: { subject: string; text: string }) {
+const FOUNDING_AFTER =
+  'Nothing is charged then or later. What you made stays open to use, and what is free each month goes on.';
+
+export const tellFoundingOn = (pass: PassRow, mayBeNamed: boolean) =>
+  tell(pass, {
+    subject: 'The founding offer is on for your team',
+    text: `Your team has what two 90-day team passes add, until the end of ${lastDayOf(pass)}, and pays nothing. In return each applicant gets an answer within ${FOUNDING.replyDays} working days. ${
+      mayBeNamed
+        ? 'You said that Rolish may name your company. You can take that back on the plan page at any time.'
+        : 'Rolish does not name your company. You can change that on the plan page.'
+    } It ends by itself, and we write to you ${FOUNDING.remindDaysBefore} days before.`,
+    path: '/hiring/plans',
+  });
+
+export const tellFoundingEnds = (pass: PassRow) =>
+  tell(pass, {
+    subject: `Your founding offer ends on ${lastDayOf(pass)}`,
+    text: `The six months are nearly over. ${FOUNDING_AFTER} If your team wants more after that day, you can choose a pass whenever you like.`,
+    path: '/hiring/plans',
+  });
+
+export const tellFoundingEnded = (pass: PassRow, reason: EndReason) =>
+  tell(pass, {
+    subject: 'Your founding offer has ended',
+    text: `${WHY_ENDED[reason]} ${FOUNDING_AFTER} If you think this is wrong, reply to this email and a person at Rolish reads it.`,
+    path: '/hiring/plans',
+  });
+
+const WHY_ENDED: Record<EndReason, string> = {
+  no_replies: `We ended it today, because applicants waited longer than ${FOUNDING.replyDays} working days for an answer.`,
+  company_asked: 'We ended it today, as your team asked.',
+  misuse: 'We ended it today, because of how it was used.',
+};
+
+async function tell(
+  pass: PassRow,
+  { subject, text, path }: { subject: string; text: string; path?: string },
+) {
   try {
     const person = first(
       await sqlPool().query<{ email: string }>(
@@ -52,12 +91,12 @@ async function tell(pass: PassRow, { subject, text }: { subject: string; text: s
     );
     if (!person) return;
     const { appName, appUrl } = getConfig();
-    const path = `${pass.companyId === null ? '' : '/hiring'}/plans/passes/${pass.id}`;
+    const page = path ?? passPath(pass.id, pass.companyId);
     await getPorts().notify.send({
       channel: 'email',
       to: person.email,
       subject,
-      body: `${text}\n\nOpen it: ${appUrl}${path}\n\n${appName}`,
+      body: `${text}\n\nOpen it: ${appUrl}${page}\n\n${appName}`,
     });
   } catch (error) {
     getLogger().warn('plans.notice_not_sent', { passId: pass.id, err: error });

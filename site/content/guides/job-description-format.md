@@ -14,7 +14,7 @@ related: /guides/mails-to-candidates/, /guides/job-sites-in-india/, /guides/curr
 -->
 ## The sample
 
-This one is for a customer support lead. The company is invented. The same six parts work for most office jobs.
+This example is for a customer support lead. The same six parts work for most office jobs.
 
 ```mail post
 Subject: Customer support lead, Pune, ₹9 to 12 lakh a year

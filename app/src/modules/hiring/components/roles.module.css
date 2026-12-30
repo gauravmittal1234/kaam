@@ -274,7 +274,13 @@
   gap: 16px 32px;
   padding: 20px var(--pad);
 }
-.lookStart > div {
+.lookStart > .lookGo {
+  flex: 0 1 320px;
+  display: grid;
+  justify-items: start;
+  gap: 12px;
+}
+.lookStart > div:first-child {
   flex: 1 1 320px;
 }
 .lookStart h3 {

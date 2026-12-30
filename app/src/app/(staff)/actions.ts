@@ -31,7 +31,15 @@ import {
   suspendInsider,
 } from '@/modules/insiders';
 import { formatPaise } from '@/modules/insiders/constants';
-import { answerRefund, formatRupees } from '@/modules/plans';
+import { retryProblem, settleByHand } from '@/modules/payment-problems';
+import {
+  answerRefund,
+  END_REASONS,
+  endFounding,
+  fixPassPayment,
+  formatRupees,
+  type EndReason,
+} from '@/modules/plans';
 import { settleInvitationReport } from '@/modules/people';
 import { allowPublicPage, BLOCK_REASONS, blockPublicPage } from '@/modules/public-pages';
 import {
@@ -574,6 +582,74 @@ const paise = z
   .string()
   .regex(/^\d{1,9}$/, 'That amount is not right.')
   .transform(Number);
+
+/** Look for the money, or ask for the refund, once more. */
+export async function retryPaymentAction(
+  _previous: StaffFormState,
+  formData: FormData,
+): Promise<StaffFormState> {
+  return runDecision(z.object({ problemId: id }), formData, {
+    entry: ({ problemId }) => ({
+      action: 'payment_problem.retry',
+      subjectType: 'payment_problem',
+      subjectId: problemId,
+    }),
+    work: ({ problemId }, by) => retryProblem(problemId, { by, fixers: { pass: fixPassPayment } }),
+  });
+}
+
+/** Somebody saw to it in the payment dashboard, or there is nothing to see to. */
+export async function settlePaymentAction(
+  _previous: StaffFormState,
+  formData: FormData,
+): Promise<StaffFormState> {
+  return runDecision(
+    z.object({
+      problemId: id,
+      how: z.enum(['sent_by_hand', 'nothing_owed'], 'Choose what was done.'),
+    }),
+    formData,
+    {
+      needsConfirmation: true,
+      entry: ({ problemId, how }) => ({
+        action: 'payment_problem.settle',
+        subjectType: 'payment_problem',
+        subjectId: problemId,
+        detail: { how },
+      }),
+      work: async ({ problemId, how }, by) => {
+        await settleByHand(problemId, how, { by });
+        return 'It is off the list.';
+      },
+    },
+  );
+}
+
+export async function endFoundingAction(
+  _previous: StaffFormState,
+  formData: FormData,
+): Promise<StaffFormState> {
+  return runDecision(
+    z.object({
+      companyId: id,
+      reason: z.enum(Object.keys(END_REASONS) as [EndReason, ...EndReason[]], 'Choose a reason.'),
+    }),
+    formData,
+    {
+      needsConfirmation: true,
+      entry: ({ companyId, reason }) => ({
+        action: 'founding.end',
+        subjectType: 'company',
+        subjectId: companyId,
+        detail: { reason },
+      }),
+      work: async ({ companyId, reason }, by) => {
+        await endFounding(companyId, { by, reason });
+        return `The founding offer of company ${companyId} has ended.`;
+      },
+    },
+  );
+}
 
 export async function answerRefundAction(
   _previous: StaffFormState,

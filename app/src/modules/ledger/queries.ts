@@ -90,6 +90,23 @@ export async function loadRefundsToSend(about: string, limit: number) {
   return rows;
 }
 
+export async function loadRefundsSent(reference: string) {
+  const { rows } = await sqlPool().query<{
+    transactionId: number;
+    reference: string;
+    amountPaise: number;
+  }>(
+    `SELECT t.id AS "transactionId", t.reference, -e.amount_paise AS "amountPaise"
+     FROM ledger_entries e JOIN ledger_transactions t ON t.id = e.ledger_transaction_id
+     WHERE e.account = 'refunds_due' AND e.amount_paise < 0 AND t.reference = $1
+       AND EXISTS (SELECT 1 FROM ledger_transactions p
+                   WHERE p.idempotency_key = 'refund:' || t.id || ':paid')
+     ORDER BY t.id`,
+    [reference],
+  );
+  return rows;
+}
+
 export async function loadPayoutLines(userId: number, limit: number) {
   const { rows } = await sqlPool().query<{
     reference: string;

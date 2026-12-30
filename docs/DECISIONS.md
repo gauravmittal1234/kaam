@@ -749,3 +749,11 @@
 | 817 | The panel does not fill in forms. It gives each answer to copy, and pay only on a press | A wrong answer in somebody's name is worse than a copied one, and filling needs access to every site | Yes |
 | 818 | The extension is called "Rolish: save and follow jobs". Other sites are named only as places it works, with a line that we are not connected with them | The store refuses names that suggest somebody else stands behind them | Yes |
 | 819 | The panel may be used 400 times an hour by one person, and its texts are limited in length on the server | A stolen token must not empty an account or fill the database | Yes |
+| 790 | Your plan and choosing a plan are two pages on each side | What you have and what you could buy are two questions. One page answered neither well | Yes |
+| 791 | The founding offer is built behind its own setting, `FOUNDING_OFFER`, off by default, and shown nowhere while off | The founder agreed to the prices and not to this offer | Yes |
+| 792 | If it is ever turned on: a company gets twice the extras of the 90-day pass over six months. Naming it is optional and changes nothing about the offer. A place that ended is not given out again | Six months hold two such passes. A name given under pressure is not consent. The count of 100 stays true | Yes |
+| 793 | A payment that needs a person stands on a staff list until it is settled | A log line is seen by nobody | Yes |
+| 794 | At most 10 purchases started in 24 hours for one person or team | Nobody needs more, and each asks the payment service for an order | Yes |
+| 795 | The refund rule is one sentence everywhere: a pass nobody has used is refunded in full within 7 days. After that people may still ask, and the receipt says that a person decides | The founder's rule. A promise worded twice becomes two promises | Yes |
+| 796 | At a limit we show what they made, what happens if they do nothing, and one price. No countdown and no choice made for them | People should be able to say no and lose nothing | Yes |
+| 797 | People who joined before plans opened keep what they had, and can see and buy passes too | They may want one, and hiding the page would look like a fault | Yes |

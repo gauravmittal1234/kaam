@@ -38,6 +38,7 @@ The build stops on a company with a missing link, date or job. It does NOT stop 
 since that would hold up every other page: the page says that it is old instead.
 """
 import collections, datetime, html, json, os, re
+import plans
 HERE = os.path.dirname(os.path.abspath(__file__))
 esc = lambda words: html.escape(words, quote=False)
 def load(*path):
@@ -69,6 +70,10 @@ def faults(slug, p):
         if row['us'] not in COMPARE.get('rolish', p)['facts']: out.append(f'row "{row["label"]}" asks for the Rolish fact "{row["us"]}"')
     return out
 COMPARE = {name[:-5]: load('logic', 'compare', name) for name in sorted(os.listdir(os.path.join(HERE, 'logic', 'compare'))) if name.endswith('.json')}
+# Our own prices show only when they are open: a fact may have other words for then. See plans.py.
+for _fact in COMPARE['rolish']['facts'].values():
+    _words = _fact.pop('open', '')
+    if _words and plans.PRICES_OPEN: _fact['say'] = re.sub(r'\{([\w-]+)\}', lambda m: plans.rupees(next(p['price'] for p in plans.PLANS if p['key'] == m[1])), _words)
 for _slug, _p in COMPARE.items():
     if faults(_slug, _p): raise SystemExit(f'The site was not built. site/logic/compare/{_slug}.json: ' + '; '.join(faults(_slug, _p)))
 
@@ -174,7 +179,7 @@ def resume(key):
             rows.append(head + (f'<ul>{"".join(f"<li>{esc(l)}</li>" for l in item["lines"])}</ul>' if item.get('lines') else ''))
         inner = ''.join(rows)
         return f'<h4>{esc(s["title"])}</h4>' + (f'<ul>{inner}</ul>' if isinstance(s['items'][0], str) and len(s['items']) > 1 else f'<p>{esc(s["items"][0])}</p>' if isinstance(s['items'][0], str) else inner)
-    files = f'<p class="files"><a class="btn line" href="/files/{key}.docx" download>Word file</a><a class="btn line" href="/files/{key}.pdf" download>PDF</a><span>A sample of an invented person. Replace every line with your own.</span></p>'
+    files = f'<p class="files"><a class="btn line" href="/files/{key}.docx" download>Word file</a><a class="btn line" href="/files/{key}.pdf" download>PDF</a><span>An example. Replace every line with your own.</span></p>'
     return f'<div class="cv" role="group" aria-label="Sample resume: {esc(r["label"])}"><p class="cv-n">{esc(r["name"])}</p><p class="cv-c">{esc(r["contact"])}</p>{"".join(section(s) for s in r["sections"])}</div>{files}'
 
 def webp(name):
@@ -226,7 +231,7 @@ def sample(key):
     def shot(f):
         w, h = webp(f'{key}-{f}'); shows = next(t for t in TEMPLATES['templates'] if t['id'] == f)
         return f'<li><a class="g-p" data-large="{NAMES[f]}" href="/files/roles/{key}-{f}.pdf"><img src="/img/templates/{key}-{f}.webp" width="{w}" height="{h}" alt="Open the {esc(role["label"])} resume in the {NAMES[f]} template, large" decoding="async"><span class="g-o" aria-hidden="true">See it large</span></a><h3 class="g-n">{NAMES[f]}</h3>{template_files(f"roles/{key}-{f}", role["label"].capitalize() + " resume, " + NAMES[f])}</li>'
-    return (f'<ul class="g-two">{"".join(map(shot, role["files"]))}</ul><p class="g-note">No login. {esc(p["name"])} and every company here are invented. Replace every line with your own.</p>'
+    return (f'<ul class="g-two">{"".join(map(shot, role["files"]))}</ul><p class="g-note">No login. {esc(p["name"])} is an example. Replace every line with your own.</p>'
             f'<details class="bank as-text"><summary>Read it as text <span>to copy a line</span></summary><div class="cv" role="group" aria-label="Sample resume: {esc(role["label"])}"><p class="cv-n">{esc(p["name"])}</p><p class="cv-c">{esc(p["headline"])}</p><p class="cv-c">{esc(contact)}</p>{"".join(f"<h4>{h}</h4>{words}" for h, words in parts)}</div></details>')
 SAID = {line for p in TEMPLATES['people'].values() for j in p['jobs'] for line in j['lines']}
 def fixes(words):
@@ -289,7 +294,7 @@ class Marks:
         return '<dl class="pick-u">' + ''.join(f'<div><dt>{esc(l.split("|")[0].strip())}</dt><dd>{link(l.split("|")[1])}</dd></div>' for l in words.split('\n') if l.strip()) + '</dl>'
     def open(self):
         who = f' We are not connected to {esc(COMPARE[self.product]["name"])}.' if self.product else ' We are not connected to any of the others.'
-        return f'<p class="note"><b>Rolish is ours, and it is not open yet.</b> It is in private testing, by invitation, with no sign-up today. It is free and no price has been set.{who}</p>'
+        return f'<p class="note"><b>Rolish is ours, and it is not open yet.</b> It is in private testing, by invitation, with no sign-up today. It is free today. <a href="/pricing.html">What a pass will add later</a> is on our pricing page.{who}</p>'
     def choose(self, words):
         lists = []
         for line in filter(None, (l.strip() for l in words.split('\n'))):

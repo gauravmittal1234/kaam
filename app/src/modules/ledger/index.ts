@@ -4,6 +4,7 @@ import {
   insertEntry,
   insertTransaction,
   loadPayoutLines,
+  loadRefundsSent,
   loadRefundsToSend,
   loadTotals,
   loadTransactionByKey,
@@ -152,4 +153,11 @@ export async function listPayoutLines(
 /** How many transactions one reference has. With its row locked, this numbers the next one. */
 export async function transactionCount(tx: Sql, reference: string): Promise<number> {
   return countTransactions(tx, reference);
+}
+
+/** The refunds of one reference that the payment service took: what to ask for again if one failed. */
+export async function listRefundsSent(
+  reference: string,
+): Promise<{ transactionId: number; reference: string; amountPaise: number }[]> {
+  return loadRefundsSent(reference);
 }

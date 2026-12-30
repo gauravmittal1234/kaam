@@ -7,6 +7,7 @@ import {
   referenceBalance,
   transactionCount,
 } from '@/modules/ledger';
+import { noteProblem, plainReason, settleProblem } from '@/modules/payment-problems';
 import { getPorts } from '@/ports/registry';
 import type { SessionStatus } from './constants';
 import { settlementFor, type Settlement, type SettlementCause } from './policy';
@@ -144,12 +145,14 @@ export async function sendRefunds(now: Date): Promise<number> {
         reference: `refund:${refund.transactionId}`,
       });
       await inSqlTransaction((tx) => postRefundSent(tx, refund, now));
+      await settleProblem('refund_failed', refund.reference, 'by_itself', 'system', now);
       sent += 1;
     } catch (error) {
       getLogger().error('insiders.refund_not_sent', {
         transactionId: refund.transactionId,
         err: error,
       });
+      await noteProblem('refund_failed', refund.reference, plainReason(error), now);
     }
   }
   return sent;
