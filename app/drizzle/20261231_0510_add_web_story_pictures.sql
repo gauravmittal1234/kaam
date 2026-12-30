@@ -1,4 +1,4 @@
--- Migration: 20261230_0510_add_web_story_pictures
+-- Migration: 20261231_0510_add_web_story_pictures
 -- Author: kaam-build
 -- Database: postgres/primary
 -- Purpose: The pictures in a person's work stories on their web resume, and the copies on the page that is up
@@ -12,4 +12,4 @@ ALTER TABLE resume_pages
   ADD COLUMN picture_keys varchar(200)[] NOT NULL DEFAULT '{}';
 
 INSERT INTO schema_migrations (version, applied_at, applied_by)
-VALUES ('20261230_0510_add_web_story_pictures.sql', now(), 'kaam-build@localhost');
+VALUES ('20261231_0510_add_web_story_pictures.sql', now(), 'kaam-build@localhost');
