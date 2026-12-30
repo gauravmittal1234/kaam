@@ -4,6 +4,7 @@ import {
   bestLineOf,
   chartOf,
   highlightOf,
+  isObjective,
   shownOf,
   type WebDoc,
   type WebJob,
@@ -679,6 +680,24 @@ export const leadOf = (doc: WebDoc): string | null =>
   (doc.now && doc.headline && doc.headline.toLowerCase() !== doc.now.title.toLowerCase()
     ? doc.headline
     : null);
+
+/** A summary this short is read under the name, and needs no part of its own. */
+const SHORT = 160;
+/**
+ * Where the summary stands: under the name when it is short, after their work when it says what they
+ * look for, and else where they put it.
+ */
+export function summaryOf(doc: WebDoc): { lead: string[]; order: readonly WebPart[] } {
+  const whole = doc.opening?.whole ?? [];
+  const text = whole.join(' ');
+  const last = doc.order.findLastIndex(isWork);
+  if (!text || text.length >= SHORT) return { lead: [], order: doc.order };
+  const order: WebPart[] = doc.order.filter((name) => name !== 'opening');
+  if (!isObjective(text)) return { lead: whole, order };
+  if (doc.order.indexOf('opening') > last) return { lead: [], order: doc.order };
+  order.splice(last, 0, 'opening');
+  return { lead: [], order };
+}
 
 /** Where they were and when, the latest first. Before a first job: their projects, then study. */
 export function pathOf(doc: WebDoc, most: number) {

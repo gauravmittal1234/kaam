@@ -58,7 +58,7 @@ test('on a phone an older job shows its best line, and the others at a press', a
   await page.emulateMedia({ media: 'print' });
   await expect(other).toBeVisible();
   await expect(page.getByRole('button', { name: /^Show/ }).first()).toBeHidden();
-  await expect(page.locator('.pr-glance')).toBeVisible();
+  await expect(page.locator('.pr-opens')).toBeVisible();
   await page.context().close();
 
   // The same without the script, and on a wide screen.
@@ -71,6 +71,16 @@ test('on a phone an older job shows its best line, and the others at a press', a
     await expect(whole.getByText('Show all 3 points').first()).toBeHidden();
     await whole.context().close();
   }
+});
+
+test('on a phone the best figure stands between the role and the facts', async ({ browser }) => {
+  const page = await opened(browser, 'professional', 390);
+  const topOf = async (name: string) =>
+    (await page.locator(`.pr-first ${name}`).first().boundingBox())!.y;
+  expect(await topOf('.pr-figure')).toBeGreaterThan(await topOf('.pr-role'));
+  expect(await topOf('.pr-brief')).toBeGreaterThan(await topOf('.pr-by'));
+  await expect(page.locator('.pr-figure')).toBeInViewport();
+  await page.context().close();
 });
 
 test('a closed job says its best line and opens at a press', async ({ browser }) => {

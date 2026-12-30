@@ -212,14 +212,14 @@ test('a resume is set up, downloaded, and put on the web and taken down', async 
   await page.getByRole('checkbox', { name: 'Summary' }).uncheck();
   await saved(page);
   await outside.reload();
-  await expect(outside.getByRole('heading', { name: 'Summary' })).toBeVisible();
+  await expect(outside.getByText('Product manager with 6 years in payments').first()).toBeVisible();
   await page.goto('/resume/web');
   await expect(page.getByText('Your page has changes that people cannot see yet.')).toBeVisible();
   await page.getByRole('button', { name: 'Update the page' }).click();
   await expect(page.getByText('Your page has changes that people cannot see yet.')).toBeHidden();
   await expect(page.getByRole('button', { name: 'Up to date' })).toBeDisabled();
   await outside.reload();
-  await expect(outside.getByRole('heading', { name: 'Summary' })).toHaveCount(0);
+  await expect(outside.getByText('Product manager with 6 years in payments')).toHaveCount(0);
 
   // Down at once, and then like an address nobody ever had.
   await page.getByRole('button', { name: 'Take it down' }).click();

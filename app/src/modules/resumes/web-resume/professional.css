@@ -211,14 +211,6 @@
 .pr-brief dd {
   font-weight: 500;
 }
-/* Few facts: they follow the buttons, and nothing is held open for more. */
-.pr-first.is-few {
-  min-height: 0;
-}
-.is-few .pr-brief {
-  margin-top: 40px;
-  padding-top: 0;
-}
 .pr-more {
   display: none;
 }
@@ -234,59 +226,92 @@
 .pr-first:has(.pr-photo) .pr-photo {
   max-height: 860px;
 }
-.pr-glance {
-  display: flex;
-  grid-column: 3 / 5;
-  flex-direction: column;
+/* Without a photo the page opens with their best figure, under a strong rule */
+.pr-first.has-opening {
+  grid-template-columns: minmax(40px, 1fr) minmax(0, 540px) minmax(0, 660px) minmax(40px, 1fr);
+  min-height: 0;
+  padding: 72px 0 64px;
+}
+.has-opening .pr-who {
+  padding: 0 72px 0 0;
+}
+/* One thing is the largest here, and it is not the name. */
+.has-opening .pr-who > :first-child {
+  font-size: clamp(42px, 4.5cqw, 64px);
+}
+.wr-name-m .has-opening .pr-who > :first-child {
+  font-size: clamp(40px, 4cqw, 56px);
+}
+.wr-name-l .has-opening .pr-who > :first-child {
+  font-size: clamp(34px, 3.4cqw, 46px);
+}
+.wr-name-xl .has-opening .pr-who > :first-child {
+  font-size: clamp(30px, 2.7cqw, 38px);
+}
+.has-opening .pr-brief {
+  margin-top: 40px;
+  padding-top: 0;
+}
+.pr-opens {
+  grid-column: 3;
   min-width: 0;
-  padding: 72px 56px 52px;
-  background: var(--stone);
+  padding-top: 26px;
+  border-top: 3px solid var(--main);
+}
+.pr-figure {
+  color: var(--main);
+  font: 400 clamp(64px, 6.7cqw, 96px) / 1 var(--head);
+  letter-spacing: -0.04em;
+}
+.pr-figure.is-mid {
+  font-size: clamp(56px, 6.2cqw, 90px);
+}
+.pr-figure.is-long {
+  font-size: clamp(44px, 4.9cqw, 70px);
+}
+.pr-came {
+  max-width: 27em;
+  margin-top: 20px;
+  font-size: 22px;
+  line-height: 1.42;
+  text-wrap: pretty;
 }
 .pr-quote {
-  font: 400 clamp(26px, 2.5cqw, 34px) / 1.28 var(--head);
-  letter-spacing: -0.012em;
+  color: var(--main);
+  font: 400 clamp(30px, 2.8cqw, 40px) / 1.2 var(--head);
+  letter-spacing: -0.02em;
   text-wrap: pretty;
 }
 .pr-by {
-  margin-top: 14px;
+  margin-top: 8px;
   color: var(--soft);
 }
-.pr-glance ul {
-  margin-top: auto;
+.pr-opens ul {
+  margin-top: 36px;
 }
-.pr-glance :is(.pr-quote, .pr-by) + ul {
-  padding-top: 36px;
-}
-.pr-glance > ul:first-child {
-  margin-top: 0;
-}
-/* Only the list: its rows share the height, and none of it stands empty. */
-.pr-glance.is-list ul {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-}
-.pr-glance.is-list li {
-  flex: 1;
-}
-.pr-glance li {
+.pr-opens li {
   display: grid;
   grid-template-columns: 128px minmax(0, 1fr);
   gap: 16px;
-  padding: 12px 0;
-  border-top: 1px solid color-mix(in srgb, var(--edge) 60%, transparent);
+  padding: 11px 0;
+  border-top: 1px solid var(--line);
 }
-.pr-glance li > span,
-.pr-glance small {
+.pr-opens li p {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 16px;
+  align-items: baseline;
+  justify-content: space-between;
+}
+.pr-opens li > span,
+.pr-opens small {
   color: var(--soft);
   font-variant-numeric: tabular-nums;
 }
-.pr-glance b {
-  display: block;
+.pr-opens b {
   font: 500 19px/1.35 var(--head);
 }
-.pr-glance small {
-  display: block;
+.pr-opens small {
   font-size: 16px;
 }
 
@@ -300,7 +325,7 @@
 .pr-stone {
   background: var(--stone);
 }
-.pr-first:has(.pr-glance) + .pr-stone {
+.pr-first.has-opening + .pr-stone {
   border-top: 1px solid var(--line);
   background: #fff;
 }
@@ -629,8 +654,8 @@
   .pr-who {
     padding-right: 40px;
   }
-  .pr-glance {
-    padding-inline: 40px;
+  .has-opening .pr-who {
+    padding-right: 48px;
   }
 }
 @container wr (max-width: 940px) {
@@ -657,23 +682,63 @@
     order: -1;
     height: min(100cqw, 460px);
   }
-  .pr-glance {
-    grid-column: 1;
-    padding: 36px 20px;
+  /* The figure comes right after who they are, and the facts after it. */
+  .pr-first.has-opening {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 40px 20px 36px;
   }
-  .pr-glance ul {
-    margin-top: 0;
+  .pr-first.has-opening .pr-who.pr-who {
+    display: contents;
+  }
+  .has-opening .pr-who > * {
+    order: 2;
+  }
+  .has-opening .pr-who > :is(:first-child, .pr-role) {
+    order: 0;
+  }
+  .pr-opens {
+    grid-column: 1;
+    order: 1;
+    margin-top: 28px;
+    padding-top: 20px;
+  }
+  .pr-figure {
+    font-size: clamp(60px, 19cqw, 84px);
+  }
+  .pr-figure.is-mid {
+    font-size: clamp(46px, 15cqw, 66px);
+  }
+  .pr-figure.is-long {
+    font-size: clamp(34px, 10.8cqw, 50px);
+  }
+  .pr-came {
+    margin-top: 14px;
+    font-size: 20px;
+  }
+  .pr-quote {
+    font-size: 29px;
+  }
+  .has-opening .pr-lead {
+    margin-top: 24px;
+  }
+  .has-opening .pr-lead + .pr-lead {
+    margin-top: 12px;
+  }
+  .has-opening .pr-brief {
+    margin-top: 28px;
+  }
+  .pr-opens ul {
+    margin-top: 24px;
   }
   /* The same rows follow under Experience. */
-  .pr-glance.is-said ul,
-  .pr-glance.is-said.is-list {
+  .pr-opens.is-said ul {
     display: none;
   }
-  .pr-glance li {
+  .pr-opens li {
     grid-template-columns: minmax(0, 1fr);
     gap: 0;
   }
-  .pr-glance li > span {
+  .pr-opens li > span {
     order: 2;
     font-size: 16px;
   }

@@ -637,15 +637,12 @@ describe('what a reader asked for after the first three', () => {
       from: 'work',
     });
     // The one that is a figure on the first screen already is not said twice.
-    expect(largeLineOf(doc, 200, doc.top!.line)?.text).toBe(
-      'Handle end to end recruitment for shops',
-    );
+    // And a routine duty is never the sentence to be remembered by.
+    expect(largeLineOf(doc, 200, doc.top!.line)).toBeNull();
     const page = html(THIN, lookOf('creative'));
-    expect(inside(page, 'cr-said')).toBe('Handle end to end recruitment for shops');
+    expect(page).not.toContain('class="cr-said');
+    expect(page).toContain('cr-say is-text');
     expect(/class="cr-more"[^]*?<\/div>/.exec(page)?.[0]).toContain('looking for a challenging');
-    expect(inside(html(THIN, lookOf('professional')), 'pr-quote')).toBe(
-      'Maintain attendance records of 340 employees',
-    );
     // Without one figure, their own headline says more than any one line.
     const flat = resume(
       [jobAt('Manager', '2020 to present', ['Worked with the design team on the main screens'])],
@@ -656,7 +653,12 @@ describe('what a reader asked for after the first three', () => {
     expect(largeLineOf(readDocument(flat, NOW), 200)?.from).toBe('headline');
     // A bare job title says nothing that is not under the name already.
     const titled = readDocument({ ...flat, headline: 'Manager' }, NOW);
-    expect(largeLineOf(titled, 200)?.text).toBe('Worked with the design team on the main screens');
+    expect(largeLineOf(titled, 200)).toBeNull();
+    const launched = resume(
+      [jobAt('Manager', '2020 to present', ['Launched the first shop app'])],
+      'Results-driven manager.',
+    );
+    expect(largeLineOf(readDocument(launched, NOW), 200)?.text).toBe('Launched the first shop app');
     expect(largeLineOf(readDocument(bare(), NOW), 200)).toBeNull();
   });
 
@@ -723,9 +725,109 @@ describe('what a reader asked for after the first three', () => {
     expect(page).toContain('class="da-top"');
     expect(page).toContain('da-all is-cards');
     expect(wordsOf(page)).not.toContain('Based in');
-    // A career that is drawn needs no figure beside the name.
-    expect(html(THIN, lookOf('data'))).not.toContain('class="da-top"');
-    expect(html(THIN, lookOf('data'))).toContain('da-climb is-2');
+    // The same beside a career that is drawn, and then not in its step as well.
+    const thin = html(THIN, lookOf('data'));
+    expect(thin).toContain('class="da-top"');
+    expect(thin).toContain('da-climb is-2');
+    const climb = /da-climb is-2[^]*?<\/section>/.exec(thin)?.[0] ?? '';
+    expect(climb).toContain('HR Executive');
+    expect(climb).not.toContain('340');
+    // With a photo there, the drawing says it.
+    expect(html(THIN, lookOf('data'), { photo: '/p' })).not.toContain('class="da-top"');
+  });
+
+  it('opens Professional with the best figure, and says nothing twice beside it', () => {
+    const page = html(THIN, lookOf('professional'));
+    expect(inside(page, 'pr-figure')).toBe('340');
+    expect(inside(page, 'pr-came')).toBe('Maintain attendance records of 340 employees');
+    expect(html(THIN, lookOf('professional'), { photo: '/p' })).not.toContain('class="pr-opens');
+    const first = (doc: ResumeDocument) =>
+      wordsOf(
+        /class="pr-first[^]*?<\/header>|class="pr-first[^]*?<section/.exec(
+          html(doc, lookOf('professional')),
+        )?.[0] ?? '',
+      );
+    const skilled = first({
+      ...THIN,
+      sections: [
+        ...THIN.sections,
+        {
+          kind: 'skills',
+          title: 'Skills',
+          skills: ['Recruitment', 'Excel', 'Payroll', 'Tally'],
+        },
+      ],
+    });
+    expect(skilled).toMatch(/Skills Recruitment, \w+, \w+/);
+    const studied = first({
+      ...FRESHER,
+      sections: [
+        ...FRESHER.sections,
+        {
+          kind: 'education',
+          title: 'Education',
+          entries: [
+            { title: 'B.Tech, Computer Science', place: 'Sample Institute', dates: '2026' },
+          ],
+        },
+      ],
+    });
+    expect(studied.split('B.Tech')).toHaveLength(2);
+  });
+
+  it('never repeats a figure in the words under it', () => {
+    const result = (text: string) =>
+      highlightOf(readDocument(resume([jobAt('Lead', '2022 to 2024', [text])]), NOW).top!);
+    expect(result('Maintain attendance records of 340 employees')).toMatchObject({
+      figure: '340',
+      unit: 'employees',
+      label: 'Attendance records',
+    });
+    // These words cannot be cut out as they stand: the line stays whole, and the figure stands alone.
+    const line = 'Ran the weekly rota with 45 drivers in two cities';
+    expect(result(line)).toMatchObject({ figure: '45', unit: null, label: line });
+  });
+
+  it('puts a short summary under the name, an objective after the work, a long one in its part', () => {
+    const jobs = [jobAt('Lead', '2020 to 2024', ['Led the shop'])];
+    const places = (summary: string, design: 'professional' | 'data') => {
+      const page = html(resume(jobs, summary), lookOf(design));
+      return {
+        hasPart: />Summary<\/h\d>/.test(page),
+        isAfter: page.lastIndexOf(summary) > page.lastIndexOf('Led the shop'),
+        times: page.split(`>${summary}<`).length - 1,
+      };
+    };
+    for (const design of ['professional', 'data'] as const) {
+      expect(places('Runs shops where people like to work.', design)).toEqual({
+        hasPart: false,
+        isAfter: false,
+        times: 1,
+      });
+      expect(places('Looking for a role in a large shop.', design)).toMatchObject({
+        hasPart: true,
+        isAfter: true,
+      });
+      expect(
+        places(`Runs shops. ${'Knows the trade well. '.repeat(8)}`.trim(), design).hasPart,
+      ).toBe(true);
+    }
+  });
+
+  it('offers a search only from ten lines of work', () => {
+    const lines = (count: number) =>
+      html(
+        resume([
+          jobAt(
+            'Lead',
+            '2020 to 2024',
+            Array.from({ length: count }, (_, i) => `Did ${i}`),
+          ),
+        ]),
+        lookOf('data'),
+      );
+    expect(lines(9)).not.toMatch(/type="search"|lines of work/);
+    expect(lines(10)).toMatch(/type="search"/);
   });
 
   it('gives a letter that hangs down its room', () => {

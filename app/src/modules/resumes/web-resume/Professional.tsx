@@ -22,46 +22,47 @@ import {
   Stories,
   StoryFace,
   StoryLink,
+  summaryOf,
   Video,
   Ways,
   Words,
   type DesignProps,
 } from './parts';
-import {
-  bestLineOf,
-  largeLineOf,
-  type WebDoc,
-  type WebJob,
-  type WebLine,
-  type WebPart,
-} from './read';
+import { bestLineOf, capital, largeLineOf, type WebDoc, type WebJob, type WebPart } from './read';
 
 /** Fewer than this is no selection, and the lines stand under their jobs anyway. */
 const ENOUGH_RESULTS = 3;
 const MOST_SKILLS = 7;
-/** What the panel beside the name says when there is no photo. */
-const glanceOf = (doc: WebDoc) => {
-  const [best] = doc.best;
-  const line = best ? null : largeLineOf(doc, 170);
-  const first = line?.from === 'headline' ? null : line;
-  // A line of their work says whose it was, and the first of the summary does not.
-  return { best: best ?? (first?.from === 'work' ? doc.top : null), first, rows: pathOf(doc, 5) };
+const MOST_PLACES = 5;
+/** Longer than this no line is set large. */
+const LONGEST_SAID = 170;
+/** What the page opens with when there is no photo: their best figure, or else one sentence. */
+const openingOf = (doc: WebDoc) => {
+  const { top } = doc;
+  const line = top ? null : largeLineOf(doc, LONGEST_SAID);
+  const [first] = [...(doc.jobs?.items ?? []), ...(doc.projects?.items ?? [])];
+  const own = first ? bestLineOf(first) : null;
+  const said =
+    line ?? (!top && own && own.text.length <= LONGEST_SAID ? { ...own, from: 'work' } : null);
+  // The first study is among the facts under the name already.
+  const studies = new Set(doc.studies?.items.slice(0, 1).map((study) => study.title));
+  const rows = pathOf(doc, MOST_PLACES + 1).filter((row) => doc.jobs || !studies.has(row.name));
+  // The line that opens the page is not said again a few rows under it.
+  const taken = top?.line.text ?? said?.text;
+  return {
+    top,
+    said,
+    rows: rows
+      .slice(0, MOST_PLACES)
+      .map((row) => (row.under === taken ? { ...row, under: null } : row)),
+  };
 };
-/** With so few facts under the name there is room for two skills with a line of work each. */
-const FEW_ROWS = 3;
-function shownBy(doc: WebDoc, used: WebLine | undefined): [title: string, line: WebLine][] {
-  // Before a first job each project stands there with its own best line.
-  if (!doc.jobs) return [];
-  const taken = new Set([used]);
-  return (doc.skills?.proven ?? [])
-    .flatMap(({ name, proof }): [string, WebLine][] => {
-      const line = proof.find((one) => !taken.has(one.line))?.line;
-      if (!line) return [];
-      taken.add(line);
-      return [[name, line]];
-    })
-    .slice(0, 2);
-}
+/** The longer the figure, the smaller it is set, so that it stands on one line. */
+const sizeOf = (figure: string) =>
+  figure.length > 14 ? ' is-long' : figure.length > 10 ? ' is-mid' : '';
+/** With so few places there is room to name what they know best. */
+const FEW_PLACES = 3;
+const MOST_NAMED = 3;
 
 /**
  * Calm and clear, for a reader with a minute: who it is beside their photo, the results that say
@@ -69,17 +70,31 @@ function shownBy(doc: WebDoc, used: WebLine | undefined): [title: string, line: 
  */
 export function Professional({ doc, level, isPage, downloadHref, foot }: DesignProps) {
   const { Name, Title, Item } = headings(level);
-  const glance = doc.photo ? null : glanceOf(doc);
-  const hasGlance = glance !== null && (glance.rows.length > 0 || glance.best || glance.first);
+  const opens = doc.photo ? null : openingOf(doc);
+  const hasOpening = opens !== null && (opens.rows.length > 0 || opens.top || opens.said);
   const brief = briefOf(doc, { hasPast: doc.photo !== null });
-  const isFew = glance !== null && Math.max(brief.length, glance.rows.length) <= FEW_ROWS;
-  const proofs = isFew ? shownBy(doc, glance?.best?.line) : [];
-  const rest = glance?.best ? doc.best.slice(1) : doc.best;
+  const named = [
+    ...(doc.skills?.proven ?? []).map(({ name }) => name),
+    ...(doc.skills?.others ?? []),
+  ];
+  if (opens && opens.rows.length <= FEW_PLACES && named.length > 0)
+    brief.splice(
+      brief.findLastIndex(([title]) => title === 'Experience' || title === 'Education') + 1,
+      0,
+      ['Skills', named.slice(0, MOST_NAMED).join(', ')],
+    );
+  const rest = opens?.top ? doc.best.filter(({ line }) => line !== opens.top?.line) : doc.best;
   const results = rest.length >= ENOUGH_RESULTS ? rest.slice(0, rest.length >= 5 ? 5 : 3) : [];
-  const groups = groupsOf(doc.order);
+  const summary = summaryOf(doc);
+  const groups = groupsOf(summary.order);
   const work = groups.find(([first]) => first && isWork(first))?.[0];
   const about = groups.findIndex(([first]) => first && !isWork(first));
-  const lead = leadOf(doc);
+  // What is set large beside the name is not said again under it.
+  const isSaid = (text: string) => text === opens?.said?.text;
+  const own = summary.lead.length > 0 && opens?.said?.from === 'opening';
+  const lead = [leadOf(doc), ...(own ? (doc.opening?.rest ?? []) : summary.lead)].filter(
+    (text): text is string => text !== null && !isSaid(text),
+  );
   const main = mainContact(doc);
   const skills = doc.skills?.proven ?? [];
   const nav: [string, string][] = [
@@ -163,7 +178,7 @@ export function Professional({ doc, level, isPage, downloadHref, foot }: DesignP
     );
     if (name === 'opening' && doc.opening) {
       // What stands beside the name is not said again.
-      const texts = glance?.first?.from === 'opening' ? doc.opening.rest : doc.opening.whole;
+      const texts = opens?.said?.from === 'opening' ? doc.opening.rest : doc.opening.whole;
       return texts.length === 0
         ? null
         : row(
@@ -224,7 +239,7 @@ export function Professional({ doc, level, isPage, downloadHref, foot }: DesignP
         </div>
       </header>
       <div
-        className={`pr-first${doc.photo || hasGlance ? '' : ' is-alone'}${isFew ? ' is-few' : ''}`}
+        className={`pr-first${doc.photo ? '' : hasOpening ? ' has-opening' : ' is-alone'}`}
         {...part('top', isPage)}
       >
         <div className="pr-who">
@@ -233,7 +248,11 @@ export function Professional({ doc, level, isPage, downloadHref, foot }: DesignP
             {doc.now?.title ?? doc.headline}
             {doc.now?.company ? <span>{doc.now.company}</span> : null}
           </p>
-          {lead ? <p className="pr-lead">{lead}</p> : null}
+          {lead.map((text, index) => (
+            <p key={index} className="pr-lead">
+              {text}
+            </p>
+          ))}
           <div className="pr-do">
             <Reach doc={doc} />
             <Download href={downloadHref} />
@@ -250,39 +269,34 @@ export function Professional({ doc, level, isPage, downloadHref, foot }: DesignP
         {doc.photo ? (
           // eslint-disable-next-line @next/next/no-img-element -- the page is one plain document
           <img className="pr-photo" src={doc.photo} alt={doc.name} width={1200} height={1200} />
-        ) : glance && hasGlance ? (
-          <div
-            className={`pr-glance${work ? ' is-said' : ''}${glance.best || glance.first ? '' : ' is-list'}`}
-          >
-            {glance.best ? (
+        ) : opens && hasOpening ? (
+          <div className={`pr-opens${work ? ' is-said' : ''}`}>
+            {opens.top ? (
               <>
-                <p className="pr-quote">
-                  <Words line={glance.best.line} />
+                <p className={`pr-figure${sizeOf(opens.top.line.figure ?? '')}`}>
+                  {capital(opens.top.line.figure ?? '')}
                 </p>
-                <p className="pr-by">{glance.best.job.company ?? glance.best.job.title}</p>
+                <p className="pr-came">
+                  <Words line={opens.top.line} />
+                </p>
+                <p className="pr-by">{opens.top.job.company ?? opens.top.job.title}</p>
               </>
-            ) : glance.first ? (
-              <p className="pr-quote">{glance.first.text}</p>
+            ) : opens.said ? (
+              <p className="pr-quote">{opens.said.text}</p>
             ) : null}
-            <ul>
-              {proofs.map(([title, line]) => (
-                <li key={title}>
-                  <span>{title}</span>
-                  <p>
-                    <Words line={line} />
-                  </p>
-                </li>
-              ))}
-              {glance.rows.map((row, index) => (
-                <li key={index}>
-                  <span>{row.when}</span>
-                  <p>
-                    <b>{row.name}</b>
-                    {row.under ? <small>{row.under}</small> : null}
-                  </p>
-                </li>
-              ))}
-            </ul>
+            {opens.rows.length > 0 ? (
+              <ul>
+                {opens.rows.map((row, index) => (
+                  <li key={index}>
+                    <span>{row.when}</span>
+                    <p>
+                      <b>{row.name}</b>
+                      {row.under ? <small>{row.under}</small> : null}
+                    </p>
+                  </li>
+                ))}
+              </ul>
+            ) : null}
           </div>
         ) : null}
       </div>

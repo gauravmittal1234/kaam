@@ -493,6 +493,13 @@ function bestOf(jobs: WebJob[]): WebResult[] {
 const STOCK =
   /\b(?:looking (?:for|to|forward)|seek(?:s|ing)?|in search of|to (?:obtain|secure|pursue|attain) (?:a|an|the|my)|(?:career )?objective|(?:challenging|suitable|responsible|rewarding) (?:\p{L}+ )?(?:role|position|career|job|opportunity|work environment)|(?:result|goal|detail)s?[- ](?:driven|oriented|focused)|self[- ](?:motivated|starter|driven)|hard[- ]?working|highly motivated|team player|go[- ]getter|quick learner|dynamic (?:\p{L}+ )?(?:professional|individual|leader)|seasoned (?:\p{L}+ )?(?:professional|leader)|passionate (?:\p{L}+ )?(?:professional|individual)|proven track record|reputed (?:organi[sz]ation|company)|(?:use|utili[sz]e|apply|enhance) my (?:\p{L}+ )?(?:skills|knowledge|abilities))\b/iu;
 export const isStock = (text: string) => STOCK.test(text);
+/** What they want, and not what they did: it follows their work. */
+const OBJECTIVE =
+  /\b(?:looking (?:for|to|forward)|seek(?:s|ing)?|in search of|to (?:obtain|secure|pursue|attain) (?:a|an|the|my)|objective|(?:challenging|suitable|responsible|rewarding) (?:\p{L}+ )?(?:role|position|career|job|opportunity|work environment))\b/iu;
+export const isObjective = (text: string) => OBJECTIVE.test(text);
+/** A line without a figure that still says what came of the work, and not only what the duty was. */
+const CAME =
+  /\b(?:award(?:ed)?|won|launch(?:ed)|built|created|introduced|set up|started|founded|reduced|cut|improved|increased|grew|raised|saved|shortened|opened|promoted|replaced|automated)\b/i;
 
 /**
  * The sentence a design may set large: the first of the summary, unless it is a stock one. In its
@@ -522,7 +529,8 @@ export function largeLineOf(
     work(strongest(all).find(({ line }) => isGood(line))?.line) ??
     // No line has a figure: what they say of themselves is worth more than any one of them.
     (headline && headline.text.length >= LEAST ? headline : null) ??
-    work(all.flatMap((job) => job.lines).find(isGood))
+    // A routine duty is no sentence to be remembered by.
+    work(all.flatMap((job) => job.lines).find((line) => isGood(line) && CAME.test(line.text)))
   );
 }
 
@@ -561,6 +569,12 @@ export function yearsApart(
     : { said: doc.worked, counted: doc.counted };
 }
 
+/** "Maintain attendance and leave records of 340 employees": what the figure is a count of. */
+const DUTY =
+  /^(?:maintain|manag|handl|process|prepar|coordinat|oversee|oversaw|administer)\p{L}*\s+(?!(?:a|an|the)\s)(\p{L}[^,;:.]*?)\s+(?:of|for|across)\s+$/iu;
+/** Units that belong to the number: without them it would be another number. */
+const OF_AMOUNT = new RegExp(`^${UNIT}`, 'i');
+
 /** What a project is, so that a sentence can say "the" before its name. */
 const THING =
   /\s(?:app|board|site|website|tool|portal|system|game|bot|tracker|platform|dashboard|page|map|library|store)$/;
@@ -581,12 +595,23 @@ export function highlightOf({ line, job }: WebResult): {
       THING.test(job.title) && !/^the\s/i.test(job.title) ? `the ${job.title}` : job.title;
     return { was: null, figure: shown.main, unit: null, label: `${used} use ${name}`, by: null };
   }
+  let label = measureOf(line) ?? line.text;
+  let unit = shown.unit;
+  if (label === line.text && unit && !shown.from && !OF_AMOUNT.test(unit) && line.figure) {
+    // The words under a figure do not say it again. Where they cannot be cut out as they stand, the
+    // line stays whole and names what is counted.
+    const at = line.text.indexOf(line.figure);
+    const rest = line.text.slice(at + line.figure.length).replace(/[\s.;]+$/, '');
+    const duty = rest.trim() === unit ? DUTY.exec(line.text.slice(0, at))?.[1] : null;
+    if (duty) label = capital(duty);
+    else unit = null;
+  }
   const isNamed = !shown.from || /[a-z%×]$/i.test(shown.from) || !shown.unit;
   return {
     was: isNamed ? shown.from : `${shown.from} ${shown.unit}`,
     figure: shown.main,
-    unit: shown.unit,
-    label: measureOf(line) ?? line.text,
+    unit,
+    label,
     by,
   };
 }

@@ -336,6 +336,16 @@
 .cr-more p + p {
   margin-top: 14px;
 }
+/* No sentence of theirs is worth the largest letters: the summary is read as text. */
+.cr-say.is-text .cr-more {
+  color: var(--ink);
+  font-size: 24px;
+  line-height: 1.5;
+  text-wrap: pretty;
+}
+.cr-say.is-text + .cr-path {
+  padding-top: 0;
+}
 .cr-good {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
@@ -811,6 +821,9 @@
   .cr-more {
     margin-top: 28px;
     font-size: 18px;
+  }
+  .cr-say.is-text .cr-more {
+    font-size: 21px;
   }
   .cr-good {
     gap: 24px;

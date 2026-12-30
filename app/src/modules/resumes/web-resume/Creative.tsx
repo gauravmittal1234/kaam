@@ -244,7 +244,7 @@ export function Creative({ doc, level, isPage, downloadHref, foot }: DesignProps
         </div>
       </header>
       {said || more.length > 0 || doc.good.length > 0 ? (
-        <section className="cr-say">
+        <section className={`cr-say${said ? '' : ' is-text'}`}>
           <div className="cr-in">
             {said ? (
               <p className={`cr-said${said.length > 130 ? ' is-long' : ''}`}>
