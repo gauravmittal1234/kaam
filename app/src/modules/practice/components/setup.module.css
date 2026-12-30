@@ -206,7 +206,7 @@
 .ahead .start {
   min-height: 52px;
   border-color: #fff;
-  border-radius: var(--r-full);
+  border-radius: var(--r-md);
   background: #fff;
   color: var(--ind-deep);
   font: var(--t-row);

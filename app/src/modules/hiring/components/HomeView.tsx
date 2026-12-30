@@ -226,7 +226,7 @@ function Pipeline({ roles }: { roles: CompanyRoleSummary[] }) {
   }));
   const most = Math.max(...stages.map((item) => item.count));
   return (
-    <Card data-testid="home-pipeline">
+    <Card className={styles.pipelineCard} data-testid="home-pipeline">
       <div className={styles.pipeline}>
         <h2>
           Everyone who applied <b>{total.toLocaleString('en-IN')}</b>

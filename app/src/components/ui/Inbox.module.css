@@ -59,8 +59,14 @@
   .badge {
     display: none;
   }
+  /* What it is about in one line, and with whom in one: the page behind the button has it all. */
   .who h1 {
     line-height: 20px;
+  }
+  .who :is(h1, p) {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
   .open a {
     width: 44px;

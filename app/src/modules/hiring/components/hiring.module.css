@@ -153,8 +153,7 @@
   text-align: right;
 }
 .bubbleMeta {
-  font-size: 12px;
-  line-height: 16px;
+  font: var(--t-meta);
   color: var(--mute);
   overflow-wrap: anywhere;
 }

@@ -471,3 +471,10 @@
     color: var(--ink2);
   }
 }
+
+/* On a phone the page ends with the open roles. The same picture is at the top of Roles. */
+@media (max-width: 640px) {
+  .pipelineCard {
+    display: none;
+  }
+}
