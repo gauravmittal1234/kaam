@@ -7,8 +7,7 @@ import styles from './Tucked.module.css';
 
 /** A dialog that one of the things inside opened. The menu waits under it, to take the focus back. */
 const isInDialog = (target: EventTarget | null) =>
-  target instanceof Element &&
-  target.closest('dialog, [role="dialog"], [role="alertdialog"]') !== null;
+  target instanceof Element && target.closest('[role="dialog"], [role="alertdialog"]') !== null;
 
 /**
  * What a page also offers. With room it stands in the open, as if this were not here. On a phone

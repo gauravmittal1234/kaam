@@ -215,11 +215,13 @@ export async function expectBarAtTheEnd(page: Page): Promise<void> {
       });
       const before = element.previousElementSibling?.getBoundingClientRect();
       return {
-        under: Math.round((menu?.getBoundingClientRect().top ?? window.innerHeight) - box.bottom),
+        // One pixel: words only a screen reader gets can make a page that much longer.
+        isOnMenu:
+          Math.abs((menu?.getBoundingClientRect().top ?? window.innerHeight) - box.bottom) <= 1,
         covered: before ? Math.max(0, Math.round(before.bottom - box.top)) : 0,
       };
     });
-  await expect.poll(measure).toEqual({ under: 0, covered: 0 });
+  await expect.poll(measure).toEqual({ isOnMenu: true, covered: 0 });
 }
 
 /** Where the test wants a look at the screen: `SHOTS=<folder>` keeps pictures of each step. */

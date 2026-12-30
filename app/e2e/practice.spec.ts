@@ -48,7 +48,7 @@ test('a candidate practises by typing, reads the report, and keeps notes of an i
   await expect(read).toContainText('Nothing is written down yet');
   await expect(page.getByLabel('Company', { exact: true })).toHaveCount(0);
   await read.getByRole('button', { name: 'Edit' }).click();
-  await page.getByLabel('Question 1').fill('Why did the launch slip?');
+  await page.getByLabel('Question 1', { exact: true }).fill('Why did the launch slip?');
   await page.getByLabel('What went well').fill('The numbers came easily.');
   await page.getByRole('button', { name: 'Save my notes' }).click();
   await expect(read).toContainText('Why did the launch slip?');
