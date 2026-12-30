@@ -211,7 +211,41 @@
   font-size: 14px;
 }
 
+.corner > svg:nth-of-type(2) {
+  display: none;
+}
 @media (max-width: 640px) {
+  /* A button in the corner of a job: its icon alone, as on the cards. */
+  .corner {
+    width: 44px;
+    padding: 0;
+    border-color: transparent;
+    background: none;
+    color: var(--ink2);
+  }
+  .corner > .word {
+    position: absolute;
+    clip-path: inset(50%);
+  }
+  .corner > svg {
+    width: 20px;
+    height: 20px;
+  }
+  .corner > svg:nth-of-type(1):not(:only-of-type) {
+    display: none;
+  }
+  .corner > svg:nth-of-type(2) {
+    display: block;
+    stroke-width: 2.75;
+  }
+  .corner[aria-pressed='true'] {
+    color: var(--ind);
+  }
+  /* What people must read, at the size of the text around it. */
+  .reasonsBrief {
+    font-size: 14px;
+    line-height: 20px;
+  }
   .more {
     position: static;
   }

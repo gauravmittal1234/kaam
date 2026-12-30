@@ -317,25 +317,34 @@ export async function RoleDetail({
     />
   ) : null;
   // How a pitch goes out, right under the button that starts one.
-  const way = route
-    ? { route, text: routeLine(route, role.companyName) }
-    : appliesHere && pitchId !== null && preview?.isRouteOpen && preview.applicationId === null
-      ? {
-          route: ROLISH,
-          text: 'They take applications on Rolish. Read your pitch, then apply with it.',
-        }
-      : null;
+  // With no address yet, the page that starts a pitch says so: here it would only raise questions.
+  const way =
+    route && route.kind !== 'none'
+      ? { route, text: routeLine(route, role.companyName) }
+      : appliesHere && pitchId !== null && preview?.isRouteOpen && preview.applicationId === null
+        ? {
+            route: ROLISH,
+            text: 'They take applications on Rolish. Read your pitch, then apply with it.',
+          }
+        : null;
   const jobPage = isScored ? await getPageForRole(userId, role.id) : null;
   const actions = (
-    <div className={own.do}>
+    <div className={own.do} data-corner={(!inPane && match.state !== 'dismissed') || undefined}>
       <div className={own.actions}>
         {pitchButton ? (
           <div className={own.pitch} data-tip="job-pitch">
             {pitchButton}
           </div>
         ) : null}
-        {isScored ? <SaveButton roleId={role.id} title={role.title} state={match.state} /> : null}
-        <MoreMenu about={role.title}>
+        {isScored ? (
+          <SaveButton
+            roleId={role.id}
+            title={role.title}
+            state={match.state}
+            isIconOnPhone={!inPane}
+          />
+        ) : null}
+        <MoreMenu about={role.title} isIconOnPhone={!inPane}>
           {canPitch ? applyLink : null}
           {isScored && (jobPage || (role.isOpen && canHavePage(role))) ? (
             <MakePageButton roleId={role.id} pageId={jobPage?.id ?? null} />

@@ -410,7 +410,35 @@
     font: 600 20px/32px var(--disp);
   }
   .payMore {
-    margin-block: -4px -8px;
+    margin: -4px 0 -8px -12px;
+  }
+  /* Keeping it, and what is done less often, stand in the corner, as on the cards. */
+  .hero:not([data-pane]) {
+    position: relative;
+  }
+  .hero:has(> .pay > [data-corner]) .who h1::before {
+    content: '';
+    float: right;
+    width: 76px;
+    height: 26px;
+  }
+  .pay > .do[data-corner] {
+    display: contents;
+  }
+  .do[data-corner] > .actions {
+    position: absolute;
+    top: 6px;
+    right: 6px;
+    z-index: 6;
+    gap: 0;
+  }
+  .do[data-corner] [data-more] {
+    left: auto;
+    right: 0;
+    width: min(280px, calc(100vw - 48px));
+  }
+  .do[data-corner] > [data-route] {
+    grid-column: 1 / -1;
   }
   .pay > .do {
     grid-column: 1 / -1;
@@ -480,5 +508,12 @@
 @media (max-width: 640px) {
   .hero:not([data-pane]) .who :is(h1, h2) {
     font: 600 20px/26px var(--disp);
+    text-wrap: wrap;
+  }
+}
+/* The pay stays on one line beside the fit. */
+@media (max-width: 380px) {
+  .hero:not([data-pane]) .amount > p:not([data-none]) {
+    font: 600 18px/32px var(--disp);
   }
 }

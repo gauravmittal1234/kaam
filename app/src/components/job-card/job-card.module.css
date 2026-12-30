@@ -378,7 +378,6 @@
     flex: 0 0 100%;
     max-width: 100%;
   }
-  .title,
   .lead,
   .reasons {
     text-wrap: balance;
@@ -395,7 +394,6 @@
       flex: 0 0 100%;
       max-width: 100%;
     }
-    .title,
     .lead,
     .reasons {
       text-wrap: balance;
@@ -484,8 +482,9 @@
   .job[data-look='card'] > .body {
     padding: 16px;
   }
-  .job[data-look='card']:has([data-corner='icon']) .who {
-    padding-right: 36px;
+  /* The title runs to the bookmark; the lines under it have the whole width. */
+  .job[data-look='card']:has([data-corner='icon']) .title {
+    padding-right: 32px;
   }
   .job[data-look='card'] .actions > [data-corner='icon']:first-of-type,
   .job[data-look='card'] .actions > [data-corner='icon']:not([data-corner='icon'] ~ *) {
@@ -504,8 +503,21 @@
   .job[data-look='card'] .last .status:has([data-route]) {
     display: none;
   }
+  /* The title runs to the bookmark before it takes a second line. */
   .title {
     font: 600 18px/24px var(--body);
+    text-wrap: wrap;
+  }
+  /* What people must read is 14 on a phone. */
+  .meta {
+    font: var(--t-body);
+  }
+  .fit {
+    font-size: 14px;
+  }
+  .per,
+  .pay {
+    font-size: 14px;
   }
   .job:not([data-look='card']) .title {
     font: 600 16px/22px var(--body);

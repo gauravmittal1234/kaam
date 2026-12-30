@@ -17,6 +17,7 @@ export function MoreMenu({
   about,
   label = 'More',
   icon,
+  isIconOnPhone,
   children,
 }: {
   /** Read out after the label. Not with an icon, whose label says it all. */
@@ -24,6 +25,8 @@ export function MoreMenu({
   label?: string;
   /** The button is this icon alone; the label is its name. */
   icon?: IconName;
+  /** On a phone the button is three dots in a corner. Its name stays for the ear. */
+  isIconOnPhone?: boolean;
   children: ReactNode;
 }) {
   const [isOpen, setIsOpen] = useState(false);
@@ -66,6 +69,7 @@ export function MoreMenu({
           aria-expanded={isOpen}
           aria-controls={panelId}
           iconOnly={Boolean(icon)}
+          className={isIconOnPhone ? styles.corner : undefined}
           aria-label={icon ? label : undefined}
           onClick={() => setIsOpen((open) => !open)}
         >
@@ -73,14 +77,15 @@ export function MoreMenu({
             <Icon name={icon} />
           ) : (
             <>
-              {label}
+              <span className={styles.word}>{label}</span>
               <span className="visually-hidden"> for {about}</span>
               <Icon name="down" size="sm" />
+              {isIconOnPhone ? <Icon name="more" /> : null}
             </>
           )}
         </Button>
       </div>
-      <div id={panelId} className={styles.morePanel} hidden={!isOpen}>
+      <div id={panelId} className={styles.morePanel} data-more hidden={!isOpen}>
         {children}
       </div>
     </div>
