@@ -44,6 +44,10 @@ export function ApplyForMe({
   const asksResume =
     missing.includes('naukri') ||
     (naukri.mode === null && jobs.some((one) => one.site === 'naukri'));
+  const choose = (next: typeof pick) => {
+    setPick(next);
+    setError(null);
+  };
   const mustAsk = missing.length > 0 || asksResume;
   /** Nothing here is filled in by Rolish, so nothing says that it is. */
   const isByHand = jobs.length === 1 && pressesOn(jobs[0]!.site) === 'by_hand';
@@ -126,7 +130,7 @@ export function ApplyForMe({
         {missing.map((group) => (
           <ChoicePoints key={group} group={group} isNamed={missing.length > 1} />
         ))}
-        {asksResume ? <ResumeChoice view={naukri} pick={pick} onPick={setPick} /> : null}
+        {asksResume ? <ResumeChoice view={naukri} pick={pick} onPick={choose} /> : null}
         <div className={styles.points}>
           <ul>
             {linesFor(

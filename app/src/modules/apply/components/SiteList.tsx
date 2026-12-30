@@ -255,7 +255,14 @@ function Applying({
         <h3>Rolish applies for me</h3>
         <ChoicePoints group={choice.group} />
         {isNaukri && !choice.isOn && naukri.state === 'usual' ? (
-          <ResumeChoice view={naukri} pick={pick} onPick={setPick} />
+          <ResumeChoice
+            view={naukri}
+            pick={pick}
+            onPick={(next) => {
+              setPick(next);
+              setError(null);
+            }}
+          />
         ) : null}
         <Problem error={error} />
         <div className={styles.acts}>

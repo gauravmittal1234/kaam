@@ -6,6 +6,10 @@ import { POST as postNext } from '@/app/api/panel/apply/next/route';
 import { POST as postRestore } from '@/app/api/panel/apply/restore/report/route';
 import { GET as getUsual } from '@/app/api/panel/apply/restore/resume/route';
 import { closeDb, getPool } from '@/lib/db';
+import '@/worker/handlers';
+import { deleteAccount, requestDeletionCode } from '@/modules/account-deletion';
+import { eraseClosedAccount } from '@/modules/account-deletion/erase';
+import { captureNotices, codeIn, loadUser } from '@/test/hiring';
 import { createPanelCode, redeemPanelCode } from '@/modules/panel/pairing';
 import { addJob } from '@/modules/reach';
 import { makeResumeFile } from '@/modules/resumes';
@@ -635,5 +639,21 @@ describe('over the web', () => {
       usualResume: 'rolish',
     });
     expect(await makeResumeFile(me, 'pdf')).not.toBeNull();
+  });
+
+  it('goes with the account, the uploaded file too', async () => {
+    const bytes = new TextEncoder().encode('%PDF-1.7 the usual one');
+    await saveUsualFile(me, { name: 'usual.pdf', bytes }, NOW);
+    await inLine(1);
+    await sendOne();
+    const { rows } = await getPool().query('SELECT usual_key AS key FROM apply_profile_resumes');
+    const user = await loadUser(me);
+    const seen = captureNotices();
+    await requestDeletionCode(user);
+    await deleteAccount(user, codeIn(seen.at(-1)));
+    await eraseClosedAccount(me);
+    expect(await getPorts().storage.exists(rows[0].key)).toBe(false);
+    const left = await getPool().query('SELECT 1 FROM apply_profile_resumes');
+    expect(left.rows).toEqual([]);
   });
 });

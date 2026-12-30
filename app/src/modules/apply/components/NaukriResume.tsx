@@ -108,6 +108,7 @@ export function ResumeChoice({
             />
             <span>
               <b>My resume in Rolish</b>
+              <small>Rolish does not keep the file that is on Naukri now.</small>
             </span>
           </label>
           <label>
@@ -168,7 +169,14 @@ export function NaukriResumeSettings({
     <section className={styles.part}>
       <h3>Your Naukri resume</h3>
       {isChanged ? null : <Now view={view} hasBrowser={hasBrowser} />}
-      <ResumeChoice view={view} pick={pick} onPick={setPick} />
+      <ResumeChoice
+        view={view}
+        pick={pick}
+        onPick={(next) => {
+          setPick(next);
+          setError(null);
+        }}
+      />
       <Problem error={error} />
       {isChanged ? (
         <div className={styles.acts}>
@@ -314,7 +322,7 @@ export function PutItBack({ view, isPlain }: { view: NaukriResumeView; isPlain?:
   }
   return (
     <Card data-edge data-testid="put-it-back">
-      <CardHeader title={title} />
+      <CardHeader title="Needs you" subtitle={title} />
       <CardBody className={styles.form}>{acts}</CardBody>
     </Card>
   );
@@ -363,7 +371,14 @@ export function AskNaukriResume({ view }: { view: NaukriResumeView }) {
           </Button>
         }
       >
-        <ResumeChoice view={view} pick={pick} onPick={setPick} />
+        <ResumeChoice
+          view={view}
+          pick={pick}
+          onPick={(next) => {
+            setPick(next);
+            setError(null);
+          }}
+        />
         <Problem error={error} />
       </Dialog>
     </>
