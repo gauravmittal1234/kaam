@@ -567,6 +567,7 @@ class Controller {
     request: PageSessionRequest,
     title: string,
     pieces: AsyncIterable<{ startMs: number; durationMs: number; bytes: ArrayBuffer }>,
+    endedAt: Date,
   ): Promise<SendError | null> {
     const id = request.clientSessionId;
     let sessionId: string;
@@ -613,7 +614,7 @@ class Controller {
       return new SendError('invalid_request', 'This file could not be read to its end.');
     }
     await this.store.change(id, () => ({
-      finish: { endedAt: new Date().toISOString(), reason: 'stopped' },
+      finish: { endedAt: endedAt.toISOString(), reason: 'stopped' },
     }));
     this.release();
     this.change({ phase: 'ending', title, notesId: notesIdOf(sessionId) });

@@ -1,0 +1,778 @@
+/* Recording from the page: before, during and after, and the sign on every other page. */
+
+/* ---- before ---- */
+.waiting {
+  min-height: 480px;
+}
+.before {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 340px;
+  gap: 24px;
+  align-items: start;
+}
+.before[data-single] {
+  grid-template-columns: minmax(0, 680px);
+}
+.steps {
+  background: var(--surface);
+  border-radius: var(--r-lg);
+  min-width: 0;
+}
+.step {
+  padding: 24px var(--pad);
+  display: grid;
+  gap: 14px;
+  min-width: 0;
+}
+.step + .step {
+  border-top: 1px solid var(--line);
+}
+.step h2,
+.side h2 {
+  font: var(--t-row);
+}
+.lead {
+  font: var(--t-read);
+  color: var(--ink2);
+  max-width: 60ch;
+}
+.places {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+.places label {
+  position: relative;
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1fr);
+  gap: 12px;
+  align-items: start;
+  padding: 14px;
+  border: 1px solid var(--control);
+  border-radius: var(--r-md);
+  cursor: pointer;
+  transition:
+    border-color var(--fast),
+    background-color var(--fast);
+}
+.places label:hover {
+  background: var(--tint);
+}
+.places label[data-on] {
+  border-color: var(--ind);
+  background: var(--ind-soft);
+  box-shadow: inset 0 0 0 1px var(--ind);
+}
+.places input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.places label:focus-within {
+  outline: 2px solid var(--ind);
+  outline-offset: 2px;
+}
+.places label:has(input:not(:focus-visible)):focus-within {
+  outline: 0;
+}
+.places svg {
+  color: var(--mute);
+}
+.places label[data-on] svg {
+  color: var(--ind);
+}
+.places label > span {
+  display: grid;
+  gap: 2px;
+}
+.places b {
+  font: var(--t-label);
+  color: var(--ink);
+}
+.places label > span > span {
+  font: var(--t-meta);
+  color: var(--ink2);
+}
+.fine {
+  font: var(--t-meta);
+  color: var(--mute);
+  max-width: 68ch;
+}
+.tip {
+  font: var(--t-body);
+  color: var(--mar-text);
+  background: var(--mar-soft);
+  border-radius: var(--r-md);
+  padding: 10px 14px;
+}
+.words {
+  margin: 0;
+  display: flex;
+  gap: 16px;
+  align-items: flex-start;
+  justify-content: space-between;
+  background: var(--tint);
+  border-radius: var(--r-md);
+  padding: 14px 16px;
+}
+.words p {
+  font: var(--t-read);
+  color: var(--ink);
+}
+.words button {
+  flex: none;
+}
+.tick {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  min-height: 28px;
+  font: var(--t-body);
+  color: var(--ink);
+  cursor: pointer;
+}
+.tick input {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  accent-color: var(--ind);
+}
+.tick span {
+  font-weight: 500;
+}
+.tick[data-missing],
+.basis[data-missing] {
+  box-shadow: 0 0 0 2px var(--red);
+  border-radius: var(--r-sm);
+  outline: 6px solid var(--red-soft);
+}
+.basis {
+  display: grid;
+  gap: 14px;
+}
+.rule {
+  display: grid;
+  gap: 12px;
+  padding: 14px 16px;
+  border-radius: var(--r-md);
+  background: var(--red-soft);
+}
+.go {
+  padding: 20px var(--pad) 24px;
+  border-top: 1px solid var(--line);
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 12px 20px;
+  align-items: center;
+}
+.go > p {
+  font: var(--t-meta);
+  color: var(--mute);
+}
+.go > .problem {
+  grid-column: 1 / -1;
+}
+.problem {
+  font: var(--t-body);
+  color: var(--red);
+}
+.side {
+  display: grid;
+  gap: 16px;
+  padding-top: 24px;
+}
+.hints {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 12px;
+  font: var(--t-body);
+  color: var(--ink2);
+}
+.hints li {
+  padding-top: 12px;
+  border-top: 1px solid var(--line2);
+}
+.cannot {
+  padding: 32px var(--pad);
+  background: var(--surface);
+  border-radius: var(--r-lg);
+  display: grid;
+  gap: 8px;
+  justify-items: start;
+}
+.cannot h2 {
+  font: var(--t-section);
+}
+
+/* The browser's own window, drawn small. */
+.share {
+  margin: 0;
+  display: grid;
+  gap: 16px;
+}
+.shareWindow {
+  background: var(--surface);
+  border: 1px solid var(--line2);
+  border-radius: var(--r-lg);
+  box-shadow: var(--shadow-pop);
+  overflow: hidden;
+  font: var(--t-meta);
+  color: var(--ink2);
+}
+.shareWindow > p {
+  padding: 14px 16px 0;
+  font: var(--t-label);
+  color: var(--ink);
+}
+.shareTabs {
+  display: flex;
+  gap: 16px;
+  padding: 10px 16px 0;
+  border-bottom: 1px solid var(--line);
+}
+.shareTabs span {
+  padding-bottom: 8px;
+}
+.shareTabs [data-on] {
+  color: var(--ind);
+  font-weight: 600;
+  box-shadow: inset 0 -2px 0 var(--ind);
+}
+.shareWindow ul {
+  list-style: none;
+  margin: 0;
+  padding: 8px;
+  height: 116px;
+}
+.shareWindow li {
+  padding: 8px;
+  border-radius: var(--r-sm);
+}
+.shareWindow li[data-on] {
+  background: var(--ind-soft);
+  color: var(--ink);
+  font-weight: 600;
+}
+.shareScreen {
+  height: 116px;
+  display: grid;
+  place-items: center;
+}
+.shareScreen i {
+  width: 128px;
+  height: 76px;
+  border-radius: var(--r-sm);
+  background: var(--ind-soft);
+  border: 2px solid var(--ind);
+}
+.shareSound {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 16px;
+  background: var(--mar-soft);
+  color: var(--mar-text);
+  font: var(--t-label);
+}
+.shareSound i {
+  position: relative;
+  flex: none;
+  width: 34px;
+  height: 20px;
+  border-radius: 10px;
+  background: var(--ind);
+}
+.shareSound i::after {
+  content: '';
+  position: absolute;
+  top: 3px;
+  right: 3px;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--surface);
+}
+.share figcaption {
+  display: grid;
+  gap: 12px;
+  font: var(--t-body);
+  color: var(--ink2);
+}
+.share ol {
+  margin: 0;
+  padding-left: 20px;
+  display: grid;
+  gap: 4px;
+  color: var(--ink);
+}
+.share figcaption > p {
+  font: var(--t-meta);
+  color: var(--mute);
+}
+
+/* ---- during ---- */
+.live {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 340px;
+  gap: 24px;
+  align-items: start;
+}
+.deck,
+.jot,
+.ending {
+  background: var(--surface);
+  border-radius: var(--r-lg);
+  padding: 24px var(--pad);
+  display: grid;
+  gap: 20px;
+  min-width: 0;
+}
+.deckHead {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+}
+.state {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font: var(--t-label);
+  color: var(--ink2);
+}
+.state i,
+.dot {
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--control);
+}
+.state[data-on],
+.state[data-on] i {
+  color: var(--red);
+}
+.state[data-on] i,
+.dot[data-on] {
+  background: var(--red);
+}
+.clock {
+  font: 600 48px/52px var(--disp);
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+}
+/* Two sides, one time: the shape of the conversation as it happens. */
+.tape {
+  display: grid;
+  gap: 2px;
+  padding: 8px 0;
+  border-block: 1px solid var(--line);
+}
+.lane {
+  display: grid;
+  grid-template-columns: 72px minmax(0, 1fr);
+  gap: 12px;
+  align-items: center;
+}
+.lane[data-side='you'] {
+  color: var(--ind);
+}
+.lane[data-side='others'] {
+  color: var(--tint-teal-text);
+}
+.laneName {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font: var(--t-label);
+}
+.laneName i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  border: 1.5px solid currentcolor;
+}
+.lane[data-on] .laneName i {
+  background: currentcolor;
+}
+.lane svg {
+  width: 100%;
+  height: 44px;
+  display: block;
+}
+.lane rect {
+  fill: currentcolor;
+}
+.lane line {
+  stroke: var(--line);
+  stroke-width: 1;
+}
+.tape[data-paused] rect {
+  opacity: 0.4;
+}
+.alert {
+  display: grid;
+  grid-template-columns: 20px minmax(0, 1fr);
+  gap: 8px 10px;
+  align-items: start;
+  padding: 12px 14px;
+  border-radius: var(--r-md);
+  background: var(--tint);
+  font: var(--t-body);
+  color: var(--ink2);
+}
+.alert[data-serious] {
+  background: var(--mar-soft);
+  color: var(--mar-text);
+}
+.alertDo {
+  grid-column: 2;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.controls {
+  display: flex;
+  gap: 12px;
+}
+.controls button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-width: 132px;
+  height: 48px;
+  padding: 0 20px;
+  border-radius: var(--r-full);
+  border: 1px solid var(--control);
+  background: var(--surface);
+  font: var(--t-row);
+  color: var(--ink);
+  cursor: pointer;
+  transition: background-color var(--fast);
+}
+.controls button:hover {
+  background: var(--tint);
+}
+.controls button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.pause i {
+  width: 12px;
+  height: 14px;
+  border-inline: 4px solid currentcolor;
+}
+.resume i {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--red);
+}
+.controls .stop {
+  background: var(--ink);
+  border-color: var(--ink);
+  color: var(--surface);
+}
+.controls .stop:hover {
+  background: var(--ink2);
+}
+.stop i {
+  width: 12px;
+  height: 12px;
+  border-radius: 2px;
+  background: currentcolor;
+}
+.sure {
+  display: grid;
+  gap: 12px;
+  justify-items: start;
+  padding: 16px;
+  border-radius: var(--r-md);
+  background: var(--tint);
+}
+.sure > p {
+  font: var(--t-label);
+}
+.sure > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.plain {
+  padding: 4px 0;
+  border: 0;
+  background: none;
+  font: var(--t-meta);
+  color: var(--red);
+  text-decoration: underline;
+  cursor: pointer;
+}
+.jot h2 {
+  font: var(--t-row);
+}
+.jot form {
+  display: flex;
+  gap: 8px;
+}
+.jot input {
+  flex: 1;
+  min-width: 0;
+  height: var(--ctl);
+  padding: 0 12px;
+  border: 1px solid var(--control);
+  border-radius: var(--r-md);
+  background: var(--surface);
+  color: var(--ink);
+  font: var(--t-body);
+}
+.jot input:focus-visible {
+  outline: 2px solid var(--ind);
+  outline-offset: 1px;
+}
+.marks,
+.asks {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 12px;
+  font: var(--t-body);
+  overflow-wrap: anywhere;
+}
+.marks {
+  max-height: 320px;
+  overflow-y: auto;
+}
+.marks li {
+  display: grid;
+  grid-template-columns: 52px minmax(0, 1fr);
+}
+.marks span {
+  color: var(--mute);
+  font-variant-numeric: tabular-nums;
+}
+.asks li {
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+.ending {
+  justify-items: center;
+  text-align: center;
+  padding-block: 64px;
+  gap: 10px;
+}
+.ending h2 {
+  font: var(--t-page);
+}
+.ending p {
+  max-width: 52ch;
+  color: var(--ink2);
+}
+.endMark {
+  width: 56px;
+  height: 56px;
+  margin-bottom: 8px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--ind-soft);
+  color: var(--ind);
+}
+.endMark[data-done] {
+  background: var(--green-soft);
+  color: var(--green);
+}
+.endDo {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+/* ---- a recording that broke off ---- */
+.broken {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px 24px;
+  align-items: center;
+  justify-content: space-between;
+  padding: 20px var(--pad);
+  margin-bottom: 16px;
+  border-radius: var(--r-lg);
+  background: var(--mar-soft);
+  color: var(--mar-text);
+}
+.broken > div:first-child,
+.brokenBar > div:first-child {
+  flex: 1 1 260px;
+  display: grid;
+  gap: 4px;
+}
+.broken h2 {
+  font: var(--t-row);
+}
+.brokenBar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.brokenBar h2 {
+  font: var(--t-label);
+}
+.brokenBar p {
+  font: var(--t-meta);
+  color: var(--ink2);
+}
+.brokenDo {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+/* ---- the sign on every other page ---- */
+.bar {
+  position: fixed;
+  z-index: 35;
+  left: 50%;
+  bottom: 24px;
+  transform: translateX(-50%);
+  width: min(560px, calc(100vw - 32px));
+  display: grid;
+  gap: 10px;
+  padding: 12px 12px 12px 18px;
+  border-radius: var(--r-lg);
+  background: var(--surface);
+  color: var(--ink);
+  border: 1px solid var(--line2);
+  box-shadow: var(--shadow-pop);
+}
+.barRow {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+.barWhat {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: inherit;
+  text-decoration: none;
+}
+.barWhat > span {
+  min-width: 0;
+  display: grid;
+}
+.barWhat b {
+  font: var(--t-label);
+}
+.barWhat span span {
+  font: var(--t-meta);
+  color: var(--mute);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.barClock {
+  font: var(--t-label);
+  font-variant-numeric: tabular-nums;
+}
+.barDo {
+  display: flex;
+  gap: 8px;
+}
+.barDo > :is(a, button) {
+  display: grid;
+  place-items: center;
+  height: 40px;
+  padding: 0 14px;
+  border: 1px solid var(--control);
+  border-radius: var(--r-full);
+  background: var(--surface);
+  color: var(--ink);
+  font: var(--t-label);
+  text-decoration: none;
+  cursor: pointer;
+}
+.barDo > :is(a, button):hover {
+  background: var(--tint);
+}
+.barDo > [data-stop] {
+  background: var(--ink);
+  border-color: var(--ink);
+  color: var(--surface);
+}
+.barDo > [data-stop]:hover {
+  background: var(--ink2);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .state[data-on] i,
+  .dot[data-on] {
+    animation: on 2s ease-in-out infinite;
+  }
+  @keyframes on {
+    50% {
+      box-shadow: 0 0 0 5px var(--red-soft);
+    }
+  }
+}
+
+@media (max-width: 960px) {
+  .before,
+  .live {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .side {
+    padding: 8px var(--pad) 0;
+  }
+}
+@media (max-width: 640px) {
+  .places {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .step {
+    padding-block: 20px;
+  }
+  .words {
+    display: grid;
+    justify-items: start;
+  }
+  .go {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .go > button,
+  .controls button {
+    width: 100%;
+    min-width: 0;
+  }
+  .deckHead {
+    align-items: center;
+  }
+  .clock {
+    font-size: 40px;
+    line-height: 44px;
+  }
+  .lane {
+    grid-template-columns: 56px minmax(0, 1fr);
+    gap: 8px;
+  }
+  .bar {
+    bottom: calc(var(--foot-h) + 12px + env(safe-area-inset-bottom));
+    width: calc(100vw - 16px);
+    padding: 10px 10px 10px 14px;
+  }
+  .barRow {
+    gap: 10px;
+  }
+}
