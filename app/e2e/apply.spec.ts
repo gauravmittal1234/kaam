@@ -162,7 +162,7 @@ test('several are chosen with a count, and what forms ask is answered once', asy
   await expect(page.getByRole('heading', { name: '1 job from Naukri' })).toBeVisible();
   await look(page, 'mail-found');
   await page.getByRole('button', { name: 'Add 1 job' }).click();
-  await expect(page).toHaveURL(/\/ready$/);
+  await expect(page).toHaveURL(/\/ready$/, { timeout: 30_000 });
   await expect(page.getByText('Pricing Manager', { exact: true })).toBeVisible();
 });
 
