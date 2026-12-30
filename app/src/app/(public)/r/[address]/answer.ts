@@ -10,9 +10,14 @@ export const headersFor = (contentType: string, isListed: boolean): Record<strin
 
 /** Plenty for a person, or an office behind one address; slow for a script guessing names. */
 const limiter = new RequestLimiter(60);
+/** One page may show two dozen pictures, and an office may open a few pages at once. */
+const pictureLimiter = new RequestLimiter(600);
 
-export function tooMany(request: Request): Response | null {
-  if (limiter.allows(callerOf(request))) return null;
+export const tooMany = (request: Request) => refuse(limiter, request);
+export const tooManyPictures = (request: Request) => refuse(pictureLimiter, request);
+
+function refuse(counted: RequestLimiter, request: Request): Response | null {
+  if (counted.allows(callerOf(request))) return null;
   return new Response('Too many requests. Wait a minute and try again.', {
     status: 429,
     headers: { ...headersFor('text/plain; charset=utf-8', false), 'Retry-After': '60' },

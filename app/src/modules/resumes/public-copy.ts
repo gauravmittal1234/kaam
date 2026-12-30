@@ -1,4 +1,5 @@
 import { buildResume } from './build';
+import { publicShowcase } from './showcase';
 import {
   NO_SPECIAL,
   PAGE_PARTS,
@@ -58,16 +59,17 @@ export function publicDocument(
   const open = publicSettings(settings, chosen, source.location);
   const { note, order, hidden } = settings.page;
   const { sections, ...document } = buildResume(source, open);
-  // Only the design that tells results as cases has a place for them, so only it takes them along.
-  const stories =
-    settings.web?.design === 'cases'
-      ? open.special.stories.filter(
-          (story) => story.title.trim() && (story.action.trim() || story.result.trim()),
-        )
-      : [];
+  // Until they add something of their own, the stories they told for their resume stand there.
+  const showcase = settings.showcase ? publicShowcase(settings.showcase) : null;
+  const stories = settings.showcase
+    ? []
+    : open.special.stories.filter(
+        (story) => story.title.trim() && (story.action.trim() || story.result.trim()),
+      );
   return {
     ...document,
     ...(note ? { note } : {}),
+    ...(showcase ? { showcase } : {}),
     ...(stories.length > 0 ? { stories } : {}),
     sections: inOrder(sections, order).filter((section) => {
       const part = partOf(section);

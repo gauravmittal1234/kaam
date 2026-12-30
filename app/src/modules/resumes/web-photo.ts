@@ -11,7 +11,8 @@ export const cropSchema = z.object({
 });
 export type Crop = z.infer<typeof cropSchema>;
 
-const SIDE = 880;
+/** As sharp as a large screen shows it. A smaller square is not blown up. */
+const SIDE = 1200;
 
 /**
  * The square for a web resume. It is a new picture: the place, the time and the camera a phone
@@ -33,7 +34,7 @@ export async function makeWebPhoto(input: Uint8Array, crop: Crop): Promise<Uint8
         width: size,
         height: size,
       })
-      .resize(SIDE, SIDE)
+      .resize(SIDE, SIDE, { withoutEnlargement: true })
       .flatten({ background: '#ffffff' })
       .toColourspace('srgb')
       .jpeg({ quality: 82, mozjpeg: true })

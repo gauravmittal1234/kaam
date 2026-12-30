@@ -58,7 +58,7 @@ export async function blockPublicPage(
       },
       tx,
     );
-    return [page.fileKey, page.photoKey];
+    return [page.fileKey, page.photoKey, ...page.pictureKeys];
   });
   for (const fileKey of files) {
     if (!fileKey) continue;

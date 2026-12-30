@@ -16,20 +16,14 @@ import {
   type ResumeSource,
   type WebPageState,
 } from '../types';
-import {
-  designsFor,
-  lookFromAccent,
-  lookOf,
-  roleFrom,
-  type WebDesign,
-  type WebLook,
-} from '../web-resume/designs';
+import { designsFor, lookFromAccent, lookOf, roleFrom, type WebLook } from '../web-resume/designs';
+import { OWN_PICTURES, showcaseOf } from '../showcase';
 import type { WebArt } from '../web-resume/read';
 import { DesignGallery } from './DesignGallery';
 import { PageArt } from './PageScreen';
 import { PageParts } from './PageParts';
 import { LINES, PublishCard, type PublishDraft } from './PublishCard';
-import { SpecialFields } from './SpecialFields';
+import { ShowcaseFields } from './ShowcaseFields';
 import { useResumeSettings } from './use-settings';
 import { WebPhoto } from './WebPhoto';
 import { WebStage } from './WebStage';
@@ -89,11 +83,14 @@ export function WebPageManager({
   const [photo, setPhoto] = useState(initialArt.photo ?? null);
   // What stood on the page when it was last saved. Taking the photo away takes it off there too.
   const [photoBefore, setPhotoBefore] = useState(initial.page.photo ? photo : null);
+  const [pictures, setPictures] = useState(initialArt.pictures ?? {});
   const shownPhoto = settings.page.photo ? photo : null;
   const art = useMemo<WebArt>(
-    () => ({ photo: shownPhoto, logos: initialArt.logos }),
-    [shownPhoto, initialArt.logos],
+    () => ({ photo: shownPhoto, logos: initialArt.logos, pictures }),
+    [shownPhoto, initialArt.logos, pictures],
   );
+  const [isWork, setIsWork] = useState(false);
+  const [story, setStory] = useState<string | null>(null);
   const showPhoto = (isOn: boolean) =>
     change((now) => ({ ...now, page: { ...now.page, photo: isOn } }));
   // Every part the resume has, those kept off the page too, in the order they stand in.
@@ -113,12 +110,10 @@ export function WebPageManager({
         : lookOf(designsFor(roleFrom(source.headline))[0])),
     [settings.web, settings.accent, state.isLive, source.headline],
   );
-  const documents = useMemo(() => {
-    const plain = publicDocument(source, { ...settings, web: lookOf('profile') }, contact);
-    const told = publicDocument(source, { ...settings, web: lookOf('cases') }, contact);
-    return (design: WebDesign) => (design === 'cases' ? told : plain);
-  }, [source, settings, contact]);
-  const document = documents(look.design);
+  const document = useMemo(
+    () => publicDocument(source, settings, contact),
+    [source, settings, contact],
+  );
   const choose = (web: WebLook) => change((now) => ({ ...now, web }));
   const values: Record<keyof PageContact, string> = {
     email: settings.contact.email,
@@ -135,6 +130,7 @@ export function WebPageManager({
     JSON.stringify({ ...settings.page, photo: 0 }) !==
       JSON.stringify({ ...initial.page, photo: 0 }) ||
     JSON.stringify(settings.special) !== JSON.stringify(initial.special) ||
+    JSON.stringify(settings.showcase) !== JSON.stringify(initial.showcase) ||
     LINES.some(({ key }) => contact[key] !== state.contact[key]);
   const hasNews = !state.isLive || state.hasChanged || isEdited;
   const ticked = LINES.filter(({ key }) => contact[key]).map(({ key }) => key);
@@ -233,33 +229,32 @@ export function WebPageManager({
               }}
             />
           }
+          isWork={isWork}
+          onWork={setIsWork}
+          story={story && `story-${story}`}
+          work={
+            <ShowcaseFields
+              showcase={showcaseOf(settings)}
+              pictures={pictures}
+              openStory={story}
+              onOpenStory={setStory}
+              onChange={(update) =>
+                change((now) => ({ ...now, showcase: update(showcaseOf(now)) }))
+              }
+              onPicture={(id) => setPictures((now) => ({ ...now, [id]: `${OWN_PICTURES}${id}` }))}
+              onPictureGone={(id) => setPictures(({ [id]: _, ...rest }) => rest)}
+            />
+          }
           words={
-            <>
-              <PageParts
-                parts={parts}
-                page={settings.page}
-                onChange={(page) => change((now) => ({ ...now, page }))}
-              />
-              {look.design === 'cases' ? (
-                <div className={styles.told}>
-                  <h3>Tell it as a case</h3>
-                  <p className={phone.wide}>
-                    The problem, what you did and what came of it. These stand first on the page.
-                  </p>
-                  <SpecialFields
-                    need="stories"
-                    special={settings.special}
-                    onChange={(update) =>
-                      change((now) => ({ ...now, special: update(now.special) }))
-                    }
-                  />
-                </div>
-              ) : null}
-            </>
+            <PageParts
+              parts={parts}
+              page={settings.page}
+              onChange={(page) => change((now) => ({ ...now, page }))}
+            />
           }
         />
         <DesignGallery
-          documents={documents}
+          document={document}
           look={look}
           onChange={(web, isPressed) => {
             choose(web);
