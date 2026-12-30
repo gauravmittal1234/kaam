@@ -115,7 +115,8 @@ describe('the years a posting asks for', () => {
       '5+ years of experience in software engineering\n2+ years of Kubernetes',
       from(5),
     ],
-    ['the lowest, when each is about one skill', '4+ years of SQL\n2+ years of Python', from(2)],
+    ['the highest, when each is about one skill', '4+ years of SQL\n2+ years of Python', from(4)],
+    ['the highest, in one line', '5+ yrs Java, 3+ yrs Spring, 2+ yrs AWS', from(5)],
     [
       'the lowest, when degrees change it',
       '5+ years of experience with a Bachelor’s degree, or 3+ years with a Master’s degree',

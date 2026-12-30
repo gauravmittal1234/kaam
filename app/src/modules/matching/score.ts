@@ -127,7 +127,7 @@ const LEVELS: [number, RegExp][] = [
   [5, /\b(director|head of|head)\b/],
   [4, /\b(lead|staff|principal|group|engineering manager)\b/],
   [0, /\b(intern|internship|trainee|apprentice)\b/],
-  [3, /\b(senior|sr)\b/],
+  [3, /\b(senior|sr|architect)\b/],
   [1, /\b(junior|jr|associate|assistant|entry|graduate|fresher)\b/],
 ];
 

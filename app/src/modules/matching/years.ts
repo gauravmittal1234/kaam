@@ -76,10 +76,10 @@ const TOTAL = /\b(?:total|overall)\b/i;
 /** "years of relevant work experience", and no word of in what. */
 const WHOLE =
   /^['’]? ?(?:of )?(?:(?:professional|relevant|work|working|industry|proven|full[- ]time|hands[- ]on|prior|solid|strong) ){0,3}exp(?:erience)?\b ?(?:$|[.,;)]|is\b|required|needed)/i;
-/** One part of the work only, unless it says "experience" itself. */
-const PART =
+/** Skills and duties that years are asked for. */
+const SKILLS =
   /\b(?:lead(?:ing)?|managing|mentoring|people management|leadership|python|java(?:script)?|typescript|golang|c\+\+|c#|php|ruby|kotlin|swift|scala|sql|nosql|postgres(?:ql)?|mysql|mongodb|redis|kafka|spark|airflow|snowflake|tableau|power bi|excel|aws|azure|gcp|docker|kubernetes|terraform|react|angular|vue|node(?:\.js)?|django|spring|figma|salesforce|sap|jira)(?![\w+#])/i;
-const SKILL_NEXT = new RegExp(`^ ?(?:${PART.source})`, 'i');
+const SKILL_NEXT = new RegExp(`^ ?(?:${SKILLS.source})`, 'i');
 const SAYS_EXPERIENCE = /^['’]? ?(?:of )?(?:[\w/-]+ ){0,5}?experience\b/i;
 
 const NICE_LINE =
@@ -122,7 +122,6 @@ const numberOf = (word: string) => {
 
 interface Found extends YearsAsked {
   isTotal: boolean;
-  isPart: boolean;
   isNice: boolean;
   /** "or 3 years with a Master's degree": another way in, beside the one before it. */
   isOther: boolean;
@@ -139,7 +138,7 @@ function inSentence(sentence: string, heading: string, isNice: boolean): Found[]
     const min = Number(labelled[1]);
     const max = labelled[2] === undefined ? null : Number(labelled[2]);
     if (!isSound(min, max)) return [];
-    return [{ min, max, isTotal: true, isPart: false, isNice, isOther: false }];
+    return [{ min, max, isTotal: true, isNice, isOther: false }];
   }
   const all = [...sentence.matchAll(YEARS)];
   let from = 0;
@@ -203,7 +202,6 @@ function inSentence(sentence: string, heading: string, isNice: boolean): Found[]
         TOTAL.test(after.slice(0, 40)) ||
         /\bexp(?:erience)?(?: required| level| range)? ?[:–-] ?$/i.test(before) ||
         WHOLE.test(after),
-      isPart: PART.test(near) && !SAYS_EXPERIENCE.test(near),
       isNice: isNice || NICE_LINE.test(after),
       isOther: found.length > 0 && OR_WITH_DEGREE.test(before),
     });
@@ -215,7 +213,6 @@ function inSentence(sentence: string, heading: string, isNice: boolean): Found[]
         min: Math.floor(Number(months[1]) / 12),
         max: months[2] === undefined ? null : Math.ceil(Number(months[2]) / 12),
         isTotal: false,
-        isPart: false,
         isNice,
         isOther: false,
       });
@@ -276,7 +273,16 @@ const lowest = (list: Found[]) =>
     undefined,
   );
 
-/** The one about all of somebody's work: said so, or said first. Else the least that is asked. */
+const highest = (list: Found[]) =>
+  list.reduce<Found | undefined>(
+    (high, each) => (high && high.min >= each.min ? high : each),
+    undefined,
+  );
+
+/**
+ * The one about all of somebody's work, when it says so. Else the most that is asked: five years
+ * of Java and two of AWS need five years of work.
+ */
 function choose(all: Found[]): YearsAsked | null {
   const must = all.filter((each) => !each.isNice);
   // Preferred years count where no others are given, and never those for one skill.
@@ -285,7 +291,7 @@ function choose(all: Found[]): YearsAsked | null {
   const chosen =
     other > 0
       ? lowest(list.slice(other - 1, other + 1))
-      : (list.find((each) => each.isTotal) ?? list.find((each) => !each.isPart) ?? lowest(list));
+      : (list.find((each) => each.isTotal) ?? highest(list));
   return chosen ? { min: chosen.min, max: chosen.max } : null;
 }
 
