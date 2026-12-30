@@ -103,6 +103,18 @@ export async function matchAddedRole(
 }
 
 /**
+ * How a job that nobody has saved would fit, by the same rules as one that is. Nothing is kept
+ * and no AI is asked. Null without a confirmed profile and saved preferences.
+ */
+export async function scoreUnsaved(
+  userId: number,
+  role: MatchableRole,
+): Promise<ComputedMatch | null> {
+  const score = await scorerFor(userId);
+  return score ? score(role) : null;
+}
+
+/**
  * Open jobs from anywhere in the list of all jobs, scored now by the same rules. Only jobs that
  * could fit are kept with a candidate; the others are worked out when somebody looks at one.
  * Empty without a confirmed profile and saved preferences.

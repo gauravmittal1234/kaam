@@ -4,7 +4,7 @@ A Chrome and Edge extension (Manifest V3) that records an interview running in a
 
 The server half (upload, transcription, notes, screens) is in `app/src/modules/notetaker`, written against [`API_CONTRACT.md`](API_CONTRACT.md). The two copies of `contract.ts` must stay identical; a test in the app checks that.
 
-This folder builds a second, separate extension too: the [side panel beside LinkedIn](#the-side-panel-beside-linkedin). Everything up to that heading is about the notetaker.
+This folder builds a second, separate extension too: the [side panel for jobs](#the-side-panel-for-jobs). Everything up to that heading is about the notetaker.
 
 ## Commands
 
@@ -88,11 +88,14 @@ Needs Chrome or Edge 116 or later.
 - Fonts: Bricolage Grotesque and Inter are used when installed on the computer; otherwise the system font. No font is downloaded.
 - Each script bundle is about 470 kB because the validation library is included whole.
 
-## The side panel beside LinkedIn
+## The side panel for jobs
 
-`panel/`, built with `npm run build:panel` into `dist-panel/` (with `ROLISH_ORIGIN`, as above) and loaded in Chrome the same way. Its server half is `app/src/modules/panel`.
+`panel/`, built with `npm run build:panel` into `dist-panel/` (with `ROLISH_ORIGIN`, as above) and loaded in Chrome the same way. Its server half is `app/src/modules/panel`. What it does and why: `docs/plans/side-panel.md`. The store listing: `docs/store/side-panel.md`.
 
-- A click on the icon opens the panel and hands it one thing: the address of the page, kept only if it is a LinkedIn profile. No content scripts, nothing that reads a page or watches tabs. `test/panel.test.ts` fails if the permissions grow or such code appears.
-- Permissions: `sidePanel`, `activeTab` (the address, on a click), `storage`, and one host: the Rolish origin.
+- `service-worker.ts` opens the panel on a click on the icon and runs `page.js` once in that tab. `page.ts` and `read/` read the page: `rules.ts` is what words and addresses alone can say (unit tests), `read.ts` looks at the page (`e2e/read.spec.ts`, in Chromium, on small pages in `e2e/pages.ts`).
+- `panel.ts` holds what is known and asks Rolish; `screen-*.ts` draw it; `parts.ts` and `draw.ts` are the pieces.
+- `ROLISH_PANEL_LINKEDIN=no` before the build makes a panel that reads nothing on LinkedIn (`panel/switches.ts`, `test/switch.test.ts`).
+- Permissions: `sidePanel`, `activeTab`, `scripting`, `storage`, and one host: the Rolish origin. `test/panel.test.ts` fails if they grow, or if code appears that changes a page, sends from it or runs without a click. The `--e2e` build alone may also read the three sites the tests answer for themselves, because a test cannot press Chrome's icon.
 - `panel/contract.ts` and `panel/linkedin.ts` are copies of the app's files; a test in the app checks that.
-- Verified in real Chromium against the real app (`app/e2e-extension/panel.spec.ts`), with the panel's page in a tab and the click handed over by Chrome's own event. **Not verified:** a real click on the toolbar, the panel beside a page, LinkedIn itself, Edge.
+- When a site moves things: add its page to `e2e/pages.ts` as it is now, and change `SITES` in `read.ts`.
+- Read by hand on 30 December 2026 without signing in: IIMJobs, Hirist, Lever, Greenhouse and Ashby. **Not verified:** a real click on the toolbar, the panel beside a page, LinkedIn, Naukri, Indeed, Instahyre, Foundit, Workday and SmartRecruiters as they are today, Edge.

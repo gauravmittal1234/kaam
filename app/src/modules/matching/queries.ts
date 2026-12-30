@@ -363,6 +363,7 @@ async function loadItems(reader: Reader, rows: SQL): Promise<MatchListItem[]> {
     cities: string[] | null;
     is_remote_india: boolean | null;
     is_remote_unclear: boolean | null;
+    saved_from: string | null;
   }>(sql`
     SELECT r.id AS role_id, r.title, r.engagement, r.contract_months, c.id AS company_id, c.name AS company_name,
            ${sql.raw(companyMayBeWrittenToSql('c'))} AS is_company_reviewed,
@@ -378,7 +379,9 @@ async function loadItems(reader: Reader, rows: SQL): Promise<MatchListItem[]> {
                AND (l.india_city IS NOT NULL OR g.owner_user_id IS NOT NULL)) AS cities,
            (SELECT bool_or(g.india_fit = 'remote_india') FROM roles g WHERE ${GROUP}) AS is_remote_india,
            (SELECT bool_or(g.india_fit = 'remote_unclear' OR (g.owner_user_id IS NOT NULL AND g.is_remote))
-              FROM roles g WHERE ${GROUP}) AS is_remote_unclear
+              FROM roles g WHERE ${GROUP}) AS is_remote_unclear,
+           -- Whose match it is decides whose source is read.
+           (SELECT s.site FROM job_sources s WHERE s.role_id = r.id AND s.user_id = m.user_id) AS saved_from
      ${rows}`);
 
   return result.rows.map((row) => ({
@@ -388,6 +391,7 @@ async function loadItems(reader: Reader, rows: SQL): Promise<MatchListItem[]> {
     companyName: row.company_name,
     isCompanyReviewed: row.is_company_reviewed,
     isAddedByYou: row.is_private,
+    savedFrom: reader === 'own' ? row.saved_from : null,
     unreviewedDomain: row.is_company_reviewed ? null : row.company_domain,
     cities: row.cities ?? [],
     remote: row.is_remote_india ? 'india' : row.is_remote_unclear ? 'unclear' : null,

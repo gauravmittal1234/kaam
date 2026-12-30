@@ -277,6 +277,7 @@ export async function listTracker(
     const events = all.events.get(pitch.id);
     items.push({
       pitchId: pitch.id,
+      roleId: pitch.roleId,
       roleTitle: pitch.roleTitle,
       isDirect: pitch.isDirect,
       companyId: pitch.companyId,
@@ -292,6 +293,8 @@ export async function listTracker(
       appliedAt: appliedAtOf(team),
       team: teamSide(team),
       selfSent: pitch.selfSent,
+      applied: pitch.applied,
+      hasPitch: pitch.status !== 'applied',
       replyCount: (all.replies.get(pitch.id) ?? []).filter((row) => isRealReply(row.category))
         .length,
       viewCount: events?.views ?? 0,
@@ -361,6 +364,7 @@ export async function getTrackerPitch(
   const stage = stageOf(pitch, outreach, team);
   return {
     pitchId,
+    roleId: pitch.roleId,
     roleTitle: pitch.roleTitle,
     isDirect: pitch.isDirect,
     companyId: pitch.companyId,
@@ -371,6 +375,8 @@ export async function getTrackerPitch(
     appliedAt: appliedAtOf(team),
     team: teamSide(team),
     selfSent: pitch.selfSent,
+    applied: pitch.applied,
+    hasPitch: pitch.status !== 'applied',
     timeline: withoutSlips(
       events.map((event) => ({
         id: event.id,

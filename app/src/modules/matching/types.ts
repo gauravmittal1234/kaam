@@ -110,6 +110,8 @@ export interface MatchListItem {
   isCompanyReviewed: boolean;
   /** A job they added. Nobody else sees it. */
   isAddedByYou: boolean;
+  /** The site they saved it from with the side panel: "Naukri". */
+  savedFrom: string | null;
   /** Its checked domain, when it has one and is not reviewed. */
   unreviewedDomain: string | null;
   /** Indian cities across the role's postings, in fixed spellings. */

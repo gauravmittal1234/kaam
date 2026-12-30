@@ -577,17 +577,14 @@
   flex: 1 1 280px;
   text-wrap: pretty;
 }
-.setUp {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 420px);
-}
 .setUpSteps {
   list-style: none;
   counter-reset: step;
   margin: 0;
-  padding: 28px 32px;
+  padding: 24px 32px;
   display: grid;
-  gap: 24px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 24px 40px;
 }
 .setUpSteps > li {
   counter-increment: step;
@@ -609,34 +606,12 @@
   color: var(--ind-press);
   font: var(--t-label);
 }
-/* The steps are one line of work. */
-.setUpSteps > li:not(:last-child)::after {
-  content: '';
-  position: absolute;
-  left: 15px;
-  top: 40px;
-  bottom: -16px;
-  width: 2px;
-  background: var(--ind-soft);
-}
 .setUpSteps h2 {
   font: var(--t-row);
 }
 .setUpSteps p {
   color: var(--ink2);
-}
-.setUpCode {
-  display: grid;
-  align-content: center;
-  justify-items: center;
-  gap: 16px;
-  padding: 32px;
-  border-radius: 0 var(--r-lg) var(--r-lg) 0;
-  background: var(--ind-soft);
-  text-align: center;
-}
-.setUpCode h2 {
-  font: var(--t-section);
+  text-wrap: pretty;
 }
 .scenes {
   list-style: none;
@@ -770,16 +745,17 @@
 
 .codeBox {
   display: grid;
-  justify-items: center;
-  gap: 12px;
+  justify-items: start;
+  gap: 8px;
   min-width: 0;
+  margin-top: 12px;
 }
 .code {
-  padding: 12px 20px;
+  padding: 8px 16px;
   border-radius: var(--r-md);
-  background: var(--surface);
+  background: var(--ind-soft);
   font:
-    600 32px/40px ui-monospace,
+    600 24px/32px ui-monospace,
     SFMono-Regular,
     Menlo,
     monospace;
@@ -865,13 +841,6 @@
 }
 
 @media (max-width: 960px) {
-  .setUp {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .setUpCode {
-    padding: 24px var(--pad);
-    border-radius: 0 0 var(--r-lg) var(--r-lg);
-  }
   .sampleBody {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -966,6 +935,7 @@
     width: 100%;
   }
   .setUpSteps {
+    grid-template-columns: minmax(0, 1fr);
     padding: 20px var(--pad);
     gap: 20px;
   }

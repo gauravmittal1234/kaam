@@ -85,7 +85,7 @@ export function TesterSetUp({
           {instead}
         </div>
       )}
-      <Card className={styles.setUp}>
+      <Card>
         <ol className={styles.setUpSteps}>
           <li>
             <h2>Add it to Chrome</h2>
@@ -112,16 +112,13 @@ export function TesterSetUp({
           <li>
             <h2>Get a code</h2>
             <p>It works once, for ten minutes, for one browser.</p>
+            {code}
           </li>
           <li>
-            <h2>Type it in</h2>
+            <h2>Paste it in</h2>
             <p>{use}</p>
           </li>
         </ol>
-        <div className={styles.setUpCode}>
-          <h2>Your code</h2>
-          {code}
-        </div>
       </Card>
       {children}
     </>

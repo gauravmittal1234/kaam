@@ -2,9 +2,12 @@ import { z } from 'zod';
 import type { DbOrTx } from '@/lib/db';
 import { errors } from '@/lib/errors';
 import { indiaDate, isDay, writeDay } from '@/lib/india-time';
+import { readInput } from '@/lib/typed-text';
 import { mapAppliedPitches } from '@/modules/hiring';
 import {
+  clearApplied,
   clearSelfSent,
+  recordApplied,
   recordSelfSent,
   retirePitch,
   SELF_SENT_LABEL,
@@ -85,11 +88,69 @@ export async function discardPitch(
 ): Promise<void> {
   await inTransaction(async (tx) => {
     await assertNotSending(tx, pitchId);
-    await retirePitch(tx, userId, pitchId, now);
+    const { appliedPitchId } = await retirePitch(tx, userId, pitchId, now);
     if (await isPitchInUse(tx, pitchId)) {
       throw errors.conflict(
         'There is an application, an interview or an offer on this pitch, so it is kept.',
       );
     }
+    if (appliedPitchId !== null) {
+      await insertEvent(tx, {
+        pitchId: appliedPitchId,
+        userId,
+        kind: 'self_sent',
+        detail: 'You applied on another site. Added by you.',
+        occurredAt: now,
+      });
+    }
+  });
+}
+
+const appliedSchema = z.object({
+  on: z.string().refine(isDay, 'Enter the day you applied.'),
+  site: z.string().trim().max(60).nullable(),
+});
+
+/**
+ * The candidate applied on another site: Naukri, a company's own page. The application is on the
+ * tracker and in the funnel from now on, with or without a pitch. Rolish sent nothing.
+ */
+export async function markApplied(
+  userId: number,
+  role: { id: number; companyId: number },
+  input: unknown,
+  { now = new Date() }: { now?: Date } = {},
+): Promise<{ pitchId: number }> {
+  const { on, site } = readInput(appliedSchema, input);
+  if (on > indiaDate(now)) throw errors.validation('That day has not come yet. Check the date.');
+  return inTransaction(async (tx) => {
+    const { pitchId, isFirst } = await recordApplied(tx, userId, role, { on, site: site || null });
+    if (isFirst) {
+      await insertEvent(tx, {
+        pitchId,
+        userId,
+        kind: 'self_sent',
+        detail: `Applied on ${site || 'another site'}, ${writeDay(on)}. Added by you.`,
+        occurredAt: now,
+      });
+    }
+    return { pitchId };
+  });
+}
+
+/** They did not apply after all. Refused once an interview or an offer stands on it. */
+export async function undoApplied(
+  userId: number,
+  pitchId: number,
+  { now = new Date() }: { now?: Date } = {},
+): Promise<void> {
+  await inTransaction(async (tx) => {
+    const { isGone } = await clearApplied(tx, userId, pitchId);
+    if (isGone && (await isPitchInUse(tx, pitchId))) {
+      throw errors.conflict(
+        'There is an interview or an offer on this application, so it stays marked as applied.',
+      );
+    }
+    await insertEvent(tx, { pitchId, userId, kind: 'self_sent_undone', occurredAt: now });
   });
 }

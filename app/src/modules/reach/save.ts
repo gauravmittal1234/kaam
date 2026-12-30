@@ -7,16 +7,24 @@ import { readInput, typedText } from '@/lib/typed-text';
 import { isPlainHttpsLink } from '@/lib/web-link';
 import { findCompanyToWriteTo, savePrivateCompany } from '@/modules/companies';
 import { isPersonalOrDisposable, registrableDomain } from '@/modules/hiring';
-import { getMatchForRole, lockCandidateMatches, matchAddedRole } from '@/modules/matching';
-import { getPitchIdsForRoles } from '@/modules/pitch';
+import {
+  getMatchForRole,
+  lockCandidateMatches,
+  matchAddedRole,
+  scoreUnsaved,
+  type MatchReason,
+} from '@/modules/matching';
+import { getAppliedForRoles, getPitchIdsForRoles } from '@/modules/pitch';
 import {
   closeAddedRole,
   countAddedRoles,
   findAddedRole,
   findSharedRole,
   listAddedRoles,
+  matchableUnsaved,
   savePrivateRole,
 } from '@/modules/roles';
+import type { FeedRole } from '@/ports/job-feed';
 import { isJobSite, readLink } from './link';
 import { readPay, splitPlaces, withBullets } from './text';
 import {
@@ -69,18 +77,10 @@ const jobSchema = z.object({
 const hash = (...parts: string[]) =>
   createHash('sha256').update(JSON.stringify(parts)).digest('hex').slice(0, 32);
 
-/**
- * Keep a job the candidate added, as they corrected it, and match it at once. The same job
- * again brings the first one up to date instead of making a second.
- */
-export async function addJob(
-  userId: number,
-  input: unknown,
-  options: { now?: Date } = {},
-): Promise<{ roleId: number; isNew: boolean }> {
+/** A job as somebody typed or corrected it, checked. Every problem is said in words. */
+function readJobInput(input: unknown) {
   const typed = readInput(jobSchema, input);
   const job = { ...typed, description: withBullets(typed.description) };
-  const now = options.now ?? new Date();
   const pay = job.pay ? readPay(job.pay) : null;
   if (job.pay && !pay) {
     throw errors.validation(
@@ -95,6 +95,59 @@ export async function addJob(
       throw errors.validation('Check the link to the job, or leave it empty.');
     }
     link = read.url;
+  }
+  return { job, pay, domain, link };
+}
+type CheckedJob = ReturnType<typeof readJobInput>;
+
+const feedRoleOf = ({ job, pay, link }: CheckedJob, companyId: number): FeedRole => ({
+  externalId: hash(String(companyId), job.title.toLowerCase(), link || job.description),
+  title: job.title,
+  locations: splitPlaces(job.places),
+  countryCode: null,
+  isRemote: job.workMode === 'unstated' ? null : job.workMode === 'remote',
+  department: null,
+  employmentType: job.jobType === 'unstated' ? null : JOB_TYPES[job.jobType],
+  descriptionText: job.description,
+  applyUrl: link,
+  postedAt: null,
+  updatedAt: null,
+  pay,
+});
+
+/**
+ * How a job would fit before it is saved, and the company on Rolish it is at, if it is here.
+ * The same checks and rules as saving, and nothing is kept.
+ */
+export async function weighJob(
+  userId: number,
+  input: unknown,
+): Promise<{
+  match: { score: number; isOutsidePreferences: boolean; reasons: MatchReason[] } | null;
+  companyId: number | null;
+}> {
+  const checked = readJobInput(input);
+  const company = await findCompanyToWriteTo({
+    name: checked.job.company,
+    domain: checked.domain,
+  });
+  const role = matchableUnsaved(feedRoleOf(checked, company?.id ?? 0), company?.id ?? 0);
+  return { match: await scoreUnsaved(userId, role), companyId: company?.id ?? null };
+}
+
+/**
+ * Keep a job the candidate added, as they corrected it, and match it at once. The same job
+ * again brings the first one up to date instead of making a second.
+ */
+export async function addJob(
+  userId: number,
+  input: unknown,
+  options: { now?: Date } = {},
+): Promise<{ roleId: number; isNew: boolean }> {
+  const checked = readJobInput(input);
+  const { job, domain, link } = checked;
+  const now = options.now ?? new Date();
+  if (link) {
     const shared = await findSharedRole({ applyUrl: link });
     if (shared !== null && (await getMatchForRole(userId, shared))) {
       return { roleId: shared, isNew: false };
@@ -124,20 +177,7 @@ export async function addJob(
       provider: 'added',
       now,
       sameAs: same,
-      role: {
-        externalId: hash(String(companyId), job.title.toLowerCase(), link || job.description),
-        title: job.title,
-        locations: splitPlaces(job.places),
-        countryCode: null,
-        isRemote: job.workMode === 'unstated' ? null : job.workMode === 'remote',
-        department: null,
-        employmentType: job.jobType === 'unstated' ? null : JOB_TYPES[job.jobType],
-        descriptionText: job.description,
-        applyUrl: link,
-        postedAt: null,
-        updatedAt: null,
-        pay,
-      },
+      role: feedRoleOf(checked, companyId),
     });
     const role = (await listAddedRoles(userId, tx)).find((item) => item.id === roleId);
     if (!role) throw errors.internal('The added job was not stored.');
@@ -156,6 +196,9 @@ export async function addJob(
 export async function removeJob(userId: number, roleId: number): Promise<void> {
   if ((await getPitchIdsForRoles(userId, [roleId])).size > 0) {
     throw errors.conflict('You have a pitch for this job, so it stays on your list.');
+  }
+  if ((await getAppliedForRoles(userId, [roleId])).size > 0) {
+    throw errors.conflict('You applied for this job, so it stays on your list.');
   }
   if (!(await closeAddedRole(userId, roleId, new Date()))) {
     throw errors.notFound('That job was not found.');

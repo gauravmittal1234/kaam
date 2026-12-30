@@ -1,77 +1,135 @@
+import { errors } from '@/lib/errors';
 import { listMatchedRoles } from '@/modules/matching';
+import { getAppliedForRoles, listPitches } from '@/modules/pitch';
 import {
-  connectionMessage,
-  findConnectionByAddress,
-  getConnection,
-  isSameCompany,
-  savePersonByAddress,
-} from '@/modules/network';
-import { getPitchIdsForRoles } from '@/modules/pitch';
-import { LIMITS, type MessageRequest, type PersonResponse, type SaveRequest } from './contract';
-import { PanelError } from './failure';
+  getJobSources,
+  listDuePeople,
+  listPeopleWithProfile,
+  savedFromText,
+} from '@/modules/saved-jobs';
+import { getFunnelView } from '@/modules/funnel';
+import { isPerson, listNextSteps } from '@/modules/next-steps';
+import { getRole } from '@/modules/roles';
+import {
+  LIMITS,
+  type JobChoice,
+  type MessageRequest,
+  type MessageResponse,
+  type PersonResponse,
+  type SavePersonRequest,
+  type TodayResponse,
+} from './contract';
+import { findInNetwork, isSameCompany, profileAddress, saveInNetwork, words } from './network';
+import { listSavedRoles } from './queries';
+import { jobOut, personOut } from './shape';
 
-/**
- * What the panel shows beside a LinkedIn profile: who this is in the candidate's own network,
- * and the candidate's own matches at that company. The network module checks the account.
- */
+/** People beside the person's jobs, the words to write to them, and what waits today. */
 
-type Person = NonNullable<Awaited<ReturnType<typeof findConnectionByAddress>>>;
+const JOBS_TO_CHOOSE = 40;
+const STEPS_SHOWN = 8;
+const SAVED_SHOWN = 6;
 
-async function matchesAt(userId: number, companyName: string | null) {
-  const matches = await listMatchedRoles(userId);
-  return {
-    // By name, as the candidate typed it: every name suggested below finds its own matches.
-    here: companyName ? matches.filter((role) => isSameCompany(role.companyName, companyName)) : [],
-    companies: [...new Set(matches.map((role) => role.companyName))].slice(0, LIMITS.companies),
-  };
+/** Jobs the person can put somebody on or answer a form for: saved ones and applications. */
+export async function listJobChoices(userId: number): Promise<JobChoice[]> {
+  const [saved, pitches] = await Promise.all([listSavedRoles(userId), listPitches(userId)]);
+  const jobs = new Map(saved.map((role) => [role.roleId, jobOut(role)]));
+  for (const pitch of pitches) {
+    if (!jobs.has(pitch.roleId))
+      jobs.set(pitch.roleId, jobOut({ ...pitch, title: pitch.roleTitle }));
+  }
+  return [...jobs.values()].slice(0, JOBS_TO_CHOOSE);
 }
 
-async function show(userId: number, person: Person | null): Promise<PersonResponse> {
-  const { here, companies } = await matchesAt(userId, person?.companyName ?? null);
-  const jobs = here.slice(0, LIMITS.jobs);
-  const pitches = await getPitchIdsForRoles(
-    userId,
-    jobs.map((role) => role.roleId),
-  );
+/** Who has this profile address: in their network, and on their jobs. */
+export async function lookUpPerson(
+  userId: number,
+  input: { profileUrl: string; company: string },
+): Promise<PersonResponse> {
+  const address = profileAddress(input.profileUrl);
+  const person = await findInNetwork(userId, address);
+  const company = person?.companyName || input.company;
+  const [on, matches, choices] = await Promise.all([
+    listPeopleWithProfile(userId, address),
+    listMatchedRoles(userId),
+    listJobChoices(userId),
+  ]);
+  const atTheirs = (role: { company: string }) =>
+    company !== '' && isSameCompany(role.company, company);
+  const here = [
+    ...new Map(
+      [...choices, ...matches.map(jobOut)].filter(atTheirs).map((job) => [job.roleId, job]),
+    ).values(),
+  ].slice(0, LIMITS.jobs);
   return {
     person: person && {
       id: person.id,
       name: person.name,
-      firstName: person.firstName,
       companyName: person.companyName,
       position: person.position,
     },
-    jobs: jobs.map(({ roleId, title, companyName }) => ({
-      roleId,
-      title,
-      companyName,
-      pitchId: pitches.get(roleId) ?? null,
+    on: on.map((row) => ({
+      ...personOut(row),
+      job: jobOut({ roleId: row.roleId, title: row.roleTitle, companyName: row.companyName }),
     })),
-    companies,
+    here,
+    others: choices.filter((job) => !here.some(({ roleId }) => roleId === job.roleId)),
   };
 }
 
-export async function lookUpPerson(userId: number, profileUrl: string): Promise<PersonResponse> {
-  return show(userId, await findConnectionByAddress(userId, profileUrl));
+export async function savePerson(
+  userId: number,
+  input: SavePersonRequest,
+): Promise<PersonResponse> {
+  await saveInNetwork(userId, input);
+  return lookUpPerson(userId, { profileUrl: input.profileUrl, company: input.company });
 }
 
-export async function savePerson(userId: number, input: SaveRequest): Promise<PersonResponse> {
-  const { profileUrl, ...typed } = input;
-  return show(userId, await savePersonByAddress(userId, profileUrl, typed));
-}
-
-/** The words to copy. The candidate sends them; Rolish and the panel never do. */
+/** The words to copy. The person sends them; Rolish and the panel never do. */
 export async function writeMessage(
   userId: number,
-  { personId, kind, roleId }: MessageRequest,
-): Promise<{ text: string }> {
-  const person = await getConnection(userId, personId);
-  if (!person) throw new PanelError('not_found', 'That person is no longer in your network.');
-  let role = null;
-  if (roleId !== null) {
-    const { here } = await matchesAt(userId, person.companyName);
-    role = here.find((match) => match.roleId === roleId);
-    if (!role) throw new PanelError('not_found', 'That job is no longer in your matches.');
-  }
-  return { text: connectionMessage({ firstName: person.firstName, role, kind }) };
+  { name, relation, roleId }: MessageRequest,
+): Promise<MessageResponse> {
+  const role = roleId === null ? null : await getRole(roleId, userId);
+  if (roleId !== null && !role) throw errors.notFound('That job is no longer in Rolish.');
+  return words(name, relation, role && { title: role.title, companyName: role.companyName });
+}
+
+/** What waits, read from the same places as Home. */
+export async function getToday(
+  userId: number,
+  { now = new Date() }: { now?: Date } = {},
+): Promise<TodayResponse> {
+  const [allSteps, people, saved, funnel] = await Promise.all([
+    listNextSteps(userId, { now }),
+    listDuePeople(userId, { now }),
+    listSavedRoles(userId),
+    getFunnelView(userId, { now }),
+  ]);
+  const steps = allSteps.filter((step) => !isPerson(step));
+  const ids = saved.map((role) => role.roleId);
+  const [applied, pitches, sources] = await Promise.all([
+    getAppliedForRoles(userId, ids),
+    listPitches(userId),
+    getJobSources(userId, ids),
+  ]);
+  const begun = new Set(pitches.map((pitch) => pitch.roleId));
+  const waiting = saved.filter(({ roleId }) => !applied.has(roleId) && !begun.has(roleId));
+  return {
+    week: { sent: funnel.weeks.at(-1)?.count ?? 0, goal: funnel.weeklyGoal },
+    steps: steps
+      .slice(0, STEPS_SHOWN)
+      .map(({ key, icon, title, about, when, isUrgent, action, href }) => ({
+        ...{ key, icon, title, about, when, isUrgent, action, href },
+      })),
+    moreSteps: Math.max(0, steps.length - STEPS_SHOWN),
+    people: people.map((row) => ({
+      ...personOut(row),
+      job: jobOut({ roleId: row.roleId, title: row.roleTitle, companyName: row.companyName }),
+    })),
+    saved: waiting.slice(0, SAVED_SHOWN).map((role) => {
+      const source = sources.get(role.roleId);
+      return { ...jobOut(role), savedFrom: source ? savedFromText(source) : null };
+    }),
+    savedTotal: waiting.length,
+  };
 }

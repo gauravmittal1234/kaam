@@ -5,7 +5,9 @@ const STATUS: Record<ErrorCode, number> = {
   pairing_code_invalid: 400,
   unauthorised: 401,
   not_found: 404,
+  conflict: 409,
   pairing_locked: 429,
+  too_many: 429,
   server_error: 500,
 };
 
@@ -23,6 +25,10 @@ export class PanelError extends Error {
 }
 
 export const refuse = {
+  notFound: (message = 'That was not found. It may have been removed.') =>
+    new PanelError('not_found', message),
+  tooMany: () =>
+    new PanelError('too_many', 'That was a lot at once. Wait an hour, then try again.'),
   invalid: (message = 'That request could not be read.') =>
     new PanelError('invalid_request', message),
   unauthorised: () =>

@@ -126,6 +126,26 @@ describe('nextSteps', () => {
     expect(countSteps(steps)).toEqual({ applications: 1, messages: 0 });
   });
 
+  it('names the person on a saved job they asked to be reminded of', () => {
+    const person = {
+      ...{ id: 4, roleId: 12, relation: 'hiring_manager' as const, name: 'Meera Iyer' },
+      ...{ title: null, profileUrl: null, email: null, note: 'Send the case study' },
+      ...{
+        remindOn: '2026-12-30',
+        isDone: false,
+        roleTitle: 'Data Analyst',
+        companyName: 'Swiggy',
+      },
+    };
+    const [step] = nextSteps(facts({ people: [person] }), NOW);
+    expect(step).toMatchObject({
+      title: 'Get back to Meera Iyer',
+      about: 'Data Analyst · Swiggy',
+      when: 'Send the case study',
+      href: '/matches/12#known-people',
+    });
+  });
+
   it('shows a reminder whose day has come, with its note, until the application is over', () => {
     const reminder = { pitchId: 9, note: 'Ask about the team', isDue: true };
     const [step] = nextSteps(facts({ reminders: [reminder], tracked: [tracked] }), NOW);
