@@ -83,20 +83,23 @@ test('a candidate reaches the limit, buys a pass, goes on, and gets the money ba
   await expect(page).toHaveURL(/\/plans$/);
   await expect(page.getByTestId('meter-pitch')).toContainText('5 of 5 left');
   await expect(page.getByText('You have paid nothing.')).toBeVisible();
-  await page.getByText('What happens when it ends?').click();
-  await expect(page.getByText('Everything you made stays yours')).toBeVisible();
   await expectNoSidewaysScroll(page);
   await page.getByRole('link', { name: 'See what a pass adds' }).click();
   await expect(page.getByText('Free is enough')).toBeVisible();
+  await page.getByLabel('Pitches in a week').fill('4');
+  await expect(page.getByTestId('planner-answer')).toContainText('₹999, in week 2');
+  await page.getByText('4 more answers').click();
+  await page.getByText('What happens when it ends?').click();
+  await expect(page.getByText('Everything you made stays yours')).toBeVisible();
   // Nothing about the founding offer is said to anybody while it is off.
   await expect(page.getByText(/founding/i)).toHaveCount(0);
   await expectNoSidewaysScroll(page);
 
-  // The need is moved with the keyboard, and the answer and the picture follow.
-  const perWeek = page.getByRole('slider', { name: 'Pitches a week' });
-  await perWeek.focus();
-  for (let i = 0; i < 3; i += 1) await perWeek.press('ArrowRight');
-  await expect(page.getByText('The 30-day pass covers it')).toBeVisible();
+  // The need is moved with the keyboard too, and the answer follows.
+  const perWeek = page.getByRole('slider', { name: 'Pitches in a week' });
+  for (let i = 0; i < 3; i += 1) await perWeek.press('ArrowLeft');
+  await expect(perWeek).toHaveValue('1');
+  await expect(page.getByTestId('planner-answer')).toContainText('Free is enough');
 
   // The limit: when there is more, what still works, and no button that would only fail.
   await useUpFreePitches(email);
@@ -199,6 +202,10 @@ test('a team buys a pass from the limit, and hears of no founding offer', async 
   await expect(page.getByTestId('limit-note')).toContainText('₹2,999 once');
   await expectNoSidewaysScroll(page);
   await page.getByRole('link', { name: 'See the plans' }).click();
+  // A phone shows one plan at a time.
+  await expect(page.getByTestId('plans')).toBeVisible();
+  const ninety = page.getByRole('button', { name: '90 days ₹7,499' });
+  if (await ninety.isVisible()) await ninety.click();
   await page.getByRole('button', { name: /90-day team pass/ }).click();
   await page
     .getByRole('dialog')

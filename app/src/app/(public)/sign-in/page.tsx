@@ -77,7 +77,7 @@ export default async function SignInPage({ searchParams }: Props) {
             ? // The same words for a closed one, one from a job board and a number with none.
               {
                 title: 'Sign in to look for this job',
-                text: 'It has no public page now, so it may be closed. If it is still open, you go straight to it. If not, you can look at others that fit you.',
+                text: 'It may be closed. If it is still open, you go straight to it. If not, you can look at others that fit you.',
                 isAlone: true,
               }
             : undefined
@@ -151,6 +151,9 @@ export default async function SignInPage({ searchParams }: Props) {
         <main id="main" tabIndex={-1} className={styles.main}>
           {form}
           {ask}
+          <p className={styles.ask}>
+            New here? <Link href="/see-how-it-works">See how it works</Link>
+          </p>
         </main>
         {/* Both sides are here, and SignIn.module.css shows the one that is chosen. */}
         <aside className={styles.panel} aria-label={`About ${config.appName}`}>

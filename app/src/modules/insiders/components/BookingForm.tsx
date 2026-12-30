@@ -9,6 +9,7 @@ import {
   HOLD_MINUTES,
   NOTE_MAX,
   type PaymentsMode,
+  type Prices,
   SESSION_KINDS,
   testMark,
 } from '../constants';
@@ -23,12 +24,14 @@ import { useRun } from './use-run';
 export function BookingForm({
   insiderId,
   slots,
+  prices,
   mode,
   asked,
 }: {
   insiderId: number;
   mode: PaymentsMode;
   slots: Partial<Record<number, string[]>>;
+  prices: Prices;
   /** The time picked on the screen before this one. */
   asked?: { minutes: number; at: string } | null;
 }) {
@@ -75,7 +78,7 @@ export function BookingForm({
               <span>
                 {kind.minutes} minutes
                 <small>
-                  {formatPaise(kind.pricePaise)}
+                  {formatPaise(prices[kind.minutes] ?? 0)}
                   {testMark(mode)}
                 </small>
               </span>
@@ -120,7 +123,7 @@ export function BookingForm({
           <strong>{slot ? `${formatWhen(new Date(slot))} IST` : 'Pick a time'}</strong>
           {kind ? (
             <span>
-              {kind.minutes} minutes, {formatPaise(kind.pricePaise)}
+              {kind.minutes} minutes, {formatPaise(prices[kind.minutes] ?? 0)}
               {testMark(mode)}
             </span>
           ) : null}

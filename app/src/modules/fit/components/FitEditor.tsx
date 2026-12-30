@@ -52,6 +52,7 @@ export function FitEditor({
   source,
   settings,
   job,
+  logos,
   viewsText,
 }: {
   state: FitState;
@@ -59,6 +60,7 @@ export function FitEditor({
   source: ResumeSource;
   settings: ResumeSettings;
   job: { roleTitle: string; companyName: string };
+  logos: Record<string, string>;
   /** "No views yet." or "3 views, the latest on 30 Dec, 14:10." */
   viewsText: string;
 }) {
@@ -192,6 +194,7 @@ export function FitEditor({
         <div className={styles.seen} data-testid="fit-preview">
           <FitPageView
             page={page}
+            logos={logos}
             casePath={draft.showsCase && state.hasCase ? '#' : null}
             filePath={draft.showsFile ? '#' : null}
             picked={picked}

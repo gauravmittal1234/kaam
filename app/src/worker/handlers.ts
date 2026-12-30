@@ -9,6 +9,7 @@ import '@/modules/growth/jobs';
 import '@/modules/hiring/jobs';
 import '@/modules/insiders/jobs';
 import '@/modules/interviews/jobs';
+import '@/modules/job-pages/jobs';
 import '@/modules/matching/jobs';
 import '@/modules/notetaker/jobs';
 import '@/modules/outreach/jobs';

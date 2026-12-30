@@ -7,6 +7,7 @@ import { CHECK_NOTICE_DAYS, SETTLE_AFTER_HOURS } from './constants';
 import { sendRefunds, settle } from './money';
 import { tell, tellCheckEnds } from './notices';
 import type { SettlementCause } from './policy';
+import { runPayouts } from './payouts';
 import { checkEndOf, hashWorkEmail } from './profile';
 import {
   claimCheckNotices,
@@ -167,6 +168,7 @@ export async function runInsiderUpkeep({ now = new Date() }: { now?: Date } = {}
   reminded: number;
   settled: number;
   refundsSent: number;
+  payoutsSent: number;
 }> {
   const result = {
     holdsEnded: await each(await loadHoldsToEnd(now, BATCH), 'insiders.hold_not_ended', (id) =>
@@ -179,6 +181,7 @@ export async function runInsiderUpkeep({ now = new Date() }: { now?: Date } = {}
       (id) => settleIfDue(id, now),
     ),
     refundsSent: await sendRefunds(now),
+    payoutsSent: await runPayouts(now),
   };
   await forgetWordsOfClosed();
   await endConflictingChecks();

@@ -130,6 +130,8 @@ export const roleInputSchema = z
     isWidePayMeant: z.boolean().default(false),
     applyMethod: z.enum(APPLY_METHODS, { message: 'Choose how candidates apply.' }),
     applyLink: z.string().trim().max(1000).nullable(),
+    /** "Let Google list this job". Left out: nothing changes, and a new role is not listed. */
+    mayBeListed: z.boolean().optional(),
     /** Asked with the application. Left out: whatever the role asks now stays. */
     questions: questionsSchema.optional(),
   })
@@ -234,6 +236,7 @@ const postedValues = (role: ParsedRole) => ({
   experienceMaxYears: role.experienceMaxYears,
   applyMethod: role.applyMethod,
   applyLink: role.applyLink,
+  ...(role.mayBeListed === undefined ? {} : { mayBeListed: role.mayBeListed }),
 });
 
 async function companyDomainOf(actor: HiringActor): Promise<string> {
@@ -404,6 +407,7 @@ export interface CompanyRoleDetail extends CompanyRoleSummary {
     experienceMaxYears: number | null;
     applyMethod: ApplyMethod;
     applyLink: string | null;
+    mayBeListed: boolean;
     questions: RoleQuestion[];
   } | null;
 }

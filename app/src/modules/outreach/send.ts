@@ -36,7 +36,6 @@ import { isAccountOpen } from '@/modules/account-deletion';
 import { getMailbox } from '@/modules/mailbox';
 import { getConfirmedProfile } from '@/modules/profile';
 import { pitchAttachments, type ContactItem } from '@/modules/resumes';
-import { plainStudy } from '@/modules/study/read';
 import {
   MailDeliveryUnknownError,
   MailNotConnectedError,
@@ -227,7 +226,10 @@ async function attachmentsFrom(
   }));
 }
 
-/** The plain files an email carried before 27 December 2026. Only to finish one begun then. */
+/**
+ * The plain files an email carried before 27 December 2026. Only to finish one begun then, so
+ * every byte has to be as it was: the stored text goes in untouched.
+ */
 function plainAttachmentsFrom(files: Documents): MailAttachment[] {
   const encode = (text: string) => new TextEncoder().encode(text);
   return [
@@ -235,7 +237,7 @@ function plainAttachmentsFrom(files: Documents): MailAttachment[] {
       filename: 'case-study.md',
       contentType: 'text/markdown',
       content: encode(
-        `${files.caseStudyTitle ? `# ${files.caseStudyTitle}\n\n` : ''}${plainStudy(files.caseStudyBody)}\n`,
+        `${files.caseStudyTitle ? `# ${files.caseStudyTitle}\n\n` : ''}${files.caseStudyBody}\n`,
       ),
     },
     { filename: 'resume.txt', contentType: 'text/plain', content: encode(`${files.resumeBody}\n`) },

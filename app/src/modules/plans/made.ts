@@ -53,7 +53,7 @@ const SOURCES: Record<FeatureKey, string> = {
 export async function listMade(
   owner: Owner,
   key: FeatureKey,
-  { now = new Date(), limit = 5 }: { now?: Date; limit?: number } = {},
+  { now = new Date(), limit = 3 }: { now?: Date; limit?: number } = {},
 ): Promise<Made[]> {
   const [column, id] =
     'userId' in owner

@@ -443,6 +443,7 @@ it('every column that names a person is either erased or kept on purpose', async
     'insider_profiles.user_id', // blanked
     'insider_sessions.candidate_user_id', // money moved
     'insider_sessions.insider_user_id',
+    'insider_payouts.user_id', // money moved; where it went is blanked
     'insider_reports.about_user_id',
     'insider_reports.reporter_user_id',
     'plan_passes.user_id',

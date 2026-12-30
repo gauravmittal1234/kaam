@@ -556,7 +556,7 @@ export async function RoleDetail({
       </div>
     </Card>
   ) : (
-    <Card>
+    <Card data-tour="why">
       <CardHeader
         title="Why you"
         actions={

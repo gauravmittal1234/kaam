@@ -121,8 +121,8 @@ export default async function InsidersPage({
         <div>
           <h2>{own ? 'You are an insider' : 'Know a company from the inside?'}</h2>
           <p>
-            Planned payout: {formatPaise(SESSION_KINDS[0].payoutPaise)} for{' '}
-            {SESSION_KINDS[0].minutes} minutes, {formatPaise(SESSION_KINDS[1].payoutPaise)} for{' '}
+            You set your price. At the usual one you get {formatPaise(SESSION_KINDS[0].payoutPaise)}{' '}
+            for {SESSION_KINDS[0].minutes} minutes, {formatPaise(SESSION_KINDS[1].payoutPaise)} for{' '}
             {SESSION_KINDS[1].minutes}.
           </p>
         </div>

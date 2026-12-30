@@ -4,7 +4,7 @@
  * indexes; only what they closed or chose about the guide is stored here.
  */
 import { cache } from 'react';
-import type { User } from '@/lib/db/schema';
+import type { AccountKind, User } from '@/lib/db/schema';
 import { errors } from '@/lib/errors';
 import { hasWeeklyGoal } from '@/modules/funnel';
 import {
@@ -18,9 +18,22 @@ import { listSentApplications } from '@/modules/outreach';
 import { listPitches } from '@/modules/pitch';
 import { getConfirmedProfile, getOnboardingState, getPreferences } from '@/modules/profile';
 import { hasMadeResume } from '@/modules/resumes';
-import { addMark, loadMarks, removeMark, startOver } from './queries';
-import { isPathShown, pathFor } from './steps';
+import {
+  addMark,
+  closeTour,
+  countTours,
+  finishTour,
+  loadMarks,
+  loadTour,
+  moveTour,
+  removeMark,
+  startOver,
+  startTour,
+  type TourTotals,
+} from './queries';
+import { isPathShown, isSetUp as hasSetUp, pathFor } from './steps';
 import { isNew, isTipOn, TIPS, tipsFor } from './tips';
+import { LAST, tourStops, WELCOME, type TourView } from './tour/stops';
 import {
   PATH_FINISHED,
   PATH_HIDDEN,
@@ -36,6 +49,7 @@ import {
 
 export type { CandidateFacts, Facts, GuidePath, HiringFacts, TipView } from './types';
 export { isFinished } from './steps';
+export { tourHref, type TourView } from './tour/stops';
 
 /** Looked up once a request, however many parts of the page ask. */
 const marksOf = cache(loadMarks);
@@ -156,3 +170,101 @@ export const finishPath = (userId: number) => addMark(userId, PATH_FINISHED);
 export const skipTeam = (userId: number) => addMark(userId, TEAM_SKIPPED);
 /** The way back, from "How Rolish works". */
 export const showTipsAgain = (userId: number) => startOver(userId);
+
+// --- the guided tour ------------------------------------------------------------------------
+
+const tourOf = cache(loadTour);
+
+/**
+ * Where a person is in the tour, for the frame of every screen. Somebody new who has not answered
+ * the welcome card is offered it; everybody else costs one small query. `findJob` is asked only on
+ * the way: the tour shows them a real job of their own.
+ */
+export async function getTour(
+  user: Pick<User, 'id' | 'kind' | 'createdAt' | 'displayName'>,
+  {
+    facts,
+    findJob = async () => null,
+    now = new Date(),
+  }: {
+    facts: () => Promise<Facts>;
+    findJob?: () => Promise<number | null>;
+    now?: Date;
+  },
+): Promise<TourView> {
+  const row = await tourOf(user.id);
+  const state = row
+    ? row.status === 'running'
+      ? 'running'
+      : 'rest'
+    : isNew(user.createdAt, now)
+      ? 'offer'
+      : 'rest';
+  return {
+    side: user.kind,
+    state,
+    stop: row?.stop ?? null,
+    jobId: state === 'running' ? await findJob() : null,
+    isSetUp: state === 'offer' ? hasSetUp(await facts()) : true,
+    name: user.displayName?.trim().split(/\s+/)[0] || null,
+  };
+}
+
+type Tourist = Pick<User, 'id' | 'kind'>;
+
+/** A stop of this side by its name. Anything else is refused. */
+function stopOf(kind: AccountKind, id: unknown) {
+  const stop = tourStops(kind).find((one) => one.id === id);
+  if (!stop) throw errors.validation('There is no such stop.');
+  return stop;
+}
+const markTips = (userId: number, tips: readonly string[] = []) =>
+  Promise.all(tips.map((tip) => addMark(userId, tipMark(tip))));
+
+export async function beginTour({ id, kind }: Tourist): Promise<void> {
+  const first = tourStops(kind)[0]!;
+  await startTour(id, first.id);
+  await markTips(id, first.tips);
+}
+/** They have come to a stop. A tip that says the same is then seen as well. */
+export async function goToStop({ id, kind }: Tourist, to: unknown): Promise<void> {
+  if (to === LAST) {
+    await moveTour(id, LAST);
+    return;
+  }
+  const stop = stopOf(kind, to);
+  if (await moveTour(id, stop.id)) await markTips(id, stop.tips);
+}
+export async function endTour({ id, kind }: Tourist, at: unknown): Promise<void> {
+  if (at === LAST) await finishTour(id, LAST);
+  else await closeTour(id, at === WELCOME ? WELCOME : stopOf(kind, at).id);
+}
+
+export interface TourCount {
+  side: AccountKind;
+  started: number;
+  finished: number;
+  /** In the order of the tour, with only the places where somebody left. */
+  closedAt: { title: string; people: number }[];
+}
+/** For staff: how many people, and where they stopped. No names. */
+export async function getTourCounts(): Promise<TourCount[]> {
+  const totals = await countTours();
+  return (['candidate', 'hiring'] as const).map((side) => {
+    const { started, finished, closedAt }: TourTotals = totals[side];
+    const places = [
+      { id: WELCOME, title: 'Not now, at the welcome' },
+      ...tourStops(side).map(({ id, title }, index) => ({ id, title: `${index + 1}. ${title}` })),
+      { id: LAST, title: 'The last card' },
+    ];
+    return {
+      side,
+      started,
+      finished,
+      closedAt: places.flatMap(({ id, title }) => {
+        const people = closedAt.get(id);
+        return people ? [{ title, people }] : [];
+      }),
+    };
+  });
+}

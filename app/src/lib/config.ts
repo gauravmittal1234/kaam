@@ -121,6 +121,9 @@ const schema = z.object({
   // The secret given to Razorpay with our notice address, /api/payments/razorpay/notice.
   RAZORPAY_WEBHOOK_SECRET: optionalString,
   PAYMENTS_LIVE: optionalString,
+  // Money to insiders. It has its own yes: taking money does not allow sending any.
+  PAYOUTS_ADAPTER: z.enum(['fake', 'off']).optional(),
+  PAYOUTS_LIVE: optionalString,
   // The first day (in India, as 2027-02-01) of plans and passes: /plans and /hiring/plans.
   // Unset, there are none: no page, no link and no monthly limit. Who joined before this day
   // keeps what they had, so once plans are open it must not be moved later.
@@ -159,6 +162,11 @@ const schema = z.object({
   PREVIEW_ENABLED: z.enum(['0', '1']).default('0'),
   // "1" opens /check: "Is this job real?", for people with no account. Off, it does not exist.
   CHECK_ENABLED: z.enum(['0', '1']).default('0'),
+  // "1" opens /open-jobs: pages about open jobs, for search engines and anyone. They are drawn at
+  // SITE_URL, which the web server passes through. Off, they do not exist.
+  JOB_PAGES_ENABLED: z.enum(['0', '1']).default('0'),
+  // The folder the built website stands in. Its header and footer are used on those pages.
+  SITE_DIR: optionalString,
   // "1" opens /invite, where anyone may leave an email address to be asked in later. It lets nobody
   // in: INVITED_EMAILS alone does. The website reads the same setting when it is built.
   INVITE_REQUESTS_ENABLED: z.enum(['0', '1']).default('0'),
@@ -204,6 +212,10 @@ export interface Config {
   isPreviewOn: boolean;
   /** /check, for people with no account: on only with CHECK_ENABLED=1. */
   isCheckOn: boolean;
+  /** /open-jobs on the website: on only with JOB_PAGES_ENABLED=1. */
+  areJobPagesOn: boolean;
+  /** The built website, for its header and footer. */
+  siteDir: string;
   /** /invite, to ask for an invite: on only with INVITE_REQUESTS_ENABLED=1. */
   isInviteRequestOn: boolean;
   /** A visitor may add a resume there: on only with PREVIEW_RESUME_ENABLED=1 as well. */
@@ -249,6 +261,7 @@ export interface Config {
     mail: 'dev' | 'gmail' | 'fake' | 'off';
     emailFinder: 'fake' | 'hunter' | 'off';
     payments: 'fake' | 'razorpay' | 'off';
+    payouts: 'fake' | 'off';
     storage: 'local';
     notify: 'dev' | 'webhook' | 'resend';
   };
@@ -257,6 +270,8 @@ export interface Config {
   razorpay:
     | { keyId: string; keySecret: string; webhookSecret: string | undefined; isLive: boolean }
     | undefined;
+  /** Real money may be sent to insiders. Off unless PAYOUTS_LIVE is exactly yes. */
+  arePayoutsLive: boolean;
   /** The first day of plans and passes in India ("2027-02-01"), or null: there are none. */
   plansOpenFrom: string | null;
   /** The free six months for the first companies. Off unless FOUNDING_OFFER is exactly yes. */
@@ -364,6 +379,7 @@ function productionProblems(
       ['MAIL_ADAPTER', 'gmail or off'],
       ['EMAIL_FINDER_ADAPTER', 'hunter or off'],
       ['PAYMENTS_ADAPTER', 'off'],
+      ['PAYOUTS_ADAPTER', 'off'],
     ] as const
   ).filter(([name]) => values[name] === 'fake');
   for (const [name, allowed] of fakes) {
@@ -386,6 +402,9 @@ function productionProblems(
   }
   if (values.FAKE_LLM_FIXTURES) problems.push('FAKE_LLM_FIXTURES must not be set.');
   if (values.FAKE_WEB_FIXTURES) problems.push('FAKE_WEB_FIXTURES must not be set.');
+  if (values.JOB_PAGES_ENABLED === '1' && !values.SITE_URL?.startsWith('https://')) {
+    problems.push('JOB_PAGES_ENABLED=1 needs SITE_URL (https): the pages stand on the website.');
+  }
   if (values.DEV_TOOLS === '1') {
     problems.push('DEV_TOOLS must not be on: it exposes development-only pages.');
   }
@@ -554,6 +573,8 @@ export function loadConfig(options: LoadConfigOptions = {}): Config {
     devToolsEnabled: values.DEV_TOOLS === '1' && !isProduction,
     isPreviewOn: values.PREVIEW_ENABLED === '1',
     isCheckOn: values.CHECK_ENABLED === '1',
+    areJobPagesOn: values.JOB_PAGES_ENABLED === '1',
+    siteDir: path.resolve(cwd, values.SITE_DIR ?? '../site'),
     isInviteRequestOn: values.INVITE_REQUESTS_ENABLED === '1',
     recorderStoreUrl: values.RECORDER_STORE_URL ?? null,
     isPreviewResumeOn: values.PREVIEW_ENABLED === '1' && values.PREVIEW_RESUME_ENABLED === '1',
@@ -608,6 +629,7 @@ export function loadConfig(options: LoadConfigOptions = {}): Config {
       mail: standIn(values.MAIL_ADAPTER, 'dev'),
       emailFinder: standIn(values.EMAIL_FINDER_ADAPTER, 'fake'),
       payments: standIn(values.PAYMENTS_ADAPTER, 'fake'),
+      payouts: standIn(values.PAYOUTS_ADAPTER, 'fake'),
       storage: values.STORAGE_ADAPTER,
       notify,
     },
@@ -621,6 +643,7 @@ export function loadConfig(options: LoadConfigOptions = {}): Config {
             isLive: values.RAZORPAY_KEY_ID.startsWith('rzp_live_'),
           }
         : undefined,
+    arePayoutsLive: values.PAYOUTS_LIVE === 'yes',
     plansOpenFrom: values.PLANS_OPEN_FROM ?? null,
     isFoundingOffered: values.FOUNDING_OFFER === 'yes',
     emailFinderCreditsPerMonth: values.EMAIL_FINDER_CREDITS_PER_MONTH,

@@ -14,355 +14,1263 @@
   src: url('/web-fonts/onest-ext.1.woff2') format('woff2');
   unicode-range: U+0100-024F;
 }
-.wr-cases {
+/* Each chapter has a ground of its own: the paper, the deep one, the light one, the field. */
+.wr-cases,
+.cs-tone-0 {
   --paper: #fff;
-  --ink: #15130f;
-  --soft: #625d55;
-  --line: #e4e1dc;
-  --tint: #f7f5f2;
-  --before: #d2cdc5;
-  --accent: #d23c14;
-  --mark: #ffe0d6;
-  background: var(--paper);
+  --ink: #1d0f0a;
+  --soft: #6d5a52;
+  --line: #e9dcd6;
+  --tint: #fbf0eb;
+  --before: #f6b8a4;
+  --accent: #bd300f;
+  --on-accent: #fff;
+  --mark: #ffd9cc;
+}
+.wr-cases {
+  --field: #ff5b37;
+  --on-field: #1d0f0a;
+  --field-soft: #451a0d;
+  --field-before: #ffa58c;
+  --field-accent: #1d0f0a;
+  --field-on-accent: #fff;
+  --deep: #1f0f0a;
+  --on-deep: #fff3ee;
+  --deep-soft: #cfaea2;
+  --deep-accent: #ff6a47;
+  --deep-on-accent: #1d0f0a;
+  --deep-before: #6d3f31;
+  --pale: #fbe6dd;
+  background: #fff;
   color: var(--ink);
   font:
-    400 16px/26px 'WR Onest',
+    400 18px/29px 'WR Onest',
     system-ui,
     sans-serif;
 }
+.wr-cases-cobalt,
+.wr-cases-cobalt .cs-tone-0 {
+  --ink: #0b1238;
+  --soft: #555d80;
+  --line: #dbe0f2;
+  --tint: #f0f3fd;
+  --before: #b3c1f8;
+  --accent: #2140e8;
+  --mark: #d5defe;
+}
 .wr-cases-cobalt {
-  --ink: #10142a;
-  --soft: #585d73;
-  --line: #e0e3ec;
-  --tint: #f3f5fb;
-  --before: #c8cede;
-  --accent: #2440d8;
-  --mark: #dbe2ff;
+  --field: #2140e8;
+  --on-field: #fff;
+  --field-soft: #d3dbff;
+  --field-before: #7f93f6;
+  --field-accent: #fff;
+  --field-on-accent: #0b1238;
+  --deep: #0a1030;
+  --on-deep: #eef1ff;
+  --deep-soft: #a9b3dc;
+  --deep-accent: #9db0ff;
+  --deep-on-accent: #0a1030;
+  --deep-before: #33408a;
+  --pale: #e3e9ff;
+}
+.wr-cases-leaf,
+.wr-cases-leaf .cs-tone-0 {
+  --ink: #0a231a;
+  --soft: #50655b;
+  --line: #d7e5dc;
+  --tint: #eef7f1;
+  --before: #a9d9bd;
+  --accent: #0b6a45;
+  --mark: #c9f2d9;
 }
 .wr-cases-leaf {
-  --ink: #111c16;
-  --soft: #546058;
-  --line: #dde5e0;
-  --tint: #f2f7f4;
-  --before: #c2cfc8;
-  --accent: #12784a;
-  --mark: #cff2df;
+  --field: #0c4130;
+  --on-field: #c6f7d8;
+  --field-soft: #96cfb0;
+  --field-before: #2f7257;
+  --field-accent: #c6f7d8;
+  --field-on-accent: #0a231a;
+  --deep: #061f16;
+  --on-deep: #e4f8ec;
+  --deep-soft: #93b8a4;
+  --deep-accent: #7fe6ac;
+  --deep-on-accent: #061f16;
+  --deep-before: #24523f;
+  --pale: #d8f3e1;
+}
+.wr-cases-plum,
+.wr-cases-plum .cs-tone-0 {
+  --ink: #2f0a25;
+  --soft: #70526a;
+  --line: #eedde8;
+  --tint: #fcf1f7;
+  --before: #ecb2d3;
+  --accent: #96185f;
+  --mark: #ffd6ea;
 }
 .wr-cases-plum {
-  --ink: #21131f;
-  --soft: #695a66;
-  --line: #e9e1e7;
-  --tint: #f9f4f8;
-  --before: #d6c9d3;
-  --accent: #8a2a72;
-  --mark: #fadcf2;
+  --field: #f8c6dd;
+  --on-field: #3b0b2e;
+  --field-soft: #6d3259;
+  --field-before: #eb9cc3;
+  --field-accent: #3b0b2e;
+  --field-on-accent: #fff;
+  --deep: #3b0b2e;
+  --on-deep: #ffe9f3;
+  --deep-soft: #dba8c5;
+  --deep-accent: #ff9ecb;
+  --deep-on-accent: #3b0b2e;
+  --deep-before: #7a3a63;
+  --pale: #fde8f2;
 }
-.cs-page {
-  max-width: 1240px;
+.wr-cases .cs-tone-1 {
+  --paper: var(--deep);
+  --ink: var(--on-deep);
+  --soft: var(--deep-soft);
+  --line: color-mix(in srgb, var(--on-deep) 24%, transparent);
+  --tint: color-mix(in srgb, var(--on-deep) 12%, transparent);
+  --before: var(--deep-before);
+  --accent: var(--deep-accent);
+  --on-accent: var(--deep-on-accent);
+  --mark: var(--deep-before);
+}
+.wr-cases .cs-tone-2 {
+  --paper: var(--pale);
+  --tint: rgb(255 255 255 / 70%);
+  --line: color-mix(in srgb, var(--ink) 18%, transparent);
+}
+.wr-cases :is(.cs-tone-3, .cs-cover, .wr-end) {
+  --paper: var(--field);
+  --ink: var(--on-field);
+  --soft: var(--field-soft);
+  --line: color-mix(in srgb, var(--on-field) 34%, transparent);
+  --tint: color-mix(in srgb, var(--on-field) 12%, transparent);
+  --before: var(--field-before);
+  --accent: var(--field-accent);
+  --on-accent: var(--field-on-accent);
+  --mark: var(--field-before);
+}
+.wr-cases :is(.cs-chapter, .cs-cover, .wr-end) {
+  background: var(--paper);
+  color: var(--ink);
+}
+.cs-in {
+  width: 100%;
+  max-width: 1560px;
   margin: 0 auto;
-  padding: 56px 40px 32px;
+  padding: 0 56px;
 }
-.cs-who {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  gap: 24px 64px;
+
+/* The cover: the name as large as the page allows, and the results as its contents. */
+.cs-cover {
+  display: flex;
+  min-height: min(var(--wr-screen), 1000px);
+}
+.cs-cover > .cs-in {
+  display: flex;
+  flex-direction: column;
+  padding-top: 28px;
+  padding-bottom: 40px;
+}
+.cs-top {
+  display: flex;
+  gap: 32px;
+  align-items: center;
+  justify-content: space-between;
+}
+.cs-headline {
+  font-size: 19px;
+  font-weight: 500;
+  line-height: 27px;
+}
+.cs-reach {
+  display: flex;
+  gap: 8px;
+  align-items: center;
 }
 .cs-name {
-  font-size: 48px;
-  font-weight: 650;
-  line-height: 52px;
+  margin: auto 0 auto -0.045em;
+  padding: 24px 0 28px;
+  font-size: 168px;
+  font-weight: 700;
+  line-height: 0.92;
+  letter-spacing: -0.065em;
+  overflow-wrap: normal;
+}
+.wr-name-m .cs-name {
+  font-size: 124px;
+}
+.wr-name-l .cs-name {
+  font-size: 96px;
+}
+.wr-name-xl .cs-name {
+  font-size: 72px;
+  letter-spacing: -0.05em;
+}
+.wr-other .cs-name {
+  font-size: 112px;
+  line-height: 1.2;
+}
+.cs-about {
+  display: grid;
+  grid-template-columns: 208px minmax(0, 1fr);
+  gap: 40px;
+  align-items: end;
+}
+.cs-person {
+  width: 208px;
+  border-radius: 6px;
+}
+/* The two letters overlap like two prints, one over the other. */
+.wr-cases .wr-mono {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+.wr-cases .wr-mono > span {
+  align-items: flex-end;
+  justify-content: flex-start;
+  padding: 0 0 7cqi 7cqi;
+  font-size: 52cqi;
+  font-weight: 700;
+  line-height: 0.8;
+  letter-spacing: -0.08em;
+}
+.wr-cases .wr-mono-2 b:last-child {
+  opacity: 0.56;
+}
+.cs-statement {
+  max-width: 24em;
+  font-size: 40px;
+  font-weight: 500;
+  line-height: 1.16;
   letter-spacing: -0.035em;
   text-wrap: balance;
 }
-.wr-name-l .cs-name,
-.wr-name-xl .cs-name {
-  font-size: 40px;
-  line-height: 46px;
+.cs-statement.is-long {
+  max-width: 30em;
+  font-size: 32px;
+  line-height: 1.24;
 }
-.cs-headline {
-  margin-top: 6px;
+.cs-statement.is-short {
+  font-size: 52px;
+  line-height: 1.06;
+}
+.cs-facts {
+  margin-top: 12px;
   color: var(--soft);
+}
+.cs-facts > span:not(:last-child)::after {
+  content: '\00b7';
+  margin: 0 10px;
+}
+.cs-contents {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
+  gap: 0 40px;
+  margin-top: 40px;
+  border-top: 2px solid currentcolor;
+}
+.wr .cs-contents [data-to] {
+  display: block;
+  width: 100%;
+  height: 100%;
+  padding-top: 18px;
+  text-align: left;
+  text-decoration: none;
+}
+.cs-contents .wr-figure {
+  display: flex;
+  align-items: flex-end;
+  height: 60px;
+  font-size: 60px;
+  font-weight: 700;
+  line-height: 1;
+}
+.cs-contents .wr-figure-l {
+  font-size: 48px;
+}
+.cs-contents .wr-figure-xl {
+  font-size: 40px;
+}
+.cs-short {
+  display: block;
+  max-width: 24em;
+  margin-top: 4px;
+  line-height: 26px;
+}
+.cs-contents [data-to]:hover .cs-short {
+  text-decoration: underline;
+  text-underline-offset: 0.22em;
+}
+
+/* A chapter: one figure as wide as its place, what changed in one sentence, and how. */
+.cs-chapter {
+  display: flex;
+  align-items: center;
+  min-height: min(calc(var(--wr-screen) * 0.92), 860px);
+  scroll-margin-top: 0;
+  padding: 96px 0;
+}
+.cs-chapter > .cs-in {
+  display: grid;
+  gap: 56px 72px;
+}
+.cs-big .wr-figure {
+  margin-left: -0.05em;
+  font-weight: 700;
+  line-height: 0.95;
+  letter-spacing: -0.065em;
+}
+.cs-big .wr-figure small {
+  font-size: 0.32em;
+  letter-spacing: -0.03em;
+}
+.cs-big .wr-figure i {
+  font-size: 0.8em;
+}
+.cs-big .wr-drawn {
+  --bar: 64px;
+  gap: 6px;
+  margin-top: 36px;
+}
+.cs-big .wr-pair small {
+  left: 18px;
   font-size: 20px;
   line-height: 28px;
 }
-.cs-facts {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 12px 40px;
-  margin: 22px 0 0;
+.cs-big .is-short small {
+  padding-left: 14px;
 }
-.cs-facts > div {
-  max-width: 300px;
-}
-.cs-facts dt,
-.cs-how h4 {
-  color: var(--soft);
-  font-size: 14px;
-  line-height: 22px;
-}
-.cs-facts dd {
-  margin: 0;
-  font-weight: 550;
-}
-.cs-reach > p {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-.cs-reach .wr-contact {
-  margin-top: 6px;
-}
-.cs-cases {
-  margin-top: 44px;
-}
-.cs-cases > :first-child,
-.cs-part > :first-child {
-  font-size: 18px;
-  font-weight: 650;
-  line-height: 28px;
-  letter-spacing: -0.01em;
-}
-.cs-cases > :first-child {
-  margin-bottom: 12px;
-}
-.cs-cases details {
-  border-top: 1px solid var(--line);
-}
-.cs-cases details:last-child {
-  border-bottom: 1px solid var(--line);
-}
-.cs-cases summary {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 190px 24px;
-  gap: 0 48px;
-  align-items: center;
-  padding: 24px 0;
-  list-style: none;
-  cursor: pointer;
-}
-.cs-cases summary::-webkit-details-marker {
-  display: none;
-}
-.cs-cases summary::after {
-  content: '+';
-  grid-row: 1;
-  grid-column: 3;
-  color: var(--soft);
-  font-size: 28px;
-  font-weight: 300;
-  line-height: 28px;
-  text-align: center;
-}
-.cs-cases [open] > summary::after {
-  content: '\2212';
-}
-.cs-what {
-  display: block;
-  font-size: 28px;
+.cs-came {
+  font-size: 40px;
   font-weight: 500;
-  line-height: 36px;
-  letter-spacing: -0.02em;
-  text-wrap: pretty;
+  line-height: 1.18;
+  letter-spacing: -0.035em;
+  text-wrap: balance;
 }
-.cs-what .wr-fig {
-  color: var(--accent);
-  font-weight: 650;
+.cs-title {
+  margin-bottom: 12px;
+  color: var(--soft);
+  font-size: 22px;
+  font-weight: 600;
+  line-height: 30px;
+  letter-spacing: -0.015em;
 }
-.cs-cases summary:hover::after {
-  color: var(--accent);
+.wr .cs-chapter .wr-fig {
+  font-weight: inherit;
 }
 .cs-how {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 20px 48px;
-  padding: 0 72px 32px 0;
+  gap: 24px;
+  align-content: start;
 }
-.cs-how p + p {
-  margin-top: 6px;
+.cs-how h4 {
+  margin-bottom: 4px;
+  color: var(--soft);
+  font-size: 16px;
+  line-height: 24px;
 }
-.cs-what::first-letter,
-.cs-did::first-letter {
-  text-transform: uppercase;
+.cs-how > div > p {
+  max-width: 34em;
+  font-size: 20px;
+  line-height: 31px;
 }
-.wr .cs-where [data-to] {
-  display: inline;
-  font-weight: 600;
+.cs-with {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 18px;
+}
+.wr .cs-where {
+  --mark-size: 52px;
+  display: flex;
+  gap: 16px;
+  align-items: center;
+  padding: 0;
+  text-align: left;
+  text-decoration: none;
+}
+.cs-where > span > * {
+  display: block;
+  font-size: 17px;
+  line-height: 25px;
+}
+.cs-where b {
+  font-weight: 650;
+}
+.cs-where:hover b {
   text-decoration: underline;
-  text-decoration-color: var(--before);
-  text-underline-offset: 4px;
+  text-underline-offset: 0.22em;
 }
-.wr .cs-where p + p {
-  margin-top: 0;
+.cs-where > span > span {
+  color: var(--soft);
+}
+/* First way: the figure across the page. */
+.cs-way-0 > .cs-in {
+  grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+}
+.cs-way-0 .cs-big {
+  grid-column: 1 / -1;
+}
+.cs-way-0 .wr-figure {
+  font-size: 300px;
+}
+.cs-way-0 .wr-figure-m {
+  font-size: 230px;
+}
+.cs-way-0 .wr-figure-l {
+  font-size: 180px;
+}
+.cs-way-0 .wr-figure-xl {
+  font-size: 136px;
+}
+/* Second way: the words on the left, the figure against the right edge. */
+.cs-way-1 > .cs-in {
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  grid-template-rows: auto 1fr;
+}
+.cs-way-1 .cs-big {
+  grid-row: 1 / span 2;
+  grid-column: 2;
+  align-self: center;
+}
+.cs-way-1 .wr-figure {
+  font-size: 250px;
+  text-align: right;
+}
+.cs-way-1 .wr-figure-m {
+  font-size: 184px;
+}
+.cs-way-1 .wr-figure-l {
+  font-size: 124px;
+}
+.cs-way-1 .wr-figure-xl {
+  font-size: 100px;
+}
+.cs-way-1 .cs-came {
+  font-size: 44px;
+}
+/* Third way: the sentence first, and the figure is where it lands. */
+.cs-way-2 > .cs-in {
+  grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+}
+.cs-way-2 .cs-tale {
+  grid-row: 1;
+}
+.cs-way-2 .cs-came {
+  font-size: 52px;
+  line-height: 1.1;
+}
+.cs-way-2 .cs-how {
+  grid-row: 1;
+  grid-column: 2;
+}
+.cs-way-2 .cs-big {
+  grid-row: 2;
+  grid-column: 1 / -1;
+}
+.cs-way-2 .wr-figure {
+  font-size: 300px;
+}
+.cs-way-2 .wr-figure-m {
+  font-size: 230px;
+}
+.cs-way-2 .wr-figure-l {
+  font-size: 180px;
+}
+.cs-way-2 .wr-figure-xl {
+  font-size: 136px;
+}
+.cs-way-2 .wr-pair {
+  max-width: 1000px;
+}
+.cs-chapter.has-no-figure .cs-big {
+  display: none;
+}
+
+/* The work and everything else, quiet after the chapters. */
+.cs-rest {
+  max-width: 1560px;
+  margin: 0 auto;
+  padding: 24px 56px 0;
 }
 .cs-part {
-  margin-top: 56px;
-  scroll-margin-top: 24px;
-}
-.cs-part > :first-child {
-  margin-bottom: 12px;
-}
-.cs-opening {
   display: grid;
-  grid-template-columns: 190px minmax(0, 42em);
-  gap: 48px;
+  grid-template-columns: 3fr minmax(0, 9fr);
+  gap: 32px 48px;
+  scroll-margin-top: 0;
+  padding: 72px 0;
 }
-.cs-opening > div > p:first-child {
-  font-size: 20px;
-  line-height: 30px;
-}
-.cs-opening p + p {
-  margin-top: 8px;
-  color: var(--soft);
-}
-.cs-strip {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 36px 48px;
-}
-.cs-strip:has(> :nth-child(2):last-child) {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-}
-.cs-strip:has(> :only-child) {
-  grid-template-columns: minmax(0, 720px);
-}
-.cs-strip > article {
-  padding-top: 14px;
+.cs-part + .cs-part {
   border-top: 2px solid var(--ink);
-  scroll-margin-top: 24px;
 }
-.cs-strip .wr-when {
-  font-size: 14px;
-  line-height: 22px;
-}
-.cs-strip :is(h3, h4) {
-  margin-top: 6px;
-  font-size: 18px;
-  font-weight: 650;
-  line-height: 26px;
-}
-.cs-strip .cs-place {
-  color: var(--soft);
-}
-.cs-strip .wr-lines {
-  gap: 10px;
-  margin-top: 14px;
-}
-.cs-strip .wr-lines > li {
-  display: block;
-  font-size: 15px;
-  line-height: 23px;
-}
-.cs-list {
-  display: grid;
-  grid-template-columns: 190px minmax(0, 1fr);
-  gap: 48px;
-  margin-top: 0;
-  padding: 20px 0;
+.cs-list + .cs-list {
   border-top: 1px solid var(--line);
 }
-.cs-part:not(.cs-list) + .cs-list {
-  margin-top: 56px;
+.cs-part.cs-list {
+  padding: 32px 0;
 }
-.cs-list > :first-child {
-  margin: 0;
+.cs-part > :is(h2, h3) {
+  font-size: 44px;
+  font-weight: 700;
+  line-height: 48px;
+  letter-spacing: -0.045em;
 }
-.cs-page > .wr-foot {
-  margin-top: 64px;
+.cs-part.cs-list > :is(h2, h3) {
+  font-size: 25px;
+  line-height: 32px;
+  letter-spacing: -0.03em;
+}
+.cs-list > .wr-list {
+  font-size: 21px;
+  line-height: 32px;
+}
+.cs-opening > div {
+  grid-column: 2;
+}
+.cs-opening p {
+  max-width: 32em;
+  font-size: 30px;
+  line-height: 43px;
+  letter-spacing: -0.015em;
+}
+.cs-opening p + p {
+  margin-top: 12px;
+}
+.cs-job {
+  --mark-size: 64px;
+  display: grid;
+  grid-template-columns: 64px minmax(0, 4fr) minmax(0, 6fr);
+  gap: 16px 28px;
+  scroll-margin-top: 24px;
+  padding: 36px 0;
+}
+.cs-job:first-child {
+  padding-top: 0;
+}
+.cs-job:last-child {
+  padding-bottom: 0;
+}
+.cs-job + .cs-job {
+  border-top: 1px solid var(--line);
+}
+.cs-job header :is(h3, h4) {
+  font-size: 30px;
+  font-weight: 700;
+  line-height: 35px;
+  letter-spacing: -0.025em;
+}
+.cs-job header p {
+  margin-top: 2px;
   color: var(--soft);
 }
-@container wr (max-width: 1000px) {
-  .cs-page {
-    padding: 40px 32px 24px;
+.cs-job header p {
+  font-size: 19px;
+  line-height: 28px;
+}
+.cs-job .wr-lines {
+  font-size: 20px;
+  line-height: 31px;
+}
+.cs-above {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 18px;
+  align-items: center;
+  color: var(--soft);
+}
+.wr-lines + .cs-above {
+  margin-top: 12px;
+}
+.wr .cs-above [data-to] {
+  min-height: 40px;
+  padding: 6px 0;
+  color: var(--accent);
+  font-weight: 650;
+  text-decoration: underline;
+  text-decoration-color: var(--before);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 6px;
+}
+/* A project is a poster: the first across the whole width, the others beside each other. */
+.cs-part.cs-projects,
+.cs-part.cs-skills {
+  grid-template-columns: minmax(0, 1fr);
+}
+.cs-shelf {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 440px), 1fr));
+  gap: 24px;
+}
+.cs-shelf > .cs-card {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto auto 1fr;
+  gap: 22px 56px;
+  min-height: 380px;
+  scroll-margin-top: 24px;
+  padding: 40px;
+  border-radius: 6px;
+  background: var(--pale);
+  --line: color-mix(in srgb, var(--ink) 30%, transparent);
+}
+.cs-card > header > :first-child {
+  font-size: 52px;
+  font-weight: 700;
+  line-height: 54px;
+  letter-spacing: -0.05em;
+}
+.cs-card > header p {
+  margin-top: 6px;
+  font-size: 19px;
+}
+.cs-card :is(.wr-lines, .wr-project-number > p) {
+  font-size: 22px;
+  line-height: 33px;
+}
+.cs-card > .wr-visit {
+  align-self: end;
+}
+.cs-card.has-number {
+  --ink: var(--on-field);
+  --soft: var(--field-soft);
+  --accent: var(--on-field);
+  --on-accent: var(--field);
+  --before: var(--field-before);
+  --line: color-mix(in srgb, var(--on-field) 40%, transparent);
+  --tint: color-mix(in srgb, var(--on-field) 14%, transparent);
+  background: var(--field);
+  color: var(--on-field);
+}
+.cs-shelf > .cs-card.has-number {
+  grid-column: 1 / -1;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  grid-template-rows: auto 1fr auto;
+  min-height: 440px;
+}
+.cs-card > .wr-project-number {
+  grid-row: 1 / -1;
+  grid-column: 2;
+  align-self: center;
+}
+.cs-card .wr-project-number .wr-figure {
+  font-size: 168px;
+  font-weight: 700;
+  line-height: 0.95;
+  letter-spacing: -0.07em;
+}
+.cs-card .wr-project-number .wr-figure small {
+  letter-spacing: -0.03em;
+}
+.cs-card .wr-project-number .wr-figure-m {
+  font-size: 120px;
+}
+.cs-card .wr-project-number .wr-figure:is(.wr-figure-l, .wr-figure-xl) {
+  font-size: 80px;
+}
+.cs-card .wr-project-number > p {
+  margin-top: 20px;
+}
+.cs-card.has-number > .wr-lines {
+  grid-row: 2;
+  align-self: start;
+}
+.cs-card.has-number > .wr-visit {
+  grid-row: 3;
+}
+
+/* A skill, and the results it had a part in: the figure leads to its chapter. */
+.cs-wall > li {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  gap: 0 48px;
+  align-items: center;
+  min-height: 84px;
+  border-top: 1px solid var(--line);
+  transition: opacity 0.2s;
+}
+.cs-wall > li:last-child {
+  border-bottom: 1px solid var(--line);
+}
+.wr .cs-wall .wr-skill {
+  min-height: 72px;
+  font-size: 44px;
+  font-weight: 700;
+  line-height: 50px;
+  letter-spacing: -0.045em;
+  text-decoration: none;
+}
+.cs-wall .wr-own-more {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 36px;
+  align-items: baseline;
+}
+.cs-wall .wr-own-more > small {
+  color: var(--soft);
+  font-size: 19px;
+}
+.wr .cs-wall [data-to] {
+  min-height: 48px;
+  color: var(--accent);
+  text-decoration: none;
+}
+.cs-wall .wr-figure {
+  font-size: 40px;
+  font-weight: 650;
+  line-height: 48px;
+  letter-spacing: -0.05em;
+}
+.cs-wall .wr-figure:is(.wr-figure-l, .wr-figure-xl) {
+  font-size: 30px;
+}
+.cs-wall .wr-figure small {
+  font-size: 17px;
+  letter-spacing: -0.01em;
+}
+.cs-wall [data-to]:hover .wr-figure {
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 0.16em;
+}
+.wr.is-lens .cs-wall > li:not(:has([aria-current])) {
+  opacity: 0.35;
+}
+.cs-skills .wr-others {
+  font-size: 21px;
+  line-height: 33px;
+}
+.cs-studies-in {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
+  gap: 32px 48px;
+}
+.cs-studies-in :is(h3, h4) {
+  font-size: 28px;
+  font-weight: 650;
+  line-height: 34px;
+  letter-spacing: -0.02em;
+}
+.cs-studies-in p {
+  color: var(--soft);
+  font-size: 19px;
+  line-height: 28px;
+}
+
+.wr-cases .wr-end {
+  margin-top: 72px;
+}
+.wr-cases .wr-end > * {
+  max-width: 1560px;
+  margin: 0 auto;
+  padding-right: 56px;
+  padding-left: 56px;
+}
+.wr-cases .wr-end-in {
+  padding-top: 88px;
+  padding-bottom: 72px;
+}
+.wr-cases .wr-ask {
+  margin-left: -0.04em;
+  font-size: 152px;
+  font-weight: 700;
+  line-height: 0.95;
+  letter-spacing: -0.065em;
+}
+.wr-cases .wr-end .wr-contact {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 40px;
+  margin: 36px 0 20px;
+}
+.wr-cases .wr-foot {
+  padding-bottom: 20px;
+}
+
+/* The bars of a chapter are drawn as it comes into sight, by the scroll alone. */
+@keyframes cs-draw {
+  from {
+    transform: scaleX(0);
   }
-  .cs-strip {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+@keyframes cs-come {
+  from {
+    opacity: 0;
+    transform: translateY(24px);
   }
-  .cs-what {
-    display: block;
-    font-size: 24px;
-    line-height: 32px;
+}
+.cs-cover :is(.cs-name, .cs-about, .cs-contents) {
+  animation: cs-come 0.7s cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+}
+.cs-cover .cs-about {
+  animation-delay: 0.08s;
+}
+.cs-cover .cs-contents {
+  animation-delay: 0.16s;
+}
+@supports (animation-timeline: view()) {
+  .cs-big .wr-drawn i {
+    animation: cs-draw linear both;
+    animation-timeline: view();
+    animation-range: entry 20% cover 38%;
+  }
+}
+
+@container wr (max-width: 1240px) {
+  .cs-in,
+  .wr-cases .wr-end > * {
+    padding-right: 32px;
+    padding-left: 32px;
+  }
+  .cs-rest {
+    padding: 0 32px;
+  }
+  .cs-name {
+    font-size: 12.6cqi;
+  }
+  .wr-name-m .cs-name {
+    font-size: 9.4cqi;
+  }
+  .wr-name-l .cs-name {
+    font-size: 8cqi;
+  }
+  .wr-name-xl .cs-name {
+    font-size: 6.4cqi;
+  }
+  .cs-reach .wr-ways {
+    display: none;
+  }
+  .cs-about {
+    grid-template-columns: 160px minmax(0, 1fr);
+    gap: 28px;
+  }
+  .cs-person {
+    width: 160px;
+  }
+  .cs-statement {
+    font-size: 32px;
+  }
+  .cs-statement.is-long {
+    font-size: 26px;
+  }
+  .cs-statement.is-short {
+    font-size: 40px;
+  }
+  .cs-contents {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr));
+    gap: 0 24px;
+  }
+  .cs-contents .wr-figure {
+    height: 46px;
+    font-size: 44px;
+  }
+  .cs-contents .wr-figure-l {
+    font-size: 34px;
+  }
+  .cs-contents .wr-figure-xl {
+    font-size: 28px;
+  }
+  .cs-chapter {
+    min-height: 0;
+    padding: 80px 0;
+  }
+  .cs-chapter > .cs-in {
+    gap: 40px 48px;
+  }
+  .cs-chapter .wr-figure {
+    font-size: 21cqi;
+  }
+  .cs-chapter .wr-figure-m {
+    font-size: 16cqi;
+  }
+  .cs-chapter .wr-figure-l {
+    font-size: 12.4cqi;
+  }
+  .cs-chapter .wr-figure-xl {
+    font-size: 9.4cqi;
+  }
+  .cs-way-1 .wr-figure {
+    font-size: 17cqi;
+  }
+  .cs-way-1 .wr-figure-m {
+    font-size: 12.6cqi;
+  }
+  .cs-way-1 .wr-figure-l {
+    font-size: 8.4cqi;
+  }
+  .cs-way-1 .wr-figure-xl {
+    font-size: 6.8cqi;
+  }
+  .cs-chapter .cs-came {
+    font-size: 34px;
+    line-height: 1.18;
+  }
+  .cs-part {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .cs-card .wr-project-number .wr-figure {
+    font-size: 11cqi;
+  }
+  .cs-card .wr-project-number .wr-figure:is(.wr-figure-l, .wr-figure-xl) {
+    font-size: 7cqi;
+  }
+  .cs-shelf > .cs-card {
+    padding: 30px;
+  }
+  .cs-card > header > :first-child {
+    font-size: 40px;
+    line-height: 44px;
+  }
+  .wr .cs-wall .wr-skill {
+    font-size: 34px;
+    line-height: 40px;
+  }
+  .cs-part.cs-list {
+    grid-template-columns: 200px minmax(0, 1fr);
+  }
+  .cs-opening > div {
+    grid-column: 1;
+  }
+  .wr-cases .wr-ask {
+    font-size: 11cqi;
   }
 }
 @container wr (max-width: 760px) {
-  .cs-page {
-    padding: 28px 20px 24px;
+  .cs-in,
+  .wr-cases .wr-end > * {
+    padding-right: 20px;
+    padding-left: 20px;
   }
-  .cs-who,
-  .cs-how,
-  .cs-opening,
-  .cs-list,
-  .cs-strip,
-  .cs-strip:has(> :nth-child(2):last-child) {
-    grid-template-columns: minmax(0, 1fr);
+  .cs-rest {
+    padding: 0 20px;
   }
-  .cs-who {
-    gap: 16px;
+  .cs-cover {
+    min-height: calc(var(--wr-screen) - 69px);
   }
-  .cs-name {
-    font-size: 34px;
-    line-height: 38px;
+  .cs-cover > .cs-in {
+    padding-top: 20px;
+    padding-bottom: 20px;
+  }
+  .cs-reach {
+    display: none;
   }
   .cs-headline {
     font-size: 17px;
     line-height: 24px;
   }
-  .cs-facts {
-    display: grid;
-    gap: 2px;
-    margin-top: 14px;
+  .cs-name {
+    margin: 0 0 0 -0.03em;
+    padding: 12px 0 20px;
+    font-size: 21cqi;
+    line-height: 0.9;
   }
-  .cs-facts > div {
-    display: grid;
-    grid-template-columns: 88px minmax(0, 1fr);
-    max-width: none;
+  .wr-name-m .cs-name {
+    font-size: 16.5cqi;
   }
-  .cs-facts dt {
-    line-height: 26px;
+  .wr-name-l .cs-name {
+    font-size: 13cqi;
+    line-height: 0.96;
   }
-  .cs-cases {
-    margin-top: 24px;
+  .wr-name-xl .cs-name {
+    font-size: 10.4cqi;
+    line-height: 1;
   }
-  .cs-cases summary {
-    grid-template-columns: minmax(0, 1fr) 20px;
-    gap: 6px 16px;
+  .wr-word .cs-name {
+    font-size: 9.6cqi;
+  }
+  .wr-other .cs-name {
+    font-size: 15cqi;
+    line-height: 1.2;
+  }
+  .cs-about {
+    grid-template-columns: 96px minmax(0, 1fr);
+    gap: 16px;
     align-items: start;
-    padding: 16px 0;
   }
-  .cs-cases summary::after {
-    grid-column: 2;
+  .cs-person {
+    width: 96px;
   }
-  .cs-cases summary .wr-change {
-    grid-column: 1;
-    max-width: 240px;
+  .cs-statement,
+  .cs-statement.is-long {
+    font-size: 21px;
+    line-height: 1.24;
+    letter-spacing: -0.025em;
+    text-wrap: pretty;
   }
-  .cs-what {
-    display: block;
-    font-size: 20px;
-    line-height: 27px;
-    letter-spacing: -0.015em;
+  .cs-statement.is-short {
+    font-size: 26px;
+    line-height: 1.12;
   }
-  .cs-how {
-    gap: 14px;
-    padding: 0 0 20px;
+  .cs-facts {
+    margin-top: 6px;
+    font-size: 15px;
+    line-height: 22px;
   }
-  .cs-opening,
-  .cs-list {
-    gap: 4px;
+  .cs-contents {
+    grid-template-columns: minmax(0, 1fr);
+    margin-top: auto;
   }
-  .cs-strip {
+  .cs-contents li + li {
+    border-top: 1px solid var(--line);
+  }
+  .wr .cs-contents [data-to] {
+    padding: 10px 0;
+  }
+  .cs-contents .wr-figure {
+    height: 42px;
+    font-size: 40px;
+  }
+  .cs-contents .wr-figure-l {
+    font-size: 36px;
+  }
+  .cs-contents .wr-figure-xl {
+    font-size: 30px;
+  }
+  .cs-short {
+    margin-top: 0;
+    font-size: 16px;
+    line-height: 22px;
+  }
+  .cs-chapter {
+    padding: 64px 0;
+  }
+  .cs-chapter > .cs-in {
+    grid-template-rows: none;
+    grid-template-columns: minmax(0, 1fr);
     gap: 28px;
   }
-  .cs-part {
-    margin-top: 40px;
+  .cs-chapter :is(.cs-big, .cs-tale, .cs-how) {
+    grid-row: auto;
+    grid-column: 1;
   }
-  .cs-list {
-    margin-top: 0;
+  .cs-chapter .wr-figure {
+    font-size: 26.5cqi;
+    text-align: left;
+  }
+  .cs-chapter .wr-figure-m {
+    font-size: 18.5cqi;
+  }
+  .cs-chapter .wr-figure-l {
+    font-size: 16.5cqi;
+  }
+  .cs-chapter .wr-figure-xl {
+    font-size: 15cqi;
+  }
+  .cs-chapter .wr-figure :is(small) {
+    display: inline-block;
+    margin-left: 0.3em;
+    font-size: 24px;
+    line-height: 30px;
+  }
+  .cs-way-2 .cs-tale {
+    order: -1;
+  }
+  .cs-big .wr-drawn {
+    --bar: 44px;
+    margin-top: 20px;
+  }
+  .cs-big .wr-pair small {
+    left: 14px;
+    font-size: 17px;
+  }
+  .cs-chapter .cs-came {
+    font-size: 27px;
+    line-height: 1.2;
+  }
+  .cs-how > div > p {
+    font-size: 18px;
+    line-height: 28px;
+  }
+  .cs-part {
+    gap: 24px;
+    padding: 48px 0;
+  }
+  .cs-part.cs-list {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 4px;
+    padding: 24px 0;
+  }
+  .cs-opening p {
+    font-size: 20px;
+    line-height: 31px;
+  }
+  .cs-job {
+    --mark-size: 52px;
+    grid-template-columns: 52px minmax(0, 1fr);
+    gap: 16px;
+  }
+  .cs-job > div {
+    grid-column: 1 / -1;
+  }
+  .cs-part > :is(h2, h3),
+  .cs-part.cs-list > :is(h2, h3) {
+    font-size: 32px;
+    line-height: 38px;
+  }
+  .cs-part.cs-list > :is(h2, h3) {
+    font-size: 23px;
+    line-height: 30px;
+  }
+  .cs-list > .wr-list,
+  .cs-job .wr-lines,
+  .cs-card :is(.wr-lines, .wr-project-number > p) {
+    font-size: 18px;
+    line-height: 28px;
+  }
+  .cs-job header :is(h3, h4) {
+    font-size: 25px;
+    line-height: 30px;
+  }
+  .cs-job header p {
+    font-size: 17px;
+    line-height: 25px;
+  }
+  .cs-shelf {
+    margin: 0 -8px;
+    gap: 12px;
+  }
+  .cs-shelf > .cs-card,
+  .cs-shelf > .cs-card.has-number {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    padding: 26px 22px;
+  }
+  .cs-card > .wr-project-number {
+    align-self: auto;
+  }
+  .cs-card > .wr-visit {
+    align-self: flex-start;
+  }
+  .cs-card .wr-project-number .wr-figure {
+    font-size: 21cqi;
+  }
+  .cs-card .wr-project-number .wr-figure:is(.wr-figure-l, .wr-figure-xl) {
+    font-size: 13cqi;
+  }
+  .cs-wall > li {
+    display: block;
+    padding: 10px 0 14px;
+  }
+  .wr .cs-wall .wr-skill {
+    min-height: 48px;
+    font-size: 30px;
+    line-height: 36px;
+  }
+  .cs-wall .wr-figure {
+    font-size: 30px;
+    line-height: 40px;
+  }
+  .cs-wall .wr-figure:is(.wr-figure-l, .wr-figure-xl) {
+    font-size: 24px;
+  }
+  .cs-wall .wr-own-more > small,
+  .cs-skills .wr-others {
+    font-size: 17px;
+    line-height: 26px;
+  }
+  .wr-cases .wr-end {
+    margin-top: 32px;
+  }
+  .wr-cases .wr-end-in {
+    padding-top: 64px;
+    padding-bottom: 32px;
+  }
+  .wr-cases .wr-ask {
+    font-size: 14.4cqi;
+  }
+  .wr-cases .wr-end .wr-contact {
+    display: block;
+    margin-top: 24px;
   }
 }
-/* One word of the name is longer than a phone is wide at the usual size. */
-@container wr (max-width: 760px) {
-  .wr-word .cs-name {
-    font-size: 25px;
-    line-height: 31px;
+@media print {
+  .wr.wr :is(.cs-cover, .cs-chapter) {
+    display: block;
+    min-height: 0;
+    padding: 12px 0;
+  }
+  .wr.wr .cs-contents {
+    display: none;
+  }
+  .wr.wr .cs-cover > .cs-in {
+    display: block;
+    padding: 0;
+  }
+  .wr.wr .cs-about {
+    grid-template-columns: 110px minmax(0, 1fr);
+    gap: 28px;
+  }
+  .wr.wr .cs-about:not(:has(img)) {
+    display: block;
+  }
+  .wr.wr .cs-chapter .cs-how {
+    display: block;
+  }
+  .wr.wr .cs-how > div {
+    display: block;
+    margin: 0;
+  }
+  .wr.wr .cs-how > div > p {
+    font-size: 17px;
+    line-height: 25px;
+  }
+  .wr.wr .cs-how > div > :is(h4, p) {
+    display: inline;
+    font-size: 17px !important;
+    line-height: 25px !important;
+  }
+  .wr.wr .cs-how h4::after {
+    content: ':\00a0 ';
+  }
+  .wr.wr .cs-how > div:has(.cs-with) {
+    display: none;
+  }
+  .wr.wr .cs-chapter .cs-where {
+    margin: 0;
+    padding: 0;
+  }
+  .wr.wr .cs-chapter .wr-figure :is(small, .wr-unit) {
+    font-size: 17px;
+  }
+  .wr.wr .cs-name {
+    margin: 4px 0 18px;
+    padding: 0;
+    font-size: 56px;
+  }
+  .wr.wr .cs-chapter > .cs-in {
+    display: grid;
+    grid-template-rows: none;
+    grid-template-columns: 3fr 7fr;
+    gap: 4px 32px;
+  }
+  .wr.wr .cs-chapter :is(.cs-big, .cs-tale, .cs-how) {
+    grid-row: auto;
+    grid-column: 2;
+  }
+  .wr.wr .cs-chapter .cs-big {
+    grid-row: 1 / span 2;
+    grid-column: 1;
+  }
+  .wr.wr .cs-chapter .wr-figure {
+    font-size: 36px;
+    text-align: left;
+  }
+  .wr.wr .cs-chapter .cs-came {
+    font-size: 22px;
+  }
+  .wr.wr .cs-part {
+    gap: 4px;
+    padding: 14px 0;
+  }
+  .wr.wr .cs-above {
+    display: none;
+  }
+  .wr.wr .cs-person {
+    width: 110px;
+    height: 110px;
+  }
+  .wr.wr .cs-statement {
+    font-size: 26px;
+    line-height: 34px;
   }
 }

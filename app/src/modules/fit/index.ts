@@ -7,6 +7,7 @@ import { getLogger } from '@/lib/logger';
 import { readInput } from '@/lib/typed-text';
 import { isAccountOpen } from '@/modules/account-deletion';
 import { hasAiBudgetFor } from '@/modules/ai-spend';
+import { companyLogosByName } from '@/modules/companies';
 import { looksAutomated } from '@/modules/outreach';
 import { PAGE_VIEW_GAP_SECONDS } from '@/modules/outreach/types';
 import { getPitchIdsForRoles } from '@/modules/pitch';
@@ -21,6 +22,7 @@ import {
 } from '@/modules/resumes';
 import { layoutOf, thisMonth } from '@/modules/resumes/layout';
 import { layoutPdf } from '@/modules/resumes/pdf';
+import { companyKey } from '@/modules/resumes/web-resume/read';
 import { getRole, type RoleDetail } from '@/modules/roles';
 import { LlmError } from '@/ports/llm';
 import { getPorts } from '@/ports/registry';
@@ -217,6 +219,8 @@ export interface FitWork {
   /** What the browser needs to draw the page, and nothing they typed for other pages. */
   settings: ResumeSettings;
   job: { roleTitle: string; companyName: string };
+  /** By the name of the company, as `companyKey` writes it. */
+  logos: Record<string, string>;
 }
 
 const jobOf = (row: Pick<FitRow, 'role_title' | 'company_name'>) => ({
@@ -247,6 +251,10 @@ async function caseOf(userId: number, roleId: number | null): Promise<number | n
   return pitchId && (await findLiveCase(userId, pitchId)) ? pitchId : null;
 }
 
+/** The logos we hold for the places worked at, looked up when the page is shown and never stored. */
+const logosOf = (names: (string | null)[]) =>
+  companyLogosByName(names.flatMap((name) => (name ? [companyKey(name)] : [])));
+
 export async function getWork(
   userId: number,
   pageId: number,
@@ -256,11 +264,12 @@ export async function getWork(
   const source = row ? await getResumeSource(userId) : null;
   if (!row || !source) return null;
   const settings = await getResumeSettings(userId);
-  const [role, views, runs, casePitchId] = await Promise.all([
+  const [role, views, runs, casePitchId, logos] = await Promise.all([
     row.role_id ? getRole(row.role_id, userId) : null,
     countViews(row.id),
     countRunsSince(userId, new Date(now.getTime() - DAY_MS)),
     caseOf(userId, row.role_id),
+    logosOf(source.experience.map(({ company }) => company)),
   ]);
   const draft = draftOf(row);
   const person = { source, settings };
@@ -271,6 +280,7 @@ export async function getWork(
     source,
     settings,
     job: jobOf(row),
+    logos,
     state: {
       id: row.id,
       roleId: row.role_id,
@@ -460,6 +470,8 @@ export interface PublicFit {
   hasFile: boolean;
   /** Where the case study is, while its own page is up. */
   casePath: string | null;
+  /** By the name of the company, as `companyKey` writes it. */
+  logos: Record<string, string>;
 }
 
 async function readLive(token: string) {
@@ -479,11 +491,15 @@ export async function getPublicFit(token: string): Promise<PublicFit | null> {
   const live = await readLive(token);
   if (!live) return null;
   const { page, casePitchId } = live.content;
-  const study = casePitchId === null ? null : await findLiveCase(live.row.user_id, casePitchId);
+  const [study, logos] = await Promise.all([
+    casePitchId === null ? null : findLiveCase(live.row.user_id, casePitchId),
+    logosOf(page.places.map(({ kind, org }) => (kind === 'job' ? org : null))),
+  ]);
   return {
     page,
     hasFile: live.row.file_key !== null,
     casePath: study ? `/p/${study}` : null,
+    logos,
   };
 }
 

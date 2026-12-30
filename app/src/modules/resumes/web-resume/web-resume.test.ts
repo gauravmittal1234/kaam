@@ -20,7 +20,16 @@ import {
   WEB_ROLES,
 } from './designs';
 import { webFont } from './fonts';
-import { chartOf, cutFigure, finderOf, halvesOf, readDocument } from './read';
+import {
+  chartOf,
+  companyKey,
+  cutFigure,
+  finderOf,
+  halvesOf,
+  readDocument,
+  shownOf,
+  type WebArt,
+} from './read';
 
 const FULL: ResumeDocument = {
   name: 'Asha Sample',
@@ -123,9 +132,9 @@ const EXTREMES: Record<string, ResumeDocument> = {
   }),
 };
 
-const html = (document: ResumeDocument, look: ReturnType<typeof lookOf>) =>
+const html = (document: ResumeDocument, look: ReturnType<typeof lookOf>, art: WebArt = {}) =>
   publicResumeHtml(
-    { document, look, isListed: false },
+    { document, look, isListed: false, art },
     { url: 'https://example.test/r/asha', nonce: 'n1' },
   );
 /** What a reader sees: no style sheet, no tags, one space between words. */
@@ -210,6 +219,16 @@ describe.each(WEB_DESIGNS)('the design "%s"', (design) => {
   it('has a contact line only when the document has one', () => {
     expect(html(FULL, look)).toContain('mailto:asha.sample@example.test');
     expect(html({ ...FULL, contact: [] }, look)).not.toContain('asha.sample@example.test');
+  });
+
+  it('shows a photo and a logo only when it is given one, and initials without', () => {
+    expect(html(FULL, look)).not.toContain('<img');
+    const [job] = readDocument(FULL).jobs!.items;
+    const logos = { [companyKey(job!.company!)]: '/api/logos/abc' };
+    const page = html(FULL, look, { photo: '/r/asha/photo?v=1', logos });
+    expect(page).toContain('src="/r/asha/photo?v=1"');
+    expect(page).toContain('content="https://example.test/r/asha/photo?v=1"');
+    expect(page).toContain('src="/api/logos/abc"');
   });
 
   it.each(Object.entries(EXTREMES))('holds up with %s', (_, document) => {
@@ -373,6 +392,21 @@ describe('a small chart of a figure', () => {
     'Moved 12% of the traffic',
     'From 3 days to 4 hours',
   ])('leaves "%s" as a number', (text) => expect(drawn(text)).toBeNull());
+});
+
+describe('a figure in large type', () => {
+  const shown = (text: string) => shownOf({ id: 'a', text, figure: cutFigure(text), shows: [] });
+
+  it('takes the figure out of the line only where what is left is still a sentence', () => {
+    expect(shown('Cut drop-off from 31% to 22% in two quarters.')).toMatchObject({
+      from: '31%',
+      main: '22%',
+      words: 'Cut drop-off in two quarters.',
+    });
+    expect(shown('Moved annual plans from 18% to 27% of new sign-ups.')?.words).toBe(
+      'Moved annual plans from 18% to 27% of new sign-ups.',
+    );
+  });
 });
 
 describe('the letters', () => {

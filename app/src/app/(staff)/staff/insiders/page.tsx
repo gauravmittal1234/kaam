@@ -4,6 +4,7 @@ import {
   Badge,
   ButtonLink,
   Card,
+  CardHeader,
   Field,
   Icon,
   PageHeader,
@@ -15,11 +16,16 @@ import { requireStaff } from '@/lib/auth/staff-request';
 import {
   findInsiders,
   listInsiderReports,
+  listOwed,
+  listPayouts,
   listReportNames,
   listWaitingSessions,
   paymentsMode,
+  payoutsMode,
   type InsiderReport,
+  type OwedView,
   type ReportNames,
+  type StaffPayout,
   type WaitingSession,
 } from '@/modules/insiders';
 import { formatPaise, PAYMENTS_NOTE, REPORT_CATEGORY_LABEL } from '@/modules/insiders/constants';
@@ -27,6 +33,7 @@ import { recordOpened } from '@/modules/staff';
 import {
   closeInsiderReportAction,
   liftSuspensionAction,
+  payInsiderAction,
   releaseHoldAction,
   suspendInsiderAction,
 } from '../../actions';
@@ -43,11 +50,13 @@ const WAITS_BECAUSE: Record<WaitingSession['reason'], string> = {
   payment_unchecked: 'Its payment cannot be looked up while payments are off.',
 };
 
-const VIEWS = ['reports', 'sessions', 'suspended'] as const;
+const VIEWS = ['reports', 'sessions', 'payouts', 'suspended'] as const;
 type View = (typeof VIEWS)[number];
 const ABOUT: Record<View, string> = {
   reports: 'Settle the session, if there is one, before you close the report.',
   sessions: 'The money of these waits until a person decides.',
+  payouts:
+    'Everything settled goes out on Mondays from ten. An account is never shown here, only its last characters.',
   suspended: 'Hidden from candidates until you let them back.',
 };
 
@@ -124,10 +133,12 @@ export default async function StaffInsidersPage({ searchParams }: PageProps<'/st
   const query = await searchParams;
   const text = typeof query.company === 'string' ? query.company.trim().slice(0, 120) : '';
   const view = VIEWS.find((item) => item === query.show) ?? 'reports';
-  const [reports, waiting, suspended, found] = await Promise.all([
+  const [reports, waiting, suspended, owed, payouts, found] = await Promise.all([
     listInsiderReports(),
     listWaitingSessions(),
     findInsiders(),
+    listOwed(),
+    !text && view === 'payouts' ? listPayouts() : [],
     text ? findInsiders(text) : [],
   ]);
   const names = await listReportNames(
@@ -171,6 +182,7 @@ export default async function StaffInsidersPage({ searchParams }: PageProps<'/st
             options={[
               tab('reports', 'Reports', reports.length),
               tab('sessions', 'Sessions to decide', waiting.length),
+              tab('payouts', 'Payouts', owed.length),
               tab('suspended', 'Suspended', suspended.length),
             ]}
           />
@@ -327,6 +339,8 @@ export default async function StaffInsidersPage({ searchParams }: PageProps<'/st
         )
       ) : null}
 
+      {!text && view === 'payouts' ? <Payouts owed={owed} payouts={payouts} /> : null}
+
       {!text && view === 'suspended' && suspended.length === 0 ? (
         <NoneWaiting>Nobody is suspended.</NoneWaiting>
       ) : null}
@@ -382,5 +396,106 @@ export default async function StaffInsidersPage({ searchParams }: PageProps<'/st
         </Card>
       ) : null}
     </Stack>
+  );
+}
+
+const BLOCK: Record<OwedView['block'], { text: string; tone: 'green' | 'amber' | 'red' }> = {
+  ready: { text: 'Goes out on Monday', tone: 'green' },
+  sending: { text: 'On its way', tone: 'green' },
+  no_details: { text: 'No details yet. They were asked', tone: 'amber' },
+  new_details: { text: 'New details, waiting a day', tone: 'amber' },
+  suspended: { text: 'Suspended. Waits for you', tone: 'red' },
+  failed: { text: 'The bank refused the last one', tone: 'red' },
+};
+const PAYOUT: Record<StaffPayout['status'], { text: string; tone: 'green' | 'amber' | 'red' }> = {
+  sending: { text: 'On its way', tone: 'amber' },
+  sent: { text: 'Sent', tone: 'green' },
+  sent_by_hand: { text: 'Sent by hand', tone: 'green' },
+  failed: { text: 'Failed, back in the balance', tone: 'red' },
+};
+
+/** Who is owed what, and what went out. */
+function Payouts({ owed, payouts }: { owed: OwedView[]; payouts: StaffPayout[] }) {
+  const isOff = payoutsMode() === 'off';
+  return (
+    <>
+      <Card>
+        <CardHeader
+          title="Owed now"
+          {...(isOff ? { subtitle: 'Payouts are switched off, so balances wait.' } : {})}
+        />
+        {owed.length === 0 ? (
+          <NoneWaiting>Nobody is owed anything.</NoneWaiting>
+        ) : (
+          <Table label="Owed now" columns={['Insider', 'Owed', 'Where it goes', 'State', '']}>
+            {owed.map((one) => {
+              const name = one.firstName ?? 'Former insider';
+              const canPay = !isOff && ['ready', 'suspended', 'failed'].includes(one.block);
+              return (
+                <tr key={one.userId} data-testid="owed">
+                  <Cell kind="main">
+                    <span>
+                      <strong>{name}</strong>
+                      <small>Person {one.userId}</small>
+                    </span>
+                  </Cell>
+                  <Cell label="Owed" isNumber>
+                    {formatPaise(one.owedPaise)}
+                  </Cell>
+                  <Cell>{one.shown ?? 'Not set'}</Cell>
+                  <Cell>
+                    <Badge tone={BLOCK[one.block].tone}>{BLOCK[one.block].text}</Badge>
+                  </Cell>
+                  <Cell kind="actions">
+                    {canPay ? (
+                      <DecisionForm
+                        action={payInsiderAction}
+                        values={{ userId: one.userId }}
+                        submit={`Yes, send ${formatPaise(one.owedPaise)}`}
+                        confirm={{
+                          open: 'Send it now…',
+                          title: `Send ${formatPaise(one.owedPaise)} to ${name}?`,
+                          text: `It goes to ${one.shown ?? ''} now and not on Monday. Money that was sent cannot be called back.`,
+                        }}
+                        about={`to person ${one.userId}`}
+                      />
+                    ) : null}
+                  </Cell>
+                </tr>
+              );
+            })}
+          </Table>
+        )}
+      </Card>
+      <Card>
+        <CardHeader title="Payouts" subtitle="The newest 50." />
+        {payouts.length === 0 ? (
+          <NoneWaiting>Nothing has been sent yet.</NoneWaiting>
+        ) : (
+          <Table label="Payouts" columns={['Payout', 'Amount', 'Went to', 'State']}>
+            {payouts.map((one) => (
+              <tr key={one.id} data-testid="payout">
+                <Cell kind="main">
+                  <span>
+                    <strong>Payout {one.id}</strong>
+                    <small>
+                      Person {one.userId}, {formatWhen(one.at)}
+                      {one.isLive ? '' : ', test'}
+                    </small>
+                  </span>
+                </Cell>
+                <Cell label="Amount" isNumber>
+                  {formatPaise(one.amountPaise)}
+                </Cell>
+                <Cell>{one.shown || 'Erased'}</Cell>
+                <Cell>
+                  <Badge tone={PAYOUT[one.status].tone}>{PAYOUT[one.status].text}</Badge>
+                </Cell>
+              </tr>
+            ))}
+          </Table>
+        )}
+      </Card>
+    </>
   );
 }

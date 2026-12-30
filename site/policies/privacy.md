@@ -28,7 +28,7 @@ This policy says what Rolish knows about you, why, who else sees it, how long it
 - **Inviting a friend.** Your invite link, who made an account through it and on which day, and the day they sent a first pitch. When a page of the link is opened we keep the time and nothing about who opened it. See "Invites, links to a role and vouches" below.
 - **Links to a role.** Whether you came to a job by a link a team member shared, and whether you then applied. For hiring teams, who shared a link and how many people it brought.
 - **Vouches.** What a hiring team wrote about you when it said no and wanted the next team to know what it saw, and what you decided about it.
-- **Insider sessions.** What you book or offer, session notes, private feedback, reports and payment records. For insiders we also keep a scrambled form of the work address that was checked, the company and the date.
+- **Insider sessions.** What you book or offer, session notes, private feedback, reports and payment records. For insiders we also keep a scrambled form of the work address that was checked, the company and the date. If you give a UPI ID or a bank account to be paid, we keep it encrypted, show only its last characters, and delete it when you remove it or close your account.
 - **Hiring teams.** Your work email, the company it belongs to and when it was last checked, the roles you post, and your notes and messages.
 - **Passes, once they are on sale.** What you bought, when it ends and what you have used. Card and bank details go to the payment company and never reach us.
 - **Safety records.** What was done, by which account and when, and a scrambled form of network addresses to stop misuse of sign-in and forms.
@@ -122,7 +122,7 @@ We keep the rest while you have an account. When you delete your account, your i
 - **When you delete your account:** what is above is erased within about a day, including the copies companies received through Rolish. Our backups keep it for up to 15 days more, and are used only to recover from a failure. Emails you sent from your own Gmail are outside our reach.
 - **For 180 days after that:** your email address and name, kept apart, because the Information Technology Rules, 2021 ask for it. If we still owe you money, until it is paid.
 - **A report you made:** your words stay until we have decided it.
-- **Insiders:** the employer, topics and session records stay without your name. If we suspended you as an insider, we also keep the reason and the scrambled form of your work address, so that the same mailbox cannot start again.
+- **Insiders:** the employer, topics and session records stay without your name. If we suspended you as an insider, we also keep the reason and the scrambled form of your work address, so that the same mailbox cannot start again. Payout amounts and dates stay in our books. Your account number does not.
 - **Removed group content:** blanked at once if nobody reported it; otherwise kept out of view for 180 days.
 - **Payment records:** kept without your name for as long as tax law requires.
 - **The early-access list:** two days if you do not confirm, otherwise until you leave it or one year has passed.

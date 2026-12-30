@@ -2,6 +2,7 @@ import { execFileSync } from 'node:child_process';
 import path from 'node:path';
 import { expect, test, type Browser, type Page } from '@playwright/test';
 import {
+  closeTour,
   companyIdOf,
   expectNoSidewaysScroll,
   readSignInCode,
@@ -781,6 +782,7 @@ test('signing in with a work address is the check: only the rest is asked', asyn
   await page.getByLabel('Code').fill(await readSignInCode(browser, baseURL as string, email));
   await page.getByRole('button', { name: 'Sign in' }).click();
   await expect(page).toHaveURL(/\/hiring$/);
+  await closeTour(page);
   const form = page.getByTestId('join-form');
   await expect(form).toContainText(email);
   await expect(form.getByLabel('Work email')).toHaveCount(0);

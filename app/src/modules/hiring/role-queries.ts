@@ -38,6 +38,8 @@ export interface PostedValues {
   experienceMaxYears: number | null;
   applyMethod: ApplyMethod;
   applyLink: string | null;
+  /** Left out: what was chosen before stays. */
+  mayBeListed?: boolean;
 }
 
 export async function countPostsSince(tx: DbOrTx, userId: number, since: Date): Promise<number> {
@@ -109,6 +111,7 @@ export async function loadPosted(companyId: number, roleId: number) {
       experienceMaxYears: postedRoles.experienceMaxYears,
       applyMethod: postedRoles.applyMethod,
       applyLink: postedRoles.applyLink,
+      mayBeListed: postedRoles.mayBeListed,
     })
     .from(postedRoles)
     .where(and(eq(postedRoles.roleId, roleId), eq(postedRoles.companyId, companyId)))
