@@ -29,20 +29,21 @@ afterEach(() => {
 afterAll(() => closeDb());
 
 describe('what is open for somebody with nothing there', () => {
-  it('is neither part while payments are off and the recorder is in no store', async () => {
+  it('is neither part while payments and the AI are off', async () => {
     const asha = await createTestUser('asha');
-    serverWith({ PAYMENTS_ADAPTER: 'off' });
+    serverWith({ PAYMENTS_ADAPTER: 'off', LLM_ADAPTER: 'off' });
     expect(await getOpenings(asha)).toEqual({ insiders: false, interviewNotes: false });
   });
 
   it('opens each by itself once its switch is on', async () => {
     const asha = await createTestUser('asha');
-    serverWith({ PAYMENTS_ADAPTER: 'fake' });
+    serverWith({ PAYMENTS_ADAPTER: 'fake', LLM_ADAPTER: 'off' });
     expect(await getOpenings(asha)).toEqual({ insiders: true, interviewNotes: false });
-    serverWith({ PAYMENTS_ADAPTER: 'off', RECORDER_STORE_URL: STORE });
+    // Recording works from the page itself, so no store address is needed.
+    serverWith({ PAYMENTS_ADAPTER: 'off', LLM_ADAPTER: 'fake' });
     expect(await getOpenings(asha)).toEqual({ insiders: false, interviewNotes: true });
     // In the store, but with no AI nothing could be written up.
-    serverWith({ LLM_ADAPTER: 'off' });
+    serverWith({ LLM_ADAPTER: 'off', RECORDER_STORE_URL: STORE });
     expect((await getOpenings(asha)).interviewNotes).toBe(false);
   });
 });

@@ -209,7 +209,7 @@ function Before({
         },
         employerCheck: {
           result: isForbidden ? 'forbids' : interview ? 'no_known_rule' : 'not_checked',
-          overrideConfirmedAt: interview?.isForbidden ? at : null,
+          overrideConfirmedAt: isForbidden ? at : null,
         },
         chunkSeconds: LIMITS.chunkSeconds,
         startedAt: at,
@@ -306,8 +306,8 @@ function Before({
           {isForbidden ? (
             <div className={styles.rule}>
               <p>
-                <b>{interview?.companyName} does not allow candidates to use notetakers.</b> Keep
-                to their rule. Writing your own notes afterwards is fine.
+                <b>{interview?.companyName} does not allow candidates to use notetakers.</b> Keep to
+                their rule. Writing your own notes afterwards is fine.
               </p>
               <label className={styles.tick}>
                 <input

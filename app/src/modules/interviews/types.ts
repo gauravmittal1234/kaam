@@ -77,6 +77,8 @@ export interface Interview {
   changeNote: string;
   cancelledBy: 'hiring' | 'candidate' | null;
   hasStarted: boolean;
+  /** Booked, and between a day before it starts and its end. */
+  canBeRecorded?: boolean;
   /** The last booked time that no longer stands, while no newer one is booked. */
   givenUp: { startsAt: Date; endsAt: Date } | null;
 }

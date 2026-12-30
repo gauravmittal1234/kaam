@@ -60,7 +60,11 @@ function WhoSaidIt({
     );
   if (isUnknown) {
     return (
-      <span className={own.who} role="group" aria-label={`Who said this at ${formatClock(turn.atMs)}?`}>
+      <span
+        className={own.who}
+        role="group"
+        aria-label={`Who said this at ${formatClock(turn.atMs)}?`}
+      >
         <button type="button" disabled={pending} onClick={() => say('you', null)}>
           Me
         </button>
@@ -276,8 +280,8 @@ export function Words({
       </div>
       {unknown > 0 ? (
         <p className={own.note}>
-          One microphone heard everybody. Say who spoke in {unknown === 1 ? '1 line' : `${unknown} lines`}
-          {' '}and the notes get better.
+          One microphone heard everybody. Say who spoke in{' '}
+          {unknown === 1 ? '1 line' : `${unknown} lines`} and the notes get better.
         </p>
       ) : null}
       {isEdited && canRewrite ? (

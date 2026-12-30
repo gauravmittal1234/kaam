@@ -1,3 +1,6 @@
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
+import { listen } from '@/lib/sound';
 import { describe, expect, it } from 'vitest';
 import { z } from 'zod';
 import { createLogger } from '@/lib/logger';
@@ -298,6 +301,26 @@ describe('GeminiLlm.transcribeAudio', () => {
     // Sizes and outcome are logged; words and sound are not.
     expect(lines.join('\n')).toContain('"audioBytes":7');
     expect(lines.join('\n')).not.toContain('Tell me');
+  });
+
+  it('leaves long silence out of what it sends, and puts the times back', async () => {
+    const line = new Uint8Array(
+      readFileSync(path.join(__dirname, '../../test/fixtures/audio/one-line-from-one-second.webm')),
+    );
+    const length = await listen(line);
+    const seconds = length?.seconds ?? 0;
+    // As if the recording were quiet from two seconds on, but for its last second.
+    const quiet = [{ start: 2, end: seconds - 1 }];
+    const { llm, calls } = setup([heard([{ startSeconds: 0.5, endSeconds: 1, text: 'Hello.' }])]);
+    const out = await llm.transcribeAudio({
+      audio: line,
+      mimeType: 'audio/webm',
+      length: { seconds, quiet },
+    });
+    expect(out.sentSeconds).toBeLessThan(seconds);
+    expect(out.segments[0]?.startSeconds).toBeCloseTo(0.5, 1);
+    const [sent] = (calls[0] as Call).body.input as { data: string }[];
+    expect(sent!.data.length).toBeLessThan(Buffer.from(line).toString('base64').length);
   });
 
   it('gives an empty transcript for silence', async () => {

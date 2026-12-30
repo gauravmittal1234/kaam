@@ -8,7 +8,9 @@ import { indiaDate } from '@/lib/india-time';
 
 const DAYS = 'sunday monday tuesday wednesday thursday friday saturday'.split(' ');
 const MONTHS =
-  'january february march april may june july august september october november december'.split(' ');
+  'january february march april may june july august september october november december'.split(
+    ' ',
+  );
 const COUNT: Record<string, number> = {
   a: 1,
   one: 1,
@@ -37,7 +39,10 @@ function inMonth(from: string, date: number, month: number): string | null {
 }
 
 export function dayMeant(words: string, saidAt: Date): string | null {
-  const text = words.toLowerCase().replace(/[^\p{L}\p{N}\s]/gu, ' ').replace(/\s+/g, ' ');
+  const text = words
+    .toLowerCase()
+    .replace(/[^\p{L}\p{N}\s]/gu, ' ')
+    .replace(/\s+/g, ' ');
   const from = indiaDate(saidAt);
   const found = new Set<string>();
   if (/\b(today|tonight|end of (?:the )?day)\b/.test(text)) found.add(from);
@@ -63,9 +68,8 @@ export function dayMeant(words: string, saidAt: Date): string | null {
       found.add(add(from, ahead));
     }
   }
-  const later = /\b(?:in|within) (\d{1,2}|a|one|two|three|four|five|six|seven|ten) (day|week)s?\b/.exec(
-    text,
-  );
+  const later =
+    /\b(?:in|within) (\d{1,2}|a|one|two|three|four|five|six|seven|ten) (day|week)s?\b/.exec(text);
   if (later) {
     const count = COUNT[later[1] as string] ?? Number(later[1]);
     found.add(add(from, count * (later[2] === 'week' ? 7 : 1)));

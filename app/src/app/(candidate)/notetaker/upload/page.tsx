@@ -5,6 +5,7 @@ import { requirePageUser } from '@/lib/auth';
 import { indiaDate } from '@/lib/india-time';
 import { isNotetakerOn, listInterviewChoices } from '@/modules/notetaker';
 import { UploadPage } from '@/modules/notetaker/components/record';
+import { pickedFrom } from '../picked';
 
 export const metadata: Metadata = {
   title: 'Send a recording',
@@ -19,7 +20,7 @@ export default async function SendRecordingPage({
 }) {
   const user = await requirePageUser('candidate');
   if (!isNotetakerOn()) redirect('/notetaker');
-  const { for: wanted } = await searchParams;
+  const { for: choice, interview } = await searchParams;
   const interviews = await listInterviewChoices(user.id);
   return (
     <Stack>
@@ -30,7 +31,7 @@ export default async function SendRecordingPage({
       />
       <UploadPage
         interviews={interviews}
-        pickedId={interviews.find((each) => each.id === wanted)?.id ?? null}
+        pickedId={await pickedFrom(user.id, interviews, { choice, interview })}
         today={indiaDate(new Date())}
       />
     </Stack>

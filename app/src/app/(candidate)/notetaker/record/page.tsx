@@ -5,6 +5,7 @@ import { PageHeader, Stack } from '@/components/ui';
 import { requirePageUser } from '@/lib/auth';
 import { isNotetakerOn, listInterviewChoices } from '@/modules/notetaker';
 import { RecordPage } from '@/modules/notetaker/components/record';
+import { pickedFrom } from '../picked';
 
 export const metadata: Metadata = {
   title: 'Record an interview',
@@ -20,8 +21,9 @@ export default async function RecordInterviewPage({
 }) {
   const user = await requirePageUser('candidate');
   if (!isNotetakerOn()) redirect('/notetaker');
-  const { for: wanted, how } = await searchParams;
+  const { for: choice, interview, how } = await searchParams;
   const interviews = await listInterviewChoices(user.id);
+  const pickedId = await pickedFrom(user.id, interviews, { choice, interview });
   const isMemo = how === 'memo';
   return (
     <Stack>
@@ -39,12 +41,7 @@ export default async function RecordInterviewPage({
           )
         }
       />
-      <RecordPage
-        interviews={interviews}
-        // Only one of the caller's own can be picked; any other id is ignored.
-        pickedId={interviews.find((each) => each.id === wanted)?.id ?? null}
-        isMemo={isMemo}
-      />
+      <RecordPage interviews={interviews} pickedId={pickedId} isMemo={isMemo} />
     </Stack>
   );
 }

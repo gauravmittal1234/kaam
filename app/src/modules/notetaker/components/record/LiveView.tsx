@@ -24,7 +24,8 @@ const NOTICE: Record<Notice, (now: Snapshot) => string> = {
     'This device is out of space. The recording goes on, but keep this page open until everything is sent.',
   signed_out: () =>
     'You are signed out. The recording goes on and is kept here. Sign in again in another tab to send it.',
-  offline: () => 'No connection. The recording goes on and is kept on this device until it is back.',
+  offline: () =>
+    'No connection. The recording goes on and is kept on this device until it is back.',
   near_limit: () => 'Four hours is the most one recording can hold. It ends by itself soon.',
 };
 

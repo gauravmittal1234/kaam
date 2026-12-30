@@ -959,10 +959,7 @@ interface AskedRow {
 }
 
 /** The questions people were really asked, the newest first. */
-export async function listAsked(
-  userId: number,
-  limit: number,
-): Promise<AskedRow[]> {
+export async function listAsked(userId: number, limit: number): Promise<AskedRow[]> {
   const { rows } = await sqlPool().query<AskedRow>(
     `SELECT s.id AS "sessionId", s.pitch_id AS "pitchId", s.interview_id AS "bookedInterviewId",
             s.started_at AS "startedAt", p.quote_at_ms AS "atMs", p.text

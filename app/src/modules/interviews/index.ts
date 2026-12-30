@@ -6,6 +6,7 @@
  *
  * Both sides lock the application first and the interview second, so they take turns.
  */
+import { getConfig } from '@/lib/config';
 import { recordAudit } from '@/lib/audit';
 import type { DbOrTx } from '@/lib/db';
 import { getDb } from '@/lib/db';
@@ -734,7 +735,13 @@ export async function getCalendarFile(
     // An entry that only goes away needs no link and no words.
     description: isCancelled
       ? ''
-      : [FORMAT_LABEL[row.format], row.attendees && `Who will be there: ${row.attendees}`, row.note]
+      : [
+          FORMAT_LABEL[row.format],
+          row.attendees && `Who will be there: ${row.attendees}`,
+          row.note,
+          reader.kind === 'candidate' &&
+            `Get ready and take notes: ${getConfig().appUrl}/notetaker/record?interview=${row.id}`,
+        ]
           .filter(Boolean)
           .join('\n'),
     location: isCancelled ? '' : row.place,

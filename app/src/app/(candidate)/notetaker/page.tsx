@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { ButtonLink, Card, PageHeader, Stack } from '@/components/ui';
+import { Card, Icon, PageHeader, Stack } from '@/components/ui';
 import { requirePageUser } from '@/lib/auth';
 import { indiaDate, writeDay } from '@/lib/india-time';
 import { getCompanyLogos } from '@/modules/companies';
@@ -13,7 +13,7 @@ import {
   WriteNow,
 } from '@/modules/debrief/components';
 import { listOwnInterviews } from '@/modules/interviews';
-import { listNotes } from '@/modules/notetaker';
+import { isNotetakerOn, listNotes, recorderStoreUrl } from '@/modules/notetaker';
 import {
   AutoRefresh,
   HowItWorks,
@@ -21,6 +21,8 @@ import {
   NotesList,
   notetakerStyles as styles,
   SampleNote,
+  SearchNotes,
+  wordsStyles as words,
 } from '@/modules/notetaker/components';
 import { getOpenings } from '@/modules/openings';
 import { findPrepIdForInterview, isPrepOn, listPreps } from '@/modules/prep';
@@ -65,48 +67,64 @@ export default async function NotetakerPage() {
         <ComingList items={[nearest]} logos={logos} now={new Date()} needsJob={new Set()} />
       </>
     );
-  if (items.length === 0) {
-    return (
-      <Stack>
-        <PageHeader title="Interview notes" actions={<HowItWorks />} />
-        <OwnNotes userId={user.id} isOpen />
-        {next}
-        <section className={next ? `${styles.first} ${styles.quiet}` : styles.first}>
-          <div>
-            <h2>No interviews recorded yet</h2>
-            <p>Start the recorder in your browser during a call. The call becomes a note here.</p>
-          </div>
-          <ButtonLink href="/notetaker/connect" variant={next ? 'outline' : 'primary'}>
-            Connect the recorder
-          </ButtonLink>
-        </section>
-        <SampleNote />
-      </Stack>
-    );
-  }
+  const isOn = isNotetakerOn();
   return (
     <Stack>
       <PageHeader
         title="Interview notes"
-        subtitle="Only you can see them."
+        subtitle={items.length > 0 ? 'Only you can see them.' : undefined}
         actions={<HowItWorks />}
       />
-      <OwnNotes userId={user.id} isOpen />
+      {isOn ? <Ways hasExtension={recorderStoreUrl() !== null} /> : null}
       {next}
-      <Card>
-        <NotesList items={items} label="Your recordings" />
-      </Card>
-      {next ? null : (
-        <section className={styles.first}>
-          <div>
-            <h2>Another round coming up?</h2>
-            <p>Go through the questions they are likely to ask, with your own answers.</p>
-          </div>
-          <ButtonLink href="/prep">Prepare for an interview</ButtonLink>
-        </section>
-      )}
+      {items.length > 0 ? (
+        <SearchNotes>
+          <Card>
+            <NotesList items={items} label="Your recordings" />
+          </Card>
+        </SearchNotes>
+      ) : isOn ? (
+        <SampleNote />
+      ) : null}
+      <OwnNotes userId={user.id} isOpen />
       {items.some(isWaiting) ? <AutoRefresh /> : null}
     </Stack>
+  );
+}
+
+/** The four ways to get notes of an interview. */
+function Ways({ hasExtension }: { hasExtension: boolean }) {
+  return (
+    <div>
+      <nav className={words.ways} aria-label="Make notes of an interview">
+        <Link href="/notetaker/record">
+          <Icon name="mic" />
+          <b>Record an interview</b>
+          <span>A video call, a phone call or in person. Nothing to install.</span>
+        </Link>
+        <Link href="/notetaker/record?how=memo">
+          <Icon name="chat" />
+          <b>Say what you remember</b>
+          <span>Speak for a few minutes afterwards</span>
+        </Link>
+        <Link href="/notetaker/upload">
+          <Icon name="upload" />
+          <b>Send a recording</b>
+          <span>One you made yourself</span>
+        </Link>
+        <Link href="/notetaker/write">
+          <Icon name="edit" />
+          <b>Write it down</b>
+          <span>With a thank-you mail</span>
+        </Link>
+      </nav>
+      {hasExtension ? (
+        <p className={styles.small}>
+          Many calls in Chrome? <Link href="/notetaker/connect">Add the Rolish recorder</Link> and
+          start it from the call itself.
+        </p>
+      ) : null}
+    </div>
   );
 }
 
@@ -137,7 +155,9 @@ async function OwnNotes({ userId, isOpen }: { userId: number; isOpen: boolean })
   const hasOpen = notes.some((note) => note.promises.some((each) => !each.isDone));
   return (
     <>
-      <WriteNow fresh={fresh} isFirst={notes.length === 0} />
+      {isOpen && fresh.length === 0 ? null : (
+        <WriteNow fresh={fresh} isFirst={notes.length === 0} />
+      )}
       {notes.length > 0 ? (
         <div className={own.two} data-single={!hasOpen || undefined}>
           <section className={own.sheet}>
@@ -149,7 +169,7 @@ async function OwnNotes({ userId, isOpen }: { userId: number; isOpen: boolean })
           </section>
           <OpenPromises notes={notes} today={today} />
         </div>
-      ) : (
+      ) : isOpen ? null : (
         <SampleDebrief />
       )}
       {isOpen ? null : (

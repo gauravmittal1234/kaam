@@ -239,6 +239,12 @@ async function withSlots<T extends InterviewRow>(rows: T[], now: Date) {
     changeNote: row.changeNote,
     cancelledBy: row.cancelledBy,
     hasStarted: row.startsAt !== null && row.startsAt <= now,
+    canBeRecorded:
+      row.status === 'booked' &&
+      row.startsAt !== null &&
+      row.endsAt !== null &&
+      row.startsAt.getTime() - now.getTime() < 86_400_000 &&
+      row.endsAt > now,
     givenUp:
       row.givenUpStartsAt && row.givenUpEndsAt
         ? { startsAt: row.givenUpStartsAt, endsAt: row.givenUpEndsAt }

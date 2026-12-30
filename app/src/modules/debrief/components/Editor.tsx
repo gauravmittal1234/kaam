@@ -40,6 +40,10 @@ export interface Start {
   roleTitle: string;
   heldOn: string;
   met: string;
+  /** From a recording: what was asked, promised and said about the job. */
+  askedThere?: string[];
+  promisedThere?: { isMine: boolean; what: string; dueOn: string | null }[];
+  learnedThere?: string;
 }
 
 const formOf = (note: Debrief | null, start: Start): Form => ({
@@ -49,12 +53,18 @@ const formOf = (note: Debrief | null, start: Start): Form => ({
   met: note?.met ?? start.met,
   wentWell: note?.wentWell ?? '',
   wouldChange: note?.wouldChange ?? '',
-  learned: note?.learned ?? '',
+  learned: note?.learned ?? start.learnedThere ?? '',
   liked: note?.liked ?? '',
   questions: [
     ...(note?.questions.map((each, key) => ({ ...each, key })) ?? []),
     // There is always a line to write on.
-    ...(note?.questions.length ? [] : [{ key: 0, text: '', went: 'fine' as const }]),
+    ...(note?.questions.length
+      ? []
+      : (start.askedThere?.length ? start.askedThere : ['']).map((text, key) => ({
+          key,
+          text,
+          went: 'fine' as const,
+        }))),
   ],
   promises:
     note?.promises.map((each, key) => ({
@@ -63,7 +73,9 @@ const formOf = (note: Debrief | null, start: Start): Form => ({
       isMine: each.isMine,
       what: each.what,
       dueOn: each.dueOn ?? '',
-    })) ?? [],
+    })) ??
+    start.promisedThere?.map((each, key) => ({ ...each, key, id: null, dueOn: each.dueOn ?? '' })) ??
+    [],
 });
 const isForm = (value: unknown): value is Form =>
   typeof value === 'object' &&
@@ -78,6 +90,7 @@ export function Editor({
   note,
   start,
   interviewId,
+  fromNotesId = null,
   person,
   from,
   canReply,
@@ -85,6 +98,8 @@ export function Editor({
   note: Debrief | null;
   start: Start;
   interviewId: number | null;
+  /** The recording it is filled in from. */
+  fromNotesId?: number | null;
   person: number;
   /** The candidate's own name, for the foot of the mail. */
   from: string | null;
@@ -98,7 +113,9 @@ export function Editor({
   const nextKey = useRef(1000);
   const list = useRef<HTMLOListElement>(null);
   const kept = useKeptDraft<Form>({
-    name: note ? `debrief-${note.id}` : `debrief-new-${interviewId ?? 'other'}`,
+    name: note
+      ? `debrief-${note.id}`
+      : `debrief-new-${fromNotesId ? `from-${fromNotesId}` : (interviewId ?? 'other')}`,
     person,
     value: form,
     start: opened,

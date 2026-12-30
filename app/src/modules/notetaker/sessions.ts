@@ -86,7 +86,9 @@ export async function createRecording(
   const policy = !interview
     ? 'not_checked'
     : (findEmployerPolicy(interview.companyName)?.policy ?? 'no_known_rule');
-  if (policy === 'forbids' && request.employerCheck.overrideConfirmedAt === null) {
+  // Telling what they remember afterwards records nobody else: no employer rule is about that.
+  const isBarred = policy === 'forbids' && options.setting !== 'memo';
+  if (isBarred && request.employerCheck.overrideConfirmedAt === null) {
     throw new NotetakerError(
       'employer_forbids',
       'This employer does not allow candidates to use notetakers.',
@@ -131,7 +133,7 @@ export async function createRecording(
       action: 'notetaker.recording_started',
       subjectType: 'notetaker_session',
       subjectId: id,
-      detail: { mode: request.mode, overrode: policy === 'forbids' },
+      detail: { mode: request.mode, overrode: isBarred },
     });
   }
   return {

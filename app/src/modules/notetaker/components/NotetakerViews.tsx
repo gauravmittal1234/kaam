@@ -87,7 +87,9 @@ export function NotesList({ items, label }: { items: NotesSummary[]; label: stri
             <p className={styles.small}>
               {formatDayTime(notes.startedAt)}
               {notes.companyName ? ` · ${placeWords(notes)}` : ' · not linked to a role'}
-              {notes.mode === 'mic_only' && notes.setting === 'call' ? ' · your microphone only' : ''}
+              {notes.mode === 'mic_only' && notes.setting === 'call'
+                ? ' · your microphone only'
+                : ''}
             </p>
           </div>
           <StatusBadge notes={notes} />

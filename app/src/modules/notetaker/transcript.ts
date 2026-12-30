@@ -30,7 +30,13 @@ export type TranscriptEntry =
       /** Its sentences, so that one can be put right. */
       parts?: { id: number; atMs: number; text: string; isCorrected: boolean }[];
     }
-  | { type: 'gap'; whose: 'You' | 'Others' | 'everyone'; reason: GapReason; atMs: number; endMs: number };
+  | {
+      type: 'gap';
+      whose: 'You' | 'Others' | 'everyone';
+      reason: GapReason;
+      atMs: number;
+      endMs: number;
+    };
 
 const PAUSE_MS = 5000;
 /** A new paragraph after this much quiet, or this much text, from one speaker. */

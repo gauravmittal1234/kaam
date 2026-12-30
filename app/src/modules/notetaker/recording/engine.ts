@@ -92,8 +92,7 @@ export async function shareCall(): Promise<{ stream: MediaStream; surface: Surfa
   } catch (error) {
     // Closing the window and a computer's own privacy setting come back under one name.
     throw new CannotStart(
-      nameOf(error) === 'NotAllowedError' &&
-        !/system/i.test((error as DOMException).message)
+      nameOf(error) === 'NotAllowedError' && !/system/i.test((error as DOMException).message)
         ? 'share_cancelled'
         : 'share_blocked',
     );

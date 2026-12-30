@@ -72,8 +72,7 @@ export function UploadPage({
       const { seconds, samples } = await openFile(file);
       const at = new Date();
       // The day counts: "on Friday" is a different day for a recording from last week.
-      const startedAt =
-        heldOn && heldOn < today ? new Date(`${heldOn}T12:00:00+05:30`) : at;
+      const startedAt = heldOn && heldOn < today ? new Date(`${heldOn}T12:00:00+05:30`) : at;
       const request: PageSessionRequest = {
         clientSessionId: crypto.randomUUID(),
         source: 'file',
@@ -90,12 +89,8 @@ export function UploadPage({
           micOnlyBasis: null,
         },
         employerCheck: {
-          result: interview?.isForbidden
-            ? 'forbids'
-            : interview
-              ? 'no_known_rule'
-              : 'not_checked',
-          overrideConfirmedAt: interview?.isForbidden ? at.toISOString() : null,
+          result: isForbidden ? 'forbids' : interview ? 'no_known_rule' : 'not_checked',
+          overrideConfirmedAt: isForbidden ? at.toISOString() : null,
         },
         chunkSeconds: LIMITS.chunkSeconds,
         startedAt: startedAt.toISOString(),

@@ -30,7 +30,9 @@ export function AfterCall({ notes, facts }: { notes: NotesView; facts: AfterCall
   return (
     <section aria-label="Use these notes">
       <div className={own.after}>
-        {notes.pitchId === null && notes.bookedInterviewId === null && facts.interviews.length > 0 ? (
+        {notes.pitchId === null &&
+        notes.bookedInterviewId === null &&
+        facts.interviews.length > 0 ? (
           <form
             onSubmit={(event: FormEvent) => {
               event.preventDefault();
@@ -255,9 +257,7 @@ export function TakeCopy({ notes }: { notes: NotesView }) {
                 checked={parts.includes(part)}
                 onChange={(event) =>
                   setParts(
-                    event.target.checked
-                      ? [...parts, part]
-                      : parts.filter((each) => each !== part),
+                    event.target.checked ? [...parts, part] : parts.filter((each) => each !== part),
                   )
                 }
               />

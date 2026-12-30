@@ -4,7 +4,12 @@ import type { NotesCopy } from './copy';
 
 function CopyPdf({ copy }: { copy: NotesCopy }) {
   return (
-    <Document title={T(copy.title)} language="en-IN" creationDate={NO_DATE} modificationDate={NO_DATE}>
+    <Document
+      title={T(copy.title)}
+      language="en-IN"
+      creationDate={NO_DATE}
+      modificationDate={NO_DATE}
+    >
       <Page
         size="A4"
         style={{

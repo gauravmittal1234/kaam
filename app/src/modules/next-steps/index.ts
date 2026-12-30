@@ -2,6 +2,7 @@
  * What waits for the candidate, from every part of Rolish, as one list. It reads other
  * modules through their own indexes and stores nothing. Used by Home and the top bar.
  */
+import { isNotetakerOn } from '@/modules/notetaker';
 import { listDuePromises } from '@/modules/debrief';
 import { listOwnApplications } from '@/modules/hiring';
 import { listOwnInterviews } from '@/modules/interviews';
@@ -72,6 +73,7 @@ export async function listNextSteps(
       promises,
       invitations,
       canPrepare: isPrepOn(),
+      canRecord: isNotetakerOn(),
       isGmailLost: mail.state === 'needs_reconnect',
     },
     now,

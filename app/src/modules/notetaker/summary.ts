@@ -288,7 +288,11 @@ export function checkNotes(
     if (!asked) continue;
     const pair = ask(asked);
     const answer =
-      item.answer && checked(item.answer, 'You', { kind: 'answer', from: asked.index + (mode === 'memo' ? 0 : 1) });
+      item.answer &&
+      checked(item.answer, 'You', {
+        kind: 'answer',
+        from: asked.index + (mode === 'memo' ? 0 : 1),
+      });
     points.push({
       point: {
         kind: 'question',

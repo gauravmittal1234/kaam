@@ -136,15 +136,16 @@ export async function getNotes(userId: number, sessionId: number): Promise<Notes
   await assertCandidate(userId);
   const row = await loadSession(sessionId, userId);
   if (!row) return null;
-  const [names, chunks, segments, points, conversation, summaryLimitUntil, marks] = await Promise.all([
-    interviewNames(userId),
-    listChunks(sqlPool(), sessionId),
-    listSegments(sessionId),
-    listPoints(sessionId),
-    row.pitchId === null ? null : getConversation(userId, row.pitchId),
-    row.summaryStatus === 'failed' ? summaryLimitEnds(userId) : null,
-    listMarks(sessionId),
-  ]);
+  const [names, chunks, segments, points, conversation, summaryLimitUntil, marks] =
+    await Promise.all([
+      interviewNames(userId),
+      listChunks(sqlPool(), sessionId),
+      listSegments(sessionId),
+      listPoints(sessionId),
+      row.pitchId === null ? null : getConversation(userId, row.pitchId),
+      row.summaryStatus === 'failed' ? summaryLimitEnds(userId) : null,
+      listMarks(sessionId),
+    ]);
   const arrived = chunks.filter((chunk) => chunk.status !== 'missing');
   const isWritten = row.status === 'ready' || row.status === 'failed';
   return {
@@ -164,7 +165,9 @@ export async function getNotes(userId: number, sessionId: number): Promise<Notes
       done: arrived.filter((chunk) => ['transcribed', 'failed'].includes(chunk.status)).length,
       total: arrived.length,
     },
-    transcript: isWritten ? buildTranscript(segments, chunks, row.chunkSeconds, row.setting !== 'call') : [],
+    transcript: isWritten
+      ? buildTranscript(segments, chunks, row.chunkSeconds, row.setting !== 'call')
+      : [],
     points,
     summaryLimitUntil,
     thankYouText: row.thankYouText,
@@ -323,7 +326,10 @@ export async function searchNotes(userId: number, words: string): Promise<FoundW
   await assertCandidate(userId);
   const wanted = oneLine(words).slice(0, 80);
   if (wanted.length < 2) return [];
-  const [found, all] = await Promise.all([findWords(userId, wanted, FOUND_MOST), listNotes(userId)]);
+  const [found, all] = await Promise.all([
+    findWords(userId, wanted, FOUND_MOST),
+    listNotes(userId),
+  ]);
   const by = new Map<number, FoundWords>();
   for (const { sessionId, source, atMs, text } of found) {
     const notes = all.find((each) => each.id === sessionId);

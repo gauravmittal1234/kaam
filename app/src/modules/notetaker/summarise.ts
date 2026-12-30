@@ -17,13 +17,7 @@ import {
   type SegmentRow,
   type SessionRow,
 } from './queries';
-import {
-  buildCheckRequest,
-  buildNotesRequest,
-  checkNotes,
-  keepSupported,
-  modeOf,
-} from './summary';
+import { buildCheckRequest, buildNotesRequest, checkNotes, keepSupported, modeOf } from './summary';
 import { thankYouBody } from '@/lib/thank-you';
 
 /** Failures in which the AI did no work, so nothing was paid and the try does not count. */

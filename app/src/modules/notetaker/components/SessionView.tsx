@@ -131,7 +131,8 @@ export function SessionView({ notes, facts }: { notes: NotesView; facts: AfterCa
               <Popover label="Can be wrong">
                 <p>
                   Written by a machine. Names and numbers can be wrong, and it can contain words
-                  nobody said, most often where it was quiet. “Others” is everyone but you. Press a name to change who spoke, and the pencil to put words right.
+                  nobody said, most often where it was quiet. “Others” is everyone but you. Press a
+                  name to change who spoke, and the pencil to put words right.
                 </p>
               </Popover>
             </header>

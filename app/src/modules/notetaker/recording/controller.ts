@@ -482,7 +482,10 @@ class Controller {
       text: words,
     };
     this.change({
-      marks: [...this.snapshot.marks, { clientMarkId: mark.clientMarkId, atMs: mark.atMs, text: words }],
+      marks: [
+        ...this.snapshot.marks,
+        { clientMarkId: mark.clientMarkId, atMs: mark.atMs, text: words },
+      ],
     });
     await this.store.putMark(mark);
     this.sender?.poke();

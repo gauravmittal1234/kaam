@@ -296,8 +296,10 @@ describe('notes', () => {
     expect(notes?.points.map((point) => [point.kind, point.quoteAtMs])).toEqual([
       ['question', 1000],
       ['team', 20_000],
+      ['process', 20_000],
       ['next_step', 20_000],
       ['follow_up', 42_000],
+      ['prepare', 20_000],
       ['practice', 6000],
     ]);
     expect(notes?.points[0]?.answer).toMatchObject({ atMs: 6000 });

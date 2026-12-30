@@ -44,7 +44,11 @@ export const pageSessionSchema = z
     platform: createSessionRequestSchema.shape.platform,
     consent: consentRecordSchema,
     employerCheck: employerCheckRecordSchema,
-    chunkSeconds: z.number().int().min(1).max(LIMITS.maxChunkDurationMs / 1000),
+    chunkSeconds: z
+      .number()
+      .int()
+      .min(1)
+      .max(LIMITS.maxChunkDurationMs / 1000),
     startedAt: z.iso.datetime(),
   })
   .superRefine((v, ctx) => {

@@ -40,8 +40,7 @@ export const KIND_ORDER = Object.keys(KIND_TITLE) as PointKind[];
 export const whoSaid = (
   entry: Extract<TranscriptEntry, { type: 'turn' }>,
   othersName: string | null,
-): string =>
-  entry.speaker === 'Others' ? (entry.name ?? othersName ?? 'Others') : entry.speaker;
+): string => (entry.speaker === 'Others' ? (entry.name ?? othersName ?? 'Others') : entry.speaker);
 
 export function copyOf(notes: NotesView, parts: CopyPart[]): NotesCopy {
   const sections: CopySection[] = [];
