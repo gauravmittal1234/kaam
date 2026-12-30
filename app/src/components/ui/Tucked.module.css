@@ -1,0 +1,62 @@
+/* With room, this is not here at all: its things stand in the row they are in. */
+.root,
+.things {
+  display: contents;
+}
+.button {
+  display: none;
+}
+@media (max-width: 640px) {
+  .root {
+    display: block;
+    position: relative;
+    flex: none;
+  }
+  .button {
+    display: block;
+  }
+  /* As the search and the menu in the top bar: an icon, not a box. */
+  .button > button {
+    border-color: transparent;
+    background: var(--sunken);
+    box-shadow: none;
+  }
+  .button svg {
+    stroke-width: 2.5;
+  }
+  .things {
+    position: absolute;
+    z-index: 20;
+    top: calc(100% + 4px);
+    right: 0;
+    width: max-content;
+    min-width: 240px;
+    max-width: calc(100vw - 32px);
+    padding: 8px;
+    display: grid;
+    border: 1px solid var(--line);
+    border-radius: var(--r-lg);
+    background: var(--surface);
+    box-shadow: var(--shadow-pop);
+  }
+  .root:not([data-open]) > .things {
+    display: none;
+  }
+  /* In a menu they are lines, not buttons. */
+  .things > :is(a, button),
+  .things > :is(form, div) > :is(a, button) {
+    justify-content: flex-start;
+    width: 100%;
+    min-height: 48px;
+    padding-inline: 12px;
+    border-color: transparent;
+    background: none;
+    box-shadow: none;
+    color: var(--ink);
+    font-size: 16px;
+    text-align: left;
+  }
+  .things > :is(a, button):active {
+    background: var(--tint);
+  }
+}

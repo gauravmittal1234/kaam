@@ -404,7 +404,7 @@
 }
 @media (max-width: 640px) {
   /* The way back to where they came from takes the logo's place: see BackLink. */
-  :global(body):has([data-back]) .brand {
+  :global(body):has([data-back]):not(:has([data-fill]:not([data-open]) [data-back])) .brand {
     display: none;
   }
   /* The picture says it. The words stay for whoever hears the page. */

@@ -394,15 +394,12 @@
     border-top: 1px solid var(--line);
   }
   .line {
-    flex-wrap: wrap;
+    justify-content: space-between;
   }
-  .line .text {
-    flex-basis: 100%;
+  .line > :last-child {
+    flex: none;
   }
   .line h2 {
     font: var(--t-row);
-  }
-  .open {
-    margin-left: -16px;
   }
 }

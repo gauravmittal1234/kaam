@@ -9,6 +9,7 @@ import {
   Icon,
   PageHeader,
   Stack,
+  Tucked,
 } from '@/components/ui';
 import { requirePageUser } from '@/lib/auth';
 import {
@@ -141,13 +142,13 @@ export default async function GroupsPage() {
       <PageHeader
         title="Groups"
         actions={
-          <>
+          <Tucked>
             {appear}
             <ButtonLink href="/groups/new">
               <Icon name="plus" size="sm" />
               Create a group
             </ButtonLink>
-          </>
+          </Tucked>
         }
       />
       {tabs}

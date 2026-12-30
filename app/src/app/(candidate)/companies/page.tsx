@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { ButtonLink, Popover, Stack } from '@/components/ui';
+import { ButtonLink, Popover, Stack, Tucked } from '@/components/ui';
 import { requirePageUser } from '@/lib/auth';
 import { GRACE_DAYS, PEOPLE_NEEDED, rateText } from '@/modules/answers';
 import { getCompanyLogos } from '@/modules/companies';
@@ -43,7 +43,9 @@ export default async function CompaniesPage({
         current="companies"
         actions={
           viewer.followed.size > 0 ? (
-            <FollowEmailButton value={email} count={viewer.followed.size} />
+            <Tucked label="Emails about companies you follow" icon="bell">
+              <FollowEmailButton value={email} count={viewer.followed.size} />
+            </Tucked>
           ) : null
         }
       />

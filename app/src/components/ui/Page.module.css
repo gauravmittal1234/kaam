@@ -123,6 +123,16 @@
     grid-row: auto;
   }
 }
+@media (max-width: 640px) {
+  .headIn {
+    align-items: center;
+    gap: 12px;
+    min-height: 44px;
+  }
+  .headIn:has(.titles p) {
+    align-items: flex-start;
+  }
+}
 @media (max-width: 960px) {
   .back {
     min-height: 44px;

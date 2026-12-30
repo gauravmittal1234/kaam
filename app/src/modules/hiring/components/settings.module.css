@@ -93,7 +93,7 @@
   margin: 0;
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
-  padding: 0 20px;
+  padding: 0 calc(var(--pad) - 12px);
   border-top: 1px solid var(--line);
 }
 .facts div {
@@ -734,9 +734,8 @@
   .ways {
     margin-top: 0;
   }
-  .leave {
-    flex-direction: column;
-    align-items: flex-start;
+  .leave > :last-child {
+    flex: none;
   }
   .leave h2 {
     font: var(--t-row);

@@ -106,7 +106,7 @@ export function AccountView({
             </div>
             <a href="/account/download" download className={styles.copy}>
               <Icon name="download" size="sm" />
-              Download my data
+              Download<span className="visually-hidden"> my data</span>
             </a>
           </div>
         ) : null}
