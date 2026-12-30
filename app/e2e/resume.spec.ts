@@ -424,10 +424,13 @@ test('a resume without a figure is asked for one, and the answer is a line of th
     await expect(page.getByLabel('You in one line')).toBeVisible();
   };
   // The choices save themselves a moment after the last change.
-  const kept = () =>
+  // On a slow computer the save of an earlier change can still be on its way: `says` tells them apart.
+  const kept = (says = '') =>
     page.waitForResponse(
       (answered) =>
-        answered.request().method() === 'POST' && answered.url().includes('/resume/web'),
+        answered.request().method() === 'POST' &&
+        answered.url().includes('/resume/web') &&
+        (answered.request().postData() ?? '').includes(says),
     );
   await openWork();
   const answer = question.getByLabel('How many people used it, or how much time did it save?');
@@ -452,7 +455,7 @@ test('a resume without a figure is asked for one, and the answer is a line of th
       }),
     )
     .toBe(true);
-  let saving = kept();
+  let saving = kept('a day"');
   await answer.fill('Used by 40 shops & saved <2 hours> a day');
   // There is a figure now, and what they typed can still be changed.
   await expect(answer).toBeVisible();
