@@ -94,3 +94,34 @@
   color: var(--ink2);
   text-align: right;
 }
+@media (max-width: 640px) {
+  /* With none set it is a row: what it is, and what a press on it does. */
+  .line[data-unset] {
+    position: relative;
+    flex-wrap: nowrap;
+    min-height: 52px;
+    padding-block: 4px;
+  }
+  .line[data-unset] .words {
+    flex: 1;
+    align-items: center;
+  }
+  .line[data-unset] .words p {
+    font: var(--t-row);
+    color: var(--ink);
+  }
+  .line[data-unset] .actions button {
+    position: static;
+    min-height: 0;
+    padding: 0;
+    border: 0;
+    background: none;
+    box-shadow: none;
+    color: var(--ind);
+  }
+  .line[data-unset] .actions button::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+  }
+}

@@ -9,6 +9,7 @@ import {
   InboxThread,
   Wide,
 } from '@/components/ui';
+import phone from '@/components/ui/phone.module.css';
 import { shownName } from '@/lib/shown-name';
 import { sharedText } from '@/lib/shared-facts';
 import type { OwnApplication, OwnThread } from '../candidate';
@@ -57,7 +58,14 @@ function StageSeen({ application }: { application: OwnApplication | undefined })
 }
 
 /** On the candidate's tracker page for one pitch: where the application stands with the company. */
-export function OwnApplicationCard({ application }: { application: OwnApplication }) {
+export function OwnApplicationCard({
+  application,
+  isAskedAbove = false,
+}: {
+  application: OwnApplication;
+  /** The next step at the top of the page is their message: a phone does not say it again. */
+  isAskedAbove?: boolean;
+}) {
   const shared = sharedText(application.shared);
   return (
     <Card data-testid="hiring-application-card" data-application-id={application.applicationId}>
@@ -102,7 +110,7 @@ export function OwnApplicationCard({ application }: { application: OwnApplicatio
         </div>
       ) : null}
       {application.canReply ? (
-        <div className={styles.section}>
+        <div className={isAskedAbove ? `${styles.section} ${phone.wide}` : styles.section}>
           <div className={styles.row}>
             <ButtonLink href={`/messages/hiring/${application.applicationId}`} size="sm">
               {application.isOnHold

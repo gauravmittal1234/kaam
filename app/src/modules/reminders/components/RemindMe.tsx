@@ -10,7 +10,9 @@ import {
   Fieldset,
   Icon,
   Said,
+  Short,
   useToast,
+  Wide,
   type ButtonVariant,
 } from '@/components/ui';
 import { NOTE_LIMIT, type RemindChoice } from '../when';
@@ -92,7 +94,12 @@ export function RemindMe({
     );
 
   return (
-    <div className={styles.line} data-testid="reminder" data-due={reminder?.isDue || undefined}>
+    <div
+      className={styles.line}
+      data-testid="reminder"
+      data-due={reminder?.isDue || undefined}
+      data-unset={reminder === null || undefined}
+    >
       <div className={styles.words}>
         <Icon name="bell" size="sm" />
         {reminder ? (
@@ -104,7 +111,8 @@ export function RemindMe({
           </p>
         ) : (
           <p>
-            <Said>Want to come back to this later?</Said>
+            <Wide>Want to come back to this later?</Wide>
+            <Short>Follow up</Short>
           </p>
         )}
       </div>

@@ -233,7 +233,10 @@ export default async function ApplicationPage({
       ) : null}
       {application ? (
         <TimelineItem icon="people" needsYou={application.needsAnswer}>
-          <OwnApplicationCard application={application} />
+          <OwnApplicationCard
+            application={application}
+            isAskedAbove={/^(answer-hiring|message)-/.test(found?.key ?? '')}
+          />
         </TimelineItem>
       ) : null}
       {interviews.length === 0 && prep && isAnswered ? (
