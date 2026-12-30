@@ -51,6 +51,12 @@ export const JOB_BOARDS = {
     address: () => 'https://careers.cognizant.com/india-en/jobs/',
     isOptional: true,
   },
+  /** The token is the employer's name there, an underscore and the number of its portal. */
+  keka: {
+    name: 'Keka',
+    address: (token) => `https://${token.slice(0, token.indexOf('_'))}.keka.com/careers/`,
+    isOptional: true,
+  },
 } satisfies Record<string, BoardSystem>;
 
 export type JobBoard = keyof typeof JOB_BOARDS;

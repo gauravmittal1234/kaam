@@ -12,6 +12,7 @@ import { readAshbyBoard } from './ashby';
 import { readCognizant } from './cognizant';
 import { readGreenhouseBoard } from './greenhouse';
 import { realSleep, type FetchFeedOptions } from './http';
+import { readKekaBoard } from './keka';
 import { readLeverBoard } from './lever';
 import { readOracleSite } from './oracle';
 import { Robots } from './robots';
@@ -48,6 +49,7 @@ const READERS: Record<JobFeedProvider, Reader> = {
   oracle: readOracleSite,
   amazon: readAmazon,
   cognizant: readCognizant,
+  keka: readKekaBoard,
 };
 
 /**
