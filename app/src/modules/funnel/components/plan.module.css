@@ -316,8 +316,10 @@
   color: var(--mute);
 }
 .outside a {
-  color: var(--ink);
+  color: var(--ind);
   font-weight: 600;
+}
+.outside a:hover {
   text-decoration: underline;
   text-underline-offset: 3px;
 }

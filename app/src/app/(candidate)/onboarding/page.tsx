@@ -92,7 +92,7 @@ export default async function OnboardingPage({
       if ((way === 'paste' || way === 'file') && isResumeReadingOn()) return intake;
       return (
         <ResumeProblem
-          kind={state.stage}
+          kind={state.stage === 'failed' && state.isSpent ? 'spent' : state.stage}
           source={state.source === 'linkedin' ? 'text' : state.source}
         />
       );

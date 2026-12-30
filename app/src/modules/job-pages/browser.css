@@ -49,8 +49,16 @@
 .oj-bars a,
 .oj-names a,
 .oj-rep a {
+  color: var(--ind);
+  font-weight: 600;
+}
+.oj :is(.oj-main, .oj-how, .oj-about, .oj-report, .oj-found, .oj-small) p a:hover,
+.oj-said figcaption a:hover,
+.oj-known a:hover,
+.oj-bars a:hover,
+.oj-names a:hover,
+.oj-rep a:hover {
   text-decoration: underline;
-  text-decoration-color: var(--line2);
   text-underline-offset: 3px;
 }
 .oj a:not(.btn):hover {

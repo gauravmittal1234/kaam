@@ -152,8 +152,34 @@
   padding: 12px 0;
   color: var(--ind);
   font-weight: 600;
+}
+.ask a:hover {
   text-decoration: underline;
   text-underline-offset: 3px;
+}
+/* A way in for who wants to look first: a row to press, quieter than the button above it. */
+.how {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 52px;
+  margin-top: 24px;
+  padding: 0 16px;
+  border: 1px solid var(--line2);
+  border-radius: var(--r-lg);
+  color: var(--ink2);
+  transition: background-color var(--fast);
+}
+.how:hover {
+  background: var(--sunken);
+}
+.how b {
+  color: var(--ink);
+  font-weight: 600;
+}
+.ask + .how {
+  margin-top: 8px;
 }
 .head :is(h1, h2) {
   font: var(--t-page);
@@ -292,6 +318,25 @@
   color: var(--mute);
   text-wrap: pretty;
 }
+.note b {
+  color: var(--ink);
+  font-weight: 600;
+}
+.note + .terms {
+  margin-top: -12px;
+}
+.terms {
+  font: var(--t-meta);
+  color: var(--mute);
+}
+.terms a {
+  color: var(--ind);
+  font-weight: 600;
+}
+.terms a:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
 .invited {
   padding-top: 16px;
   border-top: 1px solid var(--line);
@@ -339,7 +384,10 @@
   font: var(--t-meta);
 }
 .dev a {
+  color: var(--ind);
   font-weight: 600;
+}
+.dev a:hover {
   text-decoration: underline;
   text-underline-offset: 3px;
 }

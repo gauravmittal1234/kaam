@@ -85,8 +85,8 @@ export function TryCandidate({
           stage: <Papers job={job} />,
         },
         {
-          title: 'It goes when you press Send',
-          hint: 'Not before. Read who it is for, then send it.',
+          title: 'Nothing goes until you send it',
+          hint: 'Read who it is for, then send it.',
           stage: <Send job={job} isSent={isSent} onSend={() => setSent(true)} />,
         },
         {
@@ -303,13 +303,13 @@ const EVENTS = [
     day: 4,
     icon: 'clock',
     title: 'No answer yet',
-    text: 'A follow-up is written for you. It waits for your yes.',
+    text: 'Time for a short follow-up, if you want one.',
   },
   {
     day: 6,
     icon: 'chat',
     title: 'Rhea answers',
-    text: '“Can you talk on Thursday?” It shows here and in your Gmail.',
+    text: '“Can you talk on Thursday?”',
   },
   {
     day: 8,

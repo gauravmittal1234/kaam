@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import type { ReactNode } from 'react';
 import { SignInForm } from '@/app/(public)/sign-in/SignInForm';
+import { Terms } from '@/app/(public)/sign-in/Terms';
 import { MessagePage } from '@/components/forms/MessagePage';
 import { Shell } from '@/components/shell/Shell';
 import { TopBar } from '@/components/shell/TopBar';
@@ -67,7 +68,11 @@ async function content(query: string): Promise<ReactNode> {
         />
         <Card>
           <CardBody className={styles.signIn}>
-            <SignInForm showDevMailboxLink={config.devToolsEnabled} returnTo={returnTo} />
+            <SignInForm
+              showDevMailboxLink={config.devToolsEnabled}
+              returnTo={returnTo}
+              terms={<Terms />}
+            />
           </CardBody>
         </Card>
       </Frame>

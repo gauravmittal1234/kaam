@@ -7,6 +7,7 @@ import { Avatar, Button, Dialog, Icon } from '@/components/ui';
 import { ConnectButton, ConnectPanel } from '@/modules/mailbox/components';
 import type { MailStatus, MessageView } from '../types';
 import { ReplyBox, useSettled } from './OutreachControls';
+import { ComposeActions } from './SendByHand';
 import styles from './outreach.module.css';
 
 /** Opens the window that shows the reply as it goes. */
@@ -79,7 +80,16 @@ export function ReplyWindow({
                     )
                   }
                 />
-              ) : mail.state === 'off' ? null : (
+              ) : mail.state === 'off' ? (
+                <ComposeActions
+                  email={{
+                    to: draft.toEmail,
+                    cc: draft.ccEmail,
+                    subject: draft.subject ?? '',
+                    body: draft.body ?? '',
+                  }}
+                />
+              ) : (
                 <ConnectButton returnTo={`/messages/${pitchId}`}>
                   {mail.address ? 'Reconnect Gmail' : 'Connect Gmail'}
                 </ConnectButton>
@@ -132,7 +142,7 @@ export function ReplyWindow({
             {mail.state === 'off' ? (
               <p className={styles.notice}>
                 <Icon name="info" size="sm" />
-                <span>Sending is switched off right now. Your reply is kept as it is.</span>
+                <span>This one goes from your own email. Rolish cannot see that you sent it.</span>
               </p>
             ) : null}
           </div>

@@ -4,18 +4,13 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { sendPitchAction } from '@/app/actions/outreach';
 import { Problem, useRun } from '@/components/forms';
 import { ShareFacts, useShareFacts, type ShareStart } from '@/components/forms/ShareFacts';
-import { Avatar, Badge, Button, Dialog, Icon, type IconName } from '@/components/ui';
+import { Button, Dialog, Icon, type IconName } from '@/components/ui';
 import { ConnectButton, ConnectPanel } from '@/modules/mailbox/components';
 import { UnopenedNote, useWorkspace } from '@/modules/pitch/components/Workspace';
 import { OUTREACH_SENDS_PER_DAY, type MailStatus } from '../types';
+import { Row, Someone, type SendTo } from './Envelope';
 import { useSettled } from './OutreachControls';
 import styles from './outreach.module.css';
-
-export interface SendTo {
-  name: string;
-  email: string;
-  isUnverified: boolean;
-}
 
 export interface SendButtonProps {
   pitchId: number;
@@ -266,24 +261,6 @@ function Sheet({
     </div>
   );
 }
-
-const Row = ({ label, children }: { label: string; children: ReactNode }) => (
-  <div>
-    <dt>{label}</dt>
-    <dd>{children}</dd>
-  </div>
-);
-
-const Someone = ({ who }: { who: SendTo }) => (
-  <span className={styles.someone}>
-    <Avatar name={who.name} size="sm" />
-    <span>
-      <b>{who.name}</b>
-      <span>{who.email}</span>
-    </span>
-    {who.isUnverified ? <Badge tone="amber">Not verified</Badge> : null}
-  </span>
-);
 
 const Fact = ({ icon, children }: { icon: IconName; children: ReactNode }) => (
   <li>

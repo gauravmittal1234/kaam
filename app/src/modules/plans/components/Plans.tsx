@@ -6,6 +6,7 @@ import phone from '@/components/ui/phone.module.css';
 import { countOf, type Feature, type Plan } from '../plans';
 import { formatRupees } from '../words';
 import { BuyDialog, type BuyingProps } from './BuyDialog';
+import { WishDialog, type WishAction } from './WishDialog';
 import styles from './choose.module.css';
 
 /**
@@ -17,26 +18,35 @@ export function Plans({
   features,
   passNote,
   isOnSale,
+  wish,
+  wished,
   ...buying
 }: BuyingProps & {
   plans: [Plan, Plan];
   features: Feature[];
   /** What else a pass changes, in one sentence. */ passNote: string | null;
+  /** False while payments are not open: choosing a pass then asks to be told. */
   isOnSale: boolean;
+  wish: WishAction;
+  /** The plans they asked about, by their key. */
+  wished: string[];
 }) {
   const [shown, setShown] = useState(1);
   const [chosen, setChosen] = useState<Plan | null>(null);
+  const [asked, setAsked] = useState(wished);
   const [main, ...rest] = features;
   if (!main) return null;
   const isTeam = buying.audience === 'hiring';
   const added = (plan: Plan) => plan.extras[main.key] ?? 0;
   const button = (plan: Plan) =>
-    isOnSale ? (
+    !isOnSale && asked.includes(plan.key) ? (
+      <p className={styles.quiet} role="status">
+        <Icon name="check" size="sm" /> We will tell you when it opens
+      </p>
+    ) : (
       <Button block variant="primary" onClick={() => setChosen(plan)}>
         Choose {plan.days} days<span className="visually-hidden">: {plan.name}</span>
       </Button>
-    ) : (
-      <p className={styles.quiet}>Not on sale yet</p>
     );
   const lines = (months: number, plan: Plan | null) =>
     rest.map((feature) => ({
@@ -117,7 +127,20 @@ export function Plans({
       >
         {button(long)}
       </PlanCard>
-      {chosen ? <BuyDialog {...buying} plan={chosen} onClose={() => setChosen(null)} /> : null}
+      {!chosen ? null : isOnSale ? (
+        <BuyDialog {...buying} plan={chosen} onClose={() => setChosen(null)} />
+      ) : (
+        <WishDialog
+          audience={buying.audience}
+          plan={chosen}
+          wish={wish}
+          onAsked={() => {
+            setAsked([...asked, chosen.key]);
+            setChosen(null);
+          }}
+          onClose={() => setChosen(null)}
+        />
+      )}
     </div>
   );
 }

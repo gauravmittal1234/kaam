@@ -11,6 +11,7 @@ import {
 import type { MailStatus, MessageView } from '../types';
 import { ActionButton, AutoRefresh, DraftEditor } from './OutreachControls';
 import { OwnDraft } from './OwnDraft';
+import { ComposeActions } from './SendByHand';
 import { AssistantNote, Letter, RECIPIENT_LABEL, SettleCard, SETTLED_TEXT } from './parts';
 import styles from './outreach.module.css';
 
@@ -170,7 +171,9 @@ export function FollowUp({
                 Approved on {formatDayTime(message.approvedAt)}. Not sent yet
                 {areRepliesUnseen
                   ? ': it waits until Rolish can see replies to this pitch.'
-                  : ': press Send when you are ready.'}
+                  : mail.state === 'off'
+                    ? ': send it from your own email.'
+                    : ': press Send when you are ready.'}
               </span>
             </p>
           ) : null}
@@ -195,6 +198,15 @@ export function FollowUp({
               >
                 {status === 'failed' ? 'Send again' : 'Send now'}
               </ActionButton>
+            ) : mail.state === 'off' ? (
+              <ComposeActions
+                email={{
+                  to: message.toEmail,
+                  cc: message.ccEmail,
+                  subject: message.subject ?? '',
+                  body: message.body ?? '',
+                }}
+              />
             ) : null}
             <ActionButton action="discardDraft" id={message.id} variant="ghost">
               Skip this follow-up

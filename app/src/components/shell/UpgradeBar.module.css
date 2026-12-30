@@ -1,0 +1,105 @@
+/* Not stuck to the top bar: it scrolls away, and the top bar stays. */
+.bar {
+  display: flex;
+  align-items: center;
+  height: var(--over-h);
+  padding: 0 4px 0 44px;
+  background: var(--ind-soft);
+  color: var(--ind-deep);
+}
+.bar[data-upgrade-bar='under'] {
+  display: none;
+}
+.in {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+}
+.in p {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font: 500 14px/20px var(--body);
+}
+.in .see {
+  flex: none;
+  min-height: 28px;
+  border-color: transparent;
+  color: var(--ind-press);
+}
+.close {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: var(--r-md);
+  color: var(--ind-deep);
+}
+.close:hover {
+  background: var(--ind-band);
+}
+.close:focus-visible {
+  outline-offset: -4px;
+}
+
+/* ---- the button in the top bar ---- */
+.upgrade {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  min-height: 36px;
+  padding: 0 14px;
+  border-radius: var(--r-full);
+  background: var(--ind-soft);
+  color: var(--ind-press);
+  font: var(--t-label);
+  transition: background-color var(--fast);
+}
+.upgrade:hover {
+  background: var(--ind-band);
+}
+
+@media (max-width: 960px) {
+  .bar {
+    padding-left: var(--gutter);
+  }
+  .in {
+    justify-content: space-between;
+  }
+  /* One conversation or one person takes the whole screen, as in Shell.module.css. */
+  :global(body):has([data-fill][data-open]) .bar {
+    display: none;
+  }
+  /* 44px to press, and no larger to look at. */
+  .in .see,
+  .upgrade {
+    position: relative;
+    min-height: 32px;
+    padding-inline: 12px;
+  }
+  .in .see::after,
+  .upgrade::after {
+    content: '';
+    position: absolute;
+    inset: -6px 0;
+  }
+}
+@media (max-width: 640px) {
+  .bar[data-upgrade-bar='over'] {
+    display: none;
+  }
+  .bar[data-upgrade-bar='under'] {
+    display: flex;
+  }
+  /* A page with a way back needs that room for its title. The line and the menu lead there too. */
+  :global(body):has([data-back]):not(:has([data-fill]:not([data-open]) [data-back])) .upgrade {
+    display: none;
+  }
+  .free {
+    display: none;
+  }
+}

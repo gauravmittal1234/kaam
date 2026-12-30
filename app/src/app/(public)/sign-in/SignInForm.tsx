@@ -44,9 +44,11 @@ const INBOXES: [RegExp, string, string][] = [
 export function SignInForm({
   jobHeading,
   note,
+  terms,
   showDevMailboxLink,
   returnTo,
   job,
+  isForPlans = false,
   startAs = 'candidate',
   say,
   after,
@@ -55,11 +57,15 @@ export function SignInForm({
   jobHeading?: { title: string; text: string; /** No job stands beside it. */ isAlone?: boolean };
   /** Under the button: how signing in works here, or who may. */
   note?: ReactNode;
+  /** What going on agrees to. */
+  terms?: ReactNode;
   showDevMailboxLink: boolean;
   /** Set when signing in to connect an app, which is for candidates only. */
   returnTo?: string;
   /** The number of the job whose link they opened. They go on to it, as a candidate. */
   job?: number;
+  /** They came from the price page, and go on to choosing a plan. */
+  isForPlans?: boolean;
   /** The side chosen before anything is pressed. A link for hiring teams says `?as=hiring`. */
   startAs?: AccountKind;
   /** Instead of the words of a side, when something in particular brought them. */
@@ -151,6 +157,7 @@ export function SignInForm({
           {note && (hasChoice || jobHeading?.isAlone) ? (
             <p className={styles.note}>{note}</p>
           ) : null}
+          {terms}
         </form>
         {after}
       </div>
@@ -170,6 +177,7 @@ export function SignInForm({
         <input type="hidden" name="intent" value="verify" />
         {returnTo ? <input type="hidden" name="returnTo" value={returnTo} /> : null}
         {job ? <input type="hidden" name="job" value={job} /> : null}
+        {isForPlans ? <input type="hidden" name="next" value="plans" /> : null}
         <input type="hidden" name="email" value={state.email} />
         <input type="hidden" name="accountKind" value={state.accountKind} />
         <CodeField sendsItself error={error} />

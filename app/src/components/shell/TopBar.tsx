@@ -6,6 +6,7 @@ import { Mark, Wordmark } from './Logo';
 import { NavTabs, type NavLink } from './NavTabs';
 import { QuickSearch } from './QuickSearch';
 import styles from './Shell.module.css';
+import { UpgradeButton } from './UpgradeBar';
 
 export function Brand({ appName, href }: { appName: string; href: string }) {
   return (
@@ -32,6 +33,8 @@ export interface TopBarProps {
   search?: { label: string; href?: string; find?: FindItems };
   /** Pages the search also finds: a part of a section, or something to do. */
   pages?: Place[];
+  /** Where a plan is chosen, for who is on the free one. */
+  upgradeHref?: string;
   /** A page open to anyone that has a way in for those who have an account. */
   hasSignIn?: boolean;
   /** For someone whose session is not an ordinary one (the staff desk). */
@@ -47,6 +50,7 @@ export function TopBar({
   menu,
   search,
   pages = [],
+  upgradeHref,
   hasSignIn,
   signOut = signOutAction,
 }: TopBarProps) {
@@ -73,6 +77,7 @@ export function TopBar({
           />
         ) : null}
         {links?.length ? <NavTabs links={links} /> : null}
+        {upgradeHref ? <UpgradeButton href={upgradeHref} /> : null}
         {user ? <AccountMenu user={user} groups={menu} tabs={links} signOut={signOut} /> : null}
         {!user && hasSignIn ? (
           <Link className={styles.signIn} href="/sign-in">

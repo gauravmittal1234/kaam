@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { connectReturnTo } from './return-to';
+import { connectReturnTo, isNextPlans } from './return-to';
 
 describe('where sign-in goes back to', () => {
   it('is the page that connects an app, with its own query and nothing else', () => {
@@ -22,6 +22,25 @@ describe('where sign-in goes back to', () => {
       `/oauth/authorize?${'x'.repeat(9000)}`,
     ]) {
       expect(connectReturnTo(value), String(value)).toBeNull();
+    }
+  });
+});
+
+describe('going on to the plans', () => {
+  it('is asked for by one word, and nothing else', () => {
+    expect(isNextPlans('plans')).toBe(true);
+    for (const value of [
+      null,
+      undefined,
+      '',
+      'Plans',
+      'plans/',
+      '/plans',
+      'https://evil.example',
+      ['plans'],
+      'plans?x=1',
+    ]) {
+      expect(isNextPlans(value), String(value)).toBe(false);
     }
   });
 });

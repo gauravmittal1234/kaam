@@ -19,6 +19,8 @@ const SINCE = new Intl.DateTimeFormat('en-IN', {
 export interface AccountConnections {
   /** The Gmail their pitches go from. */
   mailbox: { address: string; isEnded: boolean } | null;
+  /** False while Rolish sends nothing itself: there is nothing to connect. */
+  canConnectMailbox?: boolean;
   /** The names of the assistants that may use Rolish as them. */
   assistants: string[];
   /** What they have and what is left. Null while there are no plans. */
@@ -157,7 +159,7 @@ export function AccountView({
   );
 }
 
-function Connections({ mailbox, assistants, plan }: AccountConnections) {
+function Connections({ mailbox, canConnectMailbox = true, assistants, plan }: AccountConnections) {
   const [first, ...more] = assistants;
   return (
     <ul className={styles.connections} aria-label="Connected to Rolish">
@@ -174,19 +176,21 @@ function Connections({ mailbox, assistants, plan }: AccountConnections) {
           }
         />
       ) : null}
-      <Connection
-        href="/preferences#mailbox"
-        mark={<Envelope />}
-        title="Gmail"
-        text={mailbox ? mailbox.address : 'Send pitches from your own address'}
-        state={
-          mailbox ? (
-            <Badge tone={mailbox.isEnded ? 'amber' : 'green'}>
-              {mailbox.isEnded ? 'Reconnect' : 'Connected'}
-            </Badge>
-          ) : null
-        }
-      />
+      {mailbox || canConnectMailbox ? (
+        <Connection
+          href="/preferences#mailbox"
+          mark={<Envelope />}
+          title="Gmail"
+          text={mailbox ? mailbox.address : 'Send pitches from your own address'}
+          state={
+            mailbox ? (
+              <Badge tone={mailbox.isEnded ? 'amber' : 'green'}>
+                {mailbox.isEnded ? 'Reconnect' : 'Connected'}
+              </Badge>
+            ) : null
+          }
+        />
+      ) : null}
       <Connection
         href="/connect-ai"
         mark={<Icon name="plug" />}

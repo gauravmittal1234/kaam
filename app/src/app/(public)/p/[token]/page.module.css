@@ -304,6 +304,11 @@
 }
 .source a,
 .sources a {
+  color: var(--ind);
+  font-weight: 600;
+}
+.source a:hover,
+.sources a:hover {
   text-decoration: underline;
   text-underline-offset: 3px;
 }

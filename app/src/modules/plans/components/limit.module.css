@@ -25,12 +25,17 @@
   gap: 8px;
   text-align: left;
 }
+.line + form {
+  margin-top: 16px;
+}
 .line a {
-  color: inherit;
+  color: var(--ind);
   font-weight: 600;
+  white-space: nowrap;
+}
+.line a:hover {
   text-decoration: underline;
   text-underline-offset: 3px;
-  white-space: nowrap;
 }
 
 .limit {

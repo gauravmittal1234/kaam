@@ -1,7 +1,7 @@
 import { afterAll, beforeEach, describe, expect, it } from 'vitest';
 import { closeDb, getPool } from '@/lib/db';
-import type { AppError } from '@/lib/errors';
-import type { Notice } from '@/ports/notify';
+import { toPublicError, type AppError } from '@/lib/errors';
+import { NoticeInDoubt, type Notice } from '@/ports/notify';
 import { overridePorts, resetPorts } from '@/ports/registry';
 import { resetDatabase } from '@/test/db';
 import { CODE_TTL_MS } from './codes';
@@ -80,6 +80,28 @@ describe('requestSignInCode', () => {
     expect(outbox).toHaveLength(1);
     expect(outbox[0]).toMatchObject({ channel: 'email', to: EMAIL });
     expect(lastCode()).toMatch(/^\d{8}$/);
+  });
+
+  it('says so in a clear sentence when the email service refuses', async () => {
+    overridePorts({
+      notify: { send: () => Promise.reject(new Error('Resend answered with status 429.')) },
+    });
+    const refusal = await request().catch((error: AppError) => error);
+    expect(refusal).toMatchObject({ code: 'conflict' });
+    expect(toPublicError(refusal).message).toMatch(/could not send the code just now.*try again/s);
+  });
+
+  it('goes on to the code when nobody knows whether the email went', async () => {
+    overridePorts({
+      notify: {
+        send: async (notice) => {
+          outbox.push(notice);
+          throw new NoticeInDoubt('Resend did not answer.');
+        },
+      },
+    });
+    expect(await request()).toMatchObject({ isInDoubt: true });
+    expect((await verify(lastCode())).user.email).toBe(EMAIL);
   });
 
   it('stores a hash, never the code, and a ten-minute expiry', async () => {

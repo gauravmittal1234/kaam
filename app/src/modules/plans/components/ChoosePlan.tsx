@@ -18,6 +18,7 @@ import {
 } from '../plans';
 import { lastDayOf, ownAiWithPass, planName, testNote } from '../words';
 import type { BuyAction } from './BuyDialog';
+import type { WishAction } from './WishDialog';
 import { Planner } from './Planner';
 import { Plans } from './Plans';
 import { Questions } from './Questions';
@@ -37,6 +38,8 @@ export function ChoosePlan({
   passes,
   mode,
   buy,
+  wish,
+  wished,
   now,
   back,
   offer,
@@ -45,6 +48,9 @@ export function ChoosePlan({
   passes: PassRow[];
   mode: PaymentsMode;
   buy: BuyAction;
+  /** While payments are not open: ask to be told, and the plans they asked about. */
+  wish: WishAction;
+  wished: string[];
   now: Date;
   /** From the address: only a page of work is taken. */
   back: unknown;
@@ -96,6 +102,8 @@ export function ChoosePlan({
         taxLine={TAX_LINE}
         refundLine={REFUND_LINE}
         buy={buy}
+        wish={wish}
+        wished={wished}
         now={now}
         latestEnd={running?.endsAt ?? null}
         boughtToday={passes

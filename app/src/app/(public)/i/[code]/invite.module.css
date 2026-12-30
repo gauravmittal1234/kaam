@@ -108,6 +108,10 @@
 .have a {
   color: var(--ind);
   font-weight: 600;
+}
+.fine a:hover,
+.sees a:hover,
+.have a:hover {
   text-decoration: underline;
   text-underline-offset: 3px;
 }

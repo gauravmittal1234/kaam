@@ -270,6 +270,13 @@ describe('reading a resume with the AI', () => {
     expect(await getOnboardingState(userId)).toMatchObject({ stage: 'failed', resumeFileId });
   });
 
+  it('says apart that the day’s AI work was used up', async () => {
+    const { resumeFileId } = await submitResumeText(userId, FICTIONAL_RESUME_TEXT);
+    llm.scriptError(new LlmError('over_budget', 'The AI limit for today has been reached.'));
+    await parseResumeFile(resumeFileId);
+    expect(await getOnboardingState(userId)).toMatchObject({ stage: 'failed', isSpent: true });
+  });
+
   it('records a failed state when the AI answers in the wrong shape', async () => {
     const { resumeFileId } = await submitResumeText(userId, FICTIONAL_RESUME_TEXT);
     llm.script({ nonsense: true });

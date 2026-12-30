@@ -126,6 +126,9 @@ div > .quotes:not(:first-child) {
 .unsure button {
   min-height: 24px;
   font-weight: 600;
+  color: var(--ind);
+}
+.unsure button:hover {
   text-decoration: underline;
   text-underline-offset: 3px;
 }

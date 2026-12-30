@@ -137,9 +137,11 @@
   background: none;
   color: var(--ind);
   font: 600 14px/20px var(--body);
+  cursor: pointer;
+}
+.reset:hover {
   text-decoration: underline;
   text-underline-offset: 3px;
-  cursor: pointer;
 }
 .add {
   position: relative;

@@ -140,6 +140,9 @@
 .foot a {
   color: var(--ind);
   font-weight: 600;
+}
+.notice a:hover,
+.foot a:hover {
   text-decoration: underline;
   text-underline-offset: 3px;
 }

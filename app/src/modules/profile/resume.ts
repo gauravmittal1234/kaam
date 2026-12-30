@@ -80,6 +80,8 @@ export type OnboardingState =
       hasProfile: boolean;
       resumeFileId: number;
       source: ResumeSource;
+      /** The day's AI work was used up, so trying again before tomorrow would not help. */
+      isSpent?: boolean;
     };
 
 const newKey = (userId: number, extension: 'pdf' | 'docx' | 'txt') =>
@@ -424,7 +426,8 @@ export async function getOnboardingState(userId: number): Promise<OnboardingStat
     }
     return { stage: 'failed', ...base, source: file.source };
   }
-  return { stage: file.parseStatus, ...base, source: file.source };
+  const isSpent = file.parseError === 'over_budget';
+  return { stage: file.parseStatus, ...base, source: file.source, ...(isSpent && { isSpent }) };
 }
 
 /** The words of the resume waiting to be checked, for its owner to compare with. */

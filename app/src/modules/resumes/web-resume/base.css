@@ -314,9 +314,11 @@
   min-height: 44px;
   font-size: 15px;
   font-weight: 600;
+  color: var(--accent);
+}
+.wr .wr-copy:hover {
   text-decoration: underline;
-  text-decoration-color: var(--line);
-  text-underline-offset: 0.22em;
+  text-underline-offset: 3px;
 }
 .wr .wr-ask a {
   text-decoration: none;
@@ -390,13 +392,15 @@
   align-items: center;
   min-height: 40px;
   padding: 0;
-  color: var(--ink);
+  color: var(--accent);
   text-align: left;
-  text-decoration: underline;
-  text-decoration-color: var(--before);
-  text-decoration-thickness: 2px;
-  text-underline-offset: 6px;
   transition: text-decoration-color 0.15s;
+  font-weight: 600;
+}
+.wr a.wr-skill:hover,
+.wr button.wr-skill:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 .wr .wr-skill:hover,
 .wr .wr-skill[aria-current] {

@@ -103,6 +103,7 @@ const KNOWN_SHOWN = 3;
 export function PitchReview({
   pitch,
   fromEmail,
+  isByHand = false,
   now,
   appliedAt = null,
   isSending = false,
@@ -137,6 +138,8 @@ export function PitchReview({
   appliedAt?: Date | null;
   /** The address it goes from. Null while no mailbox is connected: it is not known yet. */
   fromEmail: string | null;
+  /** Rolish sends nothing itself: it goes from their own email, with no page and no follow-ups. */
+  isByHand?: boolean;
   now: Date;
   /** The email is on its way, or may be: nothing about the pitch can change. */
   isSending?: boolean;
@@ -255,7 +258,14 @@ export function PitchReview({
                   }
                 >
                   {tooSoon ? <p className={styles.section}>{tooSoon.text}</p> : null}
-                  <PeoplePanel pitch={pitch} now={now} isLocked={false} known={known} isOnRolish />
+                  <PeoplePanel
+                    pitch={pitch}
+                    now={now}
+                    isLocked={false}
+                    known={known}
+                    isOnRolish
+                    isByHand={isByHand}
+                  />
                   {tooSoon ? null : <EmailInstead pitch={pitch} sendAct={sendAct} />}
                 </RecipientFold>
               </Step>
@@ -265,7 +275,9 @@ export function PitchReview({
                   label={pitch.plan.to && !pitch.contactHelp ? 'Change' : 'Add someone'}
                   openTitle={pitch.plan.to ? 'Everyone on this pitch' : undefined}
                   isNeeded={isPeopleNeeded}
-                  line={<Recipients pitch={pitch} hasPage={applyOnPage !== null} />}
+                  line={
+                    <Recipients pitch={pitch} hasPage={applyOnPage !== null} isByHand={isByHand} />
+                  }
                   aside={<SwapFirst pitch={pitch} />}
                   hint={
                     pitch.contactHelp && pitch.plan.to && !apply
@@ -274,6 +286,7 @@ export function PitchReview({
                   }
                 >
                   <PeoplePanel
+                    isByHand={isByHand}
                     pitch={pitch}
                     now={now}
                     isLocked={false}
@@ -293,6 +306,7 @@ export function PitchReview({
                 pitch={pitch}
                 documents={documents}
                 fromEmail={fromEmail}
+                isByHand={isByHand}
                 canChange={canChange}
                 isLocked={isLocked}
                 areSourcesShown={areSourcesShown}
@@ -405,7 +419,15 @@ function SwapFirst({ pitch }: { pitch: PitchView }) {
 }
 
 /** Who gets the first email, on one line: the name, the address, and who is copied. */
-function Recipients({ pitch: { plan, company }, hasPage }: { pitch: PitchView; hasPage: boolean }) {
+function Recipients({
+  pitch: { plan, company },
+  hasPage,
+  isByHand,
+}: {
+  pitch: PitchView;
+  hasPage: boolean;
+  isByHand: boolean;
+}) {
   if (!plan.to)
     return (
       <p className={styles.toWho} data-testid="mail-to">
@@ -432,7 +454,7 @@ function Recipients({ pitch: { plan, company }, hasPage }: { pitch: PitchView; h
       </p>
     );
   const { to, cc, followUps } = plan;
-  const later = followUps.length;
+  const later = isByHand ? 0 : followUps.length;
   return (
     <p className={styles.toWho} data-testid="mail-to">
       <Avatar name={recipientName(to)} size="sm" />
@@ -623,6 +645,7 @@ function Documents({
   pitch,
   documents: { email, caseStudy, resume },
   fromEmail,
+  isByHand,
   canChange,
   isLocked,
   areSourcesShown,
@@ -631,6 +654,7 @@ function Documents({
   pitch: PitchView;
   documents: NonNullable<PitchView['documents']>;
   fromEmail: string | null;
+  isByHand: boolean;
   canChange: boolean;
   isLocked: boolean;
   areSourcesShown: boolean;
@@ -697,7 +721,7 @@ function Documents({
             subject={titleUnit(email)}
             blocks={email.blocks}
             addedLine={
-              pitch.sentAt || pitch.selfSent || isOnRolish
+              pitch.sentAt || pitch.selfSent || isOnRolish || isByHand
                 ? null
                 : 'Rolish adds one line here when you send: “The case study is also online:” and a link to it.'
             }
@@ -895,6 +919,7 @@ function slotText(
 
 function PeoplePanel({
   pitch,
+  isByHand = false,
   now,
   isLocked,
   known,
@@ -903,6 +928,8 @@ function PeoplePanel({
 }: {
   pitch: PitchView;
   now: Date;
+  /** They send it themselves, so nothing follows by itself. */
+  isByHand?: boolean;
   /** The main button of the page leads to their own page already. */
   hasPageButton?: boolean;
   /** The role takes applications here, so its own page is not a way to offer. */
@@ -924,8 +951,8 @@ function PeoplePanel({
     <>
       {isLocked || people.length < 2 ? null : (
         <p className={styles.lead}>
-          The first person gets the email, the second a copy. The rest only as follow-ups you
-          approve.
+          The first person gets the email, the second a copy.
+          {isByHand ? null : ' The rest only as follow-ups you approve.'}
         </p>
       )}
       {people.length > 0 ? (
@@ -1039,7 +1066,7 @@ function PeoplePanel({
               <SizePicker pitchId={pitch.id} tier={pitch.sizeTier} disabled={isChecking} />
             ) : null}
           </div>
-          {plan.to ? (
+          {plan.to && !isByHand ? (
             <div className={styles.section} data-testid="plan">
               <p className={styles.small}>{followUpText(plan, now)}</p>
             </div>

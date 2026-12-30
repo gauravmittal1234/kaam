@@ -204,7 +204,7 @@
   .form:has(> [data-action-bar]) {
     display: flex;
     flex-direction: column;
-    min-height: calc(100dvh - var(--nav-h) - var(--foot-h) - 16px);
+    min-height: calc(100dvh - var(--nav-h) - var(--over-h) - var(--foot-h) - 16px);
     margin-bottom: -48px;
   }
   .form > [data-action-bar] {

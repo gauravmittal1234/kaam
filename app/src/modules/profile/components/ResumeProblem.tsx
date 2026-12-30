@@ -11,6 +11,7 @@ import styles from './intake.module.css';
 
 const FINE =
   'Something went wrong on our side while reading it. Your file was fine as far as we know.';
+const SPENT = 'Rolish has reached its limit of AI work for today.';
 const COPY = {
   unreadable: {
     title: 'We could not read that resume',
@@ -25,6 +26,13 @@ const COPY = {
     docx: FINE,
     text: 'Something went wrong on our side while reading it.',
     next: 'We kept it, so you can try again without adding it again.',
+  },
+  spent: {
+    title: 'Rolish has read enough for today',
+    pdf: SPENT,
+    docx: SPENT,
+    text: SPENT,
+    next: 'We kept your resume: come back tomorrow and press Try again. Or fill it in yourself now.',
   },
 } as const;
 
@@ -43,7 +51,8 @@ export function ResumeProblem({
   kind,
   source,
 }: {
-  kind: 'unreadable' | 'failed';
+  /** spent: the day's AI work is used up, for everybody. */
+  kind: 'unreadable' | 'failed' | 'spent';
   source: 'pdf' | 'docx' | 'text';
 }) {
   const router = useRouter();
@@ -56,7 +65,7 @@ export function ResumeProblem({
       icon="alert"
       action={
         <div className={styles.recover}>
-          {kind === 'failed' ? (
+          {kind !== 'unreadable' ? (
             <Button
               variant="primary"
               busy={pending}
@@ -84,7 +93,7 @@ export function ResumeProblem({
               title={source === 'text' ? 'Paste it once more' : 'Paste the text'}
               about="From any document"
             />
-            {kind === 'failed' || source !== 'text' ? (
+            {kind !== 'unreadable' || source !== 'text' ? (
               <WayIn href="/onboarding?way=file" icon="upload" {...OTHER_FILE[source]} />
             ) : null}
             <WayIn

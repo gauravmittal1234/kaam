@@ -103,6 +103,17 @@ export const cameByPitchCookie = carried('rolish_from_pitch');
 export const cameByShareCookie = carried('rolish_from_share');
 export const cameByFriendCookie = carried('rolish_from_friend');
 
+/**
+ * Whose upgrade bar was closed in this browser, by the number of their account: somebody else who
+ * signs in here still sees theirs. It comes back after two weeks.
+ */
+export function upgradeClosedCookie(config: Config): SessionCookie {
+  return {
+    name: prefixed(config, 'rolish_upgrade_closed'),
+    options: { ...sessionCookie(config).options, maxAge: 14 * 24 * 60 * 60 },
+  };
+}
+
 /** The session of someone on Rolish's staff. Never the same cookie as an ordinary session. */
 export function staffCookie(config: Config): SessionCookie {
   return {

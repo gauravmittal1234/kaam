@@ -2,28 +2,32 @@ import type { ReactNode } from 'react';
 import { bestJobId } from '@/app/(candidate)/fresh-matches';
 import { findJobsAction } from '@/app/actions/matches';
 import { UnsavedOwner } from '@/components/forms/unsaved';
-import { requirePageUser } from '@/lib/auth';
+import { isUpgradeClosed, requirePageUser } from '@/lib/auth';
 import { getConfig } from '@/lib/config';
 import { candidateFactsOf, getTour, listTips, tourHref } from '@/modules/guide';
 import { TourHost } from '@/modules/guide/components';
 import { countSteps, listNextSteps } from '@/modules/next-steps';
-import { arePlansOn } from '@/modules/plans';
+import { arePlansOn, getUpgrade } from '@/modules/plans';
 import { Shell } from './Shell';
 import { HELP_WORDS } from './find-places';
 import { TopBar } from './TopBar';
+import { UpgradeBar } from './UpgradeBar';
 
 /** Every candidate screen: signed in, and a candidate, inside the candidate's navigation. */
 export async function CandidateFrame({ children }: { children: ReactNode }) {
   const user = await requirePageUser('candidate');
-  const [steps, tips, tour] = await Promise.all([
+  const [steps, tips, tour, upgrade, isClosed] = await Promise.all([
     listNextSteps(user.id),
     listTips(user, candidateFactsOf(user.id)),
     getTour(user, { facts: candidateFactsOf(user.id), findJob: () => bestJobId(user.id) }),
+    getUpgrade({ userId: user.id }),
+    isUpgradeClosed(user.id),
   ]);
   const waiting = countSteps(steps);
   const interview = steps.find((step) => step.key.startsWith('interview-') && step.when);
   return (
     <>
+      {upgrade && !isClosed ? <UpgradeBar {...upgrade} place="over" /> : null}
       <TopBar
         appName={getConfig().appName}
         homeHref="/home"
@@ -106,6 +110,7 @@ export async function CandidateFrame({ children }: { children: ReactNode }) {
             words: 'help guide',
           },
         ]}
+        upgradeHref={upgrade?.href}
         user={{
           displayName: user.displayName,
           email: user.email,
@@ -113,6 +118,7 @@ export async function CandidateFrame({ children }: { children: ReactNode }) {
           page: { href: '/profile', label: 'Profile' },
         }}
       />
+      {upgrade && !isClosed ? <UpgradeBar {...upgrade} place="under" /> : null}
       <TourHost tour={tour} tips={tips}>
         <Shell tabs>
           <UnsavedOwner id={user.id}>{children}</UnsavedOwner>

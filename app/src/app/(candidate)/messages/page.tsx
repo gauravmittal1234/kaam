@@ -65,7 +65,7 @@ export default async function MessagesPage() {
               )
             }
           >
-            When you send a pitch, the answer comes back here and you reply from here.
+            Companies that write to you show here, and you answer from here.
           </EmptyState>
         </Card>
       ) : (

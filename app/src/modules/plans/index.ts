@@ -61,7 +61,9 @@ export {
   type Replies,
 } from './founding';
 export { listMade, type Made } from './made';
-export { workAt } from './plans';
+export { addWish, countWishes, listWishes } from './wishes';
+export { getUpgrade, type Upgrade } from './upgrade';
+export { choosePath, workAt } from './plans';
 export { fixPassPayment } from './upkeep';
 export { loadPlanLine } from './plan-line';
 export { isRefundSent, loadPlanPage, type PlanPage } from './page';

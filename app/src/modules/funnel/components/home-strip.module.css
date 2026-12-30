@@ -26,7 +26,10 @@
   color: var(--ink);
 }
 .part a {
-  color: var(--ink2);
+  color: var(--ind);
+  font-weight: 600;
+}
+.part a:hover {
   text-decoration: underline;
   text-underline-offset: 3px;
 }

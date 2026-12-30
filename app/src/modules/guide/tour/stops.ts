@@ -83,7 +83,7 @@ const FOR_CANDIDATES: readonly TourStop[] = [
     href: (jobId) => (jobId ? `/pitches/new?role=${jobId}` : '/tracker'),
     anchors: ['[data-testid="start-step"]', tab('/tracker')],
     title: 'Nothing goes without your yes',
-    text: 'You see who it goes to, you read all of it, and you press Send. Applications then shows who answered.',
+    text: 'You see who it goes to, you read all of it, and you send it. Applications then keeps each one and what comes next.',
     picture: 'send',
     isPictureSpare: true,
   },

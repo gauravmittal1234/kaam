@@ -586,10 +586,10 @@
   padding: 6px 0;
   color: var(--accent);
   font-weight: 650;
+}
+.wr .cs-above [data-to]:hover {
   text-decoration: underline;
-  text-decoration-color: var(--before);
-  text-decoration-thickness: 2px;
-  text-underline-offset: 6px;
+  text-underline-offset: 3px;
 }
 /* A project is a poster: the first across the whole width, the others beside each other. */
 .cs-part.cs-projects,

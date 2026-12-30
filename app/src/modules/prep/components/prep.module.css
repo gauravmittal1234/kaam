@@ -578,9 +578,12 @@
   cursor: pointer;
   list-style: none;
   font: 500 13px/18px var(--body);
-  color: var(--mute);
+  color: var(--ind);
+}
+.quote summary:hover,
+.rest summary:hover,
+.leadMore summary:hover {
   text-decoration: underline;
-  text-decoration-color: var(--line2);
   text-underline-offset: 3px;
 }
 .quote summary::-webkit-details-marker,

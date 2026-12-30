@@ -72,7 +72,7 @@ const FOR_CANDIDATES: Part[] = [
   },
   {
     title: 'You send, and follow it here',
-    text: 'It goes when you press Send. Applications shows who answered and what to do next.',
+    text: 'Nothing goes until you say so. Applications keeps each one, and says what to do next.',
     picture: (
       <ol className={styles.track}>
         <li data-done>Sent</li>
@@ -114,7 +114,7 @@ const ASKED: Record<'candidate' | 'hiring', Question[]> = {
     {
       ask: 'Can Rolish send something without me?',
       answer:
-        'No. A pitch goes when you press Send, and a follow-up when you say yes to it. An AI you connect can prepare things, and never sends.',
+        'No. A pitch or a follow-up goes only when you send it. An AI you connect can prepare things, and never sends.',
     },
     {
       ask: 'Who can see my profile and my pay?',

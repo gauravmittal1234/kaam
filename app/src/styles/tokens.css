@@ -93,6 +93,10 @@
   --nav-h: 56px;
   --ctl: 40px;
   --ctl-sm: 32px;
+  /** The line about passes over the top bar, while it is there. */
+  --over-h: 0px;
+  /** The Upgrade button in the top bar of a phone, while it is there. */
+  --upgrade-w: 0px;
   /** What stands along the foot of the window: the sections on a phone. Set by the shell. */
   --foot-h: 0px;
   /** The space at the sides of a page. Set by the shell. */

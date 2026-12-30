@@ -3,21 +3,23 @@ import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { cache } from 'react';
 import { Brand } from '@/components/shell/TopBar';
-import { CompanyMark } from '@/components/ui';
+import { CompanyMark, Icon } from '@/components/ui';
 import { getCurrentUser, homePathFor, readCameBy, sharedJobId, sharedJobPath } from '@/lib/auth';
 import { forgetInviteAction } from '@/app/actions/auth';
 import { getCurrentStaff } from '@/lib/auth/staff-request';
+import { isNextPlans } from '@/lib/auth/return-to';
 import { getConfig } from '@/lib/config';
 import { shownName } from '@/lib/shown-name';
 import { getCompanyLogos } from '@/modules/companies';
 import { companyOfPitchPage, readInvite } from '@/modules/growth';
 import { getSharedRole } from '@/modules/hiring';
+import { arePlansOn, choosePath } from '@/modules/plans';
 import { readOpenJobs } from './open-jobs';
 import { CandidateScene, HiringScene } from './Scene';
 import { SharedJob } from './SharedJob';
 import { SignInForm } from './SignInForm';
-import phone from '@/components/ui/phone.module.css';
 import styles from './SignIn.module.css';
+import { Terms } from './Terms';
 import { TypedProvider } from './Typed';
 
 type Props = PageProps<'/sign-in'>;
@@ -48,11 +50,13 @@ export async function generateMetadata({ searchParams }: Props): Promise<Metadat
 }
 
 export default async function SignInPage({ searchParams }: Props) {
-  const { as, job } = await searchParams;
+  const { as, job, next } = await searchParams;
+  const isForPlans = isNextPlans(next) && arePlansOn();
   const jobId = sharedJobId(job);
   const user = await getCurrentUser();
   if (user) {
-    redirect(jobId && user.kind === 'candidate' ? sharedJobPath(jobId) : homePathFor(user.kind));
+    if (jobId && user.kind === 'candidate') redirect(sharedJobPath(jobId));
+    redirect(isForPlans ? choosePath(user.kind) : homePathFor(user.kind));
   }
   if (await getCurrentStaff()) redirect('/staff');
   const config = getConfig();
@@ -89,12 +93,15 @@ export default async function SignInPage({ searchParams }: Props) {
           privately
         ) : (
           <>
-            <span className={phone.wide}>New or returning, it is the same button. </span>
-            We email you a code, and there is no password.
+            <b data-for="candidate">No account yet? This starts one, free.</b>
+            <b data-for="hiring">No account yet? This starts one for your team, free.</b> We email
+            you a code, no password.
           </>
         )
       }
+      terms={<Terms />}
       job={jobId ?? undefined}
+      isForPlans={isForPlans}
       startAs={as === 'hiring' ? 'hiring' : 'candidate'}
       say={{
         ...(pitchTo && {
@@ -158,9 +165,12 @@ export default async function SignInPage({ searchParams }: Props) {
         <main id="main" tabIndex={-1} className={styles.main}>
           {form}
           {ask}
-          <p className={styles.ask}>
-            New here? <Link href="/see-how-it-works">See how it works</Link>
-          </p>
+          <Link href="/see-how-it-works" className={styles.how}>
+            <span>
+              New here? <b>See how it works</b>
+            </span>
+            <Icon name="next" size="sm" />
+          </Link>
         </main>
         {/* Both sides are here, and SignIn.module.css shows the one that is chosen. */}
         <aside className={styles.panel} aria-label={`About ${config.appName}`}>

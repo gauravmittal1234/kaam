@@ -18,6 +18,7 @@ import {
   ApplyOnTheirPage,
   OwnWayCard,
   SendButton,
+  SendByHand,
   SendStatus,
 } from '@/modules/outreach/components';
 import { getPayView } from '@/modules/pay';
@@ -175,6 +176,7 @@ export default async function PitchPage({ params }: { params: Promise<{ pitchId:
       pitch={pitch}
       logo={logos.get(pitch.company.id)}
       fromEmail={mail.state === 'not_connected' ? null : (mail.address ?? user.email)}
+      isByHand={mail.state === 'off'}
       now={now}
       appliedAt={appliedAt}
       apply={apply}
@@ -211,7 +213,18 @@ export default async function PitchPage({ params }: { params: Promise<{ pitchId:
         ) : null
       }
       sendAct={
-        canSend && fingerprint && to ? (
+        canSend && mail.state === 'off' && to?.email && email ? (
+          <SendByHand
+            pitchId={pitch.id}
+            to={sendTo(to)}
+            cc={cc?.email ? sendTo(cc) : null}
+            email={{ subject: email.title ?? '', body: email.body }}
+            today={indiaDate(now)}
+            unchecked={unchecked}
+            isSecond={apply !== null}
+            isChecking={isChecking}
+          />
+        ) : canSend && fingerprint && to ? (
           <SendButton
             pitchId={pitch.id}
             to={sendTo(to)}

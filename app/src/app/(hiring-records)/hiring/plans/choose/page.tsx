@@ -1,10 +1,10 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
-import { buyTeamPassAction } from '@/app/actions/plans';
+import { buyTeamPassAction, wishTeamPassAction } from '@/app/actions/plans';
 import { paymentsMode } from '@/lib/payments-mode';
 import { requireVerifiedHiringPage } from '@/modules/hiring';
 import { CompanyOnHold } from '@/modules/hiring/components';
-import { arePlansOn, listPasses } from '@/modules/plans';
+import { arePlansOn, listPasses, listWishes } from '@/modules/plans';
 import { ChoosePlan } from '@/modules/plans/components';
 import { founding } from '../founding';
 
@@ -20,8 +20,9 @@ export default async function ChooseTeamPlanPage({
   const { actor, isOnHold, isDeclined } = await requireVerifiedHiringPage();
   if (isOnHold) return <CompanyOnHold title="Choose a plan" isDeclined={isDeclined} />;
   const now = new Date();
-  const [passes, offer, { back }] = await Promise.all([
+  const [passes, wished, offer, { back }] = await Promise.all([
     listPasses({ companyId: actor.companyId }),
+    listWishes({ companyId: actor.companyId }),
     founding(actor.companyId, now, { isOnlyOffer: true }),
     searchParams,
   ]);
@@ -31,6 +32,8 @@ export default async function ChooseTeamPlanPage({
       passes={passes}
       mode={paymentsMode()}
       buy={buyTeamPassAction}
+      wish={wishTeamPassAction}
+      wished={wished}
       now={now}
       back={back}
       offer={offer}

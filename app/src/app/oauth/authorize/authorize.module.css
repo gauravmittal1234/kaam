@@ -4,6 +4,8 @@
 .back {
   font: var(--t-label);
   color: var(--ind);
+}
+.back:hover {
   text-decoration: underline;
   text-underline-offset: 3px;
 }

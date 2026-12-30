@@ -94,6 +94,7 @@ export const APPLICATION_TABLES = [
   'insider_availability',
   'insider_profiles',
   'plan_uses',
+  'plan_wishes',
   'plan_gifts',
   'founding_places',
   'plan_passes',

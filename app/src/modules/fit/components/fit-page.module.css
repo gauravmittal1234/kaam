@@ -24,10 +24,12 @@
   list-style: none;
 }
 .page a {
-  color: inherit;
+  color: var(--ind);
+  font-weight: 600;
+}
+.page a:hover {
   text-decoration: underline;
-  text-decoration-color: var(--line2);
-  text-underline-offset: 4px;
+  text-underline-offset: 3px;
 }
 .page a:hover {
   text-decoration-color: currentColor;

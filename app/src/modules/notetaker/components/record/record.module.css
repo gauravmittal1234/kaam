@@ -546,8 +546,12 @@
   background: none;
   font: var(--t-meta);
   color: var(--red);
-  text-decoration: underline;
   cursor: pointer;
+  font-weight: 600;
+}
+.plain:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 .jot h2 {
   font: var(--t-section);

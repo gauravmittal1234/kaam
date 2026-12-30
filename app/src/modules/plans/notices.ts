@@ -5,10 +5,10 @@ import { paymentsMode } from '@/lib/payments-mode';
 import { getPorts } from '@/ports/registry';
 import type { EndReason } from './founding';
 import { passPath, type PassRow } from './passes';
-import { FOUNDING } from './plans';
+import { choosePath, FOUNDING } from './plans';
 import { formatRupees, lastDayOf, planName, testMark } from './words';
 
-/** Emails about a pass, to who paid. One that cannot be sent is logged and undoes nothing. */
+/** Emails about a pass, to who paid or asked. One that cannot be sent is logged and undoes nothing. */
 
 const DAYS_TO_ARRIVE = 'Banks usually take 5 to 7 working days.';
 
@@ -78,8 +78,21 @@ const WHY_ENDED: Record<EndReason, string> = {
   misuse: 'We ended it today, because of how it was used.',
 };
 
+/** To somebody who asked while payments were not open. Once, whatever they had chosen. */
+export const tellOnSale = (wish: { userId: number; companyId: number | null }) => {
+  const audience = wish.companyId === null ? 'candidate' : 'hiring';
+  return tell(
+    { id: null, ...wish },
+    {
+      subject: 'You can buy a pass now',
+      text: `You asked us to tell you when passes are on sale. They are, from today. You pay once and nothing renews. What is free each month stays free, and we do not write about this again.`,
+      path: choosePath(audience),
+    },
+  );
+};
+
 async function tell(
-  pass: PassRow,
+  pass: Pick<PassRow, 'userId' | 'companyId'> & { id: number | null },
   { subject, text, path }: { subject: string; text: string; path?: string },
 ) {
   try {
@@ -91,7 +104,7 @@ async function tell(
     );
     if (!person) return;
     const { appName, appUrl } = getConfig();
-    const page = path ?? passPath(pass.id, pass.companyId);
+    const page = path ?? (pass.id === null ? '' : passPath(pass.id, pass.companyId));
     await getPorts().notify.send({
       channel: 'email',
       to: person.email,

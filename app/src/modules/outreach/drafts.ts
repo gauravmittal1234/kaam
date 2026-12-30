@@ -77,6 +77,8 @@ const NEEDS_APPROVAL = 'Approve this message before sending. If you changed it, 
 const GAVE_UP =
   'We tried to draft this follow-up a few times and could not. You can write it yourself, or ask for a draft again.';
 const AI_DOWN = 'The AI could not draft this just now. You can write it yourself, or try again.';
+const AI_SPENT =
+  'Rolish has reached its limit of AI work for today. You can write it yourself, or try again tomorrow.';
 
 const draftSchema = z.object({
   subject: z
@@ -384,7 +386,9 @@ export async function runDraft(
     getLogger().warn('outreach.draft_failed', { messageId, err: error });
     return giveUp(
       error instanceof LlmError
-        ? AI_DOWN
+        ? error.kind === 'over_budget'
+          ? AI_SPENT
+          : AI_DOWN
         : 'Drafting did not work. You can write it yourself, or try again.',
     );
   }

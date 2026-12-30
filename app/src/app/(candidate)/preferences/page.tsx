@@ -85,7 +85,7 @@ export default async function PreferencesPage({
       mailbox={
         note !== null ? (
           mailboxCard
-        ) : (
+        ) : mail.state === 'off' && !mailbox ? null : (
           <SheetRow
             id="mailbox"
             icon="send"

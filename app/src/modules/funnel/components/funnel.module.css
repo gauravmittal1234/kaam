@@ -270,6 +270,8 @@
 .source {
   color: var(--ind);
   font-weight: 600;
+}
+.source:hover {
   text-decoration: underline;
   text-underline-offset: 3px;
 }

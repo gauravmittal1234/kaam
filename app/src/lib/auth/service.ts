@@ -5,6 +5,8 @@ import { getConfig } from '@/lib/config';
 import { getDb } from '@/lib/db';
 import { ACCOUNT_KINDS, loginCodes, users, type AccountKind, type User } from '@/lib/db/schema';
 import { errors } from '@/lib/errors';
+import { getLogger } from '@/lib/logger';
+import { NoticeInDoubt } from '@/ports/notify';
 import { getPorts } from '@/ports/registry';
 import {
   CODE_LENGTH,
@@ -59,6 +61,8 @@ export const FAILURE_WINDOW_MS = 24 * 60 * 60 * 1000;
 export const MAX_FAILURES_PER_EMAIL = 10;
 
 const INVALID_CODE = 'That code is not right or has expired. Check it, or ask for a new one.';
+const CODE_NOT_SENT =
+  'We could not send the code just now. The fault is ours, not your email address. Wait a few minutes and try again.';
 const TOO_MANY_CODES = 'Too many codes requested. Wait 15 minutes and try again.';
 
 export const emailSchema = z
@@ -94,6 +98,8 @@ export interface RequestCodeInput {
 export interface CodeRequested {
   /** For the requesting browser's cookie. The code can only be tried with it. */
   requestToken: string;
+  /** The email service did not answer: the code may or may not arrive. */
+  isInDoubt: boolean;
 }
 
 /**
@@ -180,13 +186,20 @@ export async function requestSignInCode(
     throw errors.rateLimited(TOO_MANY_CODES);
   }
 
-  await getPorts().notify.send({
-    channel: 'email',
-    to: email,
-    subject: `Your ${config.appName} sign-in code`,
-    body: `Your ${config.appName} sign-in code is ${formatCode(code)}. It expires in 10 minutes and works only in the browser that asked for it. If you did not ask for it, ignore this message.`,
-  });
-  return { requestToken };
+  try {
+    await getPorts().notify.send({
+      channel: 'email',
+      to: email,
+      subject: `Your ${config.appName} sign-in code`,
+      body: `Your ${config.appName} sign-in code is ${formatCode(code)}. It expires in 10 minutes and works only in the browser that asked for it. If you did not ask for it, ignore this message.`,
+    });
+  } catch (error) {
+    getLogger().error('sign_in.code_not_sent', { err: error });
+    if (!(error instanceof NoticeInDoubt)) throw errors.conflict(CODE_NOT_SENT);
+    // It may still arrive, and works then: they need the page that asks for it.
+    return { requestToken, isInDoubt: true };
+  }
+  return { requestToken, isInDoubt: false };
 }
 
 export interface VerifyCodeInput {

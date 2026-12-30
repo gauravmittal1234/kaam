@@ -176,6 +176,7 @@ export default async function CandidateHomePage() {
             draft: steps.find(isOnPath) ?? null,
             funnel,
             isGmailNeeded: mail.state === 'not_connected',
+            isByHand: mail.state === 'off',
           })}
           canHide
         />

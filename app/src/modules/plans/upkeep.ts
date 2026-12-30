@@ -29,6 +29,7 @@ import {
   type PassRow,
 } from './passes';
 import { REMIND_DAYS_BEFORE } from './plans';
+import { tellWishes } from './wishes';
 
 /**
  * The background run, each minute: find payments nobody told us about, remind, book what is
@@ -209,5 +210,6 @@ export async function runPlansUpkeep({ now = new Date() }: { now?: Date } = {}) 
     foundingReminded: (await remindFounding(now)).length,
     earned: await earn(now),
     refundsSent: await sendPassRefunds(now),
+    toldOnSale: await tellWishes(now),
   };
 }

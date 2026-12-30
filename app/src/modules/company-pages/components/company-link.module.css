@@ -2,11 +2,13 @@
 .link {
   position: relative;
   z-index: 1;
-  color: inherit;
-  text-decoration: underline;
-  text-decoration-color: var(--line2);
-  text-underline-offset: 3px;
+  color: var(--ind);
   transition: text-decoration-color var(--fast);
+  font-weight: 600;
+}
+.link:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 .link:hover {
   color: var(--ind);

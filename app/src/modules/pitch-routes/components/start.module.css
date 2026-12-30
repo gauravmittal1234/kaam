@@ -83,7 +83,7 @@ div + .to {
   .column > div {
     display: flex;
     flex-direction: column;
-    min-height: calc(100dvh - var(--nav-h) - var(--foot-h) - 16px);
+    min-height: calc(100dvh - var(--nav-h) - var(--over-h) - var(--foot-h) - 16px);
   }
   .column > div > [data-action-bar] {
     margin-top: auto;
@@ -91,7 +91,7 @@ div + .to {
 }
 @media (max-width: 640px) {
   .column > div {
-    min-height: calc(100dvh - var(--nav-h) - var(--foot-h) - 12px);
+    min-height: calc(100dvh - var(--nav-h) - var(--over-h) - var(--foot-h) - 12px);
   }
   .column {
     --pad: 16px;

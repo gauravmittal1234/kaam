@@ -2,9 +2,11 @@
 
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
+import { getCurrentUser, setUpgradeClosed } from '@/lib/auth';
 import { errors } from '@/lib/errors';
 import {
   acceptFounding,
+  addWish,
   askForRefund,
   buyPass,
   setFoundingNaming,
@@ -43,6 +45,29 @@ export async function buyTeamPassAction(
     revalidatePath('/hiring/plans', 'layout');
     return { ...buying, path: `/hiring/plans/passes/${buying.passId}` };
   });
+}
+
+/** Payments are not open: write down which pass they would buy, to tell them when they are. */
+export async function wishPassAction(plan: unknown): Promise<ActionResult> {
+  return asCandidate('plans.wish_failed', async (user) => {
+    await addWish(user.id, { userId: user.id }, plan);
+    revalidatePath('/plans', 'layout');
+    return {};
+  });
+}
+
+export async function wishTeamPassAction(plan: unknown): Promise<ActionResult> {
+  return asVerifiedHiring('plans.wish_failed', async (actor) => {
+    await addWish(actor.userId, { companyId: actor.companyId }, plan);
+    revalidatePath('/hiring/plans', 'layout');
+    return {};
+  });
+}
+
+/** The bar about passes stays away from this browser for two weeks. */
+export async function closeUpgradeBarAction(): Promise<void> {
+  const user = await getCurrentUser();
+  if (user) await setUpgradeClosed(user.id);
 }
 
 export async function askRefundAction(passId: unknown): Promise<ActionResult> {

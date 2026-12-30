@@ -23,10 +23,12 @@
   min-width: 0;
 }
 .notice a {
-  color: inherit;
+  color: var(--ind-press);
   font-weight: 600;
+}
+.notice a:hover {
   text-decoration: underline;
-  text-underline-offset: 2px;
+  text-underline-offset: 3px;
 }
 .notice[data-tone='needs'],
 .needs {

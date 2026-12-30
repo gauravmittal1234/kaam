@@ -30,12 +30,13 @@ import {
   signOut,
   verifySignInCode,
 } from '@/lib/auth/service';
-import { connectReturnTo } from '@/lib/auth/return-to';
+import { connectReturnTo, isNextPlans } from '@/lib/auth/return-to';
 import type { AccountKind } from '@/lib/db/schema';
 import { isAppError, toPublicError } from '@/lib/errors';
 import { getLogger } from '@/lib/logger';
 import { settleCameBy } from '@/modules/growth';
 import { getMatchReadiness } from '@/modules/matching';
+import { arePlansOn, choosePath } from '@/modules/plans';
 
 export interface SignInState {
   step: 'email' | 'code';
@@ -87,8 +88,9 @@ export async function signInAction(
   if (intent === 'restart') return { step: 'email', email, accountKind };
 
   if (intent === 'request') {
+    let isInDoubt: boolean;
     try {
-      const { requestToken } = await requestSignInCode({
+      const { requestToken, isInDoubt: mayBeLost } = await requestSignInCode({
         email,
         accountKind,
         ip: await clientAddress(),
@@ -96,6 +98,7 @@ export async function signInAction(
         deviceToken: await readDeviceToken(),
       });
       await setSignInToken(requestToken);
+      isInDoubt = mayBeLost;
     } catch (error) {
       return { step: 'email', email, accountKind, error: publicMessage(error) };
     }
@@ -103,7 +106,9 @@ export async function signInAction(
       step: 'code',
       email: email.trim().toLowerCase(),
       accountKind,
-      notice: 'Code sent. It works for 10 minutes.',
+      notice: isInDoubt
+        ? 'The code may take a few minutes. If none comes, send a new one.'
+        : 'Code sent. It works for 10 minutes.',
     };
   }
 
@@ -135,7 +140,11 @@ export async function signInAction(
       await clearCameBy();
       destination =
         connectReturnTo(formData.get('returnTo')) ??
-        (jobId === null ? (onwards ?? homePathFor(kind)) : sharedJobPath(jobId));
+        (jobId !== null
+          ? sharedJobPath(jobId)
+          : isNextPlans(formData.get('next')) && arePlansOn()
+            ? choosePath(kind)
+            : (onwards ?? homePathFor(kind)));
     }
     await setDeviceToken(signedIn.deviceToken);
     await clearSignInToken();

@@ -87,7 +87,10 @@
   color: var(--mute);
 }
 .does footer a {
-  color: inherit;
+  color: var(--ind);
+  font-weight: 600;
+}
+.does footer a:hover {
   text-decoration: underline;
   text-underline-offset: 3px;
 }

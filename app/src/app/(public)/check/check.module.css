@@ -80,8 +80,10 @@
   color: var(--surface);
 }
 .answer a {
-  color: inherit;
+  color: var(--ind-press);
   font-weight: 600;
+}
+.answer a:hover {
   text-decoration: underline;
   text-underline-offset: 3px;
 }

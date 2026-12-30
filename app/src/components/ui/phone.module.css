@@ -30,7 +30,7 @@
   .tall.tall {
     display: flex;
     flex-direction: column;
-    min-height: calc(100dvh - var(--nav-h) - var(--foot-h) - 12px);
+    min-height: calc(100dvh - var(--nav-h) - var(--over-h) - var(--foot-h) - 12px);
   }
   .tall.tall > .foot > [data-action-bar] {
     order: 1;

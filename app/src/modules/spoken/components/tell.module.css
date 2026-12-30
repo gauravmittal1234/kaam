@@ -5,7 +5,7 @@
   gap: 32px;
   width: 100%;
   max-width: 640px;
-  min-height: min(720px, calc(100dvh - var(--nav-h) - var(--foot-h) - 64px));
+  min-height: min(720px, calc(100dvh - var(--nav-h) - var(--over-h) - var(--foot-h) - 64px));
   margin: 0 auto;
 }
 .page h1 {
@@ -496,7 +496,7 @@
 
 @media (max-width: 960px) {
   .page {
-    min-height: calc(100dvh - var(--nav-h) - var(--foot-h) - 16px);
+    min-height: calc(100dvh - var(--nav-h) - var(--over-h) - var(--foot-h) - 16px);
   }
   .foot {
     bottom: var(--foot-h);

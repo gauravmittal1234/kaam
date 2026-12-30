@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import { requirePageUser } from '@/lib/auth';
+import { getConfig } from '@/lib/config';
 import { AccountView } from '@/modules/account-deletion/components';
 import { listConnections } from '@/modules/assistant';
 import { hasComingBooking } from '@/modules/insiders';
@@ -40,6 +41,7 @@ export default async function AccountPage() {
           address: mailbox.address,
           isEnded: mailbox.status === 'needs_reconnect',
         },
+        canConnectMailbox: getConfig().adapters.mail !== 'off',
         assistants: assistants.map((one) => one.name),
         plan,
       }}

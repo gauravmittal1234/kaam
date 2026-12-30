@@ -27,6 +27,15 @@ body {
   overflow-x: hidden;
 }
 
+body:has([data-upgrade-bar]) {
+  --over-h: 44px;
+}
+/* As in UpgradeBar.module.css, which hides it on a page with a way back. */
+body:has([data-testid='upgrade']):not(:has([data-back])),
+body:has([data-testid='upgrade']):has([data-fill]:not([data-open]) [data-back]) {
+  --upgrade-w: 86px;
+}
+
 /* The page behind a dialog stays where it is. The guided tour moves it, and keeps its scroll bar. */
 body:has(dialog:modal:not([data-tour-dialog])) {
   overflow: hidden;

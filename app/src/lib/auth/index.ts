@@ -14,6 +14,7 @@ import {
   sessionCookie,
   sharedJobCookie,
   signInCookie,
+  upgradeClosedCookie,
   type SessionCookie,
 } from './cookies';
 import { assertRole, assertUser, homePathFor } from './guards';
@@ -104,6 +105,12 @@ export const clearGmailConnectToken = () => writeCookie(gmailConnectCookie, null
 export const readSharedJob = async () => sharedJobId(await readCookie(sharedJobCookie));
 export const setSharedJob = (id: number) => writeCookie(sharedJobCookie, String(id));
 export const clearSharedJob = () => writeCookie(sharedJobCookie, null);
+
+/** Did this person close the upgrade bar here in the last two weeks? */
+export const isUpgradeClosed = async (userId: number) =>
+  (await readCookie(upgradeClosedCookie)) === String(userId);
+export const setUpgradeClosed = (userId: number) =>
+  writeCookie(upgradeClosedCookie, String(userId));
 
 /** What brought them here, until they sign in. See `cameByPitchCookie`. */
 export const readCameBy = async () => ({

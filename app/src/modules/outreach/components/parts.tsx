@@ -21,7 +21,9 @@ export function MailNotice({ mail, returnTo }: { mail: MailStatus; returnTo: str
     return (
       <p className={styles.notice} data-testid="mail-state">
         <Icon name="info" size="sm" />
-        <span>Sending is switched off right now. What you write here is kept.</span>
+        <span>
+          Emails go from your own Gmail or email app for now. What you write here is kept.
+        </span>
       </p>
     );
   }

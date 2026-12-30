@@ -4,7 +4,7 @@
   flex-direction: column;
   gap: 16px;
   min-width: 0;
-  height: calc(100dvh - var(--nav-h) - 48px);
+  height: calc(100dvh - var(--nav-h) - var(--over-h) - 48px);
   min-height: 420px;
 }
 .toolbar {
@@ -110,7 +110,7 @@
   /* The list is the page: rows from edge to edge. */
   .split {
     height: auto;
-    min-height: calc(100dvh - var(--nav-h) - var(--foot-h) - 16px);
+    min-height: calc(100dvh - var(--nav-h) - var(--over-h) - var(--foot-h) - 16px);
     margin: 0 calc(var(--gutter) * -1);
   }
   .toolbar {

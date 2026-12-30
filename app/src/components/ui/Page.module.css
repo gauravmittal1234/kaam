@@ -190,7 +190,7 @@
   }
   .head[data-bar] h1 {
     --bar-start: var(--gutter);
-    --bar-end: 100px;
+    --bar-end: calc(100px + var(--upgrade-w));
     position: fixed;
     top: 0;
     left: var(--bar-start);
@@ -220,12 +220,12 @@
   }
   /* One icon goes up beside the search. Buttons with words stay in the page. */
   .head[data-bar]:has(.actions > :only-child:is([data-icon-only], [data-tucked])) h1 {
-    --bar-end: 144px;
+    --bar-end: calc(144px + var(--upgrade-w));
   }
   .head[data-bar] .actions:has(> :only-child:is([data-icon-only], [data-tucked])) {
     position: fixed;
     top: calc((var(--nav-h) - 44px) / 2);
-    right: 100px;
+    right: calc(100px + var(--upgrade-w));
     z-index: 30;
   }
   .head[data-bar] .actions:has(> :only-child:is([data-icon-only], [data-tucked])) button,

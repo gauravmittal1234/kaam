@@ -528,6 +528,8 @@
   padding: 0 12px;
   font: var(--t-label);
   color: var(--green);
+}
+.status button:hover {
   text-decoration: underline;
   text-underline-offset: 3px;
 }

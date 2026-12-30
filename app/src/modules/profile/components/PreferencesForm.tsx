@@ -642,7 +642,7 @@ export function PreferencesForm({
       current="/preferences"
       title="Preferences"
       subtitle="This decides which jobs you are shown."
-      sections={SECTIONS}
+      sections={SECTIONS.filter(({ href }) => href !== '#mailbox' || mailbox)}
       aside={fit ? <JobsThatFit fit={fit} isEdited={isEdited} /> : null}
     >
       {isMailboxFirst ? mailbox : null}

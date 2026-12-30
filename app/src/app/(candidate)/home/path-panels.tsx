@@ -66,6 +66,7 @@ export function candidatePanels({
   draft,
   funnel,
   isGmailNeeded,
+  isByHand,
 }: {
   facts: CandidateFacts;
   profile: { fullName: string; headline: string | null };
@@ -78,6 +79,8 @@ export function candidatePanels({
   draft: NextStep | null;
   funnel: FunnelView;
   isGmailNeeded: boolean;
+  /** Rolish sends nothing itself: it goes from their own email. */
+  isByHand: boolean;
 }): Panels {
   const target = targetFor(funnel.roleType, funnel.counts);
   const isApproved = draft?.key.startsWith('send-') ?? false;
@@ -129,7 +132,8 @@ export function candidatePanels({
             </>
           ) : (
             <>
-              It goes when you press Send<Wide>, and the answer shows here</Wide>.
+              {isByHand ? 'It opens written in your own Gmail' : 'It goes when you press Send'}
+              <Wide>{isByHand ? ', ready to send' : ', and the answer shows here'}</Wide>.
             </>
           )
         ) : (

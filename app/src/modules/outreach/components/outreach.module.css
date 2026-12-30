@@ -528,6 +528,26 @@
   grid-template-columns: minmax(0, 1fr);
   gap: 16px;
 }
+.attach {
+  display: grid;
+  gap: 8px;
+}
+.attach h3 {
+  font: var(--t-label);
+}
+.otherApp {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--ctl);
+  padding: 0 12px;
+  border-radius: var(--r-md);
+  color: var(--ind);
+  font: var(--t-label);
+}
+.otherApp:hover {
+  background: var(--ind-soft);
+}
 .flight {
   width: 100%;
 }

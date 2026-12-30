@@ -59,7 +59,7 @@
 }
 @media (max-width: 960px) {
   .view {
-    min-height: calc(100dvh - var(--nav-h) - var(--foot-h) - 16px);
+    min-height: calc(100dvh - var(--nav-h) - var(--over-h) - var(--foot-h) - 16px);
   }
   .progress {
     padding-bottom: 28px;

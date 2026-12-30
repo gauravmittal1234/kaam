@@ -1644,7 +1644,7 @@
 @media (max-width: 640px) {
   .start {
     grid-template-rows: auto minmax(0, 1fr);
-    min-height: calc(100dvh - var(--nav-h) - var(--foot-h) - 12px);
+    min-height: calc(100dvh - var(--nav-h) - var(--over-h) - var(--foot-h) - 12px);
     /* Not `hidden`: the foot would stick to this box, which does not scroll. */
     overflow: clip;
   }

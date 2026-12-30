@@ -3,6 +3,7 @@ import { requireStaff } from '@/lib/auth/staff-request';
 import { listPaymentProblems, type PaymentProblem } from '@/modules/payment-problems';
 import {
   countPlacesLeft,
+  countWishes,
   END_REASONS,
   formatRupees,
   isFoundingOpen,
@@ -38,10 +39,11 @@ export default async function StaffPlansPage() {
       choices: await refundChoices(pass, { now }),
     })),
   );
-  const [problems, founding, placesLeft] = await Promise.all([
+  const [problems, founding, placesLeft, wishes] = await Promise.all([
     listPaymentProblems(),
     listFounding({ now }),
     countPlacesLeft(),
+    countWishes(),
   ]);
   const waiting = passes.filter(({ pass }) => isWaitingForRefund(pass));
   const rest = passes.filter(({ pass }) => !isWaitingForRefund(pass));
@@ -100,6 +102,25 @@ export default async function StaffPlansPage() {
           )}
         </Part>
       ) : null}
+      <Part
+        title="Waiting to buy"
+        help="They chose a pass while payments were not open and asked to be told. Each person gets one email when real payments start."
+        data-testid="plan-wishes"
+      >
+        {wishes.every(({ asked }) => asked === 0) ? (
+          <NoneWaiting>Nobody has asked for a pass yet.</NoneWaiting>
+        ) : (
+          <Table label="Waiting to buy" columns={['Pass', 'Asked', 'Told']}>
+            {wishes.map(({ plan, name, asked, told }) => (
+              <tr key={plan}>
+                <Cell kind="main">{name}</Cell>
+                <Cell>{asked}</Cell>
+                <Cell>{told}</Cell>
+              </tr>
+            ))}
+          </Table>
+        )}
+      </Part>
       <Part title="Bought" help="The newest 100.">
         {rest.length === 0 ? (
           <NoneWaiting>Nothing else was bought yet.</NoneWaiting>

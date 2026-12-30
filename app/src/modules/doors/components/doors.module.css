@@ -415,8 +415,13 @@
   background: none;
   color: var(--ind);
   font: var(--t-small);
-  text-decoration: underline;
   cursor: pointer;
+  font-weight: 600;
+}
+.foot > button:not(:last-child):hover,
+.state button:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 
 /* ---- what to do with it ---- */

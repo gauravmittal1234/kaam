@@ -114,6 +114,9 @@
 }
 .kept a {
   font-weight: 600;
+  color: var(--ind);
+}
+.kept a:hover {
   text-decoration: underline;
   text-underline-offset: 3px;
 }
