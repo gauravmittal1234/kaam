@@ -32,10 +32,19 @@ const isNamed = ({ title, company, when }: Move) =>
  * What waits for the person, most pressing first, one line and one button each. Nothing is
  * marked as done here: a row goes away once it is really done.
  */
-export function TodayList({ moves }: { moves: Move[] }) {
+export function TodayList({
+  moves,
+  waiting,
+}: {
+  moves: Move[];
+  /** How many applications wait: the number on their badge, and under "Needs you" there. */
+  waiting: number;
+}) {
   const [isWhole, setWhole] = useState(false);
   const more = moves.length - MOVES_SHOWN;
-  const all = `See all ${moves.length.toLocaleString('en-IN')}`;
+  // A number only where it is the one the page it opens shows, or where it is these rows.
+  const isCounted = waiting > 0 && (more > 0 || moves.length === waiting);
+  const all = isCounted ? `See all ${waiting.toLocaleString('en-IN')}` : 'See all';
   const isFolded = moves.length > MOVES_ON_PHONE && !isWhole;
   return (
     <section

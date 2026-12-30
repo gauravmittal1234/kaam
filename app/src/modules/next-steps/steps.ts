@@ -19,8 +19,8 @@ export interface NextStep {
   /** Unique in a list, for React and for tests. */
   key: string;
   /**
-   * An application's own step, counted on Applications; a message is counted on Messages.
-   * What concerns the account belongs to neither.
+   * Where it is done. An application's own step counts on Applications, a message on Messages and
+   * on its application too. What concerns the account belongs to neither.
    */
   section: 'applications' | 'messages' | 'account';
   /** The application it belongs to. Null: none, or one that is not on Rolish. */

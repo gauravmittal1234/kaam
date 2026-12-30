@@ -149,8 +149,8 @@ export default async function ApplicationsPage({
   const shownStages = [...FUNNEL_LINE, 'not_a_fit' as const, 'withdrawn' as const].filter(
     (item) => countAt(item) > 0 || item === stage,
   );
-  // The first two together are what the badge in the navigation counts.
-  const rest = entries.filter((each) => !each.needsYou && !each.news);
+  // The first is what the badge in the navigation counts, and Home beside "See all".
+  const rest = entries.filter((each) => !each.needsYou);
   const isHired = (each: (typeof entries)[number]) => each.item.team?.stage === 'hired';
   const groups = [
     {
@@ -158,11 +158,6 @@ export default async function ApplicationsPage({
       isYours: true,
       loose: loose.filter((each) => each.step),
       entries: entries.filter((each) => each.needsYou),
-    },
-    {
-      title: 'New for you',
-      isYours: true,
-      entries: entries.filter((each) => !each.needsYou && each.news),
     },
     { title: 'Hired', entries: rest.filter(isHired) },
     {

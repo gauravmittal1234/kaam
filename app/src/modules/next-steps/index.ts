@@ -103,13 +103,24 @@ const rowOf = (step: NextStep): string =>
 /**
  * The numbers beside the sections: one for each application or conversation that waits, however
  * many steps it has, so that the number is how many rows ask for something when it is opened.
+ *
+ * A message to answer is in both, on purpose. Applications counts the application, because it
+ * waits for the person and stands under "Needs you" there; Messages is where the answer is
+ * written, and its mark says which section to open for it. An answer clears both at once.
+ * An invitation to talk is on no application yet, so it counts on Messages alone.
  */
 export function countSteps(steps: NextStep[]): { applications: number; messages: number } {
-  const count = (section: NextStep['section']) =>
+  const count = (isCounted: (step: NextStep) => boolean) =>
     new Set(
       steps
-        .filter((step) => step.section === section && !isStanding(step))
+        .filter((step) => isCounted(step) && !isStanding(step))
         .map((step) => (step.pitchId === null ? rowOf(step) : step.pitchId)),
     ).size;
-  return { applications: count('applications'), messages: count('messages') };
+  return {
+    applications: count(
+      ({ section, pitchId }) =>
+        section === 'applications' || (section === 'messages' && pitchId !== null),
+    ),
+    messages: count(({ section }) => section === 'messages'),
+  };
 }

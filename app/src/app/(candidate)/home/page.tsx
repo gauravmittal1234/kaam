@@ -24,7 +24,7 @@ import {
   MatchActionsProvider,
   MatchRow,
 } from '@/modules/matching/components';
-import { isDraft, listNextSteps, quietLine, type NextStep } from '@/modules/next-steps';
+import { countSteps, isDraft, listNextSteps, quietLine, type NextStep } from '@/modules/next-steps';
 import { StateWords, TodayList, type Move } from '@/modules/next-steps/components';
 import { MOVES_SHOWN } from '@/modules/next-steps/shown';
 import { listOwnOffers, type OwnOffer } from '@/modules/offers';
@@ -185,7 +185,7 @@ export default async function CandidateHomePage() {
             <PathFinished>From now on, what waits for you shows up here first.</PathFinished>
           ) : null}
           <div className={styles.top} data-alone={!isWeekShown || undefined}>
-            <TodayList moves={moves} />
+            <TodayList moves={moves} waiting={countSteps(steps).applications} />
             {isWeekShown ? <WeekAhead today={today} marks={marks} /> : null}
           </div>
           {guide && !isFinished(guide.path) ? (

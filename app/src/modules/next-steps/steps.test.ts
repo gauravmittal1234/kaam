@@ -213,6 +213,20 @@ describe('nextSteps', () => {
     expect(countSteps(steps)).toEqual({ applications: 1, messages: 0 });
   });
 
+  it('counts one that waits for an answer on Applications and on Messages', () => {
+    const steps = nextSteps(
+      facts({
+        conversations: [{ pitchId: 7, ...JOB, unreadCount: 0, needsAnswer: true }],
+        applications: [{ applicationId: 5, pitchId: 9, ...JOB, unreadMessages: 1 }],
+        pitches: [pitch],
+        invitations: [{ invitationId: 5, ...JOB, status: 'waiting', needsAnswer: true }],
+      }),
+      NOW,
+    );
+    // Two applications: 9 has a draft to read as well. The invitation is on none.
+    expect(countSteps(steps)).toEqual({ applications: 2, messages: 3 });
+  });
+
   it('says which application each step belongs to', () => {
     const steps = nextSteps(
       facts({
