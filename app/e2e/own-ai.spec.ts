@@ -1,7 +1,7 @@
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
-import { expect, test } from '@playwright/test';
+import { expect, test } from './test';
 import { expectNoSidewaysScroll, openRole, signInAsNew } from './helpers';
 import { closeSheet, openPanel, sendPitchNow } from './pitch-panels';
 
