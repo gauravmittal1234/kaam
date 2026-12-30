@@ -9,9 +9,14 @@ import {
   type Relation,
   type TodayResponse,
 } from './contract';
+import type { ApplyList } from './apply/api';
+import type { RunnerSite } from './apply/contract';
+import type { Past, Pause, Run, SiteChoices } from './apply/state';
 import type { Visit } from './visit';
 
-export type Tab = 'page' | 'today' | 'answers';
+export type Tab = 'page' | 'today' | 'answers' | 'apply';
+/** Where the connection to Rolish is kept, on this computer. */
+export const ACCOUNT_KEY = 'account';
 export interface Account {
   token: string;
   label: string;
@@ -27,6 +32,18 @@ export interface Writing {
 export interface Problem {
   text: string;
   again: (() => void) | null;
+}
+
+/** What the runner is doing, as it wrote it down, and what Rolish has in line. */
+export interface Applying {
+  run: Run | null;
+  past: Past[];
+  pause: Pause;
+  sites: SiteChoices;
+  /** Null: this Rolish does not say what waits. */
+  list: ApplyList | null;
+  /** The site whose rules are being read before it is switched on. */
+  asking: RunnerSite | null;
 }
 
 /** Everything the panel shows. It lives in memory only; the account alone is kept. */
@@ -57,6 +74,7 @@ export interface State {
   answers: AnswersResponse | null;
   answersFor: number | null;
   pay: { label: string; value: string }[] | null;
+  apply: Applying;
   /** The name of the action that is running. */
   busy: string | null;
   problem: Problem | null;
@@ -128,6 +146,7 @@ export const newState = (): State => ({
   answers: null,
   answersFor: null,
   pay: null,
+  apply: { run: null, past: [], pause: null, sites: {}, list: null, asking: null },
   busy: null,
   problem: null,
   copied: null,
@@ -167,4 +186,11 @@ export interface Panel {
   loadAnswers: (roleId: number | null) => void;
   showPay: () => void;
   downloadResume: () => void;
+  /** Read a site's rules first (its key), or close them again. */
+  askSite: (site: RunnerSite | null) => void;
+  allowSite: (site: RunnerSite) => void;
+  forbidSite: (site: RunnerSite) => void;
+  stopApplying: () => void;
+  goOnApplying: () => void;
+  showTab: (tabId: number) => void;
 }

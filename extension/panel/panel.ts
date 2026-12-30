@@ -7,12 +7,19 @@ import { h } from '../src/dom';
 import { PanelApi, PanelApiError } from './api';
 import { CONNECT_PAGE, PAIRING_CODE_PATTERN, type JobView } from './contract';
 import { icon, mark, wordmark } from './draw';
+import { ApplyApi } from './apply/api';
+import type { RunnerSite } from './apply/contract';
+import type { FromPanel } from './apply/messages';
+import { APPLY_SITES } from './apply/sites';
+import { KEYS } from './apply/state';
 import { button, indiaDay, notice, skeleton, type Child } from './parts';
 import { answersScreen, todayScreen } from './screen-day';
+import { applyScreen, applyStrip } from './screen-apply';
 import { jobBar, jobScreen } from './screen-job';
 import { personBar, personScreen } from './screen-person';
 import { connectScreen, idleScreen, nothingScreen } from './screen-start';
 import {
+  ACCOUNT_KEY,
   emptyPerson,
   missingIn,
   newState,
@@ -25,7 +32,6 @@ import {
 } from './state';
 import { askForSites, hasSites, readTab, visitKey, type Visit } from './visit';
 
-const ACCOUNT_KEY = 'account';
 const top = document.getElementById('top') as HTMLElement;
 const app = document.getElementById('app') as HTMLElement;
 const bar = document.getElementById('bar') as HTMLElement;
@@ -35,11 +41,22 @@ const state: State = newState();
 let windowId = -1;
 let isMenuOpen = false;
 /** Per tab: what runs there, and the number of its last request. Only the latest may answer. */
-const running: Record<Tab, string | null> = { page: null, today: null, answers: null };
-const turns: Record<Tab, number> = { page: 0, today: 0, answers: 0 };
-const problems: Record<Tab, State['problem']> = { page: null, today: null, answers: null };
+const running: Record<Tab, string | null> = {
+  page: null,
+  today: null,
+  answers: null,
+  apply: null,
+};
+const turns: Record<Tab, number> = { page: 0, today: 0, answers: 0, apply: 0 };
+const problems: Record<Tab, State['problem']> = {
+  page: null,
+  today: null,
+  answers: null,
+  apply: null,
+};
 
 const api = new PanelApi(ROLISH_ORIGIN, async () => state.account?.token ?? null);
+const applyApi = new ApplyApi(ROLISH_ORIGIN, async () => state.account?.token ?? null);
 const go = (path: string) => void chrome.tabs.create({ url: `${ROLISH_ORIGIN}${path}` });
 const say = (words: string) => {
   statusLine.textContent = words;
@@ -97,6 +114,7 @@ function setAccount(account: Account | null): void {
   Object.assign(state, {
     ...{ account, view: null, found: null, today: null, answers: null, answersFor: null },
     ...{ pay: null, writing: null, open: null, code: '' },
+    apply: { ...state.apply, list: null, asking: null },
   });
   isMenuOpen = false;
 }
@@ -437,7 +455,63 @@ const panel: Panel = {
       setTimeout(() => URL.revokeObjectURL(address), 10_000);
       say('Your resume is in your downloads');
     }),
+  askSite: (site) => {
+    state.apply.asking = site;
+    render();
+    if (site) reveal(`rules-${site}`);
+  },
+  allowSite: (site) => {
+    // Chrome asks its own question, for this one site. Nothing is awaited before it.
+    void chrome.permissions
+      .request({ origins: [APPLY_SITES[site].origin] })
+      .catch(() => false)
+      .then(async (isAllowed) => {
+        if (!isAllowed) return say(`${APPLY_SITES[site].name} stays off`);
+        await keepSite(site, new Date().toISOString());
+        say(`${APPLY_SITES[site].name} is on`);
+        tellRunner('apply:go');
+      });
+  },
+  forbidSite: (site) => {
+    const isRunning = state.apply.run?.task.site === site;
+    void keepSite(site, null).then(() => {
+      say(`${APPLY_SITES[site].name} is off`);
+      if (isRunning) tellRunner('apply:stop');
+    });
+  },
+  stopApplying: () => tellRunner('apply:stop'),
+  goOnApplying: () => tellRunner('apply:go'),
+  showTab: (tabId) => void chrome.tabs.update(tabId, { active: true }).catch(() => undefined),
 };
+const tellRunner = (kind: FromPanel['kind']) =>
+  void chrome.runtime.sendMessage({ kind } satisfies FromPanel).catch(() => undefined);
+/** On since this moment, or off. */
+async function keepSite(site: RunnerSite, since: string | null): Promise<void> {
+  const { [site]: _before, ...others } = state.apply.sites;
+  state.apply.asking = null;
+  state.apply.sites = since ? { ...others, [site]: since } : others;
+  await chrome.storage.local.set({ [KEYS.sites]: state.apply.sites });
+  render();
+}
+/** What the runner wrote down. It is the only one that writes it. */
+async function readApplying(): Promise<void> {
+  const [session, local] = await Promise.all([
+    chrome.storage.session.get([KEYS.run, KEYS.past]),
+    chrome.storage.local.get([KEYS.pause, KEYS.sites]),
+  ]);
+  Object.assign(state.apply, {
+    run: session[KEYS.run] ?? null,
+    past: session[KEYS.past] ?? [],
+    pause: local[KEYS.pause] ?? null,
+    sites: local[KEYS.sites] ?? {},
+  });
+}
+const loadList = () =>
+  void run('apply', 'apply', async (isCurrent) => {
+    // An older Rolish cannot list them. The rest of the screen does not need it.
+    const list = await applyApi.list().catch(() => null);
+    if (isCurrent()) state.apply.list = list;
+  });
 /** The job they picked instead of the one on the page. */
 let chosenRole: number | null = null;
 const openChosen = panel.openJob;
@@ -461,6 +535,7 @@ const TABS: readonly (readonly [Tab, string])[] = [
   ['page', 'This page'],
   ['today', 'Today'],
   ['answers', 'Answers'],
+  ['apply', 'Apply'],
 ];
 
 function openTab(tab: Tab): void {
@@ -468,7 +543,9 @@ function openTab(tab: Tab): void {
   state.copied = null;
   // Pay is asked for each time it is to be seen.
   state.pay = null;
+  state.apply.asking = null;
   if (tab === 'today') panel.loadToday();
+  else if (tab === 'apply') loadList();
   else if (tab === 'answers' && !state.answers) {
     // The job on the page is the one they are most likely filling a form for.
     panel.loadAnswers(state.view?.job?.state === 'saved' ? state.view.job.roleId : null);
@@ -552,6 +629,9 @@ function drawTop(): void {
       ),
     ),
   );
+  // On every tab, for as long as something runs.
+  const strip = applyStrip(panel);
+  if (strip) top.append(strip);
 }
 
 function disconnect(): void {
@@ -596,6 +676,7 @@ function pageScreen(): Child[] {
 function screen(): Child[] {
   if (!state.account) return connectScreen(panel);
   if (state.tab === 'today') return todayScreen(panel);
+  if (state.tab === 'apply') return applyScreen(panel);
   return state.tab === 'answers' ? answersScreen(panel) : pageScreen();
 }
 function foot(): Child[] {
@@ -659,6 +740,12 @@ chrome.storage.onChanged.addListener((changes, area) => {
     chosenRole = null;
     take((visit.newValue as Visit | undefined) ?? null);
   }
+  if ([KEYS.run, KEYS.past, KEYS.pause, KEYS.sites].some((key) => changes[key])) {
+    void readApplying().then(() => {
+      if (state.tab === 'apply' && changes[KEYS.past]) loadList();
+      else render();
+    });
+  }
   const kept = area === 'local' ? changes[ACCOUNT_KEY] : undefined;
   if (kept) {
     const account = (kept.newValue as Account | undefined) ?? null;
@@ -701,6 +788,7 @@ void (async () => {
     chrome.storage.local.get(ACCOUNT_KEY),
     chrome.storage.session.get(key),
   ]);
+  await readApplying();
   state.hasSites = await hasSites();
   state.account = (kept[ACCOUNT_KEY] as Account | undefined) ?? null;
   state.appliedOn = indiaDay();

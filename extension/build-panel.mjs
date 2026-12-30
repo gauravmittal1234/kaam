@@ -49,6 +49,18 @@ await build({
   legalComments: 'none',
   logLevel: 'warning',
 });
+// Runs in the tab of an approved application, on a site the person switched on.
+await build({
+  absWorkingDir: root.pathname,
+  entryPoints: { 'apply-page': 'panel/apply/page.ts' },
+  outdir: outdir.pathname,
+  bundle: true,
+  format: 'iife',
+  target: 'chrome116',
+  minify: true,
+  legalComments: 'none',
+  logLevel: 'warning',
+});
 for (const file of ['panel.html', 'panel.css']) {
   cpSync(new URL(`panel/${file}`, root), new URL(file, outdir));
 }
@@ -62,12 +74,14 @@ if (linkedin === 'no') {
   );
 }
 // A test cannot press Chrome's own icon, which is what allows a page to be read. Its build may
-// read the three sites it answers for itself instead. The build people get never has these.
+// read the sites it answers for itself instead. The build people get never has these.
 if (process.argv.includes('--e2e')) {
   manifest.host_permissions.push(
-    'https://www.naukri.com/*',
     'https://www.linkedin.com/*',
-    'https://job-boards.greenhouse.io/*',
+    'https://*.naukri.com/*',
+    'https://*.greenhouse.io/*',
+    'https://*.lever.co/*',
+    'https://*.ashbyhq.com/*',
   );
 }
 writeFileSync(new URL('manifest.json', outdir), JSON.stringify(manifest, null, 2) + '\n');
