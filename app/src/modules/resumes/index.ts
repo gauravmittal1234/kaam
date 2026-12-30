@@ -34,6 +34,7 @@ export {
 export { hasPhoto as hasResumePhoto, MAX_PHOTO_BYTES, readPhoto as readResumePhoto } from './photo';
 export { readStoryPicture, removeStoryPicture, saveStoryPicture } from './pictures';
 export { cropSchema } from './web-photo';
+export { describeProfileFile, makeProfileFile } from './profile-file';
 export { reviewResume } from './review/engine';
 export { applyReviewEdits, type Reviewed } from './review/service';
 export { askedSkills } from './review/skills';

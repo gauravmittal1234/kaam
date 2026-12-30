@@ -8,6 +8,7 @@
 import { sqlPool } from '@/lib/db/tx';
 import { getRole } from '@/modules/roles';
 import { loadAllReady, loadApplySettings, loadSites } from './queries';
+import { loadProfileResume } from './profile-queries';
 import { listSavedAnswers } from './queue';
 import { loadChoices, loadTasks } from './task-queries';
 import { storedResumeSchema, type Change } from './types';
@@ -42,10 +43,22 @@ export {
   saveWords,
 } from './prepare';
 export {
+  getNaukriResume,
+  listLeftOut,
+  makeJobFile,
+  makeUsualFile,
+  saveNaukriResume,
+  saveUsualFile,
+  settleRestore,
+  type NaukriResumeView,
+} from './profile-resume';
+export {
   allowSite,
   answerTask,
   approveJobs,
   forbidSite,
+  getRestoreFile,
+  getTaskProfileResume,
   getTaskResume,
   leaseNext,
   listChoices,
@@ -53,6 +66,7 @@ export {
   listSavedAnswers,
   listTasks,
   removeSavedAnswer,
+  reportRestore,
   reportTask,
   settleUnconfirmed,
   stopTask,
@@ -67,13 +81,14 @@ export const listOwnSites = async (userId: number) =>
 
 /** For the copy of their data that a person can download. */
 export async function getApplyCopy(userId: number) {
-  const [ready, sites, answers, tasks, choices, settings] = await Promise.all([
+  const [ready, sites, answers, tasks, choices, settings, naukri] = await Promise.all([
     loadAllReady(userId),
     loadSites(userId),
     listSavedAnswers(userId),
     loadTasks(userId),
     loadChoices(sqlPool(), userId),
     loadApplySettings(userId),
+    loadProfileResume(sqlPool(), userId),
   ]);
   const names = new Map<number, { job: string; company: string }>();
   for (const roleId of new Set([...ready, ...tasks].map((one) => one.roleId))) {
@@ -89,6 +104,14 @@ export async function getApplyCopy(userId: number) {
     },
     answersToForms: answers,
     applyForMeOn: choices,
+    resumeOnNaukri: {
+      beforeEachApplication: naukri.mode,
+      chosenAt: naukri.chosenAt,
+      usualResume: naukri.usualKind,
+      usualFile: naukri.usualName,
+      aJobResumeIsThereSince: naukri.jobSince,
+      usualOnePutBackAt: naukri.putBackAt,
+    },
     applicationsSentForMe: tasks.map((task) => ({
       ...names.get(task.roleId),
       site: task.site,

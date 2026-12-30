@@ -25,12 +25,17 @@ export interface TaskRecord {
   /** The site whose form it was, when it was not the one the job was found on. */
   appliedOn: RunnerSite | null;
   confirmedBy: ConfirmedBy | null;
+  /** The file that must be on their profile before Apply is pressed. Null: the profile is left alone. */
+  profileVersion: string | null;
+  /** When the page showed it, in this lease. */
+  profileReadyAt: Date | null;
 }
 export type ConfirmedBy = 'site' | 'email' | 'person';
 
 const TASK = `id, role_id AS "roleId", site, url, state, reason, questions, answers,
   version,  leased_by AS "leasedBy", lease_until AS "leaseUntil", tries, proof, finished_at AS "finishedAt",
-  resumed, applied_on AS "appliedOn", confirmed_by AS "confirmedBy"`;
+  resumed, applied_on AS "appliedOn", confirmed_by AS "confirmedBy",
+  profile_version AS "profileVersion", profile_ready_at AS "profileReadyAt"`;
 
 export async function loadTasks(userId: number): Promise<TaskRecord[]> {
   const { rows } = await sqlPool().query<TaskRecord>(
@@ -76,6 +81,7 @@ export async function putApproved(
        questions = '[]', approved_at = EXCLUDED.approved_at, leased_by = NULL,
        lease_until = NULL, tries = 0, proof = NULL, finished_at = NULL, resumed = false,
        applied_on = NULL, confirmed_by = NULL,
+       profile_version = NULL, profile_ready_at = NULL, profile_shown = NULL,
        updated_at = EXCLUDED.updated_at`,
     [userId, task.roleId, task.site, task.url, task.version, now],
   );
@@ -143,15 +149,18 @@ export async function startLease(
   tx: Sql,
   userId: number,
   id: number,
-  lease: { by: number; until: Date },
+  lease: { by: number; until: Date; profileVersion: string | null },
   now: Date,
 ): Promise<void> {
   await tx.query(
     `UPDATE apply_tasks SET state = 'running', reason = NULL, questions = '[]', leased_by = $3,
        applied_on = CASE WHEN resumed THEN applied_on END,
+       -- Every new start puts the resume there again. Half way, it stays as it was.
+       profile_version = CASE WHEN resumed THEN profile_version ELSE $6 END,
+       profile_ready_at = CASE WHEN resumed THEN profile_ready_at END,
        lease_until = $4, tries = tries + 1, updated_at = $5
      WHERE user_id = $1 AND id = $2 AND state = 'approved'`,
-    [userId, id, lease.by, lease.until, now],
+    [userId, id, lease.by, lease.until, now, lease.profileVersion],
   );
 }
 
@@ -185,6 +194,20 @@ export async function setAppliedOn(
   ]);
 }
 
+/** The page showed the new file. Null: a new upload begins, and what it showed before is void. */
+export async function setProfileReady(
+  tx: Sql,
+  userId: number,
+  id: number,
+  ready: { at: Date; shown: string } | null,
+): Promise<void> {
+  await tx.query(
+    `UPDATE apply_tasks SET profile_ready_at = $3, profile_shown = $4
+     WHERE user_id = $1 AND id = $2`,
+    [userId, id, ready?.at ?? null, ready?.shown ?? null],
+  );
+}
+
 /** Leases that ran out. Before the last press it goes back in line. After it, nobody knows. */
 export async function endOldLeases(
   tx: Sql,
@@ -211,6 +234,17 @@ export async function hasLiveLease(tx: Sql, userId: number): Promise<boolean> {
   const { rows } = await tx.query(
     `SELECT 1 FROM apply_tasks WHERE user_id = $1 AND state IN ('running', 'submitting')`,
     [userId],
+  );
+  return rows.length > 0;
+}
+
+/** The site has part of one, or its form stands open for the person. */
+export async function isHalfWay(tx: Sql, userId: number, site: RunnerSite): Promise<boolean> {
+  const { rows } = await tx.query(
+    `SELECT 1 FROM apply_tasks WHERE user_id = $1 AND site = $2
+       AND ((state = 'needs_you' AND (resumed OR reason = 'send')) OR (state = 'approved' AND resumed))
+     LIMIT 1`,
+    [userId, site],
   );
   return rows.length > 0;
 }

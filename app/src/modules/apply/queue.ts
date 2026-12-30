@@ -16,6 +16,16 @@ import { settleTask, sweep, withQueue } from './lease';
 import { runnerLinkOf } from './list';
 import { getJobToApply, getReady, makeReadyFile } from './prepare';
 import { loadFinds } from './queries';
+import * as p from './profile-queries';
+import {
+  describeJobFile,
+  describeUsual,
+  isStillNeeded,
+  makeJobFile,
+  makeUsualFile,
+  putResumeChoice,
+  resumeChoiceSchema,
+} from './profile-resume';
 import {
   LEASE_MS,
   RUNNER_SITES,
@@ -23,6 +33,8 @@ import {
   type Need,
   type NextTask,
   type Report,
+  type RestoreReport,
+  type RestoreTask,
   type RunnerList,
   type RunnerSite,
   type TaskState,
@@ -133,16 +145,25 @@ export async function listChoices(userId: number, now = new Date()): Promise<Sen
 }
 
 const groupSchema = z.enum(CHOICE_GROUPS as [ChoiceGroup, ...ChoiceGroup[]], 'Choose the site.');
-const choiceSchema = z.object({ group: groupSchema, version: z.string().max(20) });
+const choiceSchema = z.object({
+  group: groupSchema,
+  version: z.string().max(20),
+  /** Asked for with Naukri only, and then always. */
+  resume: resumeChoiceSchema.optional(),
+});
 
 /** "Apply for me here", with the day and the words they read. */
 export async function allowSite(userId: number, input: unknown, now = new Date()): Promise<void> {
-  const { group, version } = readInput(choiceSchema, input);
+  const { group, version, resume } = readInput(choiceSchema, input);
   const choice = CHOICES[group];
   if (version !== choice.version) {
     throw errors.conflict('This text has changed. Load the page again and read it once more.');
   }
+  if (group === 'naukri' && !resume) {
+    throw errors.validation('Choose what happens to your Naukri resume.');
+  }
   await withQueue(userId, now, async (tx) => {
+    if (group === 'naukri' && resume) await putResumeChoice(tx, userId, resume, now);
     for (const site of choice.sites) await q.putChoice(tx, userId, site, choice.version, now);
   });
 }
@@ -323,16 +344,24 @@ export interface TaskView {
   confirmedBy: q.ConfirmedBy | null;
   /** The site whose form it was. */
   sentOn: RunnerSite;
+  /** Their profile gets the resume for this job right now. */
+  isUpdatingResume: boolean;
+  /** Another application there that is not over: this one waits for it. */
+  waitsFor: { roleId: number; title: string } | null;
 }
 
 /** Everything in line, on its way, or waiting for the person, and what ended lately. */
 export async function listTasks(userId: number, now = new Date()): Promise<TaskView[]> {
   await sweep(userId, now);
-  const [tasks, saved, choices] = await Promise.all([
+  const [tasks, saved, choices, profile] = await Promise.all([
     q.loadTasks(userId),
     q.loadSavedAnswers(sqlPool(), userId),
     q.loadChoices(sqlPool(), userId),
+    p.loadProfileResume(sqlPool(), userId),
   ]);
+  const holder = tasks.find(({ id }) => id === profile.taskId);
+  const isHeld = profile.jobSince !== null && isStillNeeded(holder, now);
+  const holding = isHeld && holder ? await getJobToApply(userId, holder.roleId) : null;
   const inChrome = new Set(choices.filter((one) => one.browserAt).map(({ site }) => site));
   const known = new Map(saved.map(({ question, answer }) => [questionKey(question), answer]));
   const since = now.getTime() - 14 * 24 * 3_600_000;
@@ -363,6 +392,12 @@ export async function listTasks(userId: number, now = new Date()): Promise<TaskV
         isInChrome,
         confirmedBy,
         sentOn: task.appliedOn ?? site,
+        isUpdatingResume:
+          state === 'running' && profile.taskId === id && task.profileReadyAt === null,
+        waitsFor:
+          holding && state === 'approved' && site === 'naukri' && holder?.id !== id
+            ? { roleId: holding.id, title: holding.title }
+            : null,
       };
     }),
   );
@@ -380,6 +415,7 @@ async function payloadOf(
   userId: number,
   task: q.TaskRecord,
 ): Promise<Omit<NextTask, 'leaseUntil' | 'mayPress'> | null> {
+  const profile = await p.loadProfileResume(sqlPool(), userId);
   const [role, ready, form] = await Promise.all([
     getJobToApply(userId, task.roleId),
     getReady(userId, task.roleId),
@@ -405,21 +441,100 @@ async function payloadOf(
       ...(ready.note ? { coverNote: ready.note } : {}),
     },
     resumed: task.resumed,
+    profileResume:
+      task.site === 'naukri' && profile.mode === 'update' && !task.resumed
+        ? await profileFileOf(userId, task)
+        : null,
     answers: [...task.answers, ...saved.filter(({ question }) => !own.has(questionKey(question)))],
   };
 }
 
-/** One approved application for this browser, or null. Another browser never gets the same one. */
+async function profileFileOf(userId: number, task: q.TaskRecord) {
+  const file = await describeJobFile(userId, task.roleId);
+  if (!file) throw errors.conflict('The resume for this job could not be made.');
+  return { ...file, url: `${getConfig().appUrl}/api/panel/apply/${task.id}/profile-resume` };
+}
+
+const NAUKRI = { site: 'naukri', perDay: perDayOn('naukri') };
+
+/** What may go now, first the one that goes first. On Naukri one resume serves one application. */
+async function loadGoing(
+  tx: Sql,
+  userId: number,
+  sites: { site: string; perDay: number }[],
+  now: Date,
+): Promise<q.TaskRecord[]> {
+  const profile = await p.loadProfileResume(tx, userId);
+  if (profile.leasedBy !== null || (await q.hasLiveLease(tx, userId))) return [];
+  const waiting = await q.loadWaiting(tx, userId, sites, dayStart(now));
+  if (profile.mode === 'update' && (await q.isHalfWay(tx, userId, 'naukri'))) {
+    return waiting.filter(({ site, resumed }) => site !== 'naukri' || resumed);
+  }
+  if (profile.jobSince === null) return waiting;
+  const holder = profile.taskId === null ? null : await q.loadTask(tx, userId, profile.taskId);
+  const isHeld = isStillNeeded(holder, now);
+  return waiting.filter(
+    (task) =>
+      task.site !== 'naukri' ||
+      task.resumed ||
+      task.id === holder?.id ||
+      // Without the update option the next one would go out with the resume of the last job.
+      (!isHeld && profile.mode === 'update'),
+  );
+}
+
+/** A job's resume is on their profile and no application on Naukri needs it or waits for its own. */
+async function isRestoreDue(tx: Sql, userId: number, now: Date): Promise<boolean> {
+  const profile = await p.loadProfileResume(tx, userId);
+  if (profile.jobSince === null || profile.usualKind === null) return false;
+  if (profile.failedReason !== null || profile.leasedBy !== null) return false;
+  if (await q.hasLiveLease(tx, userId)) return false;
+  const naukri = (await q.loadChoices(tx, userId)).find(({ site }) => site === 'naukri');
+  if (naukri?.offReason === 'blocked') return false;
+  const holder = profile.taskId === null ? null : await q.loadTask(tx, userId, profile.taskId);
+  if (isStillNeeded(holder, now)) return false;
+  // An older one whose form is open, or that Naukri has half of, sends what is on the profile too.
+  if (await q.isHalfWay(tx, userId, 'naukri')) return false;
+  return (await loadGoing(tx, userId, [NAUKRI], now)).length === 0;
+}
+
+/** Their usual resume for this browser to put back, or null. */
+async function leaseRestoreFor(
+  userId: number,
+  browserId: number,
+  now: Date,
+): Promise<RestoreTask | null> {
+  if (!(await withQueue(userId, now, (tx) => isRestoreDue(tx, userId, now)))) return null;
+  const file = await describeUsual(userId, await p.loadProfileResume(sqlPool(), userId));
+  if (!file) return null;
+  const until = new Date(now.getTime() + LEASE_MS);
+  const isLeased = await withQueue(userId, now, async (tx) => {
+    if (!(await isRestoreDue(tx, userId, now))) return false;
+    await p.leaseRestore(tx, userId, { by: browserId, until, version: file.version }, now);
+    return true;
+  });
+  const url = `${getConfig().appUrl}/api/panel/apply/restore/resume`;
+  return isLeased
+    ? { site: 'naukri', resume: { ...file, url }, leaseUntil: until.toISOString() }
+    : null;
+}
+
+export interface NextUp {
+  task: NextTask | null;
+  restore: RestoreTask | null;
+}
+
+/** One approved application for this browser, or their usual resume to put back, or nothing. */
 export async function leaseNext(
   userId: number,
   browserId: number,
   sites: string[],
   now = new Date(),
-): Promise<NextTask | null> {
+): Promise<NextUp> {
   const wanted = [...new Set(sites)]
     .filter(isRunnerSite)
     .map((site) => ({ site, perDay: perDayOn(site) }));
-  if (wanted.length === 0) return null;
+  if (wanted.length === 0) return { task: null, restore: null };
   await withQueue(userId, now, (tx) =>
     q.markBrowserReady(
       tx,
@@ -428,21 +543,36 @@ export async function leaseNext(
       now,
     ),
   );
-  const waiting = async (tx: Sql) =>
-    (await q.hasLiveLease(tx, userId)) ? [] : q.loadWaiting(tx, userId, wanted, dayStart(now));
+  if (wanted.some(({ site }) => site === 'naukri')) {
+    // Before the jobs of other sites: recruiters read the profile meanwhile.
+    const restore = await leaseRestoreFor(userId, browserId, now);
+    if (restore) return { task: null, restore };
+  }
+  return { task: await leaseTask(userId, browserId, wanted, now), restore: null };
+}
+
+/** Another browser never gets the same one. */
+async function leaseTask(
+  userId: number,
+  browserId: number,
+  wanted: { site: RunnerSite; perDay: number }[],
+  now: Date,
+): Promise<NextTask | null> {
+  const going = (tx: Sql) => loadGoing(tx, userId, wanted, now);
   for (let round = 0; round < MOST_APPROVED_AT_ONCE; round += 1) {
-    const [task] = await withQueue(userId, now, waiting);
+    const [task] = await withQueue(userId, now, going);
     if (!task) return null;
     const payload = await payloadOf(userId, task);
     const until = new Date(now.getTime() + LEASE_MS);
     const leased = await withQueue(userId, now, async (tx) => {
-      if (!(await waiting(tx)).some((one) => one.id === task.id)) return null;
+      if (!(await going(tx)).some((one) => one.id === task.id)) return null;
       if (!payload) {
         const state = task.resumed ? 'unconfirmed' : 'stopped';
         await q.endLease(tx, userId, task.id, { state }, now);
         return null;
       }
-      await q.startLease(tx, userId, task.id, { by: browserId, until }, now);
+      const profileVersion = payload.profileResume?.version ?? null;
+      await q.startLease(tx, userId, task.id, { by: browserId, until, profileVersion }, now);
       return { mayPress: mayPress(task.site, await q.loadChoices(tx, userId)) };
     });
     if (leased && payload) return { ...payload, ...leased, leaseUntil: until.toISOString() };
@@ -454,12 +584,20 @@ export async function leaseNext(
 
 /** What stands in line and what waits for the person, for the panel. */
 export async function listForRunner(userId: number, now = new Date()): Promise<RunnerList> {
-  const [tasks, choices, sent, all] = await Promise.all([
+  const [tasks, choices, sent, all, profile] = await Promise.all([
     listTasks(userId, now),
     q.loadChoices(sqlPool(), userId),
     q.countSubmitted(userId, dayStart(now)),
     q.loadTasks(userId),
+    p.loadProfileResume(sqlPool(), userId),
   ]);
+  const restoreState = () => {
+    if (profile.leasedBy !== null) return 'running';
+    const holder = all.find(({ id }) => id === profile.taskId);
+    if (isStillNeeded(holder, now)) return 'held';
+    const naukri = choices.find(({ site }) => site === 'naukri');
+    return profile.failedReason !== null || naukri?.offReason === 'blocked' ? 'failed' : 'due';
+  };
   const waitsOn = (site: RunnerSite, reason: Need) =>
     all.some(
       (task) =>
@@ -482,7 +620,9 @@ export async function listForRunner(userId: number, now = new Date()): Promise<R
           : waitsOn(site, 'send')
             ? 'send'
             : null;
-    return { site, isOn, perDay, usedToday, mayPress: mayPress(site, choices), stopped };
+    const updatesResume = site === 'naukri' && profile.mode === 'update';
+    const press = mayPress(site, choices);
+    return { site, isOn, perDay, usedToday, mayPress: press, stopped, updatesResume };
   };
   const named = ({ id, site, title, company }: TaskView) => ({ id, site, title, company });
   return {
@@ -502,6 +642,7 @@ export async function listForRunner(userId: number, now = new Date()): Promise<R
       }))
       .slice(0, 50),
     sites: RUNNER_SITES.map(siteOf),
+    restore: profile.jobSince === null ? null : { site: 'naukri', state: restoreState() },
   };
 }
 
@@ -519,6 +660,104 @@ async function putOnTracker(userId: number, task: q.TaskRecord, now: Date): Prom
 const lost = () =>
   errors.conflict('This application is no longer with this browser. Do not send it.');
 
+type ProfileReport = Extract<Report, { state: 'updating_resume' | 'resume_ready' }>;
+
+/** File names as a page shows them: other signs between the words, or cut at the end. */
+function isSameName(shown: string, name: string): boolean {
+  const plain = (text: string) => text.toLowerCase().replace(/[\s_-]+/g, '-');
+  const cut = /^(.{8,}?)(?:…|\.{3})$/u.exec(shown.trim());
+  return cut ? plain(name).startsWith(plain(cut[1]!)) : plain(shown) === plain(name);
+}
+const shownText = (report: { fileName: string; shownDate: string }) =>
+  `${report.fileName} · ${report.shownDate}`.slice(0, 320);
+
+/** The resume for this one job goes on their Naukri profile, and is there. */
+async function reportProfile(
+  userId: number,
+  browserId: number,
+  id: number,
+  report: ProfileReport,
+  now: Date,
+): Promise<void> {
+  const known = await withQueue(userId, now, (tx) => ownTask(tx, userId, id));
+  // The design of a resume can change while a browser is at it, and then this is another file.
+  const file = await describeJobFile(userId, known.roleId);
+  await withQueue(userId, now, async (tx) => {
+    const task = await ownTask(tx, userId, id);
+    const profile = await p.loadProfileResume(tx, userId);
+    if (task.leasedBy !== browserId || task.state !== 'running') throw lost();
+    if (task.profileVersion === null || task.resumed) {
+      throw errors.conflict('This one goes without a new resume. Do not touch the profile.');
+    }
+    if (file?.version !== task.profileVersion) {
+      throw errors.conflict('The resume has changed meanwhile. Do not press.');
+    }
+    if (report.state === 'updating_resume') {
+      if (profile.mode !== 'update' || profile.leasedBy !== null) {
+        throw errors.conflict('Do not touch the profile now.');
+      }
+      if (profile.jobSince !== null && profile.taskId !== null && profile.taskId !== id) {
+        const holder = await q.loadTask(tx, userId, profile.taskId);
+        if (isStillNeeded(holder, now)) {
+          throw errors.conflict('Another application still needs the resume that is there.');
+        }
+      }
+      await q.setProfileReady(tx, userId, id, null);
+      return p.holdProfile(tx, userId, id, now);
+    }
+    if (profile.jobSince === null || profile.taskId !== id) {
+      throw errors.conflict('Say first that the resume is being updated.');
+    }
+    if (report.version !== task.profileVersion || !isSameName(report.fileName, file.name)) {
+      throw errors.conflict('That is not the resume for this job. Do not press.');
+    }
+    await q.setProfileReady(tx, userId, id, { at: now, shown: shownText(report) });
+  });
+}
+
+/** How putting back their usual resume went. */
+export async function reportRestore(
+  userId: number,
+  browserId: number,
+  report: RestoreReport,
+  now = new Date(),
+): Promise<void> {
+  await withQueue(userId, now, async (tx) => {
+    const profile = await p.loadProfileResume(tx, userId);
+    if (profile.leasedBy !== browserId) {
+      // Said twice, or the person did it themself meanwhile.
+      if (report.state === 'restored' && profile.jobSince === null && profile.putBackAt) return;
+      throw errors.conflict('This is no longer with this browser. Do not upload.');
+    }
+    if (report.state === 'restored') {
+      const file = { name: (await describeUsual(userId, profile))?.name ?? '' };
+      if (report.version !== profile.restoreVersion || !isSameName(report.fileName, file.name)) {
+        throw errors.conflict('That is not their usual resume.');
+      }
+      return p.markPutBack(tx, userId, shownText(report), now);
+    }
+    if (report.reason === 'blocked') {
+      await q.turnSiteOff(tx, userId, 'naukri', 'blocked', now);
+      getLogger().warn('apply.site_said_stop', { site: 'naukri' });
+    }
+    await p.setRestoreFailure(tx, userId, report.reason, now);
+  });
+}
+
+/** For the browser that puts it back, and only while it does. */
+export async function getRestoreFile(
+  userId: number,
+  browserId: number,
+  now = new Date(),
+): Promise<MadeFile> {
+  const profile = await withQueue(userId, now, (tx) => p.loadProfileResume(tx, userId));
+  const file = profile.leasedBy === browserId ? await makeUsualFile(userId) : null;
+  if (!file || file.version !== profile.restoreVersion) {
+    throw errors.notFound('That file was not found.');
+  }
+  return file;
+}
+
 /** What a browser says about the application it has. Anybody else's is not found. */
 export async function reportTask(
   userId: number,
@@ -527,6 +766,9 @@ export async function reportTask(
   report: Report,
   now = new Date(),
 ): Promise<void> {
+  if (report.state === 'updating_resume' || report.state === 'resume_ready') {
+    return reportProfile(userId, browserId, id, report, now);
+  }
   /** Null: this was said before, or came too late to matter. */
   const check = async (tx: Sql): Promise<q.TaskRecord | null> => {
     const task = await ownTask(tx, userId, id);
@@ -552,6 +794,8 @@ export async function reportTask(
   await withQueue(userId, now, async (tx) => {
     const task = await check(tx);
     if (!task) return;
+    const needsResume =
+      task.profileVersion !== null && task.profileReadyAt === null && !task.resumed;
     // The site whose form it is. A page that a portal led on to has its own rules and its own day.
     const on =
       ('appliedOn' in report ? report.appliedOn : undefined) ?? task.appliedOn ?? task.site;
@@ -567,6 +811,12 @@ export async function reportTask(
           throw errors.conflict(`That is all for ${nameOf(on)} today. Do not press.`);
         }
       }
+    }
+    // On Naukri the next press sends what is on the profile, whoever presses.
+    const isBeforePress =
+      report.state === 'submitting' || (report.state === 'needs_you' && report.reason === 'send');
+    if (isBeforePress && needsResume && on === task.site) {
+      throw errors.conflict('The resume for this job is not on the profile yet. Do not press.');
     }
     if (on !== task.site) await q.setAppliedOn(tx, userId, id, on);
     if (report.state === 'submitting') {
@@ -623,5 +873,23 @@ export async function getTaskResume(
   const file =
     ready?.version === task.version ? await makeReadyFile(userId, task.roleId, 'pdf') : null;
   if (!file) throw errors.notFound('That application was not found.');
+  return file;
+}
+
+/** The same resume as everybody may read it, for their profile. Only for the browser that has the lease. */
+export async function getTaskProfileResume(
+  userId: number,
+  browserId: number,
+  id: number,
+  now = new Date(),
+): Promise<MadeFile> {
+  const task = await withQueue(userId, now, (tx) => ownTask(tx, userId, id));
+  const file =
+    task.leasedBy === browserId && task.profileVersion !== null
+      ? await makeJobFile(userId, task.roleId)
+      : null;
+  if (!file || file.version !== task.profileVersion) {
+    throw errors.notFound('That application was not found.');
+  }
   return file;
 }

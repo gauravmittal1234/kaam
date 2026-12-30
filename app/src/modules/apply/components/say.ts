@@ -53,6 +53,7 @@ export const NEED: Record<Need, string> = {
   by_hand: 'Send it',
   other_site: 'Apply there',
   changed_page: 'Finish it',
+  resume_not_updated: 'Resume not updated',
   blocked: 'Site said stop',
 };
 export const jobs = (count: number) => (count === 1 ? '1 job' : `${count} jobs`);
