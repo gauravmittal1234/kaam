@@ -15,6 +15,7 @@ import {
 import { postRoleAction, updateRoleAction } from '@/app/actions/hiring';
 import { reach } from '@/components/forms';
 import {
+  ActionBar,
   Button,
   ButtonLink,
   Card,
@@ -694,27 +695,32 @@ export function RoleForm({
         logo={logo}
         isNew={!roleId}
       />
-      <Card className={styles.foot}>
-        <p role="alert" hidden={!error}>
-          {error}
+      {kept.isKept ? (
+        <p className={styles.draft}>
+          <span>Draft kept in this browser</span>
+          {kept.isFound ? null : (
+            <Button size="sm" variant="ghost" onClick={startOver}>
+              Start over
+            </Button>
+          )}
         </p>
+      ) : null}
+      <ActionBar
+        note={
+          error ? (
+            <p className={styles.failed} role="alert">
+              {error}
+            </p>
+          ) : null
+        }
+      >
         <Button type="submit" variant="primary" busy={pending}>
           {roleId ? 'Save changes' : 'Post role'}
         </Button>
         <ButtonLink href={roleId ? `/hiring/roles/${roleId}` : '/hiring/roles'} variant="ghost">
           Cancel
         </ButtonLink>
-        {kept.isKept ? (
-          <span className={styles.draft}>
-            <span>Draft kept in this browser</span>
-            {kept.isFound ? null : (
-              <Button size="sm" variant="ghost" onClick={startOver}>
-                Start over
-              </Button>
-            )}
-          </span>
-        ) : null}
-      </Card>
+      </ActionBar>
     </form>
   );
 }

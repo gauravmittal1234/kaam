@@ -203,3 +203,20 @@
     flex: 1 1 140px;
   }
 }
+
+/* On a phone, until there are some: a line that says they exist, and the way to add them. */
+.unfold {
+  display: none;
+}
+@media (max-width: 640px) {
+  .editor[data-folded] {
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+  }
+  .editor[data-folded] .unfold {
+    display: block;
+  }
+  .editor[data-folded] :is(header p, .add, .library) {
+    display: none;
+  }
+}

@@ -34,6 +34,9 @@ export function QuestionsEditor({
 }) {
   const id = useId();
   const [isOpen, setOpen] = useState(false);
+  /** On a phone they are one line until somebody wants them. */
+  const [isWanted, setWanted] = useState(false);
+  const isFolded = !isWanted && questions.length === 0;
   const isFull = questions.length >= MAX_QUESTIONS;
   const set = (at: number, change: Partial<QuestionInput>) =>
     onChange(questions.map((each, index) => (index === at ? { ...each, ...change } : each)));
@@ -48,7 +51,7 @@ export function QuestionsEditor({
     ({ prompt }) => !questions.some((question) => question.prompt === prompt),
   );
   return (
-    <div className={styles.editor} data-testid="role-questions">
+    <div className={styles.editor} data-folded={isFolded || undefined} data-testid="role-questions">
       <header>
         <h3>
           Questions <span>{questions.length === 0 ? 'Optional' : `${questions.length} of 5`}</span>
@@ -58,6 +61,20 @@ export function QuestionsEditor({
           answer ever turns anybody away by itself.
         </p>
       </header>
+      {isFolded ? (
+        <div className={styles.unfold}>
+          <Button
+            size="sm"
+            onClick={() => {
+              setWanted(true);
+              requestAnimationFrame(() => document.getElementById(`${id}-own`)?.focus());
+            }}
+          >
+            <Icon name="plus" size="sm" />
+            Add questions
+          </Button>
+        </div>
+      ) : null}
       {questions.length > 0 ? (
         <ol className={styles.list}>
           {questions.map((question, index) => (
@@ -88,7 +105,7 @@ export function QuestionsEditor({
         <p className={styles.full}>That is all five. Few questions get better answers.</p>
       ) : (
         <div className={styles.add}>
-          <Button size="sm" onClick={() => add(BLANK)}>
+          <Button id={`${id}-own`} size="sm" onClick={() => add(BLANK)}>
             <Icon name="plus" size="sm" />
             Write your own
           </Button>
