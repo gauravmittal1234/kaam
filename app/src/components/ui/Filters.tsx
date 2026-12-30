@@ -44,7 +44,6 @@ export interface Filtering {
 const WAIT_MS = 120;
 /** Longer than this and a list shows its first few, with a field to find the others. */
 const SHORT = 8;
-const MOST = 80;
 
 /** Choices that are tried out: nothing in the list changes until they are applied. */
 function useDraft({ picked, counts, total, countFor }: Filtering) {
@@ -94,6 +93,7 @@ function Foot({
     <>
       <Button
         variant="ghost"
+        className={styles.none}
         disabled={countSet(groups, draft.now) === 0}
         onClick={() => draft.change(withoutGroups(groups, draft.now))}
       >
@@ -101,6 +101,7 @@ function Foot({
       </Button>
       <Button
         variant="primary"
+        className={styles.show}
         onClick={() => {
           const next = draft.now;
           onDone();
@@ -123,12 +124,14 @@ function PillButton({
   icon,
   text,
   isOn,
+  isSort,
 }: {
   id: string;
   name: string;
   icon?: IconName | undefined;
   text: { first: string; more: number } | null;
   isOn: boolean;
+  isSort?: boolean | undefined;
 }) {
   return (
     <button
@@ -142,7 +145,11 @@ function PillButton({
       {text ? (
         <>
           <span>
-            <span className="visually-hidden">{name}: </span>
+            {isSort ? (
+              <span className={styles.says}>Sort: </span>
+            ) : (
+              <span className="visually-hidden">{name}: </span>
+            )}
             {text.first}
           </span>
           {text.more > 0 ? (
@@ -166,14 +173,14 @@ function Pill({
   filtering,
   icon,
   isAtEnd,
-  saysAlways,
+  isSort,
 }: {
   part: FilterPart;
   filtering: Filtering;
   icon?: IconName;
   isAtEnd?: boolean;
-  /** Its answer stands on it also while it is the usual one: an order. */
-  saysAlways?: boolean;
+  /** An order: its answer stands on it also while it is the usual one. */
+  isSort?: boolean;
 }) {
   const id = useId();
   const panel = useRef<HTMLDivElement>(null);
@@ -182,7 +189,7 @@ function Pill({
   const on = pillText(groups, filtering.picked);
   const [first] = groups;
   const usual =
-    saysAlways && first
+    isSort && first
       ? {
           first:
             first.options?.find(({ value }) => chosenIn(first, filtering.picked).includes(value))
@@ -198,7 +205,14 @@ function Pill({
   }
   return (
     <>
-      <PillButton id={id} name={name} icon={icon} text={on ?? usual} isOn={on !== null} />
+      <PillButton
+        id={id}
+        name={name}
+        icon={icon}
+        text={on ?? usual}
+        isOn={on !== null}
+        isSort={isSort}
+      />
       <div
         ref={panel}
         id={id}
@@ -212,7 +226,7 @@ function Pill({
         }}
       >
         <div className={styles.body}>
-          <Groups groups={groups} draft={draft} />
+          <Groups groups={groups} draft={draft} find={part.find} />
           {note ? <p className={styles.note}>{note}</p> : null}
         </div>
         <footer>
@@ -334,7 +348,12 @@ function Part({ part, draft }: { part: FilterPart; draft: Draft }) {
   return (
     <section aria-label={part.name}>
       <h3>{part.name}</h3>
-      <Groups groups={part.groups} draft={draft} isAlone={part.groups.length === 1} />
+      <Groups
+        groups={part.groups}
+        draft={draft}
+        find={part.find}
+        isAlone={part.groups.length === 1}
+      />
       {part.note ? <p className={styles.note}>{part.note}</p> : null}
     </section>
   );
@@ -349,7 +368,33 @@ export function SortPill({ sort, filtering }: { sort: FilterGroup; filtering: Fi
         filtering={filtering}
         icon="sort"
         isAtEnd
-        saysAlways
+        isSort
+      />
+    </div>
+  );
+}
+
+function Find({
+  label,
+  hint,
+  value,
+  onChange,
+}: {
+  label: string;
+  hint: string;
+  value: string;
+  onChange: (value: string) => void;
+}) {
+  return (
+    <div className={styles.find}>
+      <Icon name="search" size="sm" />
+      <input
+        type="search"
+        aria-label={label}
+        placeholder={hint}
+        value={value}
+        onChange={(event) => onChange(event.target.value)}
+        onKeyDown={(event: KeyboardEvent) => event.key === 'Enter' && event.preventDefault()}
       />
     </div>
   );
@@ -358,16 +403,27 @@ export function SortPill({ sort, filtering }: { sort: FilterGroup; filtering: Fi
 function Groups({
   groups,
   draft,
+  find,
   isAlone,
 }: {
   groups: FilterGroup[];
   draft: Draft;
+  find?: string | undefined;
   /** The heading over it says what it is: its own name is only heard. */
   isAlone?: boolean;
 }) {
-  return groups.map((group) => (
+  const [typed, setTyped] = useState('');
+  const wanted = typed.trim().toLowerCase();
+  const isFoundNowhere =
+    wanted !== '' &&
+    groups.every(
+      (group) =>
+        findIn(group, offeredIn(group, draft.counts[group.key] ?? {}, []), wanted).length === 0,
+    );
+  const choices = groups.map((group) => (
     <Choices
       key={group.key}
+      shared={find === undefined ? undefined : wanted}
       group={group}
       counts={draft.counts[group.key] ?? {}}
       chosen={chosenIn(group, draft.now)}
@@ -375,19 +431,39 @@ function Groups({
       onChange={(values) => draft.change({ ...draft.now, [group.key]: values })}
     />
   ));
+  if (find === undefined) return choices;
+  return (
+    <>
+      <Find label={find} hint={find} value={typed} onChange={setTyped} />
+      {choices}
+      {isFoundNowhere ? <p className={styles.note}>Nothing here has that name.</p> : null}
+    </>
+  );
 }
+
+const findIn = <Option extends FilterOption>(
+  group: FilterGroup,
+  options: Option[],
+  wanted: string,
+): Option[] =>
+  options.filter((option) =>
+    `${option.label} ${group.sectionOf?.(option.value) ?? ''}`.toLowerCase().includes(wanted),
+  );
 
 function Choices({
   group,
   counts,
   chosen,
   isAlone,
+  shared,
   onChange,
 }: {
   group: FilterGroup;
   counts: Record<string, number>;
   chosen: string[];
   isAlone?: boolean | undefined;
+  /** What the one field over all the groups looks for. Without one a long group has its own. */
+  shared?: string | undefined;
   onChange: (values: string[]) => void;
 }) {
   const name = useId();
@@ -395,12 +471,11 @@ function Choices({
   const [isWhole, setWhole] = useState(false);
   const all = offeredIn(group, counts, chosen);
   if (all.length === 0) return null;
-  const wanted = typed.trim().toLowerCase();
-  const found = all.filter((option) =>
-    `${option.label} ${group.sectionOf?.(option.value) ?? ''}`.toLowerCase().includes(wanted),
-  );
+  const wanted = shared ?? typed.trim().toLowerCase();
+  const found = findIn(group, all, wanted);
+  if (shared && found.length === 0) return null;
   const isLong = all.length > SHORT + 1;
-  const shown = isLong && !wanted && !isWhole ? found.slice(0, SHORT) : found.slice(0, MOST);
+  const shown = isLong && !wanted && !isWhole ? found.slice(0, SHORT) : found;
   const isMany = group.kind === 'many';
   const pick = (value: string) =>
     onChange(
@@ -429,18 +504,13 @@ function Choices({
   return (
     <fieldset className={styles.group}>
       <legend className={isAlone ? 'visually-hidden' : undefined}>{group.legend}</legend>
-      {isLong ? (
-        <div className={styles.find}>
-          <Icon name="search" size="sm" />
-          <input
-            type="search"
-            aria-label={`Find in ${group.legend.toLowerCase()}`}
-            placeholder={`Find in ${all.length}`}
-            value={typed}
-            onChange={(event) => setTyped(event.target.value)}
-            onKeyDown={(event: KeyboardEvent) => event.key === 'Enter' && event.preventDefault()}
-          />
-        </div>
+      {isLong && shared === undefined ? (
+        <Find
+          label={`Find in ${group.legend.toLowerCase()}`}
+          hint={`Find in ${all.length}`}
+          value={typed}
+          onChange={setTyped}
+        />
       ) : null}
       {group.any && !wanted
         ? row({ value: '', label: group.any }, chosen.length === 0, () => onChange([]))
@@ -453,7 +523,9 @@ function Choices({
           )}
         </div>
       ))}
-      {found.length === 0 ? <p className={styles.note}>Nothing here has that name.</p> : null}
+      {found.length === 0 && shared === undefined ? (
+        <p className={styles.note}>Nothing here has that name.</p>
+      ) : null}
       {isLong && !wanted && !isWhole ? (
         <Button size="sm" variant="tonal" onClick={() => setWhole(true)}>
           Show all {all.length}

@@ -3,6 +3,7 @@ import { otherSearches } from '@/lib/title-words';
 import type { OwnScore } from '@/modules/matching';
 import { plainWords, type Catalogue, type CatalogueJob } from './catalogue';
 import {
+  countryOf,
   MANY,
   PAY_FLOORS,
   POSTED_DAYS,
@@ -86,10 +87,6 @@ const VALUES: Record<ManyKey, (job: CatalogueJob) => readonly string[]> = {
 };
 
 const isPlaceKey = (key: ManyKey) => key === 'city' || key === 'country';
-
-/** The country of a city as the filter writes it: "London, United Kingdom", or "Pune". */
-export const countryOf = (city: string): string =>
-  city.includes(', ') ? city.slice(city.lastIndexOf(', ') + 2) : 'India';
 
 export function searchJobs(
   catalogue: Catalogue,

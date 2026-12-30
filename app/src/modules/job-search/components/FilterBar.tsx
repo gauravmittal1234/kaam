@@ -16,6 +16,7 @@ import {
 import { ENGAGEMENT_LABEL, ENGAGEMENTS } from '@/lib/engagement';
 import { shownName } from '@/lib/shown-name';
 import {
+  countryOf,
   FAMILY_LABEL,
   JOB_SORTS,
   MANY,
@@ -100,9 +101,12 @@ const SORT: FilterGroup = {
 const plain = (values: readonly string[]): FilterOption[] =>
   values.map((value) => ({ value, label: value }));
 
+const indiaFirst = (country: string) => (country === 'India' ? 0 : 1);
+
 const partsOf = ({ companies, levels, stages, sizes }: Choices): FilterPart[] => [
   {
     name: 'Place',
+    find: 'Find a country or a city',
     groups: [
       {
         key: 'where',
@@ -121,7 +125,15 @@ const partsOf = ({ companies, levels, stages, sizes }: Choices): FilterPart[] =>
         kind: 'many',
         options: [{ value: '1', label: 'Remote' }],
       },
-      { key: 'city', legend: 'City', kind: 'many' },
+      { key: 'country', legend: 'Country', kind: 'many', rankOf: indiaFirst },
+      {
+        key: 'city',
+        legend: 'City',
+        kind: 'many',
+        nameOf: (city) => city.replace(/, [^,]+$/, ''),
+        sectionOf: countryOf,
+        rankOf: (city) => indiaFirst(countryOf(city)),
+      },
     ],
   },
   {
@@ -154,7 +166,12 @@ const partsOf = ({ companies, levels, stages, sizes }: Choices): FilterPart[] =>
   {
     name: 'Kind of work',
     groups: [
-      { key: 'kind', legend: 'Field', kind: 'many', nameOf: (value) => FAMILY_LABEL[value] ?? value },
+      {
+        key: 'kind',
+        legend: 'Field',
+        kind: 'many',
+        nameOf: (value) => FAMILY_LABEL[value] ?? value,
+      },
       {
         key: 'work',
         legend: 'Terms',
@@ -232,9 +249,7 @@ export function FilterBar({
   choices: Choices;
 }) {
   const filtering = useFiltering(filters, counts, total);
-  return (
-    <FilterRow label="Filters" parts={partsOf(choices)} sort={SORT} filtering={filtering} />
-  );
+  return <FilterRow label="Filters" parts={partsOf(choices)} sort={SORT} filtering={filtering} />;
 }
 
 /** How the list is ordered. */

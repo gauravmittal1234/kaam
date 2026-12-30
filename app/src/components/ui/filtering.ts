@@ -25,6 +25,8 @@ export interface FilterGroup {
   any?: string;
   /** Offered in the order given, and also where it would find nothing. */
   isFixed?: boolean;
+  /** Without `options`: those with a lower number first, whatever they find. */
+  rankOf?: (value: string) => number;
   /** The heading a choice stands under, such as the country of a city. */
   sectionOf?: (value: string) => string | undefined;
   /** No numbers beside the choices: an order leaves nobody out. */
@@ -36,6 +38,8 @@ export interface FilterPart {
   name: string;
   groups: FilterGroup[];
   note?: string;
+  /** One field that finds in all the groups at once, with what it says inside. */
+  find?: string;
   /** Only among all the filters. */
   isTucked?: boolean;
 }
@@ -89,7 +93,11 @@ export function offeredIn(
   const all = [...new Set([...values, ...chosen])]
     .map((value) => ({ ...labelOf(group, value), count: counts[value] ?? 0 }))
     .filter(({ value, count }) => group.isFixed || count > 0 || chosen.includes(value));
+  const rank = (value: string) => group.rankOf?.(value) ?? 0;
   return group.options
     ? all
-    : all.sort((a, b) => b.count - a.count || a.label.localeCompare(b.label));
+    : all.sort(
+        (a, b) =>
+          rank(a.value) - rank(b.value) || b.count - a.count || a.label.localeCompare(b.label),
+      );
 }

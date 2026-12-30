@@ -193,25 +193,29 @@ export default async function AllJobsPage({
               <UpdateSearch id={kept.id} name={kept.name} query={search} />
             ) : null}
             {!isPlain && found.total > 0 && !searches.some((each) => each.query === search) ? (
-              <SaveSearch isPill query={search} suggested={describeSearch(filters, label.company)} />
+              <SaveSearch
+                isPill
+                query={search}
+                suggested={describeSearch(filters, label.company)}
+              />
             ) : null}
           </div>
-        <div className={styles.keptRow}>
-          <KeptSearches
-            searches={searches.map((each) => ({
-              id: each.id,
-              name: each.name,
-              href: `/jobs${toQuery(fromQuery(each.query), { saved: each.id })}`,
-              email: each.email,
-              isPaused: each.isPaused,
-              newCount: each.newCount,
-              total: each.total,
-            }))}
-            currentId={kept?.id ?? null}
-            followEmail={followEmail}
-            followedCount={viewer.followed.size}
-          />
-        </div>
+          <div className={styles.keptRow}>
+            <KeptSearches
+              searches={searches.map((each) => ({
+                id: each.id,
+                name: each.name,
+                href: `/jobs${toQuery(fromQuery(each.query), { saved: each.id })}`,
+                email: each.email,
+                isPaused: each.isPaused,
+                newCount: each.newCount,
+                total: each.total,
+              }))}
+              currentId={kept?.id ?? null}
+              followEmail={followEmail}
+              followedCount={viewer.followed.size}
+            />
+          </div>
           <SortMenu filters={filters} counts={found.counts} total={found.total} />
         </Strip>
 

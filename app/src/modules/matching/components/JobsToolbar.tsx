@@ -83,6 +83,8 @@ const fromPicked = (picked: Picked, filters: MatchFilters): MatchFilters => ({
   sort: picked.sort?.[0] === 'newest' ? 'newest' : 'best',
   page: 1,
 });
+/** Those with a pill of their own: it says them, so no chip has to. */
+const IN_PILLS: string[] = ['city', 'remoteOnly', 'postedWithinDays'];
 const plain = (values: readonly string[]) => values.map((value) => ({ value, label: value }));
 
 const partsOf = (choices: FilterChoices): FilterPart[] => [
@@ -128,6 +130,7 @@ const partsOf = (choices: FilterChoices): FilterPart[] => [
   },
   {
     name: 'Company',
+    isTucked: true,
     note: 'Roles are left out when their posting or company does not say this.',
     groups: [
       { key: 'industry', legend: 'Industry', kind: 'one', any: 'Any industry' },
@@ -205,9 +208,7 @@ export function JobsToolbar({
     noun: ['job', 'jobs'],
     isPending,
     countFor: async (next) => {
-      const found = await reach(() =>
-        countMatchesAction(filtersToQuery(fromPicked(next, shown))),
-      );
+      const found = await reach(() => countMatchesAction(filtersToQuery(fromPicked(next, shown))));
       return found.ok ? found : null;
     },
     onApply: (next) => go(fromPicked(next, shown)),
@@ -282,12 +283,12 @@ export function JobsToolbar({
               {isOn.map((each) => (
                 <On
                   key={each.facet}
-                  isInPill={each.facet !== 'engagement'}
+                  isInPill={IN_PILLS.includes(each.facet)}
                   label={each.label}
                   href={`/matches${filtersToQuery(filters, withoutFacet(each.facet))}`}
                 />
               ))}
-              <li data-in-pill={(isOn.length < 2 && !filters.search) || undefined}>
+              <li data-in-pill>
                 <Link href={clear} scroll={false} className={styles.clear}>
                   Clear
                 </Link>

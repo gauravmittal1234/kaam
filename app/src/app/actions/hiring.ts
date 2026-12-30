@@ -2,17 +2,20 @@
 
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
-import { clientAddress, setApplicantSearch } from '@/lib/auth';
+import { clientAddress, readApplicantSearch, setApplicantSearch } from '@/lib/auth';
 import { errors } from '@/lib/errors';
 import {
   addCompanyWebsite,
   addNote,
+  APPLICATION_STAGES,
   confirmBySignIn,
   confirmWorkEmailCode,
   findForCompany,
   leaveCompany,
+  listApplicants,
   markHiringThreadSeen,
   moveStage,
+  narrowingFrom,
   postRole,
   requestWorkEmailCode,
   saveCompanyFacts,
@@ -149,6 +152,27 @@ export async function leaveCompanyAction(): Promise<ActionResult> {
     await leaveCompany(actor);
     refresh(['/hiring/verify']);
     return {};
+  });
+}
+
+const countSchema = z.object({
+  roleId: z.number().int().positive().max(2_147_483_647).nullable(),
+  stage: z.enum(APPLICATION_STAGES).nullable(),
+  narrowing: z.record(z.string().max(20), z.string().max(80)),
+});
+
+/** How many of the company's own applicants these filters would show, before they are applied. */
+export async function countApplicantsAction(
+  asked: unknown,
+): Promise<ActionResult<{ total: number }>> {
+  return asVerifiedHiring('hiring.count_failed', async (actor) => {
+    const { roleId, stage, narrowing } = parse(countSchema, asked, 'Check the filters.');
+    const { items } = await listApplicants(actor, {
+      roleId: roleId ?? undefined,
+      stage: stage ?? undefined,
+      narrowing: narrowingFrom(narrowing, await readApplicantSearch()),
+    });
+    return { total: items.length };
   });
 }
 

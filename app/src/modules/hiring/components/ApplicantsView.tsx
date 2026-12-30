@@ -111,6 +111,11 @@ export function ApplicantsView({
       </Stack>
     );
   }
+  const hasFilters =
+    list.everyone >= NARROW_FROM ||
+    (list.everyone > 1 && list.choices.answers.length > 0) ||
+    isCut ||
+    place.narrowing.sort !== 'waiting';
   const toolbar = (
     <>
       {top}
@@ -152,6 +157,7 @@ export function ApplicantsView({
             </Tucked>
           }
         />
+        {/* A phone: the role and the stage, each as one choice. */}
         <div className={styles.choose}>
           {list.roles.length > 1 || place.roleId !== null ? (
             <RoleFilter roles={list.roles} place={place} />
@@ -176,11 +182,10 @@ export function ApplicantsView({
             options={stageOptions(list, place)}
           />
         ) : null}
-        {list.everyone >= NARROW_FROM ||
-        (list.everyone > 1 && list.choices.answers.length > 0) ||
-        isCut ||
-        place.narrowing.sort !== 'waiting' ? (
+        {hasFilters || list.roles.length > 1 || place.roleId !== null ? (
           <ApplicantFilters
+            isRoleOnly={!hasFilters}
+            roles={list.roles}
             place={place}
             choices={list.choices}
             shown={list.items.length}
