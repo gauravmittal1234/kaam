@@ -262,7 +262,7 @@ function Preview({ draft, step }: { draft: ProfileDraft; step: number }) {
   const taught = schools.filter((school) => !isBlankSchool(school));
   return (
     <aside className={styles.preview} aria-label="Your resume so far">
-      <div className={styles.sheet}>
+      <div className={styles.sheet} data-page-first>
         <header data-now={step === 0 || undefined}>
           {about.fullName.trim() ? <p className={styles.name}>{about.fullName}</p> : blank(1)}
           {about.headline.trim() || about.location.trim() ? (

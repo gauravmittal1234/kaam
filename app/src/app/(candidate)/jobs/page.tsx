@@ -278,7 +278,13 @@ export default async function AllJobsPage({
                 </Popover>
               </div>
             </div>
-            <aside key={picked} className={jobStyles.pane} aria-label="The job" tabIndex={0}>
+            <aside
+              key={picked}
+              className={jobStyles.pane}
+              aria-label="The job"
+              tabIndex={0}
+              data-page-first
+            >
               <Suspense fallback={<PaneLoading />}>
                 <RoleDetail userId={user.id} roleId={picked!} inPane />
               </Suspense>

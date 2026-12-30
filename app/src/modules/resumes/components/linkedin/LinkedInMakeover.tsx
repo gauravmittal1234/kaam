@@ -525,6 +525,7 @@ function Preview({
     <div
       ref={page}
       className={styles.preview}
+      data-page-first
       role="region"
       aria-label="Preview of your profile"
       aria-busy={isWriting}

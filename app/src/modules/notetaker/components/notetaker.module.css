@@ -481,7 +481,6 @@
   }
   .wordsIn {
     overflow-y: auto;
-    overscroll-behavior: contain;
   }
   .noteFoot {
     grid-column: 1;
