@@ -362,7 +362,9 @@
   }
 }
 @media (max-width: 640px) {
+  /* Finding one comes first. The picture of them all closes the list. */
   .sky {
+    order: 1;
     margin-inline: calc(-1 * var(--gutter));
     padding: 20px var(--gutter) 16px;
     border-radius: 0;
@@ -388,16 +390,38 @@
     scrollbar-width: none;
   }
   .row {
-    grid-template-columns: 48px minmax(0, 1fr);
+    grid-template-columns: 48px minmax(0, 1fr) 44px;
     gap: 6px 12px;
     padding: 16px;
     align-items: start;
   }
+  .jobs small {
+    display: none;
+  }
+  /* A bell: pressed, it is full. Its words are read out. */
   .follow {
-    grid-column: 2;
-    grid-row: auto;
-    justify-self: start;
-    margin-top: 6px;
+    grid-column: 3;
+    grid-row: 1;
+    align-self: start;
+    margin: -8px -8px 0 0;
+  }
+  .follow button {
+    width: 44px;
+    min-height: 44px;
+    padding: 0;
+    overflow: hidden;
+    border-color: transparent;
+    background: none;
+    box-shadow: none;
+    font-size: 0;
+    gap: 0;
+  }
+  .follow button[aria-pressed='true'] {
+    color: var(--ind);
+  }
+  .follow button svg {
+    width: 20px;
+    height: 20px;
   }
 }
 @media (prefers-reduced-motion: reduce) {

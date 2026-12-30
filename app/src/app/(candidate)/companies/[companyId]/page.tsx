@@ -13,6 +13,7 @@ import {
   Popover,
   Stack,
   StatusPage,
+  Fold,
 } from '@/components/ui';
 import { Fit } from '@/components/job-card';
 import { requirePageUser } from '@/lib/auth';
@@ -321,30 +322,32 @@ export default async function CompanyPageRoute({ params }: Props) {
               own={(profile?.skills ?? []).map((skill) => skill.name)}
               hasProfile={profile !== null}
             />
-            <Card data-testid="answers">
-              <CardHeader title="Does it answer?" />
-              <div className={styles.body}>
-                {rate ? (
-                  <>
-                    <Dots answered={rate.answered} people={rate.people} />
-                    <p className={styles.said}>{rateText(rate)}</p>
-                    <small>{datesText(rate)}, on Rolish</small>
-                  </>
-                ) : (
-                  <p className={styles.quiet}>
-                    Not known yet. It shows once {PEOPLE_NEEDED} people have written to them through
-                    Rolish and each has had {GRACE_DAYS} days for an answer.
-                  </p>
-                )}
-                <Popover label="How this is counted">
-                  <ul className={styles.how}>
-                    {HOW_IT_IS_COUNTED.map((line) => (
-                      <li key={line}>{line}</li>
-                    ))}
-                  </ul>
-                </Popover>
-              </div>
-            </Card>
+            <Fold title="Does it answer?">
+              <Card data-testid="answers">
+                <CardHeader title="Does it answer?" />
+                <div className={styles.body}>
+                  {rate ? (
+                    <>
+                      <Dots answered={rate.answered} people={rate.people} />
+                      <p className={styles.said}>{rateText(rate)}</p>
+                      <small>{datesText(rate)}, on Rolish</small>
+                    </>
+                  ) : (
+                    <p className={styles.quiet}>
+                      Not known yet. It shows once {PEOPLE_NEEDED} people have written to them
+                      through Rolish and each has had {GRACE_DAYS} days for an answer.
+                    </p>
+                  )}
+                  <Popover label="How this is counted">
+                    <ul className={styles.how}>
+                      {HOW_IT_IS_COUNTED.map((line) => (
+                        <li key={line}>{line}</li>
+                      ))}
+                    </ul>
+                  </Popover>
+                </div>
+              </Card>
+            </Fold>
             {known.companyKey !== null && known.total === 0 ? (
               <div className={styles.nobody}>
                 <p>
@@ -528,39 +531,41 @@ function Pay({ pay, total }: { pay: PaySeen | null; total: number }) {
   const at = (value: number) => Math.round((1000 * (value - least)) / (most - least)) / 10;
   const shown = pay.jobs.slice(0, PAY_SHOWN);
   return (
-    <Card data-testid="pay-seen">
-      <CardHeader title="Pay in its postings" />
-      <div className={styles.body}>
-        <p className={styles.range}>
-          <Money min={pay.low} max={pay.top} />
-          <span> a year</span>
-        </p>
-        <ul className={styles.pays}>
-          {shown.map((job) => (
-            <li key={job.id}>
-              <Link href={`/matches/${job.id}`}>{job.title}</Link>
-              <span>
-                <Money min={job.low} max={job.top} />
-              </span>
-              <svg aria-hidden="true" width="100%" height="8">
-                <rect width="100%" height="8" rx="4" data-track="" />
-                <rect
-                  x={`${at(job.low)}%`}
-                  width={`${Math.max(2, at(job.top) - at(job.low))}%`}
-                  height="8"
-                  rx="4"
-                />
-              </svg>
-            </li>
-          ))}
-        </ul>
-        <small>
-          Stated in {pay.jobs.length} of its {many(total, 'open posting')}
-          {pay.jobs.length > shown.length ? `, the ${shown.length} highest shown` : ''}. Posted{' '}
-          {day(pay.from) === day(pay.to) ? day(pay.to) : `${day(pay.from)} to ${day(pay.to)}`}.
-        </small>
-      </div>
-    </Card>
+    <Fold title="Pay in its postings">
+      <Card data-testid="pay-seen">
+        <CardHeader title="Pay in its postings" />
+        <div className={styles.body}>
+          <p className={styles.range}>
+            <Money min={pay.low} max={pay.top} />
+            <span> a year</span>
+          </p>
+          <ul className={styles.pays}>
+            {shown.map((job) => (
+              <li key={job.id}>
+                <Link href={`/matches/${job.id}`}>{job.title}</Link>
+                <span>
+                  <Money min={job.low} max={job.top} />
+                </span>
+                <svg aria-hidden="true" width="100%" height="8">
+                  <rect width="100%" height="8" rx="4" data-track="" />
+                  <rect
+                    x={`${at(job.low)}%`}
+                    width={`${Math.max(2, at(job.top) - at(job.low))}%`}
+                    height="8"
+                    rx="4"
+                  />
+                </svg>
+              </li>
+            ))}
+          </ul>
+          <small>
+            Stated in {pay.jobs.length} of its {many(total, 'open posting')}
+            {pay.jobs.length > shown.length ? `, the ${shown.length} highest shown` : ''}. Posted{' '}
+            {day(pay.from) === day(pay.to) ? day(pay.to) : `${day(pay.from)} to ${day(pay.to)}`}.
+          </small>
+        </div>
+      </Card>
+    </Fold>
   );
 }
 
@@ -587,34 +592,36 @@ function Skills({
     has.has(skill.toLowerCase()) || own.some((each) => each.toLowerCase() === skill.toLowerCase());
   const count = asked.filter((each) => isOwn(each.skill)).length;
   return (
-    <Card data-testid="skills-asked">
-      <CardHeader
-        title="What its postings ask for"
-        subtitle={hasProfile ? `You have ${count} of these ${asked.length}` : undefined}
-      />
-      <ul className={styles.skills}>
-        {asked.map(({ skill, count: times }) => (
-          <li key={skill} data-own={isOwn(skill) || undefined}>
-            <svg aria-hidden="true" width="100%" height="100%">
-              <rect width={`${Math.round((100 * times) / most)}%`} height="100%" rx="6" />
-            </svg>
-            <span>
-              {skill}
-              {isOwn(skill) ? (
-                <>
-                  <Icon name="check" size="sm" />
-                  <span className="visually-hidden">, in your profile</span>
-                </>
-              ) : null}
-            </span>
-            <b>
-              {times}
-              <span className="visually-hidden"> of {jobs.length} postings</span>
-            </b>
-          </li>
-        ))}
-      </ul>
-    </Card>
+    <Fold title="What its postings ask for">
+      <Card data-testid="skills-asked">
+        <CardHeader
+          title="What its postings ask for"
+          subtitle={hasProfile ? `You have ${count} of these ${asked.length}` : undefined}
+        />
+        <ul className={styles.skills}>
+          {asked.map(({ skill, count: times }) => (
+            <li key={skill} data-own={isOwn(skill) || undefined}>
+              <svg aria-hidden="true" width="100%" height="100%">
+                <rect width={`${Math.round((100 * times) / most)}%`} height="100%" rx="6" />
+              </svg>
+              <span>
+                {skill}
+                {isOwn(skill) ? (
+                  <>
+                    <Icon name="check" size="sm" />
+                    <span className="visually-hidden">, in your profile</span>
+                  </>
+                ) : null}
+              </span>
+              <b>
+                {times}
+                <span className="visually-hidden"> of {jobs.length} postings</span>
+              </b>
+            </li>
+          ))}
+        </ul>
+      </Card>
+    </Fold>
   );
 }
 

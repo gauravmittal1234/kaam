@@ -613,3 +613,15 @@
     animation: none;
   }
 }
+/* A phone: who, and what to ask about. The rest is on their page. */
+@media (max-width: 640px) {
+  .says {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    overflow: hidden;
+  }
+  .speaks {
+    display: none;
+  }
+}

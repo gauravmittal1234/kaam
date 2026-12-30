@@ -152,7 +152,11 @@ export function KeptSearches({
   }, [currentId]);
   if (searches.length === 0 && followedCount === 0) return null;
   return (
-    <section className={styles.kept} aria-label="Your searches">
+    <section
+      className={styles.kept}
+      aria-label="Your searches"
+      data-kept={searches.length > 0 || undefined}
+    >
       <h2>{searches.length > 0 ? 'Your searches' : 'Companies you follow'}</h2>
       <ul>
         {searches
@@ -176,7 +180,7 @@ export function KeptSearches({
       </ul>
       <Button size="sm" variant="ghost" aria-haspopup="dialog" onClick={() => setOpen(true)}>
         <Icon name="bell" size="sm" />
-        Manage
+        <span className={styles.word}>Manage</span>
       </Button>
       <Drawer title="Your searches and alerts" isOpen={isOpen} onClose={() => setOpen(false)}>
         <div className={styles.manage}>

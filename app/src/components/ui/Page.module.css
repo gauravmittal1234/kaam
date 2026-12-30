@@ -123,8 +123,55 @@
     grid-row: auto;
   }
 }
+@media (max-width: 640px) {
+  .headIn {
+    align-items: center;
+    gap: 12px;
+    min-height: 44px;
+  }
+  /* The title and what it offers share a row; the line under them has its whole width. */
+  .headIn:has(.titles p) > .titles {
+    display: contents;
+  }
+  .headIn:has(.titles p) h1 {
+    flex: 1 1 140px;
+    min-width: 0;
+  }
+  .headIn .titles p {
+    order: 2;
+    flex: 1 0 100%;
+    margin-top: -4px;
+  }
+}
 @media (max-width: 960px) {
   .back {
     min-height: 44px;
+  }
+}
+/* One header on a phone, not two: the way back stands in the top bar, where the logo was.
+   A pane that fills the screen has hidden that bar, and keeps its own. */
+@media (max-width: 640px) {
+  :global(body):not(:has([data-fill][data-open])) .back {
+    position: fixed;
+    top: 0;
+    left: calc(var(--gutter) - 8px);
+    z-index: 30;
+    max-width: calc(100vw - 148px);
+    height: var(--nav-h);
+    margin: 0;
+    padding: 0 8px 0 4px;
+    gap: 8px;
+    font: 600 16px/24px var(--body);
+    color: var(--ink);
+  }
+  .back > svg {
+    flex: none;
+    width: 20px;
+    height: 20px;
+  }
+  .back > span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
 }

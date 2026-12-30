@@ -5,15 +5,15 @@ import {
   Badge,
   ButtonLink,
   Card,
-  CardHeader,
   CompanyMark,
+  Frame,
   Icon,
   PageHeader,
   Popover,
   Stack,
   TabRow,
-  type IconName,
 } from '@/components/ui';
+import { Room, RoomItem, Rooms } from '@/modules/accounts/components';
 import { formatDay, plural } from '../format';
 import { IN_REVIEW } from '../types';
 import type { HiringAccount, TeamMember } from '../verify';
@@ -29,29 +29,74 @@ import {
 import styles from './settings.module.css';
 
 const PAGES = [
-  { href: '/hiring/verify', label: 'Company', icon: 'briefcase' },
-  { href: '/hiring/team', label: 'Team', icon: 'people' },
-  { href: '/hiring/account', label: 'Your account', icon: 'user' },
-] as const satisfies { href: string; label: string; icon: IconName }[];
+  { href: '/hiring/verify', label: 'Company' },
+  { href: '/hiring/team', label: 'Team' },
+  { href: '/hiring/account', label: 'You' },
+] as const;
 
-/** The company, its team and the person's own account: one place, with a list at the side. */
+type Standing = NonNullable<HiringAccount['company']>;
+
+function StandingBadge({ isDeclined, isOnHold, isReviewed }: Standing) {
+  if (isDeclined) return <Badge tone="red">Not accepted by Rolish</Badge>;
+  if (isOnHold) return <Badge tone="amber">On hold</Badge>;
+  return isReviewed ? (
+    <Badge tone="green">Reviewed by Rolish</Badge>
+  ) : (
+    <Badge tone="amber">Not reviewed yet</Badge>
+  );
+}
+
+/**
+ * The company, its team and the person's own account: one place under one head, so that whose
+ * page it is and whom they act for are never apart. Without a company only the parts are shown.
+ */
 export function CompanyFrame({
   current,
+  company = null,
+  logo,
+  actions,
   children,
+  ...rest
 }: {
   current: (typeof PAGES)[number]['href'];
+  company?: Standing | null;
+  logo?: string | null;
+  /** Beside the company's name. */
+  actions?: ReactNode;
   children: ReactNode;
+  'data-testid'?: string;
 }) {
+  const parts = (
+    <TabRow label="Company and account" current={current} className={styles.pages}>
+      {PAGES.map(({ href, label }) => (
+        <Link key={href} href={href} aria-current={href === current ? 'page' : undefined}>
+          {label}
+        </Link>
+      ))}
+    </TabRow>
+  );
+  const Name = current === '/hiring/verify' ? 'h1' : 'p';
   return (
-    <div className={styles.frame}>
-      <TabRow label="Company and account" current={current} className={styles.pages}>
-        {PAGES.map(({ href, label, icon }) => (
-          <Link key={href} href={href} aria-current={href === current ? 'page' : undefined}>
-            <Icon name={icon} size="sm" />
-            {label}
-          </Link>
-        ))}
-      </TabRow>
+    <div className={styles.frame} data-testid={rest['data-testid']}>
+      {company ? (
+        <Card className={styles.cover}>
+          <div className={styles.band} aria-hidden="true" />
+          <div className={styles.company} data-compact={Name === 'p' || undefined}>
+            <CompanyMark name={company.name} size="xl" logo={logo} />
+            <div>
+              <Name className={styles.companyName}>{company.name}</Name>
+              <p className={styles.standing}>
+                <StandingBadge {...company} />
+                {company.domain ? <span>{company.domain}</span> : null}
+              </p>
+            </div>
+            {actions ? <div className={styles.side}>{actions}</div> : null}
+          </div>
+          {parts}
+        </Card>
+      ) : (
+        parts
+      )}
       <div className={styles.main}>{children}</div>
     </div>
   );
@@ -187,18 +232,6 @@ function Held({ name, domain, status }: NonNullable<HiringAccount['held']>) {
 
 // --- the company ----------------------------------------------------------------------
 
-type Standing = NonNullable<HiringAccount['company']>;
-
-function StandingBadge({ isDeclined, isOnHold, isReviewed }: Standing) {
-  if (isDeclined) return <Badge tone="red">Not accepted by Rolish</Badge>;
-  if (isOnHold) return <Badge tone="amber">On hold</Badge>;
-  return isReviewed ? (
-    <Badge tone="green">Reviewed by Rolish</Badge>
-  ) : (
-    <Badge tone="amber">Not reviewed yet</Badge>
-  );
-}
-
 /** The company as candidates see it, and the person's own place in it. */
 export function CompanyView({
   account,
@@ -225,7 +258,29 @@ export function CompanyView({
   if (!company) return <VerifyFirst title="Your work email" account={account} />;
   const isWaiting = !company.isReviewed && !company.isOnHold && !company.isDeclined;
   return (
-    <CompanyFrame current="/hiring/verify">
+    <CompanyFrame
+      current="/hiring/verify"
+      company={company}
+      logo={logo}
+      data-testid="verified-summary"
+      actions={
+        team.length > 0 || own ? (
+          <>
+            {team.length > 0 ? (
+              <Link href="/hiring/team" className={styles.faces}>
+                <span aria-hidden="true">
+                  {team.slice(0, 3).map((member, index) => (
+                    <Avatar key={index} name={member.name} />
+                  ))}
+                </span>
+                {plural(team.length, 'person', 'people')}
+              </Link>
+            ) : null}
+            {own ? <EditCompany facts={own} /> : null}
+          </>
+        ) : null
+      }
+    >
       {held ? <Held {...held} /> : null}
       {recheck?.isDueSoon ? (
         <Card data-testid="recheck">
@@ -243,83 +298,61 @@ export function CompanyView({
           </div>
         </Card>
       ) : null}
-      <div className={styles.main} data-testid="verified-summary">
-        <Card className={styles.cover}>
-          <div className={styles.band} aria-hidden="true" />
-          <div className={styles.company}>
-            <CompanyMark name={company.name} size="xl" logo={logo} />
-            <div>
-              <h1>{company.name}</h1>
-              <p>
-                <StandingBadge {...company} />
-                {company.domain ? <span>{company.domain}</span> : null}
-              </p>
-            </div>
-            <div className={styles.side}>
-              {team.length > 0 ? (
-                <Link href="/hiring/team" className={styles.faces}>
-                  <span aria-hidden="true">
-                    {team.slice(0, 3).map((member, index) => (
-                      <Avatar key={index} name={member.name} />
-                    ))}
-                  </span>
-                  {plural(team.length, 'person', 'people')}
-                </Link>
-              ) : null}
-              {own ? <EditCompany facts={own} /> : null}
-            </div>
-          </div>
-          {facts.length > 0 ? (
-            <dl className={styles.facts}>
-              {facts.map(({ label, value }) => (
-                <div key={label}>
-                  <dt>{label}</dt>
-                  <dd>{value}</dd>
-                </div>
-              ))}
-            </dl>
-          ) : null}
-          {own ? (
-            <div className={styles.site} data-testid="company-about">
-              <div>
-                <h2>What you do</h2>
-                <p>
-                  {own.about ??
-                    'Nothing written yet. Two or three sentences tell a candidate who they would work for.'}
-                  {own.about && !company.isReviewed
-                    ? ' Candidates see this once your company is checked.'
-                    : null}
-                </p>
-              </div>
-            </div>
-          ) : null}
-          {company.isOnHold ? null : (
-            <CompanySite
-              website={website}
-              domain={company.domain}
-              hasLogo={Boolean(logo)}
-              isReviewed={company.isReviewed}
-            />
-          )}
-          {isWaiting ? (
-            <ol className={styles.path}>
-              <li data-done>
-                <b>Work email checked</b>
-                You can post roles now. They are marked “Not reviewed by Rolish”.
-              </li>
-              <li aria-current="step">
-                <b>{IN_REVIEW.title}</b>
-                {IN_REVIEW.text}
-              </li>
-              <li>
-                <b>Candidates can apply</b>
-                Who applies then shows under Applicants.
-              </li>
-            </ol>
-          ) : null}
+      {isWaiting ? (
+        <Card>
+          <ol className={styles.path}>
+            <li data-done>
+              <b>Work email checked</b>
+              You can post roles now. They are marked “Not reviewed by Rolish”.
+            </li>
+            <li aria-current="step">
+              <b>{IN_REVIEW.title}</b>
+              {IN_REVIEW.text}
+            </li>
+            <li>
+              <b>Candidates can apply</b>
+              Who applies then shows under Applicants.
+            </li>
+          </ol>
         </Card>
-        {answers}
-      </div>
+      ) : null}
+      <Card>
+        {own ? (
+          <div className={styles.about} data-testid="company-about">
+            <h2>What you do</h2>
+            {own.about ? (
+              <p>{own.about}</p>
+            ) : (
+              <p data-empty>
+                Nothing written yet. Two or three sentences tell a candidate who they would work
+                for.
+              </p>
+            )}
+            {own.about && !company.isReviewed ? (
+              <small>Candidates see this once your company is checked.</small>
+            ) : null}
+          </div>
+        ) : null}
+        {facts.length > 0 ? (
+          <dl className={styles.facts}>
+            {facts.map(({ label, value }) => (
+              <div key={label}>
+                <dt>{label}</dt>
+                <dd>{value}</dd>
+              </div>
+            ))}
+          </dl>
+        ) : null}
+        {company.isOnHold ? null : (
+          <CompanySite
+            website={website}
+            domain={company.domain}
+            hasLogo={Boolean(logo)}
+            isReviewed={company.isReviewed}
+          />
+        )}
+      </Card>
+      {answers}
     </CompanyFrame>
   );
 }
@@ -331,8 +364,10 @@ export function HiringAccountView({
   signOut,
   deletion,
   plan = null,
+  logo,
 }: {
   account: HiringAccount;
+  logo?: string | null;
   /** Where their sign-in codes go. */
   signInEmail: string;
   signOut: ReactNode;
@@ -343,80 +378,102 @@ export function HiringAccountView({
 }) {
   const { company, recheck } = account;
   const name = account.displayName ?? 'Name not given';
+  const face = account.displayName ?? account.workEmail ?? '?';
   return (
-    <CompanyFrame current="/hiring/account">
-      <PageHeader title="Your account" />
-      <Card>
-        <div className={styles.you}>
-          <Avatar name={account.displayName ?? account.workEmail ?? '?'} size="lg" />
-          <div>
-            <h2>{name}</h2>
-            <p className={styles.quiet}>
-              {account.jobTitle ?? 'Job title not given'}
-              {company ? `, ${company.name}` : null}
-            </p>
-          </div>
-          <EditName fullName={account.displayName ?? ''} jobTitle={account.jobTitle ?? ''} />
-        </div>
-        <section className={styles.seen} aria-label="How others see you">
-          <div>
-            <h3>When you write to a candidate</h3>
-            <div className={styles.bubble}>
-              <p>
-                <b>{account.displayName ?? 'Hiring team'}</b>
-                {company ? <span>{company.name}</span> : null}
-              </p>
-              <p>Hello, could you talk to us on Thursday?</p>
-              <small>An example. They never see your team’s notes.</small>
-            </div>
-          </div>
-          <div>
-            <h3>On your team’s page</h3>
-            <div className={styles.mate}>
-              <Avatar name={account.displayName ?? account.workEmail ?? '?'} />
-              <p>
-                <b>{name}</b>
-                <span>{account.jobTitle ?? 'Job title not given'}</span>
-              </p>
-            </div>
-            <Link href="/hiring/team">Open your team</Link>
-          </div>
-        </section>
-        <div className={styles.leave}>
-          <div>
-            <h2>
-              Work email <Badge tone="green">Checked</Badge>
-            </h2>
-            <p>
-              <b>{account.workEmail}</b>
-              {account.verifiedAt ? `, on ${formatDay(account.verifiedAt)}` : null}
-              {recheck ? `. Check again by ${formatDay(recheck.by)}` : null}
-            </p>
-          </div>
-        </div>
-        <div className={styles.leave}>
-          <div>
-            <h2>Signing in</h2>
-            <p>
-              We send a code to <b>{signInEmail}</b> each time. There is no password.
-            </p>
-          </div>
-          {signOut}
-        </div>
-        {plan ? (
-          <div className={styles.leave}>
+    <CompanyFrame current="/hiring/account" company={company} logo={logo}>
+      <Frame
+        kind="rail"
+        right={
+          <>
+            <Card>
+              <section className={styles.proof}>
+                <h2>
+                  <Icon name="shield" />
+                  Work email checked
+                </h2>
+                <p>
+                  <b>{account.workEmail}</b>
+                </p>
+                <dl>
+                  {account.verifiedAt ? (
+                    <div>
+                      <dt>Checked</dt>
+                      <dd>{formatDay(account.verifiedAt)}</dd>
+                    </div>
+                  ) : null}
+                  {recheck ? (
+                    <div>
+                      <dt>Check again by</dt>
+                      <dd>{formatDay(recheck.by)}</dd>
+                    </div>
+                  ) : null}
+                </dl>
+              </section>
+            </Card>
+            <Card>
+              <section className={styles.proof}>
+                <h2>
+                  <Icon name="lock" />
+                  Signing in
+                </h2>
+                <p>
+                  We send a code to{' '}
+                  {signInEmail === account.workEmail ? 'this address' : <b>{signInEmail}</b>} each
+                  time. There is no password.
+                </p>
+                {signOut}
+              </section>
+            </Card>
+            {plan ? (
+              <Card>
+                <section className={styles.proof}>
+                  <h2>
+                    <Icon name="rupee" />
+                    Your team’s plan
+                  </h2>
+                  <p>{plan.text}</p>
+                  <ButtonLink href="/hiring/plans">See it</ButtonLink>
+                </section>
+              </Card>
+            ) : null}
+          </>
+        }
+      >
+        <Card className={styles.you}>
+          <div className={styles.person}>
+            <Avatar name={face} size="xl" />
             <div>
-              <h2>Your team’s plan</h2>
-              <p>{plan.text}</p>
+              <h1>
+                <span className="visually-hidden">Your account: </span>
+                {name}
+              </h1>
+              <p>{account.jobTitle ?? 'Job title not given'}</p>
             </div>
-            <ButtonLink href="/hiring/plans">See it</ButtonLink>
+            <EditName fullName={account.displayName ?? ''} jobTitle={account.jobTitle ?? ''} />
           </div>
-        ) : null}
-      </Card>
-      <Card>
+          <section className={styles.seenAs} aria-label="How a candidate sees you">
+            <h2>How a candidate sees you</h2>
+            <div className={styles.letter}>
+              <Avatar name={face} />
+              <div>
+                <p>
+                  <b>{account.displayName ?? 'Hiring team'}</b>
+                  {company ? <span>{company.name}</span> : null}
+                </p>
+                <p className={styles.bubble}>Hello, could you talk to us on Thursday?</p>
+              </div>
+            </div>
+            <p className={styles.never}>
+              <Badge>Example</Badge>
+              They never see your team’s notes.
+            </p>
+          </section>
+        </Card>
+      </Frame>
+      <section className={styles.ways} aria-label="Leaving">
         <div className={styles.leave}>
           <div>
-            <h2>Leave this company</h2>
+            <h2>Leave {company?.name ?? 'this company'}</h2>
             <p>
               You stop acting for it. If nobody verified is left, its roles posted on Rolish are
               closed.
@@ -431,7 +488,7 @@ export function HiringAccountView({
           </div>
           {deletion}
         </div>
-      </Card>
+      </section>
     </CompanyFrame>
   );
 }
@@ -469,65 +526,48 @@ function CompanySite({
 // --- team -----------------------------------------------------------------------------
 
 /** Who can read what. There is one kind of member, so this is the whole of it. */
-const SEEN_BY = [
-  { what: 'Messages, interview times and offers', you: true, team: true, them: true },
-  { what: 'Notes about an applicant', you: true, team: true, them: false },
-  { what: 'Scores you handed in', you: true, team: 'After their own', them: false },
-  { what: 'Scores you have not handed in', you: true, team: false, them: false },
-  { what: 'What a candidate earns or hopes to earn', you: false, team: false, them: true },
-] as const;
-
 function WhoSeesWhat({ companyName }: { companyName: string }) {
-  const mark = (seen: boolean | string) =>
-    typeof seen === 'string' ? (
-      <span>{seen}</span>
-    ) : (
-      <>
-        <Icon name={seen ? 'check' : 'dash'} size="sm" />
-        <span className="visually-hidden">{seen ? 'Yes' : 'No'}</span>
-      </>
-    );
   return (
-    <Card>
-      <CardHeader
-        title="Who sees what"
-        subtitle={`Everybody at ${companyName} can do the same. No other company sees it.`}
-      />
-      <table className={styles.seen}>
-        <caption className="visually-hidden">Who can read each thing</caption>
-        <thead>
-          <tr>
-            <th scope="col">
-              <span className="visually-hidden">What</span>
-            </th>
-            <th scope="col">You</th>
-            <th scope="col">Your team</th>
-            <th scope="col">The candidate</th>
-          </tr>
-        </thead>
-        <tbody>
-          {SEEN_BY.map(({ what, you, team, them }) => (
-            <tr key={what}>
-              <th scope="row">{what}</th>
-              {[you, team, them].map((seen, index) => (
-                <td key={index} data-seen={seen === false ? undefined : true}>
-                  {mark(seen)}
-                </td>
-              ))}
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </Card>
+    <section className={styles.who}>
+      <h2>Who sees what</h2>
+      <p>Everybody at {companyName} can do the same. No other company sees any of it.</p>
+      <Rooms isEven>
+        <Room door="shut" title="Only you" text="Not even your own team.">
+          <RoomItem icon="star" title="Scores you have not handed in" />
+        </Room>
+        <Room door="ajar" title="You and your team" text="The candidate never sees these.">
+          <RoomItem icon="text" title="Notes about an applicant" />
+          <RoomItem
+            icon="star"
+            title="Scores you handed in"
+            note="A colleague sees them after handing in their own"
+          />
+        </Room>
+        <Room
+          door="open"
+          title="Your team and the candidate"
+          text="Both sides read the same words."
+        >
+          <RoomItem icon="chat" title="Messages, interview times and offers" />
+        </Room>
+        <Room door="shut" title="The candidate alone" text="Nobody on your team sees this.">
+          <RoomItem icon="rupee" title="What they earn or hope to earn" />
+        </Room>
+      </Rooms>
+    </section>
   );
 }
 
 export function TeamView({
+  company,
+  logo,
   companyName,
   domain,
   team,
   joinUrl,
 }: {
+  company?: Standing | null;
+  logo?: string | null;
   companyName: string;
   domain: string | null;
   team: TeamMember[];
@@ -539,63 +579,49 @@ export function TeamView({
     <Invite companyName={companyName} domain={domain} joinUrl={joinUrl} isAlone={isAlone} />
   );
   return (
-    <CompanyFrame current="/hiring/team">
+    <CompanyFrame current="/hiring/team" company={company} logo={logo}>
       <PageHeader
         title="Team"
         subtitle={`Everyone here can post roles and see applications for ${companyName}.`}
       />
       {isAlone ? invite : null}
       <Card>
-        <table className={styles.team} data-testid="team-list">
-          <caption className="visually-hidden">People who act for {companyName}</caption>
-          <thead>
-            <tr>
-              <th scope="col">Person</th>
-              <th scope="col">Open roles posted</th>
-              <th scope="col">Has done</th>
-              <th scope="col">Email checked</th>
-            </tr>
-          </thead>
-          <tbody>
-            {team.map((member, index) => (
-              <tr key={index}>
-                <td>
-                  <div className={styles.member}>
-                    <Avatar name={member.name} size="lg" />
-                    <div>
-                      <b>{member.name}</b>
-                      {member.isYou ? <Badge>You</Badge> : null}
-                      <small>{member.jobTitle || 'No job title given'}</small>
-                    </div>
-                  </div>
-                </td>
-                <td>
-                  {member.openRoles > 0 ? (
-                    <>
-                      {member.roleTitles.join(', ')}
-                      {member.openRoles > member.roleTitles.length
-                        ? ` and ${member.openRoles - member.roleTitles.length} more`
-                        : null}
-                    </>
-                  ) : (
-                    <span className={styles.quiet}>No open role</span>
-                  )}
-                </td>
-                <td data-label="Has done">
+        <ul className={styles.team} data-testid="team-list" aria-label="Team">
+          {team.map((member, index) => (
+            <li key={index}>
+              <Avatar name={member.name} size="lg" />
+              <div>
+                <p className={styles.mate}>
+                  <b>{member.name}</b>
+                  {member.isYou ? <Badge>You</Badge> : null}
+                </p>
+                <p>{member.jobTitle || 'No job title given'}</p>
+              </div>
+              <div className={styles.did}>
+                {member.openRoles > 0 ? (
+                  <p>
+                    Hiring for {member.roleTitles.join(', ')}
+                    {member.openRoles > member.roleTitles.length
+                      ? ` and ${member.openRoles - member.roleTitles.length} more`
+                      : null}
+                  </p>
+                ) : null}
+                <p>
                   {[
                     member.cardsIn > 0 ? plural(member.cardsIn, 'scorecard') : null,
                     member.invitesOut > 0 ? plural(member.invitesOut, 'invitation') : null,
                   ]
                     .filter(Boolean)
-                    .join(', ') || <span className={styles.quiet}>Nothing yet</span>}
-                </td>
-                <td data-label="Checked">
-                  {member.checkedAt ? formatDay(member.checkedAt) : 'Not known'}
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+                    .join(', ') || (member.openRoles > 0 ? null : 'Nothing done yet')}
+                </p>
+              </div>
+              <p className={styles.checked}>
+                <Icon name="shield" size="sm" />
+                {member.checkedAt ? `Checked ${formatDay(member.checkedAt)}` : 'Not known'}
+              </p>
+            </li>
+          ))}
+        </ul>
       </Card>
       {isAlone ? null : invite}
       <WhoSeesWhat companyName={companyName} />

@@ -10,7 +10,7 @@ import {
   useTransition,
   type ReactNode,
 } from 'react';
-import { Icon } from '@/components/ui';
+import { Button, Icon } from '@/components/ui';
 import { isChanged, marketHref, MOST_CITIES, MOST_ROLES, MOST_YEARS, type Asked } from '../address';
 import styles from './market.module.css';
 
@@ -41,6 +41,7 @@ export function WhatIf({
   const [isPending, start] = useTransition();
   const [shown, show] = useOptimistic(now);
   const [change, note] = useOptimistic(asked);
+  const askId = useId();
   const go = (next: Partial<Asked>) => {
     const to = { ...change, ...next };
     start(() => {
@@ -59,9 +60,35 @@ export function WhatIf({
   // One place at least stays: a job is somewhere, or remote.
   const isLastPlace = shown.cities.length + Number(shown.isRemote) === 1;
 
+  const [isAsking, setAsking] = useState(false);
+  const places = [...shown.cities, ...(shown.isRemote ? ['remote'] : [])];
+
   return (
     <>
-      <div className={styles.ask} role="group" aria-label="Try other roles, places or years">
+      <div className={styles.wish}>
+        <p>
+          <b>{shown.roles.join(' or ')}</b>
+          {places.join(', ')}
+          {shown.years === null
+            ? ''
+            : `, ${shown.years} ${shown.years === 1 ? 'year' : 'years'} of work`}
+        </p>
+        <Button
+          size="sm"
+          aria-expanded={isAsking}
+          aria-controls={askId}
+          onClick={() => setAsking(!isAsking)}
+        >
+          {isAsking ? 'Done' : 'Change'}
+        </Button>
+      </div>
+      <div
+        id={askId}
+        className={styles.ask}
+        data-open={isAsking || undefined}
+        role="group"
+        aria-label="Try other roles, places or years"
+      >
         <span>I look for</span>
         {shown.roles.map((role) => (
           <Part

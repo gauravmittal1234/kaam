@@ -121,14 +121,27 @@
 }
 @media (max-width: 640px) {
   .kept {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-    gap: 4px 8px;
+    gap: 0;
+  }
+  .kept[data-kept] h2 {
+    display: none;
   }
   .kept > ul {
-    grid-column: 1 / -1;
-    grid-row: 2;
-    margin-inline: calc(-1 * var(--gutter));
-    padding-inline: var(--gutter);
+    flex: 1;
+    margin-left: calc(-1 * var(--gutter));
+    padding-left: var(--gutter);
+    mask-image: linear-gradient(to left, transparent, #000 24px);
+  }
+  .kept li a {
+    min-height: 40px;
+  }
+  /* The bell alone. */
+  .kept > button {
+    min-width: 44px;
+    margin-right: -12px;
+  }
+  .kept[data-kept] .word {
+    position: absolute;
+    clip-path: inset(50%);
   }
 }

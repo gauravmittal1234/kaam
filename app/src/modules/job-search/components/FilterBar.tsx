@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useId, useOptimistic, useState, useTransition, type ReactNode } from 'react';
-import { Button, Drawer, Icon } from '@/components/ui';
+import { Button, Drawer, Icon, Segmented } from '@/components/ui';
 import { ENGAGEMENT_LABEL, ENGAGEMENTS } from '@/lib/engagement';
 import {
   FAMILY_LABEL,
@@ -225,7 +225,7 @@ export function FilterBar({
         onClick={() => setOpen(true)}
       >
         <Icon name="sliders" size="sm" />
-        Filters
+        <span className={styles.word}>Filters</span>
         {setCount > 0 ? <span className={styles.setCount}>{setCount}</span> : null}
       </Button>
       {chips.length > 0 ? (
@@ -281,6 +281,19 @@ export function FilterBar({
         }
       >
         <div className={styles.sheet}>
+          <section aria-label="Where">
+            <h3>Where</h3>
+            <Segmented
+              label="Where the jobs are"
+              current={shown.isWorld ? 'all' : 'near'}
+              options={[
+                { value: 'near', label: 'India or remote', count: counts.where.near ?? 0 },
+                { value: 'all', label: 'Everywhere', count: counts.where.all ?? 0 },
+              ]}
+              onChange={(where) => go({ isWorld: where === 'all' })}
+              isBlock
+            />
+          </section>
           {groups.map((group) => (
             <section key={group.name} aria-label={group.name}>
               <h3>{group.name}</h3>

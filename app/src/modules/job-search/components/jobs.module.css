@@ -631,12 +631,53 @@
   .buttons {
     display: none;
   }
-  .phoneFilters {
-    display: inline-flex;
-    justify-self: start;
+  /* The search and the filters on one line. */
+  .finder {
+    position: relative;
   }
-  .search {
+  .finder > .search {
+    margin-right: 56px;
+    min-height: 48px;
     padding-left: 12px;
+  }
+  .search > input[role='combobox'] {
+    height: 46px;
+  }
+  .search > ul {
+    right: -57px;
+  }
+  .filterBar {
+    gap: 0;
+  }
+  .phoneFilters {
+    position: absolute;
+    top: 0;
+    right: 0;
+    display: inline-flex;
+    width: 48px;
+    min-height: 48px;
+    padding: 0;
+    border-color: transparent;
+    background: var(--sunken);
+    box-shadow: none;
+  }
+  .phoneFilters > svg {
+    width: 20px;
+    height: 20px;
+  }
+  .phoneFilters .word {
+    position: absolute;
+    clip-path: inset(50%);
+  }
+  .phoneFilters .setCount {
+    position: absolute;
+    top: -6px;
+    right: -6px;
+  }
+  /* One row of short ways in: their own searches, or a few to begin with. Never both. */
+  .finder:has([data-kept]) .starts,
+  .starts h2 {
+    display: none;
   }
   .search kbd,
   .search > button[type='submit'] {
@@ -669,9 +710,9 @@
   .tools {
     display: contents;
   }
+  /* Where is the first of the filters. */
   .tools > nav {
-    grid-column: 1 / -1;
-    grid-row: 2;
+    display: none;
   }
   .none {
     padding: 20px 16px;

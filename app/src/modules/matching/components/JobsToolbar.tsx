@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useOptimistic, useState, useTransition, type ReactNode } from 'react';
+import { useOptimistic, useRef, useState, useTransition, type ReactNode } from 'react';
 import { Button, Drawer, Field, Icon, Segmented } from '@/components/ui';
 import { ENGAGEMENT_LABEL, ENGAGEMENTS } from '@/lib/engagement';
 import { withoutFacet, type FacetCounts, type SetFilter } from '../facets';
@@ -19,6 +19,14 @@ import styles from './jobs.module.css';
 const VIEW_LABEL: Record<MatchView, string> = {
   fits: 'Fits',
   outside: 'Outside',
+  saved: 'Saved',
+  dismissed: 'Not for me',
+};
+
+/** The same four, in a menu, where each stands alone and has to say what it is. */
+const VIEW_ON_PHONE: Record<MatchView, string> = {
+  fits: 'Fits you',
+  outside: 'Outside your wishes',
   saved: 'Saved',
   dismissed: 'Not for me',
 };
@@ -54,6 +62,9 @@ export function JobsToolbar({
 }) {
   const router = useRouter();
   const [isOpen, setIsOpen] = useState(false);
+  // On a phone the field comes when it is asked for.
+  const [isFinding, setFinding] = useState(filters.search !== '');
+  const form = useRef<HTMLFormElement>(null);
   const [isPending, start] = useTransition();
   // What was pressed shows at once; the list follows.
   const [shown, setShown] = useOptimistic(filters);
@@ -73,6 +84,41 @@ export function JobsToolbar({
   return (
     <div className={styles.toolbar} data-busy={isPending || undefined}>
       <div className={styles.bar}>
+        <label className={styles.viewMenu}>
+          <span className="visually-hidden">Which matches to show</span>
+          <select
+            value={shown.view}
+            onChange={(event) => go({ view: event.target.value as MatchView })}
+          >
+            {MATCH_VIEWS.map((view) => (
+              <option key={view} value={view}>
+                {VIEW_ON_PHONE[view]}
+                {isNarrowed
+                  ? view === filters.view
+                    ? ` (${total.toLocaleString('en-IN')})`
+                    : ''
+                  : ` (${viewCounts[view].toLocaleString('en-IN')})`}
+              </option>
+            ))}
+          </select>
+          <Icon name="down" size="sm" />
+        </label>
+        <Button
+          iconOnly
+          className={styles.finder}
+          aria-label="Search these jobs"
+          aria-expanded={isFinding}
+          onClick={() => {
+            setFinding(!isFinding);
+            if (!isFinding) {
+              requestAnimationFrame(() =>
+                form.current?.querySelector<HTMLInputElement>('[type="search"]')?.focus(),
+              );
+            }
+          }}
+        >
+          <Icon name="search" />
+        </Button>
         <Segmented
           label="Which matches to show"
           current={filters.view}
@@ -85,6 +131,8 @@ export function JobsToolbar({
           }))}
         />
         <form
+          ref={form}
+          data-open={isFinding || undefined}
           method="get"
           action="/matches"
           role="search"
@@ -123,7 +171,7 @@ export function JobsToolbar({
           onClick={() => setIsOpen(true)}
         >
           <Icon name="sliders" size="sm" />
-          Filters
+          <span className={styles.word}>Filters</span>
           {setCount > 0 ? (
             <span className={styles.setCount}>
               {setCount}

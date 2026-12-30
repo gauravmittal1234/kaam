@@ -25,23 +25,27 @@ export function Board({
   label,
   columns,
   empty = 'Nobody here',
+  isListOnPhone,
   ...rest
 }: {
   label: string;
   columns: BoardColumn[];
   /** What an empty column says. */
   empty?: string;
+  /** The stages under each other on a phone: for few cards, on a page about more than them. */
+  isListOnPhone?: boolean;
   'data-testid'?: string;
 }) {
   // The empty ones are left out on a phone, unless all of them are empty.
   const held = columns.filter(({ count }) => count);
   return (
     <div className={styles.whole}>
-      {held.length > 1 ? (
+      {held.length > 1 && !isListOnPhone ? (
         <BoardStages stages={held.map(({ key, title, count = 0 }) => ({ key, title, count }))} />
       ) : null}
       <div
         className={styles.board}
+        data-list={isListOnPhone || undefined}
         role="region"
         aria-label={label}
         tabIndex={0}
