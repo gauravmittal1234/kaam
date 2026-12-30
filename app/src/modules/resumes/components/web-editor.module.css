@@ -79,7 +79,7 @@
   min-width: 0;
   padding: 32px 32px 20px;
   /* A little of the page's own accent. */
-  background: color-mix(in oklab, var(--page-c, var(--ind-band)) 9%, var(--sunken));
+  background: color-mix(in oklab, var(--page-c, var(--ind-band)) 22%, var(--sunken));
   transition: background var(--move) var(--ease);
 }
 .device {
@@ -196,6 +196,7 @@
 .photo {
   display: grid;
   gap: 12px;
+  margin-top: 20px;
   padding-top: 20px;
   border-top: 1px solid var(--line);
 }

@@ -27,6 +27,7 @@ import {
   finderOf,
   halvesOf,
   readDocument,
+  shownOf,
   type WebArt,
 } from './read';
 
@@ -391,6 +392,21 @@ describe('a small chart of a figure', () => {
     'Moved 12% of the traffic',
     'From 3 days to 4 hours',
   ])('leaves "%s" as a number', (text) => expect(drawn(text)).toBeNull());
+});
+
+describe('a figure in large type', () => {
+  const shown = (text: string) => shownOf({ id: 'a', text, figure: cutFigure(text), shows: [] });
+
+  it('takes the figure out of the line only where what is left is still a sentence', () => {
+    expect(shown('Cut drop-off from 31% to 22% in two quarters.')).toMatchObject({
+      from: '31%',
+      main: '22%',
+      words: 'Cut drop-off in two quarters.',
+    });
+    expect(shown('Moved annual plans from 18% to 27% of new sign-ups.')?.words).toBe(
+      'Moved annual plans from 18% to 27% of new sign-ups.',
+    );
+  });
 });
 
 describe('the letters', () => {

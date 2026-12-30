@@ -460,7 +460,8 @@ const asList = (title: string, lines: string[], isList: boolean): WebList => ({
 /** Before a name, and no part of it. */
 const TITLE = /^(?:dr|mr|mrs|ms|prof|er|ca|cs|adv|capt|col|maj|lt)\.?$/i;
 
-function nameOf(name: string) {
+/** The name as a page sets it: who to call, the letters of the mark, how large it can be. */
+export function nameOf(name: string) {
   const count = letters(name).length;
   const longest = Math.max(1, ...name.split(/\s+/).map((word) => letters(word).length));
   const wide = Math.max(count, longest * 1.7);
@@ -535,6 +536,8 @@ export function shownOf(line: WebLine): Shown | null {
   const [before, after] = [came.slice(0, start), came.slice(start + figure.length)];
   const per = PER.exec(after)?.[0].trim() ?? '';
   const beyond = per ? after.slice((PER.exec(after)?.[0] ?? '').length) : after;
+  // "from 18% to 27% of sign-ups": without the figure, what is left would not be a sentence.
+  const isPartOf = /^\s?of\b/i.test(after);
   const make = (from: string | null, main: string, unit: string, words: string): Shown => {
     const said = words
       .replace(/\s+/g, ' ')
@@ -545,7 +548,7 @@ export function shownOf(line: WebLine): Shown | null {
       main,
       unit: unit || null,
       // Too little is left to stand by itself, so the line stays whole.
-      words: capital(said.split(' ').length > 1 ? said : came),
+      words: capital(!isPartOf && said.split(' ').length > 1 ? said : came),
       length: [from, main, unit].filter(Boolean).join(' ').length + (from ? 2 : 0),
     };
   };

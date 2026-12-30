@@ -48,7 +48,13 @@ const classes = (...names: (string | false | null | undefined)[]) =>
  * Their photo when they chose to show one, and their initials when not. The two letters are two
  * things, so that each design sets them its own way.
  */
-export function Person({ doc, className }: { doc: WebDoc; className?: string }) {
+export function Person({
+  doc,
+  className,
+}: {
+  doc: Pick<WebDoc, 'photo' | 'name' | 'initials'>;
+  className?: string;
+}) {
   return doc.photo ? (
     // eslint-disable-next-line @next/next/no-img-element -- the page is one plain document
     <img
@@ -73,7 +79,13 @@ export function Person({ doc, className }: { doc: WebDoc; className?: string }) 
 }
 
 /** The company's own logo where we hold it, and its first letter where we do not. */
-export function CompanyMark({ job, className }: { job: WebJob; className?: string }) {
+export function CompanyMark({
+  job,
+  className,
+}: {
+  job: Pick<WebJob, 'company' | 'title' | 'logo'>;
+  className?: string;
+}) {
   const name = job.company ?? job.title;
   const [letter = ''] = /[\p{L}\p{N}]/u.exec(name) ?? [];
   return (
@@ -110,7 +122,7 @@ export function Icon({ name }: { name: keyof typeof ICONS }) {
   );
 }
 
-const iconOf = ({ kind, text }: ContactItem): keyof typeof ICONS =>
+export const iconOf = ({ kind, text }: ContactItem): keyof typeof ICONS =>
   kind === 'email' || kind === 'phone'
     ? kind
     : /linkedin\./i.test(text)
@@ -119,7 +131,9 @@ const iconOf = ({ kind, text }: ContactItem): keyof typeof ICONS =>
         ? 'code'
         : 'link';
 
-const waysOf = (doc: WebDoc) => doc.contact.filter((item) => item.kind !== 'city');
+/** Who to write to, and how. */
+export type Contact = Pick<WebDoc, 'contact' | 'firstName'>;
+export const waysOf = (doc: Contact) => doc.contact.filter((item) => item.kind !== 'city');
 
 export function Download({
   href,
@@ -148,17 +162,17 @@ export function Download({
 const WAY = { email: 'Email', phone: 'Call', link: 'Open link' } as const;
 
 /** The best way to reach them: writing, then calling, then a link. */
-const mainContact = (doc: WebDoc) =>
+export const mainContact = (doc: Contact) =>
   (['email', 'phone', 'link'] as const)
     .map((kind) => doc.contact.find((item) => item.kind === kind && item.href))
     .find(Boolean) ?? null;
 
 /** "Email Rohan" */
-const asked = (doc: WebDoc, { kind }: ContactItem) =>
+export const asked = (doc: Contact, { kind }: ContactItem) =>
   [WAY[kind as keyof typeof WAY], kind === 'link' ? null : doc.firstName].filter(Boolean).join(' ');
 
 /** One button for the best way to reach them. The address itself stands in the `Ending`. */
-export function Reach({ doc, className }: { doc: WebDoc; className?: string }) {
+export function Reach({ doc, className }: { doc: Contact; className?: string }) {
   const main = mainContact(doc);
   if (!main?.href) return null;
   return (

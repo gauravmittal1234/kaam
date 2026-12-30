@@ -11,6 +11,23 @@ import {
   type KeyboardEvent,
   type MouseEvent,
 } from 'react';
+import {
+  asked,
+  CompanyMark,
+  Figure,
+  Icon,
+  iconOf,
+  mainContact,
+  Person,
+  Reach,
+  waysOf,
+} from '@/modules/resumes/web-resume/parts';
+import {
+  companyKey,
+  cutFigure,
+  nameOf as readName,
+  shownOf,
+} from '@/modules/resumes/web-resume/read';
 import { answeredBy, countLine, strongest, workSoFar } from '../build';
 import type { Answer, FitAsk, FitPage, FitPlace } from '../types';
 import styles from './fit-page.module.css';
@@ -30,7 +47,6 @@ const useIsReady = () =>
   );
 
 const isBare = (ask: FitAsk) => ask.answer === 'gap' && !ask.note;
-const firstOf = (name: string) => name.trim().split(/\s+/)[0] ?? name;
 const nameOf = (place: FitPlace) =>
   place.kind === 'job' || place.kind === 'study' ? (place.org ?? place.title) : place.title;
 const underOf = (place: FitPlace) =>
@@ -43,6 +59,7 @@ const underOf = (place: FitPlace) =>
  */
 export function FitPageView({
   page,
+  logos = {},
   casePath = null,
   filePath = null,
   picked: chosen,
@@ -50,6 +67,8 @@ export function FitPageView({
   isPreview,
 }: {
   page: FitPage;
+  /** By the name of the company, as `companyKey` writes it. */
+  logos?: Readonly<Record<string, string>>;
   casePath?: string | null;
   filePath?: string | null;
   /** The editor holds what is chosen itself. */
@@ -210,6 +229,7 @@ export function FitPageView({
                 >
                   <PlaceTab
                     place={place}
+                    logos={logos}
                     index={index}
                     marks={(answers.places[index] ?? []).flatMap(
                       (ask) => page.asks[ask]?.answer ?? [],
@@ -236,12 +256,33 @@ export function FitPageView({
           </div>
         </section>
 
-        <History page={page} answers={answers} lit={picked ? litAsks : null} onAsk={goToAsk} />
+        <History
+          page={page}
+          logos={logos}
+          answers={answers}
+          lit={picked ? litAsks : null}
+          onAsk={goToAsk}
+        />
+        <Ending page={page} casePath={casePath} filePath={filePath} isReady={isReady} />
+        {isPreview ? null : (
+          <div className={styles.bar}>
+            <Reach doc={reachOf(page)} className={styles.write} />
+            {filePath ? (
+              <a className={styles.quiet} href={filePath}>
+                <Icon name="file" />
+                PDF
+              </a>
+            ) : null}
+          </div>
+        )}
       </article>
     </div>
   );
 }
 
+const reachOf = ({ name, contact }: FitPage) => ({ contact, firstName: readName(name).firstName });
+
+/** Who, for what, the best two things they have done, and how much of what is asked they answer. */
 function Hero({
   page,
   casePath,
@@ -253,68 +294,152 @@ function Hero({
 }) {
   const answers = strongest(page);
   const proofs = answers.length > 0 ? answers : workSoFar(page);
-  const email = page.contact.find(({ kind }) => kind === 'email');
-  const others = page.contact.filter((item) => item !== email);
+  const { initials, size } = readName(page.name);
   return (
     <header className={styles.hero}>
-      <h1>
-        <strong>{page.name}</strong> for {page.roleTitle} at {page.companyName}
-      </h1>
-      <div className={styles.lead}>
-        <p className={styles.count} data-testid="fit-count">
-          {/* The second sentence, what is missing, has a line of its own. */}
-          {countLine(page)
-            .split(/(?<=\.) /)
-            .map((sentence) => (
-              <span key={sentence}>{sentence} </span>
-            ))}
-        </p>
-        <div className={styles.reach}>
-          {email ? (
-            <a className={styles.write} href={email.href ?? undefined}>
-              Write to {firstOf(page.name)}
-            </a>
-          ) : null}
-          <ul>
-            {email ? <li className={styles.address}>{email.text}</li> : null}
-            {others.map(({ text, href }) => (
-              <li key={text}>
-                {href ? (
-                  <a href={href} rel="noopener noreferrer nofollow">
-                    {text}
-                  </a>
-                ) : (
-                  text
-                )}
-              </li>
-            ))}
-            {page.contact.some(({ kind }) => kind !== 'city') ? null : (
-              <li>Reply to the message this link came in.</li>
-            )}
-            {casePath ? (
-              <li>
-                <a href={casePath}>Read the case study</a>
-              </li>
-            ) : null}
-            {filePath ? (
-              <li>
-                <a href={filePath}>Download the resume, PDF</a>
-              </li>
-            ) : null}
-          </ul>
+      <div className={styles.wide}>
+        <div className={styles.who}>
+          <Person doc={{ name: page.name, initials, photo: null }} className={styles.mark} />
+          <h1 data-size={size}>
+            <strong>{page.name}</strong>{' '}
+            <span>
+              for {page.roleTitle} at {page.companyName}
+            </span>
+          </h1>
         </div>
-      </div>
-      <div className={styles.best}>
-        {answers.length === 0 && proofs.length > 0 ? <h2>Work so far</h2> : null}
-        {proofs.map(({ text, where }) => (
-          <figure key={text}>
-            <blockquote>{text}</blockquote>
-            {where ? <figcaption>{where}</figcaption> : null}
-          </figure>
-        ))}
+        {proofs.length > 0 ? (
+          <div className={styles.best}>
+            {answers.length === 0 ? <h2>Work so far</h2> : null}
+            {proofs.map((proof) => (
+              <Proof key={proof.text} {...proof} />
+            ))}
+          </div>
+        ) : null}
+        <div className={styles.lead}>
+          <div className={styles.score}>
+            <ul className={styles.dots} aria-hidden="true">
+              {page.asks.map(({ answer }, index) => (
+                <li key={index} data-mark={answer} />
+              ))}
+            </ul>
+            <p className={styles.count} data-testid="fit-count">
+              {/* The second sentence, what is missing, has a line of its own. */}
+              {countLine(page)
+                .split(/(?<=\.) /)
+                .map((sentence) => (
+                  <span key={sentence}>{sentence} </span>
+                ))}
+            </p>
+          </div>
+          <div className={styles.reach}>
+            <Reach doc={reachOf(page)} className={styles.write} />
+            {filePath ? (
+              <a className={styles.quiet} href={filePath}>
+                <Icon name="file" />
+                Resume PDF
+              </a>
+            ) : null}
+            {casePath ? (
+              <a className={styles.quiet} href={casePath}>
+                Case study
+              </a>
+            ) : null}
+          </div>
+        </div>
       </div>
     </header>
   );
+}
+
+/** One thing they did: its figure large where it has one, and the line in their words. */
+function Proof({ text, where }: { text: string; where: string | null }) {
+  const line = { id: '', text, figure: cutFigure(text), shows: [] };
+  const shown = shownOf(line);
+  return (
+    <figure data-plain={shown ? undefined : true}>
+      <Figure line={line} />
+      <blockquote>{shown?.words ?? text}</blockquote>
+      {where ? <figcaption>{where}</figcaption> : null}
+    </figure>
+  );
+}
+
+/** Every way to reach them, written out, where the page ends. */
+function Ending({
+  page,
+  casePath,
+  filePath,
+  isReady,
+}: {
+  page: FitPage;
+  casePath: string | null;
+  filePath: string | null;
+  isReady: boolean;
+}) {
+  const doc = reachOf(page);
+  const main = mainContact(doc);
+  const [isCopied, setCopied] = useState(false);
+  const copy = (text: string) =>
+    navigator.clipboard.writeText(text).then(
+      () => setCopied(true),
+      () => setCopied(false),
+    );
+  return (
+    <section className={styles.end} aria-label="Get in touch">
+      <div className={styles.wide}>
+        <h2>
+          {main ? (
+            <a href={main.href ?? undefined} rel="noopener noreferrer nofollow">
+              {asked(doc, main)}
+              <Icon name="out" />
+            </a>
+          ) : (
+            'Reply to the message this link came in.'
+          )}
+        </h2>
+        <ul>
+          {[...waysOf(doc)]
+            .sort((a, b) => Number(b === main) - Number(a === main))
+            .map((item) => (
+              <li key={item.text}>
+                <Icon name={iconOf(item)} />
+                {item.href ? (
+                  <a href={item.href} rel="noopener noreferrer nofollow">
+                    {item.text}
+                  </a>
+                ) : (
+                  item.text
+                )}
+                {item.kind === 'email' && isReady ? (
+                  <button type="button" onClick={() => void copy(item.text)}>
+                    <span role="status">{isCopied ? 'Copied' : 'Copy'}</span>
+                  </button>
+                ) : null}
+              </li>
+            ))}
+          {casePath ? (
+            <li>
+              <Icon name="link" />
+              <a href={casePath}>Read the case study</a>
+            </li>
+          ) : null}
+          {filePath ? (
+            <li>
+              <Icon name="file" />
+              <a href={filePath}>Download the resume, PDF</a>
+            </li>
+          ) : null}
+        </ul>
+      </div>
+    </section>
+  );
+}
+
+/** The company's mark beside its name. Only where there is a company. */
+function Mark({ place, logos }: { place: FitPlace; logos: Readonly<Record<string, string>> }) {
+  if (place.kind !== 'job') return null;
+  const logo = (place.org && logos[companyKey(place.org)]) || null;
+  return <CompanyMark job={{ company: place.org, title: place.title, logo }} />;
 }
 
 const KIND_WORD = { proven: 'Shown', partly: 'In part', gap: 'Not yet' } as const;
@@ -386,6 +511,7 @@ function Row({
 
 function PlaceTab({
   place,
+  logos,
   index,
   marks,
   isReady,
@@ -393,6 +519,7 @@ function PlaceTab({
   onPick,
 }: {
   place: FitPlace;
+  logos: Readonly<Record<string, string>>;
   index: number;
   /** One for each thing it answers, the same mark as on the rail. */
   marks: Answer[];
@@ -403,6 +530,7 @@ function PlaceTab({
   const under = underOf(place);
   const words = (
     <>
+      <Mark place={place} logos={logos} />
       <b>{nameOf(place)}</b>
       {under ? <span>{under}</span> : null}
       {marks.length > 0 ? (
@@ -433,11 +561,13 @@ function PlaceTab({
 /** Everything they did, compact. A line that answers something says what. */
 function History({
   page,
+  logos,
   answers,
   lit,
   onAsk,
 }: {
   page: FitPage;
+  logos: Readonly<Record<string, string>>;
   answers: ReturnType<typeof answeredBy>;
   lit: Set<number> | null;
   onAsk: (index: number) => (event: MouseEvent) => void;
@@ -465,6 +595,7 @@ function History({
         return (
           <section key={index} id={`place-${index + 1}`} className={styles.place}>
             <header>
+              <Mark place={place} logos={logos} />
               <h3>{place.title}</h3>
               {place.org && !isShort ? <p>{place.org}</p> : null}
               {place.dates && !isShort ? <p>{place.dates}</p> : null}
