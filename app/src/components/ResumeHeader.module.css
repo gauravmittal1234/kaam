@@ -46,7 +46,8 @@
   }
   .titles {
     display: flex;
-    align-items: baseline;
+    /* Two short lines beside the title are as high as one, so the tabs never move. */
+    align-items: center;
     justify-content: space-between;
     gap: 12px;
     min-height: 40px;

@@ -187,7 +187,7 @@ test('a candidate sees ranked matches with reasons, filters, saves, dismisses wi
   await box.fill('quillstack');
   const options = page.getByRole('listbox', { name: 'Results' }).getByRole('option');
   // The two that fit come before the one that does not.
-  const found = options.filter({ hasText: 'Quillstack' });
+  const found = options.filter({ hasText: /Quillstack/ });
   await expect(found).toHaveCount(3);
   await expect(found.last()).toContainText('Product Designer');
   // A name typed whole stands first, above the search for the words.
