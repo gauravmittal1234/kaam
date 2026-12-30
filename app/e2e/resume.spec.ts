@@ -10,6 +10,7 @@ import {
   requestCode,
   signInAsNew,
   openMore,
+  isPhone,
 } from './helpers';
 import { closeSheet } from './pitch-panels';
 
@@ -153,7 +154,10 @@ test('a resume is set up, downloaded, and put on the web and taken down', async 
   // A phone number is there already, so only what is missing is offered.
   await expect(page.getByRole('link', { name: 'Add a link to your resume' })).toBeVisible();
   await expectNoSidewaysScroll(page);
-  await page.getByText('Phone', { exact: true }).first().click();
+  // A phone shows it as a phone does, with no choice of screen.
+  const asPhone = page.getByText('Phone', { exact: true }).first();
+  if (isPhone(page)) await expect(asPhone).toBeHidden();
+  else await asPhone.click();
   await expect(web).toContainText('Asha Sample');
   await expectNoSidewaysScroll(page);
   // Another design is one press, and it is the one that goes on the web.
