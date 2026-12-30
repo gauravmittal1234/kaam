@@ -2,7 +2,6 @@ import { expect, test, type Page } from './test';
 import {
   expectNoSidewaysScroll,
   fictionalEmail,
-  isPhone,
   readSignInCode,
   seedMatches,
   signInAsNew,
