@@ -9,17 +9,21 @@ import {
   headings,
   inOrder,
   JobLines,
+  jobsOf,
   Jump,
+  Lens,
   lineOf,
   Lines,
   listAt,
+  OtherSkills,
   part,
   Person,
   place,
+  placesOf,
+  Project,
   Reach,
   Result,
   Seen,
-  Skills,
   Study,
   titleOf,
   Ways,
@@ -63,8 +67,24 @@ function mapOf(doc: WebDoc, today: number) {
 
   const heights = jobs.map((job) => job.height);
   const [low, high] = [Math.min(...heights), Math.max(...heights)];
-  const heightOf = (height: number) =>
-    high === low ? 68 : Math.round(LOWEST + ((height - low) / (high - low)) * (HIGHEST - LOWEST));
+  // Two jobs of one level do not stand at one height: the later one is a little higher, by less than
+  // what is left to the next level, so the ground still says which title is the higher one.
+  const levels = [...new Set(heights)].sort((a, b) => a - b);
+  const [floor, roof] = high === low ? [56, 80] : [LOWEST, HIGHEST];
+  const heightOf = (job: WebJob) => {
+    const same = jobs.filter(({ height }) => height === job.height);
+    const base =
+      high === low ? floor : floor + ((job.height - low) / (high - low)) * (roof - floor);
+    const above = levels[levels.indexOf(job.height) + 1];
+    const isTop = above === undefined;
+    const room = isTop
+      ? (roof - floor) * (high === low ? 1 : 0.24)
+      : ((above - job.height) / (high - low)) * (roof - floor) * 0.6;
+    const share =
+      same.length < 2 ? (isTop ? 1 : 0) : same.indexOf(job as never) / (same.length - 1);
+    // The top level ends at the roof, and the others begin at their own height.
+    return Math.round(isTop && high !== low ? base - room * (1 - share) : base + room * share);
+  };
 
   // One job at a time makes the ground. What was done beside it lies under the line of years.
   const steps: JobStep[] = [];
@@ -72,7 +92,7 @@ function mapOf(doc: WebDoc, today: number) {
   for (const job of jobs) {
     const [from, to] = [Math.min(98, x(job.start)), Math.max(x(job.start) + 2, x(endOf(job)))];
     const before = steps.at(-1);
-    const step = { job, from, to: Math.min(100, to), height: heightOf(job.height), tone: 1 };
+    const step = { job, from, to: Math.min(100, to), height: heightOf(job), tone: 1 };
     // A month or two into the next job is a handover, and not two jobs at one time.
     if (before && from < before.to - 2) beside.push(step);
     // Nor is a month between two jobs a gap that could be seen at this size.
@@ -99,7 +119,11 @@ function mapOf(doc: WebDoc, today: number) {
     year: first + index * every,
     left: x(first + index * every),
   })).filter(({ left }) => left <= 95);
-  return { steps, beside, learned, years };
+  // Where a job stands on the line of years, for whatever else is drawn on the same years.
+  const spans = new Map(
+    [...steps, ...beside.map((step) => ({ ...step, tone: 2 }))].map((step) => [step.job, step]),
+  );
+  return { steps, beside, learned, years, spans };
 }
 
 /** The outline of one step. It meets its neighbours halfway, so the ground is one smooth line. */
@@ -176,6 +200,13 @@ export function Career({ doc, level, isPage, downloadHref, foot }: DesignProps) 
       ? strongest([...(doc.jobs?.items ?? []), ...(doc.projects?.items ?? [])]).slice(0, 3)
       : [];
 
+  // With open sky before it, a step too short for its name has the name beside it.
+  const isOut = (step: JobStep) =>
+    roomOf(step, [step.job.company, step.job.title]) !== 'all' &&
+    (map?.steps[map.steps.indexOf(step) - 1]?.to ?? 0) <= step.from - 20;
+  const isNarrow = (step: JobStep) =>
+    roomOf(step, [step.job.company, step.job.title]) !== 'all' && !isOut(step);
+
   const picture = map ? (
     <nav className="cr-map" aria-label="Career by year">
       <div className="cr-land">
@@ -193,17 +224,15 @@ export function Career({ doc, level, isPage, downloadHref, foot }: DesignProps) 
             </span>
           </Jump>
         ))}
-        {map.steps.map((step, index) => {
+        {map.steps.map((step) => {
           const best = strongest([step.job])[0];
           const room = roomOf(step, [step.job.company, step.job.title]);
-          // With open sky before it, a step too short for its name has the name beside it.
-          const isOut = room !== 'all' && (map.steps[index - 1]?.to ?? 0) <= step.from - 20;
           return (
             <Jump
               key={step.job.id}
               to={step.job.id}
               isPage={isPage}
-              className={`cr-step cr-tone-${step.tone} ${at(step.from, 'f')} ${at(step.to - step.from, 'w')} ${at(step.height, 'h')} has-${isOut ? 'out' : room}${step.to - step.from >= 17 ? ' is-wide' : ''}${step.height < 45 ? ' is-low' : ''}`}
+              className={`cr-step${step.from > 62 ? ' is-late' : ''} cr-tone-${step.tone} ${at(step.from, 'f')} ${at(step.to - step.from, 'w')} ${at(step.height, 'h')} has-${isOut(step) ? 'out' : room}${step.to - step.from >= 17 ? ' is-wide' : ''}${step.height < 45 ? ' is-low' : ''}`}
               data-shows={step.job.shows.join(' ') || undefined}
             >
               <CompanyMark job={step.job} />
@@ -224,6 +253,20 @@ export function Career({ doc, level, isPage, downloadHref, foot }: DesignProps) 
           </li>
         ))}
       </ol>
+      {/* A job too short for its name on the map has it here, under the same colour. */}
+      {map.steps.some(isNarrow) ? (
+        <div className="cr-named">
+          {map.steps.filter(isNarrow).map((step) => (
+            <Jump key={step.job.id} to={step.job.id} isPage={isPage}>
+              <i className={`cr-tone-${step.tone}`} />
+              <span>
+                <b>{step.job.title}</b>
+                {[step.job.company, step.job.dates].filter(Boolean).join(', ')}
+              </span>
+            </Jump>
+          ))}
+        </div>
+      ) : null}
       {map.beside.length > 0 ? (
         <div className={`cr-beside cr-beside-${Math.min(3, map.beside.length)}`}>
           {map.beside.map((step) => (
@@ -242,19 +285,19 @@ export function Career({ doc, level, isPage, downloadHref, foot }: DesignProps) 
     </nav>
   ) : null;
 
-  const story = (job: WebJob, isWork: boolean) => {
+  const story = (job: WebJob) => {
     const best = strongest([job]).map(({ line }) => line);
     const stop = map?.steps.find((step) => step.job === job);
     return (
       <article
         key={job.id}
-        className={isWork ? 'cr-story' : 'cr-project'}
+        className="cr-story"
         data-holds=""
         data-stop={stop ? Math.round((stop.from + stop.to) / 2) : undefined}
         {...part(job.id, isPage)}
       >
         <header>
-          {isWork ? <CompanyMark job={job} /> : null}
+          <CompanyMark job={job} />
           <Item>{job.title}</Item>
           {place(job) ? <p>{place(job)}</p> : null}
           <When job={job} />
@@ -281,6 +324,59 @@ export function Career({ doc, level, isPage, downloadHref, foot }: DesignProps) 
       </article>
     );
   };
+
+  // Every skill as bands on the same years and in the same colours as the map above it.
+  const bands =
+    skills.length > 0 ? (
+      <div className="cr-bands">
+        {map && map.steps.length > 0 ? (
+          <div className="cr-over" aria-hidden="true">
+            <div>{ground(true)}</div>
+            <ol className="cr-ruler">
+              {map.years.map(({ year, left }) => (
+                <li key={year} className={at(left, 'f')}>
+                  {year}
+                </li>
+              ))}
+            </ol>
+          </div>
+        ) : null}
+        <ul className="wr-own">
+          {skills.map((skill) => {
+            const used = jobsOf(skill);
+            const drawn = used.flatMap((job) => map?.spans.get(job) ?? []);
+            return (
+              <li key={skill.key} data-shows={skill.key}>
+                <Lens skill={skill} isPage={isPage} />
+                <span className={`wr-own-more cr-at${drawn.length > 0 ? '' : ' is-alone'}`}>
+                  {placesOf([skill])
+                    .map((job) => job.company ?? job.title)
+                    .join(', ')}
+                </span>
+                <span className="wr-own-more cr-track" aria-hidden="true">
+                  {drawn.map(({ job, from, to, tone }) => {
+                    // The name stands in its band, or after it where the band is too short.
+                    const next = Math.min(
+                      100,
+                      ...drawn.map((step) => step.from).filter((start) => start > from),
+                    );
+                    const label = to - from >= 13 ? 'is-in' : next - to >= 16 ? 'is-after' : null;
+                    return (
+                      <i
+                        key={job.id}
+                        className={`cr-tone-${tone} ${at(from, 'f')} ${at(to - from, 'w')}`}
+                      >
+                        {label ? <span className={label}>{job.company ?? job.title}</span> : null}
+                      </i>
+                    );
+                  })}
+                </span>
+              </li>
+            );
+          })}
+        </ul>
+      </div>
+    ) : null;
 
   return (
     <div className="cr-page">
@@ -344,14 +440,19 @@ export function Career({ doc, level, isPage, downloadHref, foot }: DesignProps) 
                 {titleOf(doc, name)}
               </Title>
               {name === 'opening' ? more.map((text) => <p key={text}>{text}</p>) : null}
-              {name === 'jobs' ? doc.jobs?.items.map((job) => story(job, true)) : null}
+              {name === 'jobs' ? doc.jobs?.items.map(story) : null}
               {name === 'projects' ? (
                 <div className="cr-projects-in">
-                  {doc.projects?.items.map((job) => story(job, false))}
+                  {doc.projects?.items.map((job) => (
+                    <Project key={job.id} job={job} isPage={isPage} skills={skills} Item={Item} />
+                  ))}
                 </div>
               ) : null}
               {name === 'skills' && doc.skills ? (
-                <Skills skills={doc.skills} isPage={isPage} Item={Item} />
+                <>
+                  {bands}
+                  <OtherSkills doc={doc} />
+                </>
               ) : null}
               {name === 'studies' ? (
                 <div className="cr-studies-in">

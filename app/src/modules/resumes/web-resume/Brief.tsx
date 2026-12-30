@@ -11,13 +11,15 @@ import {
   Lens,
   Lines,
   listAt,
+  OtherSkills,
   part,
   Person,
   place,
+  placesOf,
+  Project,
   Reach,
   Result,
   Seen,
-  Skills,
   Study,
   titleOf,
   Ways,
@@ -26,7 +28,7 @@ import {
 } from './parts';
 import type { WebDoc, WebJob } from './read';
 
-const [MOST_JOBS, MOST_SKILLS] = [4, 9];
+const [MOST_JOBS, MOST_SKILLS, MOST_COLUMNS] = [4, 9, 6];
 
 /** The newest jobs, each with its place on one line of years. */
 function lineOfYears(doc: WebDoc, today: number) {
@@ -72,17 +74,16 @@ export function Brief({ doc, level, isPage, downloadHref, foot }: DesignProps) {
     ? [...(doc.statement?.from === 'opening' ? [] : [doc.opening.first]), ...doc.opening.rest]
     : [];
   const facts = [cityOf(doc), doc.worked ? `${doc.worked} of work` : null].filter(Boolean);
+  // The columns of the board of skills: every place that one was used at, the newest first.
+  const used = placesOf(skills)
+    .sort((a, b) => (b.start ?? 0) - (a.start ?? 0))
+    .slice(0, MOST_COLUMNS);
   const isReachable = doc.contact.some(({ kind }) => kind !== 'city');
 
-  const job = (item: WebJob, isWork: boolean) => (
-    <article
-      key={item.id}
-      className={isWork ? 'br-job' : 'br-project'}
-      data-holds=""
-      {...part(item.id, isPage)}
-    >
+  const job = (item: WebJob) => (
+    <article key={item.id} className="br-job" data-holds="" {...part(item.id, isPage)}>
       <header>
-        {isWork ? <CompanyMark job={item} /> : null}
+        <CompanyMark job={item} />
         <div>
           <Item>{item.title}</Item>
           {place(item) ? <p>{place(item)}</p> : null}
@@ -208,10 +209,12 @@ export function Brief({ doc, level, isPage, downloadHref, foot }: DesignProps) {
                 {titleOf(doc, name)}
               </Title>
               {name === 'opening' ? more.map((text) => <p key={text}>{text}</p>) : null}
-              {name === 'jobs' ? doc.jobs?.items.map((item) => job(item, true)) : null}
+              {name === 'jobs' ? doc.jobs?.items.map(job) : null}
               {name === 'projects' ? (
                 <div className="br-cells">
-                  {doc.projects?.items.map((item) => job(item, false))}
+                  {doc.projects?.items.map((item) => (
+                    <Project key={item.id} job={item} isPage={isPage} skills={skills} Item={Item} />
+                  ))}
                 </div>
               ) : null}
               {name === 'studies' ? (
@@ -225,7 +228,48 @@ export function Brief({ doc, level, isPage, downloadHref, foot }: DesignProps) {
                 </div>
               ) : null}
               {name === 'skills' && doc.skills ? (
-                <Skills skills={doc.skills} isPage={isPage} Item={Item} />
+                <div className="br-used">
+                  {skills.length > 0 ? (
+                    <>
+                      <ul className={`br-heads br-cols-${used.length}`} aria-hidden="true">
+                        {used.map((item) => (
+                          <li key={item.id}>{item.company ?? item.title}</li>
+                        ))}
+                      </ul>
+                      <ul className="wr-own">
+                        {skills.map((skill) => (
+                          <li
+                            key={skill.key}
+                            className={`br-cols-${used.length}`}
+                            data-shows={skill.key}
+                          >
+                            <Lens skill={skill} isPage={isPage} />
+                            {used.map((item) => {
+                              const isUsed = placesOf([skill]).some(
+                                ({ company, title }) =>
+                                  (company ?? title) === (item.company ?? item.title),
+                              );
+                              return (
+                                <span
+                                  key={item.id}
+                                  className={`wr-own-more br-cell${isUsed ? ' is-used' : ''}`}
+                                >
+                                  {isUsed ? (
+                                    <>
+                                      <CompanyMark job={item} />
+                                      <span>{item.company ?? item.title}</span>
+                                    </>
+                                  ) : null}
+                                </span>
+                              );
+                            })}
+                          </li>
+                        ))}
+                      </ul>
+                    </>
+                  ) : null}
+                  <OtherSkills doc={doc} />
+                </div>
               ) : null}
               {list ? <Lines list={list} /> : null}
             </section>

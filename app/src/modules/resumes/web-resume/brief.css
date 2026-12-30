@@ -430,24 +430,24 @@
   scroll-margin-top: var(--gap);
 }
 .br-part > :is(h2, h3):not(.wr-unseen) {
-  padding: 26px 28px 22px;
+  padding: 32px 36px 28px;
   border-bottom: 1px solid var(--line);
-  font-size: 28px;
+  font-size: 40px;
   font-weight: 600;
-  line-height: 34px;
+  line-height: 46px;
   letter-spacing: -0.04em;
 }
 .br-opening {
-  padding: 36px 28px;
+  padding: 44px 36px;
 }
 .br-opening p {
-  max-width: 34em;
-  font-size: 24px;
-  line-height: 36px;
+  max-width: 36em;
+  font-size: 28px;
+  line-height: 41px;
   letter-spacing: -0.02em;
 }
 .br-job {
-  --mark-size: 48px;
+  --mark-size: 60px;
   display: grid;
   grid-template-columns: minmax(0, 7fr) minmax(0, 13fr);
   scroll-margin-top: var(--gap);
@@ -457,23 +457,28 @@
 }
 .br-job > header {
   display: flex;
-  gap: 18px;
-  padding: 28px;
+  gap: 20px;
+  padding: 36px;
 }
 .br-job > .wr-lines {
-  padding: 30px 28px;
+  align-content: start;
+  padding: 36px;
+  font-size: 20px;
+  line-height: 31px;
   border-left: 1px solid var(--line);
 }
 .br-story header :is(h3, h4),
 .br-cells article > :is(h3, h4) {
-  font-size: 22px;
+  font-size: 28px;
   font-weight: 600;
-  line-height: 28px;
-  letter-spacing: -0.03em;
+  line-height: 33px;
+  letter-spacing: -0.035em;
 }
 .br-story header p,
 .br-cells article > p {
   color: var(--soft);
+  font-size: 18px;
+  line-height: 27px;
 }
 .br-cells {
   display: grid;
@@ -483,39 +488,158 @@
 }
 .br-cells > article {
   scroll-margin-top: var(--gap);
-  padding: 26px 28px 30px;
+  padding: 32px 36px 36px;
   background: var(--paper);
 }
-.br-project > .wr-lines {
-  margin-top: 12px;
+.br-cells > .wr-project {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  min-height: 400px;
 }
-.br-skills > .wr-kinds {
-  padding: 28px;
+.br-cells > .wr-project > header > :first-child {
+  font-size: 40px;
+  line-height: 44px;
+  letter-spacing: -0.045em;
 }
-.br-skills .wr-kinds :is(h3, h4) {
-  margin-bottom: 6px;
+.br-cells .wr-project-number .wr-figure {
+  font-size: 88px;
+  font-weight: 500;
+  line-height: 88px;
+  letter-spacing: -0.065em;
+}
+.br-cells .wr-project-number .wr-figure:is(.wr-figure-l, .wr-figure-xl) {
+  font-size: 58px;
+  line-height: 64px;
+}
+.br-cells .wr-project-number > p {
+  margin-top: 8px;
+}
+.br-cells > .wr-project.has-number {
+  --ink: var(--on-field);
+  --soft: color-mix(in srgb, var(--on-field) 80%, var(--field));
+  --accent: var(--on-field);
+  --on-accent: var(--field);
+  --before: color-mix(in srgb, var(--on-field) 34%, var(--field));
+  --line: color-mix(in srgb, var(--on-field) 36%, transparent);
+  --tint: color-mix(in srgb, var(--on-field) 14%, transparent);
+  background: var(--field);
+  color: var(--on-field);
+}
+.br-cells :is(.wr-project-number > p, .wr-lines) {
+  font-size: 20px;
+  line-height: 30px;
+}
+.br-cells .wr-visit {
+  align-self: flex-start;
+  margin-top: auto;
+}
+/* A board of its own: a row for every skill, a column for every place, a mark where it was used. */
+.br-heads,
+.br-used .wr-own > li {
+  display: grid;
+  grid-template-columns: minmax(0, 7fr) repeat(var(--cols), minmax(0, var(--each)));
+}
+.br-cols-1 {
+  --cols: 1;
+  --each: 13fr;
+}
+.br-cols-2 {
+  --cols: 2;
+  --each: 6.5fr;
+}
+.br-cols-3 {
+  --cols: 3;
+  --each: 4.333fr;
+}
+.br-cols-4 {
+  --cols: 4;
+  --each: 3.25fr;
+}
+.br-cols-5 {
+  --cols: 5;
+  --each: 2.6fr;
+}
+.br-cols-6 {
+  --cols: 6;
+  --each: 2.167fr;
+}
+.br-heads > li {
+  padding: 18px 14px;
+  border-left: 1px solid var(--line);
   color: var(--soft);
+  font-size: 17px;
+  line-height: 23px;
 }
-.br-skills .wr-kinds li {
-  font-size: 18px;
+.br-heads > li:first-child {
+  grid-column: 2;
+}
+.br-used .wr-own > li {
+  --mark-size: 40px;
+  min-height: 64px;
+  border-top: 1px solid var(--line);
+  transition: opacity 0.2s;
+}
+.wr .br-used .wr-skill {
+  min-height: 64px;
+  padding: 0 36px;
+  font-size: 24px;
   font-weight: 550;
+  letter-spacing: -0.03em;
+  text-decoration: none;
 }
-.br-skills .wr-kinds small {
-  font-weight: 400;
+.wr .br-used .wr-skill:hover,
+.wr .br-used .wr-skill[aria-current] {
+  background: var(--tint);
+}
+.br-cell {
+  display: grid;
+  place-items: center start;
+  padding: 6px 14px;
+  border-left: 1px solid var(--line);
+}
+/* The head of the column says the name, so the mark is enough where there is one. */
+.br-cell > span:last-child {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.br-cell .wr-company {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+.br-cell .wr-company.has-logo {
+  background: #fff;
+}
+.wr.is-lens .br-used .wr-own > li:not(:has([aria-current])) {
+  opacity: 0.35;
+}
+.br-used .wr-others {
+  margin: 0;
+  padding: 26px 36px 30px;
+  font-size: 20px;
+  line-height: 31px;
+}
+.br-used .wr-own + .wr-others {
+  border-top: 1px solid var(--line);
 }
 .br-list {
   display: grid;
   grid-template-columns: minmax(0, 7fr) minmax(0, 13fr);
 }
 .br-list > :is(h2, h3):not(.wr-unseen) {
-  padding: 24px 28px;
+  padding: 28px 36px;
   border: 0;
-  font-size: 20px;
-  line-height: 27px;
+  font-size: 24px;
+  line-height: 31px;
   letter-spacing: -0.03em;
 }
 .br-list > .wr-list {
-  padding: 24px 28px;
+  padding: 28px 36px;
+  font-size: 20px;
+  line-height: 31px;
   border-left: 1px solid var(--line);
 }
 .wr-brief .wr-end {
@@ -872,6 +996,77 @@
   }
   .wr-brief .wr-end .wr-button {
     margin-top: 12px;
+  }
+  .br-heads {
+    display: none;
+  }
+  .br-used .wr-own > li {
+    --mark-size: 31px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 14px;
+    align-items: center;
+    min-height: 0;
+    padding: 6px 16px 10px;
+  }
+  .wr .br-used .wr-skill {
+    width: 100%;
+    min-height: 40px;
+    padding: 0;
+    font-size: 21px;
+  }
+  .br-cell {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    padding: 0;
+    border: 0;
+    color: var(--soft);
+    font-size: 16px;
+    line-height: 24px;
+  }
+  .br-cell:not(.is-used) {
+    display: none;
+  }
+  .br-cell > span:last-child {
+    position: static;
+    width: auto;
+    height: auto;
+    clip-path: none;
+  }
+  .br-used .wr-others {
+    padding: 18px 16px 22px;
+    font-size: 18px;
+    line-height: 28px;
+  }
+  .br-cells > .wr-project {
+    gap: 18px;
+    min-height: 0;
+  }
+  .br-cells > .wr-project > header > :first-child {
+    font-size: 32px;
+    line-height: 36px;
+  }
+  .br-cells .wr-project-number .wr-figure {
+    font-size: 68px;
+    line-height: 70px;
+  }
+  .br-part > :is(h2, h3):not(.wr-unseen) {
+    font-size: 30px;
+    line-height: 36px;
+  }
+  .br-list > :is(h2, h3):not(.wr-unseen) {
+    font-size: 22px;
+    line-height: 28px;
+  }
+  .br-job > .wr-lines,
+  .br-cells :is(.wr-project-number > p, .wr-lines),
+  .br-list > .wr-list {
+    font-size: 18px;
+    line-height: 28px;
+  }
+  .wr-brief .wr-ask {
+    font-size: 13.4cqi;
   }
 }
 @media print {

@@ -84,39 +84,49 @@ export function countLine(page: Pick<FitPage, 'asks' | 'isShort' | 'companyName'
   return `${shown} of the ${things}, with proof. ${rest[0]!.toUpperCase()}${rest.slice(1)}.`;
 }
 
-/** The two proofs to be remembered by: the first the job must have, and two different ones. */
-export function strongest(page: FitPage): { text: string; where: string | null; ask: number }[] {
+const LARGE_PAIRS = 3;
+
+/**
+ * The asks to be remembered by: answered in full by a line of the person's work, what the job must
+ * have before what is nice, and a line with a number in it before one without. Each is shown large
+ * with a proof of its own, in the order the posting asks for them.
+ */
+export function largest(page: FitPage): { ask: number; proof: number }[] {
   const seen = new Set<string>();
-  const all = page.asks.flatMap((ask, index) =>
-    ask.answer === 'gap'
-      ? []
-      : ask.proofs
-          .filter(({ line, place }) => {
-            const kind = page.places[place]?.kind;
-            return kind === 'study' || (line !== null && kind !== 'skills');
-          })
-          .map((proof) => ({
-            text: proof.text,
-            where: proof.where,
-            ask: index,
-            rank:
-              (ask.answer === 'proven' ? 0 : 4) +
-              (ask.isMust ? 0 : 2) +
-              (/\d/.test(proof.text) ? 0 : 1) +
-              // A degree is shown only where the work has nothing more to show.
-              (proof.line === null ? 8 : 0),
-          })),
-  );
-  const best = all
+  return page.asks
+    .flatMap(({ answer, isMust, proofs }, ask) =>
+      answer !== 'proven'
+        ? []
+        : proofs.flatMap(({ text, place, line }, proof) =>
+            line === null || page.places[place]?.kind === 'skills'
+              ? []
+              : [{ ask, proof, text, rank: (isMust ? 0 : 2) + (/\d/.test(text) ? 0 : 1) }],
+          ),
+    )
     .sort((a, b) => a.rank - b.rank || a.ask - b.ask)
-    .filter(({ text }) => !seen.has(text) && seen.add(text));
-  // Two different things are shown, where there are two.
-  const second = best.find(({ ask }) => ask !== best[0]?.ask) ?? best[1];
-  return [...best.slice(0, 1), ...(second ? [second] : [])].map(({ text, where, ask }) => ({
-    text,
-    where,
-    ask,
-  }));
+    .filter(({ ask, text }) => {
+      if (seen.has(text) || seen.has(String(ask))) return false;
+      seen.add(text).add(String(ask));
+      return true;
+    })
+    .slice(0, LARGE_PAIRS)
+    .sort((a, b) => a.ask - b.ask)
+    .map(({ ask, proof }) => ({ ask, proof }));
+}
+
+/**
+ * What the page has not shown yet: every place with only the lines that answer nothing. A place
+ * with nothing left to add is left out, as its proof and its name stand further up.
+ */
+export function moreWork(page: FitPage, said: string[] = []) {
+  const { places, lines } = answeredBy(page);
+  return page.places.flatMap((place, index) => {
+    const left = place.lines.filter(
+      (text, line) => (lines[index]?.[line]?.length ?? 0) === 0 && !said.includes(text),
+    );
+    const isNew = place.lines.length === 0 && (places[index]?.length ?? 0) === 0;
+    return left.length > 0 || isNew ? [{ place, index, lines: left }] : [];
+  });
 }
 
 /**

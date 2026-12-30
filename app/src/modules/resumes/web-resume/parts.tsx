@@ -449,10 +449,15 @@ export const place = (job: { company: string | null; location: string | null }) 
   [job.company, job.location].filter(Boolean).join(', ');
 
 /** The address of a project or a piece of work, when there is one. */
-export function Seen({ job }: { job: WebJob }) {
+export function Seen({ job, isButton }: { job: WebJob; isButton?: boolean }) {
   return job.link ? (
-    <a className="wr-seen" href={job.link.href} rel="noopener noreferrer nofollow">
-      {job.link.text}
+    <a
+      className={isButton ? 'wr-button wr-visit' : 'wr-seen'}
+      href={job.link.href}
+      rel="noopener noreferrer nofollow"
+    >
+      <span>{job.link.text}</span>
+      {isButton ? <Icon name="out" /> : null}
     </a>
   ) : null;
 }
@@ -566,39 +571,6 @@ export function Lens({ skill, isPage }: { skill: WebSkill; isPage: boolean }) {
   );
 }
 
-const placesOf = (skill: WebSkill) => [
-  ...new Set(skill.proof.map(({ job }) => job.company ?? job.title)),
-];
-
-/** Every skill once, by kind, with where it was used. Pressing one lights up that work. */
-export function Skills({
-  skills,
-  isPage,
-  Item,
-}: {
-  skills: NonNullable<WebDoc['skills']>;
-  isPage: boolean;
-  Item: 'h3' | 'h4';
-}) {
-  return (
-    <div className={`wr-kinds wr-kinds-${Math.min(4, skills.groups.length)}`}>
-      {skills.groups.map((group, index) => (
-        <div key={index} className={group.items.some(({ skill }) => skill) ? undefined : 'is-said'}>
-          {group.title ? <Item>{group.title}</Item> : null}
-          <ul>
-            {group.items.map(({ name, skill }) => (
-              <li key={name} data-shows={skill?.key}>
-                {skill ? <Lens skill={skill} isPage={isPage} /> : <span>{name}</span>}
-                {skill ? <small>{placesOf(skill).join(', ')}</small> : null}
-              </li>
-            ))}
-          </ul>
-        </div>
-      ))}
-    </div>
-  );
-}
-
 /** What is being looked for, how many lines show it, and the way to the next one. */
 export function LensBar({ doc }: { doc: WebDoc }) {
   const skills = doc.skills?.proven ?? [];
@@ -617,6 +589,79 @@ export function LensBar({ doc }: { doc: WebDoc }) {
         Clear
       </button>
     </div>
+  );
+}
+
+/** Where a skill was used: every job and project whose own lines name it, once. */
+export const jobsOf = (skill: WebSkill): WebJob[] => [
+  ...new Set(skill.proof.map(({ job }) => job)),
+];
+/** The companies these skills were used at, each once however many jobs were held there. */
+export const placesOf = (skills: WebSkill[]): WebJob[] => [
+  ...new Map(
+    skills.flatMap(jobsOf).map((job) => [(job.company ?? job.title).toLowerCase(), job] as const),
+  ).values(),
+];
+/** The skills that are only on their list, in one line under those that their work shows. */
+export function OtherSkills({ doc }: { doc: WebDoc }) {
+  const others = doc.skills?.others ?? [];
+  if (others.length === 0) return null;
+  return (
+    <p className="wr-others">
+      {(doc.skills?.proven.length ?? 0) > 0 ? <span>Also</span> : null} {others.join(', ')}
+    </p>
+  );
+}
+
+// --- a project ---------------------------------------------------------------------
+
+/** A piece of work of their own: its name large, its best figure drawn, and a button to see it. */
+export function Project({
+  job,
+  isPage,
+  skills,
+  Item,
+  className,
+  without = [],
+}: {
+  job: WebJob;
+  isPage: boolean;
+  skills: WebSkill[];
+  Item: 'h3' | 'h4';
+  className?: string;
+  without?: WebLine[];
+}) {
+  const best = job.lines.find((line) => shownOf(line) !== null && !without.includes(line));
+  const from = place(job);
+  return (
+    <article
+      className={classes('wr-project', best && 'has-number', className)}
+      data-holds=""
+      {...part(job.id, isPage)}
+    >
+      <header>
+        <Item>{job.title}</Item>
+        {from && from !== job.link?.text ? <p>{from}</p> : null}
+        <When job={job} />
+      </header>
+      {best ? (
+        <div className="wr-project-number" {...lineOf(best, isPage)}>
+          <Figure line={best} />
+          <Drawn line={best} />
+          <p>
+            <Words line={best} skills={skills} />
+          </p>
+        </div>
+      ) : null}
+      <JobLines
+        job={job}
+        isPage={isPage}
+        skills={skills}
+        hasCharts={false}
+        without={best ? [...without, best] : without}
+      />
+      <Seen job={job} isButton />
+    </article>
   );
 }
 

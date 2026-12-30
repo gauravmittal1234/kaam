@@ -2,31 +2,41 @@ import {
   cityOf,
   CompanyMark,
   Download,
+  Drawn,
   Ending,
+  Figure,
   headings,
   inOrder,
   JobLines,
   Jump,
+  Lens,
+  lineOf,
   Lines,
   listAt,
+  OtherSkills,
   part,
   Person,
   place,
+  placesOf,
+  Project,
   Reach,
   Result,
   Seen,
-  Skills,
   Study,
   titleOf,
   Ways,
   When,
+  Words,
   type DesignProps,
 } from './parts';
-import type { WebJob } from './read';
+import { strongest, type WebJob } from './read';
+
+const LARGE_JOBS = 2;
 
 /**
  * An editorial page: the person and their one sentence on a field of colour, their results in a
- * band under it, then the work, which steps down in size as it goes back in time.
+ * band under it, then the work, going back in time. The year of each job stands large at the side
+ * for as long as the job is read, and the person stays at the top of the page all the way down.
  */
 export function Profile({ doc, level, isPage, downloadHref, foot }: DesignProps) {
   const { Name, Title, Item } = headings(level);
@@ -38,25 +48,54 @@ export function Profile({ doc, level, isPage, downloadHref, foot }: DesignProps)
   const facts = [cityOf(doc), doc.worked ? `${doc.worked} of work` : null].filter(Boolean);
   const parts = doc.order.filter((name) => name !== 'opening');
 
-  const job = (item: WebJob, index: number, isWork: boolean) => (
-    <article
-      key={item.id}
-      className={`pr-job pr-step-${isWork ? Math.min(3, index + 1) : 3}`}
-      data-holds=""
-      {...part(item.id, isPage)}
-    >
-      <header>
-        {isWork ? <CompanyMark job={item} /> : null}
-        <div>
-          <Item>{item.title}</Item>
-          {place(item) ? <p>{place(item)}</p> : null}
+  /** The two newest jobs are told with their figures large; the ones before them are a row each. */
+  const job = (item: WebJob, index: number) => {
+    const isLarge = index < LARGE_JOBS;
+    const best = isLarge ? strongest([item]).map(({ line }) => line) : [];
+    const [from, ...to] = (item.dates ?? '').split(/\s+to\s+/);
+    const year = /(?:19|20)\d\d/.exec(from ?? '')?.[0];
+    return (
+      <article
+        key={item.id}
+        className={`pr-job ${isLarge ? 'is-large' : 'is-row'}`}
+        data-holds=""
+        {...part(item.id, isPage)}
+      >
+        {/* The year stands at the side while its job is read, and the next one takes its place. */}
+        <div className="pr-year">
+          {year && isLarge ? <b aria-hidden="true">{year}</b> : null}
+          {year && isLarge && to.length > 0 ? (
+            <span aria-hidden="true">to {to.join(' to ')}</span>
+          ) : null}
+          <When job={item} />
         </div>
-        <When job={item} />
-      </header>
-      <JobLines job={item} isPage={isPage} skills={skills} drawn={doc.results} />
-      <Seen job={item} />
-    </article>
-  );
+        <div className="pr-told">
+          <header>
+            <CompanyMark job={item} />
+            <div>
+              <Item>{item.title}</Item>
+              {place(item) ? <p>{place(item)}</p> : null}
+            </div>
+          </header>
+          {best.length > 0 ? (
+            <ul className={`pr-best pr-best-${best.length}`}>
+              {best.map((line) => (
+                <li key={line.id} {...lineOf(line, isPage)}>
+                  <Figure line={line} />
+                  <Drawn line={line} />
+                  <p>
+                    <Words line={line} skills={skills} />
+                  </p>
+                </li>
+              ))}
+            </ul>
+          ) : null}
+          <JobLines job={item} isPage={isPage} skills={skills} hasCharts={false} without={best} />
+          <Seen job={item} />
+        </div>
+      </article>
+    );
+  };
 
   return (
     <div className={`pr-page${doc.results.length > 0 ? ' has-results' : ''}`}>
@@ -92,24 +131,33 @@ export function Profile({ doc, level, isPage, downloadHref, foot }: DesignProps)
         </div>
       </header>
 
+      {/* The figures alone: each is drawn where it was earned, in its own job. */}
       {doc.results.length > 0 ? (
         <section className={`pr-results pr-results-${doc.results.length}`} aria-label="Results">
           {doc.results.map((result) => (
-            <Result key={result.line.id} result={result} isPage={isPage} />
+            <Result key={result.line.id} result={result} isPage={isPage} hasChart={false} />
           ))}
         </section>
       ) : null}
 
-      <div className="pr-body">
-        <nav className="pr-index" data-spy="" aria-label="Parts of this page">
-          {parts.length > 2
-            ? parts.map((name) => (
+      {/* The person stays: their face, the way through the page, and the way to write to them. */}
+      {parts.length > 2 ? (
+        <div className="pr-stay">
+          <div>
+            <Person doc={doc} className="pr-small" />
+            <nav className="pr-index" data-spy="" aria-label="Parts of this page">
+              {parts.map((name) => (
                 <Jump key={name} to={name} isPage={isPage}>
                   {titleOf(doc, name)}
                 </Jump>
-              ))
-            : null}
-        </nav>
+              ))}
+            </nav>
+            <Reach doc={doc} />
+          </div>
+        </div>
+      ) : null}
+
+      <div className="pr-body">
         <div className="pr-main">
           {inOrder(doc, (name) => {
             if (name === 'opening' && more.length === 0) return null;
@@ -120,16 +168,52 @@ export function Profile({ doc, level, isPage, downloadHref, foot }: DesignProps)
                   {titleOf(doc, name)}
                 </Title>
                 {name === 'opening' ? more.map((text) => <p key={text}>{text}</p>) : null}
-                {name === 'jobs'
-                  ? doc.jobs?.items.map((item, index) => job(item, index, true))
-                  : null}
+                {name === 'jobs' ? doc.jobs?.items.map(job) : null}
                 {name === 'projects' ? (
                   <div className="pr-cards">
-                    {doc.projects?.items.map((item, index) => job(item, index, false))}
+                    {doc.projects?.items.map((item) => (
+                      <Project
+                        key={item.id}
+                        job={item}
+                        isPage={isPage}
+                        skills={skills}
+                        Item={Item}
+                      />
+                    ))}
                   </div>
                 ) : null}
                 {name === 'skills' && doc.skills ? (
-                  <Skills skills={doc.skills} isPage={isPage} Item={Item} />
+                  <>
+                    {skills.length > 0 ? (
+                      <>
+                        {/* What each mark stands for, once. After that the marks say where. */}
+                        <ul className="pr-key" aria-hidden="true">
+                          {placesOf(skills).map((item) => (
+                            <li key={item.id}>
+                              <CompanyMark job={item} />
+                              {item.company ?? item.title}
+                            </li>
+                          ))}
+                        </ul>
+                        <ul className="wr-own pr-shown">
+                          {skills.map((skill) => (
+                            <li key={skill.key} data-shows={skill.key}>
+                              <Lens skill={skill} isPage={isPage} />
+                              <span className="wr-own-more">
+                                {placesOf([skill]).map((item) => (
+                                  <span key={item.id}>
+                                    <CompanyMark job={item} />
+                                    <span className="wr-said">{item.company ?? item.title}</span>
+                                  </span>
+                                ))}
+                              </span>
+                            </li>
+                          ))}
+                        </ul>
+                      </>
+                    ) : null}
+                    <OtherSkills doc={doc} />
+                  </>
                 ) : null}
                 {name === 'studies'
                   ? doc.studies?.items.map((study) => (

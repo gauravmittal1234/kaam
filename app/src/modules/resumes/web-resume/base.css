@@ -342,7 +342,7 @@
   gap: 16px;
 }
 .wr-lines > li {
-  max-width: 66ch;
+  max-width: 76ch;
 }
 .wr-lines > li.has-chart {
   display: grid;
@@ -439,6 +439,45 @@
   text-underline-offset: 0.22em;
 }
 
+/* A project: its name large, its number drawn, and a button to go and see it. Each design sets the
+   sizes and says where the pieces stand. */
+.wr-project > header p {
+  color: var(--soft);
+}
+.wr-project > .wr-visit {
+  justify-self: start;
+  align-self: start;
+  max-width: 100%;
+}
+.wr-visit > span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.wr-visit .wr-icon {
+  width: 17px;
+  height: 17px;
+}
+.wr-project-number .wr-drawn {
+  --bar: 32px;
+  margin: 12px 0 16px;
+}
+.wr-project-number > p {
+  text-wrap: pretty;
+}
+
+/* Skills, each with where it was used. How that is shown is the design's own. */
+.wr-others {
+  color: var(--soft);
+  text-wrap: pretty;
+}
+.wr-others > span {
+  color: var(--ink);
+  font-weight: 600;
+}
+.wr-own + .wr-others {
+  margin-top: 32px;
+}
 /* Skills by kind, each with where it was used. */
 .wr-kinds {
   display: grid;
@@ -743,6 +782,11 @@
   }
 }
 @container wr (max-width: 760px) {
+  .wr-visit.wr-button {
+    gap: 8px;
+    padding: 0 13px;
+    font-size: 15px;
+  }
   .wr-lines > li.has-chart {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -939,6 +983,45 @@
   }
   .wr.wr .wr-kinds small {
     display: none !important;
+  }
+  .wr.wr .wr-own,
+  .wr.wr .wr-own li {
+    display: inline !important;
+    min-height: 0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: 0 !important;
+    font-size: 17px !important;
+    line-height: 26px !important;
+  }
+  .wr.wr .wr-own li:not(:last-child)::after {
+    content: ', ';
+  }
+  .wr.wr .wr-own .wr-skill {
+    display: inline !important;
+    padding: 0 !important;
+    font: inherit !important;
+    letter-spacing: 0 !important;
+  }
+  .wr.wr .wr-own-more {
+    display: none !important;
+  }
+  .wr.wr .wr-others {
+    margin: 0 !important;
+  }
+  .wr.wr .wr-project-number .wr-figure {
+    display: none !important;
+  }
+  .wr.wr .wr-project .wr-visit {
+    display: block !important;
+    min-height: 0;
+    font-size: 17px;
+    font-weight: 400;
+    line-height: 25px;
+  }
+  .wr.wr .wr-project-number > p {
+    font-size: 17px !important;
+    line-height: 25px !important;
   }
   /* The addresses stand on paper in one line, without the invitation above them. */
   .wr.wr .wr-end :is(h2, h3) {

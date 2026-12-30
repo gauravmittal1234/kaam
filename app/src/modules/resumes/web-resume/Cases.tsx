@@ -13,12 +13,14 @@ import {
   lineOf,
   Lines,
   listAt,
+  OtherSkills,
   part,
   Person,
   place,
+  placesOf,
+  Project,
   Reach,
   Seen,
-  Skills,
   Study,
   titleOf,
   Ways,
@@ -37,7 +39,7 @@ import {
   type WebLine,
 } from './read';
 
-const MOST_CASES = 5;
+const [MOST_CASES, MOST_FIGURES] = [5, 3];
 
 /** One result told in full: from a story the person wrote, or from the line that carries it. */
 interface Chapter {
@@ -274,25 +276,15 @@ export function Cases({ doc, level, isPage, downloadHref, foot }: DesignProps) {
               {name === 'projects' ? (
                 <div className="cs-shelf">
                   {doc.projects?.items.map((job) => (
-                    <article
+                    <Project
                       key={job.id}
+                      job={job}
+                      isPage={isPage}
+                      skills={skills}
+                      Item={Item}
                       className="cs-card"
-                      data-holds=""
-                      {...part(job.id, isPage)}
-                    >
-                      <Item>{job.title}</Item>
-                      {place(job) ? <p>{place(job)}</p> : null}
-                      <JobLines
-                        job={job}
-                        isPage={isPage}
-                        skills={skills}
-                        without={job.lines.filter(isTold)}
-                      />
-                      <div className="cs-card-foot">
-                        <Seen job={job} />
-                        <When job={job} />
-                      </div>
-                    </article>
+                      without={job.lines.filter(isTold)}
+                    />
                   ))}
                 </div>
               ) : null}
@@ -307,7 +299,40 @@ export function Cases({ doc, level, isPage, downloadHref, foot }: DesignProps) {
                 </div>
               ) : null}
               {name === 'skills' && doc.skills ? (
-                <Skills skills={doc.skills} isPage={isPage} Item={Item} />
+                <div>
+                  {skills.length > 0 ? (
+                    <ul className="wr-own cs-wall">
+                      {skills.map((skill) => {
+                        // The figures that a skill had a part in: to its chapter, or to its job.
+                        const told = skill.proof
+                          .filter(({ line }) => shownOf(line) !== null)
+                          .slice(0, MOST_FIGURES);
+                        return (
+                          <li key={skill.key} data-shows={skill.key}>
+                            <Lens skill={skill} isPage={isPage} />
+                            <span className="wr-own-more">
+                              {told.map(({ line, job }) => (
+                                <Jump
+                                  key={line.id}
+                                  to={chapterOf(line)?.id ?? job.id}
+                                  isPage={isPage}
+                                >
+                                  <Figure line={line} />
+                                </Jump>
+                              ))}
+                              <small>
+                                {placesOf([skill])
+                                  .map((job) => job.company ?? job.title)
+                                  .join(', ')}
+                              </small>
+                            </span>
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  ) : null}
+                  <OtherSkills doc={doc} />
+                </div>
               ) : null}
               {list ? <Lines list={list} /> : null}
             </section>
