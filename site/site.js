@@ -35,7 +35,7 @@ if (mailer) {
     if (go.textContent !== 'Send') return reset();
     go.textContent = 'Start again'; mailer.classList.add('sent');
     steps.forEach((s, i) => timers.push(setTimeout(() => s.classList.add('on'), still ? 0 : i * 700)));
-    said.textContent = 'The sample email was sent, the page was opened, and Priya replied: Can we talk on Thursday at 3?';
+    said.textContent = 'The sample email was sent, the page was opened, and the hiring manager replied: Can we talk on Thursday at 3?';
     if (innerWidth <= 900) $('.after', mailer).scrollIntoView({ block: 'nearest', behavior: still ? 'instant' : 'smooth' });
   });
 }
@@ -76,7 +76,7 @@ if (form) {
   const T_ALL = { candidate: ['Get early access.', 'We are opening Rolish in small groups. Tell us who you are and we will write to you when your group opens.', [['Upload your resume', 'Check what Rolish read from it'], ['Say what you want', 'Role, place, company stage and minimum pay'], ['Pick a job and read your first pitch', 'Edit it, skip it or send it']]],
       hiring: ['Ask for hiring access.', 'Tell us where you work and we will write to you when hiring teams are let in. Posting is free during early access.', [['Check your work email', 'So candidates know you work there'], ['Post the role', 'Who you need, where, the work and the pay'], ['Read ideas and answer', 'Offer times, write back or move people on']]],
       insider: ['Become an insider.', 'Tell us where you work and we will write to you when insider sessions open.', [['Check your work email', 'So candidates know you work there'], ['Set your hours', 'You choose when you are free'], ['Talk to candidates', 'Once sessions open. Paid for your time, never for a referral']]] };
-  const swap = () => { const v = form.as.value, T = T_ALL[v]; $('#roleL').textContent = v === 'hiring' ? 'Company' : v === 'insider' ? 'Where you work' : 'Role you want next'; $('#role').placeholder = v === 'candidate' ? 'Product Manager' : 'Lumen Pay';
+  const swap = () => { const v = form.as.value, T = T_ALL[v]; $('#roleL').textContent = v === 'hiring' ? 'Company' : v === 'insider' ? 'Where you work' : 'Role you want next'; $('#role').placeholder = v === 'candidate' ? 'Product Manager' : 'Company name';
     $('#joinH').textContent = T[0]; $('#joinL').textContent = T[1]; document.title = T[0].replace('.', '') + ' · Rolish'; $('#joinB span').textContent = { candidate: 'Join early access', hiring: 'Ask for hiring access', insider: 'Apply as an insider' }[v];
     $$('#steps li').forEach((r, i) => { $('b', r).textContent = T[2][i][0]; $('span', r).textContent = T[2][i][1]; }); };
   $$('input[name=as]', form).forEach(r => r.addEventListener('change', swap)); swap();

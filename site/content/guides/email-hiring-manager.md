@@ -14,18 +14,18 @@ related: /guides/mail-to-hr-for-job/, /tools/follow-up-email/, /recently-funded-
 -->
 ## The mail
 
-The company, the people and the numbers here are invented. Kirana Cart is a made-up app that delivers groceries in Indore and Bhopal. Meera Joshi wants its Product Manager role.
+An example: Meera Joshi writes to an app that delivers groceries in Indore and Bhopal. Meera wants its Product Manager role.
 
 ```mail example
-Subject: Kirana Cart: shoppers who leave at the delivery fee
+Subject: [App name]: shoppers who leave at the delivery fee
 
 Hi Arvind,
 
-Several recent Play Store reviews of Kirana Cart complain about the same thing: the delivery fee shows up only on the last screen.
+Several recent Play Store reviews of your app complain about the same thing: the delivery fee shows up only on the last screen.
 
 One idea: show "Add ₹60 for free delivery" on the cart page, and test it in Bhopal first. I have attached a short case study with the plan.
 
-At Sample Pharmacy I ran a similar change. We moved the fee to the cart, and orders left at payment fell from 31% to 24% in six weeks.
+At an online pharmacy I ran a similar change. We moved the fee to the cart, and orders left at payment fell from 31% to 24% in six weeks.
 
 I have applied for your Product Manager role. Is the late fee something your team is looking at?
 
@@ -45,7 +45,7 @@ Meera Joshi
 
 The email is short. The case study behind it is where you are thorough: the problem, why you, the options, a plan by week, how to measure it and what could go wrong. This is Meera's, shortened:
 
-<div class="idea"><p class="cv-n">Show the delivery fee earlier</p><p class="cv-c">For Kirana Cart, by Meera Joshi. Invented example.</p><h4>What I saw</h4><p>In 50 recent Play Store reviews, 11 mention a surprise fee at the end. In the app, the fee first appears on the payment screen.</p><h4>What I think is happening</h4><p>People with small carts reach payment, see ₹35 added, and leave. This is a guess. Your team can see the real numbers.</p><h4>Why me</h4><p>At Sample Pharmacy we moved the fee to the cart, and orders left at payment fell from 31% to 24% in six weeks.</p><h4>What else I considered</h4><p>A lower fee for everyone costs money on every order. A pop-up at the end comes too late. Showing the fee early is cheaper to try.</p><h4>The plan</h4><p>Week 1: agree today's numbers with the team. Weeks 2 to 4: show the fee and how much more gets free delivery on the cart page, in Bhopal only, for half of the users. Week 5: keep it, change it or stop.</p><h4>What would tell us it works</h4><p>Fewer carts left at payment. Watch that the average order does not fall and that support chats about fees go down.</p><h4>What could go wrong</h4><p>Some people may leave sooner, at the cart. If orders fall in the first week, stop.</p></div>
+<div class="idea"><p class="cv-n">Show the delivery fee earlier</p><p class="cv-c">Example, by Meera Joshi</p><h4>What I saw</h4><p>In 50 recent Play Store reviews, 11 mention a surprise fee at the end. In the app, the fee first appears on the payment screen.</p><h4>What I think is happening</h4><p>People with small carts reach payment, see ₹35 added, and leave. This is a guess. Your team can see the real numbers.</p><h4>Why me</h4><p>At an online pharmacy we moved the fee to the cart, and orders left at payment fell from 31% to 24% in six weeks.</p><h4>What else I considered</h4><p>A lower fee for everyone costs money on every order. A pop-up at the end comes too late. Showing the fee early is cheaper to try.</p><h4>The plan</h4><p>Week 1: agree today's numbers with the team. Weeks 2 to 4: show the fee and how much more gets free delivery on the cart page, in Bhopal only, for half of the users. Week 5: keep it, change it or stop.</p><h4>What would tell us it works</h4><p>Fewer carts left at payment. Watch that the average order does not fall and that support chats about fees go down.</p><h4>What could go wrong</h4><p>Some people may leave sooner, at the cart. If orders fall in the first week, stop.</p></div>
 
 It works because it says what is a fact and what is a guess. You are outside the company, so say so.
 
@@ -110,4 +110,4 @@ The [follow-up email writer](/tools/follow-up-email/) can draft it. We do not qu
 
 ## Sources
 
-The method and the word limit are our own advice, not research. The example is invented from start to finish. Written with the help of AI.
+The method and the word limit are our own advice, not research. The example is our own. Written with the help of AI.
