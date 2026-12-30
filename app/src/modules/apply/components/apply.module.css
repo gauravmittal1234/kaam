@@ -369,7 +369,7 @@
 }
 .chosen li > :nth-child(2),
 .found span,
-.switches span {
+.switches button > span:nth-child(2) {
   flex: 1;
   min-width: 0;
   display: grid;
