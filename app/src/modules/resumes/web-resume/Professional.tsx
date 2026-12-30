@@ -9,7 +9,7 @@ import {
   isWork,
   JobLines,
   Jump,
-  leadOf,
+  leadsOf,
   Lines,
   listAt,
   Logo,
@@ -18,6 +18,7 @@ import {
   pathOf,
   place,
   Reach,
+  saidOf,
   Seen,
   Stories,
   StoryFace,
@@ -28,31 +29,32 @@ import {
   Words,
   type DesignProps,
 } from './parts';
-import { bestLineOf, capital, largeLineOf, type WebDoc, type WebJob, type WebPart } from './read';
+import { bestLineOf, capital, type WebDoc, type WebJob, type WebPart } from './read';
 
 /** Fewer than this is no selection, and the lines stand under their jobs anyway. */
 const ENOUGH_RESULTS = 3;
 const MOST_SKILLS = 7;
 const MOST_PLACES = 5;
-/** Longer than this no line is set large. */
-const LONGEST_SAID = 170;
+/** With so few places there is room for their study among them, and for what they know best. */
+const FEW_PLACES = 3;
 /** What the page opens with when there is no photo: their best figure, or else one sentence. */
 const openingOf = (doc: WebDoc) => {
   const { top } = doc;
-  const line = top ? null : largeLineOf(doc, LONGEST_SAID);
   const [first] = [...(doc.jobs?.items ?? []), ...(doc.projects?.items ?? [])];
   const own = first ? bestLineOf(first) : null;
-  const said =
-    line ?? (!top && own && own.text.length <= LONGEST_SAID ? { ...own, from: 'work' } : null);
-  // The first study is among the facts under the name already.
-  const studies = new Set(doc.studies?.items.slice(0, 1).map((study) => study.title));
-  const rows = pathOf(doc, MOST_PLACES + 1).filter((row) => doc.jobs || !studies.has(row.name));
+  const said = top ? null : (saidOf(doc) ?? (own ? { text: own.text, from: 'work' } : null));
+  const studies = new Set(doc.studies?.items.map((study) => study.title));
+  const places = pathOf(doc, Infinity).filter((row) => doc.jobs || !studies.has(row.name));
+  const [study] = doc.studies?.items ?? [];
+  const dated = places.length > 0 && places.length <= FEW_PLACES && study?.dates ? study : null;
   // The line that opens the page is not said again a few rows under it.
   const taken = top?.line.text ?? said?.text;
   return {
     top,
     said,
-    rows: rows
+    isFew: places.length <= FEW_PLACES,
+    study: dated ? { when: dated.dates, name: dated.title, under: dated.place } : null,
+    rows: places
       .slice(0, MOST_PLACES)
       .map((row) => (row.under === taken ? { ...row, under: null } : row)),
   };
@@ -60,8 +62,6 @@ const openingOf = (doc: WebDoc) => {
 /** The longer the figure, the smaller it is set, so that it stands on one line. */
 const sizeOf = (figure: string) =>
   figure.length > 14 ? ' is-long' : figure.length > 10 ? ' is-mid' : '';
-/** With so few places there is room to name what they know best. */
-const FEW_PLACES = 3;
 const MOST_NAMED = 3;
 
 /**
@@ -77,7 +77,7 @@ export function Professional({ doc, level, isPage, downloadHref, foot }: DesignP
     ...(doc.skills?.proven ?? []).map(({ name }) => name),
     ...(doc.skills?.others ?? []),
   ];
-  if (opens && opens.rows.length <= FEW_PLACES && named.length > 0)
+  if (opens && opens.isFew && named.length > 0)
     brief.splice(
       brief.findLastIndex(([title]) => title === 'Experience' || title === 'Education') + 1,
       0,
@@ -89,12 +89,7 @@ export function Professional({ doc, level, isPage, downloadHref, foot }: DesignP
   const groups = groupsOf(summary.order);
   const work = groups.find(([first]) => first && isWork(first))?.[0];
   const about = groups.findIndex(([first]) => first && !isWork(first));
-  // What is set large beside the name is not said again under it.
-  const isSaid = (text: string) => text === opens?.said?.text;
-  const own = summary.lead.length > 0 && opens?.said?.from === 'opening';
-  const lead = [leadOf(doc), ...(own ? (doc.opening?.rest ?? []) : summary.lead)].filter(
-    (text): text is string => text !== null && !isSaid(text),
-  );
+  const lead = leadsOf(doc, opens?.said ?? null);
   const main = mainContact(doc);
   const skills = doc.skills?.proven ?? [];
   const nav: [string, string][] = [
@@ -259,7 +254,11 @@ export function Professional({ doc, level, isPage, downloadHref, foot }: DesignP
           </div>
           <dl className="pr-brief">
             {brief.map(([title, text]) => (
-              <div key={title}>
+              // Their study stands with its years beside the name, where there is a beside.
+              <div
+                key={title}
+                className={opens?.study && title === 'Education' ? 'is-on-phone' : undefined}
+              >
                 <dt>{title}</dt>
                 <dd>{text}</dd>
               </div>
@@ -286,8 +285,8 @@ export function Professional({ doc, level, isPage, downloadHref, foot }: DesignP
             ) : null}
             {opens.rows.length > 0 ? (
               <ul>
-                {opens.rows.map((row, index) => (
-                  <li key={index}>
+                {[...opens.rows, ...(opens.study ? [opens.study] : [])].map((row, index) => (
+                  <li key={index} className={row === opens.study ? 'is-study' : undefined}>
                     <span>{row.when}</span>
                     <p>
                       <b>{row.name}</b>

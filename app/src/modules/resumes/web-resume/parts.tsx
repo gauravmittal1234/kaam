@@ -5,6 +5,7 @@ import {
   chartOf,
   highlightOf,
   isObjective,
+  largeLineOf,
   shownOf,
   type WebDoc,
   type WebJob,
@@ -13,6 +14,7 @@ import {
   type WebPart,
   type WebResult,
   type WebStory,
+  withoutKnown,
 } from './read';
 
 /**
@@ -675,11 +677,34 @@ export function briefOf(
 }
 
 /** What they do, in one line: their introduction, or the headline where the job does not say it. */
-export const leadOf = (doc: WebDoc): string | null =>
+const leadOf = (doc: WebDoc, hasYears: boolean): string | null =>
   doc.intro ??
   (doc.now && doc.headline && doc.headline.toLowerCase() !== doc.now.title.toLowerCase()
-    ? doc.headline
+    ? hasYears
+      ? withoutKnown(doc, doc.headline)
+      : doc.headline
     : null);
+/** Longer than this no line is set large beside a name. */
+const LONGEST_SAID = 170;
+/** The one sentence to set large where they have no figure, without what stands beside it already. */
+export function saidOf(doc: WebDoc, hasYears = true) {
+  const line = largeLineOf(doc, LONGEST_SAID, doc.top?.line);
+  return line && line.from !== 'work' && hasYears
+    ? { ...line, text: withoutKnown(doc, line.text) }
+    : line;
+}
+/** The lines under the role. What is set large beside them is not said again. */
+export function leadsOf(
+  doc: WebDoc,
+  said: { text: string; from: string } | null,
+  hasYears = true,
+): string[] {
+  const { lead } = summaryOf(doc);
+  const isOwn = lead.length > 0 && said?.from === 'opening';
+  return [leadOf(doc, hasYears), ...(isOwn ? (doc.opening?.rest ?? []) : lead)].filter(
+    (text): text is string => text !== null && text !== said?.text,
+  );
+}
 
 /** A summary this short is read under the name, and needs no part of its own. */
 const SHORT = 160;
@@ -687,16 +712,22 @@ const SHORT = 160;
  * Where the summary stands: under the name when it is short, after their work when it says what they
  * look for, and else where they put it.
  */
-export function summaryOf(doc: WebDoc): { lead: string[]; order: readonly WebPart[] } {
+export function summaryOf(doc: WebDoc): {
+  lead: string[];
+  order: readonly WebPart[];
+  /** It says what they look for, and follows their work. */
+  isAfter: boolean;
+} {
   const whole = doc.opening?.whole ?? [];
   const text = whole.join(' ');
   const last = doc.order.findLastIndex(isWork);
-  if (!text || text.length >= SHORT) return { lead: [], order: doc.order };
+  if (!text || text.length >= SHORT) return { lead: [], order: doc.order, isAfter: false };
   const order: WebPart[] = doc.order.filter((name) => name !== 'opening');
-  if (!isObjective(text)) return { lead: whole, order };
-  if (doc.order.indexOf('opening') > last) return { lead: [], order: doc.order };
+  if (!isObjective(text)) return { lead: whole, order, isAfter: false };
+  if (doc.order.indexOf('opening') > last)
+    return { lead: [], order: doc.order, isAfter: last >= 0 };
   order.splice(last, 0, 'opening');
-  return { lead: [], order };
+  return { lead: [], order, isAfter: true };
 }
 
 /** Where they were and when, the latest first. Before a first job: their projects, then study. */

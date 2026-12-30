@@ -248,6 +248,11 @@
 .cr-top p:nth-child(3) {
   color: var(--soft);
 }
+.cr-first .cr-beside {
+  margin-bottom: 36px;
+  font: 400 clamp(30px, 2.9cqw, 44px) / 1.14 var(--head);
+  letter-spacing: -0.02em;
+}
 .cr-first li {
   display: flex;
   gap: 24px;
@@ -772,6 +777,10 @@
   }
   .cr-top {
     margin: 0;
+  }
+  .cr-first .cr-beside {
+    margin: 0;
+    font-size: 30px;
   }
   /* The same rows follow under Career. */
   .cr-first ul {

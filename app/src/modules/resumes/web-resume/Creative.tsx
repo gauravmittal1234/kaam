@@ -19,6 +19,7 @@ import {
   Stories,
   StoryFace,
   StoryLink,
+  summaryOf,
   Video,
   Ways,
   yearsOf,
@@ -31,6 +32,7 @@ import {
   largeLineOf,
   measureOf,
   shownOf,
+  withoutKnown,
   type WebJob,
   type WebPart,
 } from './read';
@@ -73,10 +75,21 @@ export function Creative({ doc, level, isPage, downloadHref, foot }: DesignProps
   const opening = doc.opening;
   // Without a photo the first screen has room for their best figure and where they were.
   const top = !doc.photo && doc.top && highlightOf(doc.top) ? doc.top : null;
-  const past = doc.photo ? [] : pathOf(doc, 3);
-  const said = doc.intro ?? largeLineOf(doc, LONGEST_SAID, top?.line)?.text ?? null;
+  const past = doc.photo ? [] : pathOf(doc, top ? 3 : 4);
+  const line = doc.intro ? null : largeLineOf(doc, LONGEST_SAID, top?.line);
+  // Without a figure the sentence stands there, and not again below.
+  const beside = !doc.photo && !top && line ? withoutKnown(doc, line.text) : null;
+  const isCut = beside !== null && beside !== line?.text;
+  const said = beside ? null : (doc.intro ?? line?.text ?? null);
+  const summary = summaryOf(doc);
   // Whatever of the summary is not the large sentence follows it as text.
-  const more = opening ? (said === opening.first ? opening.rest : opening.whole) : [];
+  const more =
+    !opening || summary.isAfter
+      ? []
+      : (said ?? line?.text) === opening.first
+        ? opening.rest
+        : opening.whole;
+  const order = summary.isAfter ? summary.order : doc.order.filter((name) => name !== 'opening');
 
   const places = PLACES[doc.stories.length] ?? [];
   const figures =
@@ -146,6 +159,15 @@ export function Creative({ doc, level, isPage, downloadHref, foot }: DesignProps
   );
 
   const block = (name: WebPart): ReactNode => {
+    if (name === 'opening' && opening)
+      return (
+        <div key={name}>
+          <Title>{opening.title}</Title>
+          {opening.whole.map((text, index) => (
+            <p key={index}>{text}</p>
+          ))}
+        </div>
+      );
     if (name === 'skills' && doc.skills) {
       const { proven, others: rest, title } = doc.skills;
       if (proven.length + rest.length === 0) return null;
@@ -193,7 +215,7 @@ export function Creative({ doc, level, isPage, downloadHref, foot }: DesignProps
   return (
     <div className="cr">
       <header
-        className={`cr-hero${doc.photo ? ' has-photo' : top || past.length > 0 ? ' has-first' : ''}`}
+        className={`cr-hero${doc.photo ? ' has-photo' : top || beside || past.length > 0 ? ' has-first' : ''}`}
         {...part('top', isPage)}
       >
         {doc.photo ? (
@@ -221,6 +243,7 @@ export function Creative({ doc, level, isPage, downloadHref, foot }: DesignProps
             <p>
               <b>{doc.now?.title ?? doc.headline}</b>
               {under ? <span>{under}</span> : null}
+              {isCut ? <span>{doc.worked} of experience</span> : null}
             </p>
             {doc.note ? <p className="cr-note">Looking for: {doc.note}</p> : null}
             <div className="cr-do">
@@ -228,9 +251,10 @@ export function Creative({ doc, level, isPage, downloadHref, foot }: DesignProps
               <Download href={downloadHref} />
             </div>
           </div>
-          {top || past.length > 0 ? (
+          {top || beside || past.length > 0 ? (
             <div className="cr-first">
               {top ? <Highlight result={top} className="cr-top" /> : null}
+              {beside ? <p className="cr-beside">{beside}</p> : null}
               <ul>
                 {past.map((row, index) => (
                   <li key={index}>
@@ -244,7 +268,7 @@ export function Creative({ doc, level, isPage, downloadHref, foot }: DesignProps
         </div>
       </header>
       {said || more.length > 0 || doc.good.length > 0 ? (
-        <section className={`cr-say${said ? '' : ' is-text'}`}>
+        <section className={`cr-say${said || beside ? '' : ' is-text'}`}>
           <div className="cr-in">
             {said ? (
               <p className={`cr-said${said.length > 130 ? ' is-long' : ''}`}>
@@ -350,7 +374,7 @@ export function Creative({ doc, level, isPage, downloadHref, foot }: DesignProps
           </div>
         </section>
       ) : null}
-      {groupsOf(doc.order.filter((name) => name !== 'opening')).map((group) => {
+      {groupsOf(order).map((group) => {
         const [name] = group;
         if (name === 'jobs' || name === 'projects') return path(name, doc[name]?.items ?? []);
         // The skills are set large, and the others stand beside them.

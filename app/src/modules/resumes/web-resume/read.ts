@@ -514,7 +514,11 @@ export function largeLineOf(
   const first = doc.opening?.first;
   if (first && fits(first) && !isStock(first)) return { text: first, from: 'opening' };
   const headline =
-    doc.now && doc.headline && !isStock(doc.headline)
+    doc.now &&
+    doc.headline &&
+    !isStock(doc.headline) &&
+    // The title of their job stands under the name already.
+    doc.headline.trim().toLowerCase() !== doc.now.title.trim().toLowerCase()
       ? ({ text: doc.headline, from: 'headline' } as const)
       : null;
   // A long first sentence is read as text, and their headline is the large line.
@@ -552,6 +556,24 @@ export function statedYears(texts: readonly (string | null)[]): string | null {
     }
   }
   return null;
+}
+const literal = (text: string) =>
+  text
+    .trim()
+    .replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+    .replace(/\s+/g, '\\s+');
+/**
+ * "Senior Product Manager with 7+ years of experience in marketplaces, payments and growth", where
+ * exactly this title and these years stand beside it already: what follows them, with a capital.
+ * Any other sentence stays as it is.
+ */
+export function withoutKnown(doc: Pick<WebDoc, 'now' | 'worked'>, text: string): string {
+  if (!doc.now || !doc.worked) return text;
+  const rest = new RegExp(
+    `^${literal(doc.now.title)},?\\s+with\\s+${literal(doc.worked)}\\s+(?:of\\s+)?(?:experience\\s+)?(?:in|across)\\s+(\\S.*)$`,
+    'is',
+  ).exec(text.trim())?.[1];
+  return rest ? capital(rest) : text;
 }
 const yearsIn = (text: string): number => {
   const digits = /\d+(?:\.\d)?/.exec(text)?.[0];

@@ -308,6 +308,10 @@
   color: var(--soft);
   font-variant-numeric: tabular-nums;
 }
+/* On a phone the study is among the facts, and here it is not. */
+.pr-brief .is-on-phone {
+  display: none;
+}
 .pr-opens b {
   font: 500 19px/1.35 var(--head);
 }
@@ -729,6 +733,12 @@
   }
   .pr-opens ul {
     margin-top: 24px;
+  }
+  .pr-brief .is-on-phone {
+    display: grid;
+  }
+  .pr-opens .is-study {
+    display: none;
   }
   /* The same rows follow under Experience. */
   .pr-opens.is-said ul {

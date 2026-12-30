@@ -187,16 +187,16 @@ div > .da-top {
   flex-direction: column;
   min-width: 0;
 }
-.da-who > div > :first-child {
+.da-who > :first-child > :first-child {
   font-size: clamp(46px, 6.2cqw, 88px);
   line-height: 0.98;
   letter-spacing: -0.05em;
 }
-.wr-name-l .da-who > div:not(.da-top) > :first-child {
+.wr-name-l .da-who > :first-child > :first-child {
   font-size: clamp(38px, 4.8cqw, 66px);
   letter-spacing: -0.04em;
 }
-.wr-name-xl .da-who > div:not(.da-top) > :first-child {
+.wr-name-xl .da-who > :first-child > :first-child {
   font-size: clamp(32px, 3.6cqw, 50px);
   line-height: 1.05;
   letter-spacing: -0.035em;
@@ -219,8 +219,50 @@ div > .da-top {
   display: block;
   color: var(--soft);
 }
-.da-who > .da-top > :first-child {
-  font-size: clamp(72px, 10cqw, 144px);
+/* No figure: what they say of themselves, and where they were */
+.da-who.has-words {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 520px);
+}
+.da-who > .da-beside {
+  gap: 36px;
+  justify-content: space-between;
+}
+.da-say {
+  color: var(--main);
+  font-size: clamp(30px, 3.4cqw, 48px);
+  font-weight: 500;
+  line-height: 1.08;
+  letter-spacing: -0.04em;
+  text-wrap: balance;
+}
+.da-say.is-long {
+  font-size: clamp(26px, 2.6cqw, 36px);
+  line-height: 1.16;
+  letter-spacing: -0.03em;
+}
+.da-beside ul {
+  margin-top: auto;
+}
+.da-beside li {
+  display: flex;
+  gap: 24px;
+  justify-content: space-between;
+  padding: 11px 0;
+  border-top: 1px solid var(--line);
+}
+.da-beside li:last-child {
+  padding-bottom: 0;
+}
+.da-beside b {
+  font-weight: 500;
+}
+.da-beside span {
+  flex: none;
+  color: var(--soft);
+  font-variant-numeric: tabular-nums;
+}
+.da-top.is-on-phone {
+  display: none;
 }
 .da-lead {
   max-width: 40em;
@@ -354,6 +396,17 @@ div > .da-top {
   font-weight: 500;
   line-height: 1.15;
   letter-spacing: -0.035em;
+}
+.da-did {
+  display: grid;
+  gap: 8px;
+  max-width: 34em;
+  margin-top: 18px;
+  font-size: 16px;
+  line-height: 1.4;
+}
+.da-did > span {
+  display: block;
 }
 .da-step small {
   margin-top: auto;
@@ -682,6 +735,33 @@ div > .da-top {
   border: 1px solid var(--edge);
   border-radius: 6px;
 }
+/* The one with a figure is twice as wide as the others, which stand beside it one under another. */
+.da-all.has-large {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.has-large .is-large {
+  grid-column: span 2;
+}
+.has-large.is-3 .is-large {
+  grid-row: 1 / span 2;
+  grid-column: 1 / span 2;
+}
+.has-large.is-4 .is-large {
+  grid-row: 1 / span 3;
+  grid-column: 1 / span 2;
+}
+.da-large {
+  margin-bottom: 18px;
+  color: var(--main);
+  font-size: 64px;
+  font-weight: 500;
+  line-height: 1;
+  letter-spacing: -0.05em;
+}
+.da-large small {
+  font-size: 0.4em;
+  letter-spacing: -0.02em;
+}
 .is-cards .da-job > div + div {
   margin-top: 18px;
 }
@@ -695,7 +775,7 @@ div > .da-top {
   font-size: 21px;
   line-height: 1.2;
 }
-.da-job > div:first-child p {
+.da-job > div:not(div + div) p {
   display: flex;
   font-size: 16px;
   gap: 10px;
@@ -703,7 +783,7 @@ div > .da-top {
   margin-top: 4px;
   color: var(--soft);
 }
-.da-job > div:first-child p:empty {
+.da-job > div:not(div + div) p:empty {
   display: none;
 }
 .da-job .wr-lines li {
@@ -829,8 +909,53 @@ div > .da-top {
   }
   .da-who.da-who {
     grid-template-columns: minmax(0, 1fr);
-    gap: 26px;
-    padding: 40px 0;
+    gap: 0;
+    padding: 36px 0 32px;
+  }
+  /* Name, role, figure, summary, facts. */
+  .da-who > :first-child {
+    display: contents;
+  }
+  .da-who .da-top,
+  .da-who > .da-beside {
+    order: 1;
+    margin-top: 22px;
+  }
+  .da-who .da-lead {
+    order: 2;
+  }
+  .da-who .da-three {
+    order: 3;
+  }
+  .da-top.is-on-phone {
+    display: block;
+  }
+  .da-top p:nth-child(2) {
+    margin-top: 8px;
+    font-size: 19px;
+  }
+  .da-say.da-say {
+    font-size: 30px;
+  }
+  /* Under a large figure it is the summary, and read as text. */
+  .da-who > :has(.is-on-phone) + .da-beside {
+    margin-top: 14px;
+  }
+  .da-who > :has(.is-on-phone) + .da-beside .da-say {
+    color: var(--soft);
+    font-size: 19px;
+    font-weight: 400;
+    line-height: 1.45;
+    letter-spacing: 0;
+    text-wrap: pretty;
+  }
+  .da-who + .da-sec {
+    padding-top: 40px;
+  }
+  /* The same rows follow under Career, and the same figure stands under the name. */
+  .da-beside ul,
+  .da-large {
+    display: none;
   }
   .da-who.has-photo {
     padding-top: 20px;
@@ -840,6 +965,7 @@ div > .da-top {
     width: 100%;
     height: min(92cqw, 440px);
     min-height: 0;
+    margin-bottom: 26px;
   }
   .da-role {
     margin-top: 12px;
@@ -853,6 +979,28 @@ div > .da-top {
     gap: 18px;
     padding-top: 28px;
   }
+  .da-three.is-rows {
+    gap: 0;
+    padding-top: 22px;
+  }
+  .is-rows > div {
+    display: grid;
+    grid-template-columns: 96px minmax(0, 1fr);
+    gap: 14px;
+    padding: 9px 0;
+    border-top: 1px solid var(--line);
+  }
+  .is-rows dt {
+    padding: 0;
+    border: 0;
+    font-size: 16px;
+    font-weight: 400;
+    line-height: 1.45;
+  }
+  .is-rows dd {
+    margin: 0;
+    color: var(--ink);
+  }
   .da-sec {
     padding: 56px 0;
   }
@@ -862,9 +1010,12 @@ div > .da-top {
   .da-on-phone {
     display: inline;
   }
-  .da-all.is-cards {
+  .da-all.is-cards.is-cards {
     grid-template-columns: minmax(0, 1fr);
     gap: 16px;
+  }
+  .da-all.has-large .is-large {
+    grid-area: auto;
   }
   .da-all.is-cards .da-job.da-job {
     padding: 20px;
