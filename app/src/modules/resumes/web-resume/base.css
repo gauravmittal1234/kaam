@@ -215,6 +215,12 @@
 .wr-foot a:hover {
   color: #fff;
 }
+/* "5 earlier jobs", at the end of an opening list */
+.is-more > * {
+  display: inline-flex;
+  gap: 8px;
+  align-items: center;
+}
 /* Without a way to write to them the page ends on white. */
 .wr-plain {
   width: min(1240px, 100% - 80px);

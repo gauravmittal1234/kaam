@@ -8,7 +8,7 @@ import { SEED_PROFILE } from './seed-data';
  * For the browser tests only: give one signed-in test person the sample profile with lines
  * that need work, for the resume review.
  *
- *   tsx scripts/e2e-weak-resume.ts <email of the test person> [no-figures]
+ *   tsx scripts/e2e-weak-resume.ts <email of the test person> [no-figures | only-name]
  *
  * Refuses to run against any database whose name does not end in `_test`.
  */
@@ -36,6 +36,21 @@ async function main(): Promise<void> {
       .limit(1);
     if (!user) throw new Error('No such test candidate.');
     const { profile } = SEED_PROFILE;
+    if (process.argv[3] === 'only-name') {
+      await saveProfile(
+        user.id,
+        {
+          ...profile,
+          headline: null,
+          summary: null,
+          experience: [],
+          education: [],
+          skills: [],
+        },
+        {},
+      );
+      return;
+    }
     await saveProfile(
       user.id,
       {

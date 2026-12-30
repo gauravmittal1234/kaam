@@ -321,10 +321,10 @@
 .pr-opens .is-more > * {
   grid-column: 2;
   justify-self: start;
-  color: var(--acc);
+  font-weight: 500;
 }
 .pr-opens .is-more > :hover {
-  color: var(--ink);
+  color: var(--acc);
 }
 .pr-opens b {
   font: 500 19px/1.35 var(--head);

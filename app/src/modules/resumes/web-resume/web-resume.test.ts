@@ -699,6 +699,19 @@ describe('what a reader asked for after the first three', () => {
     expect(yearsApart(readDocument(same, NOW))).toBeNull();
     const none = resume(jobs);
     expect(yearsApart(readDocument(none, NOW))).toBeNull();
+    // Dates too loose to be counted still say where the first job stands.
+    const loose = (first: string) =>
+      yearsApart(
+        readDocument(
+          resume(
+            [jobAt('Lead', '2020 to 2024', ['Led']), jobAt('Clerk', first, ['Did'], 'Other')],
+            'Manager with 7+ years of experience in shops.',
+          ),
+          NOW,
+        ),
+      );
+    expect(loose('2011')).toEqual({ said: '7+ years', counted: null, since: 2011 });
+    expect(loose('2016')).toBeNull();
     expect(wordsOf(html(none, lookOf('data')))).toContain('10 years of work, step by step');
   });
 
@@ -1004,6 +1017,7 @@ describe('what a reader asked for after the first three', () => {
     ] as const) {
       const page = html(many(10), lookOf(design));
       expect(wordsOf(row(10, design)!)).toContain(`${10 - shown} earlier jobs`);
+      expect(row(10, design)).toContain('<svg');
       expect(row(10, design)).toContain('data-to="jobs"');
       expect(page).toContain('data-part="jobs"');
       expect(row(shown, design)).toBeNull();
@@ -1016,6 +1030,7 @@ describe('what a reader asked for after the first three', () => {
     expect(toAsk(flat, null)).toEqual({
       key: jobKey({ title: 'Product Manager', company: 'Kestrel' }),
       name: 'Product Manager, Kestrel',
+      line: 'Worked with the design team',
       hasFigure: false,
     });
     // The job they answered for stays the one that is asked about.

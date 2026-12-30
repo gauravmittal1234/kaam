@@ -467,6 +467,8 @@ export const publishSchema = z.object({
   isListed: z.boolean(),
   /** They know that the page shows no way to reach them, and want it so. */
   isUnreachable: z.boolean().default(false),
+  /** They were told that their page shows only their name, and want it all the same. */
+  isBare: z.boolean().default(false),
 });
 export type PublishInput = z.infer<typeof publishSchema>;
 

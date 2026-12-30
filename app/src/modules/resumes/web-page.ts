@@ -11,7 +11,15 @@ import { buildResume } from './build';
 import { fileNameFor } from './files';
 import { layoutOf, thisMonth } from './layout';
 import { layoutPdf } from './pdf';
-import { canBeReached, NOBODY_CAN_REACH, publicDocument, publicSettings } from './public-copy';
+import {
+  canBeReached,
+  hasNothingYet,
+  isBarePage,
+  NOBODY_CAN_REACH,
+  ONLY_A_NAME,
+  publicDocument,
+  publicSettings,
+} from './public-copy';
 import { companyLogosByName } from '@/modules/companies';
 import { copyForPage, removeFiles } from './pictures';
 import {
@@ -199,7 +207,7 @@ const isTaken = (error: unknown): boolean => {
 export async function publishWebPage(userId: number, input: unknown): Promise<{ url: string }> {
   const parsed = publishSchema.safeParse(input);
   if (!parsed.success) throw errors.validation('Check the form and try again.');
-  const { address, contact, isListed, isUnreachable } = parsed.data;
+  const { address, contact, isListed, isUnreachable, isBare } = parsed.data;
   const shows = (Object.keys(contact) as (keyof PageContact)[]).filter((line) => contact[line]);
   const problem = addressProblem(address);
   if (problem) throw errors.validation(problem);
@@ -208,8 +216,11 @@ export async function publishWebPage(userId: number, input: unknown): Promise<{ 
   if (!source) throw errors.conflict('Add your resume first.');
   const settings = await getResumeSettings(userId);
   const copy = publicCopyOf(source, settings, contact);
-  if (copy.page.sections.length === 0) {
-    throw errors.conflict('Every part of your resume is hidden, so there is nothing to publish.');
+  if (isBarePage(copy.page)) {
+    // Nothing hidden, so there is nothing yet: up it goes only when they said so.
+    if (!hasNothingYet(source, settings, contact))
+      throw errors.conflict('Every part of your resume is hidden, so there is nothing to publish.');
+    if (!isBare) throw errors.validation(ONLY_A_NAME);
   }
   // Nothing is shown that was not ticked, so this is asked and never assumed.
   if (!isUnreachable && !canBeReached(copy.page)) throw errors.validation(NOBODY_CAN_REACH);

@@ -5,10 +5,26 @@ import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'reac
 import { publishWebPageAction } from '@/app/actions/resume';
 import { ResumeHeader } from '@/components/ResumeHeader';
 import { useRun } from '@/components/forms';
-import { Badge, Card, CardBody, CardHeader, Stack, useToast } from '@/components/ui';
+import {
+  Badge,
+  Button,
+  Card,
+  CardBody,
+  CardHeader,
+  Dialog,
+  Stack,
+  useToast,
+} from '@/components/ui';
 import phone from '@/components/ui/phone.module.css';
 import { addressProblem } from '../address';
-import { canBeReached, partOf, publicDocument } from '../public-copy';
+import {
+  canBeReached,
+  hasNothingYet,
+  isBarePage,
+  ONLY_A_NAME,
+  partOf,
+  publicDocument,
+} from '../public-copy';
 import {
   BLOCK_REASON_LABEL,
   type PageContact,
@@ -79,6 +95,9 @@ export function WebPageManager({
     isUnreachable: state.isLive && !LINES.some(({ key }) => key !== 'city' && state.contact[key]),
   });
   const [isAsked, setAsked] = useState(false);
+  const [isWarned, setWarned] = useState(false);
+  // The line just typed, for the preview to bring into sight.
+  const [typed, setTyped] = useState('');
   const reach = useRef<HTMLFieldSetElement>(null);
   const { address, contact, isListed, isUnreachable } = draft;
   const [photo, setPhoto] = useState(initialArt.photo ?? null);
@@ -130,10 +149,12 @@ export function WebPageManager({
     asked && (isAnswered || (!asked.hasFigure && !added.isClosed)) ? (
       <FigureQuestion
         name={asked.name}
+        line={asked.line}
         value={isAnswered ? added.text : ''}
-        onChange={(text) =>
-          change((now) => ({ ...now, added: { job: asked.key, text, isClosed: false } }))
-        }
+        onChange={(text) => {
+          setTyped(text);
+          change((now) => ({ ...now, added: { job: asked.key, text, isClosed: false } }));
+        }}
         onClose={() => change((now) => ({ ...now, added: { ...NOTHING_ADDED, isClosed: true } }))}
       />
     ) : null;
@@ -161,7 +182,11 @@ export function WebPageManager({
   const whole = `/resume/web/preview?${new URLSearchParams({ ...look, show: ticked.join('.') }).toString()}`;
 
   const isReached = canBeReached(document);
-  const publish = () => {
+  // Asked before anything else about the page. With every part hidden, the server says that.
+  const isBare = isBarePage(document) && hasNothingYet(source, settings, contact);
+  const publish = (isSure = false) => {
+    setWarned(isBare && !isSure);
+    if (isBare && !isSure) return;
     if (!isReached && !isUnreachable) {
       flushSync(() => setAsked(true));
       reach.current
@@ -174,7 +199,13 @@ export function WebPageManager({
       async () => {
         if (!settings.web && !state.isLive) choose(look);
         return (await flush())
-          ? publishWebPageAction({ address, contact, isListed, isUnreachable: !isReached })
+          ? publishWebPageAction({
+              address,
+              contact,
+              isListed,
+              isUnreachable: !isReached,
+              isBare,
+            })
           : { ok: false as const, error: 'The design was not saved. Try again.' };
       },
       () => {
@@ -256,6 +287,7 @@ export function WebPageManager({
           isWork={isWork}
           onWork={setIsWork}
           story={story && `story-${story}`}
+          typed={typed}
           work={
             <ShowcaseFields
               question={question}
@@ -315,9 +347,39 @@ export function WebPageManager({
             error={error ?? saveError}
             isBusy={pending}
             hasNews={hasNews}
-            onPublish={publish}
+            onPublish={() => publish()}
           />
         )}
+        <Dialog
+          title="Publish an empty page?"
+          isAlert
+          isOpen={isWarned}
+          onClose={() => setWarned(false)}
+          actions={
+            <>
+              <Button variant="ghost" onClick={() => publish(true)}>
+                Publish anyway
+              </Button>
+              <Button
+                variant="primary"
+                data-autofocus
+                onClick={() => {
+                  setWarned(false);
+                  setIsWork(true);
+                  showStage();
+                }}
+              >
+                Go to Work
+              </Button>
+            </>
+          }
+        >
+          <p>
+            {document.headline
+              ? ONLY_A_NAME.replace('your name', 'your name and headline')
+              : ONLY_A_NAME}
+          </p>
+        </Dialog>
       </Stack>
     </PageArt>
   );

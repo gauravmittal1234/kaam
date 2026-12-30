@@ -710,6 +710,12 @@
 }
 
 /* The end */
+/* Nothing but a name: on a phone its ground runs down to the buttons. */
+@container wr (max-width: 940px) {
+  .cr:has(> .cr-hero + .wr-plain) {
+    background: var(--stone);
+  }
+}
 .cr-end {
   padding: 120px 0 34px;
   background: var(--main);

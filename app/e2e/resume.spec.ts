@@ -431,10 +431,29 @@ test('a resume without a figure is asked for one, and the answer is a line of th
     );
   await openWork();
   const answer = question.getByLabel('How many people used it, or how much time did it save?');
-  let saving = kept();
+  await expect(question).toContainText('“Built the refunds page”');
+  const low = (await answer.boundingBox())!.height;
   await answer.fill('Used by 40 shops & saved <2 hours> a day');
   await expect(web).toContainText('Used by 40 shops & saved <2 hours> a day');
   await expect(web).not.toContainText('How many people used it');
+  // The preview goes to the figure by itself, and says it large.
+  await web.evaluate((box) => box.scrollTo({ top: box.scrollHeight, behavior: 'instant' }));
+  await answer.fill(
+    'Used by 40 shops & saved <2 hours> a day, every day of the week and on holidays',
+  );
+  expect((await answer.boundingBox())!.height).toBeGreaterThan(low + 15);
+  await expect(web.locator('.da-top b, .pr-figure, .cr-top b').first()).toHaveText('40');
+  await expect
+    .poll(() =>
+      web.evaluate((box) => {
+        const at = box.querySelector('.da-top b, .pr-figure, .cr-top b')!.getBoundingClientRect();
+        const seen = box.getBoundingClientRect();
+        return at.top >= seen.top && at.bottom <= seen.bottom;
+      }),
+    )
+    .toBe(true);
+  let saving = kept();
+  await answer.fill('Used by 40 shops & saved <2 hours> a day');
   // There is a figure now, and what they typed can still be changed.
   await expect(answer).toBeVisible();
   await expect(question.getByRole('button', { name: 'Not now' })).toHaveCount(0);
@@ -451,4 +470,31 @@ test('a resume without a figure is asked for one, and the answer is a line of th
   await saving;
   await openWork();
   await expect(question).toHaveCount(0);
+});
+
+test('a page with nothing but a name is asked about before it goes up', async ({
+  page,
+  browser,
+  baseURL,
+}) => {
+  test.setTimeout(120_000);
+  const email = await signInAsNew(page, browser, baseURL!, 'resume-name');
+  runScript('scripts/e2e-weak-resume.ts', email, 'only-name');
+  await page.goto('/resume/web', { waitUntil: 'networkidle' });
+  await page.getByLabel('Address').fill(`only-t${Date.now()}`);
+  await page.getByRole('checkbox', { name: 'Nobody can contact me from this page' }).check();
+  const publish = page.getByRole('button', { name: 'Publish', exact: true });
+  const warning = page.getByRole('alertdialog');
+  await publish.click();
+  await expect(warning).toContainText(
+    'Your page shows only your name. Add a job or a project first.',
+  );
+  await warning.getByRole('button', { name: 'Go to Work' }).click();
+  await expect(warning).toHaveCount(0);
+  await expect(page.getByLabel('You in one line')).toBeVisible();
+  await expect(page.getByTestId('web-link')).toHaveCount(0);
+
+  await publish.click();
+  await warning.getByRole('button', { name: 'Publish anyway' }).click();
+  await expect(page.getByTestId('web-link')).toBeVisible();
 });

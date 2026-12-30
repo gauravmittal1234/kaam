@@ -115,6 +115,7 @@ const ICONS = {
   code: 'm7 6-4 4 4 4m6-8 4 4-4 4M11.3 4.5l-2.6 11',
   link: 'M10 2.8a7.2 7.2 0 1 0 0 14.4 7.2 7.2 0 0 0 0-14.4ZM3 10h14M10 3c2 2 2.9 4.4 2.9 7S12 15 10 17c-2-2-2.9-4.4-2.9-7S8 5 10 3Z',
   file: 'M10 3v9.5m-3.7-3.7L10 12.5l3.7-3.7M4 16.5h12',
+  down: 'M10 3.5v13m-5-5 5 5 5-5',
   out: 'M6 14 14 6m-6.5 0H14v6.5',
 } as const;
 export function Icon({ name }: { name: keyof typeof ICONS }) {
@@ -776,6 +777,7 @@ export function Earlier({ left, isPage }: { left: number; isPage: boolean }) {
     <li className="is-more">
       <Jump to="jobs" isPage={isPage}>
         {left} earlier jobs
+        <Icon name="down" />
       </Jump>
     </li>
   ) : null;

@@ -580,11 +580,22 @@ const yearsIn = (text: string): number => {
   if (digits) return Number(digits);
   return NUMBER_WORDS.findIndex((word) => new RegExp(`\\b${word}\\b`, 'i').test(text)) + 1;
 };
-/** For the editor: their own number and the one their dates give, when these are not the same. */
+/**
+ * For the editor: their own number and the one their dates give, when these are not the same. Where
+ * the dates are too loose to be counted, the year of the first job, if it is well before that number.
+ */
 export function yearsApart(
-  doc: Pick<WebDoc, 'worked' | 'isWorkedSaid' | 'counted'>,
-): { said: string; counted: string } | null {
-  if (!doc.isWorkedSaid || !doc.worked || !doc.counted) return null;
+  doc: Pick<WebDoc, 'worked' | 'isWorkedSaid' | 'counted' | 'jobs'>,
+): { said: string; counted: string } | { said: string; counted: null; since: number } | null {
+  if (!doc.isWorkedSaid || !doc.worked) return null;
+  if (!doc.counted) {
+    const jobs = doc.jobs?.items ?? [];
+    const since = Math.floor(Math.min(...jobs.flatMap((job) => job.start ?? [])));
+    const until = Math.max(...jobs.flatMap((job) => job.end ?? job.start ?? []));
+    return until - since >= yearsIn(doc.worked) + 2
+      ? { said: doc.worked, counted: null, since }
+      : null;
+  }
   const counted = /month/.test(doc.counted) ? 0 : yearsIn(doc.counted);
   return Math.floor(yearsIn(doc.worked)) === counted
     ? null
@@ -645,7 +656,7 @@ export function highlightOf({ line, job }: WebResult): {
 export function toAsk(
   doc: WebDoc,
   answered: string | null,
-): { key: string; name: string; hasFigure: boolean } | null {
+): { key: string; name: string; line: string | null; hasFigure: boolean } | null {
   const all = [...(doc.jobs?.items ?? []), ...(doc.projects?.items ?? [])];
   const latest =
     doc.now ?? [...(doc.jobs?.items ?? [])].sort((a, b) => (b.end ?? 0) - (a.end ?? 0))[0];
@@ -659,6 +670,7 @@ export function toAsk(
   return {
     key: jobKey(job),
     name: [job.title, job.company].filter(Boolean).join(', '),
+    line: bestLineOf(job)?.text ?? null,
     hasFigure:
       all.some((each) => each.lines.some((line) => line.figure)) ||
       doc.stories.some((story) => story.result) ||
