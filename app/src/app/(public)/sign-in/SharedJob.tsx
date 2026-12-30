@@ -1,9 +1,10 @@
 import type { ReactNode } from 'react';
-import { ButtonLink, CompanyMark } from '@/components/ui';
+import { CompanyMark } from '@/components/ui';
 import { descriptionBlocks } from '@/lib/description-blocks';
 import { shownName } from '@/lib/shown-name';
 import type { SharedRole } from '@/modules/hiring';
 import { postingSections } from '@/modules/matching';
+import { ApplyBar } from './ApplyBar';
 import styles from './SharedJob.module.css';
 
 /**
@@ -72,11 +73,7 @@ export function SharedJob({
       <section id="apply" className={styles.apply} aria-label="Apply">
         {children}
       </section>
-      <div className={styles.bar}>
-        <ButtonLink href="#apply" variant="primary" block>
-          Apply
-        </ButtonLink>
-      </div>
+      <ApplyBar form="apply" />
     </div>
   );
 }

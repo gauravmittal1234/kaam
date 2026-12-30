@@ -1418,7 +1418,12 @@ function EmailInstead({ pitch, sendAct }: { pitch: PitchView; sendAct: ReactNode
 /** Once applied, all there is to do is on the application's own page. */
 function AppliedBar({ pitch, appliedAt }: { pitch: PitchView; appliedAt: Date }) {
   return (
-    <section className={styles.bar} data-testid="applied-bar" aria-label="Your application">
+    <section
+      className={styles.bar}
+      data-action-bar
+      data-testid="applied-bar"
+      aria-label="Your application"
+    >
       <div className={styles.barText}>
         <h2>
           You applied<span className={styles.barMore}> on {formatDay(appliedAt)}</span>

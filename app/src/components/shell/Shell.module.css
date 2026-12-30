@@ -355,7 +355,8 @@
     --foot-h: calc(56px + env(safe-area-inset-bottom));
     padding-bottom: calc(24px + var(--foot-h));
   }
-  .shell:has([data-fill]) {
+  /* A bar with the main button stands right on the menu, also at the end of the page. */
+  .shell:has([data-fill], [data-action-bar]) {
     padding-bottom: var(--foot-h);
   }
   /* It ends above the bar at the foot, which would lie over its last row, "Sign out". */

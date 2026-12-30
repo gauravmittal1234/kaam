@@ -290,6 +290,7 @@ export function ApprovalRegion({
   return (
     <section
       className={styles.bar}
+      data-action-bar
       data-rest={isEditing || undefined}
       data-testid={testId}
       aria-label={label}
