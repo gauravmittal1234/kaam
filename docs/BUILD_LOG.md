@@ -1136,3 +1136,11 @@ maestro -p web test --headless --screen-size 1440x900 -e APP=http://localhost:31
 - Before: a backup of the live database, a search of the package for the project's keys (none), the checksum, and the machine-specific packages loaded on the server.
 - After: the app, its database and the worker answer; no warning or error in the logs in the first minutes; all 44 addresses in the website's sitemap answer; `/check`, `/invite` and `/preview` are still closed; the legal pages are still not public.
 - Not done: signing in on the live server, so the screens behind sign-in were seen only on this computer; `deploy/test/server.sh`, which needs GitHub's kind of machine.
+
+## 30 December 2026: a side panel for every job site
+
+- The Chrome side panel was built again (`docs/plans/side-panel.md`, decisions 810 to 819). One press on its icon reads the job, the hiring post or the profile on the page. It shows how the job fits, saves it once, marks it as applied, keeps the hiring manager with a note and a reminder, and gives answers to copy for forms.
+- In the app: where a saved job came from, the people on a job, applications made on another site, reminders of people on Home, and a set-up page with pictures of the real panel.
+- Two migrations: `20261230_0440` and `20261230_0441`. The store listing is ready in `docs/store/side-panel.md`; nothing was sent.
+- Read by hand without signing in: IIMJobs, Hirist, Lever, Greenhouse and Ashby.
+- Not done: a real press on the toolbar icon; Naukri, LinkedIn and Indeed as they are today, which were tested only on pages of our own; Edge.
