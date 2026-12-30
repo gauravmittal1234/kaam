@@ -108,6 +108,23 @@ export async function isRoundRunning(syncJob: string): Promise<boolean> {
   return rows.length > 0;
 }
 
+/** Whether the next round has begun or begins before then, and with it every board. */
+export async function isRoundDue(scheduleJob: string, before: Date): Promise<boolean> {
+  const { rows } = await getDb().execute(sql`
+    SELECT 1 FROM jobs WHERE kind = ${scheduleJob}
+      AND (status = 'running' OR (status = 'queued' AND run_at <= ${before.toISOString()}::timestamptz))
+    LIMIT 1`);
+  return rows.length > 0;
+}
+
+/** The companies whose board somebody tried to read since. */
+export async function loadReadSince(since: Date): Promise<Set<number>> {
+  const { rows } = await getDb().execute<{ company_id: number }>(sql`
+    SELECT DISTINCT company_id FROM role_sync_runs
+    WHERE started_at >= ${since.toISOString()}::timestamptz`);
+  return new Set(rows.map((row) => row.company_id));
+}
+
 export async function bringScheduleForward(scheduleJob: string, latest: Date): Promise<void> {
   const at = latest.toISOString();
   await getDb().execute(sql`

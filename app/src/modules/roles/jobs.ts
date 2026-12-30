@@ -20,7 +20,9 @@ import {
   closeUnseen,
   firstUnannouncedChange,
   forgetOldSyncs,
+  isRoundDue,
   isRoundRunning,
+  loadReadSince,
   loadRestingBoards,
 } from './queries';
 import { syncCompanyRoles } from './sync';
@@ -42,10 +44,30 @@ const LONG_SYNC_TIMEOUT_MS = 15 * 60 * 1000;
 
 /** A board with this many postings is read once a day, whatever JOB_SYNC_HOURS says. */
 const LARGE_BOARD = { onBoard: 1000, hours: 22 };
+/** Nobody tried to read it for this long: it is new here, or its kind of board was switched on. */
+const UNREAD_MS = 48 * 60 * 60 * 1000;
 /** Jobs of an optional board that nobody saw for this long are closed. */
 const UNSEEN_DAYS = 7;
 
 const syncPayload = z.object({ companyId: z.number().int().positive() });
+
+/** One read for each of these boards, one after the other at each board system. */
+async function queueReads(
+  companies: Awaited<ReturnType<typeof listBoardCompanies>>,
+  start: number,
+): Promise<void> {
+  const booked = new Map<string, number>();
+  for (const { id, provider } of companies) {
+    const before = booked.get(provider) ?? 0;
+    booked.set(provider, before + 1);
+    await enqueueUnique(
+      syncJobFor(provider),
+      { companyId: id },
+      // A board that cannot be read is recorded and tried again next round, not hammered.
+      { runAt: new Date(start + before * STAGGER_MS), maxAttempts: 2 },
+    );
+  }
+}
 
 const lookAtRound = () =>
   enqueueUnique(ROUND_DONE_JOB, {}, { runAt: new Date(Date.now() + ROUND_LOOK_MS) });
@@ -53,19 +75,11 @@ const lookAtRound = () =>
 if (!registeredHandlers()[SCHEDULE_SYNC_JOB]) {
   registerJobHandler(SCHEDULE_SYNC_JOB, async () => {
     const start = Date.now();
-    const booked = new Map<string, number>();
     const resting = await loadRestingBoards(new Date(start), LARGE_BOARD);
-    for (const { id, provider } of await listBoardCompanies()) {
-      if (resting.has(id)) continue;
-      const before = booked.get(provider) ?? 0;
-      booked.set(provider, before + 1);
-      await enqueueUnique(
-        syncJobFor(provider),
-        { companyId: id },
-        // A board that cannot be read is recorded and tried again next round, not hammered.
-        { runAt: new Date(start + before * STAGGER_MS), maxAttempts: 2 },
-      );
-    }
+    await queueReads(
+      (await listBoardCompanies()).filter(({ id }) => !resting.has(id)),
+      start,
+    );
     await enqueueUnique(SCHEDULE_SYNC_JOB, {}, { runAt: new Date(start + syncEveryMs()) });
     // For a worker that stopped between saving a change and saying so.
     if (await firstUnannouncedChange(ROLES_CHANGED_JOB)) await lookAtRound();
@@ -119,6 +133,15 @@ export async function ensureSyncScheduled(jobFeed: 'fake' | 'live' | 'off'): Pro
   await addMissingCuratedCompanies();
   if ((await enqueueUnique(SCHEDULE_SYNC_JOB, {})) !== null) return true;
   // Booked by an earlier start, perhaps when boards were read less often.
-  await bringScheduleForward(SCHEDULE_SYNC_JOB, new Date(Date.now() + syncEveryMs()));
+  const now = Date.now();
+  await bringScheduleForward(SCHEDULE_SYNC_JOB, new Date(now + syncEveryMs()));
+  // An employer that is new does not wait for that round.
+  if (!(await isRoundDue(SCHEDULE_SYNC_JOB, new Date(now + ROUND_LOOK_MS)))) {
+    const read = await loadReadSince(new Date(now - UNREAD_MS));
+    await queueReads(
+      (await listBoardCompanies()).filter(({ id }) => !read.has(id)),
+      now,
+    );
+  }
   return false;
 }
