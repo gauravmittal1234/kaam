@@ -764,3 +764,8 @@
     font-size: 20px;
   }
 }
+@media (max-width: 640px) {
+  .team > li p {
+    font: var(--t-meta);
+  }
+}

@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { Icon, ProgressRing } from '@/components/ui';
+import { shownName } from '@/lib/shown-name';
 import type { FunnelView } from '../index';
 import styles from './home-strip.module.css';
 
@@ -38,7 +39,7 @@ export function HomeStrip({
           <p>
             <b>{next.when}</b>
             <span>
-              Next interview, <Link href={next.href}>{next.company}</Link>
+              Next interview, <Link href={next.href}>{shownName(next.company)}</Link>
             </span>
           </p>
         </div>

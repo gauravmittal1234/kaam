@@ -1,3 +1,4 @@
+import { shownName } from '@/lib/shown-name';
 import { sharedText } from '@/lib/shared-facts';
 import { BackLink, Icon, Stack } from '@/components/ui';
 import type { ApplyPreview } from '@/modules/hiring';
@@ -36,8 +37,8 @@ export function Applied({
           label="See your application"
           nextHref={nextHref}
         >
-          The hiring team at {preview.companyName} has your pitch for {preview.roleTitle}.{' '}
-          {preview.includesVoiceIntro ? 'They can play your voice intro. ' : ''}You see here when
+          The hiring team at {shownName(preview.companyName)} has your pitch for {preview.roleTitle}
+          . {preview.includesVoiceIntro ? 'They can play your voice intro. ' : ''}You see here when
           they answer.
         </GonePanel>
         <div>

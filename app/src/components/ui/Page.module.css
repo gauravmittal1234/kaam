@@ -126,8 +126,8 @@
 @media (max-width: 640px) {
   .headIn {
     align-items: center;
-    gap: 12px;
-    min-height: 44px;
+    gap: 4px 12px;
+    min-height: 40px;
   }
   /* The title and what it offers share a row; the line under them has its whole width. */
   .headIn:has(.titles p) > .titles {
@@ -140,7 +140,8 @@
   .headIn .titles p {
     order: 2;
     flex: 1 0 100%;
-    margin-top: -4px;
+    margin-top: -2px;
+    font: var(--t-meta);
   }
 }
 @media (max-width: 960px) {

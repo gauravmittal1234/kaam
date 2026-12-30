@@ -172,3 +172,9 @@
   background: var(--tint);
   text-decoration: none;
 }
+/* A phone: what the interview is for, then who and when a step quieter. */
+@media (max-width: 640px) {
+  .words > p {
+    font: var(--t-meta);
+  }
+}

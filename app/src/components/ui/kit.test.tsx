@@ -170,7 +170,7 @@ describe('shortWhen', () => {
 });
 
 describe('a tip in the page', () => {
-  const tip = { id: 'plan-goal', title: 'Set your own pace', text: 'Drag it.' };
+  const tip = { id: 'plan-goal', title: 'Set your own pace', text: 'Drag it.', short: 'Drag it' };
   const at = (id: string, open: typeof tip | null) =>
     renderToStaticMarkup(
       <TipProvider tip={open} onClose={() => {}}>

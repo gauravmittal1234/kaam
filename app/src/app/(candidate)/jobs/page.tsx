@@ -4,6 +4,7 @@ import { redirect } from 'next/navigation';
 import { Suspense } from 'react';
 import { ButtonLink, Icon, Popover, Segmented, Stack } from '@/components/ui';
 import { requirePageUser } from '@/lib/auth';
+import { shownName } from '@/lib/shown-name';
 import { getCompanyLogos } from '@/modules/companies';
 import {
   describeSearch,
@@ -450,7 +451,7 @@ async function Nothing({
             {ways.map((way) => (
               <li key={way.label}>
                 <Link href={`/jobs${toQuery(filters, { ...way.change, page: 1 })}`} scroll={false}>
-                  <span>{way.label}</span>
+                  <span>{shownName(way.label)}</span>
                   <svg aria-hidden="true" width="100%" height="8">
                     <rect width="100%" height="8" rx="4" />
                     <rect width={`${Math.max(2, (100 * way.total) / most)}%`} height="8" rx="4" />

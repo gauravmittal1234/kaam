@@ -16,7 +16,7 @@ import { listDueReminders } from '@/modules/reminders';
 import { listDuePeople } from '@/modules/saved-jobs';
 import { isStanding, nextSteps, type NextStep } from './steps';
 
-export { isNews, isPerson, isStanding, type NextStep } from './steps';
+export { isNews, isPerson, isStanding, quietLine, titleBeside, type NextStep } from './steps';
 
 export async function listNextSteps(
   userId: number,

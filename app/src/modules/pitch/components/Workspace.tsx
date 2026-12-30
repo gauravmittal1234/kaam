@@ -5,6 +5,7 @@ import {
   useCallback,
   useContext,
   useEffect,
+  useId,
   useRef,
   useState,
   type MouseEvent,
@@ -192,6 +193,8 @@ export interface SidePanel {
 /** Everything that is not one of the three steps, in one quiet row: each opens over the page. */
 export function MoreAbout({ panels, children }: { panels: SidePanel[]; children?: ReactNode }) {
   const { panel, setPanel } = useWorkspace();
+  const [isOpen, setOpen] = useState(false);
+  const restId = useId();
   return (
     <div className={styles.more}>
       <div role="group" aria-label="About this pitch">
@@ -213,7 +216,24 @@ export function MoreAbout({ panels, children }: { panels: SidePanel[]; children?
           </Button>
         ))}
       </div>
-      {children}
+      {children ? (
+        <>
+          {/* A phone keeps the seldom ones for a press. With room they stand in the row. */}
+          <button
+            type="button"
+            className={styles.moreRest}
+            aria-expanded={isOpen}
+            aria-controls={restId}
+            onClick={() => setOpen(!isOpen)}
+          >
+            Other ways and more
+            <Icon name="down" size="sm" />
+          </button>
+          <div id={restId} className={styles.rest} data-open={isOpen || undefined}>
+            {children}
+          </div>
+        </>
+      ) : null}
       {panels.map((item) => (
         <Drawer
           key={item.key}
@@ -310,7 +330,7 @@ export function RecipientFold({
   const isOpen = isNeeded || (isChoosing ?? false);
   return (
     <div className={styles.to} id="recipients" data-testid="recipients">
-      <div className={styles.toLine}>
+      <div className={styles.toLine} data-under={label.length > 12 || undefined}>
         {isOpen && !isNeeded && openTitle ? <b>{openTitle}</b> : line}
         {!isOpen && aside ? <div className={styles.toAside}>{aside}</div> : null}
         {isNeeded ? null : (

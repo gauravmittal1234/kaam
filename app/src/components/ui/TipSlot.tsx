@@ -8,6 +8,8 @@ export interface OpenTip {
   id: string;
   title: string;
   text: string;
+  /** All of it on a phone, in one line. */
+  short: string;
 }
 /** The one tip of this page, from the frame around it. Null: there is none, or it was closed. */
 const Open = createContext<{ tip: OpenTip; close: () => void } | null>(null);
@@ -27,7 +29,8 @@ export function TipProvider({
 /**
  * Where a tip stands: a line of its own in the page, right above what it speaks about. It takes
  * room instead of lying over something, so it can hide neither its subject nor a button. Nothing
- * is drawn when the tip is not the one for this page.
+ * is drawn when the tip is not the one for this page. It is quieter than anything the page asks
+ * for, and a page with an urgent next step leaves the slot out.
  */
 export function TipSlot({ id, isInset }: { id: string; isInset?: boolean }) {
   const open = useContext(Open);
@@ -52,7 +55,10 @@ export function TipSlot({ id, isInset }: { id: string; isInset?: boolean }) {
     >
       <Icon name="idea" />
       <p>
-        <b id={title}>{open.tip.title}</b> {open.tip.text}
+        <span className={styles.whole}>
+          <b id={title}>{open.tip.title}</b> {open.tip.text}
+        </span>
+        <span className={styles.short}>{open.tip.short}</span>
       </p>
       <button type="button" onClick={open.close}>
         Got it

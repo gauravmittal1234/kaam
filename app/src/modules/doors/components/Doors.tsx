@@ -5,6 +5,7 @@ import { markSelfSentAction } from '@/app/actions/outreach';
 import { saveDoorAction, shortenDoorsAction } from '@/app/actions/doors';
 import { Problem, reach, useRun } from '@/components/forms';
 import { Button, Field, Icon, initialsFor, type IconName } from '@/components/ui';
+import { shownName } from '@/lib/shown-name';
 import { PitchDownloads } from '@/modules/pitch/components/PitchDownloads';
 import {
   DOOR_ABOUT,
@@ -414,7 +415,7 @@ function Preview({
           {face}
           <span>
             <b>{to}</b>
-            <small>{view.companyName}</small>
+            <small>{shownName(view.companyName)}</small>
           </span>
         </header>
         <h2>Your note with the request</h2>
@@ -433,7 +434,7 @@ function Preview({
         {face}
         <span>
           <b>{to}</b>
-          <small>{view.companyName}</small>
+          <small>{shownName(view.companyName)}</small>
         </span>
       </header>
       <div className={styles.talk}>
@@ -608,7 +609,7 @@ function FormSheet({
   return (
     <section className={styles.sheet}>
       <header>
-        <b>{view.companyName}</b>
+        <b>{shownName(view.companyName)}</b>
         <span>{view.roleTitle}</span>
       </header>
       <ol>

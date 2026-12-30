@@ -3,6 +3,7 @@ import { notFound } from 'next/navigation';
 import { PageHeader, Stack } from '@/components/ui';
 import { requirePageUser } from '@/lib/auth';
 import { indiaDate } from '@/lib/india-time';
+import { shownName } from '@/lib/shown-name';
 import { getDoors } from '@/modules/doors';
 import { Doors, LeftOut } from '@/modules/doors/components';
 import { getPageForPitch } from '@/modules/fit';
@@ -32,7 +33,7 @@ export default async function AnywherePage({
       <PageHeader
         back={{ href: `/pitches/${view.pitchId}`, label: 'Your pitch' }}
         title="Send it another way"
-        subtitle={`${view.roleTitle}, ${view.companyName}. The same checked words, shaped for each place.`}
+        subtitle={`${view.roleTitle}, ${shownName(view.companyName)}. The same checked words, shaped for each place.`}
       />
       <LeftOut pitchId={view.pitchId} count={view.leftOut} />
       {jobPage ? <PageForJobLine {...jobPage} /> : null}

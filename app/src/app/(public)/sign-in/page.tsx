@@ -8,6 +8,7 @@ import { getCurrentUser, homePathFor, readCameBy, sharedJobId, sharedJobPath } f
 import { forgetInviteAction } from '@/app/actions/auth';
 import { getCurrentStaff } from '@/lib/auth/staff-request';
 import { getConfig } from '@/lib/config';
+import { shownName } from '@/lib/shown-name';
 import { getCompanyLogos } from '@/modules/companies';
 import { companyOfPitchPage, readInvite } from '@/modules/growth';
 import { getSharedRole } from '@/modules/hiring';
@@ -28,7 +29,7 @@ export async function generateMetadata({ searchParams }: Props): Promise<Metadat
   const job = await sharedRole(sharedJobId((await searchParams).job));
   if (!job) return { title: 'Sign in' };
   const { appName, appUrl } = getConfig();
-  const title = `${job.title} at ${job.companyName}`;
+  const title = `${job.title} at ${shownName(job.companyName)}`;
   const facts = [job.place, job.work, job.pay].filter(Boolean).join(' · ');
   const description = `${facts}. See the job and apply on ${appName}.`;
   const images = [

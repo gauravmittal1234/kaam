@@ -476,3 +476,9 @@
     transition: none;
   }
 }
+/* A long title leaves room for the pay and the work on a phone's first screen. */
+@media (max-width: 640px) {
+  .hero:not([data-pane]) .who :is(h1, h2) {
+    font: 600 20px/26px var(--disp);
+  }
+}

@@ -2,6 +2,7 @@ import { recordAudit } from '@/lib/audit';
 import { getDb, type DbOrTx } from '@/lib/db';
 import { errors } from '@/lib/errors';
 import type { SharedFacts } from '@/lib/shared-facts';
+import { shownName } from '@/lib/shown-name';
 import {
   dismissHiringMessages,
   hasMessageFrom,
@@ -81,15 +82,16 @@ const RECEIVED: Record<ApplicationSource, string> = {
 
 /** The company's own steps, as a line in Messages. As neutral as `STAGE_NOTICE`. */
 const STAGE_LINE: Record<ToldStage, (company: string) => string> = {
-  shortlisted: (company) => `${company} shortlisted you`,
-  interview: (company) => `${company} moved you to the interview stage`,
-  offer: (company) => `${company} moved you to the offer stage`,
-  hired: (company) => `${company} marked you as hired`,
-  not_moving_forward: (company) => `${company} is not moving forward with this application`,
+  shortlisted: (company) => `${shownName(company)} shortlisted you`,
+  interview: (company) => `${shownName(company)} moved you to the interview stage`,
+  offer: (company) => `${shownName(company)} moved you to the offer stage`,
+  hired: (company) => `${shownName(company)} marked you as hired`,
+  not_moving_forward: (company) =>
+    `${shownName(company)} is not moving forward with this application`,
 };
 const RECEIVED_LINE: Record<ApplicationSource, (company: string) => string> = {
-  pitch_email: (company) => `Your pitch reached ${company} on Rolish`,
-  kaam_apply: (company) => `You applied to ${company}`,
+  pitch_email: (company) => `Your pitch reached ${shownName(company)} on Rolish`,
+  kaam_apply: (company) => `You applied to ${shownName(company)}`,
 };
 
 async function own(

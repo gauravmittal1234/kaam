@@ -4,6 +4,7 @@ import { useId, useState, type ReactNode } from 'react';
 import { discardPitchAction, markSelfSentAction, undoSelfSentAction } from '@/app/actions/outreach';
 import { ConfirmButton, Problem, useRun } from '@/components/forms';
 import { Button, ButtonLink, Dialog, Field, Fieldset, Icon } from '@/components/ui';
+import { shownName } from '@/lib/shown-name';
 import { PitchDownloads } from '@/modules/pitch/components/PitchDownloads';
 import { SELF_SENT_WAYS } from '@/modules/pitch/schema';
 import { SELF_SENT_LABEL, uncheckedText } from '@/modules/pitch/types';
@@ -185,7 +186,7 @@ export function ApplyOnTheirPage({
         <span className="visually-hidden"> (copies it and opens a new tab)</span>
       </ButtonLink>
       <Dialog
-        title={`Apply on ${companyName}’s page`}
+        title={`Apply on ${shownName(companyName)}’s page`}
         isOpen={isOpen}
         isLocked={pending}
         onClose={close}

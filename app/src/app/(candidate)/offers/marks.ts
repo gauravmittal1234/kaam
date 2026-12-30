@@ -1,4 +1,5 @@
 import { indiaDate, writeDay, writeMoment, writeTime } from '@/lib/india-time';
+import { shownName } from '@/lib/shown-name';
 import type { OwnInterview } from '@/modules/interviews';
 import type { DayMark } from '@/modules/interviews/components';
 import type { OwnOffer } from '@/modules/offers';
@@ -16,8 +17,8 @@ export function marksOf(
     day: indiaDate(startsAt),
     kind,
     short: writeTime(startsAt),
-    name: item.companyName,
-    text: `${kind === 'booked' ? 'Interview' : 'A time to choose'} with ${item.companyName}, ${writeMoment(startsAt)}`,
+    name: shownName(item.companyName),
+    text: `${kind === 'booked' ? 'Interview' : 'A time to choose'} with ${shownName(item.companyName)}, ${writeMoment(startsAt)}`,
     href: hrefOf(item),
   });
   return [
@@ -36,8 +37,8 @@ export function marksOf(
               day: offer.answerBy,
               kind: 'answer' as const,
               short: 'Answer',
-              name: offer.companyName,
-              text: `Answer the offer from ${offer.companyName} by ${writeDay(offer.answerBy)}`,
+              name: shownName(offer.companyName),
+              text: `Answer the offer from ${shownName(offer.companyName)} by ${writeDay(offer.answerBy)}`,
               href: `/offers/${offer.id}`,
             },
           ]

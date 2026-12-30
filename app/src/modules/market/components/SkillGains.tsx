@@ -5,6 +5,7 @@ import { useState, useTransition } from 'react';
 import { addSkillAction } from '@/app/actions/jobs';
 import { reach } from '@/components/forms';
 import { Button, Icon, useReorder, useToast } from '@/components/ui';
+import { shownName } from '@/lib/shown-name';
 import type { SkillGain } from '../build';
 import styles from './market.module.css';
 
@@ -82,7 +83,7 @@ export function SkillGains({
               {gain.jobs.map((job) => (
                 <li key={job.id}>
                   <Link href={`/matches/${job.id}`}>{job.title}</Link>
-                  <small>{job.company}</small>
+                  <small>{shownName(job.company)}</small>
                   <span>
                     {job.after > job.before ? (
                       <>

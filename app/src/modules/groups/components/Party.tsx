@@ -22,6 +22,7 @@ import {
   Icon,
   useToast,
 } from '@/components/ui';
+import { shownName } from '@/lib/shown-name';
 import { GROUP_NAME_MAX, GROUP_NAME_MIN, PARTY_MAX_MEMBERS } from '../constants';
 import type { PageToRead, PageToShare, PartyMember } from '../party';
 import styles from './party.module.css';
@@ -381,7 +382,7 @@ export function PartyPages({
     <li key={page.pitchId}>
       <span>
         <strong>{page.roleTitle}</strong>
-        <small>{page.companyName}</small>
+        <small>{shownName(page.companyName)}</small>
       </span>
       <Button
         size="sm"
@@ -393,7 +394,7 @@ export function PartyPages({
         Share
         <span className="visually-hidden">
           {' '}
-          {page.roleTitle} at {page.companyName}
+          {page.roleTitle} at {shownName(page.companyName)}
         </span>
       </Button>
     </li>
@@ -433,7 +434,7 @@ export function PartyPages({
               </span>
               <div>
                 <Link href={`/groups/${groupId}/reads/${page.readId}`}>
-                  {page.roleTitle} at {page.companyName}
+                  {page.roleTitle} at {shownName(page.companyName)}
                 </Link>
                 <p>
                   {page.isYours

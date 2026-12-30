@@ -1,7 +1,13 @@
 import { execFileSync } from 'node:child_process';
 import path from 'node:path';
 import { expect, test, type Page } from './test';
-import { expectNoSidewaysScroll, openRole, signInAsNew, startPitchFromJobs } from './helpers';
+import {
+  expectNoSidewaysScroll,
+  openMore,
+  openRole,
+  signInAsNew,
+  startPitchFromJobs,
+} from './helpers';
 
 const APP_DIR = path.resolve(__dirname, '..');
 const ROLE = 'Senior Product Manager, Checkout';
@@ -51,6 +57,7 @@ test('a pitch the candidate sent themself is followed, taken back and discarded'
   await expect(status).toHaveText('Needs your review', { timeout: 90_000 });
 
   // Nobody to write to is needed, and nothing is approved.
+  await openMore(page, 'Other ways and more');
   const ownWay = page.getByTestId('own-way');
   await ownWay.getByRole('button', { name: 'I sent it myself' }).click();
   const question = page.getByRole('dialog', { name: 'You sent it yourself' });
@@ -95,6 +102,7 @@ test('a pitch the candidate sent themself is followed, taken back and discarded'
   await page.getByRole('button', { name: 'Take it back' }).click();
   await expect(page.getByRole('heading', { name: 'You sent this yourself' })).toHaveCount(0);
   await page.goto(`/pitches/${pitchId}`);
+  await openMore(page, 'Other ways and more');
   await page.getByRole('button', { name: 'Discard this pitch' }).click();
   await settled(page, 'pitch-discard');
   await page.getByRole('button', { name: 'Discard it' }).click();

@@ -89,7 +89,8 @@ test('a candidate adds a job they found, sees the warning and the fit, and takes
   await page.getByRole('button', { name: /Remove this job/ }).click();
   await expect(page).toHaveURL(/\/matches$/);
   await page.goto('/matches?view=saved');
-  await expect(page.getByText('Nothing saved yet')).toBeVisible();
+  // Inside the page only: while it streams in, a hidden copy waits after it.
+  await expect(page.locator('#main').getByText('Nothing saved yet')).toBeVisible();
 });
 
 test('a candidate writes to a company that has posted no job', async ({

@@ -4,6 +4,7 @@ import { useOptimistic, useTransition } from 'react';
 import { followCompanyAction } from '@/app/actions/jobs';
 import { reach } from '@/components/forms';
 import { Button, Icon, useToast } from '@/components/ui';
+import { shownName } from '@/lib/shown-name';
 
 /** Hear about a company's new jobs, or stop. The company is never told. */
 export function FollowButton({
@@ -32,15 +33,15 @@ export function FollowButton({
           if (!result.ok) return void toast(result.error);
           toast(
             isOn
-              ? `You no longer follow ${name}.`
-              : `You follow ${name}. Its new jobs show on Home. They are not told.`,
+              ? `You no longer follow ${shownName(name)}.`
+              : `You follow ${shownName(name)}. Its new jobs show on Home. They are not told.`,
           );
         })
       }
     >
       <Icon name={isOn ? 'check' : 'bell'} size="sm" />
       {isOn ? 'Following' : 'Follow'}
-      <span className="visually-hidden"> {name}</span>
+      <span className="visually-hidden"> {shownName(name)}</span>
     </Button>
   );
 }

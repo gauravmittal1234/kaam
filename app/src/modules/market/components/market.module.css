@@ -293,7 +293,14 @@
 .split li[data-kind='more']::before {
   background: var(--mar);
 }
+.moreOnPhone {
+  display: none;
+}
+.onlyOpen {
+  display: contents;
+}
 .trend {
+  grid-area: 1 / 2 / span 2 / auto;
   margin: 0;
   min-width: 0;
   align-self: end;
@@ -981,5 +988,81 @@
   }
   .split ul {
     display: grid;
+  } /* One figure and one button first. The wishes are one quiet line: who set them knows them. */
+  .hero {
+    gap: 12px;
+    padding: 16px;
+    background: var(--surface);
+  }
+  .wish {
+    align-items: center;
+    font: var(--t-meta);
+    color: var(--mute);
+  }
+  .wish p {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
+    overflow: hidden;
+  }
+  .wish b {
+    display: inline;
+    color: var(--ink2);
+    font: var(--t-label);
+  }
+  .wish b::after {
+    content: ' · ';
+  }
+  .found {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+  }
+  .trend {
+    grid-area: auto;
+  }
+  .go {
+    margin-top: 4px;
+  }
+  .moreOnPhone {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    min-height: 44px;
+    margin-bottom: -8px;
+    border: 0;
+    background: none;
+    color: var(--ink2);
+    font: 500 14px/20px var(--body);
+    text-align: left;
+  }
+  .moreOnPhone svg {
+    flex: none;
+    transition: transform var(--menu) var(--ease);
+  }
+  .moreOnPhone[aria-expanded='true'] svg {
+    transform: rotate(180deg);
+  }
+  .onlyOpen {
+    display: grid;
+    gap: 20px;
+    padding-block: 8px;
+  }
+  .onlyOpen:not([data-open]) {
+    display: none;
+  }
+  .two,
+  .main,
+  .side {
+    gap: 8px;
+  }
+}
+@media (max-width: 640px) {
+  .wish > button {
+    margin-right: -12px;
+    border-color: transparent;
+    background: none;
+    box-shadow: none;
+    color: var(--ind);
   }
 }

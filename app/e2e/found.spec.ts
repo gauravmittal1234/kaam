@@ -1,6 +1,7 @@
 import { execFileSync } from 'node:child_process';
 import path from 'node:path';
 import { expect, test, type Browser } from './test';
+import { shownName } from '../src/lib/shown-name';
 import {
   closeRole,
   expectNoSidewaysScroll,
@@ -153,7 +154,9 @@ test('a candidate chooses to be found, a team invites them without a name, and a
   await expect(sent.getByTestId('invitation-reply').getByRole('textbox')).toHaveValue('');
   await expect(sent).toContainText('Thursday it is.');
   await page.goto('/messages');
-  await expect(page.getByTestId('own-invitation-row').filter({ hasText: COMPANY })).toBeVisible();
+  await expect(
+    page.getByTestId('own-invitation-row').filter({ hasText: shownName(COMPANY) }),
+  ).toBeVisible();
 
   // Off is off at once.
   await page.goto('/be-found');

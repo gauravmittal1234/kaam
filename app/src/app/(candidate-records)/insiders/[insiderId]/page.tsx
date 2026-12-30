@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { BackLink, Badge, CompanyMark, Popover, Stack } from '@/components/ui';
 import { requirePageUser } from '@/lib/auth';
+import { shownName } from '@/lib/shown-name';
 import { getCompanyLogos } from '@/modules/companies';
 import { getInsider, isBookingOn, paymentsMode } from '@/modules/insiders';
 import {
@@ -75,11 +76,11 @@ export default async function InsiderPage({
             <p className={styles.heroRole}>{insider.roleTitle}</p>
             <div className={styles.heroWork}>
               <CompanyMark name={insider.companyName} logo={logo} size="sm" />
-              {insider.companyName}
+              {shownName(insider.companyName)}
               <Popover label="What Rolish checked" icon="shield" isIconOnly>
                 <p>
                   Rolish checked, within the last 90 days, that this person can read mail at{' '}
-                  {insider.companyName}. We have not checked their role or anything else.
+                  {shownName(insider.companyName)}. We have not checked their role or anything else.
                 </p>
               </Popover>
             </div>

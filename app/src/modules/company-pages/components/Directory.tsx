@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { useDeferredValue, useEffect, useState } from 'react';
 import { CompanyMark, Icon, Sparkline, useReorder } from '@/components/ui';
+import { shownName } from '@/lib/shown-name';
 import { FollowButton } from '@/modules/job-search/components/FollowButton';
 import styles from './directory.module.css';
 
@@ -145,7 +146,7 @@ function Row({ one }: { one: DirectoryCompany }) {
       <CompanyMark name={one.name} size="lg" logo={one.logo} />
       <div className={styles.who}>
         <h2>
-          <Link href={`/companies/${one.id}`}>{one.name}</Link>
+          <Link href={`/companies/${one.id}`}>{shownName(one.name)}</Link>
         </h2>
         <p>{facts.join(' · ') || 'Nothing published about its size or stage yet'}</p>
         {one.known > 0 || one.answers ? (
@@ -182,7 +183,10 @@ function Row({ one }: { one: DirectoryCompany }) {
         </small>
       </div>
       <div className={styles.trend}>
-        <Sparkline label={`${one.name}, jobs opened by week, last 8 weeks`} points={one.weeks} />
+        <Sparkline
+          label={`${shownName(one.name)}, jobs opened by week, last 8 weeks`}
+          points={one.weeks}
+        />
         <small>
           {one.thisWeek > 0
             ? `${one.thisWeek.toLocaleString('en-IN')} in 7 days`
@@ -245,10 +249,10 @@ function Skyline({
             <li key={one.id} data-out={!isIn(one) || undefined}>
               <Link
                 href={`/companies/${one.id}`}
-                aria-label={`${one.name}: ${many(one.jobs, 'open job')}${isScored ? `, ${one.fits} fit you` : ''}`}
+                aria-label={`${shownName(one.name)}: ${many(one.jobs, 'open job')}${isScored ? `, ${one.fits} fit you` : ''}`}
               >
                 <span className={styles.tip} aria-hidden="true">
-                  <b>{one.name}</b>
+                  <b>{shownName(one.name)}</b>
                   {many(one.jobs, 'job')}
                   {isScored ? `, ${one.fits} fit you` : null}
                 </span>

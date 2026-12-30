@@ -15,13 +15,14 @@ import {
 } from '@/components/ui';
 import { requirePageUser } from '@/lib/auth';
 import { writeDay } from '@/lib/india-time';
+import { shownName } from '@/lib/shown-name';
 import { getCompanyLogos, type CompanyLogos } from '@/modules/companies';
 import { getFunnelView } from '@/modules/funnel';
 import { FunnelCard } from '@/modules/funnel/components';
 import { getMatchReadiness } from '@/modules/matching';
 import { JobsRail, MatchActionsProvider, MatchRow } from '@/modules/matching/components';
 import { listOwnInterviews } from '@/modules/interviews';
-import { isNews, listNextSteps, type NextStep } from '@/modules/next-steps';
+import { isNews, listNextSteps, titleBeside, type NextStep } from '@/modules/next-steps';
 import { listOwnOffers } from '@/modules/offers';
 import {
   FUNNEL_LINE,
@@ -239,7 +240,7 @@ export default async function ApplicationsPage({
           </div>
           {company ? (
             <p className={styles.only}>
-              Only {company.name}. <Link href="/tracker">Show every company</Link>
+              Only {shownName(company.name)}. <Link href="/tracker">Show every company</Link>
             </p>
           ) : null}
           {isBoard ? (
@@ -361,7 +362,7 @@ function quiet(item: TrackerItem, now: Date): string | null {
 
 /** What is happening: the thing that waits for the candidate, or else what they wait for. */
 function nowText({ item, step, stage, isBeingWritten }: Entry): string {
-  if (step) return step.title;
+  if (step) return shownName(titleBeside(step.title, item.companyName));
   if (isBeingWritten) return 'It takes a minute or two.';
   if (item.selfSent && stage === 'sent') return 'Set the stage when you hear back.';
   if (stage === 'replied' && item.team?.stage === 'shortlisted') {
@@ -422,7 +423,7 @@ function Stages({
                     }
                     title={
                       <Link href={hrefOf(item, key)}>
-                        {item.companyName}
+                        {shownName(item.companyName)}
                         <span className="visually-hidden">, {item.roleTitle}</span>
                       </Link>
                     }
@@ -431,7 +432,7 @@ function Stages({
                       canMove(item) ? (
                         <MoveCard
                           pitchId={item.pitchId}
-                          about={`${item.roleTitle}, ${item.companyName}`}
+                          about={`${item.roleTitle}, ${shownName(item.companyName)}`}
                           names={stageNames({ ...item, stage: key })}
                           current={key}
                           isSelfSent={item.selfSent !== null}
@@ -441,7 +442,7 @@ function Stages({
                     }
                     foot={
                       <div className={styles.foot} data-yours={step ? '' : undefined}>
-                        <span>{step ? step.title : news ? news.title : nowText(entry)}</span>
+                        <span>{news && !step ? news.title : nowText(entry)}</span>
                         <small>{step?.when ?? quiet(item, now) ?? formatDay(item.lastAt)}</small>
                       </div>
                     }
@@ -455,14 +456,18 @@ function Stages({
                   picture={<CompanyMark name={row.companyName} size="sm" />}
                   title={
                     <Link href={row.href}>
-                      {row.companyName}
+                      {shownName(row.companyName)}
                       <span className="visually-hidden">, {row.roleTitle}</span>
                     </Link>
                   }
                   detail={row.roleTitle}
                   foot={
                     <div className={styles.foot} data-yours={step ? '' : undefined}>
-                      <span>{step ? step.title : 'Added by you'}</span>
+                      <span>
+                        {step
+                          ? shownName(titleBeside(step.title, row.companyName))
+                          : 'Added by you'}
+                      </span>
                       <small>{step?.when}</small>
                     </div>
                   }
@@ -492,7 +497,7 @@ function LooseRow({ row, isFirst }: { row: Added; isFirst: boolean }) {
         <h3>
           <Link href={step?.href ?? row.href}>{roleTitle}</Link>
         </h3>
-        <p>{companyName}</p>
+        <p>{shownName(companyName)}</p>
         <p>Added by you</p>
         {likely ? (
           <JoinAdded
@@ -504,7 +509,9 @@ function LooseRow({ row, isFirst }: { row: Added; isFirst: boolean }) {
         ) : null}
       </div>
       <div className={styles.status}>
-        <strong>{step?.title ?? STAGE_LABEL[row.stage]}</strong>
+        <strong>
+          {step ? shownName(titleBeside(step.title, companyName)) : STAGE_LABEL[row.stage]}
+        </strong>
         {step?.when ? (
           step.isUrgent ? (
             <Badge tone="amber">{step.when}</Badge>
@@ -520,7 +527,7 @@ function LooseRow({ row, isFirst }: { row: Added; isFirst: boolean }) {
       >
         {step?.action ?? 'See the details'}
         <span className="visually-hidden">
-          : {roleTitle} · {companyName}
+          : {roleTitle} · {shownName(companyName)}
         </span>
       </ButtonLink>
     </li>
@@ -568,7 +575,7 @@ function Row({
   ].filter(Boolean);
   const isOnTrack = (ON_BOARD as readonly string[]).includes(stage);
   // The day it went stands beside it, so what is said first is what it waits for, not "Sent".
-  const waits = stage === 'sent' ? (step?.title ?? 'Waiting for a reply') : null;
+  const waits = stage === 'sent' ? shownName(step?.title ?? 'Waiting for a reply') : null;
   const text =
     waits === null
       ? nowText(entry)
@@ -592,7 +599,7 @@ function Row({
           <Link href={hrefOf(item, stage)}>{item.roleTitle}</Link>
         </h3>
         <p>
-          {item.companyName}
+          {shownName(item.companyName)}
           {item.isDirect ? ' · No posted job' : ''}
         </p>
         {facts.length > 0 ? <p className={styles.sent}>{facts.join(' · ')}</p> : null}

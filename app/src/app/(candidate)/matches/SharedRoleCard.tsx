@@ -1,4 +1,5 @@
 import { BackLink, ButtonLink, Card, CompanyMark, DotLine, Stack } from '@/components/ui';
+import { shownName } from '@/lib/shown-name';
 import type { SharedRole } from '@/modules/hiring';
 import { getMatchReadiness } from '@/modules/matching';
 import { MatchesComputing } from '@/modules/matching/components';
@@ -29,7 +30,7 @@ export async function SharedRoleCard({ userId, role }: { userId: number; role: S
             <CompanyMark name={role.companyName} size="lg" />
             <div>
               <h1>{role.title}</h1>
-              <p>{role.companyName}</p>
+              <p>{shownName(role.companyName)}</p>
             </div>
           </header>
           <DotLine items={[role.place, role.work, role.pay ?? 'No pay given']} />

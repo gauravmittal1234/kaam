@@ -462,3 +462,12 @@
 .strip[data-review]:has(~ * [data-says-review]) {
   display: none;
 }
+/* A phone: who it is in two short lines under the name, so that the idea comes sooner. */
+@media (max-width: 640px) {
+  .read > header p {
+    font: var(--t-meta);
+  }
+  .read > header .background {
+    color: var(--ink2);
+  }
+}

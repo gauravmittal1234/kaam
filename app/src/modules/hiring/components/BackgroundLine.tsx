@@ -1,3 +1,4 @@
+import { shownName } from '@/lib/shown-name';
 import { backgroundParts, type Background } from '../background';
 import styles from './applicants.module.css';
 
@@ -14,7 +15,7 @@ export function BackgroundLine({
   if (!job && !years) return null;
   return (
     <span className={styles.background} data-card={isCard || undefined} data-testid="background">
-      {job ? <span title={job}>{job}</span> : null}
+      {job ? <span title={shownName(job)}>{shownName(job)}</span> : null}
       {years ? (
         <b>
           {years}

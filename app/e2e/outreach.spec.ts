@@ -356,7 +356,7 @@ test('heard back by phone: the candidate says so, takes it back, and adds the in
 
   // From the board, with the keyboard alone.
   await page.goto('/tracker?view=board');
-  const menu = page.getByRole('button', { name: `Move ${ROLE}, Tidewater Pay (fictional)` });
+  const menu = page.getByRole('button', { name: `Move ${ROLE}, Tidewater Pay` });
   await menu.focus();
   await page.keyboard.press('Enter');
   const sheet = page.getByRole('dialog', { name: 'Move it to' });

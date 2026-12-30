@@ -2,6 +2,7 @@ import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { Avatar, Badge, Card, PageHeader, Stack } from '@/components/ui';
 import { sharedTextInFull } from '@/lib/shared-facts';
+import { shownName } from '@/lib/shown-name';
 import { backgroundOf, backgroundText } from '../background';
 import type { Compared, Comparison } from '../compare';
 import { compareHref } from '../compare-rules';
@@ -99,7 +100,7 @@ export function CompareView({ comparison }: { comparison: Comparison }) {
           const background = backgroundText(backgroundOf(application.resumeBody));
           return (
             <>
-              <p>{background.join(' · ') || 'The resume gives no job'}</p>
+              <p>{shownName(background.join(' · ')) || 'The resume gives no job'}</p>
               <p className={styles.quiet}>{sharedTextInFull(application.shared).join(' · ')}</p>
             </>
           );

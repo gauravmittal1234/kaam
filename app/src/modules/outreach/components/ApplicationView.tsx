@@ -8,6 +8,7 @@ import {
   CardHeader,
   CompanyMark,
   DrawerButton,
+  ExampleTag,
   Icon,
   Popover,
   Stack,
@@ -15,6 +16,7 @@ import {
   Tucked,
 } from '@/components/ui';
 import { writeDay } from '@/lib/india-time';
+import { shownName } from '@/lib/shown-name';
 import { SELF_SENT_TEXT } from '@/modules/pitch/types';
 import type { EventKind } from '../constants';
 import { EVENT_LABEL, formatDay, formatDayTime, plural } from '../format';
@@ -75,11 +77,14 @@ function Stepper({
   stage,
   openFollowUps,
   kept,
+  hasNext,
 }: {
   view: TrackerPitch;
   stage: TrackerStage;
   openFollowUps: number;
   kept: number;
+  /** Something here waits for the candidate. */
+  hasNext: boolean;
 }) {
   const replied =
     view.timeline.findLast((event) => event.kind === 'reply_received')?.occurredAt ??
@@ -109,6 +114,7 @@ function Stepper({
       backTo={view.backTo}
       openFollowUps={openFollowUps}
       kept={kept}
+      hasNext={hasNext}
     />
   );
 }
@@ -251,7 +257,7 @@ function standing(
   if (view.stage === 'replied' && team?.hasWritten && view.lastWriter === null) {
     return {
       icon: 'chat',
-      title: `${view.companyName} wrote to you`,
+      title: `${shownName(view.companyName)} wrote to you`,
       text: 'Your messages with the hiring team are kept on Rolish. Once a time is agreed, it shows here.',
       action: {
         label: 'Open the conversation',
@@ -287,7 +293,7 @@ function standing(
     return view.stage === 'replied'
       ? {
           icon: 'chat',
-          title: `${view.companyName} replied to you`,
+          title: `${shownName(view.companyName)} replied to you`,
           text: 'You set this stage yourself. Once a time is agreed, add the interview.',
           adds: 'interview',
         }
@@ -316,7 +322,7 @@ function standing(
   if (view.stage === 'replied' && view.lastWriter === null) {
     return {
       icon: 'chat',
-      title: `You heard back from ${view.companyName}`,
+      title: `You heard back from ${shownName(view.companyName)}`,
       text: 'You set this yourself, and no follow-up goes out. Once a time is agreed, add the interview.',
       adds: 'interview',
       testId: 'heard-elsewhere',
@@ -326,7 +332,7 @@ function standing(
   if (view.lastWriter === 'you') {
     return {
       icon: 'chat',
-      title: `You answered ${view.companyName}`,
+      title: `You answered ${shownName(view.companyName)}`,
       text: unseen?.text ?? `It is their turn. We tell you when they write again. ${KEEP_TIME}`,
       isTime: !unseen,
       action: unseen?.action ?? {
@@ -339,7 +345,7 @@ function standing(
   if (view.lastWriter === 'them') {
     return {
       icon: 'chat',
-      title: `${view.companyName} wrote back`,
+      title: `${shownName(view.companyName)} wrote back`,
       text: view.needsAnswer
         ? `Answer from the conversation. ${KEEP_TIME}`
         : `Nothing is waiting for you. ${KEEP_TIME}`,
@@ -864,7 +870,7 @@ export function TrackerDetail({
           <div className={own.titles}>
             <h1>{view.roleTitle}</h1>
             <p>
-              {company ?? view.companyName}
+              {company ?? shownName(view.companyName)} <ExampleTag of={view.companyName} />
               {view.isDirect ? ' · No posted job' : ''}
             </p>
           </div>
@@ -921,6 +927,7 @@ export function TrackerDetail({
           stage={stage}
           openFollowUps={openFollowUps}
           kept={interviews + offers}
+          hasNext={step !== null || next.action?.isMain === true}
         />
         <NextMove
           ways={ways}

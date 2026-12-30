@@ -1,6 +1,7 @@
 import { execFileSync } from 'node:child_process';
 import path from 'node:path';
 import { expect, test, type Browser, type Page } from './test';
+import { shownName } from '../src/lib/shown-name';
 import {
   closeTour,
   companyIdOf,
@@ -146,7 +147,9 @@ test('a hiring user checks their work email, posts a role, and a candidate finds
     .getByRole('navigation', { name: 'Main' })
     .getByRole('link', { name: 'Home' })
     .click();
-  await expect(hiring.page.getByRole('heading', { level: 1, name: COMPANY })).toBeVisible();
+  await expect(
+    hiring.page.getByRole('heading', { level: 1, name: shownName(COMPANY) }),
+  ).toBeVisible();
   await expectNoSidewaysScroll(hiring.page);
 
   // What the company does, in its own words.
@@ -605,7 +608,9 @@ test('a sent pitch reaches the hiring team without any pay, and a stage change s
     companyName: addedName,
   });
   await outsider.page.goto('/hiring');
-  await expect(outsider.page.getByRole('heading', { level: 1, name: addedName })).toBeVisible();
+  await expect(
+    outsider.page.getByRole('heading', { level: 1, name: shownName(addedName) }),
+  ).toBeVisible();
   await expect(outsider.page.getByTestId('attention-item')).toHaveCount(0);
   for (const path of [
     '/hiring/applicants',

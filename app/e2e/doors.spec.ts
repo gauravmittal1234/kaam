@@ -1,7 +1,7 @@
 import { execFileSync } from 'node:child_process';
 import path from 'node:path';
 import { expect, test } from './test';
-import { expectNoSidewaysScroll, signInAsNew, startPitchFromJobs } from './helpers';
+import { expectNoSidewaysScroll, openMore, signInAsNew, startPitchFromJobs } from './helpers';
 
 const APP_DIR = path.resolve(__dirname, '..');
 
@@ -31,6 +31,7 @@ test('one pitch takes the shape of each place, and is marked as sent', async ({
   await expect(page.getByTestId('pitch-status')).toHaveText('Needs your review', {
     timeout: 90_000,
   });
+  await openMore(page, 'Other ways and more');
   await page.getByTestId('doors-link').click();
   await expect(page.getByRole('heading', { level: 1, name: 'Send it another way' })).toBeVisible();
 

@@ -12,6 +12,7 @@ import {
   RecordList,
   RecordRow,
 } from '@/components/ui';
+import { shownName } from '@/lib/shown-name';
 import type { AttentionItem } from '../inbox';
 import { MoveButton, PassButton } from './HiringControls';
 import styles from './home.module.css';
@@ -93,7 +94,7 @@ export function Triage({ waiting, reads }: { waiting: AttentionItem[]; reads: To
                 New application for <b>{read.roleTitle}</b>
               </p>
               {read.background.length > 0 ? (
-                <p className={styles.background}>{read.background.join(' · ')}</p>
+                <p className={styles.background}>{shownName(read.background.join(' · '))}</p>
               ) : null}
             </div>
             {count > 1 ? (

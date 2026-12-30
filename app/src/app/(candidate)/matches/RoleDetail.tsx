@@ -8,6 +8,7 @@ import {
   CardHeader,
   CompanyMark,
   DrawerButton,
+  ExampleTag,
   Icon,
   Money,
   Popover,
@@ -18,6 +19,7 @@ import { Fit } from '@/components/job-card';
 import { workText } from '@/lib/engagement';
 import { indiaDate, writeDay } from '@/lib/india-time';
 import { shortRupees } from '@/lib/rupees';
+import { shownName } from '@/lib/shown-name';
 import { hostOfLink } from '@/lib/web-link';
 import { getCompany, getCompanyLogos, type Fact } from '@/modules/companies';
 import {
@@ -265,7 +267,7 @@ export async function RoleDetail({
       <div className={own.about} data-testid="role-facts" data-rest>
         {inTheirWords ? (
           <p className={own.theirWords} data-testid="company-about">
-            {inTheirWords} <span>Written by {role.companyName}.</span>
+            {inTheirWords} <span>Written by {shownName(role.companyName)}.</span>
           </p>
         ) : null}
         <dl className={own.line}>
@@ -467,7 +469,8 @@ export async function RoleDetail({
         <div className={own.who}>
           <Title>{role.title}</Title>
           <p>
-            <CompanyLink id={role.companyId} name={role.companyName} />
+            <CompanyLink id={role.companyId} name={role.companyName} />{' '}
+            <ExampleTag of={role.companyName} />
           </p>
           <div className={own.meta} data-testid="role-meta">
             <span>{[where, kindOfWork, when, null].filter(Boolean).join(' · ')}</span>
@@ -752,7 +755,7 @@ function Pairs({ pairs }: { pairs: EvidencePair[] }) {
                   : 'You have'}
             </span>
             <p>{pair.yours ? pair.yours.text : `${pair.skill}, in your skills`}</p>
-            {pair.yours ? <small>{pair.yours.where}</small> : null}
+            {pair.yours ? <small>{shownName(pair.yours.where)}</small> : null}
             {pair.missing.length > 0 ? (
               <small>Not in your profile: {pair.missing.join(', ')}</small>
             ) : null}

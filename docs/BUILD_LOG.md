@@ -1147,6 +1147,7 @@ maestro -p web test --headless --screen-size 1440x900 -e APP=http://localhost:31
 
 ## 30 December 2026: account pages and phone screens
 
-- The account pages of both sides were redrawn, and every main phone screen was thinned out, worst first (`docs/reviews/21-phone.md`, decisions 830 to 837). No migration. The scores are the builder's own; no independent judge has looked yet.
+- The account pages of both sides were redrawn, and every main phone screen was thinned out, worst first (`docs/reviews/21-phone.md`, decisions 905 to 912). No migration. The scores are the builder's own; no independent judge has looked yet.
 - New shared parts: `Tucked` (what else a page offers, behind one button on a phone), `Fold` (a card that shows its title until pressed), the way back in the top bar.
 - Not done: larger blanks in "Post a role" and a calmer LinkedIn page on a phone.
+- Second round on the phone: names without "(fictional)", quiet tips, compact heads, and new first screens for one applicant, the market and a pitch (decisions 900 to 904).

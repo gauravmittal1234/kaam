@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { ButtonLink, Card, CardHeader, CompanyMark } from '@/components/ui';
 import { writeDay } from '@/lib/india-time';
 import { formatRupees, shortRupees } from '@/lib/rupees';
+import { shownName } from '@/lib/shown-name';
 import type { CompanyLogos } from '@/modules/companies';
 import { breakdownOf, type OwnOffer } from '../types';
 import styles from './compare.module.css';
@@ -56,7 +57,7 @@ export function CompareOffers({
                     size="sm"
                     logo={logos?.get(offer.companyId ?? 0)}
                   />
-                  <Link href={`/offers/${offer.id}`}>{offer.companyName}</Link>
+                  <Link href={`/offers/${offer.id}`}>{shownName(offer.companyName)}</Link>
                   <b>{shortRupees(totals[index] ?? 0)}</b>
                   <svg aria-hidden="true" width="100%" height="8">
                     <rect width="100%" height="8" rx="4" className={styles.track} />
@@ -86,7 +87,7 @@ export function CompareOffers({
               {open.map((offer) => (
                 <td key={offer.id}>
                   <ButtonLink href={`/offers/${offer.id}`} size="sm">
-                    See it<span className="visually-hidden">: {offer.companyName}</span>
+                    See it<span className="visually-hidden">: {shownName(offer.companyName)}</span>
                   </ButtonLink>
                 </td>
               ))}

@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { Avatar, BackLink, Card, CardBody, CardHeader, Stack } from '@/components/ui';
 import { requirePageUser } from '@/lib/auth';
+import { shownName } from '@/lib/shown-name';
 import { getGroup, getGroupProfile, readPage } from '@/modules/groups';
 import { Composer, partyStyles as styles } from '@/modules/groups/components';
 import { isHeadingLine, paragraphsOf } from '@/modules/pitch/text';
@@ -38,7 +39,7 @@ export default async function ReadPage({
           <Avatar name={page.ownerName} />
           <p>
             <strong>{page.isYours ? 'Your page' : page.ownerName}</strong>
-            {page.roleTitle} at {page.companyName}
+            {page.roleTitle} at {shownName(page.companyName)}
           </p>
         </header>
         {/* The writer's words: shown as text only. */}

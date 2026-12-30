@@ -11,6 +11,7 @@ import {
   TabRow,
   type BadgeTone,
 } from '@/components/ui';
+import { shownName } from '@/lib/shown-name';
 import {
   PAYMENTS_NOTE,
   TOPIC_LABEL,
@@ -134,7 +135,7 @@ export function PersonCard({
       </div>
       <Title className={styles.personName}>{firstName}</Title>
       <p className={styles.personRole}>{roleTitle}</p>
-      {companyName ? <p className={styles.small}>{companyName}</p> : null}
+      {companyName ? <p className={styles.small}>{shownName(companyName)}</p> : null}
       {about ? <p className={styles.personAbout}>{about}</p> : null}
       {topics.length > 0 ? (
         <ul className={styles.asks} aria-label="Ask about">

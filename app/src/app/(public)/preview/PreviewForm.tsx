@@ -4,6 +4,7 @@ import { useActionState, useEffect, useRef, useState, type ReactNode } from 'rea
 import { previewAction, type PreviewState } from '@/app/actions/preview';
 import { JobCard } from '@/components/job-card';
 import { Button, Card, EmptyState, Field, Icon, SelectField } from '@/components/ui';
+import { shownName } from '@/lib/shown-name';
 import { whereText } from '@/modules/matching/format';
 import { ANYWHERE, KINDS, MAX_YEARS, REMOTE } from '@/modules/preview/choices';
 import type { Miss } from '@/modules/preview/fit';
@@ -150,7 +151,7 @@ export function PreviewForm({
                     canAddResume ? (
                       <Button
                         variant="quiet"
-                        aria-label={`Compare my resume with ${role.title}, ${role.companyName}`}
+                        aria-label={`Compare my resume with ${role.title}, ${shownName(role.companyName)}`}
                         onClick={() => {
                           setPicked({ from: roles, roleId: role.roleId });
                           idea.current?.focus({ preventScroll: true });

@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { shownName } from '@/lib/shown-name';
 import {
   CITY_LIMIT,
   noticeText,
@@ -116,7 +117,9 @@ export function ShareFacts({
         </label>
       </div>
       <p className={styles.shown} aria-live="polite" data-testid="share-shown">
-        {isAny ? `${companyName} will read:` : `Nothing ticked. ${companyName} will read:`}{' '}
+        {isAny
+          ? `${shownName(companyName)} will read:`
+          : `Nothing ticked. ${shownName(companyName)} will read:`}{' '}
         <b>{sharedTextInFull(facts).join(' · ')}</b>
       </p>
     </fieldset>

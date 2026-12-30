@@ -7,11 +7,13 @@ import {
   Card,
   CardHeader,
   DotLine,
+  ExampleTag,
   Icon,
   Stack,
   TipSlot,
 } from '@/components/ui';
 import { sharedTextInFull } from '@/lib/shared-facts';
+import { shownName } from '@/lib/shown-name';
 import type { ApplicationDetail } from '../applications';
 import { backgroundOf, backgroundText } from '../background';
 import { APPLICATION_STAGES, type ApplicationStage } from '../constants';
@@ -204,14 +206,20 @@ export function ApplicationView({
             <h1 data-testid="candidate-name">{candidateName}</h1>
             {background.length > 0 ? (
               <p className={styles.background} data-testid="background">
-                {background.join(' · ')}
+                {shownName(background.join(' · '))} <ExampleTag of={background.join(' ')} />
               </p>
             ) : headline ? (
               // What they call themselves, only where the resume gives no job to say.
-              <DotLine className={styles.headline} items={headline.split(' · ')} />
+              <DotLine className={styles.headline} items={shownName(headline).split(' · ')} />
             ) : null}
             <div className={styles.shared} data-testid="shared-facts">
-              <DotLine items={sharedTextInFull(application.shared)} />
+              <DotLine
+                items={sharedTextInFull(application.shared).map((text) => (
+                  <span key={text} data-unsaid={text.endsWith('not shared') || undefined}>
+                    {text}
+                  </span>
+                ))}
+              />
             </div>
             <DotLine
               className={styles.quiet}
@@ -234,15 +242,18 @@ export function ApplicationView({
             {words ? <p className={styles.told}>{words}</p> : null}
           </div>
         </div>
-        <TipSlot id="applicant-stage" isInset />
+        {move.isYours ? null : <TipSlot id="applicant-stage" isInset />}
         <div className={styles.stage}>
           <StagePath stage={stage} />
           <Badge tone={STAGE_TONE[stage]}>
             <span data-testid="application-stage">{STAGE_LABEL[stage]}</span>
           </Badge>
-          <p data-testid="next-move" data-yours={move.isYours || undefined}>
+          <p
+            data-testid="next-move"
+            data-yours={move.isYours || undefined}
+            data-in-bar={move.action ? '' : undefined}
+          >
             {move.text}
-            {words ? <span className={styles.toldPhone}>{words}</span> : null}
           </p>
           <StageMover applicationId={applicationId} candidateName={candidateName} current={stage} />
         </div>
@@ -279,6 +290,7 @@ export function ApplicationView({
               }}
             />
             <p className={styles.all}>
+              {words ? <span className={styles.toldPhone}>{words}</span> : null}
               This is everything they chose to share. Rolish shows you nothing else about them.
             </p>
           </Card>
@@ -355,7 +367,7 @@ function Backed({ application }: { application: ApplicationDetail }) {
                 <Icon name="down" size="sm" />
               </summary>
               <p>Resume: “{evidence}”</p>
-              {where ? <p className={styles.quiet}>{where}</p> : null}
+              {where ? <p className={styles.quiet}>{shownName(where)}</p> : null}
             </details>
           </li>
         ))}

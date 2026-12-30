@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { useId, useOptimistic, useState, useTransition, type ReactNode } from 'react';
 import { Button, Drawer, Icon, Segmented } from '@/components/ui';
 import { ENGAGEMENT_LABEL, ENGAGEMENTS } from '@/lib/engagement';
+import { shownName } from '@/lib/shown-name';
 import {
   FAMILY_LABEL,
   NO_FILTERS,
@@ -357,7 +358,7 @@ function Tick({
       <i aria-hidden="true">
         <Icon name="check" size="sm" />
       </i>
-      <span>{label}</span>
+      <span>{shownName(label)}</span>
       <b>{count.toLocaleString('en-IN')}</b>
     </label>
   );
@@ -457,7 +458,7 @@ function One({
                 disabled={count === 0 && value !== option.value}
                 onChange={() => onPick(option.value)}
               />
-              <span>{option.label}</span>
+              <span>{shownName(option.label)}</span>
               {count === null ? null : <b>{count.toLocaleString('en-IN')}</b>}
             </label>
           );

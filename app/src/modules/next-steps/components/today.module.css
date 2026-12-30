@@ -132,16 +132,45 @@
     box-shadow: none;
     color: transparent;
   }
-  .words p {
-    display: block;
-    text-wrap: pretty;
-  }
-  .words p > :is(span, b) {
+  /* A row is its title in at most two lines, and one quiet line: the day first, since that is
+     what changes. The button takes no room; it lies over the whole row. */
+  .today li:not(:first-child) .line {
     display: block;
   }
   .words h3 {
-    font: var(--t-row);
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    overflow: hidden;
     text-wrap: pretty;
+  }
+  .words p {
+    flex-wrap: nowrap;
+    gap: 0;
+    margin-top: 2px;
+  }
+  .words p > :is(span, b) {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .words p > b {
+    order: -1;
+    flex: 0 1 auto;
+    font-weight: 500;
+  }
+  .words p > span {
+    flex: 1 1 0;
+  }
+  .today li:not(:first-child) p[data-said] > span {
+    display: none;
+  }
+  .today li:not(:first-child) p[data-said] > b {
+    white-space: normal;
+  }
+  .words p > span:not(:last-child)::before {
+    content: '\00a0· ';
   }
   .today li:first-child {
     display: block;
@@ -160,8 +189,16 @@
     letter-spacing: -0.01em;
   }
   .today li:first-child p {
-    margin-top: 4px;
-    font: var(--t-body);
+    display: grid;
+    gap: 2px;
+    margin-top: 6px;
+    font: var(--t-meta);
+  }
+  .today li:first-child p > :is(span, b) {
+    white-space: normal;
+  }
+  .today li:first-child p > span::before {
+    content: none;
   }
   .today li:first-child .action > :is(a, button) {
     width: 100%;

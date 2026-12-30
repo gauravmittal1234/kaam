@@ -23,6 +23,7 @@ import {
   Tucked,
 } from '@/components/ui';
 import { sharedText, sharedTextInFull } from '@/lib/shared-facts';
+import { shownName } from '@/lib/shown-name';
 import type { ApplicationDetail } from '../applications';
 import { APPLICATION_STAGES, type ApplicationStage } from '../constants';
 import { formatDay, SOURCE_TEXT } from '../format';
@@ -467,7 +468,11 @@ function ApplicantPane({
           <div className={styles.person}>
             <h2>{candidateName}</h2>
             <p>
-              {background.length > 0 ? background.join(' · ') : (headline ?? application.roleTitle)}
+              {shownName(
+                background.length > 0
+                  ? background.join(' · ')
+                  : (headline ?? application.roleTitle),
+              )}
             </p>
             <p data-testid="shared-facts">{sharedTextInFull(application.shared).join(' · ')}</p>
           </div>

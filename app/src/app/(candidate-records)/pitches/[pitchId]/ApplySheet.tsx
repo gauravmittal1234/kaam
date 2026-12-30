@@ -6,6 +6,7 @@ import { applyThroughRolishAction } from '@/app/actions/applications';
 import { Problem, useRun } from '@/components/forms';
 import { ShareFacts, useShareFacts, type ShareStart } from '@/components/forms/ShareFacts';
 import { Button, Dialog, Icon } from '@/components/ui';
+import { shownName } from '@/lib/shown-name';
 import {
   AnswerFields,
   answerFieldId,
@@ -73,7 +74,7 @@ export function ApplyButton({
       </Button>
       {isEditing ? <p className={styles.small}>Save or drop your edit first.</p> : null}
       <Dialog
-        title={`Apply to ${companyName}?`}
+        title={`Apply to ${shownName(companyName)}?`}
         isOpen={isOpen}
         isLocked={pending}
         onClose={close}
@@ -117,7 +118,7 @@ export function ApplyButton({
             <li>
               <Icon name="people" size="sm" />
               <span>
-                It goes to people at {companyName} whose work email
+                It goes to people at {shownName(companyName)} whose work email
                 {companyDomain ? ` at ${companyDomain}` : ''} is checked.
                 {isCompanyReviewed ? '' : ' Rolish has not reviewed this company.'}
               </span>

@@ -10,6 +10,7 @@ import {
   Stack,
 } from '@/components/ui';
 import { requirePageUser } from '@/lib/auth';
+import { shownName } from '@/lib/shown-name';
 import { listPages } from '@/modules/fit';
 
 export const metadata: Metadata = { title: 'Pages for a job' };
@@ -61,7 +62,9 @@ export default async function JobPagesPage() {
                 picture={<CompanyMark name={page.companyName} />}
                 title={page.roleTitle}
                 detail={
-                  page.isJobOpen ? page.companyName : `${page.companyName}. The job is closed`
+                  page.isJobOpen
+                    ? page.companyName
+                    : `${shownName(page.companyName)}. The job is closed`
                 }
                 value={page.isLive ? `Live, ${views(page.views).toLowerCase()}` : 'Not public'}
               />

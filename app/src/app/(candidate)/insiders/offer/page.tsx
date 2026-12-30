@@ -13,6 +13,7 @@ import {
   type BadgeTone,
 } from '@/components/ui';
 import { requirePageUser } from '@/lib/auth';
+import { shownName } from '@/lib/shown-name';
 import { getOwnInsider, getPayoutBalance, paymentsMode, type OwnInsider } from '@/modules/insiders';
 import {
   BecomeInsider,
@@ -106,7 +107,7 @@ export default async function OfferPage() {
         title="Work email"
         subtitle={
           own.checkEndsAt
-            ? `Confirmed at ${own.companyName} until ${formatDate(indiaDateOf(own.checkEndsAt))}`
+            ? `Confirmed at ${shownName(own.companyName ?? '')} until ${formatDate(indiaDateOf(own.checkEndsAt))}`
             : 'Shows that you can read mail at your company. Your company has to be on Rolish already.'
         }
         actions={

@@ -1,4 +1,5 @@
 import { Card } from '@/components/ui';
+import { shownName } from '@/lib/shown-name';
 import { linkTo, placesOf, writeForward, type KnownPeople } from '@/modules/network';
 import { AddPerson, KnownPeopleCard, wordStyles as styles } from '@/modules/network/components';
 import { getConfirmedProfile } from '@/modules/profile';
@@ -23,7 +24,7 @@ export async function WordIn({
   const add = (label: string) => (
     <AddPerson
       label={label}
-      about={`at ${role.companyName}`}
+      about={`at ${shownName(role.companyName)}`}
       company={role.companyName}
       at={link?.place}
       places={places}
@@ -33,7 +34,7 @@ export async function WordIn({
     return (
       <Card className={styles.nobody} data-testid="word-in">
         <div>
-          <h2>Know someone at {role.companyName}?</h2>
+          <h2>Know someone at {shownName(role.companyName)}?</h2>
           <p>
             {link
               ? `${link.kind === 'worked' ? 'You worked' : 'You studied'} here. Add someone from then, and a note they can pass on is ready.`

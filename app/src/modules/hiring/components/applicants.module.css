@@ -253,3 +253,19 @@
   font: var(--t-label);
   color: var(--ind);
 }
+/* A phone: the name is the loud line. The job is quieter, and the idea quieter again. */
+@media (max-width: 640px) {
+  .background[data-card] {
+    display: flex;
+    gap: 12px;
+    font: var(--t-meta);
+    color: var(--ink2);
+  }
+  .background[data-card] > span {
+    -webkit-line-clamp: 1;
+  }
+  .about[data-card] {
+    -webkit-line-clamp: 2;
+    font: var(--t-meta);
+  }
+}

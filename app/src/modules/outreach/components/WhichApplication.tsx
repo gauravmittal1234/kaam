@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { SelectField } from '@/components/ui';
+import { shownName } from '@/lib/shown-name';
 import {
   applicationInText,
   atCompanyInText,
@@ -96,7 +97,7 @@ export function WhichApplicationField({ which }: { which: Which }) {
       {which.value === '' ? <option value="">Choose one</option> : null}
       {which.applications.map((each) => (
         <option key={each.pitchId} value={each.pitchId}>
-          {each.companyName}: {each.roleTitle}
+          {shownName(each.companyName)}: {each.roleTitle}
         </option>
       ))}
       <option value={NONE}>None of these</option>

@@ -1,4 +1,5 @@
 import { afterAll, afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { shownName } from '@/lib/shown-name';
 import { closeDb, getPool } from '@/lib/db';
 import { resetPorts } from '@/ports/registry';
 import { APPLIED, setUpApplicationWorld, type ApplicationWorld } from '@/test/applications';
@@ -31,7 +32,7 @@ describe('an application in the candidate’s Messages', () => {
     await madeOnRolish();
     const [thread] = await threads();
     expect(thread?.latest).toEqual({
-      text: `You applied to ${thread?.companyName}`,
+      text: `You applied to ${shownName(thread?.companyName ?? '')}`,
       at: APPLIED,
       isMine: false,
     });
@@ -43,13 +44,13 @@ describe('an application in the candidate’s Messages', () => {
     await moveStage(world.priya.actor, world.applicationId, 'shortlisted', at('08:00'));
     const [thread] = await threads();
     expect(thread?.latest).toEqual({
-      text: `${thread?.companyName} shortlisted you`,
+      text: `${shownName(thread?.companyName ?? '')} shortlisted you`,
       at: at('08:00').now,
       isMine: false,
     });
     expect(thread?.timeline.map((event) => event.line)).toEqual([
-      `You applied to ${thread?.companyName}`,
-      `${thread?.companyName} shortlisted you`,
+      `You applied to ${shownName(thread?.companyName ?? '')}`,
+      `${shownName(thread?.companyName ?? '')} shortlisted you`,
     ]);
     expect((await getHiringAttention(world.asha)).unreadMessages).toBe(0);
     // Being shortlisted does not let them write: the team still writes first.

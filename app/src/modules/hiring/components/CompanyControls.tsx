@@ -22,6 +22,7 @@ import {
   TextAreaField,
   useToast,
 } from '@/components/ui';
+import { shownName } from '@/lib/shown-name';
 import type { HiringAccount } from '../verify';
 import styles from './settings.module.css';
 
@@ -200,7 +201,8 @@ export function VerifyForm({
         {who}
         {known.companyName ? (
           <p className={styles.quiet}>
-            {known.domain} belongs to <b>{known.companyName}</b>. You join its hiring team.
+            {known.domain} belongs to <b>{shownName(known.companyName)}</b>. You join its hiring
+            team.
           </p>
         ) : (
           <Field
@@ -215,7 +217,7 @@ export function VerifyForm({
         <Problem error={error} />
         <div className={styles.row}>
           <Button type="submit" variant="primary" busy={pending}>
-            {known.companyName ? `Join ${known.companyName}` : 'Add my company'}
+            {known.companyName ? `Join ${shownName(known.companyName)}` : 'Add my company'}
           </Button>
           <Button variant="ghost" onClick={() => setOther(true)} disabled={pending}>
             Use a different work email
@@ -269,7 +271,7 @@ export function LeaveButton({ companyName }: { companyName: string }) {
       label="Leave"
       variant="outline"
       size="md"
-      question={`Leave ${companyName}? You will stop seeing its roles and applications until you check a work email again.`}
+      question={`Leave ${shownName(companyName)}? You will stop seeing its roles and applications until you check a work email again.`}
       confirmLabel="Yes, leave"
       keepLabel="Stay"
       isDestructive

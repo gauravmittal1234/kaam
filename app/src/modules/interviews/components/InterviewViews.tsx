@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { shownName } from '@/lib/shown-name';
 import type { ApplicationChoice } from '@/modules/outreach/application-choice';
 import { panelStyles as styles } from '@/components/forms';
 import {
@@ -274,7 +275,7 @@ function slotDays(interview: OwnInterview, others: OwnInterview[]): SlotDay[] {
       }),
     busy: booked
       .filter((other) => indiaDate(other.startsAt!) === day)
-      .map((other) => `${writeTime(other.startsAt!)}, ${other.companyName}`),
+      .map((other) => `${writeTime(other.startsAt!)}, ${shownName(other.companyName)}`),
   }));
 }
 
@@ -334,7 +335,7 @@ export function OwnInterviewList({
                   'Interview'
                 )}
               </h3>
-              {withTitle ? <p>{interview.companyName}</p> : null}
+              {withTitle ? <p>{shownName(interview.companyName)}</p> : null}
               {withTitle && interview.startsAt ? (
                 <p>
                   <When interview={interview} side="candidate" />

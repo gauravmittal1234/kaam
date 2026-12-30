@@ -113,7 +113,7 @@ test('a candidate sees ranked matches with reasons, filters, saves, dismisses wi
   const best = row(page, CHECKOUT);
   // Everything it asks for is there.
   await expect(best.getByTestId('match-score')).toContainText('100');
-  await expect(best).toContainText('Tidewater Pay (fictional)');
+  await expect(best).toContainText('Tidewater Pay');
   await expect(best).toContainText('Strong fit');
   await expect(best).toContainText('Bengaluru');
   await expect(best).toContainText('5 of your skills');
@@ -185,7 +185,7 @@ test('a candidate sees ranked matches with reasons, filters, saves, dismisses wi
   await box.fill('quillstack');
   const options = page.getByRole('listbox', { name: 'Results' }).getByRole('option');
   // The two that fit come before the one that does not.
-  const found = options.filter({ hasText: 'Quillstack (fictional)' });
+  const found = options.filter({ hasText: /Quillstack/ });
   await expect(found).toHaveCount(3);
   await expect(found.last()).toContainText('Product Designer');
   // A name typed whole stands first, above the search for the words.

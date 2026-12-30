@@ -16,7 +16,7 @@ import type { FeedRole } from '@/ports/job-feed';
  * see how fast the pages are. Every company says "(fictional)". Running it again adds nothing.
  */
 
-const SOURCE = { text: 'Sample data. This company is made up.' };
+const SOURCE = { text: 'An example company, for trying Rolish out.' };
 const DAY = 86_400_000;
 
 interface LookCompany {

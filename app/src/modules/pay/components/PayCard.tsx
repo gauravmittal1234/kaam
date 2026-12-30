@@ -1,5 +1,6 @@
 import { Card, CardHeader, Money } from '@/components/ui';
 import { moneyInWords } from '@/lib/rupees';
+import { shownName } from '@/lib/shown-name';
 import { hostOfLink } from '@/lib/web-link';
 import { formatDay } from '@/modules/matching/format';
 import type { PayRange, PayView } from '../types';
@@ -54,7 +55,7 @@ export function PayCard({
                   <li key={posting.roleId}>
                     <PostingLink url={posting.url} title={posting.title} />
                     <span>
-                      {posting.companyName} · <Money {...posting.pay} />
+                      {shownName(posting.companyName)} · <Money {...posting.pay} />
                     </span>
                     <span>
                       {posting.isDateFirstSeen ? 'First seen' : 'Posted'}{' '}

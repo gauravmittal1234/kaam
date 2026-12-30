@@ -5,6 +5,7 @@ import { ButtonLink, Card, EmptyState, Stack } from '@/components/ui';
 import { requirePageUser } from '@/lib/auth';
 import { indiaClock, indiaDate, writeMoment } from '@/lib/india-time';
 import { shortRupees } from '@/lib/rupees';
+import { shownName } from '@/lib/shown-name';
 import { getCompanyLogos } from '@/modules/companies';
 import { getFunnelView } from '@/modules/funnel';
 import { HomeStrip } from '@/modules/funnel/components';
@@ -22,7 +23,7 @@ import {
   MatchActionsProvider,
   MatchRow,
 } from '@/modules/matching/components';
-import { listNextSteps, type NextStep } from '@/modules/next-steps';
+import { listNextSteps, quietLine, type NextStep } from '@/modules/next-steps';
 import { MOVES_SHOWN, TodayList, type Move } from '@/modules/next-steps/components';
 import { listOwnOffers, type OwnOffer } from '@/modules/offers';
 import { breakdownOf } from '@/modules/offers/types';
@@ -314,14 +315,14 @@ const moveOf = (
   key: step.key,
   icon: step.icon,
   title: step.title,
-  about: step.about,
+  about: shownName(quietLine(step)),
   company: extra.company,
   when: [extra.figure, step.when].filter(Boolean).join(' · ') || null,
   isUrgent: step.isUrgent,
   action: (
     <ButtonLink href={step.href} variant={extra.isFirst ? 'primary' : 'outline'}>
       {step.action}
-      <span className="visually-hidden">: {step.about}</span>
+      <span className="visually-hidden">: {shownName(step.about)}</span>
     </ButtonLink>
   ),
 });
@@ -347,7 +348,7 @@ function prepareMove(
   const booked = interviews.find(
     (interview) => interview.pitchId === item.pitchId && interview.status === 'booked',
   );
-  const about = `${item.roleTitle} · ${item.companyName}`;
+  const about = `${item.roleTitle} · ${shownName(item.companyName)}`;
   return {
     key: `prepare-${item.pitchId}`,
     icon: 'mic',
@@ -401,7 +402,8 @@ function suggestion({
       title: isOpen ? 'Pitch your best match' : 'Look at your best match',
       about: (
         <>
-          <Link href={`/matches/${match.roleId}`}>{match.title}</Link> · {match.companyName}
+          <Link href={`/matches/${match.roleId}`}>{match.title}</Link> ·{' '}
+          {shownName(match.companyName)}
         </>
       ),
       action:

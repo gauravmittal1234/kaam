@@ -12,6 +12,8 @@ import {
   Fold,
 } from '@/components/ui';
 import { requirePageUser } from '@/lib/auth';
+import { shortRupees } from '@/lib/rupees';
+import { shownName } from '@/lib/shown-name';
 import { getCompanyLogos } from '@/modules/companies';
 import { WeekColumns } from '@/modules/company-pages/components/WeekColumns';
 import { JobsHead } from '@/modules/job-search/components';
@@ -27,6 +29,7 @@ import {
   type CityMarket,
   type Market,
 } from '@/modules/market';
+import { MoreOnPhone } from '@/modules/market/components/MoreOnPhone';
 import { PayCurve } from '@/modules/market/components/PayCurve';
 import { SkillGains } from '@/modules/market/components/SkillGains';
 import { WhatIf } from '@/modules/market/components/WhatIf';
@@ -106,9 +109,6 @@ export default async function MarketPage({
                 )}
               </p>
             )}
-            {market.yearsSplit && market.fits > 0 ? (
-              <Years split={market.yearsSplit} years={market.years ?? 0} />
-            ) : null}
             <p className={styles.go}>
               {market.isChanged || market.isExample ? null : (
                 <ButtonLink href="/matches" variant="primary" size="sm">
@@ -117,34 +117,48 @@ export default async function MarketPage({
               )}
             </p>
           </div>
-          <figure className={styles.trend}>
-            <figcaption>
-              {market.kinds.length > 0 ? (
-                <span>
-                  <b>{many(opened, 'job')}</b> in {list(market.kinds)} opened here in{' '}
-                  {market.trend.length} weeks
-                </span>
-              ) : (
-                'This title names no kind of work we can follow by week.'
-              )}
-              <Popover label="How this is counted" isIconOnly isAtEnd>
-                Every job of this kind of work in these places, at any level, by the week its
-                posting is dated, or when we first saw it. Pale: closed since.
-                {market.readingSince
-                  ? ` We have read postings since ${formatDay(new Date(market.readingSince))}, so jobs that opened and closed before then are missing.`
-                  : ''}
-              </Popover>
-            </figcaption>
-            {market.kinds.length > 0 ? (
-              <WeekColumns weeks={market.trend} now={now.getTime()} />
+          <MoreOnPhone label="Years asked for, new jobs by week">
+            {market.yearsSplit && market.fits > 0 ? (
+              <Years split={market.yearsSplit} years={market.years ?? 0} />
             ) : null}
-          </figure>
+            <figure className={styles.trend}>
+              <figcaption>
+                {market.kinds.length > 0 ? (
+                  <span>
+                    <b>{many(opened, 'job')}</b> in {list(market.kinds)} opened here in{' '}
+                    {market.trend.length} weeks
+                  </span>
+                ) : (
+                  'This title names no kind of work we can follow by week.'
+                )}
+                <Popover label="How this is counted" isIconOnly isAtEnd>
+                  Every job of this kind of work in these places, at any level, by the week its
+                  posting is dated, or when we first saw it. Pale: closed since.
+                  {market.readingSince
+                    ? ` We have read postings since ${formatDay(new Date(market.readingSince))}, so jobs that opened and closed before then are missing.`
+                    : ''}
+                </Popover>
+              </figcaption>
+              {market.kinds.length > 0 ? (
+                <WeekColumns weeks={market.trend} now={now.getTime()} />
+              ) : null}
+            </figure>
+          </MoreOnPhone>
         </WhatIf>
       </section>
 
       <div className={styles.two}>
         <div className={styles.main}>
-          <PayCard market={market} asked={asked} />
+          <Fold
+            title="What they pay"
+            hint={
+              market.pay.isEnough
+                ? `middle ${shortRupees(Math.round(market.pay.spread.median / LAKH) * LAKH)}`
+                : 'too few say'
+            }
+          >
+            <PayCard market={market} asked={asked} />
+          </Fold>
           <Fold title="What one more skill would open">
             <Card>
               <CardHeader
@@ -182,7 +196,7 @@ export default async function MarketPage({
         </div>
         <div className={styles.side}>
           {market.hiring.length > 0 ? (
-            <Fold title="Hiring most">
+            <Fold title="Hiring most" hint={shownName(market.hiring[0]?.name ?? '')}>
               <Card>
                 <CardHeader title="Hiring most" subtitle="Companies with jobs that fit" />
                 <ul className={styles.companies}>
@@ -190,9 +204,9 @@ export default async function MarketPage({
                     <li key={company.id}>
                       <CompanyMark name={company.name} logo={logos.get(company.id)} size="sm" />
                       {company.hasPage ? (
-                        <Link href={`/companies/${company.id}`}>{company.name}</Link>
+                        <Link href={`/companies/${company.id}`}>{shownName(company.name)}</Link>
                       ) : (
-                        <span>{company.name}</span>
+                        <span>{shownName(company.name)}</span>
                       )}
                       <b>{many(company.jobs, 'job')}</b>
                       <small>
@@ -206,7 +220,7 @@ export default async function MarketPage({
             </Fold>
           ) : null}
           {market.demand.length > 0 ? (
-            <Fold title="Asked for most">
+            <Fold title="Asked for most" hint={market.demand[0]?.skill}>
               <Card>
                 <CardHeader
                   title="Asked for most"
@@ -365,7 +379,7 @@ function PayCard({ market, asked }: { market: Market; asked: Asked }) {
           {best.map((point) => (
             <li key={point.id}>
               <Link href={`/matches/${point.id}`}>{point.title}</Link>
-              <small>{point.company}</small>
+              <small>{shownName(point.company)}</small>
               <b>
                 <Money min={point.low} max={point.top} />
               </b>

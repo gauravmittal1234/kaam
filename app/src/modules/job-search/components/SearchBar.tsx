@@ -5,6 +5,7 @@ import { useEffect, useId, useRef, useState, useTransition, type KeyboardEvent }
 import { suggestJobsAction } from '@/app/actions/jobs';
 import { reach } from '@/components/forms';
 import { Button, Icon, type IconName } from '@/components/ui';
+import { shownName } from '@/lib/shown-name';
 import { toQuery, type JobFilters } from '../filters';
 import type { Suggestion } from '../search';
 import styles from './jobs.module.css';
@@ -181,7 +182,7 @@ export function SearchBar({ filters }: { filters: JobFilters }) {
             }}
           >
             <Icon name={KIND[one.kind].icon} size="sm" />
-            <span>{one.label}</span>
+            <span>{shownName(one.label)}</span>
             <small>{KIND[one.kind].label}</small>
             <b>
               {one.count.toLocaleString('en-IN')}

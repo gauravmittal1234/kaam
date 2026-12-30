@@ -5,6 +5,7 @@ import { useEffect, useRef, useState, useTransition, type FormEvent } from 'reac
 import { searchCompaniesAction, writeToCompanyAction } from '@/app/actions/reach';
 import { Problem, reach } from '@/components/forms';
 import { Button, Card, CardBody, CompanyMark, Field, Icon, SelectField } from '@/components/ui';
+import { shownName } from '@/lib/shown-name';
 import type { CompanyChoice } from '../types';
 import styles from './reach.module.css';
 
@@ -127,7 +128,7 @@ export function WriteToCompany({
                         >
                           <CompanyMark name={company.name} size="sm" />
                           <span className={styles.words}>
-                            <b>{company.name}</b>
+                            <b>{shownName(company.name)}</b>
                             {company.websiteDomain ? <small>{company.websiteDomain}</small> : null}
                           </span>
                           <Icon name="next" size="sm" />
