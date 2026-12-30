@@ -83,7 +83,7 @@ export function CompanyFrame({
     <div className={styles.frame} data-testid={rest['data-testid']}>
       {/* On a phone the top bar names the place. */}
       {company ? (
-        <div className={phone.phone}>
+        <div className={phone.foot}>
           <PageHeader title={PAGES.find(({ href }) => href === current)?.label ?? 'Company'} />
         </div>
       ) : null}
