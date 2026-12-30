@@ -149,6 +149,8 @@ export interface DialogProps extends OverlayProps {
   size?: 'small' | 'medium' | 'wide';
   /** Asks before something that cannot be undone: read out at once, and without a cross. */
   isAlert?: boolean;
+  /** An alert with something to read or type in it: on a phone it comes from the foot. */
+  isSheet?: boolean;
 }
 
 /** One question or one short form, in the middle of the screen. */
@@ -157,6 +159,7 @@ export function Dialog({
   actions,
   size = 'medium',
   isAlert,
+  isSheet,
   children,
   ...rest
 }: DialogProps) {
@@ -167,7 +170,7 @@ export function Dialog({
       role={isAlert ? 'alertdialog' : undefined}
       labelledBy={`${id}t`}
       describedBy={isAlert && children ? `${id}b` : undefined}
-      className={`${styles.dialog} ${styles[size]}`}
+      className={[styles.dialog, styles[size], isSheet && styles.sheet].filter(Boolean).join(' ')}
     >
       <div className={styles.in}>
         <header className={styles.head}>

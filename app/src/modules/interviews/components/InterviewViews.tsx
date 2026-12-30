@@ -26,6 +26,7 @@ import {
   type TeamBusy,
   type TeamInterview,
 } from '../types';
+import phone from '@/components/ui/phone.module.css';
 import own from './interviews.module.css';
 import { CancelInterview, RemoveOutsideInterview } from './InterviewActions';
 import { dayParts, daysFrom } from '../week';
@@ -502,11 +503,18 @@ export function TeamInterviewsCard({
     <section className={own.team} data-testid="interviews-card" aria-label="Interviews">
       {interviews.length === 0 ? (
         <p className={own.none}>
-          {isClosed
-            ? 'No interview was planned here.'
-            : isDoorShown
-              ? 'Nothing planned yet. Press “Offer times”, and the candidate accepts one or asks for others.'
-              : 'Offer a few times. The candidate accepts one or asks for others.'}
+          {isClosed ? (
+            'No interview was planned here.'
+          ) : (
+            <>
+              <span className={phone.phone}>No interview yet</span>
+              <span className={phone.wide}>
+                {isDoorShown
+                  ? 'Nothing planned yet. Press “Offer times”, and the candidate accepts one or asks for others.'
+                  : 'Offer a few times. The candidate accepts one or asks for others.'}
+              </span>
+            </>
+          )}
         </p>
       ) : null}
       {interviews.map((interview) => {

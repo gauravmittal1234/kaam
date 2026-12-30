@@ -341,3 +341,28 @@
     flex: 1;
   }
 }
+
+/* One person on a phone: how many are left, and the one button across the screen. */
+.left {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 32px;
+  font: var(--t-meta);
+  font-size: 14px;
+  color: var(--ink2);
+}
+@media (max-width: 640px) {
+  .foot {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 4px;
+  }
+  .foot > p {
+    flex: none;
+  }
+  /* Said behind the icon there. */
+  .foot[data-can-invite] > p {
+    display: none;
+  }
+}

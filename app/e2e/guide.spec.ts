@@ -186,8 +186,10 @@ test('a new hiring manager is shown the way from the work email to a team', asyn
   await open.getByRole('link', { name: 'Post a role' }).click();
   const role = page.getByTestId('role-form');
   await role.getByLabel('Role title').fill('Senior Product Manager, Guide');
+  await nextPart(page);
   await role.getByLabel('Where the work happens').selectOption('onsite');
   await role.getByLabel('Location').fill('Bengaluru');
+  await nextPart(page);
   await nextPart(page);
   await role
     .getByLabel('Description')

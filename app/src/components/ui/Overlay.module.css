@@ -176,7 +176,8 @@
   }
   /* A sheet from the foot, within reach of the thumb. */
   .drawer,
-  .dialog:not([role='alertdialog']) {
+  .dialog:not([role='alertdialog']),
+  .dialog.sheet {
     margin: auto 0 0;
     width: 100%;
     max-width: 100%;

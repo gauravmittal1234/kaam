@@ -165,3 +165,22 @@
     padding: 0 12px;
   }
 }
+
+/* The rules of the line, behind an icon at the end of its name. */
+.own {
+  position: relative;
+}
+.rules {
+  position: absolute;
+  top: -10px;
+  right: -8px;
+}
+.rules button {
+  width: 44px;
+  min-height: 44px;
+}
+@media (max-width: 640px) {
+  .own label {
+    margin-bottom: 12px;
+  }
+}

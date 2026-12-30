@@ -35,7 +35,7 @@ import { headlineOf, ideaOf } from '../sent-text';
 import { APPLICANTS_SHOWN, IN_REVIEW, STAGE_LABEL, toldBy } from '../types';
 import { ApplicantFilters, ShowEveryone } from './ApplicantFilters';
 import phone from '@/components/ui/phone.module.css';
-import { applicantsHref, type ApplicantsPlace } from './applicants-place';
+import { actionHref, applicantsHref, type ApplicantsPlace } from './applicants-place';
 import styles from './applicants.module.css';
 import { SampleApplicants } from './samples';
 import { StartWith } from './StartWith';
@@ -513,7 +513,7 @@ function ApplicantPane({
             </p>
             <div className={styles.actions} data-tip="applicant-answer">
               {move.action ? (
-                <PaneAction applicationId={applicationId} action={move.action} full={full} />
+                <PaneAction applicationId={applicationId} action={move.action} />
               ) : null}
               {isReply ? null : (
                 <ButtonLink href={`/hiring/messages?application=${applicationId}`} variant="quiet">
@@ -557,11 +557,9 @@ function ApplicantPane({
 function PaneAction({
   applicationId,
   action,
-  full,
 }: {
   applicationId: number;
   action: NonNullable<NextMove['action']>;
-  full: string;
 }) {
   if ('stage' in action) {
     return (
@@ -571,14 +569,7 @@ function PaneAction({
     );
   }
   return (
-    <ButtonLink
-      variant="primary"
-      href={
-        action.href === '#messages'
-          ? `/hiring/messages?application=${applicationId}`
-          : `${full}${action.href}`
-      }
-    >
+    <ButtonLink variant="primary" href={actionHref(applicationId, action.href)}>
       {action.label}
     </ButtonLink>
   );

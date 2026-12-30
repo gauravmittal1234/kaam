@@ -82,8 +82,10 @@ test('a candidate chooses to be found, a team invites them without a name, and a
   const title = `Senior Product Manager, Payouts ${unique()}`;
   const form = team.getByTestId('role-form');
   await form.getByLabel('Role title').fill(title);
+  await nextPart(team);
   await form.getByLabel('Where the work happens').selectOption('onsite');
   await form.getByLabel('Location').fill('Bengaluru');
+  await nextPart(team);
   await nextPart(team);
   await form.getByLabel('Description').fill('Own how small shops get their money the same day.');
   await form.getByLabel('Skills').fill('Payments, SQL, Pricing');
@@ -176,7 +178,9 @@ test('a candidate chooses to be found, a team invites them without a name, and a
   expect(long).toHaveLength(60);
   await team.goto('/hiring/roles/new');
   await form.getByLabel('Role title').fill(long);
+  await nextPart(team);
   await form.getByLabel('Location').fill('Pune');
+  await nextPart(team);
   await nextPart(team);
   await form.getByLabel('Description').fill('Keep the money of small shops moving every hour.');
   await nextPart(team);
@@ -225,8 +229,10 @@ test('a role asks a question, the candidate answers it from their profile, and t
   const title = `Senior Product Manager, Refunds ${unique()}`;
   const form = team.getByTestId('role-form');
   await form.getByLabel('Role title').fill(title);
+  await nextPart(team);
   await form.getByLabel('Where the work happens').selectOption('onsite');
   await form.getByLabel('Location').fill('Bengaluru');
+  await nextPart(team);
   await nextPart(team);
   await form.getByLabel('Description').fill(POSTING);
   await form.getByLabel('Skills').fill('Payments, SQL');

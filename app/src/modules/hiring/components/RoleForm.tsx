@@ -26,6 +26,7 @@ import {
   SelectField,
   TagInput,
   TextAreaField,
+  useIsPhone,
   useToast,
 } from '@/components/ui';
 import {
@@ -51,6 +52,7 @@ import { DESCRIPTION_LIMIT, MAX_SKILLS, WORK_MODE_LABEL } from '../types';
 import styles from './role-form.module.css';
 import { QuestionsEditor } from './QuestionsEditor';
 import { RolePreview } from './RolePreview';
+import { RoleStartFields } from './RoleStartFields';
 
 /** The choices as they read inside the sentence. */
 const KIND_WORDS: Record<Engagement, string> = {
@@ -190,11 +192,13 @@ const IN_SENTENCE = [
 
 /** On a phone a new role is asked for in these parts, one a screen. */
 const STEPS: RolePlace[][] = [
-  [...IN_SENTENCE],
+  ['title', 'contractMonths'],
+  ['location', 'yearsFrom', 'yearsTo'],
+  ['payFrom', 'payTo'],
   ['description', 'skills'],
   ['applyLink', 'questions'],
 ];
-const isOnPhone = () => window.matchMedia('(max-width: 640px)').matches;
+const PAY_STEP = 2;
 
 /** Post a role, or edit one, with what candidates will see beside it. `roleId` set means edit. */
 export function RoleForm({
@@ -219,6 +223,7 @@ export function RoleForm({
   const [pending, start] = useTransition();
   const [error, setError] = useState<string | null>(null);
   const [step, setStep] = useState(0);
+  const isPhone = useIsPhone();
   const form = useRef<HTMLFormElement>(null);
   /** The places that stopped the last press. Each says why until it is put right. */
   const [asked, setAsked] = useState<RolePlace[]>([]);
@@ -250,6 +255,7 @@ export function RoleForm({
   const startOver = () => {
     const before = typed;
     setTyped(begun);
+    setStep(0);
     setAsked([]);
     setWide('new');
     setError(null);
@@ -327,7 +333,7 @@ export function RoleForm({
     const unfinished = String(new FormData(event.currentTarget).get('add-skill') ?? '');
     const skills = separate([...typed.skills, unfinished]);
     // Before the last part, only this one has to be right.
-    const isPart = !roleId && step < STEPS.length - 1 && isOnPhone();
+    const isPart = !roleId && step < STEPS.length - 1 && isPhone;
     const all = Object.entries(problemsWith(skills));
     const found = Object.fromEntries(
       isPart ? all.filter(([place]) => STEPS[step]?.includes(place as RolePlace)) : all,
@@ -349,8 +355,8 @@ export function RoleForm({
       (wrongIn ?? place)?.scrollIntoView({ block: 'center' });
       return;
     }
-    if (range && wide !== 'meant') {
-      if (step > 0) flushSync(() => setStep(0));
+    if (range && wide !== 'meant' && !(isPart && step < PAY_STEP)) {
+      if (step !== PAY_STEP) flushSync(() => setStep(PAY_STEP));
       setWide('asked');
       return;
     }
@@ -406,6 +412,41 @@ export function RoleForm({
       : { 'aria-describedby': undefined };
   };
 
+  /** The figures in words, and the question about a range far apart. */
+  const aboutPay = (
+    <>
+      {payText ? <p>Pay reads as {payText}.</p> : null}
+      {isWideAsked ? (
+        <div ref={wideBox} className={styles.wide} role="group" aria-labelledby={`${id}-wide`}>
+          <p id={`${id}-wide`}>
+            The top is {range.times} times the bottom.{' '}
+            {range.likely
+              ? `Did you mean ${shortRupees(payMinInr ?? 0)} to ${shortRupees(range.likely)} ${PER_PERIOD[payPeriod]}?`
+              : 'Did you mean a range this wide?'}
+          </p>
+          <div>
+            <Button
+              size="sm"
+              onClick={() => {
+                const { likely } = range;
+                if (likely) set({ [payToKey]: inYears ? lakhOf(likely) : String(likely) });
+                else {
+                  setWide('new');
+                  document.getElementById(`${id}-payTo`)?.focus();
+                }
+              }}
+            >
+              {range.likely ? `Yes, up to ${shortRupees(range.likely)}` : 'Change it'}
+            </Button>
+            <Button size="sm" variant="ghost" onClick={() => setWide('meant')}>
+              No, I mean {shortRupees(payMinInr ?? 0)} to {shortRupees(payMaxInr ?? 0)}
+            </Button>
+          </div>
+        </div>
+      ) : null}
+    </>
+  );
+
   return (
     <form
       ref={form}
@@ -435,203 +476,177 @@ export function RoleForm({
             </Button>
           </p>
         ) : null}
-        <section aria-labelledby={`${id}-need`} {...part(0)}>
-          <h2 id={`${id}-need`} tabIndex={-1} className="visually-hidden">
-            The role in a sentence
-          </h2>
-          <div className={styles.sentence}>
-            <span>We need a</span>{' '}
-            <LongBlank
-              id={`${id}-title`}
-              label="Role title"
-              name="title"
-              value={typed.title}
-              onChange={(title) => set({ title })}
-              placeholder="job title"
-              maxLength={200}
-              aria-required
-              {...describe('title')}
-            />{' '}
-            <span className={engagement === 'contract' ? undefined : styles.kept}>
+        {isPhone ? (
+          <RoleStartFields {...{ id, typed, set, wrong, payFromKey, payToKey, part }}>
+            {aboutPay}
+            <p>It may stay empty. What you fill in is shown to candidates.</p>
+          </RoleStartFields>
+        ) : (
+          <section aria-labelledby={`${id}-need`} data-sentence>
+            <h2 id={`${id}-need`} tabIndex={-1} className="visually-hidden">
+              The role in a sentence
+            </h2>
+            <div className={styles.sentence}>
+              <span>We need a</span>{' '}
+              <LongBlank
+                id={`${id}-title`}
+                label="Role title"
+                name="title"
+                value={typed.title}
+                onChange={(title) => set({ title })}
+                placeholder="job title"
+                maxLength={200}
+                aria-required
+                {...describe('title')}
+              />{' '}
+              <span className={engagement === 'contract' ? undefined : styles.kept}>
+                <Choice
+                  label="Kind of work"
+                  name="engagement"
+                  value={engagement}
+                  options={ENGAGEMENTS.map((kind) => [kind, KIND_WORDS[kind]])}
+                  onChange={(next) => {
+                    // A salary is not a day rate: each kind of work has its own ways to quote pay.
+                    set({
+                      engagement: next,
+                      payPeriod: PAY_PERIODS_FOR[next][0] as PostedPayPeriod,
+                    });
+                  }}
+                />
+                {engagement === 'contract' ? null : ','}
+              </span>
+              {engagement === 'contract' ? (
+                <>
+                  {' '}
+                  <span>for</span>{' '}
+                  <Blank
+                    id={`${id}-contractMonths`}
+                    label="Length of the contract (months)"
+                    name="contractMonths"
+                    inputMode="numeric"
+                    data-figure=""
+                    size={3}
+                    maxLength={3}
+                    value={typed.contractMonths}
+                    onChange={(contractMonths) => set({ contractMonths })}
+                    placeholder="how many"
+                    aria-required
+                    {...describe('contractMonths')}
+                  />{' '}
+                  <span>months,</span>
+                </>
+              ) : null}{' '}
               <Choice
-                label="Kind of work"
-                name="engagement"
-                value={engagement}
-                options={ENGAGEMENTS.map((kind) => [kind, KIND_WORDS[kind]])}
-                onChange={(next) => {
-                  // A salary is not a day rate: each kind of work has its own ways to quote pay.
-                  set({ engagement: next, payPeriod: PAY_PERIODS_FOR[next][0] as PostedPayPeriod });
-                }}
-              />
-              {engagement === 'contract' ? null : ','}
-            </span>
-            {engagement === 'contract' ? (
-              <>
-                {' '}
-                <span>for</span>{' '}
-                <Blank
-                  id={`${id}-contractMonths`}
-                  label="Length of the contract (months)"
-                  name="contractMonths"
-                  inputMode="numeric"
-                  data-figure=""
-                  size={3}
-                  maxLength={3}
-                  value={typed.contractMonths}
-                  onChange={(contractMonths) => set({ contractMonths })}
-                  placeholder="how many"
-                  aria-required
-                  {...describe('contractMonths')}
-                />{' '}
-                <span>months,</span>
-              </>
-            ) : null}{' '}
-            <Choice
-              label="Where the work happens"
-              name="workMode"
-              value={typed.workMode}
-              options={(Object.keys(WORK_MODE_LABEL) as WorkMode[]).map((mode) => [
-                mode,
-                WORK_MODE_LABEL[mode].toLowerCase(),
-              ])}
-              onChange={(workMode) => set({ workMode })}
-            />{' '}
-            <span>in</span>{' '}
-            <Blank
-              id={`${id}-location`}
-              label="Location"
-              name="location"
-              size={typed.workMode === 'remote' ? 6 : 10}
-              value={typed.location}
-              onChange={(location) => set({ location })}
-              placeholder={typed.workMode === 'remote' ? 'country' : 'city'}
-              maxLength={200}
-              aria-required
-              {...describe('location')}
-            />
-            <span>, with</span>{' '}
-            <Blank
-              id={`${id}-yearsFrom`}
-              label="Experience from"
-              name="experienceMinYears"
-              inputMode="numeric"
-              data-figure=""
-              size={3}
-              maxLength={3}
-              value={typed.yearsFrom}
-              onChange={(yearsFrom) => set({ yearsFrom })}
-              placeholder="min"
-              {...describe('yearsFrom')}
-            />{' '}
-            <span>to</span>{' '}
-            <Blank
-              id={`${id}-yearsTo`}
-              label="Experience to"
-              name="experienceMaxYears"
-              inputMode="numeric"
-              data-figure=""
-              size={3}
-              maxLength={3}
-              value={typed.yearsTo}
-              onChange={(yearsTo) => set({ yearsTo })}
-              placeholder="max"
-              {...describe('yearsTo')}
-            />{' '}
-            <span>years behind them. We can pay</span>{' '}
-            <span className={styles.kept}>
-              ₹
+                label="Where the work happens"
+                name="workMode"
+                value={typed.workMode}
+                options={(Object.keys(WORK_MODE_LABEL) as WorkMode[]).map((mode) => [
+                  mode,
+                  WORK_MODE_LABEL[mode].toLowerCase(),
+                ])}
+                onChange={(workMode) => set({ workMode })}
+              />{' '}
+              <span>in</span>{' '}
               <Blank
-                id={`${id}-payFrom`}
-                label="Pay from"
-                name="payFrom"
-                size={inYears ? 4 : 7}
-                inputMode={inYears ? 'decimal' : 'numeric'}
-                maxLength={20}
-                value={typed[payFromKey]}
-                onChange={(value) => set({ [payFromKey]: value })}
+                id={`${id}-location`}
+                label="Location"
+                name="location"
+                size={typed.workMode === 'remote' ? 6 : 10}
+                value={typed.location}
+                onChange={(location) => set({ location })}
+                placeholder={typed.workMode === 'remote' ? 'country' : 'city'}
+                maxLength={200}
+                aria-required
+                {...describe('location')}
+              />
+              <span>, with</span>{' '}
+              <Blank
+                id={`${id}-yearsFrom`}
+                label="Experience from"
+                name="experienceMinYears"
+                inputMode="numeric"
+                data-figure=""
+                size={3}
+                maxLength={3}
+                value={typed.yearsFrom}
+                onChange={(yearsFrom) => set({ yearsFrom })}
                 placeholder="min"
-                {...describe('payFrom')}
-              />
-            </span>{' '}
-            <span>to</span>{' '}
-            <span className={styles.kept}>
-              ₹
+                {...describe('yearsFrom')}
+              />{' '}
+              <span>to</span>{' '}
               <Blank
-                id={`${id}-payTo`}
-                label="Pay to"
-                name="payTo"
-                size={inYears ? 4 : 7}
-                inputMode={inYears ? 'decimal' : 'numeric'}
-                maxLength={20}
-                value={typed[payToKey]}
-                onChange={(value) => set({ [payToKey]: value })}
+                id={`${id}-yearsTo`}
+                label="Experience to"
+                name="experienceMaxYears"
+                inputMode="numeric"
+                data-figure=""
+                size={3}
+                maxLength={3}
+                value={typed.yearsTo}
+                onChange={(yearsTo) => set({ yearsTo })}
                 placeholder="max"
-                {...describe('payTo')}
+                {...describe('yearsTo')}
+              />{' '}
+              <span>years behind them. We can pay</span>{' '}
+              <span className={styles.kept}>
+                ₹
+                <Blank
+                  id={`${id}-payFrom`}
+                  label="Pay from"
+                  name="payFrom"
+                  size={inYears ? 4 : 7}
+                  inputMode={inYears ? 'decimal' : 'numeric'}
+                  maxLength={20}
+                  value={typed[payFromKey]}
+                  onChange={(value) => set({ [payFromKey]: value })}
+                  placeholder="min"
+                  {...describe('payFrom')}
+                />
+              </span>{' '}
+              <span>to</span>{' '}
+              <span className={styles.kept}>
+                ₹
+                <Blank
+                  id={`${id}-payTo`}
+                  label="Pay to"
+                  name="payTo"
+                  size={inYears ? 4 : 7}
+                  inputMode={inYears ? 'decimal' : 'numeric'}
+                  maxLength={20}
+                  value={typed[payToKey]}
+                  onChange={(value) => set({ [payToKey]: value })}
+                  placeholder="max"
+                  {...describe('payTo')}
+                />
+              </span>{' '}
+              <Choice
+                label="Pay is for"
+                name="payPeriod"
+                value={payPeriod}
+                options={PAY_PERIODS_FOR[engagement].map((period) => [
+                  period as PostedPayPeriod,
+                  PERIOD_WORDS[period as PostedPayPeriod],
+                ])}
+                onChange={(next) => set({ payPeriod: next })}
               />
-            </span>{' '}
-            <Choice
-              label="Pay is for"
-              name="payPeriod"
-              value={payPeriod}
-              options={PAY_PERIODS_FOR[engagement].map((period) => [
-                period as PostedPayPeriod,
-                PERIOD_WORDS[period as PostedPayPeriod],
-              ])}
-              onChange={(next) => set({ payPeriod: next })}
-            />
-            <span>.</span>
-          </div>
-          <div className={styles.under}>
-            <div role="alert" hidden={problems.length === 0}>
-              <ul>
-                {problems.map(([problem, place]) => (
-                  <li key={problem} id={`${id}-wrong-${place}`}>
-                    {problem}
-                  </li>
-                ))}
-              </ul>
+              <span>.</span>
             </div>
-            {payText ? <p>Pay reads as {payText}.</p> : null}
-            {isWideAsked ? (
-              <div
-                ref={wideBox}
-                className={styles.wide}
-                role="group"
-                aria-labelledby={`${id}-wide`}
-              >
-                <p id={`${id}-wide`}>
-                  The top is {range.times} times the bottom.{' '}
-                  {range.likely
-                    ? `Did you mean ${shortRupees(payMinInr ?? 0)} to ${shortRupees(range.likely)} ${PER_PERIOD[payPeriod]}?`
-                    : 'Did you mean a range this wide?'}
-                </p>
-                <div>
-                  <Button
-                    size="sm"
-                    onClick={() => {
-                      const { likely } = range;
-                      if (likely) set({ [payToKey]: inYears ? lakhOf(likely) : String(likely) });
-                      else {
-                        setWide('new');
-                        document.getElementById(`${id}-payTo`)?.focus();
-                      }
-                    }}
-                  >
-                    {range.likely ? `Yes, up to ${shortRupees(range.likely)}` : 'Change it'}
-                  </Button>
-                  <Button size="sm" variant="ghost" onClick={() => setWide('meant')}>
-                    No, I mean {shortRupees(payMinInr ?? 0)} to {shortRupees(payMaxInr ?? 0)}
-                  </Button>
-                </div>
+            <div className={styles.under}>
+              <div role="alert" hidden={problems.length === 0}>
+                <ul>
+                  {problems.map(([problem, place]) => (
+                    <li key={problem} id={`${id}-wrong-${place}`}>
+                      {problem}
+                    </li>
+                  ))}
+                </ul>
               </div>
-            ) : null}
-            <p>
-              <span className={phone.wide}>Years and pay may stay empty. </span>
-              Pay you fill in is shown to candidates.
-            </p>
-          </div>
-        </section>
-        <section ref={work} aria-labelledby={`${id}-who`} {...part(1)}>
+              {aboutPay}
+              <p>Years and pay may stay empty. Pay you fill in is shown to candidates.</p>
+            </div>
+          </section>
+        )}
+        <section ref={work} aria-labelledby={`${id}-who`} {...part(3)}>
           <h2 id={`${id}-who`} tabIndex={-1}>
             The work itself
           </h2>
@@ -671,7 +686,7 @@ export function RoleForm({
             />
           </div>
         </section>
-        <section aria-labelledby={`${id}-apply`} {...part(2)}>
+        <section aria-labelledby={`${id}-apply`} {...part(4)}>
           <h2 id={`${id}-apply`} tabIndex={-1}>
             Applying
           </h2>
@@ -731,7 +746,7 @@ export function RoleForm({
           ) : null}
         </section>
       </Card>
-      <div {...part(2)} className={styles.previewPart}>
+      <div {...part(4)} className={styles.previewPart}>
         <RolePreview
           typed={typed}
           pay={{

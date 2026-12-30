@@ -24,8 +24,10 @@ import {
   Composer,
   Dialog,
   Icon,
+  Popover,
   SelectField,
   TextAreaField,
+  useIsPhone,
   useToast,
   type ComposerProps,
 } from '@/components/ui';
@@ -353,10 +355,14 @@ export function PassButton({
       confirmLabel="Decline"
       keepLabel="Cancel"
       isDestructive
+      isSheet
       action={() => move('not_moving_forward', line)}
     />
   );
 }
+
+const LINE_RULES =
+  'Keep it kind and about the role. Nothing about age, gender, family, health, religion or where they are from.';
 
 /** The team's own line with a decline, and everything the candidate will read, as they will. */
 function DeclineLine({
@@ -368,42 +374,64 @@ function DeclineLine({
   setLine: (line: string) => void;
   isBusy?: boolean;
 }) {
+  const isPhone = useIsPhone();
   const typed = line.replace(/\s+/g, ' ').trim();
-  return (
-    <div className={controls.decline} data-testid="decline-line">
+  const own = (
+    <div key="own" className={controls.own}>
       <TextAreaField
-        label="Add a line of your own (optional)"
+        label={isPhone ? 'Add your own (optional)' : 'Add a line of your own (optional)'}
         name="line"
         rows={2}
         maxLength={DECLINE_NOTE_LIMIT}
         value={line}
         disabled={isBusy}
         onChange={(event) => setLine(event.target.value)}
-        hint="Keep it kind and about the role. Nothing about age, gender, family, health, religion or where they are from."
+        hint={isPhone ? undefined : LINE_RULES}
       />
-      <div role="group" aria-label="Start with" className={controls.starts}>
-        {DECLINE_STARTS.map((start) => (
-          <button
-            key={start}
-            type="button"
-            disabled={
-              isBusy || line.includes(start) || typed.length + start.length + 1 > DECLINE_NOTE_LIMIT
-            }
-            onClick={() => setLine(typed ? `${typed} ${start}` : start)}
-          >
-            <Icon name="plus" size="sm" />
-            {start}
-          </button>
-        ))}
-      </div>
-      <figure className={controls.reads}>
-        <figcaption>They will read</figcaption>
-        <p data-testid="decline-preview">
-          {STAGE_NOTICE.not_moving_forward}
-          {typed ? <q>{typed}</q> : null}
-        </p>
-      </figure>
-      <p className={controls.after}>Any interview still to come is cancelled.</p>
+      {isPhone ? (
+        <span className={controls.rules}>
+          <Popover isIconOnly isAtEnd label="What to write">
+            {LINE_RULES}
+          </Popover>
+        </span>
+      ) : null}
+    </div>
+  );
+  const starts = (
+    <div key="starts" role="group" aria-label="Start with" className={controls.starts}>
+      {DECLINE_STARTS.map((start) => (
+        <button
+          key={start}
+          type="button"
+          disabled={
+            isBusy || line.includes(start) || typed.length + start.length + 1 > DECLINE_NOTE_LIMIT
+          }
+          onClick={() => setLine(typed ? `${typed} ${start}` : start)}
+        >
+          <Icon name="plus" size="sm" />
+          {start}
+        </button>
+      ))}
+    </div>
+  );
+  const reads = (
+    <figure key="reads" className={controls.reads}>
+      <figcaption>They will read</figcaption>
+      <p data-testid="decline-preview">
+        {STAGE_NOTICE.not_moving_forward}
+        {typed ? <q>{typed}</q> : null}
+      </p>
+    </figure>
+  );
+  const after = (
+    <p key="after" className={controls.after}>
+      Any interview still to come is cancelled.
+    </p>
+  );
+  return (
+    <div className={controls.decline} data-testid="decline-line">
+      {/* On a phone what they will read comes first: the keyboard would cover it further down. */}
+      {isPhone ? [reads, starts, own, after] : [own, starts, reads, after]}
     </div>
   );
 }

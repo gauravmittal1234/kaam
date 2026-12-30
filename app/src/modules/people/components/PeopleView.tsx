@@ -5,6 +5,7 @@ import {
   EmptyState,
   Icon,
   PageHeader,
+  Popover,
   RecordList,
   RecordRow,
   Segmented,
@@ -13,13 +14,14 @@ import {
   SplitView,
   Stack,
 } from '@/components/ui';
+import { shownName } from '@/lib/shown-name';
 import { StartWith } from '@/modules/hiring/components';
 import { peopleHref, type PeopleFilters as Filters } from '../filters';
 import type { SentInvitation, SentInvitationDetail } from '../invitations';
 import { askedCount, metCount } from '../fit';
 import { SAMPLE_CARD, SAMPLE_FIT } from '../sample-person';
 import type { FoundCard, PeopleList } from '../search';
-import { INVITE_LABEL, type Fit } from '../types';
+import { INVITE_LABEL, INVITES_PER_DAY, type Fit } from '../types';
 import { InvitationReply, InvitationSeen, InviteButton, WithdrawButton } from './InviteControls';
 import { PeopleFilters } from './PeopleFilters';
 import { InvitationTalk } from './InvitationTalk';
@@ -139,6 +141,7 @@ export function PeopleView({
   waiting: number;
 }) {
   const tabs = <PeopleTabs current="search" waiting={waiting} />;
+  const canInvite = !note && left > 0;
   if (list.everyone === 0) {
     return (
       <PeopleStart
@@ -242,7 +245,7 @@ export function PeopleView({
             </p>
           }
           foot={
-            <div className={styles.foot}>
+            <div className={styles.foot} data-can-invite={canInvite || undefined}>
               <p>
                 {note
                   ? 'This month’s invitations are used. You can still look and read.'
@@ -250,6 +253,21 @@ export function PeopleView({
                     ? 'They read your note and decide. You hear only yes or no.'
                     : 'You can invite more people tomorrow.'}
               </p>
+              {canInvite ? (
+                <div className={`${styles.left} ${phone.phone}`}>
+                  <span>
+                    {left} of {INVITES_PER_DAY} left today
+                  </span>
+                  <Popover isIconOnly isAtEnd label="What they will see">
+                    <p>
+                      They read your name, {shownName(companyName)}, the role and your note, and
+                      decide. You hear only yes or no.
+                    </p>
+                    <p>If they say yes, you see their name and can write to each other.</p>
+                    {passLine}
+                  </Popover>
+                </div>
+              ) : null}
               {note ? null : passLine}
               {note ? null : (
                 <InviteButton

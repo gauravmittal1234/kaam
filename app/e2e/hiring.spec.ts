@@ -168,15 +168,31 @@ test('a hiring user checks their work email, posts a role, and a candidate finds
   const title = `Senior Product Manager, Ledger ${unique()}`;
   await hiring.page.getByRole('link', { name: 'Post a role' }).first().click();
   const form = hiring.page.getByTestId('role-form');
-  // Two things missing are two sentences, each named by the box it is about.
-  await form.getByRole('button', { name: isPhone(hiring.page) ? 'Next' : 'Post role' }).click();
-  await expect(form.getByRole('alert').first().getByRole('listitem')).toHaveCount(2);
+  // Two things missing are two sentences, each named by the box it is about. A phone asks for
+  // them in two parts, and each part says what is missing in it, right under the field.
+  if (isPhone(hiring.page)) {
+    const next = form.getByRole('button', { name: 'Next', exact: true });
+    await next.click();
+    await expect(form.getByRole('alert')).toHaveCount(1);
+    await expect(form.getByLabel('Role title')).toHaveAccessibleDescription(
+      /Give the role a title/,
+    );
+    await expect(form.getByLabel('Role title')).toBeFocused();
+    await form.getByLabel('Role title').fill(title);
+    await nextPart(hiring.page);
+    await next.click();
+    await expect(form.getByRole('alert')).toHaveCount(1);
+  } else {
+    await form.getByRole('button', { name: 'Post role' }).click();
+    await expect(form.getByRole('alert').first().getByRole('listitem')).toHaveCount(2);
+    await form.getByLabel('Role title').fill(title);
+  }
   await expect(form.getByLabel('Location')).toHaveAccessibleDescription(/Say where the role is/);
-  await form.getByLabel('Role title').fill(title);
   await form.getByLabel('Where the work happens').selectOption('onsite');
   await form.getByLabel('Location').fill('Bengaluru');
   await form.getByLabel('Experience from').fill('5');
   await form.getByLabel('Experience to').fill('9');
+  await nextPart(hiring.page);
   await nextPart(hiring.page);
   await form.getByLabel('Description').fill(DESCRIPTION);
   await form.getByLabel('Skills').fill('Payments, SQL, Pricing');
@@ -714,22 +730,26 @@ test('a company its own hiring user added takes no applications until Rolish rev
   await owner.page.goto('/hiring/roles/new');
   const half = owner.page.getByTestId('role-form');
   await half.getByLabel('Role title').fill('Half a role');
+  await nextPart(owner.page);
   await half.getByLabel('Experience from').fill('9');
   await half.getByLabel('Experience to').fill('4');
   await expect(half).toContainText('Draft kept in this browser');
   await owner.page.goto('/hiring/roles');
   await owner.page.getByRole('link', { name: 'Continue: Half a role' }).click();
-  await expect(half).toContainText('The second number of years is less than the first.');
+  await nextPart(owner.page);
+  await expect(half.getByText('The second number of years is less than the first.')).toBeVisible();
   await owner.page.goto('/hiring/roles');
   await owner.page.getByRole('button', { name: 'Delete draft: Half a role' }).click();
   await expect(owner.page.getByTestId('role-drafts')).toHaveCount(0);
   await owner.page.goto('/hiring/roles/new');
   const form = owner.page.getByTestId('role-form');
   await form.getByLabel('Role title').fill(title);
+  await nextPart(owner.page);
   await form.getByLabel('Where the work happens').selectOption('onsite');
   await form.getByLabel('Location').fill('Bengaluru');
   await form.getByLabel('Experience from').fill('5');
   await form.getByLabel('Experience to').fill('9');
+  await nextPart(owner.page);
   await nextPart(owner.page);
   await form.getByLabel('Description').fill(DESCRIPTION);
   await form.getByLabel('Skills').fill('Payments, SQL, Pricing');
@@ -823,7 +843,9 @@ test('signing in with a work address is the check: only the rest is asked', asyn
   const role = page.getByTestId('role-form');
   if (isPhone(page)) {
     await role.getByLabel('Role title').fill('Berth planner');
+    await nextPart(page);
     await role.getByLabel('Location').fill('Kochi');
+    await nextPart(page);
     await nextPart(page);
   }
   await role.getByRole('button', { name: /In the first six months/ }).click();
