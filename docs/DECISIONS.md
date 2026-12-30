@@ -739,3 +739,11 @@
 | 765 | Insiders are listed with their first free time on each of three days. A press opens the profile with that time picked. Nothing is kept until "Continue to payment", and a time that has gone is said | The time is what decides a call | Yes |
 | 766 | Questions to start from are written by us for each topic. None asks for a referral, for interview questions or for what an employer keeps to itself. Picked ones go into the note the insider reads | People did not know what a call is for | Yes |
 | 767 | A finished session nobody has given feedback on stands first in My sessions | It read "Booked" in a list of past ones | Yes |
+| 790 | Your plan and choosing a plan are two pages on each side | What you have and what you could buy are two questions. One page answered neither well | Yes |
+| 791 | The founding offer is built behind its own setting, `FOUNDING_OFFER`, off by default, and shown nowhere while off | The founder agreed to the prices and not to this offer | Yes |
+| 792 | If it is ever turned on: a company gets twice the extras of the 90-day pass over six months. Naming it is optional and changes nothing about the offer. A place that ended is not given out again | Six months hold two such passes. A name given under pressure is not consent. The count of 100 stays true | Yes |
+| 793 | A payment that needs a person stands on a staff list until it is settled | A log line is seen by nobody | Yes |
+| 794 | At most 10 purchases started in 24 hours for one person or team | Nobody needs more, and each asks the payment service for an order | Yes |
+| 795 | The refund rule is one sentence everywhere: a pass nobody has used is refunded in full within 7 days. After that people may still ask, and the receipt says that a person decides | The founder's rule. A promise worded twice becomes two promises | Yes |
+| 796 | At a limit we show what they made, what happens if they do nothing, and one price. No countdown and no choice made for them | People should be able to say no and lose nothing | Yes |
+| 797 | People who joined before plans opened keep what they had, and can see and buy passes too | They may want one, and hiding the page would look like a fault | Yes |

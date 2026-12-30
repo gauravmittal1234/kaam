@@ -3,6 +3,8 @@ import { notFound } from 'next/navigation';
 import { PageHeader, Stack } from '@/components/ui';
 import { requirePageUser } from '@/lib/auth';
 import { getPrep } from '@/modules/prep';
+import { getAllowance } from '@/modules/plans';
+import { LimitNote, PassLine } from '@/modules/plans/components';
 import { canHearAnswers, canPractice } from '@/modules/practice';
 import { Setup } from '@/modules/practice/components';
 import { setupFrom } from '@/modules/practice/setup-from';
@@ -23,7 +25,10 @@ export default async function PrepPracticePage({
   const id = /^[1-9]\d{0,9}$/.test(raw) ? Number(raw) : null;
   const prep = id && id <= 2_147_483_647 ? await getPrep(user.id, id) : null;
   if (!prep) notFound();
-  const may = await canPractice(user.id);
+  const [may, allowance] = await Promise.all([
+    canPractice(user.id),
+    getAllowance({ userId: user.id }, 'practice_answer'),
+  ]);
   return (
     <Stack>
       <PageHeader
@@ -31,6 +36,9 @@ export default async function PrepPracticePage({
         title="Practice interview"
         subtitle="One question at a time, out loud. Then see what to change before the real one."
       />
+      {allowance.isAllowed ? null : (
+        <LimitNote allowance={allowance} owner={{ userId: user.id }} back="/prep/practice" />
+      )}
       <Setup
         prepId={prep.id}
         from={prep.ready ? `${prep.roleTitle} at ${prep.companyName}` : null}
@@ -38,6 +46,9 @@ export default async function PrepPracticePage({
         canSpeak={canHearAnswers()}
         left={may.left}
         reason={may.reason}
+        passLine={
+          allowance.isAllowed ? <PassLine allowance={allowance} back="/prep/practice" /> : null
+        }
       />
     </Stack>
   );

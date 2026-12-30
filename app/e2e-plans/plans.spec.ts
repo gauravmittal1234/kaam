@@ -81,8 +81,15 @@ test('a candidate reaches the limit, buys a pass, goes on, and gets the money ba
   await page.goto('/account');
   await page.getByRole('link', { name: 'Your plan' }).click();
   await expect(page).toHaveURL(/\/plans$/);
-  await expect(page.getByText('5 of 5 free this month.')).toBeVisible();
+  await expect(page.getByTestId('meter-pitch')).toContainText('5 of 5 left');
+  await expect(page.getByText('You have paid nothing.')).toBeVisible();
+  await page.getByText('What happens when it ends?').click();
+  await expect(page.getByText('Everything you made stays yours')).toBeVisible();
+  await expectNoSidewaysScroll(page);
+  await page.getByRole('link', { name: 'See what a pass adds' }).click();
   await expect(page.getByText('Free is enough')).toBeVisible();
+  // Nothing about the founding offer is said to anybody while it is off.
+  await expect(page.getByText(/founding/i)).toHaveCount(0);
   await expectNoSidewaysScroll(page);
 
   // The need is moved with the keyboard, and the answer and the picture follow.
@@ -98,12 +105,17 @@ test('a candidate reaches the limit, buys a pass, goes on, and gets the money ba
   await expect(page.getByTestId('limit-note')).toContainText('Every pitch you have started');
   await expect(page.getByRole('button', { name: 'Write my pitch' })).toHaveCount(0);
   await expectNoSidewaysScroll(page);
-  await page.getByRole('link', { name: 'See what a pass adds' }).click();
+  await expect(page.getByTestId('limit-note')).toContainText('If you do nothing');
+  await expect(page.getByTestId('limit-note')).toContainText('₹999 once');
+  await page.getByRole('link', { name: 'See the plans' }).click();
 
   // Nothing is paid by the first press.
   await page.getByRole('button', { name: /30-day pass/ }).click();
-  const dialog = page.getByRole('dialog', { name: '30-day pass' });
-  await expect(dialog).toContainText('It does not renew');
+  const dialog = page.getByRole('dialog', { name: 'Check it before you pay' });
+  await expect(dialog).toContainText('It never renews');
+  await expect(dialog).toContainText('refunded in full if you ask within 7 days');
+  await dialog.getByRole('button', { name: 'Not now' }).click();
+  await page.getByRole('button', { name: /30-day pass/ }).click();
   await dialog.getByRole('button', { name: /^Pay ₹999/ }).click();
   await expect(page).toHaveURL(/\/plans\/passes\/\d+/);
   await expect(page.getByText('Your pass is on', { exact: true })).toBeVisible();
@@ -113,10 +125,9 @@ test('a candidate reaches the limit, buys a pass, goes on, and gets the money ba
   const passId = receipt.split('/').at(-1);
 
   // Work goes on where it stopped.
-  await page.goto(`/pitches/new?role=${roleId}`);
-  await expect(page.getByTestId('left-line')).toHaveText(
-    'This uses one. You have 12 pitches left.',
-  );
+  await page.getByRole('link', { name: 'Go on with your pitch' }).click();
+  await expect(page).toHaveURL(new RegExp(`/pitches/new\\?role=${roleId}$`));
+  await expect(page.getByTestId('pass-line')).toContainText('12 pitches left from your pass.');
   await expect(page.getByRole('button', { name: 'Write my pitch' })).toBeVisible();
 
   // Somebody else has no such receipt.
@@ -125,9 +136,17 @@ test('a candidate reaches the limit, buys a pass, goes on, and gets the money ba
   expect((await other.goto(receipt))?.status()).toBe(404);
 
   // The money goes back, by a person.
+  // The same pass again on the same day is asked about first.
+  await page.goto('/plans/choose');
+  await page.getByRole('button', { name: /30-day pass/ }).click();
+  await expect(dialog).toContainText('This is a second one');
+  await dialog.getByRole('button', { name: 'Not now' }).click();
+
   await page.goto(receipt);
   await page.getByRole('button', { name: 'Ask for a refund' }).click();
   await expect(page.getByText('A person at Rolish answers by email')).toBeVisible();
+  await page.goto('/plans');
+  await expect(page.getByTestId('refund-waiting')).toBeVisible();
   const desk = await openDesk(browser, baseURL as string);
   await desk.goto('/staff/plans');
   const row = desk.getByTestId('staff-pass').filter({ hasText: `P-${passId}` });
@@ -137,5 +156,106 @@ test('a candidate reaches the limit, buys a pass, goes on, and gets the money ba
   await expect(row).toContainText('₹999 refunded');
   await page.goto('/plans');
   await expect(page.getByText('₹999 given back')).toBeVisible();
-  await expect(page.getByText('0 of 5 free this month.')).toBeVisible();
+  await expect(page.getByTestId('meter-pitch')).toContainText('0 of 5 left');
+});
+
+/** Somebody of a company Rolish has reviewed, with their work email checked. */
+async function hiringAtReviewed(page: Page, browser: Browser, baseURL: string, label: string) {
+  const email = await signInAsNew(page, browser, baseURL, label, 'hiring');
+  const name = `Lantern ${email.split('@')[0]} (fictional)`.slice(0, 100);
+  await query(
+    `WITH c AS (INSERT INTO companies (name, reviewed_at) VALUES ($2, now()) RETURNING id)
+     UPDATE users SET company_id = c.id, is_work_email_verified = true FROM c WHERE email = $1`,
+    [email, name],
+  );
+  return { email, name };
+}
+
+const isOffered = process.env.E2E_FOUNDING_OFFER === 'yes';
+
+test('a team buys a pass from the limit, and hears of no founding offer', async ({
+  page,
+  browser,
+  baseURL,
+}) => {
+  test.skip(isOffered, 'The founding offer is on in this run.');
+  test.setTimeout(180_000);
+  const { email } = await hiringAtReviewed(page, browser, baseURL as string, 'team');
+  await page.goto('/hiring/roles/new');
+  await expect(page.getByTestId('pass-line')).toContainText('5 of 5 new roles left');
+  for (const path of ['/hiring/plans', '/hiring/plans/choose']) {
+    await page.goto(path);
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+    await expect(page.getByText(/founding|places left/i)).toHaveCount(0);
+    await expectNoSidewaysScroll(page);
+  }
+  await query(
+    `INSERT INTO plan_uses (company_id, feature, reference, used_at)
+     SELECT u.company_id, 'role_post', 'test:' || n, now()
+     FROM users u, generate_series(1, 5) n WHERE u.email = $1`,
+    [email],
+  );
+  await page.goto('/hiring/roles/new');
+  await expect(page.getByTestId('limit-note')).toContainText('₹2,999 once');
+  await expectNoSidewaysScroll(page);
+  await page.getByRole('link', { name: 'See the plans' }).click();
+  await page.getByRole('button', { name: /90-day team pass/ }).click();
+  await page
+    .getByRole('dialog')
+    .getByRole('button', { name: /^Pay ₹7,499/ })
+    .click();
+  await expect(page.getByText('Your pass is on', { exact: true })).toBeVisible();
+  await page.getByRole('link', { name: 'Go on with your role' }).click();
+  await expect(page.getByTestId('pass-line')).toContainText('45 new roles left from your pass.');
+
+  // Five days before the end it is said here too, and what happens if they do nothing.
+  await query(
+    `UPDATE plan_passes SET ends_at = now() + interval '3 days'
+     WHERE company_id = (SELECT company_id FROM users WHERE email = $1)`,
+    [email],
+  );
+  await page.goto('/hiring/plans');
+  await expect(page.getByTestId('pass-ending')).toContainText('nothing is charged');
+  await query(
+    `UPDATE plan_passes SET ends_at = now() - interval '1 hour'
+     WHERE company_id = (SELECT company_id FROM users WHERE email = $1)`,
+    [email],
+  );
+  await page.reload();
+  await expect(page.getByTestId('pass-card')).toContainText('What you made with it is yours');
+});
+
+test('a company takes a founding place, chooses about its name, and staff end it', async ({
+  page,
+  browser,
+  baseURL,
+}) => {
+  test.skip(!isOffered, 'The founding offer is off, as it is by default.');
+  test.setTimeout(180_000);
+  const { name } = await hiringAtReviewed(page, browser, baseURL as string, 'founding');
+  await page.goto('/hiring/plans');
+  const offer = page.getByTestId('founding-offer');
+  await expect(offer).toContainText('Every applicant gets an answer within 5 working days.');
+  await expect(offer.getByRole('checkbox')).not.toBeChecked();
+  await expectNoSidewaysScroll(page);
+  await offer.getByRole('button', { name: /Start free/ }).click();
+  const mine = page.getByTestId('founding-mine');
+  await expect(mine).toContainText('Rolish does not name your company.');
+  await mine.getByRole('button', { name: 'Allow it' }).click();
+  await expect(mine).toContainText('Rolish may name your company');
+  await mine.getByRole('button', { name: 'Take that back' }).click();
+  await expect(mine).toContainText('Rolish does not name your company.');
+  await expect(page.getByTestId('meter-role_post')).toContainText('95 of 95 left');
+  await expectNoSidewaysScroll(page);
+
+  const desk = await openDesk(browser, baseURL as string);
+  await desk.goto('/staff/plans');
+  const row = desk.getByTestId('founding-company').filter({ hasText: name });
+  await expect(row).toContainText('None due yet');
+  await row.getByRole('button', { name: /^End…/ }).click();
+  await desk.getByLabel('Reason', { exact: true }).selectOption('company_asked');
+  await desk.getByRole('button', { name: /End it today/ }).click();
+  await expect(row).toContainText('the company asked');
+  await page.reload();
+  await expect(mine).toContainText('Nothing was charged');
 });

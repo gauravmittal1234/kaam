@@ -4,9 +4,12 @@ import { useRouter } from 'next/navigation';
 import { useId, useState, type PointerEvent } from 'react';
 import { Problem, useRun } from '@/components/forms';
 import { leaveFor } from '@/components/forms/leave-for';
-import { Button, Card, Dialog } from '@/components/ui';
+import { Button, Card, Dialog, Icon } from '@/components/ui';
+import type { ActionResult } from '@/app/actions/as-candidate';
 import { indiaDate, writeDay } from '@/lib/india-time';
+import type { Buying } from '../passes';
 import {
+  addsOf,
   countOf,
   whatCovers,
   type Answer,
@@ -15,9 +18,12 @@ import {
   type Need,
   type Plan,
 } from '../plans';
-import { formatRupees } from '../words';
-import type { BuyAction } from './PlansView';
+import { formatRupees, listOf } from '../words';
+import { PassCard } from './PassCard';
+import choose from './choose.module.css';
 import styles from './plans.module.css';
+
+export type BuyAction = (input: unknown) => Promise<ActionResult<Buying & { path: string }>>;
 
 const DAY_MS = 24 * 60 * 60_000;
 const MOST = { perWeek: 8, weeks: 12 };
@@ -34,11 +40,16 @@ interface PlannerProps {
   now: Date;
   /** When the pass they have now ends: another one follows it. */
   latestEnd: Date | null;
+  /** Passes bought in the last day, by their key: a second one may be a mistake. */
+  boughtToday: string[];
+  /** Where they were working, for the way back. */
+  back: string | null;
 }
 
 /**
- * How much would I need, drawn: a column for each week, a mark for each pitch, and its colour says
- * where it comes from. It starts at a need that is free, and the answer is the least that covers it.
+ * Free and the passes beside each other, then how much of the main thing somebody would need: a
+ * column for each week, a mark for each pitch, and its colour says where it comes from. It starts
+ * at a need that is free, and the answer is the least that covers it.
  */
 export function Planner(props: PlannerProps) {
   const { audience, plans, features, isOnSale } = props;
@@ -47,13 +58,61 @@ export function Planner(props: PlannerProps) {
   const main = features[0];
   if (!main) return null;
   const answer = whatCovers(audience, need);
-  const picked = answer.plan?.key ?? 'free';
   return (
     <>
+      <div className={choose.stage} data-testid="plans">
+        <div className={choose.start}>
+          <h1>
+            {audience === 'hiring' ? 'Hire for free.' : 'Start free.'} Pay once when you need more.
+          </h1>
+          <section aria-labelledby="plan-free">
+            <h2 id="plan-free">Free, with no end date</h2>
+            <ul>
+              {features.map((feature) => (
+                <li key={feature.key}>
+                  <b>{feature.freePerMonth}</b>
+                  <span>{feature.freePerMonth === 1 ? feature.one : feature.many}</span>
+                </li>
+              ))}
+            </ul>
+            <p>New each month. A pass comes on top.</p>
+          </section>
+        </div>
+        {plans.map((plan) => (
+          <section
+            key={plan.key}
+            className={choose.pass}
+            aria-labelledby={plan.key}
+            data-testid={plan.key}
+          >
+            <header>
+              <h2 id={plan.key}>{plan.name}</h2>
+              <b className={choose.price}>{formatRupees(plan.pricePaise)}</b>
+              <p>{payingOf(plan)}</p>
+            </header>
+            <ul>
+              {features.map((feature) => (
+                <li key={feature.key}>
+                  <b>+{plan.extras[feature.key] ?? 0}</b>
+                  <span>{feature.many}</span>
+                </li>
+              ))}
+            </ul>
+            {isOnSale ? (
+              <Button block variant="primary" onClick={() => setBuying(plan)}>
+                Choose this one<span className="visually-hidden">: {plan.name}</span>
+              </Button>
+            ) : (
+              <p className={choose.later}>Not on sale yet</p>
+            )}
+            <p className={choose.once}>Use them on any of the {plan.days} days. It never renews.</p>
+          </section>
+        ))}
+      </div>
+
       <Card className={styles.planner} data-testid="planner">
         <div className={styles.ask}>
           <h2>How much do you need?</h2>
-          <p className={styles.quiet}>Counted from the first day of a month.</p>
           <Slider
             label={`${main.label} a week`}
             value={need.perWeek}
@@ -73,84 +132,15 @@ export function Planner(props: PlannerProps) {
         </div>
         <Picture answer={answer} main={main} onPick={setNeed} />
       </Card>
-
-      <Card className={styles.compare}>
-        <table>
-          <caption>What each one includes</caption>
-          <thead>
-            <tr>
-              <td />
-              <th scope="col" data-picked={picked === 'free' ? '' : undefined}>
-                <span>Free</span>
-                <b>₹0</b>
-                <small>No end date</small>
-              </th>
-              {plans.map((plan) => (
-                <th key={plan.key} scope="col" data-picked={picked === plan.key ? '' : undefined}>
-                  <span>{plan.name}</span>
-                  <b>{formatRupees(plan.pricePaise)}</b>
-                  <small>Once, for {plan.days} days</small>
-                </th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {features.map((feature) => (
-              <tr key={feature.key}>
-                <th scope="row">
-                  {feature.label}
-                  <small>{feature.about}</small>
-                </th>
-                <td data-picked={picked === 'free' ? '' : undefined}>
-                  <b>{feature.freePerMonth}</b> a month
-                </td>
-                {plans.map((plan) => (
-                  <td key={plan.key} data-picked={picked === plan.key ? '' : undefined}>
-                    <span>{feature.freePerMonth} a month, and</span>
-                    <b>{plan.extras[feature.key] ?? 0} more</b>
-                  </td>
-                ))}
-              </tr>
-            ))}
-            <tr>
-              <th scope="row">Renews by itself</th>
-              <td data-picked={picked === 'free' ? '' : undefined}>Nothing to pay</td>
-              {plans.map((plan) => (
-                <td key={plan.key} data-picked={picked === plan.key ? '' : undefined}>
-                  Never
-                </td>
-              ))}
-            </tr>
-          </tbody>
-          <tfoot>
-            <tr>
-              <td />
-              <td data-picked={picked === 'free' ? '' : undefined}>
-                <span>You have this</span>
-              </td>
-              {plans.map((plan) => (
-                <td key={plan.key} data-picked={picked === plan.key ? '' : undefined}>
-                  {isOnSale ? (
-                    <Button block onClick={() => setBuying(plan)}>
-                      Get it<span className="visually-hidden">: {plan.name}</span>
-                    </Button>
-                  ) : (
-                    <span>Not on sale yet</span>
-                  )}
-                </td>
-              ))}
-            </tr>
-          </tfoot>
-        </table>
-        <p className={styles.fine}>
-          The extra ones can be used on any day of the pass. What is free is used first. Buying
-          again adds more time and more uses.
-        </p>
-      </Card>
       {buying ? <BuyDialog {...props} plan={buying} onClose={() => setBuying(null)} /> : null}
     </>
   );
 }
+
+const payingOf = ({ days, pricePaise }: Plan): string =>
+  days > 30
+    ? `Once. About ${formatRupees(Math.round((pricePaise * 30) / days / 100) * 100)} for each 30 days`
+    : 'Once';
 
 function verdictOf({ kind, plan }: Answer): string {
   if (kind === 'free') return 'Free is enough';
@@ -274,14 +264,16 @@ function Picture({
 }
 
 function BuyDialog({
+  audience,
   plan,
-  features,
   isTest,
   taxLine,
   refundLine,
   buy,
   now,
   latestEnd,
+  boughtToday,
+  back,
   onClose,
 }: PlannerProps & { plan: Plan; onClose: () => void }) {
   const router = useRouter();
@@ -300,7 +292,7 @@ function BuyDialog({
   );
   const pay = () =>
     run(
-      () => buy({ plan: plan.key, pricePaise: plan.pricePaise }),
+      () => buy({ plan: plan.key, pricePaise: plan.pricePaise, back }),
       ({ checkout, path }) => {
         if (!checkout) return router.push(`${path}?payment=paid`);
         setLeaving(true);
@@ -312,7 +304,7 @@ function BuyDialog({
       isOpen
       isLocked={pending || isLeaving}
       onClose={onClose}
-      title={plan.name}
+      title="Check it before you pay"
       size="small"
       actions={
         <>
@@ -327,33 +319,33 @@ function BuyDialog({
       }
     >
       <div className={styles.buying}>
-        <dl>
-          <div>
-            <dt>You get</dt>
-            <dd>
-              {features
-                .map((feature) => countOf(feature, plan.extras[feature.key] ?? 0))
-                .join(' and ')}
-              , on top of what is free
-            </dd>
-          </div>
-          <div>
-            <dt>It runs</dt>
-            <dd>
+        {boughtToday.includes(plan.key) ? (
+          <p className={styles.twice} role="note">
+            <Icon name="info" size="sm" />A {plan.name} was bought in the last 24 hours. This is a
+            second one, and is paid for as well.
+          </p>
+        ) : null}
+        <PassCard
+          tone="on"
+          label={plan.name}
+          title={formatRupees(plan.pricePaise)}
+          foot={
+            <p>
               {isStacked
-                ? `From now, and ${plan.days} days are added after the pass you have: until the end of ${lastDay}`
+                ? `${plan.days} days after the pass you have: until the end of ${lastDay}`
                 : `From now until the end of ${lastDay}`}
-            </dd>
-          </div>
-          <div>
-            <dt>You pay</dt>
-            <dd>
-              {formatRupees(plan.pricePaise)}, once{taxLine ? `. ${taxLine}` : ''}. It does not
-              renew, and we do not keep your card or UPI details
-            </dd>
-          </div>
-        </dl>
-        <p>{refundLine}</p>
+            </p>
+          }
+        >
+          <p>{listOf(addsOf(audience, plan.extras))} more, from today</p>
+        </PassCard>
+        <ul>
+          <li>
+            Paid once{taxLine ? `. ${taxLine}` : ', and that is the whole amount'}. It never renews.
+          </li>
+          <li>You pay on Razorpay’s page. We never see your card or UPI details.</li>
+          <li>{refundLine}</li>
+        </ul>
         <Problem error={error} />
       </div>
     </Dialog>

@@ -1,7 +1,7 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { startPracticeAction } from '@/app/actions/practice';
 import { Problem, useRun } from '@/components/forms';
 import { Button, Icon, type IconName } from '@/components/ui';
@@ -39,6 +39,7 @@ export function Setup({
   canSpeak,
   left,
   reason,
+  passLine,
 }: {
   prepId: number | null;
   /** Whose questions they are: "Senior Product Manager at Tidewater Pay". */
@@ -47,6 +48,8 @@ export function Setup({
   canSpeak: boolean;
   left: number;
   reason: string | null;
+  /** How many answers are left, where that is counted. */
+  passLine?: ReactNode;
 }) {
   const router = useRouter();
   const { pending, error, run } = useRun();
@@ -175,6 +178,7 @@ export function Setup({
         >
           Start
         </Button>
+        {passLine}
         <p className={styles.small}>
           {isVoice
             ? 'We write down what you say, then delete the sound. Only you see the words.'

@@ -35,6 +35,7 @@ export function RoleFormView({
   company,
   logo,
   isFirst = false,
+  left,
   usedUp,
 }: {
   role?: CompanyRoleDetail;
@@ -49,6 +50,8 @@ export function RoleFormView({
   isFirst?: boolean;
   /** Said above the form when no new role is left this month. The form can still be filled in. */
   usedUp?: ReactNode;
+  /** How many more roles can be posted, where that is counted. */
+  left?: ReactNode;
 }) {
   const posted = role?.posted;
   return (
@@ -78,7 +81,7 @@ export function RoleFormView({
           </span>
         </p>
       ) : null}
-      {usedUp}
+      {usedUp ?? left}
       <RoleForm
         company={company}
         logo={logo}

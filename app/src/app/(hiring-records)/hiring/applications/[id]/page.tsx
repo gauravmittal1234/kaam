@@ -12,6 +12,8 @@ import { listForApplication, listTeamBusy, openInterviewText } from '@/modules/i
 import { InterviewDoor, TeamInterviewsCard } from '@/modules/interviews/components';
 import { listOffersForApplication, postedTerms } from '@/modules/offers';
 import { OfferForm, TeamOffersCard } from '@/modules/offers/components';
+import { getAllowance } from '@/modules/plans';
+import { PassLine } from '@/modules/plans/components';
 
 export const metadata: Metadata = { title: 'Application' };
 export const dynamic = 'force-dynamic';
@@ -42,12 +44,13 @@ export default async function ApplicationPage({
     ? await getApplication(actor, applicationId, paged, { now })
     : null;
   if (!application) notFound();
-  const [interviews, offers, role, busy, scores] = await Promise.all([
+  const [interviews, offers, role, busy, scores, allowance] = await Promise.all([
     listForApplication(actor, application.applicationId, { now }),
     listOffersForApplication(actor, application.applicationId, { now }),
     getCompanyRole(actor, application.roleId),
     listTeamBusy(actor, { now }),
     getScorecards(actor, application),
+    getAllowance({ companyId: actor.companyId }, 'scorecard_role'),
   ]);
   const isClosed = application.stage === 'hired' || application.stage === 'not_moving_forward';
   const { action: mainAction } = nextMove(application.state);
@@ -63,6 +66,9 @@ export default async function ApplicationPage({
     <ApplicationView
       application={application}
       scores={scores}
+      scorecardLeft={
+        <PassLine allowance={allowance} back={`/hiring/roles/${application.roleId}`} />
+      }
       doors={{
         interviews: (
           <InterviewDoor
