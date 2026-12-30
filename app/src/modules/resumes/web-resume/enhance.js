@@ -169,97 +169,50 @@ export function enhance(root, { scroller = null } = {}) {
 
 /** What one layout does that the others do not. */
 const DESIGNS = {
-  /** On a phone every result is closed at first, so that the first screen names several. */
-  cases({ root, all }) {
-    if (root.clientWidth <= 760) for (const each of all('.cs-cases details')) each.open = false;
-    return null;
-  },
-  /** One minute or five: the page folds to what fits a screen, and each job opens by itself. */
-  brief({ root, on, all }) {
-    const jobs = all('details');
+  /** One minute shows the board alone. Whatever leads into the story unfolds it first. */
+  brief({ root, on, all, scrollTo }) {
     const read = (mode) => {
       root.dataset.read = mode;
-      for (const job of jobs) job.open = mode === 'five';
       for (const button of all('.br-switch [data-read]'))
         button.setAttribute('aria-pressed', String(button.dataset.read === mode));
     };
-    read('one');
+    // An address that names a part of the story opens it.
+    read(location.hash.length > 1 ? 'five' : 'one');
     on(root, 'click', (event) => {
       const wanted = event.target.closest('button[data-read]')?.dataset.read;
-      if (wanted) read(wanted);
+      if (!wanted) return;
+      read(wanted);
+      const [board] = all('.br-board');
+      scrollTo(wanted === 'one' ? 0 : board.offsetTop + board.offsetHeight - 160);
     });
     return (thing) => {
-      const job = thing.closest('details');
-      if (job) job.open = true;
+      if (thing.closest('.br-story')) read('five');
       return false;
     };
   },
-  /**
-   * The map: one stretch is open at a time. Press it, drag along the years, or use the arrows. On a
-   * narrow screen a short job is a thin bar, so the nearest one to the finger is the one meant.
-   */
-  career({ on, all, boxOf, seen, show }) {
-    const [map] = all('.cr-map');
-    const panels = all('.cr-panel');
-    if (!map || panels.length < 2) return null;
-    const stops = panels.map((panel) => ({
-      panel,
-      bar: map.querySelector(`[data-to="${panel.dataset.part}"]`),
-    }));
-    let open = -1;
-    const choose = (index) => {
-      open = index;
-      stops.forEach(({ panel, bar }, each) => {
-        panel.hidden = each !== index;
-        if (each === index) bar?.setAttribute('aria-current', 'true');
-        else bar?.removeAttribute('aria-current');
-      });
-      for (const button of all('[data-step]'))
-        button.disabled = !stops[index + Number(button.dataset.step)];
-    };
-    const first = stops.findIndex(({ panel }) => panel.hasAttribute('data-first'));
-    choose(Math.max(0, first));
-
-    const under = (event) => {
-      const far = ({ bar }) => {
-        const box = bar?.getBoundingClientRect();
-        if (!box) return Infinity;
-        const x = Math.max(box.left - event.clientX, event.clientX - box.right, 0);
-        const y = Math.max(box.top - event.clientY, event.clientY - box.bottom, 0);
-        return Math.hypot(x, y);
-      };
-      const nearest = stops.reduce((best, next) => (far(next) < far(best) ? next : best));
-      return stops.indexOf(nearest);
-    };
-    let isHeld = false;
-    const [years] = all('.cr-years');
-    on(years, 'pointerdown', (event) => {
-      isHeld = event.button === 0;
-      if (isHeld) choose(under(event));
-    });
-    on(years, 'pointermove', (event) => {
-      if (isHeld && event.buttons) choose(under(event));
-    });
-    on(window, 'pointerup', () => (isHeld = false));
-    on(map.closest('.cr-career'), 'click', (event) => {
-      const step = event.target.closest('[data-step]');
-      if (step) choose(open + Number(step.dataset.step));
-    });
-    on(map, 'keydown', (event) => {
-      const step = { ArrowRight: -1, ArrowLeft: 1 }[event.key];
-      if (!step || !stops[open + step]) return;
-      event.preventDefault();
-      choose(open + step);
-      stops[open].bar?.focus({ preventScroll: true });
-    });
+  /** What is folded opens when something in it is looked for. */
+  document() {
     return (thing) => {
-      const index = stops.findIndex(({ panel }) => panel.contains(thing));
-      if (index < 0) return false;
-      choose(index);
-      // The map stays in sight above what it opened.
-      const { top, height } = boxOf(map);
-      if (top < 0 || top + height > seen() - 200) show(map);
-      return true;
+      const folded = thing.closest('details');
+      if (folded) folded.open = true;
+      return false;
     };
+  },
+  /** The marker on the small map glides to the job being read. */
+  career({ on, all, boxOf, seen, scroller }) {
+    const [marker] = all('[data-marker]');
+    const stops = all('[data-stop]');
+    if (!marker || stops.length < 2) return null;
+    let last = null;
+    const move = () => {
+      const line = seen() * 0.45;
+      const now = stops.findLast((stop) => boxOf(stop).top < line) ?? stops[0];
+      if (now === last) return;
+      last = now;
+      marker.style.setProperty('--at', now.dataset.stop);
+    };
+    on(scroller ?? window, 'scroll', move, { passive: true });
+    move();
+    return null;
   },
 };

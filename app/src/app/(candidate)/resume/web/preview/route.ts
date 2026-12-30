@@ -1,7 +1,7 @@
 import { requireRole } from '@/lib/auth';
 import { errors } from '@/lib/errors';
 import { errorResponse } from '@/lib/http/api';
-import { getResumeSettings, getResumeSource, NO_CONTACT } from '@/modules/resumes';
+import { getResumeSettings, getResumeSource, getWebArt, NO_CONTACT } from '@/modules/resumes';
 import { publicDocument } from '@/modules/resumes/public-copy';
 import { previewResumeHtml } from '@/modules/resumes/public-html';
 import { lookFromAccent, lookOf } from '@/modules/resumes/web-resume/designs';
@@ -29,18 +29,16 @@ export async function GET(request: Request): Promise<Response> {
       ? lookOf(asked.get('design'), asked.get('palette'))
       : (settings.web ?? lookFromAccent(settings.accent));
     const nonce = request.headers.get('x-nonce');
-    return new Response(
-      previewResumeHtml(publicDocument(source, { ...settings, web: look }, contact), look, {
-        nonce,
-      }),
-      {
-        headers: {
-          'Content-Type': 'text/html; charset=utf-8',
-          'Cache-Control': 'private, no-store',
-          'X-Robots-Tag': 'noindex, nofollow, noarchive',
-        },
+    const document = publicDocument(source, { ...settings, web: look }, contact);
+    const art = await getWebArt(user.id, document);
+    if (!settings.page.photo) art.photo = null;
+    return new Response(previewResumeHtml(document, look, { nonce, art }), {
+      headers: {
+        'Content-Type': 'text/html; charset=utf-8',
+        'Cache-Control': 'private, no-store',
+        'X-Robots-Tag': 'noindex, nofollow, noarchive',
       },
-    );
+    });
   } catch (error) {
     return errorResponse(error, 'resume.preview_failed');
   }

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { askedByRule, asksOf, yearsIn } from './asks';
-import { answerOf, countLine, strongest, workSoFar } from './build';
+import { answerOf, countLine, largest, moreWork, workSoFar } from './build';
 import type { OwnPlace } from './lines';
 import type { Answer, FitPage } from './types';
 import { bestOf, keepVerified, numberedLines, occursIn, type AiAnswer } from './verify';
@@ -148,9 +148,20 @@ describe('what the page says', () => {
     expect(answerOf('proven', [], 'Trust me')).toBe('gap');
   });
 
-  it('opens with two proofs, or with plain work when nothing is answered', () => {
-    expect(strongest(page('partly', 'proven', 'proven')).map(({ ask }) => ask)).toEqual([1, 2]);
-    expect(strongest(page('gap'))).toEqual([]);
+  it('shows at most three asks large, each answered in full by a line of the work', () => {
+    const asks = (...answers: Answer[]) => largest(page(...answers)).map(({ ask }) => ask);
+    expect(asks('partly', 'proven', 'proven')).toEqual([1, 2]);
+    expect(asks('proven', 'proven', 'gap', 'proven', 'proven')).toEqual([0, 1, 3]);
+    expect(asks('gap')).toEqual([]);
+  });
+
+  it('never says a line twice: what is left of the work is what answered nothing', () => {
+    expect(moreWork(page('proven')).map(({ lines }) => lines)).toEqual([['made 7']]);
+    expect(moreWork(page('proven', 'proven'))).toEqual([]);
+    expect(moreWork(page('gap'), ['did 0', 'made 7'])).toEqual([]);
+  });
+
+  it('opens with plain work when nothing is answered', () => {
     expect(workSoFar(page('gap'))).toEqual([
       { text: 'did 0', where: 'T' },
       { text: 'made 7', where: 'T' },

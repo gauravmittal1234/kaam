@@ -4,7 +4,7 @@ import { listFileKeys } from './queries';
 
 const PAGES = '(SELECT id FROM resume_pages WHERE user_id = $1)';
 
-/** A deleted account: the public file and the photo first, while their names are still on record, then every row. */
+/** A deleted account: the public files and the photos first, while their names are still on record, then every row. */
 registerEraseStep('resumes', async ({ userId }) => {
   for (const key of await listFileKeys(userId)) await getPorts().storage.remove(key);
   await runForPerson(userId, [

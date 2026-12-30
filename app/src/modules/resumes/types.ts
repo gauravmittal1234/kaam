@@ -178,7 +178,7 @@ export const PAGE_PART_LABEL: Record<PagePart, string> = {
   languages: 'Languages',
 };
 export const MAX_NOTE = 140;
-const NO_PAGE_CHOICES = { note: '', order: [], hidden: [] };
+const NO_PAGE_CHOICES = { note: '', order: [], hidden: [], photo: false };
 
 const specialLines = (most: number, max = 400) => z.array(typed(max)).max(most).default([]);
 const rows = <T extends z.ZodRawShape>(shape: T, most: number) =>
@@ -306,6 +306,8 @@ export const resumeSettingsSchema = z.object({
       /** The parts in the order chosen. One not named here keeps its usual place, after them. */
       order: z.array(z.enum(PAGE_PARTS)).max(PAGE_PARTS.length),
       hidden: z.array(z.enum(PAGE_PARTS)).max(PAGE_PARTS.length),
+      /** Their photo is on it. Off until they turn it on. */
+      photo: z.boolean().default(false),
     })
     .default(NO_PAGE_CHOICES)
     .catch(NO_PAGE_CHOICES),
@@ -325,7 +327,7 @@ export const DEFAULT_SETTINGS: ResumeSettings = {
   extras: { projects: [], achievements: [], certificates: [], languages: [], marks: [] },
   special: NO_SPECIAL,
   web: null,
-  page: { note: '', order: [], hidden: [] },
+  page: NO_PAGE_CHOICES,
   review: DEFAULT_REVIEW,
 };
 

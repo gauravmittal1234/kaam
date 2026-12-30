@@ -7,6 +7,7 @@ import { getConfig } from '@/lib/config';
 import type { ResumeDocument } from './types';
 import type { PublicResume } from './web-page';
 import type { WebDesign, WebLook } from './web-resume/designs';
+import type { WebArt } from './web-resume/read';
 import { WebResume } from './web-resume/WebResume';
 
 /**
@@ -57,9 +58,10 @@ interface PageInput {
   downloadHref: string;
   nonce: string | null;
   foot: ReactElement;
+  art: WebArt;
 }
 
-function resumeHtml({ document, look, url, downloadHref, nonce, foot }: PageInput): string {
+function resumeHtml({ document, look, url, downloadHref, nonce, foot, art }: PageInput): string {
   const title = [document.name, document.headline].filter(Boolean).join(', ');
   return render(
     h(
@@ -74,6 +76,9 @@ function resumeHtml({ document, look, url, downloadHref, nonce, foot }: PageInpu
         document.headline ? h('meta', { name: 'description', content: document.headline }) : null,
         url ? h('link', { rel: 'canonical', href: url }) : null,
         url ? h('meta', { property: 'og:title', content: title }) : null,
+        url && art.photo
+          ? h('meta', { property: 'og:image', content: new URL(art.photo, url).href })
+          : null,
         h('style', {
           nonce: nonce ?? undefined,
           dangerouslySetInnerHTML: { __html: styles(look.design) },
@@ -82,7 +87,7 @@ function resumeHtml({ document, look, url, downloadHref, nonce, foot }: PageInpu
       h(
         'body',
         { className: 'wr-page' },
-        h('main', null, h(WebResume, { document, look, downloadHref, isPage: true, foot })),
+        h('main', null, h(WebResume, { document, look, downloadHref, isPage: true, foot, art })),
         h('script', {
           nonce: nonce ?? undefined,
           dangerouslySetInnerHTML: { __html: script() },
@@ -93,7 +98,7 @@ function resumeHtml({ document, look, url, downloadHref, nonce, foot }: PageInpu
 }
 
 export function publicResumeHtml(
-  { document, look }: PublicResume,
+  { document, look, art }: PublicResume,
   { url, nonce }: { url: string; nonce: string | null },
 ): string {
   const { appName, appUrl, grievanceOfficer } = getConfig();
@@ -103,6 +108,7 @@ export function publicResumeHtml(
   return resumeHtml({
     document,
     look,
+    art,
     url,
     nonce,
     downloadHref: `${url}/resume.pdf`,
@@ -119,11 +125,12 @@ export function publicResumeHtml(
 export function previewResumeHtml(
   document: ResumeDocument,
   look: WebLook,
-  { nonce }: { nonce: string | null },
+  { nonce, art = {} }: { nonce: string | null; art?: WebArt },
 ): string {
   return resumeHtml({
     document,
     look,
+    art,
     url: null,
     nonce,
     downloadHref: '/api/resume/pdf',
