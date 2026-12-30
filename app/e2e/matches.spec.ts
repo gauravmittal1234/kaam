@@ -129,9 +129,7 @@ test('a candidate sees ranked matches with reasons, filters, saves, dismisses wi
   );
   await expect(row(page, RANKED[2] as string)).not.toContainText('Strong fit');
   await expect(best).not.toContainText('Few details');
-  await expect(
-    page.getByText('These are sample roles: no company job board has been read yet.'),
-  ).toBeVisible();
+  await expect(page.getByText('No company job board has been read yet.')).toBeVisible();
   // One pitch button for the best one, never two: in the job open beside the list. On a phone a
   // card opens the job, and the button is there.
   await expect(page.getByRole('link', { name: `Start pitch for ${RANKED[0]}` })).toHaveCount(

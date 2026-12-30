@@ -65,8 +65,10 @@ export default defineConfig({
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 1 : 0,
   // A page's first visit is compiled on the spot, which can take GitHub's machines over 5 s.
-  // E2E_SLOW=1 allows the same here, for a run while other work keeps the computer busy.
-  expect: { timeout: process.env.CI || process.env.E2E_SLOW ? 15_000 : 5_000 },
+  // E2E_SLOW=1 allows more here, for a run while other work keeps the computer busy: with its
+  // memory full, one first visit took 20 s. A page that never comes still fails.
+  timeout: process.env.E2E_SLOW ? 90_000 : 30_000,
+  expect: { timeout: process.env.E2E_SLOW ? 45_000 : process.env.CI ? 15_000 : 5_000 },
   // On CI, stop by ourselves before the job's limit does, so the report is still written.
   globalTimeout: process.env.CI ? 20 * 60_000 : 0,
   reporter: process.env.CI ? [['list'], ['html', { open: 'never' }]] : 'list',
