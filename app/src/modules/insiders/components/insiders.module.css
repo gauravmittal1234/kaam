@@ -639,7 +639,6 @@
   gap: 12px;
   max-height: 232px;
   overflow-y: auto;
-  overscroll-behavior: contain;
   padding: 2px;
   animation: come var(--enter) var(--ease);
 }

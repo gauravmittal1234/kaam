@@ -5,7 +5,7 @@ import styles from './SplitView.module.css';
 
 /**
  * A list with the chosen one beside it, down to the foot of the window. Each part scrolls by
- * itself, so the place in the list is kept. On a phone the list is the page, and the chosen one
+ * itself, so the place in the list is kept; what stands over them goes away first. On a phone the list is the page, and the chosen one
  * takes the whole screen over it.
  */
 export function SplitView({
@@ -29,7 +29,7 @@ export function SplitView({
   return (
     <div className={styles.split} data-fill data-open={isOpen || undefined}>
       {toolbar ? <div className={styles.toolbar}>{toolbar}</div> : null}
-      <div className={styles.panes} data-aside={aside ? true : undefined}>
+      <div className={styles.panes} data-aside={aside ? true : undefined} data-page-first>
         <div className={styles.side}>{list}</div>
         <div className={styles.pane}>{children}</div>
         {aside ? <aside className={styles.aside}>{aside}</aside> : null}

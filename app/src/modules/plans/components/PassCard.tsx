@@ -5,7 +5,7 @@ const DAY_MS = 24 * 60 * 60_000;
 /** More days than this are drawn as weeks, or the marks run into each other. */
 const MOST_MARKS = 92;
 
-/** The pass itself, drawn from the two shapes of the logo. The one bold thing on its page. */
+/** The plan or the pass itself: what it is, and how long it lasts. */
 export function PassCard({
   tone,
   label,

@@ -29,7 +29,14 @@ export function ResumeText({
     box.scrollTo({ top: line.offsetTop - 48, behavior: isStill ? 'instant' : 'smooth' });
   }, [first]);
   return (
-    <div ref={sheet} className={styles.sheet} tabIndex={0} role="group" aria-label="Resume text">
+    <div
+      ref={sheet}
+      data-page-first
+      className={styles.sheet}
+      tabIndex={0}
+      role="group"
+      aria-label="Resume text"
+    >
       {lines.map((line, at) =>
         line.trim() ? (
           <p

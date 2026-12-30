@@ -1,56 +1,17 @@
-/* The pass, on the ground of the brand: a half round and a quarter round, as in the logo. */
+/* The plan somebody has: soft blue while a pass runs, white otherwise. */
 .card {
-  position: relative;
-  isolation: isolate;
   display: flex;
   flex-direction: column;
-  gap: 24px;
-  min-height: 288px;
+  gap: 8px;
+  min-height: 160px;
   padding: 24px;
-  border-radius: 20px;
-  background: var(--ind);
-  color: #fff;
-  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--surface);
 }
-.card::before,
-.card::after {
-  content: '';
-  position: absolute;
-  z-index: -1;
-}
-.card::before {
-  top: -40px;
-  left: -48px;
-  width: 72%;
-  height: 112px;
-  border-radius: 0 999px 999px 0;
-  background: var(--ind-deep);
-}
-.card::after {
-  right: 0;
-  bottom: 0;
-  width: 112px;
-  aspect-ratio: 1;
-  border-radius: 100% 0 0;
-  background: var(--mar);
-}
-.card[data-tone='free'] {
-  background: var(--ink);
-}
-.card[data-tone='free']::before {
-  background: #23264a;
-}
-.card[data-tone='free']::after {
-  background: var(--ind);
-}
-.card[data-tone='done'] {
-  background: var(--ink2);
-}
-.card[data-tone='done']::before {
-  background: var(--ink);
-}
-.card[data-tone='done']::after {
-  background: var(--mute);
+.card[data-tone='on'] {
+  border-color: var(--ink2);
+  background: var(--ind-soft);
 }
 .top {
   display: flex;
@@ -61,30 +22,27 @@
 }
 .label {
   font: var(--t-label);
-  color: var(--ind-band);
+  color: var(--ink2);
 }
 .words {
   display: grid;
   gap: 6px;
-  margin-top: auto;
 }
 .words :is(h1, h2) {
-  font: 600 32px/40px var(--disp);
+  font: 600 24px/32px var(--disp);
   letter-spacing: -0.02em;
   text-wrap: balance;
 }
 .words p {
   max-width: 28ch;
-  font: var(--t-read);
-  font-size: 16px;
-  line-height: 24px;
+  color: var(--ink2);
 }
-/* Clear of the quarter round. */
 .foot {
-  padding-right: 104px;
+  margin-top: auto;
+  padding-top: 16px;
 }
 .foot p {
-  color: var(--ind-band);
+  color: var(--ink2);
 }
 .days {
   display: grid;
@@ -97,11 +55,10 @@
   height: 20px;
 }
 .days rect {
-  fill: #fff;
+  fill: var(--ind);
 }
 .days rect[data-gone] {
-  fill: #fff;
-  opacity: 0.28;
+  fill: var(--ind-band);
 }
 .days figcaption {
   display: flex;
@@ -109,22 +66,11 @@
   font: var(--t-body);
 }
 .days figcaption span {
-  color: var(--ind-band);
+  color: var(--ink2);
 }
 @media (max-width: 640px) {
   .card {
-    gap: 36px;
-    min-height: 200px;
-    padding: 20px;
-  }
-  .card::after {
-    width: 88px;
-  }
-  .foot {
-    padding-right: 84px;
-  }
-  .words :is(h1, h2) {
-    font-size: 28px;
-    line-height: 36px;
+    min-height: 0;
+    padding: 20px 16px;
   }
 }

@@ -10,8 +10,8 @@ import { WishDialog, type WishAction } from './WishDialog';
 import styles from './choose.module.css';
 
 /**
- * The three plans on one field, as on the website's price page: what a period holds is drawn, white
- * for free and coloured for the pass. A phone shows one at a time.
+ * The three plans side by side, as on the website's price page: the same lines in the same places,
+ * so that two of them are compared by looking across. A phone shows one at a time.
  */
 export function Plans({
   plans: [short, long],
@@ -44,7 +44,7 @@ export function Plans({
         <Icon name="check" size="sm" /> We will tell you when it opens
       </p>
     ) : (
-      <Button block variant="primary" onClick={() => setChosen(plan)}>
+      <Button block variant={plan === long ? 'primary' : 'outline'} onClick={() => setChosen(plan)}>
         Choose {plan.days} days<span className="visually-hidden">: {plan.name}</span>
       </Button>
     );
@@ -55,13 +55,11 @@ export function Plans({
     }));
   const months = long.days / 30;
   return (
-    <div className={styles.stage} data-audience={buying.audience} data-testid="plans">
-      <div className={styles.field} aria-hidden="true" />
-      <h1 className={phone.wide}>
-        {isTeam ? 'Free to post.' : 'Free to start.'}
-        <br />
-        Pay once for more
-      </h1>
+    <div className={styles.stage} data-testid="plans">
+      <div className={`${styles.head} ${phone.wide}`}>
+        <h1>{isTeam ? 'Free to post. Pay once for more' : 'Free to start. Pay once for more'}</h1>
+        <p>A pass is paid once and never renews.</p>
+      </div>
       <div className={styles.tabs} role="group" aria-label="Show a plan">
         {[
           { name: 'Free', pricePaise: 0 },
@@ -84,10 +82,12 @@ export function Plans({
         isShown={shown === 0}
         name="Free"
         price={0}
-        term="Every month, with no end date"
-        months={[{ free: main.freePerMonth, pass: 0 }]}
-        holds={`${main.freePerMonth === 1 ? main.one : main.many} a month`}
-        note="All free"
+        term="With no end date"
+        holds={{
+          count: main.freePerMonth,
+          what: `${main.freePerMonth === 1 ? main.one : main.many} a month`,
+        }}
+        note="They start again every month"
         lines={lines(1, null)}
       >
         <p className={styles.quiet}>
@@ -99,13 +99,14 @@ export function Plans({
         isShown={shown === 1}
         name={short.name}
         price={short.pricePaise}
-        term={`Paid once, ${short.days} days`}
-        months={[{ free: main.freePerMonth, pass: added(short) }]}
-        holds={`${main.many} in ${short.days} days`}
+        term="Paid once"
+        holds={{
+          count: main.freePerMonth + added(short),
+          what: `${main.many} in ${short.days} days`,
+        }}
         note={`${main.freePerMonth} free, and ${added(short)} from the pass`}
         lines={lines(1, short)}
         also={passNote}
-        tone="short"
       >
         {button(short)}
       </PlanCard>
@@ -114,16 +115,15 @@ export function Plans({
         isShown={shown === 2}
         name={long.name}
         price={long.pricePaise}
-        term={`Paid once, ${long.days} days. ${formatRupees(Math.round(long.pricePaise / months / 100) * 100)} a month`}
-        months={Array.from({ length: months }, (_, index) => ({
-          free: main.freePerMonth,
-          pass: Math.floor(added(long) / months) + (index < added(long) % months ? 1 : 0),
-        }))}
-        holds={`${main.many} in ${long.days} days`}
+        term={`Paid once. ${formatRupees(Math.round(long.pricePaise / months / 100) * 100)} a month`}
+        holds={{
+          count: main.freePerMonth * months + added(long),
+          what: `${main.many} in ${long.days} days`,
+        }}
         note={`${main.freePerMonth * months} free, and ${added(long)} from the pass`}
         lines={lines(months, long)}
         also={passNote}
-        tone="long"
+        isLongest
       >
         {button(long)}
       </PlanCard>
@@ -151,12 +151,11 @@ function PlanCard({
   name,
   price,
   term,
-  months,
   holds,
   note,
   lines,
   also,
-  tone,
+  isLongest,
   children,
 }: {
   id: string;
@@ -165,50 +164,45 @@ function PlanCard({
   name: string;
   price: number;
   term: string;
-  months: { free: number; pass: number }[];
-  holds: string;
+  /** What most people come for, said first. */
+  holds: { count: number; what: string };
   note: string;
   lines: { feature: Feature; count: number }[];
   also?: string | null;
-  tone?: 'short' | 'long';
+  isLongest?: boolean;
   children: ReactNode;
 }) {
-  const all = months.reduce((sum, { free, pass }) => sum + free + pass, 0);
   return (
     <section
       className={styles.card}
       data-shown={isShown || undefined}
-      data-tone={tone}
+      data-longest={isLongest || undefined}
       aria-labelledby={id}
       data-testid={id}
     >
-      <div className={styles.tray}>
-        <div className={styles.months} aria-hidden="true">
-          {months.map(({ free, pass }, index) => (
-            <div key={index}>
-              {Array.from({ length: free + pass }, (_, page) => (
-                <i key={page} data-pass={page >= free ? '' : undefined} />
-              ))}
-              {months.length > 1 ? <em>Month {index + 1}</em> : null}
-            </div>
-          ))}
-        </div>
-        <p>
-          <b>{all}</b> <span>{holds}</span>
-          <small>{note}</small>
-        </p>
-      </div>
       <h2 id={id}>{name}</h2>
       <p className={styles.price}>{formatRupees(price)}</p>
       <p className={styles.term}>{term}</p>
       <div className={styles.act}>{children}</div>
+      <p className={styles.holds}>
+        <b>{holds.count}</b> <span>{holds.what}</span>
+        <small>{note}</small>
+      </p>
       <ul>
         {lines.map(({ feature, count }) => (
           <li key={feature.key}>
-            <b>{count}</b> {countOf(feature, count).replace(/^\S+ /, '')}
+            <Icon name="check" size="sm" />
+            <span>
+              <b>{count}</b> {countOf(feature, count).replace(/^\S+ /, '')}
+            </span>
           </li>
         ))}
-        {also ? <li>{also}</li> : null}
+        {also ? (
+          <li>
+            <Icon name="check" size="sm" />
+            <span>{also}</span>
+          </li>
+        ) : null}
       </ul>
     </section>
   );
