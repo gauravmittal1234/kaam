@@ -26,6 +26,8 @@ export const resumeSettings = pgTable('resume_settings', {
   photoKey: varchar('photo_key', { length: 200 }),
   /** The square one for the page on the web. */
   webPhotoKey: varchar('web_photo_key', { length: 200 }),
+  /** The pictures in their work stories. Which one stands where is in the settings. */
+  pictureKeys: varchar('picture_keys', { length: 200 }).array().notNull().default([]),
   createdAt: createdAt(),
   updatedAt: updatedAt(),
 });
@@ -40,6 +42,8 @@ export const resumePages = pgTable('resume_pages', {
   fileKey: varchar('file_key', { length: 200 }),
   /** The page's own copy of the photo. */
   photoKey: varchar('photo_key', { length: 200 }),
+  /** The page's own copies of the pictures in the stories. */
+  pictureKeys: varchar('picture_keys', { length: 200 }).array().notNull().default([]),
   showsEmail: boolean('shows_email').notNull().default(false),
   showsPhone: boolean('shows_phone').notNull().default(false),
   showsCity: boolean('shows_city').notNull().default(false),

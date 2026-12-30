@@ -9,10 +9,10 @@
     { "file": "templates/classic-large", "name": "Classic", "who": "online forms" }
   ],
   "web": [
-    { "file": "w-profile", "name": "Profile", "who": "most people" },
-    { "file": "w-career", "name": "Career map", "who": "a long career" },
-    { "file": "w-cases", "name": "Case by case", "who": "big results" },
-    { "file": "w-minute", "name": "One minute", "who": "a quick read" },
-    { "file": "w-document", "name": "Document", "who": "formal roles" }
+    { "file": "w-professional", "name": "Professional", "who": "most people" },
+    { "file": "w-creative", "name": "Creative", "who": "work to show" },
+    { "file": "w-data", "name": "Data", "who": "big results" },
+    { "file": "w-words", "name": "Creative, no photo", "who": "words only" },
+    { "file": "w-first", "name": "Data, first job", "who": "freshers" }
   ]
 }

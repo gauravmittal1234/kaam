@@ -1,0 +1,742 @@
+@font-face {
+  font-family: 'WR Source';
+  font-style: normal;
+  font-weight: 200 900;
+  font-display: swap;
+  src: url('/web-fonts/source-serif-4.1.woff2') format('woff2');
+  unicode-range: U+0020-00FF, U+2013-2026, U+20AC, U+20B9, U+2190-2212;
+}
+@font-face {
+  font-family: 'WR Source';
+  font-style: normal;
+  font-weight: 200 900;
+  font-display: swap;
+  src: url('/web-fonts/source-serif-4-ext.1.woff2') format('woff2');
+  unicode-range: U+0100-024F;
+}
+@font-face {
+  font-family: 'WR Hanken';
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url('/web-fonts/hanken-grotesk.1.woff2') format('woff2');
+  unicode-range: U+0020-00FF, U+2013-2026, U+20AC, U+20B9, U+2190-2212;
+}
+@font-face {
+  font-family: 'WR Hanken';
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url('/web-fonts/hanken-grotesk-ext.1.woff2') format('woff2');
+  unicode-range: U+0100-024F;
+}
+.wr-professional {
+  --head: 'WR Source', Georgia, serif;
+  --round: 4px;
+  --round-p: 2px;
+  font:
+    400 18px/1.6 'WR Hanken',
+    system-ui,
+    sans-serif;
+}
+/* Navy, on cool grey */
+.wr-professional-navy {
+  --ink: #16223a;
+  --soft: #55617a;
+  --line: #d5dbe5;
+  --edge: #aeb8c9;
+  --stone: #eef1f5;
+  --main: #14284b;
+  --main-hover: #0b1a36;
+  --acc: #2b5597;
+  --pale: #b9c6dd;
+}
+/* Ink, on warm grey */
+.wr-professional-ink {
+  --ink: #1d2024;
+  --soft: #5c5f63;
+  --line: #dddcd8;
+  --edge: #b3b2ad;
+  --stone: #f2f1ee;
+  --main: #22262b;
+  --main-hover: #0f1114;
+  --acc: #4c5662;
+  --pale: #c3c4c4;
+}
+/* Forest, on a green grey */
+.wr-professional-green {
+  --ink: #16281f;
+  --soft: #54655c;
+  --line: #d4ddd7;
+  --edge: #a9b8af;
+  --stone: #edf2ee;
+  --main: #173d2e;
+  --main-hover: #0c2a1e;
+  --acc: #2a6b50;
+  --pale: #b4ccbf;
+}
+/* Wine, on a rose grey */
+.wr-professional-wine {
+  --ink: #2b181d;
+  --soft: #6b5a5e;
+  --line: #e3d9da;
+  --edge: #c0aeb1;
+  --stone: #f5f0f0;
+  --main: #571c2c;
+  --main-hover: #3d0f1c;
+  --acc: #8c3047;
+  --pale: #dcbfc6;
+}
+
+.pr-in {
+  width: min(1200px, 100% - 80px);
+  margin-inline: auto;
+}
+.pr :is(h1, h2, h3, h4) {
+  font-weight: 400;
+  line-height: 1.14;
+  letter-spacing: -0.018em;
+}
+
+/* The head */
+.pr-head {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  border-bottom: 1px solid var(--line);
+  background: #fff;
+}
+.pr-head .pr-in {
+  display: flex;
+  gap: 34px;
+  align-items: center;
+  height: 76px;
+}
+.pr-me {
+  overflow: hidden;
+  margin-right: auto;
+  font: 500 21px/1.4 var(--head);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.pr-head nav {
+  display: flex;
+  flex: none;
+  gap: 28px;
+  font-size: 17px;
+}
+.pr-head nav > * {
+  padding: 6px 0;
+}
+.pr-head nav > :is(:hover, [aria-current]) {
+  box-shadow: inset 0 -2px 0 var(--main);
+}
+.pr-head .wr-button {
+  flex: none;
+}
+
+/* The first screen */
+.pr-first {
+  display: grid;
+  grid-template-columns: minmax(40px, 1fr) minmax(0, 690px) minmax(0, 510px) minmax(0, 1fr);
+  min-height: min(690px, var(--wr-screen) - 77px);
+}
+.pr-who {
+  display: flex;
+  grid-column: 2;
+  flex-direction: column;
+  min-width: 0;
+  padding: 72px 72px 52px 0;
+}
+.pr-first.is-alone .pr-who {
+  grid-column: 2 / 4;
+  padding-right: 0;
+}
+.pr-first.is-alone {
+  min-height: 0;
+}
+.pr h1,
+.pr-who > :first-child {
+  font-size: clamp(46px, 5.5cqw, 78px);
+  line-height: 1.02;
+  letter-spacing: -0.03em;
+}
+.wr-name-m .pr-who > :first-child {
+  font-size: clamp(42px, 4.9cqw, 68px);
+}
+.wr-name-l .pr-who > :first-child {
+  font-size: clamp(36px, 3.9cqw, 54px);
+}
+.wr-name-xl .pr-who > :first-child {
+  font-size: clamp(32px, 3.1cqw, 42px);
+  line-height: 1.1;
+}
+.pr-role {
+  margin-top: 20px;
+  font-size: 24px;
+  line-height: 1.35;
+}
+.pr-role span {
+  display: block;
+  color: var(--soft);
+}
+.pr-lead {
+  max-width: 34em;
+  margin-top: 16px;
+  color: var(--soft);
+  font-size: 19px;
+  line-height: 1.5;
+  text-wrap: pretty;
+}
+.pr-do {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 34px;
+}
+.pr-brief {
+  margin-top: auto;
+  padding-top: 44px;
+}
+.pr-brief div {
+  display: grid;
+  grid-template-columns: 140px minmax(0, 1fr);
+  gap: 20px;
+  padding: 13px 0;
+  border-top: 1px solid var(--line);
+}
+.pr-brief dt {
+  color: var(--soft);
+}
+.pr-brief dd {
+  font-weight: 500;
+}
+.pr-photo {
+  position: relative;
+  grid-column: 3 / 5;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  object-fit: cover;
+  object-position: 50% 14%;
+}
+.pr-first:has(.pr-photo) .pr-photo {
+  max-height: 860px;
+}
+.pr-glance {
+  display: flex;
+  grid-column: 3 / 5;
+  flex-direction: column;
+  min-width: 0;
+  padding: 72px 56px 52px;
+  background: var(--stone);
+}
+.pr-quote {
+  font: 400 clamp(26px, 2.5cqw, 34px) / 1.28 var(--head);
+  letter-spacing: -0.012em;
+  text-wrap: pretty;
+}
+.pr-by {
+  margin-top: 14px;
+  color: var(--soft);
+}
+.pr-glance ul {
+  margin-top: auto;
+}
+.pr-glance :is(.pr-quote, .pr-by) + ul {
+  padding-top: 36px;
+}
+.pr-glance > ul:first-child {
+  margin-top: 0;
+}
+.pr-glance li {
+  display: grid;
+  grid-template-columns: 128px minmax(0, 1fr);
+  gap: 16px;
+  padding: 12px 0;
+  border-top: 1px solid color-mix(in srgb, var(--edge) 60%, transparent);
+}
+.pr-glance li > span,
+.pr-glance small {
+  color: var(--soft);
+  font-variant-numeric: tabular-nums;
+}
+.pr-glance b {
+  display: block;
+  font: 500 19px/1.35 var(--head);
+}
+.pr-glance small {
+  display: block;
+  font-size: 16px;
+}
+
+/* The parts */
+.pr section {
+  padding: 96px 0;
+}
+.pr section :is(h2, h3:first-child) {
+  font-size: clamp(32px, 3.1cqw, 42px);
+}
+.pr-stone {
+  background: var(--stone);
+}
+.pr-first:has(.pr-glance) + .pr-stone {
+  border-top: 1px solid var(--line);
+  background: #fff;
+}
+.pr section:not(.pr-stone) + section:not(.pr-stone),
+.pr section:not(.pr-stone) + div > section {
+  border-top: 1px solid var(--line);
+}
+.pr .pr-good {
+  padding: 56px 0;
+  border-top: 1px solid var(--line);
+}
+.pr-good dl {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 32px 56px;
+}
+.pr-good dt {
+  font: 500 23px/1.25 var(--head);
+  letter-spacing: -0.01em;
+}
+.pr-good dd {
+  text-wrap: pretty;
+  max-width: 30em;
+  margin-top: 6px;
+  color: var(--soft);
+}
+.pr-results {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 72px;
+  margin-top: 40px;
+}
+.pr-results li {
+  padding: 26px 0 34px;
+  border-top: 1px solid var(--edge);
+}
+.pr-results li:first-child {
+  grid-column: 1 / -1;
+  padding: 34px 0 44px;
+}
+.pr .pr-results li > :first-child {
+  font-size: 25px;
+  line-height: 1.32;
+  letter-spacing: -0.01em;
+  text-wrap: pretty;
+}
+.pr .pr-results li:first-child > :first-child {
+  max-width: 24em;
+  font-size: clamp(28px, 3cqw, 40px);
+  line-height: 1.22;
+}
+.pr-results p {
+  margin-top: 12px;
+  color: var(--soft);
+}
+
+/* Case studies */
+.pr-cases {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: 64px 32px;
+  align-items: start;
+  margin-top: 42px;
+}
+.pr-case {
+  display: block;
+  grid-column: span 4;
+}
+.pr-case:first-child {
+  display: grid;
+  grid-template-columns: 7fr 5fr;
+  grid-column: 1 / -1;
+  gap: 48px;
+  align-items: center;
+}
+.pr-case:first-child:not(:has(.wr-face)) {
+  grid-template-columns: minmax(0, 40em);
+  padding-top: 32px;
+  border-top: 1px solid var(--edge);
+}
+.pr-case .wr-face {
+  height: 240px;
+  margin-bottom: 22px;
+}
+.pr-case:first-child .wr-face {
+  height: 440px;
+  margin: 0;
+}
+.pr-case:first-child .wr-move {
+  font-size: 84px;
+}
+/* Two or three in all: the smaller ones share the width. */
+.pr-case:nth-child(2):last-child,
+.pr-case:nth-child(2):nth-last-child(2),
+.pr-case:nth-child(3):last-child {
+  grid-column: span 6;
+}
+.pr-case:is(:nth-child(2):last-child, :nth-child(2):nth-last-child(2), :nth-child(3):last-child)
+  .wr-face {
+  height: 330px;
+}
+.pr-case b,
+.pr-case-words > span,
+.pr-case em,
+.pr-case small {
+  display: block;
+}
+.pr-case b {
+  font: 400 26px/1.16 var(--head);
+  letter-spacing: -0.018em;
+  text-wrap: balance;
+  transition: color 0.2s;
+}
+.pr-case:first-child b {
+  font-size: clamp(32px, 3.2cqw, 44px);
+}
+.pr-case:hover b {
+  color: var(--acc);
+}
+.pr-case-words > span {
+  margin-top: 10px;
+  color: var(--soft);
+}
+.pr-case em {
+  margin-top: 10px;
+  font-weight: 500;
+}
+.pr-case small {
+  margin-top: 14px;
+  color: var(--acc);
+  font-weight: 600;
+}
+
+/* How they work */
+.pr-how dl > div + div {
+  margin-top: 26px;
+}
+.pr-how dt {
+  font: 500 21px/1.35 var(--head);
+}
+.pr-how dd {
+  max-width: 62ch;
+  margin-top: 4px;
+  color: var(--soft);
+}
+.pr-how .wr-video {
+  margin-top: 22px;
+}
+
+/* The jobs */
+.pr-look {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  margin-top: 24px;
+}
+.pr-look span {
+  margin-right: 8px;
+  color: var(--soft);
+}
+.pr-look button {
+  min-height: 44px;
+  padding: 0 15px;
+  border-radius: 4px;
+  box-shadow: inset 0 0 0 1px var(--edge);
+}
+.pr-look button:hover {
+  background: var(--stone);
+}
+.pr-look button[aria-pressed='true'] {
+  background: var(--main);
+  color: #fff;
+}
+.pr-look em {
+  margin-left: 8px;
+  color: var(--soft);
+}
+.pr-jobs {
+  margin-top: 36px;
+}
+.pr-job {
+  display: grid;
+  grid-template-columns: 270px minmax(0, 1fr);
+  gap: 48px;
+  padding: 40px 0;
+  border-top: 1px solid var(--line);
+}
+.pr-job:last-child {
+  padding-bottom: 0;
+}
+.pr-when {
+  position: sticky;
+  top: 110px;
+  align-self: start;
+  color: var(--soft);
+  line-height: 1.5;
+}
+.pr-when :is(b, span) {
+  display: block;
+}
+.pr-when b {
+  color: var(--ink);
+  font-weight: 500;
+}
+.pr section .pr-job :is(h3, h4) {
+  font-size: 28px;
+}
+.pr-company {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  margin-top: 4px;
+  color: var(--soft);
+  font-size: 19px;
+}
+.pr-job .wr-lines {
+  max-width: 70ch;
+  margin-top: 20px;
+}
+.pr-job .wr-lines li {
+  position: relative;
+  padding: 7px 0 7px 22px;
+}
+.pr-job .wr-lines li::before {
+  content: '';
+  position: absolute;
+  top: 20px;
+  left: 0;
+  width: 9px;
+  height: 1px;
+  background: var(--ink);
+}
+
+/* What is about them */
+.pr-row {
+  display: grid;
+  grid-template-columns: 270px minmax(0, 1fr);
+  gap: 48px;
+}
+.pr-row + .pr-row {
+  margin-top: 64px;
+}
+.pr section .pr-row :is(h2, h3:first-child) {
+  font-size: 30px;
+}
+.pr-text {
+  max-width: 66ch;
+}
+.pr-text p + p {
+  margin-top: 12px;
+}
+.pr-text li + li {
+  margin-top: 6px;
+}
+.pr-studies li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 4px 24px;
+}
+.pr-studies li + li {
+  margin-top: 22px;
+}
+.pr-studies b {
+  font: 500 21px/1.35 var(--head);
+}
+.pr-studies span {
+  color: var(--soft);
+}
+.pr-skills {
+  columns: 3;
+  column-gap: 32px;
+}
+.pr-skills li {
+  padding: 4px 0;
+  break-inside: avoid;
+}
+
+/* The end */
+.pr-end {
+  padding: 84px 0 40px;
+  background: var(--main);
+  color: #fff;
+}
+.pr-end .pr-in {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 32px 64px;
+  align-items: end;
+}
+.pr-end :is(h2, h3) {
+  font-size: clamp(34px, 4cqw, 54px);
+}
+.pr-end .pr-role {
+  margin: 0;
+}
+.pr-end .wr-ways {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 32px;
+  margin-top: 20px;
+  font-size: 19px;
+}
+.pr-end a:hover {
+  color: var(--pale);
+}
+.pr-end .wr-button,
+.pr-end a.wr-button:hover {
+  background: #fff;
+  color: var(--main);
+  box-shadow: none;
+}
+.pr-end .wr-foot {
+  grid-column: 1 / -1;
+  margin-top: 20px;
+  padding-top: 14px;
+  border-top: 1px solid color-mix(in srgb, var(--pale) 30%, transparent);
+  color: var(--pale);
+}
+
+@container wr (max-width: 1120px) {
+  .pr-head nav {
+    gap: 20px;
+    font-size: 16px;
+  }
+  .pr-who {
+    padding-right: 40px;
+  }
+  .pr-glance {
+    padding-inline: 40px;
+  }
+}
+@container wr (max-width: 940px) {
+  .pr-in {
+    width: calc(100% - 40px);
+  }
+  .pr-head nav,
+  .pr-head .wr-button {
+    display: none;
+  }
+  .pr-head .pr-in {
+    height: 62px;
+  }
+  .pr-first {
+    grid-template-columns: minmax(0, 1fr);
+    min-height: 0;
+  }
+  .pr-first .pr-who.pr-who {
+    grid-column: 1;
+    padding: 40px 20px 36px;
+  }
+  .pr-photo {
+    grid-column: 1;
+    order: -1;
+    height: min(100cqw, 460px);
+  }
+  .pr-glance {
+    grid-column: 1;
+    padding: 36px 20px;
+  }
+  .pr-glance ul {
+    margin-top: 0;
+  }
+  .pr-glance li {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+  }
+  .pr-glance li > span {
+    order: 2;
+    font-size: 16px;
+  }
+  .pr-role {
+    font-size: 21px;
+  }
+  .pr-do {
+    display: none;
+  }
+  .pr-brief {
+    padding-top: 28px;
+  }
+  .pr-brief div {
+    grid-template-columns: 108px minmax(0, 1fr);
+    gap: 14px;
+  }
+  .pr section {
+    padding: 60px 0;
+  }
+  .pr .pr-good {
+    padding: 40px 0;
+  }
+  .pr-results {
+    grid-template-columns: minmax(0, 1fr);
+    margin-top: 28px;
+  }
+  .pr .pr-results li > :first-child {
+    font-size: 22px;
+  }
+  .pr-cases {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 44px;
+    margin-top: 26px;
+  }
+  .pr-cases .pr-case.pr-case {
+    display: block;
+    grid-column: 1 / -1;
+  }
+  .pr-cases .pr-case.pr-case .wr-face {
+    height: auto;
+    aspect-ratio: 4 / 3;
+    margin-bottom: 18px;
+  }
+  .pr-cases .pr-case.pr-case .wr-face.is-words {
+    aspect-ratio: 2;
+  }
+  .pr-cases .pr-case .wr-move.wr-move {
+    font-size: 48px;
+  }
+  .pr-job {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+    padding: 30px 0;
+  }
+  .pr-when {
+    position: static;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 12px;
+  }
+  .pr-row {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+  }
+  .pr-row + .pr-row {
+    margin-top: 44px;
+  }
+  .pr-skills {
+    columns: 2;
+  }
+  .pr-studies li {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+  }
+  .pr-end {
+    padding: 60px 0 32px;
+  }
+  .pr-end .pr-in {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 24px;
+    justify-items: start;
+  }
+  .pr-end .wr-foot {
+    justify-self: stretch;
+  }
+}
+@media print {
+  .wr.wr .pr-case small {
+    display: none;
+  }
+}

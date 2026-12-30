@@ -135,14 +135,12 @@ export function WebPhoto({
               <img className={styles.face} src={photo} alt="" width={40} height={40} />
               <span className={styles.lineText}>
                 <b>Show it on my page</b>
-                <small>{isOn ? 'On, once you publish.' : 'Off. Your initials stand there.'}</small>
+                <small>{isOn ? 'On, once you publish.' : 'Off.'}</small>
               </span>
               <i aria-hidden="true" />
             </label>
           ) : (
-            <p className={styles.small}>
-              A face is remembered. Without one, your initials stand there.
-            </p>
+            <p className={styles.small}>A face is remembered. The page is whole without one.</p>
           )}
           <div className={styles.photoActions}>
             <Button size="sm" disabled={isBusy} onClick={() => input.current?.click()}>

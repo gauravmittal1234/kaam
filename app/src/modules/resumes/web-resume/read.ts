@@ -1,6 +1,8 @@
 import { figureStrength, strongestLines } from '../figures';
 import { groupSkills } from '../skill-groups';
-import { safeLink, type ContactItem, type ResumeDocument } from '../types';
+import { fromTold, isTold, type ShowStory } from '../showcase';
+import { safeLink, videoLink, type VideoSite } from '../link';
+import type { ContactItem, ResumeDocument } from '../types';
 
 /**
  * A resume document, read once for the page: which lines carry a figure, when each job was, what
@@ -70,6 +72,50 @@ export interface WebArt {
   photo?: string | null;
   /** By the name of the company, as `companyKey` writes it. */
   logos?: Readonly<Record<string, string>>;
+  /** The pictures in their stories, by name. One that is not here is not drawn. */
+  pictures?: Readonly<Record<string, string>>;
+}
+export interface WebPicture {
+  src: string;
+  caption: string;
+  isTall: boolean;
+}
+/** A piece of work as the person tells it. */
+export interface WebStory {
+  id: string;
+  title: string;
+  /** One line about it: theirs, or the first sentence of what they wrote. */
+  line: string | null;
+  /** That line is said again further down, so an opened story does not begin with it. */
+  isLineTaken: boolean;
+  role: string | null;
+  when: string | null;
+  problem: string[];
+  did: string[];
+  /** Before and after, as typed or as their own words say it. */
+  result: { before: string | null; after: string; measure: string | null } | null;
+  changed: string[];
+  next: string[];
+  pictures: WebPicture[];
+  links: { text: string; href: string; kind: 'PDF' | 'Slides' | 'Sheet' | 'Link' }[];
+}
+/** A figure that says what was before and what came after, for a line drawn from one to the other. */
+export interface WebChange {
+  result: WebResult;
+  from: number;
+  to: number;
+  /** "34 days". Null when the line only says by how much it changed. */
+  was: string | null;
+  is: string;
+  unit: string | null;
+  name: string;
+}
+/** "14 stores": so many of something, few enough to be drawn one by one. */
+export interface WebCount {
+  text: string;
+  size: number;
+  what: string;
+  from: string;
 }
 export const companyKey = (name: string) => name.trim().replace(/\s+/g, ' ').toLowerCase();
 
@@ -100,10 +146,12 @@ export interface WebDoc {
   worked: string | null;
   contact: ContactItem[];
   order: WebPart[];
-  /** The summary: its first sentence, and what follows as paragraphs. */
-  opening: { title: string; first: string; rest: string[] } | null;
-  /** The strongest lines of all jobs, best first. Empty when there is too little to choose from. */
-  results: WebResult[];
+  /** The summary: all of it, and its first sentence apart from what follows. */
+  opening: { title: string; whole: string[]; first: string; rest: string[] } | null;
+  /** The strongest lines of all work, best first. Empty when there is too little to choose from. */
+  best: WebResult[];
+  changes: WebChange[];
+  counts: WebCount[];
   jobs: { title: string; items: WebJob[] } | null;
   projects: { title: string; items: WebJob[] } | null;
   studies: { title: string; items: WebStudy[] } | null;
@@ -116,8 +164,12 @@ export interface WebDoc {
     groups: { title: string | null; items: { name: string; skill: WebSkill | null }[] }[];
   } | null;
   lists: WebList[];
-  /** Told by the person with its problem, what they did and what came of it. */
-  stories: NonNullable<ResumeDocument['stories']>;
+  /** Added by the person for this page, and nothing of it worked out. */
+  intro: string | null;
+  stories: WebStory[];
+  good: { what: string; proof: string }[];
+  how: { question: string; answer: string }[];
+  video: { href: string; site: VideoSite } | null;
 }
 
 const UNIT = String.raw`(?:\s?(?:%|x\b|lakhs?\b|crores?\b|cr\b|lpa\b|k\b|mn?\b|million\b|billion\b|bn\b|per ?cent\b|[gtp]b\b)(?:\s(?:crores?|lakhs?)\b)?)`;
@@ -205,8 +257,8 @@ export function splitOpening(text: string): [string, string] {
   return [text, ''];
 }
 
-/** How many results the first screen has room for. */
-const MOST_RESULTS = 3;
+/** How many results a page has room for. */
+const MOST_RESULTS = 6;
 /** With fewer lines than this the work itself is on the first screen, and nothing is said twice. */
 const ENOUGH_LINES = 5;
 
@@ -231,13 +283,21 @@ export function readDocument(
     contact: document.contact,
     order: [],
     opening: null,
-    results: [],
+    best: [],
+    changes: [],
+    counts: [],
     jobs: null,
     projects: null,
     studies: null,
     skills: null,
     lists: [],
-    stories: document.stories ?? [],
+    intro: document.showcase?.intro || null,
+    stories: (document.showcase?.stories ?? fromTold(document.stories ?? []))
+      .filter(isTold)
+      .map((story) => storyOf(story, art.pictures ?? {})),
+    good: document.showcase?.good ?? [],
+    how: document.showcase?.how ?? [],
+    video: videoLink(document.showcase?.video ?? ''),
   };
   const names = document.sections.flatMap((section) =>
     section.kind === 'skills'
@@ -264,6 +324,7 @@ export function readDocument(
         if (!doc.opening && opening) {
           doc.opening = {
             title: section.title,
+            whole: section.paragraphs,
             first: opening,
             rest: [more, ...rest].filter(Boolean),
           };
@@ -376,8 +437,9 @@ export function readDocument(
         })),
       }));
   }
-  if (all.reduce((sum, job) => sum + job.lines.length, 0) >= ENOUGH_LINES)
-    doc.results = strongest(all).slice(0, MOST_RESULTS);
+  if (all.reduce((sum, job) => sum + job.lines.length, 0) >= ENOUGH_LINES) doc.best = bestOf(all);
+  doc.changes = changesOf(all);
+  doc.counts = countsOf(all);
   const said = doc.opening?.first ?? '';
   doc.statement =
     said && (said.length <= LONGEST_STATEMENT || !doc.headline)
@@ -395,6 +457,228 @@ export function strongest(jobs: WebJob[]): WebResult[] {
   return strongestLines(told.map((lines) => ({ points: lines.map((line) => line.text) }))).map(
     ({ job, point }) => ({ job: jobs[job] as WebJob, line: told[job]?.[point] as WebLine }),
   );
+}
+
+/** The strongest first, then every other line whose figure says what changed or how much money. */
+function bestOf(jobs: WebJob[]): WebResult[] {
+  const first = strongest(jobs);
+  const more = jobs.flatMap((job) =>
+    job.lines
+      .filter(
+        (line) =>
+          line.figure !== null &&
+          shownOf(line) !== null &&
+          (chartOf(line) !== null || /₹|\$|€|£|crore|lakh|million/i.test(line.figure)) &&
+          !first.some((known) => known.line === line),
+      )
+      .map((line) => ({ line, job })),
+  );
+  return [...first, ...more].slice(0, MOST_RESULTS);
+}
+
+const HOURS: Record<string, number> = {
+  second: 1 / 3600,
+  minute: 1 / 60,
+  hour: 1,
+  day: 24,
+  week: 168,
+  month: 730,
+  year: 8760,
+};
+/** "4 days" as hours, so that it can be drawn beside "6 hours". */
+function inHours(text: string): number | null {
+  const [, amount = '', unit = ''] =
+    /^(\d+(?:\.\d+)?)\s*(second|minute|hour|day|week|month|year)s?$/i.exec(text.trim()) ?? [];
+  const hours = HOURS[unit.toLowerCase()];
+  return hours ? Number(amount) * hours : null;
+}
+
+/** "…, which improved lead to inspection conversion": what changed is what follows the verb. */
+const CHANGED =
+  /(?:^|[\s,](?:which|that|and)\s+)(?:raised|increased|grew|improved|lifted|boosted|expanded|cut|reduced|lowered|decreased|brought(?:\sdown)?|took|moved|shortened|halved|doubled|tripled|got)\s+(?:the\s+)?/gi;
+const TIME_SPENT =
+  /,?\s+(?:in|within|over)\s+(?:(?:the\s+)?(?:first|last)\s+)?(?:a|an|one|two|three|four|five|six|\d+)\s+(?:day|week|month|quarter|year)s?$/i;
+/**
+ * What a figure measures, short enough to stand under it: "Lead to inspection conversion". Cut out
+ * of the person's line. Null when what is left is long, or is not a name.
+ */
+export function measureOf(line: WebLine, most = 64): string | null {
+  const shown = shownOf(line);
+  if (!shown) return null;
+  const whole = capital(halvesOf(line)?.came ?? line.text);
+  if (shown.words.replace(/\.$/, '') === whole.replace(/[\s.;,]+$/, '')) return null;
+  const said = shown.words.replace(/\.$/, '').replace(TIME_SPENT, '');
+  const verb = [...said.matchAll(CHANGED)].at(-1);
+  const name = capital(
+    said.slice(verb ? verb.index + verb[0].length : 0).replace(/\s+(?:up|down)$/i, ''),
+  );
+  return name.length >= 4 && name.length <= most ? name : null;
+}
+
+/** How many changes one row has room for. */
+const MOST_CHANGES = 4;
+export function changesOf(jobs: WebJob[]): WebChange[] {
+  const found = jobs.flatMap((job) =>
+    job.lines.flatMap((line): WebChange[] => {
+      const [shown, chart] = [shownOf(line), chartOf(line)];
+      if (!shown || !line.figure) return [];
+      const base = {
+        result: { line, job },
+        is: shown.main,
+        unit: shown.unit,
+        name: measureOf(line) ?? shown.words,
+      };
+      if (chart?.kind === 'grew' || chart?.kind === 'fell') {
+        const to = 100 + (chart.kind === 'grew' ? chart.by : -chart.by);
+        return [{ ...base, from: 100, to, was: null }];
+      }
+      if (!shown.from) return [];
+      const [first = '', second = ''] = line.figure.split(/\sto\s/i);
+      const [before, after] = [inHours(first), inHours(second)];
+      const span =
+        chart?.kind === 'change'
+          ? { from: chart.from, to: chart.to }
+          : before !== null && after !== null
+            ? { from: before, to: after }
+            : null;
+      if (!span || span.from <= 0) return [];
+      const isNamed = /[a-z%×]$/i.test(shown.from) || !shown.unit;
+      return [{ ...base, ...span, was: isNamed ? shown.from : `${shown.from} ${shown.unit}` }];
+    }),
+  );
+  // Those that name both ends say more than those that only say by how much.
+  return [...found.filter((one) => one.was), ...found.filter((one) => !one.was)].slice(
+    0,
+    MOST_CHANGES,
+  );
+}
+
+const COUNTED =
+  /(?<![\p{L}\d₹$€£.,%/-])(\d{1,3}(?:,\d{3})*|\d+)(\+?)\s((?:\p{L}[\p{L}/-]*\s){0,2}?\p{L}[\p{L}-]*(?:[^s\P{L}]s|eople|taff)(?:\s\p{L}[\p{L}-]*[^s\P{L}]s)?)(?![\p{L}-])/gu;
+/** Words that join, and measures of time: what stands after the number is then not its name. */
+const NOT_COUNTED =
+  /^(?:to|in|and|of|or|by|with|from|for|at|the|a|an|per|on)\b|\b(?:in|within|and|to|of|for|with|across|by|from|at|on|per|the|is|was|as|than|seconds|minutes|hours|days|weeks|months|quarters|years|rupees|dollars|points|times|hrs|mins)\b/i;
+/** The most that can be drawn one by one and still be seen as single things. */
+const MOST_DOTS = 400;
+const MOST_COUNTS = 5;
+export function countsOf(jobs: WebJob[]): WebCount[] {
+  const found = jobs.flatMap((job) =>
+    job.lines.flatMap(({ text }) =>
+      [...text.matchAll(COUNTED)].flatMap(([whole, number = '', plus = '', name = ''], at) => {
+        const size = Number(number.replaceAll(',', ''));
+        const start = [...text.matchAll(COUNTED)][at]?.index ?? 0;
+        const before = text.slice(0, start);
+        // "from 40 stores to 60 stores" is a change, "top 10 sellers" a rank, "Java 8" a name.
+        const isOther =
+          /\b(?:from|to|top|first|last|class|grade|phase|than|under|over)\s?$/i.test(before) ||
+          NAMED.test(before) ||
+          /^\sto\s\d/.test(text.slice(start + whole.length));
+        return size >= 4 &&
+          size <= MOST_DOTS &&
+          !isYear(number) &&
+          !isOther &&
+          !NOT_COUNTED.test(name)
+          ? [{ text: `${number}${plus}`, size, what: name, from: job.company ?? job.title }]
+          : [];
+      }),
+    ),
+  );
+  // The same thing counted at two jobs is shown once, at its largest.
+  const largest = found.toSorted((a, b) => b.size - a.size);
+  return largest
+    .filter((one, at) => largest.findIndex((other) => other.what === one.what) === at)
+    .slice(0, MOST_COUNTS);
+}
+
+const paragraphs = (text: string) =>
+  text
+    .split(/\n\s*\n|\n/)
+    .map((each) => each.trim())
+    .filter(Boolean);
+const kindOf = (href: string): WebStory['links'][number]['kind'] => {
+  const { hostname, pathname } = new URL(href);
+  if (/\.pdf$/i.test(pathname)) return 'PDF';
+  if (/\.(?:pptx?|key)$/i.test(pathname) || /^\/presentation\//.test(pathname)) return 'Slides';
+  if (/\.xlsx?$/i.test(pathname) || /^\/spreadsheets\//.test(pathname)) return 'Sheet';
+  return /(?:^|\.)slideshare\.net$/.test(hostname) ? 'Slides' : 'Link';
+};
+
+/** The before and after their own sentence says, when they filled in neither. */
+function resultIn(text: string): WebStory['result'] {
+  const line = { id: '', text, figure: cutFigure(text), shows: [] };
+  const [shown, chart] = [shownOf(line), chartOf(line)];
+  if (!shown || (!shown.from && !chart)) return null;
+  const unit = shown.unit && shown.unit.length <= 12 ? ` ${shown.unit}` : '';
+  return {
+    before: shown.from && (/[a-z%×]$/i.test(shown.from) ? shown.from : `${shown.from}${unit}`),
+    after: `${shown.main}${unit}`,
+    measure: null,
+  };
+}
+
+function storyOf(story: ShowStory, pictures: Readonly<Record<string, string>>): WebStory {
+  const typed = story.line.trim();
+  const source = [story.problem, story.changed, story.did].find((text) => text.trim()) ?? '';
+  const after = story.after.trim();
+  return {
+    id: `story-${story.id}`,
+    title: story.title.trim(),
+    line: typed || splitOpening(source.trim().replace(/\s+/g, ' '))[0] || null,
+    isLineTaken: !typed,
+    role: story.role.trim() || null,
+    when: story.when.trim() || null,
+    problem: paragraphs(story.problem),
+    did: paragraphs(story.did),
+    result: after
+      ? { before: story.before.trim() || null, after, measure: story.measure.trim() || null }
+      : resultIn(story.changed),
+    changed: paragraphs(story.changed),
+    next: paragraphs(story.next),
+    pictures: story.pictures.flatMap(({ id, caption, isTall }) => {
+      const src = pictures[id];
+      return src ? [{ src, caption: caption.trim(), isTall }] : [];
+    }),
+    links: story.links.flatMap(({ text, href }) => {
+      const address = safeLink(href);
+      return address
+        ? [
+            {
+              text: text.trim() || address.replace(/^https?:\/\/(?:www\.)?|\/$/g, ''),
+              href: address,
+              kind: kindOf(address),
+            },
+          ]
+        : [];
+    }),
+  };
+}
+
+const LITTLE_WORDS =
+  /^(?:about|after|again|always|because|before|being|better|could|every|first|great|having|making|people|right|small|their|there|these|thing|things|think|those|through|where|which|while|whose|would|worked|working|simple|simpler)$/i;
+/**
+ * Their introduction, with a word that also names one of their stories leading to it. A word leads
+ * to one story and a story has one word, and only stories with a picture take part.
+ */
+export function introOf(text: string, stories: readonly WebStory[]) {
+  const pieces: { text: string; story: WebStory | null }[] = [];
+  const used = new Set<WebStory>();
+  const stem = (word: string) => word.toLowerCase().replace(/(?:ies|es|s)$/, '');
+  for (const piece of text.split(/(\p{L}{5,})/u)) {
+    const story =
+      /^\p{L}{5,}$/u.test(piece) && !LITTLE_WORDS.test(piece)
+        ? stories.find(
+            (one) =>
+              !used.has(one) &&
+              one.pictures.length > 0 &&
+              one.title.split(/[^\p{L}]+/u).some((word) => stem(word) === stem(piece)),
+          )
+        : undefined;
+    if (story) used.add(story);
+    const last = pieces.at(-1);
+    if (!story && last && !last.story) last.text += piece;
+    else if (piece) pieces.push({ text: piece, story: story ?? null });
+  }
+  return pieces;
 }
 
 /** Words of everyday English that are also the name of a tool: these count only as written. */

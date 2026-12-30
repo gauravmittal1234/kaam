@@ -217,10 +217,10 @@ test('a web resume is styled under the production policy, and its PDF is made', 
   expect(headers['x-robots-tag']).toContain('noindex');
   await expect(page.getByRole('heading', { level: 1, name: 'Asha Sample' })).toBeVisible();
   // Its own stylesheet was let through.
-  const button = page.getByRole('link', { name: 'Resume PDF' });
+  const button = page.locator('#top').getByRole('link', { name: 'Resume PDF' });
   // Every design draws a line around this button; without the stylesheet it is a plain link.
   await expect(button).toHaveCSS('box-shadow', /inset$/);
-  await expect(button).toHaveCSS('min-height', '48px');
+  await expect(button).toHaveCSS('min-height', '46px');
   const file = await page.request.get(`/r/${address}/resume.pdf`);
   expect(file.headers()['content-type']).toBe('application/pdf');
   expect((await file.body()).subarray(0, 5).toString()).toBe('%PDF-');
