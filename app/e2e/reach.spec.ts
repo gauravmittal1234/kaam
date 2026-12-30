@@ -26,13 +26,11 @@ Salary: 24-32 LPA
 - SQL and experiment design
 Pay a refundable registration fee of Rs. 999 to book your interview slot.`;
 
-/** On a phone both ways in are behind one button. */
+/** Both ways in are behind one button. */
 async function openWayIn(page: Page, name: string): Promise<void> {
   const link = page.getByRole('link', { name, exact: true });
-  if ((page.viewportSize()?.width ?? 0) <= 640) {
-    await expect(link).toHaveCount(0);
-    await page.getByRole('button', { name: 'Add a job or write to a company' }).click();
-  }
+  await expect(link).toHaveCount(0);
+  await page.getByRole('button', { name: 'Add a job or write to a company' }).click();
   await link.click();
 }
 

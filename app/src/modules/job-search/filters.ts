@@ -36,6 +36,10 @@ export const SORT_LABEL: Record<JobSort, string> = {
   pay: 'Highest pay',
 };
 
+/** The country of a city as the filter writes it: "London, United Kingdom", or "Pune". */
+export const countryOf = (city: string): string =>
+  city.includes(', ') ? city.slice(city.lastIndexOf(', ') + 2) : 'India';
+
 /** The groups that take several choices. A job passes when it has any of them; skills: all. */
 export const MANY = [
   'country',

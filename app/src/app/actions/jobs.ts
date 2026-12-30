@@ -3,6 +3,7 @@
 import { revalidatePath } from 'next/cache';
 import {
   changeSearch,
+  countJobs,
   followCompany,
   lookedAtSearch,
   removeSearch,
@@ -10,6 +11,7 @@ import {
   sawFollowed,
   setFollowEmail,
   suggestJobs,
+  type Counts,
   type Suggestion,
 } from '@/modules/job-search';
 import { addOwnSkill } from '@/modules/market';
@@ -25,6 +27,13 @@ export async function suggestJobsAction(
   typed: unknown,
 ): Promise<ActionResult<{ found: Suggestion[] }>> {
   return asCandidate('jobs.suggest_failed', async () => ({ found: await suggestJobs(typed) }));
+}
+
+/** How many jobs these filters would show, and each further choice, before they are applied. */
+export async function countJobsAction(
+  query: unknown,
+): Promise<ActionResult<{ total: number; counts: Counts }>> {
+  return asCandidate('jobs.count_failed', (user) => countJobs(user.id, query));
 }
 
 export async function saveSearchAction(search: {

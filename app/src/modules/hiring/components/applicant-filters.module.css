@@ -1,84 +1,37 @@
 /* Finding somebody among many: one row over the list, one button on a phone. */
 .filters {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 8px;
-}
-.bar {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 8px;
+  min-width: 0;
 }
 .search {
   position: relative;
-  flex: 1 1 200px;
+  flex: 0 1 248px;
   min-width: 0;
 }
 .search > svg {
   position: absolute;
   z-index: 1;
-  left: 12px;
+  left: 14px;
   top: 50%;
   transform: translateY(-50%);
   color: var(--mute);
   pointer-events: none;
 }
 .search input {
-  padding-left: 36px;
+  padding-left: 38px;
   background-color: var(--surface);
 }
-.more {
-  flex: none;
-}
-.asFilters {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-}
-.asFilters svg {
-  color: var(--ind);
-}
-.asSearch {
+.onPhone {
   display: none;
-}
-@media (min-width: 961px) {
-  .search {
-    flex: 0 0 216px;
-  }
-  .search input {
-    min-height: 34px;
-    padding-block: 6px;
-    border-color: var(--edge);
-  }
-  .more {
-    min-height: 34px;
-  }
-  /* The count stands in the same line, before the search. */
-  .filters {
-    display: flex;
-    align-items: center;
-    gap: 16px;
-  }
-  .found {
-    order: -1;
-    flex-wrap: nowrap;
-    white-space: nowrap;
-  }
-}
-.more b {
-  min-width: 20px;
-  padding: 0 6px;
-  border-radius: var(--r-full);
-  background: var(--ind);
-  color: #fff;
-  font: 600 12px/20px var(--body);
-  text-align: center;
 }
 .found {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
-  gap: 4px 12px;
+  gap: 8px;
+  white-space: nowrap;
   font: var(--t-meta);
   color: var(--mute);
 }
@@ -91,40 +44,56 @@
 .found[data-busy] {
   opacity: 0.6;
 }
-.note {
-  font: var(--t-meta);
-  color: var(--mute);
+.filters > :last-child:not(:only-child, [role='status'], [role='group']) {
+  margin-left: auto;
 }
-.sheet {
-  display: grid;
-  gap: 20px;
+@media (min-width: 961px) {
+  .filters {
+    flex-wrap: nowrap;
+  }
+  .search input {
+    min-height: 36px;
+    padding-block: 6px;
+    border-color: var(--line2);
+    border-radius: var(--r-full);
+  }
 }
 /* A phone: one button in the row with the role and the stage. All of this opens from it. */
 @media (max-width: 640px) {
-  .filters,
-  .filters > .bar {
+  .filters {
     display: contents;
   }
-  .filters > .bar > :not(.more) {
+  .filters > .search,
+  .filters[data-short] > [role='group'] {
     display: none;
   }
-  .asSearch {
-    display: inline-flex;
+  .onPhone {
+    display: block;
   }
-  .asFilters {
-    display: none;
-  }
-  .filters .more {
+  .filters > [role='group'] {
     order: 3;
-    min-width: 44px;
-    min-height: 44px;
-    padding: 0 12px;
+  }
+  .filters > [role='group'] > button {
+    position: relative;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    padding: 0;
+  }
+  .filters > [role='group'] > button > span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .filters > [role='group'] > button > b {
+    position: absolute;
+    top: -6px;
+    right: -6px;
   }
   .found {
     order: 4;
     flex: 1 0 100%;
-  }
-  .found:empty {
-    display: none;
   }
 }

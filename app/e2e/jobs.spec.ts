@@ -1,7 +1,13 @@
 import { execFileSync } from 'node:child_process';
 import path from 'node:path';
 import { expect, test } from './test';
-import { closePostedRoles, expectNoSidewaysScroll, signInAsNew, openMore } from './helpers';
+import {
+  closePostedRoles,
+  expectNoSidewaysScroll,
+  isPhone,
+  openMore,
+  signInAsNew,
+} from './helpers';
 
 const APP_DIR = path.resolve(__dirname, '..');
 
@@ -35,14 +41,31 @@ test('a candidate searches every job, keeps the search, follows a company and tr
   await box.fill('product manager');
   await box.press('Enter');
   await expect(page).toHaveURL(/\/jobs\?q=product\+manager/);
-  // Each group under its own button; on a phone all of them in one drawer.
-  const isPhone = (page.viewportSize()?.width ?? 0) < 640;
-  await page.getByRole('button', { name: isPhone ? /^Filters/ : /^Pay/ }).click();
-  await page.getByRole('checkbox', { name: /^Pay is stated/ }).click();
+  // Every group is in one drawer, and nothing changes before its button is pressed.
+  await page.getByRole('button', { name: /^All filters/ }).click();
+  const sheet = page.getByRole('dialog', { name: 'All filters' });
+  await sheet.getByRole('checkbox', { name: /^Pay is stated/ }).click();
+  await expect(page).not.toHaveURL(/pay=stated/);
+  await sheet.getByRole('button', { name: /^Show \d+ jobs?$/ }).click();
+  await expect(sheet).toBeHidden();
   await expect(page).toHaveURL(/pay=stated/);
-  await page.keyboard.press('Escape');
-  const on = page.getByRole('list', { name: 'Filters that are on' });
-  await expect(on.getByRole('listitem').filter({ hasText: /stated/i })).toBeVisible();
+  if (isPhone(page)) {
+    const on = page.getByRole('list', { name: 'Filters that are on' });
+    await expect(on.getByRole('listitem').filter({ hasText: /stated/i })).toBeVisible();
+  } else {
+    // Its own pill says it. A panel is left without a change, and the keyboard is back on the pill.
+    await expect(page.getByRole('button', { name: 'Pay: Pay is stated' })).toBeVisible();
+    const place = page.getByRole('button', { name: 'Place', exact: true });
+    await place.click();
+    const panel = page.getByRole('dialog', { name: 'Place' });
+    await panel.getByRole('searchbox', { name: 'Find a country or a city' }).fill('pune');
+    await panel.getByRole('checkbox', { name: /^Pune/ }).click();
+    await expect(panel.getByRole('checkbox', { name: /^Bengaluru/ })).toHaveCount(0);
+    await page.keyboard.press('Escape');
+    await expect(panel).toBeHidden();
+    await expect(place).toBeFocused();
+    await expect(page).not.toHaveURL(/city=/);
+  }
   await expectNoSidewaysScroll(page);
 
   // Kept, and there again under its name. No email unless it is asked for.
@@ -50,7 +73,10 @@ test('a candidate searches every job, keeps the search, follows a company and tr
   const dialog = page.getByRole('dialog');
   await dialog.getByLabel('Name').fill('Product, paid');
   await dialog.getByRole('button', { name: 'Save search' }).click();
-  const kept = page.getByRole('region', { name: 'Your searches' });
+  // With room they are behind one button, with how many jobs are new.
+  const mine = page.getByRole('button', { name: /^Saved/ });
+  if ((page.viewportSize()?.width ?? 0) > 960) await mine.click();
+  const kept = page.getByRole('region', { name: 'Saved' });
   await expect(kept.getByRole('link', { name: /Product, paid/ })).toBeVisible();
 
   // A company from the directory: followed, and its page lists its jobs.

@@ -61,6 +61,16 @@ export async function suggestJobs(typed: unknown): Promise<Suggestion[]> {
   return words.success ? suggest((await getCatalogue()).open, words.data) : [];
 }
 
+/** What a search would show, for the numbers in the filters before they are applied. */
+export async function countJobs(userId: number, query: unknown) {
+  const asked = z.string().max(4000).safeParse(query);
+  if (!asked.success) throw errors.validation('Check the filters, and try again.');
+  const now = new Date();
+  const [catalogue, viewer] = await Promise.all([getCatalogue(now), getViewer(userId)]);
+  const { total, counts } = await searchAll(catalogue, fromQuery(asked.data), viewer, now);
+  return { total, counts };
+}
+
 // --- kept searches ------------------------------------------------------------------------
 
 export interface KeptSearch {

@@ -113,7 +113,8 @@ function Ask({
   wish: () => Wish | string;
   done: string;
   children: (wrong: string | null) => ReactNode;
-  also?: (keep: (wish: Wish, done: string) => void, isBusy: boolean) => ReactNode;
+  /** A second thing to do with it, such as taking it off. */
+  also?: { label: string; wish: Wish; done: string } | undefined;
 }) {
   const form = useRef<HTMLFormElement>(null);
   const [wrong, setWrong] = useState<string | null>(null);
@@ -142,7 +143,11 @@ function Ask({
         <Button type="submit" variant="primary" busy={pending}>
           Save
         </Button>
-        {also?.(keep, pending)}
+        {also ? (
+          <Button variant="ghost" disabled={pending} onClick={() => keep(also.wish, also.done)}>
+            {also.label}
+          </Button>
+        ) : null}
         <ButtonLink href="/preferences" variant="ghost">
           All preferences
         </ButtonLink>
@@ -209,16 +214,10 @@ function LeastPay({ hasMinimum }: { hasMinimum: boolean }) {
         if (minimumPayInr === null) return 'Enter pay in lakh a year, like 42 or 42.5.';
         return payProblem('year', minimumPayInr) ?? { minimumPayInr };
       }}
-      also={(keep, isBusy) =>
-        hasMinimum ? (
-          <Button
-            variant="ghost"
-            disabled={isBusy}
-            onClick={() => keep({ minimumPayInr: null }, 'Least pay taken off.')}
-          >
-            Take it off
-          </Button>
-        ) : null
+      also={
+        hasMinimum
+          ? { label: 'Take it off', wish: { minimumPayInr: null }, done: 'Least pay taken off.' }
+          : undefined
       }
     >
       {(wrong) => (

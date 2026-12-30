@@ -72,8 +72,8 @@ async function expectInView(page: Page, name: 'Saved' | 'Not for me', count: num
 
 /** Every filter is behind one button, in a drawer that stays while the list follows it. */
 async function openFilters(page: Page) {
-  await page.getByRole('button', { name: /^Filters/ }).click();
-  return page.getByRole('dialog', { name: 'Filters' });
+  await page.getByRole('button', { name: /^All filters/ }).click();
+  return page.getByRole('dialog', { name: 'All filters' });
 }
 
 // This file counts open roles: one left open by a test that stopped halfway must not count.
@@ -149,6 +149,8 @@ test('a candidate sees ranked matches with reasons, filters, saves, dismisses wi
   await expect(sheet.getByRole('radio', { name: 'Pune 2' })).not.toBeChecked();
   await expect(sheet.getByRole('radio', { name: /^Mumbai/ })).toHaveCount(0);
   await sheet.getByRole('radio', { name: /^Pune/ }).check();
+  await sheet.getByRole('button', { name: 'Show 2 jobs' }).click();
+  await expect(sheet).toBeHidden();
   await expect(page).toHaveURL(/\/matches\?.*\bcity=Pune(&|$)/);
   await expect(titles(page)).toHaveText([RANKED[2], RANKED[4]] as string[]);
   // The count on the tab is of the list as it is now.
@@ -157,11 +159,7 @@ test('a candidate sees ranked matches with reasons, filters, saves, dismisses wi
   } else {
     await expect(viewLinks(page).locator('a[aria-current]')).toHaveText(/^Fits\s*2$/);
   }
-  // The keyboard is still on the filter, though the list was made anew.
-  await expect(sheet.getByRole('radio', { name: /^Pune/ })).toBeFocused();
   await expectNoSidewaysScroll(page);
-  await sheet.getByRole('button', { name: 'Show 2 jobs' }).click();
-  await expect(sheet).toBeHidden();
   // An address with a filter that nothing fits: what to take off, and the closest jobs.
   await page.goto('/matches?city=Mumbai');
   await expect(page.getByRole('heading', { name: 'Nothing fits these filters' })).toBeVisible();
@@ -179,14 +177,22 @@ test('a candidate sees ranked matches with reasons, filters, saves, dismisses wi
   await field.fill('quillstack');
   await field.press('Enter');
   await expect(page).toHaveURL(/\bq=quillstack(&|$)/);
-  if (isPhone(page)) await sheet.getByRole('button', { name: /^Show 2/ }).click();
+  if (isPhone(page)) await page.keyboard.press('Escape');
   await expect(rows(page)).toHaveCount(2);
   sheet = await openFilters(page);
-  await sheet.getByRole('radio', { name: 'Newest first' }).check();
+  await sheet.getByRole('radio', { name: 'Newest' }).check();
+  await sheet.getByRole('button', { name: /^Show 2/ }).click();
   await expect(page).toHaveURL(/\bsort=newest(&|$)/);
   await expect(titles(page)).toHaveText([RANKED[1], RANKED[4]] as string[]);
-  await sheet.getByRole('button', { name: /^Show 2/ }).click();
-  await page.getByRole('link', { name: 'Clear', exact: true }).click();
+  if (isPhone(page)) {
+    await page.getByRole('link', { name: 'Clear', exact: true }).click();
+  } else {
+    // With room the order is said by its own pill, and the words have a way off beside the list.
+    await expect(page.getByRole('button', { name: /Sort: Newest/ })).toBeVisible();
+    await page.getByRole('link', { name: /quillstack/ }).click();
+    await expect(rows(page)).toHaveCount(7);
+    await page.goto('/matches');
+  }
   await expect(rows(page)).toHaveCount(7);
 
   // The search in the bar: jobs while typing, by any words of the title and the company.

@@ -2,179 +2,264 @@
 
 import { useRouter } from 'next/navigation';
 import { useEffect, useOptimistic, useRef, useState, useTransition } from 'react';
-import { searchApplicantsAction } from '@/app/actions/hiring';
-import { Button, Drawer, Field, Icon, SelectField } from '@/components/ui';
-import { isNarrowed, NOT_NARROWED, type NarrowChoices, type Narrowing } from '../narrow';
+import { countApplicantsAction, searchApplicantsAction } from '@/app/actions/hiring';
+import { reach } from '@/components/forms';
+import {
+  Button,
+  Field,
+  FilterRow,
+  Icon,
+  SortPill,
+  type FilterCounts,
+  type FilterGroup,
+  type Filtering,
+  type FilterPart,
+  type Picked,
+} from '@/components/ui';
+import {
+  APPLICANT_SORTS,
+  isNarrowed,
+  narrowingQuery,
+  NOT_NARROWED,
+  type NarrowChoices,
+} from '../narrow';
 import { applicantsHref, type ApplicantsPlace } from './applicants-place';
 import styles from './applicant-filters.module.css';
 
 /** Long enough to finish a word. */
 const PAUSE_MS = 350;
 
-const SORT_LABEL = {
-  waiting: 'Waiting for you first',
-  newest: 'Newest first',
-  years: 'Most years first',
-} as const;
+const SORT: FilterGroup = {
+  key: 'sort',
+  legend: 'Sort by',
+  kind: 'one',
+  usual: ['waiting'],
+  isFixed: true,
+  hasNoCounts: true,
+  options: [
+    { value: 'waiting', label: 'Waiting for you' },
+    { value: 'newest', label: 'Newest' },
+    { value: 'years', label: 'Most years' },
+  ],
+};
+
+interface RoleChoice {
+  roleId: number;
+  title: string;
+  isOpen: boolean;
+  total: number;
+}
+const one = (value: string | number | null) => (value === null ? [] : [String(value)]);
+const toPicked = ({ roleId, narrowing }: ApplicantsPlace): Picked => ({
+  role: one(roleId),
+  years: one(narrowing.minYears),
+  city: one(narrowing.city),
+  notice: one(narrowing.maxNotice),
+  answer: narrowing.answer ? [`${narrowing.answer.questionId}.${narrowing.answer.value}`] : [],
+  sort: [narrowing.sort],
+});
+function fromPicked(picked: Picked, place: ApplicantsPlace): ApplicantsPlace {
+  const number = (key: string) => (picked[key]?.[0] ? Number(picked[key][0]) : null);
+  const roleId = number('role');
+  const [questionId, value] = picked.answer?.[0]?.split('.') ?? [];
+  return {
+    ...place,
+    roleId,
+    narrowing: {
+      ...place.narrowing,
+      minYears: number('years'),
+      city: picked.city?.[0] ?? null,
+      maxNotice: number('notice'),
+      // An answer belongs to the questions of one role.
+      answer:
+        questionId && value && roleId === place.roleId
+          ? { questionId: Number(questionId), value }
+          : null,
+      sort: APPLICANT_SORTS.find((sort) => sort === picked.sort?.[0]) ?? 'waiting',
+    },
+  };
+}
+
+function partsOf(roles: RoleChoice[], choices: NarrowChoices): FilterPart[] {
+  const promptOf = (value: string) =>
+    choices.answers.find(({ questionId }) => value.startsWith(`${questionId}.`))?.prompt;
+  const shared = 'Finds only people who shared it.';
+  return [
+    {
+      name: 'Role',
+      groups: [
+        {
+          key: 'role',
+          legend: 'Role',
+          kind: 'one',
+          any: 'All roles',
+          nameOf: () => 'This role',
+          options: roles.map((role) => ({
+            value: String(role.roleId),
+            label: `${role.title}${role.isOpen ? '' : ', closed'}`,
+            short: role.title,
+          })),
+        },
+      ],
+    },
+    {
+      name: 'Experience',
+      groups: [
+        {
+          key: 'years',
+          legend: 'Years of experience',
+          kind: 'one',
+          any: 'Any experience',
+          nameOf: (value) => `${value} years or more`,
+          options: choices.years,
+        },
+      ],
+    },
+    {
+      name: 'City',
+      note: shared,
+      groups: [
+        { key: 'city', legend: 'City', kind: 'one', any: 'Any city', options: choices.cities },
+      ],
+    },
+    {
+      name: 'Notice',
+      note: shared,
+      groups: [
+        {
+          key: 'notice',
+          legend: 'Notice period',
+          kind: 'one',
+          any: 'Any notice period',
+          nameOf: (value) => `Up to ${value} days`,
+          options: choices.notice,
+        },
+      ],
+    },
+    {
+      name: 'Answers',
+      groups: [
+        {
+          key: 'answer',
+          legend: 'What they answered',
+          kind: 'one',
+          any: 'Any answer',
+          sectionOf: promptOf,
+          options: choices.answers.flatMap(({ questionId, choices: given }) =>
+            given.map((choice) => ({ ...choice, value: `${questionId}.${choice.value}` })),
+          ),
+        },
+      ],
+    },
+  ];
+}
+const countsOf = (roles: RoleChoice[], choices: NarrowChoices): FilterCounts => {
+  const by = (options: { value: string; count: number }[]) =>
+    Object.fromEntries(options.map(({ value, count }) => [value, count]));
+  return {
+    role: by(roles.map(({ roleId, total }) => ({ value: String(roleId), count: total }))),
+    years: by(choices.years),
+    city: by(choices.cities),
+    notice: by(choices.notice),
+    answer: by(
+      choices.answers.flatMap(({ questionId, choices: given }) =>
+        given.map(({ value, count }) => ({ value: `${questionId}.${value}`, count })),
+      ),
+    ),
+  };
+};
 
 /**
- * Finding somebody among many: a search over what they sent, the few facts that can be compared,
- * and the order. The facts and the order are behind one button; on a phone the search is too.
+ * Finding somebody among many: a search over what they sent, the role, the few facts that can be
+ * compared, and the order. On a phone all of it is behind one button.
  */
 export function ApplicantFilters({
   place,
+  roles,
   choices,
   shown,
   everyone,
+  isRoleOnly,
 }: {
   place: ApplicantsPlace;
+  roles: RoleChoice[];
   choices: NarrowChoices;
   /** How many the list or the board has now. */
   shown: number;
   everyone: number;
+  /** Too few people to search or to put in order. */
+  isRoleOnly: boolean;
 }) {
   const router = useRouter();
-  const [isOpen, setOpen] = useState(false);
   const [isPending, start] = useTransition();
-  // What was chosen shows at once; the list follows.
-  const [chosen, setChosen] = useOptimistic(place.narrowing);
-  const go = (change: Partial<Narrowing>) => {
-    const narrowing = { ...chosen, ...change };
+  // What was applied shows at once; the list follows.
+  const [chosen, setChosen] = useOptimistic(place);
+  const go = (next: ApplicantsPlace) => {
     start(async () => {
-      setChosen(narrowing);
-      if (narrowing.words !== chosen.words) await searchApplicantsAction(narrowing.words);
+      setChosen(next);
+      const { words } = next.narrowing;
+      if (words !== chosen.narrowing.words) await searchApplicantsAction(words);
       start(() => {
-        router.replace(applicantsHref({ ...place, narrowing }), { scroll: false });
+        router.replace(applicantsHref(next), { scroll: false });
         router.refresh();
       });
     });
   };
-
-  const { sort, minYears, city, maxNotice, answer } = chosen;
-  const setCount = [minYears, city, maxNotice, answer].filter((value) => value !== null).length;
-  const facts = (
-    <>
-      <Pick
-        label="Years of experience"
-        any="Any years"
-        value={minYears === null ? '' : String(minYears)}
-        choices={choices.years}
-        named={(value) => `${value} years or more`}
-        onPick={(value) => go({ minYears: value ? Number(value) : null })}
-      />
-      <Pick
-        label="City"
-        any="Any city"
-        value={city ?? ''}
-        choices={choices.cities}
-        named={(value) => value}
-        onPick={(value) => go({ city: value || null })}
-      />
-      <Pick
-        label="Notice period"
-        any="Any notice period"
-        value={maxNotice === null ? '' : String(maxNotice)}
-        choices={choices.notice}
-        named={(value) => `Up to ${value} days`}
-        onPick={(value) => go({ maxNotice: value ? Number(value) : null })}
-      />
-      {choices.answers.length > 0 || answer ? (
-        <SelectField
-          label="An answer"
-          name="answer"
-          value={answer ? `${answer.questionId}.${answer.value}` : ''}
-          data-on={answer !== null || undefined}
-          onChange={(event) => {
-            const [questionId, value] = event.target.value.split('.');
-            go({ answer: questionId && value ? { questionId: Number(questionId), value } : null });
-          }}
-        >
-          <option value="">Any answer</option>
-          {choices.answers.map((question) => (
-            <optgroup key={question.questionId} label={question.prompt}>
-              {question.choices.map((choice) => (
-                <option key={choice.value} value={`${question.questionId}.${choice.value}`}>
-                  {choice.label} ({choice.count})
-                </option>
-              ))}
-            </optgroup>
-          ))}
-        </SelectField>
-      ) : null}
-      <SelectField
-        label="Order"
-        name="sort"
-        value={sort}
-        onChange={(event) => go({ sort: event.target.value as Narrowing['sort'] })}
-      >
-        {Object.entries(SORT_LABEL).map(([value, label]) => (
-          <option key={value} value={value}>
-            {label}
-          </option>
-        ))}
-      </SelectField>
-    </>
-  );
-  const isLeftOut = city !== null || maxNotice !== null;
+  const { words } = chosen.narrowing;
+  const search = (typed: string) =>
+    go({ ...chosen, narrowing: { ...chosen.narrowing, words: typed } });
+  const parts = partsOf(roles, choices);
+  const filtering: Filtering = {
+    picked: toPicked(chosen),
+    counts: countsOf(roles, choices),
+    total: shown,
+    noun: ['person', 'people'],
+    isPending,
+    countFor: async (picked) => {
+      const { roleId, stage, view, narrowing } = fromPicked(picked, chosen);
+      const found = await reach(() =>
+        countApplicantsAction({
+          roleId,
+          stage: view === 'list' ? stage : null,
+          narrowing: Object.fromEntries(narrowingQuery(narrowing)),
+        }),
+      );
+      return found.ok ? found : null;
+    },
+    onApply: (picked) => go(fromPicked(picked, chosen)),
+  };
   return (
-    <div data-testid="applicant-filters" className={styles.filters}>
-      <div className={styles.bar}>
-        <Search words={chosen.words} onSearch={(words) => go({ words })} />
-        <Button
-          className={styles.more}
-          aria-haspopup="dialog"
-          aria-label="Search and filters"
-          onClick={() => setOpen(true)}
-        >
-          <span className={styles.asSearch}>
-            <Icon name="search" />
-          </span>
-          <span className={styles.asFilters}>
-            <Icon name="sliders" size="sm" />
-            Filters
-          </span>
-          {setCount > 0 ? <b>{setCount}</b> : null}
-        </Button>
-      </div>
+    <div
+      data-testid="applicant-filters"
+      className={styles.filters}
+      data-short={isRoleOnly || undefined}
+    >
+      {isRoleOnly ? null : <Search words={words} onSearch={search} />}
+      <FilterRow
+        label="Filters"
+        parts={isRoleOnly ? parts.slice(0, 1) : parts}
+        {...(isRoleOnly ? {} : { sort: SORT })}
+        filtering={filtering}
+      >
+        <div className={styles.onPhone}>
+          <Search words={words} onSearch={search} />
+        </div>
+      </FilterRow>
       <p className={styles.found} role="status" data-busy={isPending || undefined}>
         {isNarrowed(place.narrowing) ? (
           <>
             <span>
               <b>{shown}</b> of {everyone} people
             </span>
-            <Button size="sm" variant="quiet" onClick={() => go({ ...NOT_NARROWED, sort })}>
-              Clear
-            </Button>
+            {words ? (
+              <Button size="sm" variant="quiet" onClick={() => search('')}>
+                Clear search
+              </Button>
+            ) : null}
           </>
         ) : null}
       </p>
-      <Drawer
-        title="Search and filters"
-        isOpen={isOpen}
-        onClose={() => setOpen(false)}
-        actions={
-          <>
-            <Button variant="primary" busy={isPending} onClick={() => setOpen(false)}>
-              {shown === 0 ? 'Nobody fits' : `Show ${shown} ${shown === 1 ? 'person' : 'people'}`}
-            </Button>
-            <Button
-              variant="quiet"
-              disabled={setCount === 0 && sort === 'waiting'}
-              onClick={() => go({ ...NOT_NARROWED, words: chosen.words })}
-            >
-              Clear all
-            </Button>
-          </>
-        }
-      >
-        <div className={styles.sheet}>
-          <Search words={chosen.words} onSearch={(words) => go({ words })} />
-          {facts}
-          {isLeftOut ? (
-            <p className={styles.note}>City and notice period find only people who shared them.</p>
-          ) : null}
-        </div>
-      </Drawer>
+      {isRoleOnly ? null : <SortPill sort={SORT} filtering={filtering} />}
     </div>
   );
 }
@@ -247,43 +332,5 @@ function Search({ words, onSearch }: { words: string; onSearch: (words: string) 
         }}
       />
     </form>
-  );
-}
-
-/** One fact to choose by. Left out when it cannot tell these people apart. */
-function Pick({
-  label,
-  any,
-  value,
-  choices,
-  named,
-  onPick,
-}: {
-  label: string;
-  any: string;
-  value: string;
-  choices: NarrowChoices['years'];
-  /** For a choice that is on and no longer one of them. */
-  named: (value: string) => string;
-  onPick: (value: string) => void;
-}) {
-  if (choices.length === 0 && value === '') return null;
-  const isListed = value === '' || choices.some((choice) => choice.value === value);
-  return (
-    <SelectField
-      label={label}
-      name={label}
-      value={value}
-      data-on={value !== '' || undefined}
-      onChange={(event) => onPick(event.target.value)}
-    >
-      <option value="">{any}</option>
-      {isListed ? null : <option value={value}>{named(value)}</option>}
-      {choices.map((choice) => (
-        <option key={choice.value} value={choice.value}>
-          {choice.label}
-        </option>
-      ))}
-    </SelectField>
   );
 }

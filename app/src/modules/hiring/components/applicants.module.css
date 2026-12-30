@@ -16,18 +16,18 @@
   min-width: 0;
 }
 .choose {
-  display: contents;
+  display: none;
 }
 .stages {
   flex: 1 1 0;
 }
-/* With room the head is one line on the white deck: the two ways to look, the role they applied
-   for, and what can be done with them. Under it, on the ground: the stages and the search. */
+/* With room the head is one line on the white deck: the two ways to look, the stages, and what
+   else there is. The search and the filters are under it, on the ground. */
 @media (min-width: 961px) {
   .bar {
     position: relative;
     isolation: isolate;
-    gap: 10px 12px;
+    gap: 10px 16px;
     margin-top: -24px;
   }
   .bar > div:first-child {
@@ -37,39 +37,19 @@
     bottom: auto;
     height: 48px;
   }
-  .bar > .choose {
-    display: block;
-    order: 0;
-    margin-left: auto;
+  .bar > .stages {
+    padding-left: 18px;
+    border-left: 1px solid var(--line2);
+  }
+  .bar > .stages a {
+    min-height: 32px;
   }
   .bar [data-page-actions] {
     order: 1;
-    margin-left: 0;
-  }
-  .bar::after {
-    content: '';
-    order: 2;
-    flex-basis: 100%;
-    height: 0;
-    margin-top: -10px;
-  }
-  .bar > .stages {
-    order: 3;
-    flex: 1 1 0;
-  }
-  .bar > [data-testid='applicant-filters'] {
-    order: 4;
-    flex: 0 0 auto;
-  }
-  .bar > [data-testid='applicant-filters']:nth-child(3) {
     margin-left: auto;
   }
-  .choose select {
-    min-height: 36px;
-    padding-block: 6px;
-    border-color: var(--line2);
-    border-radius: var(--r-full);
-    font-weight: 600;
+  .bar > [data-testid='applicant-filters'] {
+    order: 2;
   }
 }
 /* What they do and for how long, then their idea, which is what they are chosen by. */
