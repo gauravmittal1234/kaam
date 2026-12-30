@@ -17,6 +17,7 @@ import { WebhookNotify } from '@/adapters/notify/webhook';
 import { OffLlm, offPort } from '@/adapters/off';
 import { NoPayData } from '@/adapters/pay-data/none';
 import { DevPayments } from '@/adapters/payments/dev-payments';
+import { DevPayouts } from '@/adapters/payouts/dev-payouts';
 import { RazorpayPayments } from '@/adapters/payments/razorpay';
 import { LocalStorage } from '@/adapters/storage/local-storage';
 import { LiveJobFeed } from '@/adapters/job-feed/live';
@@ -220,6 +221,16 @@ export function buildPorts(config: Config): Ports {
           throw new Error(`Unknown payments adapter: ${String(name satisfies never)}`);
       }
     })(adapters.payments),
+    payouts: ((name) => {
+      switch (name) {
+        case 'fake':
+          return new DevPayouts();
+        case 'off':
+          return offPort<Ports['payouts']>('payouts');
+        default:
+          throw new Error(`Unknown payouts adapter: ${String(name satisfies never)}`);
+      }
+    })(adapters.payouts),
     // No licensed pay source exists yet. A real one gets a name in config and a case here.
     payData: new NoPayData(),
     storage: ((name) => {

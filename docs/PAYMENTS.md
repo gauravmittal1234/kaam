@@ -80,35 +80,52 @@ open row for each kind and reference:
 
 - `paid_no_pass`: we were told of a payment 15 minutes ago or more, and the records show no money.
 - `refund_failed`: a refund, of a pass or a session, was refused or failed afterwards.
-- `payout_failed`: kept for money we pay out. Nothing writes it yet.
+- `payout_failed`: a payout to an insider was refused, came back, or the service could not be reached.
 
 A problem that comes right is settled by itself. Otherwise staff press "Send it again" or "Look
 again", or settle it after looking in the dashboard. "Sent back by hand" is written in the ledger,
-so that the worker does not send the money a second time.
+so that the worker does not send the money a second time. A payout works the same way.
 
-## Where a payout to an insider would hook in
+## Paying insiders
 
-Not built. These places are open to it:
+Built, with a stand-in for the payout service. Decisions 870 to 880.
 
-1. **The ledger** (`modules/ledger`). `insider_payable` holds what each insider is owed. A payout is
-   a new kind of entry: `insider_payable` up, `gateway` (or a bank account of its own) down, with a
-   reference such as `payout:12`.
-2. **The payments port** (`ports/payments.ts`). Add the call that sends a payout. A notice already
-   has a `kind`, `payment` or `refund_failed`; add the payout kinds there and in the Razorpay adapter.
-3. **Notices** (`acceptPaymentNotice` in `modules/insiders/payment-news.ts`). It branches on `kind`,
-   then on the first word of the reference. The route passes a handler for each word (`others`).
-4. **Problems** (`modules/payment-problems`). Call `noteProblem('payout_failed', 'payout:12', ...)`,
-   and `settleProblem` when it went.
-5. **Trying again** (`retryPaymentAction` in `(staff)/actions.ts`). Add `payout` to `fixers`. The page
-   shows the button for passes only (`isPass` in `staff/plans/page.tsx`), so widen that as well.
-   "Sent by hand" writes a refund in the ledger: a payout needs its own entry there first.
+1. A session settles: `insider_payable` holds the insider's part.
+2. The insider gives a UPI ID or a bank account on `/insiders/earnings`. It is sealed (`token-box`),
+   and usable a day later.
+3. The worker (`runPayouts`, in the insiders upkeep) runs each minute. From 10:00 am on Monday it
+   writes one payout for each insider with settled money, and moves it in the ledger from
+   `insider_payable` to `payouts_due`, in one transaction. Then it calls the port.
+4. The port (`src/ports/payouts.ts`) is asked with the reference `payout:12`. Asked twice, it must
+   answer about the same payout: a real adapter has to keep to that.
+5. Arrived: `payouts_due` to `gateway`, and the sealed copy is erased. Failed: back to
+   `insider_payable`, an email, and a row in `payment_problems`.
+
+Staff see who is owed what, and every payout, at `/staff/insiders?show=payouts`. "Send it now" does
+not wait for Monday. Failed ones are on `/staff/plans` with the other payments that need a person.
+
+| Setting                | Means                                                                         |
+| ---------------------- | ----------------------------------------------------------------------------- |
+| `PAYOUTS_ADAPTER`      | `fake` in development and tests, `off` in production. `fake` is refused there |
+| `PAYOUTS_LIVE`         | Real payouts need `yes`, besides a real service and `PAYMENTS_LIVE=yes`       |
+| `TOKEN_ENCRYPTION_KEY` | Without it no payout details can be saved                                     |
+
+Try a refusal: a UPI ID that starts with `refused` is refused by the stand-in.
+
+### Before real payouts
+
+- a registered company, and an account with a service that pays out;
+- the answers of the accountant and the lawyer in `docs/PENDING.md` (tax held back, PAN, holding
+  money for others). Rolish collects no PAN and holds no tax back today, so nothing real may go out;
+- an adapter for that service behind the port, with its notices, tried in its test mode;
+- money in the payout account before each Monday.
 
 ## Before real money
 
 Real keys are refused unless `PAYMENTS_LIVE=yes`, and need the webhook secret. Before that:
 
 - the founder's yes, and Razorpay's approval of the website and of selling these sessions;
-- a decision on how insiders are paid, and advice on holding money meant for them;
+- "Before real payouts" above, or insiders earn money that cannot be sent;
 - the live keys limited to the server's address in the dashboard;
 - somebody who looks at `/staff/plans` every working day;
 - Money kept in the Razorpay balance for refunds. Razorpay keeps its fee (₹45 on a ₹1,500 test

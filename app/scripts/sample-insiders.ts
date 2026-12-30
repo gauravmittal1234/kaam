@@ -48,6 +48,7 @@ export const SAMPLE_INSIDERS = [
       topics: ['team', 'career', 'practice'],
       languages: ['en', 'hi', 'bn'],
       sessionMinutes: [20, 45],
+      prices: { 20: 40_000, 45: 100_000 },
     },
     weekly: weekend,
   },

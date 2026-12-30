@@ -1,5 +1,6 @@
 import { inSqlTransaction, lockKey, sqlPool } from '@/lib/db/tx';
 import { registerAddressHold, registerEraseStep, runForPerson } from '@/modules/account-deletion';
+import { payLastTime } from './payouts';
 import { lockInsider } from './profile';
 import { forgetWordsOfClosed, isStillOwed, stopProfile } from './queries';
 import { cancelAllOf, cancelBookingsOf } from './sessions';
@@ -26,7 +27,11 @@ registerEraseStep('insiders', async ({ userId, closedAt }) => {
     await cancelAllOf(id, 'insider_cancelled', closedAt);
   }
   await cancelBookingsOf(userId, closedAt);
+  await payLastTime(userId, closedAt);
   await runForPerson(userId, [
+    'DELETE FROM insider_payout_details WHERE user_id = $1',
+    'DELETE FROM insider_session_notes WHERE user_id = $1',
+    `UPDATE insider_payouts SET shown = '', updated_at = now() WHERE user_id = $1`,
     `UPDATE insider_profiles SET first_name = 'Former insider', role_title = '', about = '', updated_at = now()
      WHERE user_id = $1`,
     `DELETE FROM insider_availability WHERE insider_profile_id IN

@@ -1,4 +1,7 @@
-/* The ground of the sign-in page: free is said on it, and the two passes float over it. */
+/*
+ * The website's price page in the app: three plans on one field, made of the two pieces of the
+ * logo. Under the tray every card has the same lines, so names, prices and buttons stand level.
+ */
 .back {
   display: inline-flex;
   align-items: center;
@@ -14,152 +17,243 @@
   color: var(--ink2);
 }
 .stage {
+  --sheet: #ffcb4d;
   position: relative;
   isolation: isolate;
   display: grid;
-  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr) minmax(0, 1fr);
-  align-items: start;
-  gap: 20px;
-  padding: 40px 40px 48px;
-  border-radius: 28px;
-  background: var(--ind);
-  color: #fff;
-  overflow: hidden;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.36fr);
+  grid-template-rows: auto 1fr;
+  align-items: end;
+  gap: 28px 16px;
+  padding: 36px 32px 0;
 }
-.stage::before,
-.stage::after {
-  content: '';
+.field {
   position: absolute;
   z-index: -1;
+  inset: 0 0 120px;
+  border-radius: 28px;
+  background: var(--ind);
+  overflow: hidden;
 }
-.stage::before {
-  top: 0;
+.field::before,
+.field::after {
+  content: '';
+  position: absolute;
+}
+.field::before {
+  top: -30%;
   left: 0;
-  width: 54%;
-  height: 52%;
+  width: 62%;
+  height: 112%;
   border-radius: 0 999px 999px 0;
   background: var(--ind-deep);
 }
-.stage::after {
+.field::after {
   right: 0;
   bottom: 0;
-  width: 280px;
+  width: 300px;
   aspect-ratio: 1;
   border-radius: 100% 0 0;
   background: var(--mar);
 }
-.stage ul {
-  list-style: none;
-  margin: 0;
-  padding: 0;
+.stage[data-audience='hiring'] .field {
+  background: var(--ink);
 }
-.start {
-  align-self: stretch;
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  gap: 40px;
+.stage[data-audience='hiring'] .field::before {
+  left: auto;
+  right: 0;
+  width: 46%;
+  border-radius: 999px 0 0 999px;
+  background: var(--ind);
 }
-.start h1 {
-  max-width: 10ch;
-  font: 600 36px/44px var(--disp);
-  letter-spacing: -0.03em;
+.stage[data-audience='hiring'] .field::after {
+  right: auto;
+  left: 0;
+  border-radius: 0 100% 0 0;
 }
-.start h2 {
-  font: var(--t-section);
+.stage h1 {
+  grid-column: 1 / 3;
+  align-self: start;
+  font: 600 44px/48px var(--disp);
+  letter-spacing: -0.035em;
+  color: #fff;
 }
-.start ul {
-  margin: 12px 0;
+.tabs {
+  display: none;
 }
-.start li {
-  display: grid;
-  grid-template-columns: 56px minmax(0, 1fr);
-  align-items: baseline;
-}
-.start li b {
-  font: 600 24px/36px var(--disp);
-  letter-spacing: -0.02em;
-  font-variant-numeric: tabular-nums;
-}
-.start section > p {
-  color: var(--ind-band);
-}
-.pass {
-  padding: 24px;
-  border-radius: 20px;
+.card {
+  grid-row: 2;
+  padding: 12px 12px 24px;
+  border-radius: 24px;
   background: var(--surface);
   color: var(--ink);
-  box-shadow: 0 20px 48px rgb(17 19 41 / 0.28);
+  box-shadow:
+    0 0 0 1px var(--line),
+    0 32px 56px -28px rgb(8 9 40 / 0.45);
 }
-/* The longer one stands a step lower, as the cards on the sign-in page do. */
-.pass + .pass {
-  margin-top: 32px;
+.card[data-tone='long'] {
+  grid-column: 3;
+  grid-row: 1 / 3;
+  padding: 16px 16px 24px;
+  background: var(--mar);
+  box-shadow: 0 36px 64px -28px rgb(8 9 40 / 0.6);
 }
-.pass h2 {
+.tray {
+  display: flex;
+  align-items: flex-end;
+  gap: 16px;
+  padding: 16px;
+  border-radius: 14px;
+  background: var(--ink);
+  color: #fff;
+}
+.months {
+  flex: none;
+  display: flex;
+  justify-content: space-between;
+}
+.months > div {
+  display: grid;
+  grid-template-columns: repeat(5, 18px);
+  align-content: start;
+  gap: 4px 3px;
+}
+/* One page: a heading and two lines of words. */
+.months i {
+  --words: #8a8ea3;
+  height: 22px;
+  border-radius: 2px;
+  background:
+    linear-gradient(var(--words), var(--words)) 22% 20% / 44% 10% no-repeat,
+    linear-gradient(var(--words), var(--words)) 50% 48% / 64% 5% no-repeat,
+    linear-gradient(var(--words), var(--words)) 50% 68% / 64% 5% no-repeat,
+    #fff;
+}
+.months i:nth-child(5) {
+  margin-bottom: 6px;
+}
+.months i:nth-child(-n + 5) {
+  height: 22px;
+}
+.months i[data-pass] {
+  --words: #6b4f08;
+  background-color: var(--sheet);
+}
+/* For a team each one is a role: a person on a card. */
+.stage[data-audience='hiring'] .months i {
+  border-radius: 5px;
+  background:
+    radial-gradient(circle at 50% 33%, var(--words) 0 22%, transparent 24%),
+    linear-gradient(var(--words), var(--words)) 50% 76% / 56% 9% no-repeat,
+    #fff;
+}
+.stage[data-audience='hiring'] .months i[data-pass] {
+  --words: #2b2eb4;
+  background-color: #b9bcf8;
+}
+.months em {
+  grid-column: 1 / -1;
+  margin-top: 4px;
+  font: var(--t-meta);
+  color: var(--ind-band);
+}
+.tray p {
+  font: var(--t-body);
+}
+.tray b {
+  display: block;
+  font: 600 36px/40px var(--disp);
+  letter-spacing: -0.03em;
+}
+.tray small {
+  display: block;
+  font: var(--t-meta);
+  color: var(--ind-band);
+}
+.card[data-tone='long'] .tray {
+  display: block;
+}
+.card[data-tone='long'] .tray p {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  column-gap: 14px;
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid #3a3d5c;
+}
+.card[data-tone='long'] .tray b {
+  grid-row: 1 / 3;
+  font-size: 44px;
+  line-height: 48px;
+}
+.card > :not(.tray) {
+  margin-inline: 12px;
+}
+.card h2 {
+  margin-top: 16px;
   font: var(--t-section);
 }
 .price {
-  display: block;
-  margin-top: 16px;
-  font: 600 36px/44px var(--disp);
-  letter-spacing: -0.03em;
+  font: 600 44px/56px var(--disp);
+  letter-spacing: -0.04em;
   font-variant-numeric: tabular-nums;
 }
-.pass header p,
-.once {
-  font: var(--t-meta);
-  color: var(--mute);
+.term {
+  color: var(--ink2);
 }
-.pass ul {
-  margin: 20px 0 16px;
+.card[data-tone='long'] .term {
+  color: var(--ink);
 }
-.pass li {
+.act {
   display: grid;
-  grid-template-columns: 80px minmax(0, 1fr);
   align-items: center;
-  min-height: 48px;
-  border-top: 1px solid var(--line);
+  min-height: 44px;
+  margin-block: 16px 12px;
 }
-.pass li b {
-  font: 600 24px/32px var(--disp);
-  letter-spacing: -0.02em;
-  font-variant-numeric: tabular-nums;
-  color: var(--ind);
+.act button {
+  min-height: 44px;
 }
-.pass li span {
-  font: var(--t-label);
-}
-.later {
-  font: var(--t-label);
-}
-.once {
-  margin-top: 12px;
-}
-
-/* ---- always free ---- */
-.always {
-  position: relative;
-  isolation: isolate;
-  padding: 32px 40px 36px;
-  border-radius: 28px;
+.card[data-tone='long'] .act button {
+  border-color: var(--ink);
   background: var(--ink);
   color: #fff;
-  overflow: hidden;
 }
-.always::after {
-  content: '';
-  position: absolute;
-  z-index: -1;
-  top: 0;
-  right: 0;
-  width: 160px;
-  aspect-ratio: 1;
-  border-radius: 0 0 0 100%;
-  background: #23264a;
+.card[data-tone='long'] .act button:hover {
+  background: var(--ink2);
+}
+.quiet {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font: var(--t-label);
+}
+.card ul {
+  list-style: none;
+  padding: 0;
+  margin-block: 0;
+}
+.card li {
+  display: flex;
+  gap: 10px;
+  padding: 4px 0;
+}
+.card li b {
+  min-width: 28px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---- what stays free ---- */
+.always {
+  padding: 32px;
+  border-radius: 28px;
+  background: var(--mar);
+  color: var(--ink);
 }
 .always > h2 {
-  font: 600 24px/32px var(--disp);
-  letter-spacing: -0.01em;
+  font: 600 28px/36px var(--disp);
+  letter-spacing: -0.02em;
 }
 .always > ul {
   list-style: none;
@@ -167,82 +261,167 @@
   padding: 0;
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 20px 40px;
+  gap: 24px 32px;
 }
 .always > ul[data-count='4'] {
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.always li {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.always li > svg {
+  flex: none;
+  width: 48px;
+  height: 48px;
+  padding: 12px;
+  border-radius: 14px;
+  background: var(--ink);
+  color: #ffcb4d;
 }
 .always h3 {
   font: var(--t-row);
-}
-.always li p {
-  color: var(--ind-band);
 }
 
 @media (max-width: 1080px) {
   .stage {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   }
-  .start {
+  .card,
+  .card[data-tone='long'] {
+    grid-row: auto;
+    grid-column: auto;
+  }
+  .card[data-tone='long'] {
     grid-column: 1 / -1;
   }
-  .start h1 {
-    max-width: none;
+  .card[data-tone='long'] .months {
+    justify-content: flex-start;
+    gap: 40px;
   }
-  .always > ul,
-  .always > ul[data-count='4'] {
-    grid-template-columns: 1fr 1fr;
+  .always > ul {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
-@media (max-width: 640px) {
+/* One plan at a time, its price first and the drawing under the button. */
+@media (max-width: 720px) {
   .stage {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 16px;
-    padding: 24px 16px;
+    display: block;
+    padding: 20px 12px 0;
+  }
+  .field {
     border-radius: 24px;
   }
-  /* As tall as the words on it, however many lines they take. */
-  .stage::before {
-    display: none;
+  .field::before {
+    top: -120px;
+    width: 84%;
+    height: 420px;
   }
-  .start::before {
-    content: '';
-    position: absolute;
-    z-index: -1;
-    inset: -24px 8% -4px -16px;
-    border-radius: 0 999px 999px 0;
+  .field::after {
+    width: 160px;
+  }
+  .stage h1 {
+    padding-inline: 8px;
+    font-size: 32px;
+    line-height: 36px;
+  }
+  .tabs {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 4px;
+    margin: 16px 0 12px;
+    padding: 4px;
+    border-radius: 18px;
+    background: var(--ink);
+    color: #fff;
+  }
+  .stage[data-audience='hiring'] .tabs {
     background: var(--ind-deep);
   }
-  .start {
-    position: relative;
-    gap: 28px;
-    padding: 0 4px 8px;
-  }
-  .start h1 {
-    font-size: 32px;
-    line-height: 40px;
-  }
-  .start ul {
+  .tabs button {
     display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 0 12px;
+    padding: 6px 12px;
+    border: 0;
+    border-radius: 14px;
+    background: none;
+    color: inherit;
+    text-align: left;
   }
-  .start li {
-    grid-template-columns: 36px minmax(0, 1fr);
+  .tabs span {
+    font: var(--t-meta);
   }
-  .pass {
-    padding: 20px;
+  .tabs b {
+    font: var(--t-row);
   }
-  .pass + .pass {
+  .tabs [aria-pressed='true'] {
+    background: var(--surface);
+    color: var(--ink);
+  }
+  .tabs button:focus-visible {
+    outline: 2px solid var(--mar);
+    outline-offset: 2px;
+  }
+  .card,
+  .card[data-tone='long'] {
+    display: none;
+    flex-direction: column;
+    padding: 16px 12px 16px;
+  }
+  .card[data-shown] {
+    display: flex;
+  }
+  .card h2 {
     margin-top: 0;
   }
+  .act {
+    margin-block: 12px;
+  }
+  .tray {
+    order: 1;
+  }
+  .card ul {
+    order: 2;
+    margin-top: 10px;
+  }
+  .card[data-tone='long'] .months {
+    justify-content: space-between;
+    gap: 0;
+  }
+  .card[data-tone='long'] .months > div {
+    grid-template-columns: repeat(5, 14px);
+    gap: 3px 2px;
+  }
+  .card[data-tone='long'] .months i {
+    height: 17px;
+  }
   .always {
-    padding: 24px 20px;
+    padding: 20px 16px;
     border-radius: 24px;
+  }
+  .always > h2 {
+    font-size: 20px;
+    line-height: 28px;
   }
   .always > ul,
   .always > ul[data-count='4'] {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 14px;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+    margin-top: 12px;
+  }
+  .always li {
+    gap: 10px;
+  }
+  .always li > svg {
+    width: 36px;
+    height: 36px;
+    padding: 9px;
+    border-radius: 10px;
+  }
+  .always h3 {
+    font: var(--t-label);
+  }
+  .always li p {
+    display: none;
   }
 }

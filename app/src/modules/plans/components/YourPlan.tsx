@@ -8,7 +8,6 @@ import type { PassRow } from '../passes';
 import { choosePath, featureOf, plansHome, REMIND_DAYS_BEFORE, type Audience } from '../plans';
 import { formatRupees, lastDayOf, planName, testNote } from '../words';
 import { Days, PassCard } from './PassCard';
-import { Questions } from './Questions';
 import { Usage } from './Usage';
 import styles from './your-plan.module.css';
 
@@ -169,8 +168,6 @@ export function YourPlan({
           )}
         </section>
       </div>
-
-      <Questions audience={audience} />
     </Stack>
   );
 }
