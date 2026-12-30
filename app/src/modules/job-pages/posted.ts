@@ -147,8 +147,10 @@ export function descriptionHtml(text: string): Html {
   }
   return html`${blocks.map(({ isList, lines }) =>
     isList
-      ? html`<ul>${lines.map((line) => html`<li>${line}</li>`)}</ul>`
-      : html`<p>${lines.map((line, index) => html`${index > 0 && html`<br>`}${line}`)}</p>`,
+      ? html`<ul>
+          ${lines.map((line) => html`<li>${line}</li>`)}
+        </ul>`
+      : html`<p>${lines.map((line, index) => html`${index > 0 && html`<br />`}${line}`)}</p>`,
   )}`;
 }
 
@@ -158,7 +160,13 @@ export const askedHtml = (job: PostedJob): Html =>
     job.experience && html`<p>Experience: ${job.experience}</p>`
   }`;
 
-const UNIT: Record<string, string> = { hour: 'HOUR', day: 'DAY', week: 'WEEK', month: 'MONTH', year: 'YEAR' };
+const UNIT: Record<string, string> = {
+  hour: 'HOUR',
+  day: 'DAY',
+  week: 'WEEK',
+  month: 'MONTH',
+  year: 'YEAR',
+};
 const TYPE: Record<Engagement, string> = {
   full_time: 'FULL_TIME',
   contract: 'CONTRACTOR',

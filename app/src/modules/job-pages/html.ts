@@ -63,7 +63,8 @@ export function longDay(at: number): string {
 /** "26 Dec", with the year when it is not this one. */
 export function shortDay(at: number, now: number): string {
   const day = inIndia(at);
-  const year = day.getUTCFullYear() === inIndia(now).getUTCFullYear() ? '' : ` ${day.getUTCFullYear()}`;
+  const year =
+    day.getUTCFullYear() === inIndia(now).getUTCFullYear() ? '' : ` ${day.getUTCFullYear()}`;
   return `${day.getUTCDate()} ${MONTHS[day.getUTCMonth()]!.slice(0, 3)}${year}`;
 }
 /** "2026-12" to "December 2026". */

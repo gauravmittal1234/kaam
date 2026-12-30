@@ -119,12 +119,17 @@ export function reportCsv({ month, countedAt, facts }: HiringReport): string {
     ...facts.kinds.map((row): [string, string, number] => ['Kind of work', row.name, row.count]),
     ['Kind of work', 'Other work', facts.otherKinds],
     ...facts.cities.map((row): [string, string, number] => ['City', row.name, row.count]),
-    ...facts.years.bands.map((row): [string, string, number] => ['Experience', row.name, row.count]),
+    ...facts.years.bands.map((row): [string, string, number] => [
+      'Experience',
+      row.name,
+      row.count,
+    ]),
     ...facts.skills.top.map((row): [string, string, number] => ['Skill', row.name, row.count]),
     ...facts.companies.map((row): [string, string, number] => ['Company', row.name, row.count]),
   ];
   // A cell a spreadsheet would run as a formula is only text.
-  const cell = (words: string) => `"${(/^[=+\-@\t]/.test(words) ? `'${words}` : words).replace(/"/g, '""')}"`;
+  const cell = (words: string) =>
+    `"${(/^[=+\-@\t]/.test(words) ? `'${words}` : words).replace(/"/g, '""')}"`;
   return [
     'Month,Counted on,Table,Name,Jobs',
     ...rows.map(([table, name, jobs]) => [month, day, cell(table), cell(name), jobs].join(',')),

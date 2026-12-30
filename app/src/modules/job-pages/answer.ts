@@ -71,15 +71,33 @@ function notHere(status: 404 | 410, name: string | null): Response {
     description: 'There are no open jobs at this address.',
     path: ROOT,
     isListed: false,
-    body: html`<div class="oj"><header class="oj-top"><div class="wrap"><div class="oj-title"><h1>${
-      name ? `Too few ${name} right now` : status === 410 ? 'This job is closed' : 'There is no page here'
-    }</h1></div><p class="lede">${
-      name
-        ? 'We had fewer than we need for a page of their own when we last read the companies’ job boards.'
-        : status === 410
-          ? 'The company closed it, or took it off this website.'
-          : 'The address may be mistyped.'
-    }</p><p class="oj-go"><a class="btn" href="${ROOT}">See all open jobs</a></p></div></header></div>`,
+    body: html`<div class="oj">
+      <header class="oj-top">
+        <div class="wrap">
+          <div class="oj-title">
+            <h1>
+              ${
+                name
+                  ? `Too few ${name} right now`
+                  : status === 410
+                    ? 'This job is closed'
+                    : 'There is no page here'
+              }
+            </h1>
+          </div>
+          <p class="lede">
+            ${
+              name
+                ? 'We had fewer than we need for a page of their own when we last read the companies’ job boards.'
+                : status === 410
+                  ? 'The company closed it, or took it off this website.'
+                  : 'The address may be mistyped.'
+            }
+          </p>
+          <p class="oj-go"><a class="btn" href="${ROOT}">See all open jobs</a></p>
+        </div>
+      </header>
+    </div>`,
   };
   return answer(wholePage(page), HTML, ALWAYS_ASKED, status, { 'X-Robots-Tag': 'noindex' });
 }
@@ -133,9 +151,15 @@ export async function answerJobPages(
     return await find(request, segments, now);
   } catch (error) {
     getLogger().error('job_pages.not_drawn', { err: error });
-    return answer('Something went wrong. Try again in a minute.', 'text/plain; charset=utf-8', 'no-store', 503, {
-      'Retry-After': '60',
-    });
+    return answer(
+      'Something went wrong. Try again in a minute.',
+      'text/plain; charset=utf-8',
+      'no-store',
+      503,
+      {
+        'Retry-After': '60',
+      },
+    );
   }
 }
 
@@ -145,14 +169,16 @@ async function find(request: Request, segments: string[], now: Date): Promise<Re
   const snapshot = await getSnapshot(now);
   const { pages, kept } = drawnFrom(snapshot, now);
 
-  if (first === 'job') return more.length > 0 ? notHere(404, null) : job(second, snapshot, pages, now);
+  if (first === 'job')
+    return more.length > 0 ? notHere(404, null) : job(second, snapshot, pages, now);
   if (first === 'search' && !second) {
     const asked = readAsked(new URL(request.url).searchParams);
     return answer(wholePage(searchPage(asked, snapshot, pages, now)), HTML, LIST_KEPT, 200, {
       'X-Robots-Tag': 'noindex',
     });
   }
-  if (first === 'report') return more.length > 0 ? notHere(404, null) : report(request, second, pages);
+  if (first === 'report')
+    return more.length > 0 ? notHere(404, null) : report(request, second, pages);
   if (first === 'sitemap.xml' && !second) {
     const [ids, reports] = await Promise.all([listPostedIds(now), listReports()]);
     const posted = (await Promise.all(ids.map((id) => getPostedPage(id, now)))).flatMap((found) =>
@@ -235,7 +261,13 @@ async function file(segments: string[], now: Date): Promise<Response> {
   }
   const path = segments.join('/');
   if (!/^share(\/[a-z0-9/-]+)?\.png$/.test(path)) return nothing();
-  const picture = await pictureOf(path.slice('share/'.length - 1, -4).split('/').filter(Boolean), now);
+  const picture = await pictureOf(
+    path
+      .slice('share/'.length - 1, -4)
+      .split('/')
+      .filter(Boolean),
+    now,
+  );
   return picture
     ? answer(await sharePicture(picture), 'image/png', 'public, max-age=3600')
     : nothing();

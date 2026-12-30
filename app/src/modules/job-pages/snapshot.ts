@@ -72,9 +72,7 @@ export const slugOf = (name: string): string =>
     .replace(/^-|-$/g, '');
 
 const isShown = (job: CatalogueJob) =>
-  job.provider !== 'manual' &&
-  job.isCompanyReviewed &&
-  (job.isInIndia || job.remote === 'india');
+  job.provider !== 'manual' && job.isCompanyReviewed && (job.isInIndia || job.remote === 'india');
 
 /** A link out is an ordinary web address, or it is no link. */
 const plainLink = (url: string | undefined): string | null =>
@@ -114,7 +112,8 @@ async function look(now: Date): Promise<Snapshot> {
     posted.join(','),
     ...[...readAt].map(([id, at]) => `${id}:${at}:${at >= since}`),
   ].join('/');
-  if (held?.key !== key) held = { snapshot: await read(catalogue, readAt, since, new Set(posted)), key, at: 0 };
+  if (held?.key !== key)
+    held = { snapshot: await read(catalogue, readAt, since, new Set(posted)), key, at: 0 };
   held.at = now.getTime();
   return held.snapshot;
 }

@@ -99,7 +99,9 @@ export function factsOf(open: PageJob[], closed: PageJob[], now: number): JobFac
     remote: open.filter((job) => job.isRemote).length,
     openFor: openFor === null ? null : Math.round(openFor),
     closesAfter:
-      lasted.length >= LEAST_CLOSED ? { days: Math.round(median(lasted)!), of: lasted.length } : null,
+      lasted.length >= LEAST_CLOSED
+        ? { days: Math.round(median(lasted)!), of: lasted.length }
+        : null,
     oldest: open.length ? Math.min(...open.map((job) => job.openedAt)) : null,
   };
 }

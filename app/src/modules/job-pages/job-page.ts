@@ -28,16 +28,54 @@ export function jobPage(job: PostedJob, snapshot: Snapshot, pages: Pages): PageO
   ];
   const at = company && pages.all.has(pathOf.company(company)) ? pathOf.company(company) : null;
   const isPrivate = getConfig().invitedEmails !== null;
-  const apply = html`<p class="oj-go"><a class="btn" href="${job.applyLink ?? caseStudyUrl(job.id)}"${job.applyLink && html` rel="noopener nofollow"`}>${job.applyLink ? 'Apply at the company' : 'Apply on Rolish'}</a><a class="oj-study" href="${caseStudyUrl(job.id)}" rel="nofollow">Write a case study for this job</a></p>`;
+  const apply = html`<p class="oj-go">
+    <a
+      class="btn"
+      href="${job.applyLink ?? caseStudyUrl(job.id)}"
+      ${job.applyLink && html` rel="noopener nofollow"`}
+      >${job.applyLink ? 'Apply at the company' : 'Apply on Rolish'}</a
+    ><a class="oj-study" href="${caseStudyUrl(job.id)}" rel="nofollow"
+      >Write a case study for this job</a
+    >
+  </p>`;
   const body = html`<article class="oj oj-one">
-<header class="oj-top"><div class="wrap">${crumbs(trail)}
-<div class="oj-title">${mark(company ?? { name: job.companyName, logo }, 56)}<h1>${job.title}</h1></div>
-<p class="lede">${at ? html`<a href="${at}">${job.companyName}</a>` : job.companyName}, ${job.place}</p>
-${apply}</div></header>
-<div class="wrap oj-main"><section class="oj-words prose"><h2>About the job</h2>${descriptionHtml(job.description)}</section>
-<aside aria-label="The job in short"><h2>In short</h2><dl class="oj-known">${facts.map(([name, value]) => value && html`<div><dt>${name}</dt><dd>${value}</dd></div>`)}</dl>
-<p class="oj-plain">${job.companyName} posted this job on Rolish itself, from a checked work email.${isPrivate && !job.applyLink && ' Rolish is in private testing, so you need an invite to sign in.'}</p></aside></div>
-</article>`;
+    <header class="oj-top">
+      <div class="wrap">
+        ${crumbs(trail)}
+        <div class="oj-title">
+          ${mark(company ?? { name: job.companyName, logo }, 56)}
+          <h1>${job.title}</h1>
+        </div>
+        <p class="lede">
+          ${at ? html`<a href="${at}">${job.companyName}</a>` : job.companyName}, ${job.place}
+        </p>
+        ${apply}
+      </div>
+    </header>
+    <div class="wrap oj-main">
+      <section class="oj-words prose">
+        <h2>About the job</h2>
+        ${descriptionHtml(job.description)}
+      </section>
+      <aside aria-label="The job in short">
+        <h2>In short</h2>
+        <dl class="oj-known">
+          ${facts.map(
+            ([name, value]) =>
+              value &&
+              html`<div>
+                <dt>${name}</dt>
+                <dd>${value}</dd>
+              </div>`,
+          )}
+        </dl>
+        <p class="oj-plain">
+          ${job.companyName} posted this job on Rolish itself, from a checked work
+          email.${isPrivate && !job.applyLink && ' Rolish is in private testing, so you need an invite to sign in.'}
+        </p>
+      </aside>
+    </div>
+  </article>`;
   return {
     title: `${job.title} at ${job.companyName}, ${job.city ?? job.place} | Rolish`,
     description: `${job.companyName} is hiring: ${job.title}, ${[workText(job), job.place].filter(Boolean).join(', ')}.${job.pay ? ` Pay: ${moneyInWords(job.pay as never)}.` : ''} Posted by the company on Rolish.`,

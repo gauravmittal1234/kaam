@@ -99,7 +99,7 @@ export function pictureSvg({ heading, sentence, rows }: Picture): string {
   const size = heading.length > 44 ? 58 : 70;
   const put = (line: Line, x: number, y: number) =>
     `<g transform="translate(${x} ${y})">${line.svg}</g>`;
-  let y = 122 + size * 0.5;
+  let y = 128 + size * 0.78;
   let words = '';
   for (const line of wrap(heading, size, 600, 1040, 3)) {
     words += put(draw(line, size, 600, INK), 72, y);
@@ -123,7 +123,7 @@ export function pictureSvg({ heading, sentence, rows }: Picture): string {
     row += 46;
   }
   const brand = draw('rolish.in', 28, 600, INDIGO);
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630"><title>${escape(heading)}</title><rect width="1200" height="630" fill="#ECEDFB"/>${put(brand, 72, 84)}${words}</svg>`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630"><title>${escape(heading)}</title><rect width="1200" height="630" fill="#ECEDFB"/>${put(brand, 72, 92)}${words}</svg>`;
 }
 
 const DRAWN_KEPT = 120;
@@ -134,7 +134,9 @@ export function sharePicture(picture: Picture): Promise<Buffer> {
   const known = drawn.get(key);
   if (known) return known;
   if (drawn.size >= DRAWN_KEPT) drawn.delete(drawn.keys().next().value!);
-  const made = sharp(Buffer.from(pictureSvg(picture))).png({ palette: true }).toBuffer();
+  const made = sharp(Buffer.from(pictureSvg(picture)))
+    .png({ palette: true })
+    .toBuffer();
   drawn.set(key, made);
   made.catch(() => drawn.delete(key));
   return made;

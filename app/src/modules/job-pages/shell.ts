@@ -60,7 +60,7 @@ const files = new Map<string, { words: string; name: string }>();
 export function ownFile(kind: 'css' | 'js'): { words: string; name: string } {
   const known = files.get(kind);
   if (known && process.env.NODE_ENV === 'production') return known;
-  const words = readFileSync(path.join(FOLDER, `pages.${kind}`), 'utf8');
+  const words = readFileSync(path.join(FOLDER, `browser.${kind}`), 'utf8');
   const hash = createHash('sha256').update(words).digest('hex').slice(0, 10);
   const file = { words, name: `pages.${hash}.${kind}` };
   files.set(kind, file);
@@ -74,25 +74,27 @@ export function wholePage(page: PageOf): string {
   const site = siteUrl();
   const address = `${site}${page.path}`;
   const picture = `${site}${page.picture ?? '/img/og.png'}`;
-  const head = html`${page.isListed
-      ? site && html`<link rel="canonical" href="${address}">`
-      : html`<meta name="robots" content="noindex">`}
-<meta property="og:url" content="${address}">
-<meta property="og:title" content="${page.title}">
-<meta property="og:description" content="${page.description}">
-<meta property="og:type" content="website">
-<meta property="og:site_name" content="Rolish">
-<meta property="og:image" content="${picture}">
-<meta property="og:image:width" content="1200">
-<meta property="og:image:height" content="630">
-<meta name="twitter:card" content="summary_large_image">
-<link rel="stylesheet" href="/open-jobs/files/${ownFile('css').name}">
-<script src="/open-jobs/files/${ownFile('js').name}" defer></script>
-${
-  page.isListed && page.structured?.length
-    ? jsonLd({ '@context': 'https://schema.org', '@graph': page.structured })
-    : ''
-}`;
+  const head = html`${
+      page.isListed
+        ? site && html`<link rel="canonical" href="${address}" />`
+        : html`<meta name="robots" content="noindex" />`
+    }
+    <meta property="og:url" content="${address}" />
+    <meta property="og:title" content="${page.title}" />
+    <meta property="og:description" content="${page.description}" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Rolish" />
+    <meta property="og:image" content="${picture}" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="stylesheet" href="/open-jobs/files/${ownFile('css').name}" />
+    <script src="/open-jobs/files/${ownFile('js').name}" defer></script>
+    ${
+      page.isListed && page.structured?.length
+        ? jsonLd({ '@context': 'https://schema.org', '@graph': page.structured })
+        : ''
+    }`;
   const put: [string, string][] = [
     [MARKS.title, html`${page.title}`.text],
     [MARKS.desc, html`${page.description}`.text],
@@ -105,9 +107,12 @@ ${
 
 export function crumbs(trail: [string, string][]): Html {
   const above: [string, string][] = [['/', 'Home'], ...trail.slice(0, -1)];
-  return html`<nav class="crumbs" aria-label="Breadcrumb"><ol>${above.map(
-    ([to, name]) => html`<li><a href="${to}">${name}</a></li>`,
-  )}<li aria-current="page">${trail.at(-1)![1]}</li></ol></nav>`;
+  return html`<nav class="crumbs" aria-label="Breadcrumb">
+    <ol>
+      ${above.map(([to, name]) => html`<li><a href="${to}">${name}</a></li>`)}
+      <li aria-current="page">${trail.at(-1)![1]}</li>
+    </ol>
+  </nav>`;
 }
 
 export const crumbData = (trail: [string, string][]): unknown => ({

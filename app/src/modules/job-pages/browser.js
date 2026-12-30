@@ -26,8 +26,16 @@ if (asked && asked.closest('details')) {
 document.querySelectorAll('.oj-find').forEach((form) =>
   form.addEventListener('submit', () => {
     const empty = [...form.elements].filter((field) => field.name && !field.value);
-    empty.forEach((field) => { field.disabled = true; });
+    empty.forEach((field) => {
+      field.disabled = true;
+    });
     // Back from the answer, the form is whole again.
-    setTimeout(() => empty.forEach((field) => { field.disabled = false; }), 0);
+    setTimeout(
+      () =>
+        empty.forEach((field) => {
+          field.disabled = false;
+        }),
+      0,
+    );
   }),
 );

@@ -81,20 +81,37 @@ export function searchPage(asked: Asked, snapshot: Snapshot, pages: Pages, now: 
     ? pages.all.get(`${ROOT}/${kind.slug}${city ? `/${city.slug}` : ''}`)
     : city && pages.all.get(`${ROOT}/in/${city.slug}`);
   const body = html`<div class="oj oj-search">
-<header class="oj-top"><div class="wrap">
-${crumbs([[ROOT, 'Open jobs'], [`${ROOT}/search`, 'Search']])}
-<div class="oj-title"><h1>${found.length === 0 ? 'No open jobs like that today' : many(found.length, 'open job')}</h1></div>
-${about && html`<p class="lede">${about}</p>`}
-${searchForm(asked, choices(pages), 'What are you looking for?')}
-</div></header>
-<div class="wrap oj-found">${
-    found.length === 0
-      ? html`<p>Try fewer words, or leave the city or the experience open. <a href="${ROOT}">See all ${count(snapshot.open.length)} open jobs</a></p>`
-      : html`${same && !asked.q && html`<p><a href="${pagePath(same)}">Who is hiring for these, and what they ask for</a></p>`}
-<ul class="oj-jobs">${shown.map((job) => jobRow(job, at, true))}</ul>
-${last > 1 && html`<nav class="oj-pages" aria-label="Pages of results">${page > 1 && html`<a class="btn line" href="${to(page - 1)}" rel="nofollow">Newer</a>`}<span>Page ${page} of ${last}</span>${page < last && html`<a class="btn line" href="${to(page + 1)}" rel="nofollow">Older</a>`}</nav>`}`
-  }</div>
-${method(snapshot, false)}</div>`;
+    <header class="oj-top">
+      <div class="wrap">
+        ${crumbs([
+          [ROOT, 'Open jobs'],
+          [`${ROOT}/search`, 'Search'],
+        ])}
+        <div class="oj-title">
+          <h1>
+            ${found.length === 0 ? 'No open jobs like that today' : many(found.length, 'open job')}
+          </h1>
+        </div>
+        ${about && html`<p class="lede">${about}</p>`}
+        ${searchForm(asked, choices(pages), 'What are you looking for?')}
+      </div>
+    </header>
+    <div class="wrap oj-found">
+      ${
+        found.length === 0
+          ? html`<p>
+              Try fewer words, or leave the city or the experience open.
+              <a href="${ROOT}">See all ${count(snapshot.open.length)} open jobs</a>
+            </p>`
+          : html`${same && !asked.q && html`<p><a href="${pagePath(same)}">Who is hiring for these, and what they ask for</a></p>`}
+              <ul class="oj-jobs">
+                ${shown.map((job) => jobRow(job, at, true))}
+              </ul>
+              ${last > 1 && html`<nav class="oj-pages" aria-label="Pages of results">${page > 1 && html`<a class="btn line" href="${to(page - 1)}" rel="nofollow">Newer</a>`}<span>Page ${page} of ${last}</span>${page < last && html`<a class="btn line" href="${to(page + 1)}" rel="nofollow">Older</a>`}</nav>`}`
+      }
+    </div>
+    ${method(snapshot, false)}
+  </div>`;
   return {
     title: 'Search open jobs in India | Rolish',
     description: 'Search the open jobs we read from companies’ own job boards.',
