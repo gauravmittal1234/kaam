@@ -1,0 +1,346 @@
+.tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  padding: 0 var(--pad) 12px;
+}
+.find {
+  flex: 1 1 160px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 36px;
+  padding: 0 12px;
+  border-radius: var(--r-full);
+  background: var(--sunken);
+  color: var(--mute);
+}
+.find:focus-within {
+  outline: 2px solid var(--ind);
+}
+.find input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  outline: 0;
+  background: none;
+  font: var(--t-body);
+  color: var(--ink);
+}
+.note {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  align-items: center;
+  margin: 0 var(--pad) 12px;
+  padding: 10px 12px;
+  border-radius: var(--r-md);
+  background: var(--mar-soft);
+  color: var(--mar-text);
+  font: var(--t-meta);
+}
+.head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 24px;
+}
+.who {
+  display: flex;
+  gap: 6px;
+}
+.who button {
+  height: 28px;
+  padding: 0 12px;
+  border: 1px solid var(--control);
+  border-radius: var(--r-full);
+  background: var(--surface);
+  font: var(--t-small);
+  color: var(--ink);
+  cursor: pointer;
+}
+.who button:hover {
+  background: var(--ind-soft);
+  border-color: var(--ind);
+}
+.edit {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 28px;
+  border: 0;
+  border-radius: var(--r-sm);
+  background: none;
+  color: var(--mute);
+  cursor: pointer;
+}
+.edit:hover {
+  background: var(--sunken);
+  color: var(--ink);
+}
+@media (hover: hover) and (min-width: 961px) {
+  .edit {
+    opacity: 0;
+  }
+  li:hover .edit,
+  .edit:focus-visible {
+    opacity: 1;
+  }
+}
+.editor {
+  display: grid;
+  gap: 8px;
+}
+.editor textarea {
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid var(--control);
+  border-radius: var(--r-md);
+  font: var(--t-body);
+  color: var(--ink);
+  background: var(--surface);
+  field-sizing: content;
+}
+.name {
+  display: grid;
+  gap: 12px;
+  justify-items: start;
+}
+.name label {
+  display: grid;
+  gap: 6px;
+  width: 100%;
+  font: var(--t-label);
+}
+.name input {
+  height: var(--ctl);
+  padding: 0 12px;
+  border: 1px solid var(--control);
+  border-radius: var(--r-md);
+  font: var(--t-body);
+}
+.tools mark,
+.head ~ p mark {
+  background: var(--mar-soft);
+  color: var(--mar-text);
+}
+
+/* ---- after the call ---- */
+.after {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 1px;
+  background: var(--line);
+  border-radius: var(--r-lg);
+  overflow: hidden;
+}
+.after > * {
+  display: grid;
+  align-content: start;
+  gap: 4px;
+  justify-items: start;
+  padding: 16px 18px;
+  background: var(--surface);
+}
+.after b {
+  font: var(--t-label);
+}
+.after p {
+  font: var(--t-meta);
+  color: var(--mute);
+  margin-bottom: 8px;
+}
+.due {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 6px;
+  font: var(--t-meta);
+  color: var(--ink2);
+}
+.due b {
+  padding: 2px 8px;
+  border-radius: var(--r-full);
+  background: var(--mar-soft);
+  color: var(--mar-text);
+  font: var(--t-small);
+}
+.own {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+}
+.own li {
+  display: grid;
+  grid-template-columns: 56px minmax(0, 1fr) 32px;
+  gap: 8px;
+  align-items: start;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--line);
+  overflow-wrap: anywhere;
+}
+.own li > a,
+.own li > span {
+  font: var(--t-body);
+  color: var(--ind);
+}
+.own li > span {
+  color: var(--mute);
+}
+.addOwn {
+  display: flex;
+  gap: 8px;
+}
+.addOwn input {
+  flex: 1;
+  min-width: 0;
+  height: var(--ctl);
+  padding: 0 12px;
+  border: 1px solid var(--control);
+  border-radius: var(--r-md);
+  font: var(--t-body);
+}
+.parts {
+  display: grid;
+  gap: 12px;
+}
+.parts label {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+}
+.parts input {
+  width: 20px;
+  height: 20px;
+  accent-color: var(--ind);
+}
+
+/* ---- the list: search and what to do ---- */
+.search {
+  display: grid;
+  gap: 12px;
+}
+.search > .find {
+  height: 44px;
+  background: var(--surface);
+  border: 1px solid var(--control);
+  border-radius: var(--r-md);
+  flex: none;
+}
+.hits {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  background: var(--surface);
+  border-radius: var(--r-lg);
+}
+.hits > li {
+  padding: 16px var(--pad);
+}
+.hits > li + li {
+  border-top: 1px solid var(--line);
+}
+.hits h3 {
+  font: var(--t-row);
+}
+.hits h3 span {
+  font: var(--t-meta);
+  color: var(--mute);
+}
+.hits ul {
+  list-style: none;
+  margin: 6px 0 0;
+  padding: 0;
+}
+.hits ul a {
+  display: grid;
+  grid-template-columns: 56px minmax(0, 1fr);
+  padding: 6px 0;
+  color: var(--ink2);
+  text-decoration: none;
+  font: var(--t-body);
+}
+.hits ul a:hover {
+  color: var(--ind);
+}
+.hits ul a > span:first-child {
+  color: var(--ind);
+}
+.hits mark {
+  background: var(--mar-soft);
+  color: var(--mar-text);
+}
+.ways {
+  display: grid;
+  grid-template-columns: minmax(0, 1.5fr) repeat(3, minmax(0, 1fr));
+  gap: 1px;
+  background: var(--line);
+  border-radius: var(--r-lg);
+  overflow: hidden;
+}
+.ways > a {
+  display: grid;
+  align-content: start;
+  gap: 4px;
+  padding: 20px;
+  background: var(--surface);
+  color: var(--ink);
+  text-decoration: none;
+  transition: background-color var(--fast);
+}
+.ways > a:hover {
+  background: var(--tint);
+}
+.ways > a svg {
+  color: var(--ind);
+  margin-bottom: 8px;
+}
+.ways b {
+  font: var(--t-row);
+}
+.ways span {
+  font: var(--t-meta);
+  color: var(--mute);
+}
+.ways > a:first-child {
+  background: var(--ind-deep);
+  color: var(--surface);
+}
+.ways > a:first-child:hover {
+  background: var(--ind-press);
+}
+.ways > a:first-child :is(span, svg) {
+  color: var(--ind-band);
+}
+@media (max-width: 960px) {
+  .ways {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .ways > a:first-child {
+    grid-column: 1 / -1;
+  }
+}
+@media (max-width: 640px) {
+  .ways {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .ways > a {
+    grid-template-columns: 32px minmax(0, 1fr);
+    column-gap: 8px;
+    padding: 14px 16px;
+  }
+  .ways > a > svg {
+    grid-row: 1 / 3;
+    margin: 2px 0 0;
+  }
+  .find input,
+  .addOwn input,
+  .name input,
+  .editor textarea {
+    font-size: 16px;
+  }
+}

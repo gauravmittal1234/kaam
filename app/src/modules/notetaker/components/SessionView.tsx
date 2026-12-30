@@ -16,18 +16,20 @@ import { DeleteNotesButton, RetryNotesButton, ThankYou } from './NotetakerContro
 import {
   ConsentRecord,
   DoNext,
-  PLATFORM,
   StateNotice,
   StatusBadge,
   Summary,
   TimeLine,
   titleOf,
-  Transcript,
+  placeWords,
 } from './NotetakerViews';
+import { AfterCall, OwnMarks, TakeCopy, type AfterCallFacts } from './AfterCall';
+import { Words } from './Words';
 import styles from './notetaker.module.css';
 
 /** One recording: the call as a line, what it came to, and every word beside it. */
-export function SessionView({ notes }: { notes: NotesView }) {
+export function SessionView({ notes, facts }: { notes: NotesView; facts: AfterCallFacts }) {
+  const remindOn = facts.canRemind ? notes.pitchId : null;
   const why = whyNoNotes(notes);
   const isReady = notes.summaryStatus === 'ready';
   const hasWords = notes.transcript.length > 0;
@@ -44,7 +46,7 @@ export function SessionView({ notes }: { notes: NotesView }) {
         title={titleOf(notes)}
         subtitle={[
           formatDayTime(notes.startedAt),
-          notes.companyName ? PLATFORM[notes.platform] : 'not linked to a role',
+          notes.companyName ? placeWords(notes) : 'not linked to a role',
           ...(minutes > 0 ? [`${minutes} min`] : []),
         ].join(' · ')}
         actions={
@@ -52,6 +54,7 @@ export function SessionView({ notes }: { notes: NotesView }) {
             {notes.status === 'ready' && notes.summaryStatus !== 'pending' ? null : (
               <StatusBadge notes={notes} />
             )}
+            {notes.status === 'ready' ? <TakeCopy notes={notes} /> : null}
             {notes.pitchId ? (
               <ButtonLink href={`/tracker/${notes.pitchId}`}>Open the application</ButtonLink>
             ) : null}
@@ -59,7 +62,8 @@ export function SessionView({ notes }: { notes: NotesView }) {
         }
       />
       <StateNotice notes={notes} />
-      {isReady ? <DoNext notes={notes} /> : null}
+      {isReady ? <DoNext notes={notes} remindOn={remindOn} /> : null}
+      {notes.status === 'ready' ? <AfterCall notes={notes} facts={facts} /> : null}
       <div className={styles.note} data-has-words={hasWords || undefined}>
         <div className={styles.noteMain}>
           {isReady || why ? (
@@ -84,11 +88,20 @@ export function SessionView({ notes }: { notes: NotesView }) {
                     transcript={notes.transcript}
                     lengthMs={lengthMs}
                   />
-                  <Summary notes={notes} />
+                  <Summary notes={notes} remindOn={remindOn} />
                 </>
               ) : (
                 <div className={styles.section}>{why}</div>
               )}
+            </Card>
+          ) : null}
+
+          {notes.status === 'ready' || notes.marks.length > 0 ? (
+            <Card>
+              <CardHeader title="Your own notes" subtitle="Typed by you. No AI reads them." />
+              <CardBody className={styles.about}>
+                <OwnMarks notes={notes} />
+              </CardBody>
             </Card>
           ) : null}
 
@@ -118,13 +131,17 @@ export function SessionView({ notes }: { notes: NotesView }) {
               <Popover label="Can be wrong">
                 <p>
                   Written by a machine. Names and numbers can be wrong, and it can contain words
-                  nobody said, most often where it was quiet. “Others” is everyone but you.
+                  nobody said, most often where it was quiet. “Others” is everyone but you. Press a name to change who spoke, and the pencil to put words right.
                 </p>
               </Popover>
             </header>
-            <div className={styles.wordsIn} tabIndex={0} role="region" aria-label="Every word">
-              <Transcript entries={notes.transcript} />
-            </div>
+            <Words
+              sessionId={notes.id}
+              entries={notes.transcript}
+              othersName={notes.othersName}
+              isEdited={notes.isEdited}
+              canRewrite={notes.summaryStatus === 'ready' || notes.summaryStatus === 'skipped'}
+            />
           </section>
         ) : null}
 

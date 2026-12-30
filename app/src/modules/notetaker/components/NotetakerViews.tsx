@@ -11,16 +11,18 @@ import {
 } from '@/components/ui';
 import {
   formatClock,
-  type GapReason,
-  type Mark,
   type NotesSummary,
   type NotesView,
   type PointInput,
   type PointKind,
   type TranscriptEntry,
 } from '@/modules/notetaker';
+import { indiaDate, writeDay } from '@/lib/india-time';
 import { formatDayTime } from '@/modules/outreach/format';
+import { KIND_ORDER, KIND_TITLE } from '../copy';
+import { RemindOnDay } from './AfterCall';
 import styles from './notetaker.module.css';
+import own from './words.module.css';
 
 export const PLATFORM: Record<NotesSummary['platform'], string> = {
   meet: 'Google Meet',
@@ -33,8 +35,23 @@ export const titleOf = (notes: NotesSummary) =>
   notes.companyName
     ? `${notes.roleTitle}, ${notes.companyName}`
     : notes.platform === 'other'
-      ? 'A call in your browser'
+      ? ofWhat(notes)
       : `${PLATFORM[notes.platform]} call`;
+
+/** A recording that belongs to no interview, by how it was made. */
+const ofWhat = ({ setting, source }: NotesSummary) =>
+  setting === 'memo'
+    ? 'What you remembered'
+    : source === 'file'
+      ? 'A recording you sent'
+      : setting === 'room'
+        ? 'A conversation'
+        : 'A call on your computer';
+/** Under the title: where it was. */
+export const placeWords = (notes: NotesSummary) =>
+  notes.setting === 'call' && notes.platform !== 'other'
+    ? PLATFORM[notes.platform]
+    : ofWhat(notes).replace('A call on your computer', 'On your computer');
 
 export function StatusBadge({ notes }: { notes: NotesSummary }) {
   const [tone, words]: [BadgeTone, string] =
@@ -69,8 +86,8 @@ export function NotesList({ items, label }: { items: NotesSummary[]; label: stri
             <Link href={`/notetaker/${notes.id}`}>{titleOf(notes)}</Link>
             <p className={styles.small}>
               {formatDayTime(notes.startedAt)}
-              {notes.companyName ? ` · ${PLATFORM[notes.platform]}` : ' · not linked to a role'}
-              {notes.mode === 'mic_only' ? ' · your microphone only' : ''}
+              {notes.companyName ? ` · ${placeWords(notes)}` : ' · not linked to a role'}
+              {notes.mode === 'mic_only' && notes.setting === 'call' ? ' · your microphone only' : ''}
             </p>
           </div>
           <StatusBadge notes={notes} />
@@ -98,54 +115,6 @@ export function TrackerNotesCard({ items }: { items: NotesSummary[] }) {
   );
 }
 
-const GAP: Record<GapReason, string> = {
-  missing: 'This part never reached Rolish.',
-  unreadable: 'This part could not be written up.',
-  expired: 'This part was not written up in time.',
-  limit: 'This part was not written up: you had used your interview notes for this period.',
-  paused: 'Paused.',
-};
-const MARK: Record<Mark, string> = {
-  uncertain:
-    'Not certain. No clear speech was found here, so nobody may have said this. Not used for the notes.',
-  echo: 'The others said the same words at this moment, so your microphone probably picked them up. Not used for the notes.',
-};
-const WHOSE = { You: 'Your side', Others: 'Their side', everyone: null };
-
-export function Transcript({ entries }: { entries: TranscriptEntry[] }) {
-  return (
-    <ol className={styles.transcript} aria-label="Transcript">
-      {entries.map((entry, index) =>
-        entry.type === 'turn' ? (
-          <li
-            key={index}
-            id={entry.mark ? undefined : `t${entry.atMs}`}
-            className={entry.mark ? styles.marked : undefined}
-            data-testid="turn"
-            data-speaker={entry.speaker}
-            data-mark={entry.mark ?? undefined}
-          >
-            <span className={styles.time}>{formatClock(entry.atMs)}</span>
-            <div>
-              <p className={styles.speaker}>{entry.speaker}</p>
-              {entry.mark ? <p className={styles.mark}>{MARK[entry.mark]}</p> : null}
-              <p className={styles.text}>{entry.text}</p>
-            </div>
-          </li>
-        ) : (
-          <li key={index} className={styles.gap} data-testid="gap">
-            <span className={styles.time}>{formatClock(entry.atMs)}</span>
-            <p>
-              {WHOSE[entry.whose] ? `${WHOSE[entry.whose]}: ` : ''}
-              {GAP[entry.reason]} Until {formatClock(entry.endMs)}.
-            </p>
-          </li>
-        ),
-      )}
-    </ol>
-  );
-}
-
 /** The place in the transcript a time leads to. */
 const placeOf = (atMs: number, transcript: TranscriptEntry[]) => {
   const turn = transcript.findLast(
@@ -164,14 +133,11 @@ function Moment({ atMs, transcript }: { atMs: number; transcript: TranscriptEntr
   );
 }
 
-const SECTIONS: { kind: PointKind; title: string }[] = [
-  { kind: 'question', title: 'What they asked' },
-  { kind: 'answer', title: 'What you said' },
-  { kind: 'next_step', title: 'Next steps' },
-  { kind: 'follow_up', title: 'To follow up' },
-  { kind: 'role', title: 'About the role' },
-  { kind: 'team', title: 'About the team' },
-];
+/** Next to the page's own places: practice stands last, under a heading of its own. */
+const SECTIONS = KIND_ORDER.filter((kind) => kind !== 'practice').map((kind) => ({
+  kind,
+  title: KIND_TITLE[kind],
+}));
 
 /** The call as one line, with a mark where each point was said. */
 export function TimeLine({
@@ -221,13 +187,30 @@ export function TimeLine({
   );
 }
 
+/** The day somebody named, worked out from their words. */
+function DueDay({ point, remindOn }: { point: PointInput; remindOn: number | null }) {
+  if (!point.dueOn) return null;
+  const isAhead = point.dueOn > indiaDate(new Date());
+  return (
+    <div className={own.due}>
+      <b>{writeDay(point.dueOn)}</b>
+      {isAhead && remindOn ? (
+        <RemindOnDay pitchId={remindOn} day={point.dueOn} text={point.text} />
+      ) : null}
+    </div>
+  );
+}
+
 /** What was said and when. The words it rests on stand under it, quietly. */
 export function Points({
   points,
   transcript,
+  remindOn = null,
 }: {
   points: PointInput[];
   transcript: TranscriptEntry[];
+  /** The application a reminder can be set on. */
+  remindOn?: number | null;
 }) {
   return (
     <ul className={styles.points}>
@@ -237,6 +220,7 @@ export function Points({
           <div>
             <p className={styles.said}>{point.text}</p>
             <q>{point.quote}</q>
+            <DueDay point={point} remindOn={remindOn} />
           </div>
           {point.kind === 'question' ? (
             point.answer ? (
@@ -268,7 +252,7 @@ export const promisedOf = (notes: NotesView): PointInput[] =>
   ].slice(0, notes.thankYouText ? MOVES_SHOWN - 1 : MOVES_SHOWN);
 
 /** The first thing on a note: up to three things to do, taken from the call. */
-export function DoNext({ notes }: { notes: NotesView }) {
+export function DoNext({ notes, remindOn }: { notes: NotesView; remindOn: number | null }) {
   const promised = promisedOf(notes);
   const hasRoom = promised.length + (notes.thankYouText ? 1 : 0) < MOVES_SHOWN;
   return (
@@ -296,6 +280,7 @@ export function DoNext({ notes }: { notes: NotesView }) {
             <div>
               <h3>{point.text}</h3>
               <q>{point.quote}</q>
+              <DueDay point={point} remindOn={remindOn} />
             </div>
             <a href={placeOf(point.quoteAtMs, notes.transcript)} className={styles.doLink}>
               Said at {formatClock(point.quoteAtMs)}
@@ -320,7 +305,7 @@ export function DoNext({ notes }: { notes: NotesView }) {
 }
 
 /** Everything else that was said. What `DoNext` shows is not said twice. */
-export function Summary({ notes }: { notes: NotesView }) {
+export function Summary({ notes, remindOn }: { notes: NotesView; remindOn: number | null }) {
   const promised = promisedOf(notes);
   const of = (kind: PointKind) =>
     notes.points.filter((point) => point.kind === kind && !promised.includes(point));
@@ -337,8 +322,11 @@ export function Summary({ notes }: { notes: NotesView }) {
       ) : null}
       {sections.map((section) => (
         <section key={section.kind} className={styles.section} data-kind={section.kind}>
-          <h3>{section.title}</h3>
-          <Points points={section.points} transcript={notes.transcript} />
+          <div className={styles.row}>
+            <h3>{section.title}</h3>
+            {section.kind === 'prepare' ? <Badge tone="indigo">AI suggestions</Badge> : null}
+          </div>
+          <Points points={section.points} transcript={notes.transcript} remindOn={remindOn} />
         </section>
       ))}
       {practice.length > 0 ? (
@@ -405,10 +393,20 @@ export function ConsentRecord({ notes }: { notes: NotesView }) {
       <dl className={styles.facts}>
         <dt>Recorded</dt>
         <dd>
-          {notes.mode === 'everyone' ? 'You and the others on the call' : 'Your microphone only'}
+          {notes.setting === 'memo'
+            ? 'You alone, telling what you remember'
+            : notes.setting === 'room'
+              ? 'Everybody, with one microphone'
+              : notes.mode === 'everyone'
+                ? 'You and the others on the call'
+                : 'Your microphone only'}
         </dd>
-        <dt>Told the others</dt>
-        <dd>{toldText(consent)}</dd>
+        {notes.setting === 'memo' ? null : (
+          <>
+            <dt>Told the others</dt>
+            <dd>{toldText(consent)}</dd>
+          </>
+        )}
         {consent.employerOverrideAt ? (
           <>
             <dt>Employer’s rule</dt>
@@ -427,7 +425,7 @@ export function ConsentRecord({ notes }: { notes: NotesView }) {
             : 'Deleted piece by piece as it is written up'}
         </dd>
       </dl>
-      {notes.mode === 'mic_only' ? (
+      {notes.mode === 'mic_only' && notes.setting === 'call' ? (
         <p className={styles.small}>
           Without headphones your microphone can also have picked up the others. Their words then
           stand under “You”.
@@ -441,7 +439,7 @@ export function ConsentRecord({ notes }: { notes: NotesView }) {
   );
 }
 
-/** What the extension does with a call, behind a link. Every promise about the audio is here. */
+/** What is done with a recording, behind a link. Every promise about the audio is here. */
 export function HowItWorks() {
   return (
     <Popover label="What it records, and who sees it" icon="shield" title="Your recordings">
@@ -456,7 +454,9 @@ export function HowItWorks() {
       </p>
       <p>Only you can see the notes. Companies on Rolish cannot see that they exist.</p>
       <p>
-        It hears calls in a browser tab. It cannot hear the Zoom or Teams desktop apps, or a phone.
+        From a computer it hears a call in a tab of Chrome or Edge, and on Windows also the Zoom and
+        Teams apps. In person or on speakerphone it uses the microphone. The browser asks for a
+        picture too when you share a call. Rolish stops the picture at once and never keeps it.
       </p>
     </Popover>
   );
