@@ -9,6 +9,7 @@ import {
   type TrackerPitch,
 } from '../types';
 import { SendStatus, TrackerDetail } from './OutreachViews';
+import { wordsOf } from '@/test/words';
 import { uncheckedText } from '@/modules/pitch/types';
 import { OwnWayCard, SelfSentForm } from './SelfSent';
 import { StageTrack } from './StageTrack';
@@ -158,7 +159,9 @@ describe('what happens next on an application', () => {
     } as Partial<TrackerPitch>;
     const html = application(own);
     expect(html).toContain('You sent this yourself');
-    expect(html).toContain('Rolish did not send it');
+    expect(wordsOf(html, 'wide')).toContain('Rolish did not send it');
+    // Shorter on a phone, and it still says what Rolish cannot do.
+    expect(wordsOf(html, 'phone')).toContain('Rolish cannot see replies.');
     expect(html).toContain('aria-label="Move to Heard back"');
     expect(html).toContain('I have not sent it');
     expect(html).not.toContain('Review your pitch');
@@ -290,15 +293,18 @@ describe('an application that went to a shared inbox', () => {
     expect(out).toContain('Remind me in a week');
     expect(out).not.toContain('Write on LinkedIn<');
     // Still there as a quiet choice, which says who to look for.
-    expect(out).toContain('Find the recruiter on LinkedIn');
+    expect(wordsOf(out, 'wide')).toContain('Find the recruiter on LinkedIn');
     expect(out).toContain('Get the message');
   });
 
   it('says in one line where it went: a hiring team on Rolish is no inbox', () => {
-    expect(page({ first: inbox, sentAt: at })).toMatch(/Sent to a shared inbox on \d+ \w+\./);
+    const shared = page({ first: inbox, sentAt: at });
+    expect(wordsOf(shared, 'wide')).toMatch(/Sent to a shared inbox on \d+ \w+\./);
+    // Who has it stands on the row under it: a phone says the day alone.
+    expect(wordsOf(shared, 'phone')).toMatch(/Sent \d+ \w+\./);
     const team = { stage: 'new', hasWritten: false } as unknown as TrackerPitch['team'];
     const out = page({ first: null, sentAt: at, team });
-    expect(out).toMatch(/Sent to the hiring team on Rolish on \d+ \w+\./);
+    expect(wordsOf(out, 'wide')).toMatch(/Sent to the hiring team on Rolish on \d+ \w+\./);
     expect(out).not.toContain('shared inbox');
   });
 

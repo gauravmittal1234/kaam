@@ -9,6 +9,7 @@ import {
   Field,
   Fieldset,
   Icon,
+  Said,
   useToast,
   type ButtonVariant,
 } from '@/components/ui';
@@ -45,7 +46,9 @@ export function RemindInAWeek({
         }
       >
         <Icon name="bell" size="sm" />
-        Remind me in a week
+        <span>
+          Remind me<Said> in a week</Said>
+        </span>
       </Button>
       <Problem error={error} />
     </>
@@ -100,7 +103,9 @@ export function RemindMe({
             {reminder.note ? <span data-testid="reminder-note">{reminder.note}</span> : null}
           </p>
         ) : (
-          <p>Want to come back to this later?</p>
+          <p>
+            <Said>Want to come back to this later?</Said>
+          </p>
         )}
       </div>
       <div className={styles.actions}>

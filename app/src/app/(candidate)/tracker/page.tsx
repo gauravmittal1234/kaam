@@ -12,7 +12,9 @@ import {
   Segmented,
   Tucked,
   Stack,
+  Wide,
 } from '@/components/ui';
+import phone from '@/components/ui/phone.module.css';
 import { requirePageUser } from '@/lib/auth';
 import { writeDay } from '@/lib/india-time';
 import { shownName } from '@/lib/shown-name';
@@ -23,6 +25,7 @@ import { getMatchReadiness } from '@/modules/matching';
 import { JobsRail, MatchActionsProvider, MatchRow } from '@/modules/matching/components';
 import { listOwnInterviews } from '@/modules/interviews';
 import { listNextSteps, titleBeside } from '@/modules/next-steps';
+import { StateWords } from '@/modules/next-steps/components';
 import { listOwnOffers } from '@/modules/offers';
 import {
   FUNNEL_LINE,
@@ -171,7 +174,7 @@ export default async function ApplicationsPage({
   ].filter((group) => group.entries.length + (group.loose?.length ?? 0) > 0);
 
   return (
-    <Stack>
+    <Stack className={phone.sections}>
       <PageHeader
         title="Applications"
         actions={
@@ -188,7 +191,7 @@ export default async function ApplicationsPage({
         }
       />
       {tracker.total === 0 && added.length === 0 ? (
-        <Card>
+        <Card data-edge>
           <EmptyState
             art="applications"
             icon="send"
@@ -204,7 +207,7 @@ export default async function ApplicationsPage({
               )
             }
           >
-            Every job you pitch for is followed here, from draft to offer.
+            <Wide>Every job you pitch for is followed here, from draft to offer.</Wide>
           </EmptyState>
         </Card>
       ) : (
@@ -311,7 +314,12 @@ async function WhatNext({ userId, now, isNew }: { userId: number; now: Date; isN
   const logos = await getCompanyLogos(fresh.map((item) => item.companyId));
   return (
     <>
-      {isNew ? null : <FunnelCard view={funnel} />}
+      {isNew ? null : (
+        // A phone has the goal on Home and behind the dots up here.
+        <div className={phone.wide}>
+          <FunnelCard view={funnel} />
+        </div>
+      )}
       {fresh.length > 0 ? (
         <MatchActionsProvider>
           <JobsRail
@@ -501,7 +509,7 @@ function LooseRow({ row, isFirst }: { row: Added; isFirst: boolean }) {
           <Link href={step?.href ?? row.href}>{roleTitle}</Link>
         </h3>
         <p>{shownName(companyName)}</p>
-        <p>Added by you</p>
+        <p className={phone.wide}>Added by you</p>
         {likely ? (
           <JoinAdded
             pitchId={likely.pitchId}
@@ -621,7 +629,7 @@ function Row({
           </>
         ) : (
           <strong data-quiet={ENDED.includes(stage) || undefined}>
-            {isBeingWritten ? 'Being written' : (step?.state ?? name)}
+            {isBeingWritten ? 'Being written' : <StateWords text={step?.state ?? name} />}
           </strong>
         )}
         {isOpenElsewhere ? (

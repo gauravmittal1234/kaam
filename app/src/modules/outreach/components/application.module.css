@@ -508,9 +508,40 @@
 }
 
 @media (max-width: 640px) {
+  /* The top of the page is the job: it goes on into where it stands, with no ground between. */
+  .headRow {
+    margin-top: -16px;
+    margin-bottom: -8px;
+    padding: 16px 16px 0;
+    background: var(--surface);
+  }
   .top {
     gap: 12px;
     align-items: start;
+  }
+  /* What else can be done is in the top bar, as on every page. */
+  .top > .actions {
+    position: fixed;
+    top: calc((var(--nav-h) - 44px) / 2);
+    right: 100px;
+    z-index: 30;
+  }
+  /* What can be added: one more line of the sheet, and its choices open under it. */
+  .actions :has(> [data-more]) > div > button {
+    justify-content: flex-start;
+    width: 100%;
+    min-height: 52px;
+    padding-inline: 12px;
+    border-color: transparent;
+    background: none;
+    box-shadow: none;
+    font-size: 16px;
+  }
+  .actions [data-more] {
+    position: static;
+    padding: 0 0 0 12px;
+    border: 0;
+    box-shadow: none;
   }
   .actions > div > div > div > button {
     justify-content: flex-start;
@@ -535,8 +566,14 @@
   }
   .hero > .nextBand {
     order: -1;
+    border: 0;
+    background: none;
+  }
+  .hero.hero {
     border-top: 0;
-    border-bottom: 1px solid var(--line);
+  }
+  .now {
+    padding-top: 16px;
   }
   .steps {
     padding: 16px 4px 4px;
@@ -560,7 +597,7 @@
   .next {
     grid-template-columns: minmax(0, 1fr);
     gap: 4px;
-    padding: 20px 16px;
+    padding: 16px;
   }
   .nextMark {
     display: none;
@@ -577,8 +614,9 @@
   .ways {
     grid-column: 1 / -1;
   }
-  .ways button {
-    flex: 1 1 auto;
+  .ways > button {
+    flex: 1 1 0;
+    padding-inline: 8px;
   }
   .next > :is(a, button) {
     grid-column: 1 / -1;

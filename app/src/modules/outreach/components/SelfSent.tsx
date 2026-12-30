@@ -3,7 +3,7 @@
 import { useId, useState, type ReactNode } from 'react';
 import { discardPitchAction, markSelfSentAction, undoSelfSentAction } from '@/app/actions/outreach';
 import { ConfirmButton, Problem, useRun } from '@/components/forms';
-import { Button, ButtonLink, Dialog, Field, Fieldset, Icon } from '@/components/ui';
+import { Button, ButtonLink, Dialog, Field, Fieldset, Icon, Said } from '@/components/ui';
 import { shownName } from '@/lib/shown-name';
 import { PitchDownloads } from '@/modules/pitch/components/PitchDownloads';
 import { SELF_SENT_WAYS } from '@/modules/pitch/schema';
@@ -182,7 +182,10 @@ export function ApplyOnTheirPage({
           setIsOpen(true);
         }}
       >
-        Apply on their page with this pitch
+        <span>
+          Apply<Said> on their page with this pitch</Said>
+        </span>
+        <Icon name="external" size="sm" />
         <span className="visually-hidden"> (copies it and opens a new tab)</span>
       </ButtonLink>
       <Dialog
