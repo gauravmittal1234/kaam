@@ -5,10 +5,11 @@
  * preferences, notice period and matches are never part of it: see `ResumeSource`.
  */
 export { addressProblem } from './address';
-export { buildResume } from './build';
+export { buildResume, jobKeys, withoutHidden } from './build';
 export { downloadOf } from './file-response';
 export { dispositionFor, fileNameFor } from './files';
 export { hasMadeResume } from './made';
+export { isRightPlace, isSameFact, Known, profileText } from './linkedin/check';
 export { countAsked } from './linkedin/plain';
 export {
   getMakeover,
@@ -31,6 +32,7 @@ export {
   pitchResumeFile,
 } from './pitch-files';
 export { hasPhoto as hasResumePhoto, MAX_PHOTO_BYTES, readPhoto as readResumePhoto } from './photo';
+export { readStoryPicture, removeStoryPicture, saveStoryPicture } from './pictures';
 export { cropSchema } from './web-photo';
 export { reviewResume } from './review/engine';
 export { applyReviewEdits, type Reviewed } from './review/service';
@@ -41,6 +43,7 @@ export {
   getPitchContact,
   getResumeSettings,
   getResumeSource,
+  drawResume,
   makeResumeFile,
   removeResumePhoto,
   removeWebPhoto,
@@ -54,6 +57,7 @@ export {
   getPublicResume,
   getPublicResumeFile,
   getPublicResumePhoto,
+  getPublicResumePicture,
   getWebArt,
   getWebPage,
   pageAddressUrl,

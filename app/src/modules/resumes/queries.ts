@@ -154,7 +154,8 @@ export const DOWN = {
   contentHash: null,
   fileKey: null,
   photoKey: null,
-} as const;
+  pictureKeys: [] as string[],
+};
 
 export async function lockPage(tx: DbOrTx, id: number): Promise<PageRow | null> {
   const [row] = await tx
@@ -243,18 +244,61 @@ export async function storePhotoKey(
   return before?.key ?? null;
 }
 
-/** Every stored file of a person's resume: the public PDF and the photos. */
+export async function loadPictureKeys(userId: number, tx: DbOrTx = getDb()): Promise<string[]> {
+  const [row] = await tx
+    .select({ keys: resumeSettings.pictureKeys })
+    .from(resumeSettings)
+    .where(eq(resumeSettings.userId, userId))
+    .limit(1);
+  return row?.keys ?? [];
+}
+
+/** The same, held until the end of the transaction. */
+export async function lockPictureKeys(tx: DbOrTx, userId: number): Promise<string[]> {
+  const [row] = await tx
+    .select({ keys: resumeSettings.pictureKeys })
+    .from(resumeSettings)
+    .where(eq(resumeSettings.userId, userId))
+    .for('update');
+  return row?.keys ?? [];
+}
+
+/** `settings`: what to begin with, for someone who never changed any. */
+export async function storePictureKeys(
+  tx: DbOrTx,
+  userId: number,
+  pictureKeys: string[],
+  settings: unknown,
+): Promise<void> {
+  await tx
+    .insert(resumeSettings)
+    .values({ userId, settings: settings ?? {}, pictureKeys })
+    .onConflictDoUpdate({
+      target: resumeSettings.userId,
+      set: { pictureKeys, updatedAt: new Date() },
+    });
+}
+
+/** Every stored file of a person's resume: the public PDF, the photos and the pictures. */
 export async function listFileKeys(userId: number): Promise<string[]> {
   const db = getDb();
   const rows = [
     ...(await db
-      .select({ one: resumePages.fileKey, two: resumePages.photoKey })
+      .select({
+        one: resumePages.fileKey,
+        two: resumePages.photoKey,
+        more: resumePages.pictureKeys,
+      })
       .from(resumePages)
       .where(eq(resumePages.userId, userId))),
     ...(await db
-      .select({ one: resumeSettings.photoKey, two: resumeSettings.webPhotoKey })
+      .select({
+        one: resumeSettings.photoKey,
+        two: resumeSettings.webPhotoKey,
+        more: resumeSettings.pictureKeys,
+      })
       .from(resumeSettings)
       .where(eq(resumeSettings.userId, userId))),
   ];
-  return rows.flatMap((row) => [row.one, row.two]).filter((key) => key !== null);
+  return rows.flatMap((row) => [row.one, row.two, ...row.more]).filter((key) => key !== null);
 }

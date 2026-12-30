@@ -92,6 +92,23 @@ export function jobKeys(experience: ResumeSource['experience']): JobKeys[] {
   });
 }
 
+/** The same person without the jobs and lines they keep off their resume. */
+export function withoutHidden(source: ResumeSource, settings: ResumeSettings): ResumeSource {
+  const keys = jobKeys(source.experience);
+  return {
+    ...source,
+    experience: source.experience.flatMap((job, at) => {
+      const own = keys[at]!;
+      if (settings.hiddenJobs.includes(own.key)) return [];
+      const highlights = job.highlights.filter(
+        (_, index) => !settings.hiddenLines.includes(own.lines[index]!),
+      );
+      return [{ ...job, highlights }];
+    }),
+    skills: orderedSkills(source.skills, settings.skillOrder),
+  };
+}
+
 const when = (year: number | null, month: number | null) =>
   year === null ? null : month ? `${MONTHS[month - 1]} ${year}` : String(year);
 

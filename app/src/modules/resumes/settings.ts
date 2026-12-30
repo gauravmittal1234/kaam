@@ -11,6 +11,7 @@ import { layoutPdf } from './pdf';
 import { makePhoto, readPhoto, savePhoto } from './photo';
 import { makeWebPhoto, type Crop } from './web-photo';
 import { loadSettings, loadSignInEmail, storeSettings } from './queries';
+import { showcaseSchema } from './showcase';
 import type { AimJob } from './review/types';
 import {
   BEFORE_TYPES,
@@ -77,6 +78,10 @@ export async function saveResumeSettings(userId: number, input: unknown): Promis
         : 'Those choices could not be saved. Reload the page and try again.',
     );
   }
+  // Read back, a showcase that does not fit is no showcase. Saving one would lose their words.
+  const { showcase } = input as { showcase?: unknown };
+  if (showcase !== undefined && !showcaseSchema.safeParse(showcase).success)
+    throw errors.validation('Something you added is too long to be saved. Make it shorter.');
   const settings = toStore(parsed.data);
   await getDb().transaction(async (tx) => {
     await storeSettings(tx, userId, settings);
@@ -123,20 +128,36 @@ export interface MadeFile {
   bytes: Uint8Array;
 }
 
+/** The same resume as it was put for one job. What the person hid is already out of it. */
+interface MadeFor {
+  source: ResumeSource;
+  company: string;
+}
+
+/** The pages of a resume in the person's own design, for a file or for the screen. */
+export async function drawResume(userId: number, aim: AimJob | null, made: MadeFor | null = null) {
+  const source = made?.source ?? (await getResumeSource(userId));
+  if (!source) return null;
+  const own = await getResumeSettings(userId);
+  const settings = made ? { ...own, hiddenJobs: [], hiddenLines: [], skillOrder: [] } : own;
+  const photo = await readPhoto(userId);
+  const layout = layoutOf(source, settings, { aim, now: thisMonth(), hasPhoto: photo !== null });
+  return { layout, settings, photo };
+}
+
 /** The person's resume as a file, as they last set it up. Null without a confirmed profile. */
 export async function makeResumeFile(
   userId: number,
   kind: FileKind,
   /** The job it is aimed at, for the templates that name it. */
   aim: AimJob | null = null,
+  made: MadeFor | null = null,
 ): Promise<MadeFile | null> {
-  const source = await getResumeSource(userId);
-  if (!source) return null;
-  const settings = await getResumeSettings(userId);
-  const photo = await readPhoto(userId);
+  const drawn = await drawResume(userId, aim, made);
+  if (!drawn) return null;
+  const { layout, settings, photo } = drawn;
   const look = { accent: settings.accent, photo };
-  const layout = layoutOf(source, settings, { aim, now: thisMonth(), hasPhoto: photo !== null });
-  const name = fileNameFor(layout.name, 'Resume', kind);
+  const name = fileNameFor(made ? `${layout.name} - ${made.company}` : layout.name, 'Resume', kind);
   await recordAudit({
     actorUserId: userId,
     action: 'resume.downloaded',

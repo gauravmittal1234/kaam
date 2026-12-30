@@ -1,6 +1,6 @@
 import { and, eq, gt, isNull, sql } from 'drizzle-orm';
 import { getDb, type DbOrTx } from '@/lib/db';
-import { mailboxConnectAttempts, mailboxes, sessions } from '@/lib/db/schema';
+import { mailboxConnectAttempts, mailboxes, sessions, users } from '@/lib/db/schema';
 
 /** All database access for mailboxes. Everything takes the owner's user id. */
 
@@ -24,6 +24,16 @@ export async function loadLiveMailbox(
 ): Promise<MailboxRow | null> {
   const [row] = await tx.select().from(mailboxes).where(live(userId)).limit(1);
   return row ?? null;
+}
+
+/** The address someone signs in with, or null once the account is gone. */
+export async function loadEmail(userId: number): Promise<string | null> {
+  const [row] = await getDb()
+    .select({ email: users.email })
+    .from(users)
+    .where(and(eq(users.id, userId), isNull(users.deletedAt)))
+    .limit(1);
+  return row?.email ?? null;
 }
 
 /** The row is held until the transaction ends: a refresh and a disconnect take turns here. */

@@ -12,6 +12,7 @@ import {
   findSessionId,
   insertAttempt,
   inTransaction,
+  loadEmail,
   loadLiveMailbox,
   lockKey,
   lockLiveMailbox,
@@ -46,6 +47,18 @@ const challengeOf = (verifier: string) => sha256(verifier).digest('base64url');
 const sameText = (a: string, b: string) =>
   a.length === b.length && timingSafeEqual(Buffer.from(a), Buffer.from(b));
 
+/**
+ * Whether this person is offered to connect Gmail. Google turns away everyone but its listed
+ * testers until it has approved the app, so the others send from their own email instead.
+ */
+export async function mayConnectGmail(userId: number): Promise<boolean> {
+  const { adapters, gmailTesters } = getConfig();
+  if (adapters.mail !== 'gmail') return false;
+  if (gmailTesters === null) return true;
+  const email = await loadEmail(userId);
+  return email !== null && gmailTesters.has(email.toLowerCase());
+}
+
 /** Begin: where to send the browser, and what to leave in its cookie. */
 export async function startConnect(input: {
   userId: number;
@@ -58,6 +71,9 @@ export async function startConnect(input: {
   if (!returnTo) throw errors.validation('That page cannot be returned to.');
   if (getConfig().adapters.mail !== 'gmail') {
     throw errors.conflict('Connecting Gmail is not set up here.');
+  }
+  if (!(await mayConnectGmail(input.userId))) {
+    throw errors.conflict('Connecting Gmail is not open to you yet. Send from your own email.');
   }
   const oauth = google();
   const sessionId = await findSessionId(input.userId, hashSessionToken(input.sessionToken));

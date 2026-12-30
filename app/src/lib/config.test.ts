@@ -257,6 +257,7 @@ const GMAIL_ENV = {
   GOOGLE_CLIENT_ID: 'test-client.apps.example.test',
   GOOGLE_CLIENT_SECRET: 'test-client-secret-value',
   TOKEN_ENCRYPTION_KEY: TOKEN_KEY,
+  GMAIL_TESTERS: 'everyone',
 };
 
 describe('loadConfig: Google', () => {
@@ -280,6 +281,19 @@ describe('loadConfig: Google', () => {
 
   it('is required for the Gmail mail adapter', () => {
     expect(messageOf({ MAIL_ADAPTER: 'gmail' })).toMatch(/GOOGLE_CLIENT_ID/);
+  });
+
+  it('knows who may connect, and on the live server has to be told', () => {
+    const testersOf = (GMAIL_TESTERS?: string) =>
+      loadConfig({ env: { ...GMAIL_ENV, GMAIL_TESTERS }, envFiles: [] }).gmailTesters;
+    expect(testersOf('Asha@Example.test, ravi@example.test')).toEqual(
+      new Set(['asha@example.test', 'ravi@example.test']),
+    );
+    expect(testersOf('everyone')).toBeNull();
+    expect(testersOf()).toBeNull();
+    expect(messageOf({ ...GMAIL_ENV, NODE_ENV: 'production', GMAIL_TESTERS: undefined })).toMatch(
+      /GMAIL_TESTERS is required/,
+    );
   });
 
   it('uses Google’s own addresses and the callback under APP_URL', () => {

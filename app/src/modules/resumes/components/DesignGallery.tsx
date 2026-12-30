@@ -16,25 +16,23 @@ import { PageScreen } from './PageScreen';
 import styles from './web-editor.module.css';
 
 /**
- * Every design with the person's own resume in it. Pointing at one plays it from top to end; one
- * press puts it on.
+ * The three designs, each with the person's own resume in it. Pointing at one plays it from top to
+ * end; one press puts it on.
  */
 export function DesignGallery({
-  documents,
+  document,
   look,
   onChange,
 }: {
-  /** The page in a design. They differ: only one of them tells stories. */
-  documents: (design: WebDesign) => ResumeDocument;
+  document: ResumeDocument;
   look: WebLook;
   /** `isPressed`: chosen with a finger or a mouse, so the screen may go to where it is shown. */
   onChange: (look: WebLook, isPressed: boolean) => void;
 }) {
-  const own = roleFrom(documents(look.design).headline);
-  const [isOpen, setIsOpen] = useState(false);
+  const own = roleFrom(document.headline);
   // The colour a person picked for a design is still there when they come back to it.
   const [picked, setPicked] = useState<Record<string, string>>({});
-  const shown = useDeferredValue(documents);
+  const shown = useDeferredValue(document);
   // Those that suit the person's kind of work come first.
   const designs = useMemo(() => designsFor(own), [own]);
   const row = useRef<HTMLDivElement>(null);
@@ -47,36 +45,10 @@ export function DesignGallery({
     if (!list || !card || list.scrollWidth <= list.clientWidth) return;
     list.scrollLeft = card.offsetLeft - (list.clientWidth - card.offsetWidth) / 2;
   }, []);
-  const turn = (way: 1 | -1) =>
-    row.current?.scrollBy({ left: way * row.current.clientWidth * 0.8, behavior: 'smooth' });
 
   return (
-    <section
-      className={styles.gallery}
-      aria-labelledby="designs-title"
-      data-open={isOpen || undefined}
-    >
-      <div className={styles.galleryHead}>
-        <h2 id="designs-title">
-          <span className={phone.wide}>Try another design</span>
-          <span className={phone.phone}>Designs</span>
-        </h2>
-        <div className={styles.turns}>
-          {isOpen ? null : (
-            <>
-              <button type="button" aria-label="Earlier designs" onClick={() => turn(-1)}>
-                <Icon name="back" size="sm" />
-              </button>
-              <button type="button" aria-label="More designs" onClick={() => turn(1)}>
-                <Icon name="next" size="sm" />
-              </button>
-            </>
-          )}
-          <button type="button" aria-expanded={isOpen} onClick={() => setIsOpen(!isOpen)}>
-            {isOpen ? 'Show in a row' : 'See all'}
-          </button>
-        </div>
-      </div>
+    <section className={styles.gallery} aria-labelledby="designs-title">
+      <h2 id="designs-title">Choose a design</h2>
       <div
         ref={row}
         className={styles.cards}
@@ -89,7 +61,7 @@ export function DesignGallery({
           <DesignCard
             key={design}
             design={design}
-            document={shown(design)}
+            document={shown}
             look={look.design === design ? look : lookOf(design, picked[design])}
             isOn={look.design === design}
             onChoose={(next) => {

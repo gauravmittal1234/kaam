@@ -1,0 +1,763 @@
+@font-face {
+  font-family: 'WR Caslon';
+  font-style: normal;
+  font-weight: 400 700;
+  font-display: swap;
+  src: url('/web-fonts/libre-caslon-condensed.1.woff2') format('woff2');
+  unicode-range: U+0020-00FF, U+2013-2026, U+20AC;
+}
+@font-face {
+  font-family: 'WR Hanken';
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url('/web-fonts/hanken-grotesk.1.woff2') format('woff2');
+  unicode-range: U+0020-00FF, U+2013-2026, U+20AC, U+20B9, U+2190-2212;
+}
+@font-face {
+  font-family: 'WR Hanken';
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url('/web-fonts/hanken-grotesk-ext.1.woff2') format('woff2');
+  unicode-range: U+0100-024F;
+}
+.wr-creative {
+  --head: 'WR Caslon', 'WR Hanken', Georgia, serif;
+  --round: 99px;
+  --round-p: 6px;
+  font:
+    400 18px/1.6 'WR Hanken',
+    system-ui,
+    sans-serif;
+}
+/* Olive, on a pale stone */
+.wr-creative-olive {
+  --ink: #22251c;
+  --soft: #62655a;
+  --line: #dddcd5;
+  --edge: #a9aa9d;
+  --stone: #f0f0ea;
+  --main: #33382a;
+  --main-hover: #4c5540;
+  --acc: #5a6b2b;
+  --pale: #bfc4b2;
+  --quiet: #85877b;
+}
+/* Clay, on warm paper */
+.wr-creative-clay {
+  --ink: #2a1d17;
+  --soft: #6e5f57;
+  --line: #e4dad2;
+  --edge: #bcaca0;
+  --stone: #f5efe9;
+  --main: #4a2c20;
+  --main-hover: #6b4433;
+  --acc: #9c4a26;
+  --pale: #dcc5b8;
+  --quiet: #93847b;
+}
+/* Dusk, on a blue stone */
+.wr-creative-dusk {
+  --ink: #1b2130;
+  --soft: #5b6272;
+  --line: #d9dde4;
+  --edge: #a8afbd;
+  --stone: #edf0f4;
+  --main: #262f45;
+  --main-hover: #3d4a69;
+  --acc: #3f5a9a;
+  --pale: #bcc5d8;
+  --quiet: #7f8696;
+}
+
+.cr {
+  /* Where the words begin, on the first screen as well. */
+  --edge-in: max(48px, (100cqw - 1312px) / 2);
+}
+.cr-in {
+  width: min(1312px, 100% - 96px);
+  margin-inline: auto;
+}
+.cr :is(h1, h2, h3, h4) {
+  font-weight: 400;
+  letter-spacing: -0.022em;
+}
+.cr .wr-button {
+  min-height: 50px;
+  padding: 0 24px;
+}
+
+/* The first screen */
+.cr-hero {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  height: var(--wr-screen);
+  min-height: 620px;
+  max-height: 980px;
+  background: var(--stone);
+}
+.cr-photo {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 50%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 20%;
+}
+.cr-hero nav {
+  position: relative;
+  display: flex;
+  gap: 34px;
+  padding: 30px var(--edge-in);
+  font-weight: 500;
+}
+.cr-hero nav > :hover {
+  color: var(--acc);
+}
+.cr-hero > :is(h1, h2) {
+  position: relative;
+  max-width: 100%;
+  margin: auto 0;
+  /* Room for a letter that hangs below the line. */
+  padding-bottom: 0.14em !important;
+  padding: 0 48px 0 calc(var(--edge-in) - 4px);
+  font-size: clamp(76px, min(20cqw, var(--wr-screen) * 0.33), 320px);
+  line-height: 0.88;
+  letter-spacing: -0.035em;
+  text-wrap: wrap;
+}
+.cr-hero > :is(h1, h2) span {
+  display: block;
+}
+.wr-name-xl .cr-hero > :is(h1, h2) span {
+  display: inline;
+}
+.wr-name-m .cr-hero > :is(h1, h2) {
+  font-size: clamp(70px, 12cqw, 180px);
+}
+.wr-name-l .cr-hero > :is(h1, h2) {
+  font-size: clamp(56px, 8.6cqw, 130px);
+}
+.wr-name-xl .cr-hero > :is(h1, h2) {
+  font-size: clamp(44px, 6cqw, 92px);
+  line-height: 0.96;
+}
+.cr-hero.has-photo > :is(h1, h2) {
+  max-width: 50%;
+  padding-right: 24px;
+  font-size: clamp(64px, min(11cqw, var(--wr-screen) * 0.24), 176px);
+}
+.wr-name-m .cr-hero.has-photo > :is(h1, h2) {
+  font-size: clamp(56px, 8.4cqw, 132px);
+}
+.wr-name-l .cr-hero.has-photo > :is(h1, h2) {
+  font-size: clamp(46px, 6cqw, 96px);
+}
+.wr-name-xl .cr-hero.has-photo > :is(h1, h2) {
+  font-size: clamp(38px, 4.2cqw, 66px);
+}
+.wr-word .cr-hero.cr-hero > :is(h1, h2) {
+  font-size: clamp(38px, 4cqw, 60px);
+}
+.cr-under {
+  position: relative;
+  max-width: 760px;
+  padding: 0 48px 44px var(--edge-in);
+  font-size: 21px;
+  line-height: 1.4;
+}
+.cr-hero.has-photo .cr-under {
+  max-width: 50%;
+}
+.cr-under :is(b, p > span) {
+  display: block;
+}
+.cr-under b {
+  font-weight: 600;
+}
+.cr-under .cr-note {
+  margin-top: 6px;
+  color: var(--soft);
+  font-size: 18px;
+}
+.cr-do {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 22px;
+  font-size: 17px;
+}
+.cr-do .wr-button:not(.wr-main) {
+  background: #fff;
+  box-shadow: none;
+}
+
+/* What they say */
+.cr-say {
+  padding: 150px 0 130px;
+}
+.cr-said {
+  max-width: 17.5em;
+  font-family: var(--head);
+  font-size: clamp(34px, 4.9cqw, 74px);
+  line-height: 1.2;
+  letter-spacing: -0.022em;
+  text-wrap: pretty;
+}
+.cr-said.is-long {
+  font-size: clamp(30px, 3.9cqw, 58px);
+  max-width: 21em;
+}
+.cr-said :is(a, button) {
+  letter-spacing: inherit;
+  white-space: nowrap;
+  transition: color 0.3s;
+}
+.cr-said img {
+  display: inline-block;
+  width: 1.5em;
+  height: 0.82em;
+  margin-right: 0.16em;
+  border-radius: 0.41em;
+  vertical-align: -0.1em;
+  object-fit: cover;
+}
+.cr-said :is(a, button):hover {
+  color: var(--acc);
+}
+.cr-more {
+  max-width: 44em;
+  margin-top: 44px;
+  color: var(--soft);
+  font-size: 20px;
+}
+.cr-more:first-child {
+  margin-top: 0;
+}
+.cr-more p + p {
+  margin-top: 14px;
+}
+.cr-good {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 32px 48px;
+  margin-top: 80px;
+}
+.cr-good dt {
+  font: 400 30px/1.1 var(--head);
+  letter-spacing: -0.015em;
+}
+.cr-good dd {
+  text-wrap: pretty;
+  max-width: 28em;
+  margin-top: 8px;
+  color: var(--soft);
+}
+
+/* Their work */
+.cr-work {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: 110px 32px;
+  padding-bottom: 150px;
+}
+.cr-work > :is(h2, h3),
+.cr-figures > :is(h2, h3) {
+  grid-column: 1 / -1;
+  margin-bottom: -50px;
+  font-size: clamp(44px, 5cqw, 72px);
+  line-height: 1;
+}
+.cr-hero + .cr-work,
+.cr-hero + .cr-figures {
+  padding-top: 110px;
+}
+.cr-card {
+  display: block;
+  width: 100%;
+}
+.cr-card-words > * {
+  display: block;
+}
+.cr-card b {
+  margin-top: 24px;
+  font: 400 clamp(32px, 3cqw, 44px) / 1.06 var(--head);
+  letter-spacing: -0.022em;
+  text-wrap: balance;
+}
+.cr-card-words > span {
+  max-width: 30em;
+  margin-top: 10px;
+  color: var(--soft);
+}
+.cr-card em {
+  margin-top: 14px;
+  font-weight: 600;
+}
+.cr-card small {
+  margin-top: 14px;
+  color: var(--acc);
+  font-weight: 600;
+}
+.cr-card.is-wide,
+.cr-card.is-turned {
+  display: grid;
+  grid-template-columns: subgrid;
+  grid-column: 1 / -1;
+}
+.is-wide .wr-face {
+  grid-column: 1 / 9;
+  height: 620px;
+}
+.is-wide .cr-card-words {
+  grid-column: 9 / 13;
+  align-self: end;
+}
+.cr-card:is(.is-wide, .is-turned) b {
+  margin-top: 0;
+  font-size: clamp(36px, 3.9cqw, 58px);
+  line-height: 1;
+}
+.is-turned .wr-face {
+  grid-row: 1;
+  grid-column: 5 / 13;
+  height: 520px;
+}
+.is-turned .cr-card-words {
+  grid-row: 1;
+  grid-column: 1 / 5;
+  align-self: end;
+}
+.cr-card.is-left {
+  grid-column: 1 / 6;
+  margin-top: 150px;
+}
+.is-left .wr-face {
+  height: 400px;
+}
+.cr-card.is-right {
+  grid-column: 6 / 13;
+}
+.is-right .wr-face {
+  height: 540px;
+}
+.cr-card .wr-face.is-words {
+  height: auto;
+  min-height: 340px;
+}
+.cr-card:is(.is-wide, .is-turned, .is-right) .wr-move {
+  font-size: clamp(64px, 7cqw, 112px);
+}
+.cr-card.is-plain .cr-card-words {
+  grid-column: 1 / 9;
+  padding-top: 28px;
+  border-top: 1px solid var(--edge);
+}
+.cr-card.is-plain b {
+  margin-top: 0;
+}
+/* Without a picture there is nothing for one card to stand lower than the other. */
+.cr-work:not(:has(.wr-face img)) {
+  gap: 72px 32px;
+}
+.cr-work:not(:has(.wr-face img)) .is-left {
+  margin-top: 0;
+}
+.cr-work:not(:has(.wr-face img)) > :is(h2, h3) {
+  margin-bottom: -20px;
+}
+
+/* Without stories: what their figures say, as large as a picture would be */
+.cr-figures {
+  padding-bottom: 130px;
+}
+.cr-figures > :is(h2, h3) {
+  margin-bottom: 56px;
+}
+.cr-figures ul {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 80px 64px;
+}
+.cr-figures li {
+  padding-top: 28px;
+  border-top: 1px solid var(--edge);
+}
+.cr-figure {
+  font-family: var(--head);
+  font-size: clamp(72px, 9cqw, 140px);
+  line-height: 0.92;
+  letter-spacing: -0.035em;
+}
+.cr-figure :is(s, b) {
+  display: block;
+}
+.cr-figure s {
+  margin-bottom: 10px;
+  color: var(--quiet);
+  font-size: 0.42em;
+  letter-spacing: -0.02em;
+}
+.cr-figure small {
+  font-size: 0.4em;
+  letter-spacing: -0.01em;
+}
+.cr-figures li > :is(h3, h4) {
+  max-width: 24em;
+  margin-top: 22px;
+  font:
+    500 20px/1.4 'WR Hanken',
+    system-ui,
+    sans-serif;
+  letter-spacing: 0;
+  text-wrap: pretty;
+}
+.cr-figures li > p:last-child {
+  margin-top: 4px;
+  color: var(--soft);
+}
+
+/* How they work */
+.cr-how {
+  padding: 130px 0;
+  background: var(--stone);
+}
+.cr-how .cr-in {
+  display: grid;
+  grid-template-columns: 5fr 7fr;
+  gap: 48px 72px;
+  align-items: start;
+}
+.cr-how :is(h2, h3) {
+  font-size: clamp(40px, 4.8cqw, 72px);
+  line-height: 1;
+}
+.cr-how .wr-video {
+  margin-top: 32px;
+}
+.cr-how dl > div {
+  padding: 20px 0 26px;
+  border-top: 1px solid var(--edge);
+}
+.cr-how dt {
+  font: 400 28px/1.15 var(--head);
+  letter-spacing: -0.015em;
+}
+.cr-how dd {
+  max-width: 34em;
+  margin-top: 8px;
+  color: var(--soft);
+  font-size: 19px;
+}
+
+/* The jobs */
+.cr-path {
+  padding: 130px 0;
+}
+.cr-path + .cr-path {
+  padding-top: 0;
+}
+.cr-path .cr-in > :is(h2, h3) {
+  margin-bottom: 44px;
+  font-size: clamp(44px, 5cqw, 72px);
+  line-height: 1;
+}
+.cr-job {
+  border-top: 1px solid var(--edge);
+}
+.cr-job:last-child {
+  border-bottom: 1px solid var(--edge);
+}
+.cr-job summary,
+.cr-job.is-bare {
+  display: grid;
+  grid-template-columns: 200px minmax(0, 1fr) minmax(0, auto);
+  gap: 32px;
+  align-items: baseline;
+  padding: 26px 0;
+}
+.cr-job :is(h3, h4) {
+  display: flex;
+  gap: 16px;
+  align-items: center;
+  font-size: clamp(34px, 3.6cqw, 52px);
+  line-height: 1;
+}
+.cr-job .wr-logo {
+  width: 36px;
+  height: 36px;
+}
+.cr-job summary:hover :is(h3, h4) {
+  color: var(--acc);
+}
+.cr-years,
+.cr-title {
+  color: var(--soft);
+  font-size: 19px;
+}
+.cr-title {
+  max-width: 24em;
+}
+.cr-job > div {
+  max-width: calc(232px + 66ch);
+  padding: 4px 0 40px 232px;
+}
+.cr-facts {
+  padding: 0 0 6px;
+  color: var(--soft);
+}
+.cr-job .wr-lines li {
+  padding: 8px 0;
+}
+
+/* Skills, study and the rest */
+.cr-rest {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 64px 72px;
+  padding-bottom: 140px;
+}
+.cr-rest:first-of-type,
+.cr-say + .cr-rest {
+  padding-top: 40px;
+}
+.cr-rest.has-skills {
+  grid-template-columns: 7fr 5fr;
+}
+.cr-rest-side {
+  display: grid;
+  gap: 48px;
+  align-content: start;
+}
+.cr-rest > :only-child {
+  grid-column: 1 / -1;
+}
+.cr-rest :is(h2, h3) {
+  margin-bottom: 16px;
+  font-size: 34px;
+  line-height: 1.1;
+}
+.cr-skills p {
+  max-width: 22em;
+  font: 400 clamp(28px, 2.7cqw, 40px) / 1.32 var(--head);
+  letter-spacing: -0.015em;
+  text-wrap: pretty;
+}
+.cr-skills p span {
+  color: var(--quiet);
+}
+.cr-studies b,
+.cr-studies span {
+  display: block;
+}
+.cr-studies b {
+  font-weight: 500;
+}
+.cr-studies span {
+  color: var(--soft);
+}
+.cr-studies li + li {
+  margin-top: 22px;
+}
+
+/* The end */
+.cr-end {
+  padding: 120px 0 34px;
+  background: var(--main);
+  color: #fff;
+}
+.cr-end :is(h2, h3) {
+  font-size: clamp(56px, 9.6cqw, 150px);
+  line-height: 0.92;
+}
+.cr-end .wr-ways {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 52px;
+}
+.cr-end .wr-ways li {
+  max-width: 100%;
+}
+.cr-end .wr-ways li > *,
+.cr-end .wr-button {
+  min-height: 50px;
+  padding: 0 24px;
+  border-radius: 99px;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--pale) 60%, transparent);
+  font-weight: 500;
+  transition: background-color 0.25s;
+}
+.cr-end .wr-ways li > a:hover,
+.cr-end a.wr-button:hover {
+  background: color-mix(in srgb, #fff 12%, transparent);
+}
+.cr-end .wr-ways li:first-child > * {
+  background: #fff;
+  color: var(--ink);
+}
+.cr-end .wr-ways li:first-child > a:hover {
+  background: var(--stone);
+}
+.cr-end .wr-foot {
+  margin-top: 80px;
+  color: var(--pale);
+}
+
+@container wr (max-width: 940px) {
+  .cr-in {
+    width: calc(100% - 40px);
+  }
+  .cr-hero {
+    height: auto;
+    min-height: 0;
+    max-height: none;
+  }
+  .cr-hero.has-photo {
+    background: #fff;
+  }
+  .cr-photo {
+    position: static;
+    order: -1;
+    width: 100%;
+    height: min(104cqw, 62vh, 560px);
+  }
+  .cr-hero nav {
+    display: none;
+  }
+  .cr-hero.cr-hero > :is(h1, h2) {
+    max-width: 100%;
+    margin: 0;
+    padding: 26px 20px 0;
+    font-size: min(24cqw, 108px);
+  }
+  .cr-hero:not(.has-photo) > :is(h1, h2) {
+    padding-top: 96px;
+  }
+  .wr-name-m .cr-hero.cr-hero > :is(h1, h2) {
+    font-size: min(19cqw, 92px);
+  }
+  .wr-name-l .cr-hero.cr-hero > :is(h1, h2) {
+    font-size: min(15cqw, 76px);
+  }
+  .wr-name-xl .cr-hero.cr-hero > :is(h1, h2) {
+    font-size: min(12cqw, 60px);
+  }
+  .wr-word .cr-hero.cr-hero > :is(h1, h2) {
+    font-size: min(9cqw, 48px);
+  }
+  .cr-hero .cr-under.cr-under {
+    max-width: 100%;
+    padding: 18px 20px 0;
+    font-size: 19px;
+  }
+  .cr-hero:not(.has-photo) .cr-under {
+    padding-bottom: 48px;
+  }
+  .cr-do {
+    display: none;
+  }
+  .cr-say {
+    padding: 64px 0 76px;
+  }
+  .cr-said {
+    line-height: 1.24;
+  }
+  .cr-more {
+    margin-top: 28px;
+    font-size: 18px;
+  }
+  .cr-good {
+    gap: 24px;
+    margin-top: 48px;
+  }
+  .cr-work,
+  .cr-work:not(:has(.wr-face img)) {
+    display: block;
+    padding-bottom: 20px;
+  }
+  .cr-work > :is(h2, h3),
+  .cr-work:not(:has(.wr-face img)) > :is(h2, h3),
+  .cr-figures > :is(h2, h3) {
+    margin-bottom: 26px;
+  }
+  .cr-hero + .cr-work,
+  .cr-hero + .cr-figures {
+    padding-top: 64px;
+  }
+  .cr-work .cr-card.cr-card {
+    display: block;
+    margin: 0 0 56px;
+  }
+  .cr-work .cr-card.cr-card .wr-face {
+    height: auto;
+    aspect-ratio: 4 / 3;
+  }
+  .cr-work .cr-card.cr-card .wr-face.is-words {
+    min-height: 0;
+    aspect-ratio: 2;
+  }
+  .cr-work .cr-card.cr-card:not(.is-plain) b {
+    margin-top: 18px;
+  }
+  .cr-figures {
+    padding-bottom: 72px;
+  }
+  .cr-figures ul {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 48px;
+  }
+  .cr-how,
+  .cr-path {
+    padding: 72px 0;
+  }
+  .cr-how .cr-in,
+  .cr-rest.cr-rest {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 40px;
+  }
+  .cr-path .cr-in > :is(h2, h3) {
+    margin-bottom: 26px;
+  }
+  .cr-job summary,
+  .cr-job.is-bare {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 6px;
+    padding: 20px 0;
+  }
+  .cr-years {
+    order: 3;
+    font-size: 17px;
+  }
+  .cr-job > div {
+    padding: 0 0 26px;
+  }
+  .cr-rest {
+    padding-bottom: 80px;
+  }
+  .cr-end {
+    padding: 76px 0 28px;
+  }
+  .cr-end .wr-ways {
+    margin-top: 36px;
+  }
+  .cr-end .wr-foot {
+    margin-top: 48px;
+  }
+}
+@container wr (max-width: 440px) {
+  .cr-end .wr-ways li {
+    width: 100%;
+  }
+  .cr-end .wr-ways li > * {
+    padding: 10px 20px;
+  }
+}
+@media print {
+  .wr.wr .cr-card small {
+    display: none;
+  }
+}

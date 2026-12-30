@@ -34,6 +34,9 @@ const invitedEmails = z
       (parts.length > 0 && parts.every((part) => z.email().safeParse(part).success)),
   )
   .optional();
+/** Null: no list, so everyone. */
+const onlyThese = (parts: string[] | undefined): ReadonlySet<string> | null =>
+  !parts || parts[0] === 'everyone' ? null : new Set(parts);
 const LOOPBACK_HOSTS = new Set(['localhost', '127.0.0.1', '[::1]']);
 
 /** 32 random bytes in base64, as `openssl rand -base64 32` prints them. */
@@ -102,6 +105,9 @@ const schema = z.object({
   // The Google Cloud web client candidates connect their Gmail through. Both or neither.
   GOOGLE_CLIENT_ID: optionalString,
   GOOGLE_CLIENT_SECRET: optionalString,
+  // Who may connect Gmail: the addresses they sign in with, or "everyone". Until Google has
+  // approved the app it turns away all but its listed testers, so the rest are not offered it.
+  GMAIL_TESTERS: invitedEmails,
   // Google tokens are kept encrypted with this. The earlier key is only needed while changing keys.
   TOKEN_ENCRYPTION_KEY: tokenKey,
   TOKEN_ENCRYPTION_KEY_PREVIOUS: tokenKey,
@@ -158,6 +164,9 @@ const schema = z.object({
   // "1" lets assistants read the text of replies that came from a real Gmail mailbox.
   // Off until a lawyer has read Google's rules on passing Gmail text to other AI tools.
   MCP_SHARE_GMAIL_TEXT: z.enum(['0', '1']).default('0'),
+  // "1" lets people allow Rolish to read job sites' emails in their Gmail. Off until the privacy
+  // notice says so and Google has approved it: see "Job emails" in docs/PENDING.md.
+  ALERT_MAIL_ENABLED: z.enum(['0', '1']).default('0'),
   // The public website's address: the only other site whose pages may post to the waitlist.
   SITE_URL: z.url({ protocol: /^https?$/ }).optional(),
   // Who runs Rolish, and where people write about their data. Shown in the waitlist notice.
@@ -233,6 +242,8 @@ export interface Config {
   grievanceOfficer: { name: string; email: string } | null;
   /** Connect-your-AI: the kill switch, the limits, and whether Gmail text may be read. */
   mcp: { isEnabled: boolean; callsPerMinute: number; callsPerDay: number; shareGmailText: boolean };
+  /** People may let Rolish read job sites' emails in their Gmail. */
+  isAlertMailEnabled: boolean;
   /** The early-access list. In production it takes nobody in until all three values are set. */
   waitlist: {
     isOpen: boolean;
@@ -246,6 +257,8 @@ export interface Config {
   authSecret: string;
   /** The only addresses that may use Rolish, or null when it is open to everyone. */
   invitedEmails: ReadonlySet<string> | null;
+  /** The only people who are offered to connect Gmail, or null for everyone. */
+  gmailTesters: ReadonlySet<string> | null;
   geminiApiKey: string | undefined;
   anthropicApiKey: string | undefined;
   /** Set when a Google client is configured. */
@@ -403,6 +416,11 @@ function productionProblems(
     if (!values.TOKEN_ENCRYPTION_KEY) {
       problems.push(
         'TOKEN_ENCRYPTION_KEY is required when MAIL_ADAPTER=gmail (32 random bytes in base64: openssl rand -base64 32).',
+      );
+    }
+    if (!values.GMAIL_TESTERS) {
+      problems.push(
+        'GMAIL_TESTERS is required when MAIL_ADAPTER=gmail: the addresses Google lets in, or "everyone" once it has approved the app.',
       );
     }
   }
@@ -599,14 +617,13 @@ export function loadConfig(options: LoadConfigOptions = {}): Config {
       callsPerDay: values.MCP_CALLS_PER_DAY,
       shareGmailText: values.MCP_SHARE_GMAIL_TEXT === '1',
     },
+    isAlertMailEnabled: values.ALERT_MAIL_ENABLED === '1',
     waitlist: waitlistConfig(values),
     databaseUrl: values.NODE_ENV === 'test' ? values.TEST_DATABASE_URL : values.DATABASE_URL,
     databasePoolSize: values.DATABASE_POOL_SIZE,
     authSecret: values.AUTH_SECRET ?? DEV_AUTH_SECRET,
-    invitedEmails:
-      !values.INVITED_EMAILS || values.INVITED_EMAILS[0] === 'everyone'
-        ? null
-        : new Set(values.INVITED_EMAILS),
+    invitedEmails: onlyThese(values.INVITED_EMAILS),
+    gmailTesters: onlyThese(values.GMAIL_TESTERS),
     geminiApiKey: values.GEMINI_API_KEY,
     anthropicApiKey: values.ANTHROPIC_API_KEY,
     google: googleConfig(values, appUrl),

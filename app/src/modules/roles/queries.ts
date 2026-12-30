@@ -549,6 +549,43 @@ export async function closeAddedRole(
   return rows.length > 0;
 }
 
+export interface ApplyPlace {
+  roleId: number;
+  companyId: number;
+  provider: RoleProvider;
+  /** Its id on the board it was read from. */
+  externalId: string;
+  applyUrl: string;
+  isOwn: boolean;
+  /** What the posting says, as far as its first line: enough to tell a job with no post. */
+  opening: string;
+}
+
+/** Where each of these open jobs is applied for. Another person's own jobs are left out. */
+export async function loadApplyPlaces(userId: number, roleIds: number[]): Promise<ApplyPlace[]> {
+  if (roleIds.length === 0) return [];
+  return getDb()
+    .select({
+      roleId: roles.id,
+      companyId: roles.companyId,
+      provider: roles.provider,
+      externalId: roles.externalId,
+      applyUrl: roles.applyUrl,
+      isOwn: sql<boolean>`${roles.ownerUserId} IS NOT NULL`,
+      opening: sql<string>`left(${roles.descriptionText}, 160)`,
+    })
+    .from(roles)
+    .innerJoin(companies, eq(companies.id, roles.companyId))
+    .where(
+      and(
+        inArray(roles.id, roleIds),
+        isNull(roles.closedAt),
+        isNull(companies.deletedAt),
+        or(isNull(roles.ownerUserId), eq(roles.ownerUserId, userId)),
+      ),
+    );
+}
+
 /** The shared open role a link leads to, by its board's id or by the link itself. */
 export async function findSharedRole(by: {
   board?: { provider: RoleProvider; token: string; externalId: string };

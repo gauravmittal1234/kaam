@@ -31,3 +31,42 @@ export function yearsWorked(jobs: DatedJob[], now: Date): number | null {
   }
   return Math.floor(months / 12);
 }
+
+/** Not a "management trainee" or a "graduate engineer trainee": those are full-time jobs. */
+const INTERNSHIP =
+  /\b(?:intern(?:ship)?|apprentice(?:ship)?|summer (?:analyst|associate|trainee))\b/i;
+/** Somebody who finished studying this long ago, with no job since, is new to work. */
+const RECENT_YEARS = 2;
+
+/**
+ * Whole years of work, for comparing with what a posting asks for. Internships are left out: they
+ * are how people start, and postings count what comes after. Null: the profile does not say.
+ * 0 is said only of somebody with a job of some months, or who has just studied or interned.
+ */
+export function experienceYears(
+  profile: {
+    experience: (DatedJob & { title: string })[];
+    education: { endYear: number | null }[];
+  },
+  now: Date,
+): number | null {
+  const thisYear = now.getUTCFullYear();
+  const thisMonth = thisYear * 12 + now.getUTCMonth();
+  const jobs = profile.experience.filter((job) => !INTERNSHIP.test(job.title));
+  if (jobs.length === 0) {
+    const isNewGraduate = profile.education.some(
+      ({ endYear }) => endYear !== null && endYear >= thisYear - RECENT_YEARS,
+    );
+    const isNewIntern = profile.experience.some(
+      (job) => job.isCurrent || (job.endYear !== null && job.endYear >= thisYear - RECENT_YEARS),
+    );
+    return isNewGraduate || isNewIntern ? 0 : null;
+  }
+  // A job that ended, nobody knows when, could be of any length.
+  if (jobs.some((job) => !job.isCurrent && job.endYear === null)) return null;
+  // One that is still to start adds nothing yet.
+  const begun = jobs.filter(
+    (job) => job.startYear === null || job.startYear * 12 + (job.startMonth ?? 1) - 1 <= thisMonth,
+  );
+  return begun.length === 0 ? 0 : yearsWorked(begun, now);
+}

@@ -15,8 +15,8 @@ import { syncCompanyRoles } from './sync';
 export const SYNC_EVERY_MS = 6 * 60 * 60 * 1000;
 /** Gap between two companies' syncs, so boards are read one after another, unhurried. */
 const STAGGER_MS = 5_000;
-/** Wait before matches are worked out again, so a round of syncs causes one recompute. */
-const SETTLE_MS = 2 * 60 * 1000;
+/** Wait before matches are worked out again. A round of 100 boards takes 8 minutes: one recompute. */
+const SETTLE_MS = 10 * 60 * 1000;
 const SYNC_TIMEOUT_MS = 3 * 60 * 1000;
 
 const syncPayload = z.object({ companyId: z.number().int().positive() });

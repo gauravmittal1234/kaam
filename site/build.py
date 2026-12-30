@@ -493,9 +493,9 @@ LEAF = '<svg class="leaf" viewBox="0 0 40 50" aria-hidden="true"><path class="le
 
 # What anyone can use on this site today, with no account: address, and the words of its link.
 FREE = [('/resume-templates/', 'No resume yet', 'Start from a ready template', 'Thirty types of work', 'Word and PDF, no login'),
+        (f'{API}/check', 'Got a message about a job', 'See if it is real', 'A fee to join', 'A warning sign, and why'),
         ('/tools/resume-checker/', 'Resume is ready', 'Find the numbers it leaves out', None, None), ('/tools/interview-questions/', 'Interview coming up', 'See what they are likely to ask', None, None),
-        ('/tools/follow-up-email/', 'No reply since the interview', 'Write the follow-up', None, None), ('/tools/in-hand-salary-calculator/', 'Got an offer', 'See the pay that reaches your bank', None, None),
-        ('/tools/before-you-resign/', 'About to resign', 'Get your dates and dues right', None, None)]
+        ('/tools/follow-up-email/', 'No reply since the interview', 'Write the follow-up', None, None), ('/tools/in-hand-salary-calculator/', 'Got an offer', 'See the pay that reaches your bank', None, None)]
 def free_links():
     """By where the reader is today, which they know, and not by the name of a tool, which they do not. Each card shows a piece of what comes out."""
     def one(to, when, what, label, piece):
@@ -561,16 +561,16 @@ NEVER_ON = [
 def switches():
     return (''.join(f'<li><button class="swt" type="button" role="switch" aria-checked="{"true" if on else "false"}" aria-labelledby="sw{i}" aria-describedby="sd{i}" data-on="{esc(yes)}" data-off="{esc(no)}" disabled></button><div><b id="sw{i}">{name}</b><p id="sd{i}" aria-live="polite">{yes if on else no}</p></div></li>' for i, (name, on, yes, no) in enumerate(YOURS))
           + ''.join(f'<li><button class="swt never" type="button" role="switch" aria-checked="false" aria-labelledby="sn{i}" aria-describedby="nd{i}" data-no="{esc(tried)}" disabled><i></i></button><div><b id="sn{i}">{name}</b><p id="nd{i}" aria-live="polite">{true}</p></div></li>' for i, (name, true, tried) in enumerate(NEVER_ON)))
-# The resumes to turn through on the home page, on paper and on the web: change logic/looks.json and nothing else.
+# The resumes to turn through on the home page, on the web and on paper: change logic/looks.json and nothing else.
 with open(os.path.join(HERE, 'logic', 'looks.json'), encoding='utf-8') as f: LOOKS = json.load(f)
 def looks(kind):
-    return ''.join(f'<label><input type="radio" name="look" value="{esc(l["name"])}"{" checked" if kind == "paper" and i == 0 else ""}><span>{esc(l["name"])}<small>{esc(l["who"])}</small></span></label>' for i, l in enumerate(LOOKS[kind]))
+    return ''.join(f'<label><input type="radio" name="look" value="{esc(l["name"])}"{" checked" if kind == "web" and i == 0 else ""}><span>{esc(l["name"])}<small>{esc(l["who"])}</small></span></label>' for i, l in enumerate(LOOKS[kind]))
 def rack():
     def one(kind, l):
         words = f'A resume of the type {l["name"]}, for {l["who"]}' if kind == 'paper' else f'A resume on the web in the {l["name"]} design, made for {l["who"]}'
         small = l['file'] + '-m' if os.path.exists(os.path.join(HERE, 'img', l['file'] + '-m.webp')) else None
         return f'<figure{" class=w" if kind == "web" else ""} data-l="{esc(l["name"])}">{picture(l["file"], words, "", small)}</figure>'
-    return ''.join(one(kind, l) for kind in ('paper', 'web') for l in LOOKS[kind])
+    return ''.join(one(kind, l) for kind in ('web', 'paper') for l in LOOKS[kind])
 def wave():
     """A drawing of somebody speaking, the first two thirds of it already said."""
     tall = [round(10 + 46 * abs(math.sin(i * 1.7) * math.sin(i * .37 + .6)) + (i * 7 % 9)) for i in range(72)]

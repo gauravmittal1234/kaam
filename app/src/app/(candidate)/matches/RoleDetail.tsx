@@ -185,6 +185,11 @@ export async function RoleDetail({
             Opens {applyHost}
           </p>
         ) : null}
+        {role.isOpen && role.provider !== 'kaam' && isScored ? (
+          <ButtonLink href={`/ready/${role.id}`} prefetch={false}>
+            Get ready to apply
+          </ButtonLink>
+        ) : null}
       </div>
     );
   const few = match.isOutsidePreferences

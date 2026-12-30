@@ -9,6 +9,7 @@ import { TourHost } from '@/modules/guide/components';
 import { countSteps, listNextSteps } from '@/modules/next-steps';
 import { arePlansOn, getUpgrade } from '@/modules/plans';
 import { Shell } from './Shell';
+import { isCheckOn } from '@/modules/check';
 import { HELP_WORDS } from './find-places';
 import { TopBar } from './TopBar';
 import { UpgradeBar } from './UpgradeBar';
@@ -37,7 +38,7 @@ export async function CandidateFrame({ children }: { children: ReactNode }) {
             href: '/matches',
             label: 'Jobs',
             icon: 'briefcase',
-            also: ['/jobs', '/companies', '/market'],
+            also: ['/ready', '/jobs', '/companies', '/market'],
           },
           {
             href: '/tracker',
@@ -81,6 +82,17 @@ export async function CandidateFrame({ children }: { children: ReactNode }) {
               icon: 'text',
               note: 'What they asked, what you promised',
             },
+            ...(isCheckOn()
+              ? [
+                  {
+                    href: '/check',
+                    label: 'Is this job real?',
+                    icon: 'search' as const,
+                    note: 'Check a message or a link',
+                    words: 'fake scam fraud check',
+                  },
+                ]
+              : []),
           ],
           [
             {
@@ -102,6 +114,12 @@ export async function CandidateFrame({ children }: { children: ReactNode }) {
         // One press from a page that is in the menu or the bar, and found by the search.
         pages={[
           { href: '/profile', label: 'Profile', icon: 'user' },
+          {
+            href: '/ready',
+            label: 'Ready to apply',
+            icon: 'send',
+            words: 'apply naukri job sites resume',
+          },
           { href: '/connect-ai', label: 'Connect your AI', icon: 'plug' },
           {
             href: tourHref('candidate'),

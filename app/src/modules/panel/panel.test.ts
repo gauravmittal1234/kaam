@@ -332,7 +332,7 @@ describe('beside a profile', () => {
       .map((name) => path.join(folder, name))
       .concat(path.resolve(process.cwd(), 'src/modules/panel/http.ts'))
       .filter((file) => statSync(file).isFile());
-    expect(files).toHaveLength(17);
+    expect(files).toHaveLength(22);
     for (const file of files) {
       expect(readFileSync(file, 'utf8')).not.toMatch(/access-control|OPTIONS|cookies\(/i);
     }
