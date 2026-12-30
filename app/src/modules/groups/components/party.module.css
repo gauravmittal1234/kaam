@@ -39,73 +39,104 @@
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   overflow: hidden;
 }
-.beginMain {
-  display: grid;
-  align-content: center;
-  gap: 24px;
-  padding: 40px 32px;
-}
-.beginMain ul {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: grid;
-  gap: 12px;
-}
-.beginMain li {
-  display: flex;
-  gap: 12px;
-  color: var(--ink2);
-}
-.beginMain li svg {
-  flex: none;
-  color: var(--ind);
-}
 .start {
   display: grid;
+  align-content: center;
   gap: 16px;
+  padding: 40px 32px;
 }
-.start button {
+.start h2 {
+  font: 600 24px/32px var(--disp);
+  letter-spacing: -0.015em;
+  text-wrap: balance;
+}
+.start h2 + p {
+  margin-top: -8px;
+  color: var(--ink2);
+}
+.start > button {
   justify-self: start;
+}
+.names {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.names button {
+  min-height: 40px;
+  padding: 0 14px;
+  border: 1px solid var(--line2);
+  border-radius: var(--r-full);
+  background: var(--surface);
+  font: var(--t-label);
+  color: var(--ink2);
+  cursor: pointer;
+}
+.names button:hover,
+.names button[aria-pressed='true'] {
+  border-color: var(--ind);
+  color: var(--ind);
 }
 .sketch {
   display: grid;
   align-content: center;
-  gap: 12px;
+  gap: 16px;
+  min-width: 0;
   margin: 0;
-  padding: 40px 32px;
+  padding: 32px;
   background: var(--ind-soft);
 }
-.sketch > div {
-  display: grid;
+.sketch figcaption,
+.sketch > p {
+  display: flex;
   gap: 8px;
+  font: var(--t-meta);
+  color: var(--ink2);
 }
-.sketch p {
+.sketch svg {
+  flex: none;
+}
+.sketch > div {
+  border-radius: var(--r-lg);
+  background: var(--surface);
+  box-shadow: var(--shadow-pop);
+}
+.sketch h3 {
+  padding: 16px 20px 0;
+  font: var(--t-section);
+  overflow-wrap: anywhere;
+}
+.sketch h3 + small {
+  display: block;
+  padding: 0 20px 8px;
+}
+.sketch div p {
   display: flex;
   align-items: center;
   gap: 12px;
-  min-height: 56px;
-  padding: 8px 16px;
-  border-radius: var(--r-lg);
-  background: var(--surface);
+  min-height: 48px;
+  padding: 4px 20px;
 }
-.sketch p > span:not([aria-hidden]) {
+.sketch div p > span:not([aria-hidden]) {
   flex: 1;
   min-width: 0;
 }
-.sketch p > svg {
-  color: var(--ind);
+.sketch div p small {
+  display: block;
 }
 .sketch b {
-  font: 600 20px/28px var(--disp);
+  font: 600 24px/32px var(--disp);
 }
-.sketch small,
-.sketch figcaption {
+.sketch b[data-dim] {
+  color: var(--mute);
+}
+.sketch small {
   font: var(--t-small);
   color: var(--mute);
 }
-.sketch figcaption {
-  color: var(--ink2);
+
+.sketch > div > .switch {
+  padding: 16px 20px;
 }
 
 /* ---- inviting ---- */
@@ -143,8 +174,7 @@
 /* ---- the week ---- */
 .top {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  align-items: start;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
   gap: 16px;
 }
 .week,
@@ -265,6 +295,15 @@
 }
 .pages {
   padding-bottom: 8px;
+}
+.pages li > span:first-child:not([aria-hidden]) {
+  flex: 1;
+  min-width: 0;
+}
+.pages small {
+  display: block;
+  font: var(--t-meta);
+  color: var(--mute);
 }
 .pages li {
   position: relative;
@@ -391,7 +430,7 @@
 }
 @media (max-width: 640px) {
   .card,
-  .beginMain,
+  .start,
   .sketch {
     padding: 24px var(--pad);
   }

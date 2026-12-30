@@ -9,18 +9,6 @@
   position: relative;
   height: 560px;
 }
-.scene figcaption {
-  margin-top: 16px;
-  font: var(--t-meta);
-  color: #fff;
-}
-.scene[data-for='candidate'] figcaption {
-  max-width: 300px;
-}
-/* Always at the end away from the marigold piece. */
-.scene[data-for='hiring'] figcaption {
-  text-align: right;
-}
 .card {
   position: absolute;
   z-index: 2;
@@ -89,8 +77,17 @@
   animation: come 560ms var(--ease) 260ms backwards;
 }
 .by {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
   font: var(--t-meta);
   color: var(--ink2);
+}
+.by i {
+  padding: 2px 8px;
+  border-radius: var(--r-full);
+  background: var(--sunken);
+  font: var(--t-small);
 }
 .by b {
   color: var(--ink);
@@ -107,17 +104,15 @@
   grid-template-columns: repeat(3, 1fr);
   align-items: end;
   gap: 8px;
-  height: 96px;
-  margin-top: 20px;
+  height: 108px;
+  margin-top: 16px;
 }
 .steps span {
   display: grid;
-  grid-template-columns: 1fr auto;
-  align-items: baseline;
 }
 .steps i {
   grid-column: 1 / -1;
-  height: 64px;
+  height: 26px;
   margin-bottom: 4px;
   border-radius: 6px;
   background: var(--ind-band);
@@ -125,11 +120,11 @@
   animation: grow 520ms var(--ease) 560ms backwards;
 }
 .steps span:nth-child(2) i {
-  height: 52px;
+  height: 44px;
   animation-delay: 640ms;
 }
-.steps [data-low] i {
-  height: 30px;
+.steps span:nth-child(3) i {
+  height: 64px;
   background: var(--ind);
   animation-delay: 720ms;
 }

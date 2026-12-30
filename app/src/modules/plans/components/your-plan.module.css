@@ -1,0 +1,282 @@
+.test,
+.news {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 12px 16px;
+  border-radius: var(--r-lg);
+}
+.test {
+  background: var(--mar-soft);
+  color: var(--mar-text);
+}
+.test svg {
+  flex: none;
+  margin-top: 2px;
+}
+.news {
+  align-items: center;
+  gap: 16px;
+  background: var(--surface);
+  border: 1px solid var(--line2);
+}
+.news > svg {
+  flex: none;
+  color: var(--ind);
+}
+.news p {
+  flex: 1;
+  color: var(--ink2);
+}
+.news b {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+/* ---- the pass, and what is left ---- */
+.hero {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 8fr);
+  gap: 16px;
+}
+.month {
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  padding: 24px;
+  border-radius: 20px;
+}
+.month h2 {
+  font: var(--t-section);
+}
+.usage {
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 0;
+  display: grid;
+  align-content: space-evenly;
+}
+.usage li {
+  display: grid;
+  grid-template-columns: 184px minmax(0, 1fr) 124px;
+  align-items: center;
+  gap: 20px;
+  min-height: 56px;
+}
+.usage h3 {
+  font: var(--t-label);
+}
+.what p,
+.again {
+  font: var(--t-meta);
+  color: var(--mute);
+}
+.bar {
+  display: block;
+  width: 100%;
+  height: 12px;
+  border-radius: 6px;
+}
+.bar rect {
+  fill: var(--sunken);
+}
+.bar rect[data-kind='free'] {
+  fill: var(--ink);
+}
+.bar rect[data-kind='pass'] {
+  fill: var(--ind);
+}
+.bar rect[data-kind='gift'] {
+  fill: var(--mar);
+}
+.left {
+  text-align: right;
+  white-space: nowrap;
+  color: var(--mute);
+  font: var(--t-meta);
+}
+.left b {
+  font: 600 24px/32px var(--disp);
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+}
+.again {
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+.again span {
+  margin-right: 14px;
+}
+.again i {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  margin: 0 4px 0 0;
+  border-radius: 3px;
+  background: var(--ink);
+}
+.again i[data-kind='pass'] {
+  background: var(--ind);
+}
+.again i[data-kind='gift'] {
+  background: var(--mar);
+}
+
+/* ---- made this month, receipts ---- */
+.record {
+  display: grid;
+  grid-template-columns: minmax(0, 8fr) minmax(0, 5fr);
+  gap: 16px;
+}
+.made,
+.receipts {
+  min-width: 0;
+  padding: 24px;
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  background: var(--surface);
+}
+.made > h2,
+.receipts > h2 {
+  font: var(--t-section);
+}
+.madeLists {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr));
+  gap: 24px 40px;
+  margin-top: 12px;
+}
+.madeLists h3 {
+  padding-bottom: 8px;
+  font: var(--t-label);
+}
+.madeLists h3 span {
+  color: var(--mute);
+}
+.madeLists ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.madeLists li {
+  padding: 10px 0;
+  border-top: 1px solid var(--line);
+}
+/* One kind of thing made: its list takes the whole card, in two columns. */
+.madeLists[data-count='1'] {
+  grid-template-columns: minmax(0, 1fr);
+}
+.madeLists[data-count='1'] ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr));
+  gap: 0 40px;
+}
+.madeLists li :is(a, b) {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  font: var(--t-label);
+}
+.madeLists a:hover {
+  color: var(--ind);
+}
+.madeLists li p {
+  font: var(--t-meta);
+  color: var(--mute);
+}
+.none {
+  max-width: 68ch;
+  margin-top: 8px;
+  color: var(--ink2);
+}
+.none a {
+  color: var(--ind);
+  font-weight: 600;
+}
+.receipts ul {
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 0;
+}
+.receipts li {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 2px 12px;
+  padding: 14px 0;
+}
+.receipts li + li {
+  border-top: 1px solid var(--line);
+}
+.date,
+.receipts li p {
+  font: var(--t-meta);
+  color: var(--mute);
+}
+.receipts li > div {
+  grid-column: 1;
+}
+.receipts li a {
+  font: var(--t-row);
+}
+.receipts li a::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+.receipts li:hover a {
+  color: var(--ind);
+}
+.receipts li > b {
+  grid-area: 1 / 2;
+  text-align: right;
+  font: var(--t-row);
+  font-variant-numeric: tabular-nums;
+}
+.receipts li > span:not(.date) {
+  grid-area: 2 / 2;
+  justify-self: end;
+  align-self: center;
+}
+
+@media (max-width: 960px) {
+  .hero,
+  .record {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 640px) {
+  .news {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: start;
+    gap: 10px 12px;
+  }
+  .news a {
+    grid-column: 2;
+    justify-self: start;
+  }
+  .month {
+    padding: 20px 16px;
+  }
+  /* The name and the number share a line, and the bar runs under both. */
+  .usage li {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 6px 12px;
+    padding: 12px 0;
+  }
+  .usage li + li {
+    border-top: 1px solid var(--line);
+  }
+  .bar {
+    grid-row: 2;
+    grid-column: 1 / -1;
+    height: 8px;
+  }
+  .made,
+  .receipts {
+    padding: 20px 16px;
+  }
+}

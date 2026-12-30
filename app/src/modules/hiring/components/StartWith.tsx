@@ -46,7 +46,7 @@ export function StartWith({
       </div>
       <section className={styles.example} aria-label={exampleLabel}>
         <p>
-          <Badge tone="indigo">Sample</Badge> {exampleLabel}
+          <Badge tone="indigo">Example</Badge>
         </p>
         <div inert>{example}</div>
       </section>

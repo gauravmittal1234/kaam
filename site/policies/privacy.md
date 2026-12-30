@@ -25,6 +25,9 @@ This policy says what Rolish knows about you, why, who else sees it, how long it
 - **What you write down after an interview.** The questions you remember, how it went, and what was promised. Only you see it.
 - **Interview notes, if you record a call.** The sound while it is being written down, the words, and the notes made from them. See "Recording a call" below.
 - **Groups and search parties.** What you post, the name you choose there, and reports. In a search party your friends see how many pitches you sent this week only if you turn that on, and read a page of yours only if you share it.
+- **Inviting a friend.** Your invite link, who made an account through it and on which day, and the day they sent a first pitch. When a page of the link is opened we keep the time and nothing about who opened it. See "Invites, links to a role and vouches" below.
+- **Links to a role.** Whether you came to a job by a link a team member shared, and whether you then applied. For hiring teams, who shared a link and how many people it brought.
+- **Vouches.** What a hiring team wrote about you when it said no and wanted the next team to know what it saw, and what you decided about it.
 - **Insider sessions.** What you book or offer, session notes, private feedback, reports and payment records. For insiders we also keep a scrambled form of the work address that was checked, the company and the date.
 - **Hiring teams.** Your work email, the company it belongs to and when it was last checked, the roles you post, and your notes and messages.
 - **Passes, once they are on sale.** What you bought, when it ends and what you have used. Card and bank details go to the payment company and never reach us.
@@ -92,6 +95,24 @@ The sound is deleted as soon as its words are saved, at most 24 hours after the 
 > The sound goes within the hour, the words within the day.
 
 You can answer five questions out loud, or typed, in place of a resume. Nothing is sent until you press "Write it up". The sound is deleted as soon as it is written down, and within an hour at most. The words, and the lines made of them, are deleted when you add the lines to your profile or throw them away, and within a day at most. Only the lines you keep go on your profile.
+
+## Invites, links to a role and vouches
+
+> Your friend sees that you joined, not what you do. A team sees numbers, not names. A vouch shows only if you say so.
+
+**If a friend invites you,** they see your first name, that you joined, and when you sent a first pitch. They do not see the job, the company or anything you write. You are told this before you join, and you can join without the invite. You send the link yourself: we never write to anybody for you about it.
+
+**If you open a link to a role,** the team that shared it sees how many people came and how many applied through each link. It does not see who came by which. When you apply, the team reads what you sent, as with any application.
+
+**If you come from a pitch sent to your company,** we remember which one, to show it to you first. We do not tell the person who wrote it that you came.
+
+Until you sign in, your browser remembers which link you came by, for 7 days at most.
+
+**If a hiring team vouches for you,** you read it first. Until you choose to show it, only you and that team can read it. If you show it, other hiring teams see it with your entry in Find people and with what you send them: the words, what the team saw and the kind of company. They see the name of the company only if the team allowed it.
+
+You can hide a vouch or remove it at any time. Removing it deletes the words at once. We keep only that there was one, so that the team cannot send it again. The team can take back what it wrote too.
+
+We keep the rest while you have an account. When you delete your account, your invite link, the vouches about you and your name on all of this go. Only counts and dates that point to nobody stay. To cut the tie between you and an invite before that, ask us as described under "Your rights".
 
 ## How long we keep it
 

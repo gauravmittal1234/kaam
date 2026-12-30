@@ -60,7 +60,7 @@ export function PersonView({
           <Title>{card.title}</Title>
           <p>{[...lineOf(card), ...(family ? [`In ${family}`] : [])].join(' · ')}</p>
         </div>
-        {isSample ? <Badge tone="indigo">Sample</Badge> : mark}
+        {isSample ? <Badge tone="indigo">Example</Badge> : mark}
       </header>
       {card.vouches?.map(({ id, ...vouch }) => (
         <VouchNote key={id} {...vouch} />

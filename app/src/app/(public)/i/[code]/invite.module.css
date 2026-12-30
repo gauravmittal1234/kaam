@@ -92,6 +92,12 @@
   outline: 3px solid var(--mar);
   outline-offset: 3px;
 }
+.gift {
+  display: none;
+  margin-top: 12px;
+  font: var(--t-body);
+  color: var(--ink);
+}
 .fine {
   margin-top: 12px;
   font: var(--t-meta);
@@ -165,6 +171,10 @@
   aspect-ratio: 1;
   border-radius: 100% 0 0;
   background: var(--mar);
+}
+/* All of it is there from the first moment: a visitor never meets an empty field of colour. */
+.panel figure * {
+  animation: none !important;
 }
 
 /* ---- the way there: one line with four stops ---- */
@@ -264,52 +274,51 @@
     padding: 48px 32px 64px;
   }
 }
+/* A phone: one screen with one thing to do, as on the sign-in page. */
 @media (max-width: 800px) {
   .page {
-    grid-template: auto / minmax(0, 1fr);
+    grid-template: auto minmax(0, 1fr) / minmax(0, 1fr);
     grid-template-areas:
       'brand'
-      'main'
-      'steps'
-      'panel';
+      'main';
   }
   .brand {
-    padding: 16px 20px 0;
+    justify-self: stretch;
+    padding: 20px 24px 0;
+    background: var(--ind);
+    color: #fff;
+    --logo: #fff;
   }
   .main {
-    padding: 24px 20px 40px;
+    align-self: start;
+    max-width: none;
+    padding: 0 24px 40px;
+  }
+  .say {
+    margin: 0 -24px;
+    padding: 40px 24px 36px;
+    background: var(--ind);
+    color: #fff;
+  }
+  .main h1 {
+    margin-top: 0;
   }
   .lead {
-    font-size: 16px;
-    line-height: 25px;
+    margin: 12px 0 0;
+    font: var(--t-read);
+    color: inherit;
+    opacity: 0.86;
   }
-  .panel {
-    margin: 0 8px 8px;
-    padding: 24px 12px;
-  }
-  .panel::after {
+  .pair,
+  .ticket,
+  .panel,
+  .steps {
     display: none;
   }
-  .steps {
-    padding: 8px 20px 40px;
+  .go {
+    margin-top: 28px;
   }
-  .steps h2 {
-    font-size: 24px;
-    line-height: 30px;
-  }
-  .steps ol {
-    grid-template-columns: minmax(0, 1fr);
-    margin-top: 20px;
-  }
-  .steps li {
-    padding: 0 0 24px 40px;
-  }
-  .steps li::before {
-    top: 0;
-    bottom: 0;
-    left: 10px;
-    right: auto;
-    width: 4px;
-    height: auto;
+  .gift {
+    display: block;
   }
 }

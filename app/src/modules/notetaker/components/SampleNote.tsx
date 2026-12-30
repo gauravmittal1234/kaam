@@ -58,9 +58,9 @@ export function SampleNote() {
   return (
     <section className={styles.sample} aria-labelledby="sample-title">
       <header>
-        <Badge tone="indigo">Sample</Badge>
+        <Badge tone="indigo">Example</Badge>
         <h2 id="sample-title">Product manager, first interview</h2>
-        <p className={styles.small}>Made up, to show what you get.</p>
+        <p className={styles.small}>What you get after an interview.</p>
       </header>
       <TimeLine points={POINTS} transcript={TRANSCRIPT} lengthMs={at(32, 0)} />
       <div className={styles.sampleBody}>

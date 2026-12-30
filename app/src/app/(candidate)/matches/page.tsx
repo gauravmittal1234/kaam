@@ -354,7 +354,7 @@ export default async function MatchesPage({
               <p>
                 {readiness.lastSyncAt
                   ? `Job boards last read ${formatDay(readiness.lastSyncAt)}.`
-                  : 'These are sample roles: no company job board has been read yet.'}
+                  : 'No company job board has been read yet.'}
               </p>
               <Popover label="How jobs are picked">
                 {readiness.consideredCount.toLocaleString('en-IN')} open roles were compared with

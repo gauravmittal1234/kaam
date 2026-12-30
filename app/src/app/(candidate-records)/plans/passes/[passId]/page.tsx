@@ -4,7 +4,7 @@ import { askRefundAction } from '@/app/actions/plans';
 import { requirePageUser } from '@/lib/auth';
 import { getConfig } from '@/lib/config';
 import { parseId } from '@/lib/http/api';
-import { getPass, PASS_RESULTS, usedOfPass } from '@/modules/plans';
+import { getPass, isRefundSent, PASS_RESULTS, usedOfPass } from '@/modules/plans';
 import { ReceiptView } from '@/modules/plans/components';
 
 export const metadata: Metadata = { title: 'Your pass' };
@@ -29,7 +29,7 @@ export default async function PassPage({
       used={await usedOfPass(pass.id)}
       result={PASS_RESULTS.find((one) => one === payment) ?? null}
       now={new Date()}
-      home="/plans"
+      isRefundSent={await isRefundSent(pass.id)}
       paidBy={user.email}
       sellerName={getConfig().waitlist.legalName ?? getConfig().appName}
       askRefund={askRefundAction}

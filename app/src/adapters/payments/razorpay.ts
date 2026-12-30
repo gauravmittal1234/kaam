@@ -184,13 +184,13 @@ export class RazorpayPayments implements PaymentsPort {
     const parsed = noticeSchema.safeParse(parseJson(rawBody));
     if (!parsed.success) {
       logger.warn('razorpay.notice_not_understood', {});
-      return { reference: null, isRefundFailure: false };
+      return { reference: null, kind: 'payment' };
     }
     const { event, payload } = parsed.data;
     const orderId = payload.order?.entity.id ?? payload.payment?.entity.order_id;
     return {
       reference: orderId ? await this.referenceOfOrder(orderId) : null,
-      isRefundFailure: event === 'refund.failed',
+      kind: event === 'refund.failed' ? 'refund_failed' : 'payment',
     };
   }
 

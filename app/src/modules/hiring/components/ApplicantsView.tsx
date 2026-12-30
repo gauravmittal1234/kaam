@@ -90,7 +90,7 @@ export function ApplicantsView({
                 {hasRole ? 'See your roles' : 'Post a role'}
               </ButtonLink>
               <ButtonLink href="/hiring/sample" variant="quiet">
-                Read a sample application
+                Read an example
               </ButtonLink>
             </div>
           }
@@ -102,7 +102,7 @@ export function ApplicantsView({
               text: 'No need to wait: Find people shows who fits a role you posted.',
             },
           ]}
-          exampleLabel="Made-up people, as they would stand here"
+          exampleLabel="Applicants, as they would stand here"
           example={<SampleApplicants />}
         />
       </Stack>

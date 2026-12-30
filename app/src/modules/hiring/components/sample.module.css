@@ -1,7 +1,4 @@
 /* A made-up application for a team nobody has written to yet. */
-.notice {
-  composes: notice from '../../../components/ui/Notice.module.css';
-}
 .card {
   display: grid;
   grid-template-columns: minmax(0, 4fr) minmax(0, 3fr);

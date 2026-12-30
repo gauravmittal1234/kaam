@@ -1,0 +1,149 @@
+.offer {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+  border-radius: 24px;
+  background: var(--surface);
+  border: 1px solid var(--line2);
+  overflow: hidden;
+}
+.gives {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  align-content: end;
+  gap: 8px;
+  padding: 28px;
+  background: var(--mar);
+  color: var(--ink);
+  overflow: hidden;
+}
+.gives::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  top: -88px;
+  right: -88px;
+  width: 260px;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: #ffc452;
+}
+.count {
+  margin-bottom: auto;
+  font: var(--t-label);
+}
+.count b {
+  display: block;
+  font: 600 36px/44px var(--disp);
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+}
+.gives h2 {
+  max-width: 14ch;
+  margin-top: 48px;
+  font: 600 32px/40px var(--disp);
+  letter-spacing: -0.02em;
+}
+.gives > p:last-child {
+  max-width: 40ch;
+  font: var(--t-read);
+}
+.asks {
+  display: grid;
+  align-content: start;
+  gap: 4px;
+  padding: 28px;
+}
+.asks h3 {
+  font: var(--t-meta);
+  color: var(--mute);
+}
+.asks > p {
+  margin-bottom: 16px;
+  color: var(--ink2);
+}
+.asks > p b {
+  display: block;
+  font: var(--t-row);
+  color: var(--ink);
+}
+.take,
+.wait {
+  display: grid;
+  justify-items: start;
+  gap: 16px;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+}
+.name {
+  display: flex;
+  gap: 12px;
+  cursor: pointer;
+}
+.name input {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  margin: 1px 0 0;
+  accent-color: var(--ind);
+}
+.name small {
+  display: block;
+  font: var(--t-meta);
+  color: var(--mute);
+}
+
+.mine {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px 32px;
+  padding: 20px 24px;
+  border-radius: 20px;
+  background: var(--mar-soft);
+}
+.mine h2 {
+  font: var(--t-section);
+}
+.mine > div:first-child p {
+  max-width: 64ch;
+}
+.kept b {
+  font: 600 24px/32px var(--disp);
+  font-variant-numeric: tabular-nums;
+}
+.kept a {
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.naming {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  padding-top: 12px;
+  border-top: 1px solid rgb(107 68 0 / 0.2);
+}
+@media (max-width: 860px) {
+  .offer,
+  .mine {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .gives,
+  .asks {
+    padding: 20px;
+  }
+  .gives h2 {
+    margin-top: 20px;
+    font-size: 28px;
+    line-height: 36px;
+  }
+  .mine {
+    padding: 16px;
+  }
+  .take button {
+    width: 100%;
+  }
+}

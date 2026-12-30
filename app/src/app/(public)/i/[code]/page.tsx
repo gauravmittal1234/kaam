@@ -8,6 +8,7 @@ import { getCurrentUser, homePathFor } from '@/lib/auth';
 import { getConfig } from '@/lib/config';
 import { countInviteVisit, giftTerms, readInvite } from '@/modules/growth';
 import { GiftTicket } from '@/modules/growth/components';
+import { readOpenJobs } from '../../sign-in/open-jobs';
 import { CandidateScene } from '../../sign-in/Scene';
 import { TypedProvider } from '../../sign-in/Typed';
 import styles from './invite.module.css';
@@ -52,6 +53,8 @@ export default async function FriendInvitePage({ params }: Props) {
     await countInviteVisit(code, { userAgent: (await headers()).get('user-agent') });
   }
   const { appName, invitedEmails, isInviteRequestOn } = getConfig();
+  const openJobs = await readOpenJobs();
+  const { pitches } = giftTerms();
   const name = invite.inviterName ?? 'Your friend';
   const isOwn = viewer?.id === invite.inviterId;
   return (
@@ -61,19 +64,23 @@ export default async function FriendInvitePage({ params }: Props) {
           <Brand appName={appName} href="/sign-in" />
         </header>
         <main id="main" tabIndex={-1} className={styles.main}>
-          <p className={styles.pair} aria-hidden="true">
-            <span>{initialsFor(name)}</span>
-            <i />
-            <span>You</span>
-          </p>
-          <h1>
-            {invite.inviterName ?? 'A friend'} invited you to {appName}
-          </h1>
-          <p className={styles.lead}>
-            Answer a job with an idea. We write a case study of how you would do it, from your own
-            work, and you send it to the people who hire.
-          </p>
-          <GiftTicket pitches={giftTerms().pitches} friend={invite.inviterName} side="friend" />
+          <div className={styles.say}>
+            <p className={styles.pair} aria-hidden="true">
+              <span>{initialsFor(name)}</span>
+              <i />
+              <span>You</span>
+            </p>
+            <h1>
+              {invite.inviterName ?? 'A friend'} invited you to {appName}
+            </h1>
+            <p className={styles.lead}>
+              Answer a job with an idea. We write a case study of how you would do it, from your own
+              work, and you send it to the people who hire.
+            </p>
+          </div>
+          <div className={styles.ticket}>
+            <GiftTicket pitches={pitches} friend={invite.inviterName} side="friend" />
+          </div>
           {viewer ? (
             <p className={styles.have}>
               {isOwn
@@ -90,6 +97,12 @@ export default async function FriendInvitePage({ params }: Props) {
                 {invite.inviterName ? `Join with ${invite.inviterName}’s invite` : 'Join'}
                 <Icon name="next" />
               </a>
+              {/* On a phone, instead of the ticket. */}
+              {pitches === null ? null : (
+                <p className={styles.gift}>
+                  Send a first pitch, and you both get {pitches} more, to use at any time.
+                </p>
+              )}
               {invitedEmails ? (
                 <p className={styles.fine}>
                   {appName} is private for now, so codes go only to invited addresses.{' '}
@@ -108,7 +121,7 @@ export default async function FriendInvitePage({ params }: Props) {
           </p>
         </main>
         <aside className={styles.panel} aria-label="What you make on Rolish">
-          <CandidateScene caption="Example" />
+          <CandidateScene job={openJobs?.one ?? null} />
         </aside>
         <section className={styles.steps} aria-labelledby="steps">
           <h2 id="steps">From resume to the first pitch</h2>

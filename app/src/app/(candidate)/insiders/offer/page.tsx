@@ -6,6 +6,7 @@ import {
   CardBody,
   CardHeader,
   DrawerButton,
+  Icon,
   PageHeader,
   Popover,
   Stack,
@@ -18,6 +19,7 @@ import {
   HoursForm,
   InsidersClosed,
   insiderStyles as styles,
+  meetStyles as meet,
   NetworkTabs,
   NotOpenYet,
   PauseAndStop,
@@ -156,8 +158,29 @@ export default async function OfferPage() {
   );
   return (
     <Stack>
-      <PageHeader title="Be an insider" subtitle={state[2]} actions={privacy} />
+      <PageHeader title="Your insider page" actions={privacy} />
       <NetworkTabs current="/insiders" hasInsiders />
+      <section className={meet.stand} aria-label="Where you stand">
+        <div>
+          <Badge tone={state[1]}>{state[0]}</Badge>
+          <p>{state[2]}</p>
+        </div>
+        <ul>
+          {(
+            [
+              ['Your details', own.hasCurrentTerms],
+              ['Work email', own.checkEndsAt !== null],
+              ['Hours', own.weekly.length > 0 || own.changes.length > 0],
+            ] as const
+          ).map(([label, isDone]) => (
+            <li key={label} data-done={isDone || undefined}>
+              <span aria-hidden="true">{isDone ? <Icon name="check" size="sm" /> : null}</span>
+              {label}
+              <span className="visually-hidden">{isDone ? 'done' : 'still to do'}</span>
+            </li>
+          ))}
+        </ul>
+      </section>
       <div className={styles.own}>
         <Stack>
           {own.state === 'suspended'
@@ -176,12 +199,10 @@ export default async function OfferPage() {
               </CardBody>
             </Card>
           ) : null}
+          {payouts}
         </Stack>
         <Stack>
           <div className={styles.cardStack}>
-            <div>
-              <Badge tone={state[1]}>{state[0]}</Badge>
-            </div>
             <PersonCard
               level="h2"
               insiderId={own.insiderId}
@@ -209,7 +230,6 @@ export default async function OfferPage() {
               </>
             )}
           </div>
-          {payouts}
           <NotOpenYet mode={paymentsMode()} />
         </Stack>
       </div>

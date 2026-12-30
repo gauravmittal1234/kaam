@@ -36,3 +36,16 @@ export async function makeCompany(name: string): Promise<number> {
   );
   return (rows[0] as { id: number }).id;
 }
+
+/** Switched on for a test only: it is off unless the setting is exactly "yes". */
+export function openFounding(): void {
+  vi.stubEnv('FOUNDING_OFFER', 'yes');
+  openPlans();
+}
+
+/** A company Rolish has looked at. */
+export async function reviewedCompany(name: string): Promise<number> {
+  const id = await makeCompany(name);
+  await getPool().query('UPDATE companies SET reviewed_at = $2 WHERE id = $1', [id, NOW]);
+  return id;
+}

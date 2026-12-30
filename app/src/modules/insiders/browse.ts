@@ -39,6 +39,10 @@ export interface InsiderCard {
   sessionMinutes: SessionMinutes[];
   /** The first time anyone could book, for the shortest session they offer. */
   nextFree: Date | null;
+  /** The first free time on each of the next few days, for the same session. */
+  times: Date[];
+  /** How long the session is that `times` are for. */
+  timesMinutes: number;
   /** The viewer has a matched role or a pitch at this company. */
   isAtYourCompany: boolean;
 }
@@ -72,7 +76,25 @@ async function ownCompanyIds(userId: number): Promise<Set<number>> {
   return new Set([...matched, ...pitches.map((pitch) => pitch.companyId)]);
 }
 
-function toCard(profile: ProfileRow, nextFree: Date | null, own: Set<number>): InsiderCard {
+const TIMES_SHOWN = 3;
+
+/** The first free time of each day, for the first few days that have one. */
+function firstOfDays(slots: Date[]): Date[] {
+  const days = new Map<string, Date>();
+  for (const slot of slots) {
+    const day = indiaDateOf(slot);
+    if (!days.has(day)) days.set(day, slot);
+    if (days.size === TIMES_SHOWN) break;
+  }
+  return [...days.values()];
+}
+
+function toCard(
+  profile: ProfileRow,
+  slots: Date[],
+  timesMinutes: number,
+  own: Set<number>,
+): InsiderCard {
   return {
     insiderId: profile.id,
     firstName: profile.firstName,
@@ -83,7 +105,9 @@ function toCard(profile: ProfileRow, nextFree: Date | null, own: Set<number>): I
     topics: profile.topics,
     languages: profile.languages,
     sessionMinutes: profile.sessionMinutes,
-    nextFree,
+    nextFree: slots[0] ?? null,
+    times: firstOfDays(slots),
+    timesMinutes,
     isAtYourCompany: own.has(profile.companyId as number),
   };
 }
@@ -141,8 +165,7 @@ export async function listInsiders(
     .map((profile) => {
       const taken = busy.filter((entry) => entry.userId === profile.userId);
       const minutes = filters.minutes ?? Math.min(...profile.sessionMinutes);
-      const free = slotsFor(hours.get(profile.id), minutes, now, taken)[0] ?? null;
-      return toCard(profile, free, own);
+      return toCard(profile, slotsFor(hours.get(profile.id), minutes, now, taken), minutes, own);
     })
     .filter((card) => card.nextFree !== null)
     .sort(
@@ -196,7 +219,7 @@ export async function getInsider(
       slotsFor(hours.get(profile.id), kind.minutes, now, busy).map((slot) => slot.toISOString()),
     ]),
   );
-  const starts = Object.values(slots).flatMap((list) => list.slice(0, 1));
-  const first = starts.sort()[0];
-  return { ...toCard(profile, first ? new Date(first) : null, own), slots };
+  const shortest = Math.min(...profile.sessionMinutes);
+  const starts = (slots[shortest] ?? []).map((slot) => new Date(slot));
+  return { ...toCard(profile, starts, shortest, own), slots };
 }

@@ -9,4 +9,6 @@ import { registerEraseStep } from '@/modules/account-deletion';
 registerEraseStep('plans', async ({ userId }) => {
   await sqlPool().query('DELETE FROM plan_uses WHERE user_id = $1', [userId]);
   await sqlPool().query('DELETE FROM plan_gifts WHERE user_id = $1', [userId]);
+  // Which job they were on when they went to pay.
+  await sqlPool().query('UPDATE plan_passes SET back_to = NULL WHERE user_id = $1', [userId]);
 });

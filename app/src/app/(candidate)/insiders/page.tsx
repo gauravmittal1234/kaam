@@ -1,32 +1,19 @@
 import type { Metadata } from 'next';
-import {
-  Button,
-  ButtonLink,
-  Card,
-  EmptyState,
-  Icon,
-  PageHeader,
-  SelectField,
-  Stack,
-} from '@/components/ui';
+import { ButtonLink, Icon, PageHeader, Stack } from '@/components/ui';
 import { requirePageUser } from '@/lib/auth';
 import { getCompanyLogos } from '@/modules/companies';
 import { getOwnInsider, isBookingOn, listInsiders, paymentsMode } from '@/modules/insiders';
 import {
-  InsiderGrid,
+  ExampleCall,
+  FindInsiders,
   InsidersClosed,
   insiderStyles as styles,
+  meetStyles as meet,
   NetworkTabs,
   NotOpenYet,
+  PeopleRows,
 } from '@/modules/insiders/components';
-import {
-  formatPaise,
-  LANGUAGE_LABEL,
-  LANGUAGES,
-  SESSION_KINDS,
-  TOPIC_LABEL,
-  TOPICS,
-} from '@/modules/insiders/constants';
+import { formatPaise, SESSION_KINDS } from '@/modules/insiders/constants';
 import { getOpenings } from '@/modules/openings';
 
 export const metadata: Metadata = { title: 'Insiders', robots: { index: false, follow: false } };
@@ -42,6 +29,7 @@ export default async function InsidersPage({
   const { insiders, hasMore, filters, companies } = await listInsiders(user.id, await searchParams);
   const own = await getOwnInsider(user.id);
   const isOn = isBookingOn();
+  const mode = paymentsMode();
   const isFiltered =
     filters.companyId || filters.topic || filters.language || filters.minutes || filters.mine;
   const pageLink = (page: number) => {
@@ -72,90 +60,40 @@ export default async function InsidersPage({
         }
       />
       <NetworkTabs current="/insiders" hasInsiders />
-      <NotOpenYet mode={paymentsMode()} />
+      <NotOpenYet mode={mode} />
       {isOn && companies.length > 0 ? (
-        <details className={styles.filter} open={Boolean(isFiltered)}>
-          <summary>
-            <Icon name="sliders" size="sm" />
-            Filter
-          </summary>
-          <form method="get" aria-label="Filter insiders">
-            <div className={styles.filters}>
-              <SelectField label="Company" name="companyId" defaultValue={filters.companyId ?? ''}>
-                <option value="">Any company</option>
-                {companies.map((company) => (
-                  <option key={company.id} value={company.id}>
-                    {company.name}
-                  </option>
-                ))}
-              </SelectField>
-              <SelectField label="Topic" name="topic" defaultValue={filters.topic ?? ''}>
-                <option value="">Any topic</option>
-                {TOPICS.map((topic) => (
-                  <option key={topic} value={topic}>
-                    {TOPIC_LABEL[topic]}
-                  </option>
-                ))}
-              </SelectField>
-              <SelectField label="Language" name="language" defaultValue={filters.language ?? ''}>
-                <option value="">Any language</option>
-                {LANGUAGES.map((language) => (
-                  <option key={language} value={language}>
-                    {LANGUAGE_LABEL[language]}
-                  </option>
-                ))}
-              </SelectField>
-              <SelectField label="Length" name="minutes" defaultValue={filters.minutes ?? ''}>
-                <option value="">Any length</option>
-                {SESSION_KINDS.map((kind) => (
-                  <option key={kind.minutes} value={kind.minutes}>
-                    {kind.minutes} minutes
-                  </option>
-                ))}
-              </SelectField>
-            </div>
-            <div className={styles.filterEnd}>
-              <label className={styles.check}>
-                <input
-                  type="checkbox"
-                  name="mine"
-                  value="1"
-                  defaultChecked={filters.mine === '1'}
-                />
-                <span>Only companies I have a match or pitch with</span>
-              </label>
-              <Button type="submit" size="sm">
-                Show
-              </Button>
-              {isFiltered ? (
-                <ButtonLink href="/insiders" variant="ghost" size="sm">
-                  Clear filters
-                </ButtonLink>
-              ) : null}
-            </div>
-          </form>
-        </details>
+        <FindInsiders filters={filters} companies={companies} />
       ) : null}
-      {insiders.length === 0 ? (
-        <Card>
-          <EmptyState
-            art="groups"
-            title={isFiltered ? 'No insider fits these filters' : 'No insiders yet'}
-            icon="people"
-            action={
-              isFiltered ? <ButtonLink href="/insiders">Clear filters</ButtonLink> : undefined
-            }
-          >
-            {isFiltered
-              ? 'Try another company or topic, or clear the filters.'
-              : 'People who work at companies on Rolish appear here once they say when they are free.'}
-          </EmptyState>
-        </Card>
-      ) : null}
+      {insiders.length > 0 ? null : isFiltered ? (
+        <section className={styles.invite} aria-labelledby="none">
+          <div>
+            <h2 id="none">Nobody fits all of that</h2>
+            <p>Let one thing go, or see everyone.</p>
+          </div>
+          <ButtonLink href="/insiders">See everyone</ButtonLink>
+        </section>
+      ) : (
+        <section className={meet.pair} aria-labelledby="none">
+          <div>
+            <h2 id="none">No insiders yet</h2>
+            <p>
+              People who work at companies on Rolish appear here once they say when they are free.
+              This is what a call with one gives you.
+            </p>
+          </div>
+          <ExampleCall />
+        </section>
+      )}
       {parts.map((part, index) => (
         <section key={part.title} className={styles.people} aria-labelledby={`people-${index}`}>
           <h2 id={`people-${index}`}>{part.title}</h2>
-          <InsiderGrid people={part.people} logos={logos} isBookingOn={isOn} />
+          <PeopleRows
+            people={part.people}
+            logos={logos}
+            isBookingOn={isOn}
+            mode={mode}
+            topic={filters.topic}
+          />
         </section>
       ))}
       {filters.page > 1 || hasMore ? (
@@ -165,6 +103,19 @@ export default async function InsidersPage({
           ) : null}
           {hasMore ? <ButtonLink href={pageLink(filters.page + 1)}>Next</ButtonLink> : null}
         </div>
+      ) : null}
+      {insiders.length > 0 && !isFiltered && filters.page === 1 ? (
+        <section className={meet.pair} aria-labelledby="gives">
+          <div>
+            <h2 id="gives">What a call gives you</h2>
+            <p>
+              The part a job post leaves out, from someone who is there every day. In{' '}
+              {SESSION_KINDS[0].minutes} or {SESSION_KINDS[1].minutes} minutes, with questions you
+              choose.
+            </p>
+          </div>
+          <ExampleCall />
+        </section>
       ) : null}
       <section className={styles.invite}>
         <div>

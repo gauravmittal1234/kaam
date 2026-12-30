@@ -1,15 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import {
-  ButtonLink,
-  Card,
-  CardHeader,
-  EmptyState,
-  Icon,
-  PageHeader,
-  Stack,
-  type IconName,
-} from '@/components/ui';
+import { ButtonLink, Card, CardHeader, PageHeader, Stack } from '@/components/ui';
 import { requirePageUser } from '@/lib/auth';
 import { getCompanyLogos } from '@/modules/companies';
 import {
@@ -21,17 +12,19 @@ import {
 } from '@/modules/insiders';
 import {
   DateStub,
-  InsiderGrid,
+  ExampleCall,
   InsidersClosed,
   insiderStyles as styles,
+  meetStyles as meet,
   NetworkTabs,
   OtherFace,
+  PeopleRows,
   startsIn,
   StatusBadge,
 } from '@/modules/insiders/components';
-import { formatPaise, testMark } from '@/modules/insiders/constants';
+import { formatPaise, LINK_OPENS_MINUTES, testMark } from '@/modules/insiders/constants';
 import { FREE_CANCEL_HOURS } from '@/modules/insiders/policy';
-import { formatWhen } from '@/modules/insiders/schedule';
+import { formatTime, formatWhen } from '@/modules/insiders/schedule';
 import { getOpenings } from '@/modules/openings';
 
 export const metadata: Metadata = { title: 'My sessions', robots: { index: false, follow: false } };
@@ -44,6 +37,7 @@ const whoOf = (session: SessionView) =>
 
 /** The next one, as a ticket. */
 function Next({ session, now }: { session: SessionView; now: Date }) {
+  const line = rightNow(session, now);
   const price = session.pricePaise ?? session.payoutPaise ?? 0;
   return (
     <li className={styles.ticket}>
@@ -63,6 +57,7 @@ function Next({ session, now }: { session: SessionView; now: Date }) {
           {formatPaise(price)}
           {testMark(paymentsMode())}
         </p>
+        {line ? <p>{line}</p> : null}
         <div>
           <ButtonLink href={`/insiders/sessions/${session.sessionId}`} variant="primary">
             {session.status === 'held' ? 'Pay and book' : 'Open this session'}
@@ -109,56 +104,61 @@ function Past({ session }: { session: SessionView }) {
 /** With a short history there is room for who to talk to next. */
 const FEW = 3;
 
-const AHEAD: Record<SessionView['side'], [IconName, string, string][]> = {
-  candidate: [
-    ['calendar', 'Before', `Cancel ${FREE_CANCEL_HOURS} hours or more ahead for a full refund.`],
-    ['external', 'An hour before', 'The meeting link appears on the session’s page.'],
-    ['chat', 'After', 'Say how it went. That closes the session.'],
-  ],
-  insider: [
-    ['external', 'Before', 'Add the meeting link on the session’s page.'],
-    ['calendar', 'If you cannot come', 'Ask to move it. They pick another time or cancel.'],
-    ['rupee', 'After', 'The payout is added to your balance once it is settled.'],
-  ],
-};
-
-/** What is left to do around the next session, in order. */
-function Ahead({ side }: { side: SessionView['side'] }) {
-  return (
-    <ol className={styles.ahead} aria-label="What happens next">
-      {AHEAD[side].map(([icon, when, what]) => (
-        <li key={when}>
-          <Icon name={icon} size="sm" />
-          <p>
-            <strong>{when}</strong>
-            {what}
-          </p>
-        </li>
-      ))}
-    </ol>
-  );
+/** The one thing about the next session that is true right now. */
+function rightNow(session: SessionView, now: Date): string | null {
+  if (session.status !== 'confirmed') return null;
+  if (session.side === 'insider') return 'Add the meeting link before you start.';
+  if (now >= session.startsAt) return null;
+  const until = new Date(session.startsAt.getTime() - FREE_CANCEL_HOURS * 60 * 60_000);
+  return now < until
+    ? `You can cancel until ${formatWhen(until)} for a full refund.`
+    : `The meeting link appears at ${formatTime(new Date(session.startsAt.getTime() - LINK_OPENS_MINUTES * 60_000))}, once ${session.otherName} has added it.`;
 }
 
 export default async function SessionsPage() {
   const user = await requirePageUser('candidate');
   if (!(await getOpenings(user.id)).insiders) return <InsidersClosed />;
-  const [{ upcoming, past }, { insiders }] = await Promise.all([
+  const [{ upcoming, past: over }, { insiders }] = await Promise.all([
     listSessions(user.id),
     listInsiders(user.id, {}),
   ]);
-  const met = new Set([...upcoming, ...past].map((session) => session.insiderId));
+  const waiting = over.filter((session) => session.canGiveFeedback);
+  const past = over.filter((session) => !session.canGiveFeedback);
+  const met = new Set([...upcoming, ...over].map((session) => session.insiderId));
   const others =
-    past.length < FEW
+    over.length <= FEW
       ? insiders.filter((insider) => !met.has(insider.insiderId)).slice(0, FEW)
       : [];
   const logos = await getCompanyLogos(others.map((insider) => insider.companyId));
   const isOn = isBookingOn();
   const now = new Date();
   const [next, ...later] = upcoming;
+  const soon = isOn
+    ? 'A session appears here as soon as it is booked.'
+    : 'Sessions will appear here once booking opens.';
   return (
     <Stack>
       <PageHeader title="My sessions" />
       <NetworkTabs current="/insiders" hasInsiders />
+      {waiting.length > 0 ? (
+        <ul className={meet.waits} aria-label="Waiting for you">
+          {waiting.map((session) => (
+            <li key={session.sessionId}>
+              <OtherFace session={session} />
+              <div>
+                <p>How was your call with {session.otherName}?</p>
+                <p>
+                  {formatWhen(session.startsAt)}. {whoOf(session)}.
+                  {session.status === 'confirmed' ? ' Your answer closes the session.' : ''}
+                </p>
+              </div>
+              <ButtonLink href={`/insiders/sessions/${session.sessionId}`}>
+                Say how it went
+              </ButtonLink>
+            </li>
+          ))}
+        </ul>
+      ) : null}
       {next ? (
         <section className={styles.people} aria-labelledby="coming">
           <h2 id="coming" className="visually-hidden">
@@ -171,26 +171,30 @@ export default async function SessionsPage() {
             ))}
           </ul>
         </section>
+      ) : over.length > 0 ? (
+        <section className={styles.invite} aria-labelledby="none">
+          <div>
+            <h2 id="none">Nothing coming up</h2>
+            <p>{soon}</p>
+          </div>
+          <ButtonLink href="/insiders" variant={waiting.length > 0 ? 'quiet' : 'primary'}>
+            See insiders
+          </ButtonLink>
+        </section>
       ) : (
-        <Card>
-          <EmptyState
-            art="interview"
-            title="Nothing coming up"
-            icon="calendar"
-            tall={past.length === 0 && others.length === 0}
-            action={
+        <section className={meet.pair} aria-labelledby="none">
+          <div>
+            <h2 id="none">Nothing coming up</h2>
+            <p>{soon} This is what one can give you.</p>
+            <div className={meet.act}>
               <ButtonLink href="/insiders" variant="primary">
                 See insiders
               </ButtonLink>
-            }
-          >
-            {isOn
-              ? 'A session appears here as soon as it is booked.'
-              : 'Sessions will appear here once booking opens.'}
-          </EmptyState>
-        </Card>
+            </div>
+          </div>
+          <ExampleCall />
+        </section>
       )}
-      {next ? <Ahead side={next.side} /> : null}
       {past.length > 0 ? (
         <Card>
           <CardHeader title="Past sessions" />
@@ -205,11 +209,11 @@ export default async function SessionsPage() {
         <section className={styles.people} aria-labelledby="others">
           <header className={styles.partHead}>
             <h2 id="others">
-              {next || past.length > 0 ? 'Others you could talk to' : 'People you could talk to'}
+              {next || over.length > 0 ? 'Others you could talk to' : 'People you could talk to'}
             </h2>
             <Link href="/insiders">See all</Link>
           </header>
-          <InsiderGrid people={others} logos={logos} isBookingOn={isOn} />
+          <PeopleRows people={others} logos={logos} isBookingOn={isOn} mode={paymentsMode()} />
         </section>
       ) : null}
     </Stack>

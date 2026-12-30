@@ -801,6 +801,10 @@ export const TOOLS: Tool[] = [
       openWorldHint: true,
     },
     run: async (input, { userId, now }) => {
+      // An assistant works on one's own matches. Any other job is found and chosen on Rolish.
+      if (!(await getMatchWithoutPay(userId, input.role_id))) {
+        throw errors.notFound('That role is not in your matches.');
+      }
       const { pitchId, created } = await startPitch(userId, input.role_id, { now });
       const route = await getPitchRoute(userId, input.role_id, { now });
       return {

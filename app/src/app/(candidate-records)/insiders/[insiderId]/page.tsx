@@ -1,24 +1,21 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
-import { BackLink, Badge, CompanyMark, Icon, Popover, Stack } from '@/components/ui';
+import { BackLink, Badge, CompanyMark, Popover, Stack } from '@/components/ui';
 import { requirePageUser } from '@/lib/auth';
 import { getCompanyLogos } from '@/modules/companies';
 import { getInsider, isBookingOn, paymentsMode } from '@/modules/insiders';
 import {
+  AskAbout,
   BookingForm,
   InsiderFace,
   InsidersClosed,
   insiderStyles as styles,
+  NoteProvider,
   NotOpenYet,
   ReportForm,
   Rules,
 } from '@/modules/insiders/components';
-import {
-  formatPaise,
-  LANGUAGE_LABEL,
-  SESSION_KINDS,
-  TOPIC_LABEL,
-} from '@/modules/insiders/constants';
+import { formatPaise, LANGUAGE_LABEL, SESSION_KINDS } from '@/modules/insiders/constants';
 import { REFUND_POLICY } from '@/modules/insiders/policy';
 import { indiaDateOf, WEEKDAY_NAMES, weekdayOf } from '@/modules/insiders/schedule';
 import { getOpenings } from '@/modules/openings';
@@ -34,7 +31,20 @@ const INSIDER_LIMITS = [
   'Record the call.',
 ];
 
-export default async function InsiderPage({ params }: { params: Promise<{ insiderId: string }> }) {
+/** The time picked on the list, if the address holds one. */
+function askedFor(query: Record<string, string | string[] | undefined>) {
+  const at = typeof query.at === 'string' ? new Date(query.at) : null;
+  if (!at || Number.isNaN(at.getTime())) return null;
+  return { at: at.toISOString(), minutes: Number(query.minutes) || SESSION_KINDS[0].minutes };
+}
+
+export default async function InsiderPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ insiderId: string }>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
   const user = await requirePageUser('candidate');
   if (!(await getOpenings(user.id)).insiders) return <InsidersClosed />;
   const insiderId = idFrom((await params).insiderId);
@@ -49,7 +59,9 @@ export default async function InsiderPage({ params }: { params: Promise<{ inside
       .flatMap((slots) => slots ?? [])
       .map((slot) => weekdayOf(indiaDateOf(new Date(slot)))),
   );
-  return (
+  const asked = askedFor(await searchParams);
+  const about = <AskAbout topics={insider.topics} title={`Ask ${insider.firstName} about`} />;
+  const page = (
     <Stack>
       <BackLink href="/insiders" label="Insiders" />
       <div className={styles.meet}>
@@ -72,16 +84,8 @@ export default async function InsiderPage({ params }: { params: Promise<{ inside
               </Popover>
             </div>
             {insider.about ? <p className={styles.quote}>{insider.about}</p> : null}
-            <h2>Ask {insider.firstName} about</h2>
-            <ul className={styles.topics}>
-              {insider.topics.map((topic) => (
-                <li key={topic}>
-                  <Icon name="chat" size="sm" />
-                  {TOPIC_LABEL[topic]}
-                </li>
-              ))}
-            </ul>
           </div>
+          <div className={styles.heroAsk}>{about}</div>
           <div className={styles.heroFoot}>
             <span>
               Speaks {insider.languages.map((language) => LANGUAGE_LABEL[language]).join(', ')}
@@ -95,7 +99,12 @@ export default async function InsiderPage({ params }: { params: Promise<{ inside
             {isOn ? null : <Badge>Not open yet</Badge>}
           </header>
           {isOn ? (
-            <BookingForm insiderId={insider.insiderId} slots={insider.slots} mode={mode} />
+            <BookingForm
+              insiderId={insider.insiderId}
+              slots={insider.slots}
+              mode={mode}
+              asked={asked}
+            />
           ) : (
             <>
               <dl className={styles.prices}>
@@ -138,4 +147,5 @@ export default async function InsiderPage({ params }: { params: Promise<{ inside
       </div>
     </Stack>
   );
+  return isOn ? <NoteProvider key={insider.insiderId}>{page}</NoteProvider> : page;
 }

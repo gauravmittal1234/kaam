@@ -155,7 +155,7 @@ test('someone with no account sees open jobs that fit four answers', async ({
     '/sign-in',
   );
   const example = page.getByTestId('preview-example');
-  await expect(example).toContainText('The company and the job are made up.');
+  await expect(example).toContainText('An example of one job');
   const form = page.getByTestId('preview-form');
   await form.getByLabel('Kind of work').selectOption('product');
   await form.getByLabel('Years of experience').fill('6');

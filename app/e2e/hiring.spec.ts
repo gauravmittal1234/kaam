@@ -674,9 +674,9 @@ test('a company its own hiring user added takes no applications until Rolish rev
   await owner.page.goto('/hiring');
   await expect(owner.page.getByTestId('waiting-for-review')).toBeVisible();
   await expectNoSidewaysScroll(owner.page);
-  // What will arrive can be read before anybody applies, and says that it is made up.
-  await owner.page.getByRole('link', { name: 'Open the sample' }).click();
-  await expect(owner.page.getByTestId('sample-notice')).toContainText('Nobody has applied');
+  // What will arrive can be read before anybody applies, and is tagged as an example.
+  await owner.page.getByRole('link', { name: 'Open the example' }).click();
+  await expect(owner.page.getByTestId('sample-application')).toContainText('Example');
   await expectNoSidewaysScroll(owner.page);
   const title = `Senior Product Manager, Lamps ${run}`;
   // A role left half written is a row on Roles, and comes back with what is wrong marked.

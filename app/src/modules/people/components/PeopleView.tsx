@@ -95,7 +95,7 @@ export function PeopleStart({
         text={text}
         action={action}
         points={[...RULES]}
-        exampleLabel="A made-up person, as you would see them"
+        exampleLabel="A person, as you would see them"
         example={<PersonView card={SAMPLE_CARD} fit={SAMPLE_FIT} headingLevel={3} />}
       />
     </Stack>
@@ -117,6 +117,7 @@ export function PeopleView({
   isOpen,
   companyName,
   left,
+  passLine,
   note = null,
   waiting,
 }: {
@@ -129,6 +130,8 @@ export function PeopleView({
   isOpen: boolean;
   companyName: string;
   left: number;
+  /** How many of the month and of a pass are left, where that is counted. */
+  passLine?: ReactNode;
   /** Shown in place of the invite button when this month’s are used. */
   note?: ReactNode;
   /** Sent invitations with something new in them. */
@@ -247,6 +250,7 @@ export function PeopleView({
                     ? 'They read your note and decide. You hear only yes or no.'
                     : 'You can invite more people tomorrow.'}
               </p>
+              {note ? null : passLine}
               {note ? null : (
                 <InviteButton
                   roleId={roleId}

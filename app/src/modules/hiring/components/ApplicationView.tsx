@@ -62,6 +62,7 @@ export function ApplicationView({
   interviews,
   offers,
   scores,
+  scorecardLeft,
   doors,
   vouch,
 }: {
@@ -72,6 +73,8 @@ export function ApplicationView({
   /** What other teams saw in them, and this team's own word for the next one. */
   vouch?: ReactNode;
   scores: ScorecardDesk;
+  /** How many more roles can have a scorecard, or that none is left. */
+  scorecardLeft?: ReactNode;
   /** The filled button that starts each of them, for when it is the next thing to do. */
   doors: Partial<Record<'interviews' | 'offer', ReactNode>>;
 }) {
@@ -138,6 +141,7 @@ export function ApplicationView({
           roleId={application.roleId}
           candidateName={candidateName}
           desk={scores}
+          left={scorecardLeft}
         />
       ),
     },

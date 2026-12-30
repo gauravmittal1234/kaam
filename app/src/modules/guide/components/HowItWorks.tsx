@@ -1,7 +1,9 @@
 import type { ReactNode } from 'react';
-import { ButtonLink, Card, Icon, PageHeader, Stack } from '@/components/ui';
+import { Icon, PageHeader, Stack } from '@/components/ui';
 import { ShowPathAgain, ShowTipsAgain } from './GuideControls';
 import styles from './how.module.css';
+import { TryCandidate } from './TryCandidate';
+import { TryHiring } from './TryHiring';
 
 interface Part {
   title: string;
@@ -79,46 +81,11 @@ const FOR_CANDIDATES: Part[] = [
   },
 ];
 
-const FOR_HIRING: Part[] = [
-  {
-    title: 'Say who you need',
-    text: 'Post a role in a few lines. Candidates it fits see it in their jobs.',
-    picture: (
-      <p className={styles.wanted}>
-        We need a <span>role</span> in <span>place</span>
-      </p>
-    ),
-  },
-  {
-    title: 'People bring an idea',
-    text: 'Each applicant sends one idea for your team, worked out, with a pitch and a resume.',
-    picture: (
-      <div className={styles.sheet}>
-        <Icon name="idea" />
-        <strong>One idea for your team</strong>
-        <Lines />
-      </div>
-    ),
-  },
-  {
-    title: 'Answer in one place',
-    text: 'Shortlist, write, offer times or decline. You see what they are told before it goes.',
-    picture: (
-      <ol className={styles.track}>
-        <li data-done>New</li>
-        <li data-done>Shortlisted</li>
-        <li>Interview</li>
-        <li>Offer</li>
-      </ol>
-    ),
-  },
-];
-
-/** What happens, in three pictures. Also under the first step, when Home has nothing else yet. */
-export function InThree({ who }: { who: 'candidate' | 'hiring' }) {
+/** What happens, in three pictures: under the first step, when Home has nothing else yet. */
+export function InThree() {
   return (
     <ol className={styles.parts}>
-      {(who === 'candidate' ? FOR_CANDIDATES : FOR_HIRING).map((part, index) => (
+      {FOR_CANDIDATES.map((part, index) => (
         <li key={part.title}>
           <div className={styles.picture} aria-hidden="true">
             {part.picture}
@@ -134,42 +101,96 @@ export function InThree({ who }: { who: 'candidate' | 'hiring' }) {
   );
 }
 
-/** Rolish in three pictures, to come back to, and the way to see the tips again. */
+interface Question {
+  ask: string;
+  answer: string;
+}
+
+const ASKED: Record<'candidate' | 'hiring', Question[]> = {
+  candidate: [
+    {
+      ask: 'Can Rolish send something without me?',
+      answer:
+        'No. A pitch goes when you press Send, and a follow-up when you say yes to it. An AI you connect can prepare things, and never sends.',
+    },
+    {
+      ask: 'Who can see my profile and my pay?',
+      answer:
+        'A company reads what you send it. If you publish a web resume, people with its link read that too. Your pay is never shown to a company.',
+    },
+    {
+      ask: 'Where do the jobs come from?',
+      answer:
+        'From the companies’ own job boards, and from teams that hire on Rolish. You can also add a job you found, by its link.',
+    },
+    {
+      ask: 'Can I leave, and take my things along?',
+      answer:
+        'Yes, both. Under Account you can download a copy of what Rolish holds and delete all of it.',
+    },
+  ],
+  hiring: [
+    {
+      ask: 'What does an applicant have to send?',
+      answer:
+        'An email, one worked-out idea for your team and a resume. Rolish helps them write it from their own facts, and they send it themselves.',
+    },
+    {
+      ask: 'Do candidates see our notes?',
+      answer:
+        'Never. Only your company’s verified hiring team reads notes. A candidate sees where they stand, in neutral words.',
+    },
+    {
+      ask: 'Does Rolish reject people for us?',
+      answer:
+        'No. A person on your team decides each time. There is no hidden score that turns people away.',
+    },
+    {
+      ask: 'Who on the team can do what?',
+      answer:
+        'Everybody whose work email is checked can post roles, read applications and answer them.',
+    },
+  ],
+};
+
+/** Rolish as something to try, to come back to, and the way to see the tips again. */
 export function HowItWorks({
   who,
   isPathHidden,
-  children,
 }: {
   who: 'candidate' | 'hiring';
   isPathHidden: boolean;
-  /** The whole story, where a page has more to tell than the three pictures. */
-  children?: ReactNode;
 }) {
   const isCandidate = who === 'candidate';
   return (
     <Stack>
       <PageHeader
         title="How Rolish works"
-        actions={
-          <ButtonLink href={isCandidate ? '/matches' : '/hiring/roles'} variant="primary">
-            {isCandidate ? 'See your jobs' : 'See your roles'}
-          </ButtonLink>
-        }
+        subtitle={isCandidate ? 'Try it with an example job.' : 'Try it with an example role.'}
       />
-      {children ?? <InThree who={who} />}
-      <Card>
-        <div className={styles.again}>
-          <Icon name="idea" />
-          <div>
-            <h2>Want a hand as you go?</h2>
-            <p>Tips show one at a time, beside the button they are about.</p>
-          </div>
+      {isCandidate ? <TryCandidate /> : <TryHiring />}
+      <div className={styles.more}>
+        <section aria-labelledby="asked">
+          <h2 id="asked">Good questions</h2>
+          {ASKED[who].map((one, index) => (
+            <details key={one.ask} open={index === 0} name="asked">
+              <summary>
+                {one.ask}
+                <Icon name="down" size="sm" />
+              </summary>
+              <p>{one.answer}</p>
+            </details>
+          ))}
+        </section>
+        <aside className={styles.again}>
+          <h2>Want a hand as you go?</h2>
+          <p>Tips show one at a time, beside the button they are about.</p>
           <div className={styles.buttons}>
-            {isPathHidden ? <ShowPathAgain home={isCandidate ? '/home' : '/hiring'} /> : null}
             <ShowTipsAgain />
+            {isPathHidden ? <ShowPathAgain home={isCandidate ? '/home' : '/hiring'} /> : null}
           </div>
-        </div>
-      </Card>
+        </aside>
+      </div>
     </Stack>
   );
 }

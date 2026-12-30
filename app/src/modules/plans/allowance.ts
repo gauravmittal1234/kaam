@@ -27,6 +27,8 @@ export type Owner = { userId: number } | { companyId: number };
 
 export interface PassLeft {
   passId: number;
+  /** The founding offer, and nothing that was paid for. */
+  isGrant: boolean;
   endsAt: Date;
   limit: number;
   left: number;
@@ -44,13 +46,22 @@ export interface Allowance {
   gifts: { limit: number; left: number };
   /** The first day of next month in India, "2027-02-01": when free starts again. */
   freeAgainOn: string;
+  /** Used since the first of this month, free ones and those of a pass together. */
+  usedThisMonth: number;
 }
 
 interface Standing {
   /** They were here before plans were. */
   isFromBefore: boolean;
   freeUsed: Map<string, number>;
-  passes: { id: number; endsAt: Date; extras: Extras; used: Map<string, number> }[];
+  usedThisMonth: Map<string, number>;
+  passes: {
+    id: number;
+    isGrant: boolean;
+    endsAt: Date;
+    extras: Extras;
+    used: Map<string, number>;
+  }[];
   /** The first given first. */
   gifts: { id: number; feature: string; amount: number; used: number }[];
 }
@@ -66,13 +77,13 @@ export const audienceOf = (owner: Owner): Audience => ('userId' in owner ? 'cand
 export const ownerKey = (owner: Owner): string =>
   'userId' in owner ? `plan-owner:user:${owner.userId}` : `plan-owner:company:${owner.companyId}`;
 
-const midnight = (day: string): Date => {
+export const midnight = (day: string): Date => {
   const at = fromIndiaClock(`${day}T00:00`);
   if (!at) throw new Error(`"${day}" is not a day.`);
   return at;
 };
 
-function monthOf(now: Date): { start: Date; next: string } {
+export function monthOf(now: Date): { start: Date; next: string } {
   const [year = 0, month = 0] = indiaDate(now).split('-').map(Number);
   const first = (y: number, m: number) => `${y}-${String(m).padStart(2, '0')}-01`;
   return {
@@ -94,9 +105,10 @@ async function loadStanding(tx: DbOrTx, owner: Owner, now: Date): Promise<Standi
       : sql`SELECT EXISTS (SELECT 1 FROM users WHERE company_id = ${owner.companyId}
               AND is_work_email_verified AND created_at < ${opened}) AS yes`,
   );
-  const passes = await tx.execute<{ id: number; endsAt: number; extras: Extras }>(sql`
-    SELECT id, (extract(epoch FROM ends_at) * 1000)::float8 AS "endsAt", extras FROM plan_passes
-    WHERE ${mine} AND status = 'active' AND is_live = ${paymentsMode() === 'live'}
+  const passes = await tx.execute<{ id: number; kind: string; endsAt: number; extras: Extras }>(sql`
+    SELECT id, kind, (extract(epoch FROM ends_at) * 1000)::float8 AS "endsAt", extras FROM plan_passes
+    WHERE ${mine} AND status = 'active'
+      AND (kind = 'granted' OR is_live = ${paymentsMode() === 'live'})
       AND starts_at <= ${now} AND ends_at > ${now}
     ORDER BY ends_at, id`);
   const gifts =
@@ -106,17 +118,35 @@ async function loadStanding(tx: DbOrTx, owner: Owner, now: Date): Promise<Standi
             (SELECT count(*)::int FROM plan_uses u WHERE u.gift_id = g.id) AS used
           FROM plan_gifts g WHERE g.user_id = ${owner.userId} ORDER BY g.id`)
       : null;
-  const used = await tx.execute<{ feature: string; passId: number | null; n: number }>(sql`
-    SELECT feature, pass_id AS "passId", count(*)::int AS n FROM plan_uses
-    WHERE ${mine} AND gift_id IS NULL AND (pass_id IS NOT NULL OR used_at >= ${monthOf(now).start})
-    GROUP BY feature, pass_id`);
+  const used = await tx.execute<{
+    feature: string;
+    passId: number | null;
+    isGift: boolean;
+    n: number;
+    month: number;
+  }>(sql`
+    SELECT feature, pass_id AS "passId", gift_id IS NOT NULL AS "isGift", count(*)::int AS n,
+      count(*) FILTER (WHERE used_at >= ${monthOf(now).start})::int AS month
+    FROM plan_uses
+    WHERE ${mine} AND (pass_id IS NOT NULL OR used_at >= ${monthOf(now).start})
+    GROUP BY feature, pass_id, gift_id IS NOT NULL`);
   const usedFrom = (passId: number | null) =>
-    new Map(used.rows.filter((row) => row.passId === passId).map((row) => [row.feature, row.n]));
+    new Map(
+      used.rows
+        .filter((row) => !row.isGift && row.passId === passId)
+        .map((row) => [row.feature, row.n]),
+    );
+  const usedThisMonth = new Map<string, number>();
+  for (const { feature, month } of used.rows) {
+    usedThisMonth.set(feature, (usedThisMonth.get(feature) ?? 0) + month);
+  }
   return {
     isFromBefore: before.rows[0]?.yes ?? false,
+    usedThisMonth,
     freeUsed: usedFrom(null),
     passes: passes.rows.map((pass) => ({
       id: pass.id,
+      isGrant: pass.kind === 'granted',
       endsAt: new Date(pass.endsAt),
       extras: pass.extras,
       used: usedFrom(pass.id),
@@ -128,10 +158,20 @@ async function loadStanding(tx: DbOrTx, owner: Owner, now: Date): Promise<Standi
 function allowanceFrom(feature: Feature, standing: Standing | null, now: Date): Allowance {
   const { key, freePerMonth: limit } = feature;
   const freeAgainOn = monthOf(now).next;
+  const usedThisMonth = standing?.usedThisMonth.get(key) ?? 0;
   if (!standing || !feature.isReady || (feature.isFromBefore && standing.isFromBefore)) {
     const free = { limit, left: limit };
     const gifts = { limit: 0, left: 0 };
-    return { feature, isAllowed: true, left: null, free, passes: [], gifts, freeAgainOn };
+    return {
+      feature,
+      isAllowed: true,
+      left: null,
+      free,
+      passes: [],
+      gifts,
+      freeAgainOn,
+      usedThisMonth,
+    };
   }
   const free = { limit, left: Math.max(0, limit - (standing.freeUsed.get(key) ?? 0)) };
   const passes = standing.passes
@@ -140,6 +180,7 @@ function allowanceFrom(feature: Feature, standing: Standing | null, now: Date): 
       const most = pass.extras[key] ?? 0;
       return {
         passId: pass.id,
+        isGrant: pass.isGrant,
         endsAt: pass.endsAt,
         limit: most,
         left: Math.max(0, most - (pass.used.get(key) ?? 0)),
@@ -151,7 +192,7 @@ function allowanceFrom(feature: Feature, standing: Standing | null, now: Date): 
     left: given.reduce((sum, gift) => sum + gift.amount - gift.used, 0),
   };
   const left = passes.reduce((sum, pass) => sum + pass.left, free.left + gifts.left);
-  return { feature, isAllowed: left > 0, left, free, passes, gifts, freeAgainOn };
+  return { feature, isAllowed: left > 0, left, free, passes, gifts, freeAgainOn, usedThisMonth };
 }
 
 interface At {

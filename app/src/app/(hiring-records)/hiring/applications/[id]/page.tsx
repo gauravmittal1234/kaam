@@ -15,6 +15,8 @@ import { Card, CardBody } from '@/components/ui';
 import { InterviewDoor, TeamInterviewsCard } from '@/modules/interviews/components';
 import { listOffersForApplication, postedTerms } from '@/modules/offers';
 import { OfferForm, TeamOffersCard } from '@/modules/offers/components';
+import { getAllowance } from '@/modules/plans';
+import { PassLine } from '@/modules/plans/components';
 
 export const metadata: Metadata = { title: 'Application' };
 export const dynamic = 'force-dynamic';
@@ -45,12 +47,13 @@ export default async function ApplicationPage({
     ? await getApplication(actor, applicationId, paged, { now })
     : null;
   if (!application) notFound();
-  const [interviews, offers, role, busy, scores, own, others] = await Promise.all([
+  const [interviews, offers, role, busy, scores, allowance, own, others] = await Promise.all([
     listForApplication(actor, application.applicationId, { now }),
     listOffersForApplication(actor, application.applicationId, { now }),
     getCompanyRole(actor, application.roleId),
     listTeamBusy(actor, { now }),
     getScorecards(actor, application),
+    getAllowance({ companyId: actor.companyId }, 'scorecard_role'),
     getTeamVouch(actor, application.applicationId, { now }),
     listVouchesOnApplication(actor, application.applicationId),
   ]);
@@ -88,6 +91,9 @@ export default async function ApplicationPage({
             </Card>
           ) : null}
         </>
+      }
+      scorecardLeft={
+        <PassLine allowance={allowance} back={`/hiring/roles/${application.roleId}`} />
       }
       doors={{
         interviews: (

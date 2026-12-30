@@ -21,6 +21,7 @@ export function ShareRole({
   you,
   counts,
   isOnRolish,
+  startsClosed = false,
 }: {
   roleId: number;
   title: string;
@@ -33,7 +34,10 @@ export function ShareRole({
   counts: RoleShare['counts'];
   /** Applications are taken on Rolish, so they can be counted. */
   isOnRolish: boolean;
+  /** Shared already, or people have applied: then it is one row until it is asked for. */
+  startsClosed?: boolean;
 }) {
+  const [isOpen, setIsOpen] = useState(!startsClosed);
   const [words, setWords] = useState(suggested);
   const [copied, setCopied] = useState<'words' | 'link' | null>(null);
   const field = useRef<HTMLTextAreaElement>(null);
@@ -56,11 +60,38 @@ export function ShareRole({
   const goTo = (address: string) => window.open(address, '_blank', 'noopener,noreferrer');
   const most = Math.max(1, ...counts.map((one) => one.opened));
   const opened = counts.reduce((sum, one) => sum + one.opened, 0);
+  const applied = counts.reduce((sum, one) => sum + one.applied, 0);
+  const toggle = (
+    <Button aria-expanded={isOpen} onClick={() => setIsOpen(!isOpen)}>
+      {isOpen ? 'Close' : 'Share'}
+    </Button>
+  );
+
+  if (!isOpen) {
+    return (
+      <section className={styles.row} aria-labelledby={id} data-testid="share-role">
+        <div>
+          <h2 id={id}>Share this role</h2>
+          <p>
+            {opened === 0
+              ? 'Nobody has opened your links yet.'
+              : `${opened.toLocaleString('en-IN')} came by your team’s links${
+                  isOnRolish ? `, ${applied.toLocaleString('en-IN')} applied` : ''
+                }.`}
+          </p>
+        </div>
+        {toggle}
+      </section>
+    );
+  }
 
   return (
     <section className={styles.part} aria-labelledby={id} data-testid="share-role">
       <div className={styles.say}>
-        <h2 id={id}>Share this role</h2>
+        <header>
+          <h2 id={id}>Share this role</h2>
+          {startsClosed ? toggle : null}
+        </header>
         <p>
           Change the words so they sound like you, then post them yourself. The link brings people
           straight to the job.

@@ -2,7 +2,7 @@ import type { ApplicationDetail } from './applications';
 
 /**
  * One made-up application, so that a new team can see what will arrive before anybody applies.
- * The person, the companies and the figures are invented, and every screen with it says so. It is
+ * The person, the companies and the figures are invented, and every screen with it carries the tag Example. It is
  * text in the code: nothing of it is ever in the database, in a count or in a list.
  */
 export const SAMPLE_APPLICATION: Pick<
@@ -150,7 +150,7 @@ Summary
 Product manager for payments. I work from what shops say and what the numbers show.
 
 Experience
-Product Manager — Lantern Labs (fictional) · Jun 2021 to now
+Product Manager — Lantern Labs · Jun 2021 to now
 • Cut checkout drop-off from 31% to 22% in two quarters.
 • Ran the pricing test that moved annual plans from 18% to 27% of new sign-ups.
 

@@ -1,0 +1,360 @@
+/* Groups as a room: what people say in it, shown before anybody has to join. */
+.pair {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--surface);
+  overflow: hidden;
+}
+.pair > div {
+  align-self: center;
+  padding: 32px;
+}
+.pair h2 {
+  font: 600 24px/32px var(--disp);
+  letter-spacing: -0.015em;
+  text-wrap: balance;
+}
+.pair h2 + p {
+  margin-top: 8px;
+  font: var(--t-read);
+  color: var(--ink2);
+}
+.pair .example {
+  border-radius: 0;
+}
+.act {
+  margin-top: 24px;
+}
+.act:empty {
+  display: none;
+}
+
+/* ---- the example ---- */
+.example {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: 16px;
+  min-width: 0;
+  margin: 0;
+  padding: 24px;
+  border-radius: var(--r-lg);
+  background: var(--ind-soft);
+}
+.example figcaption {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font: var(--t-meta);
+  color: var(--ink2);
+}
+.sample {
+  display: grid;
+  gap: 12px;
+  /* The longest of the three, so nothing under it moves. */
+  min-height: 268px;
+  align-content: start;
+  animation: arrive var(--move) var(--ease);
+}
+@keyframes arrive {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+.sample > .said {
+  padding: 16px;
+  border-radius: 4px 16px 16px;
+  background: var(--surface);
+}
+.said {
+  display: flex;
+  gap: 12px;
+}
+.said > div {
+  min-width: 0;
+}
+.said b {
+  font: var(--t-label);
+}
+.said p {
+  text-wrap: pretty;
+}
+.sample ul {
+  list-style: none;
+  margin: 0;
+  padding: 0 0 0 28px;
+  display: grid;
+  gap: 12px;
+}
+.sampleJob {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 12px;
+  font: var(--t-meta);
+  color: var(--mute);
+}
+.sampleJob b {
+  display: block;
+  color: var(--ink);
+}
+
+/* ---- groups to join on the spot ---- */
+.rows {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.rows li {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  min-height: 80px;
+  padding: 16px 20px;
+  transition: background-color var(--fast);
+}
+.rows li + li {
+  border-top: 1px solid var(--line);
+}
+.rows li:hover {
+  background: var(--tint);
+}
+.rows li > div {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.rows a {
+  font: var(--t-row);
+}
+.rows a::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+.rows p {
+  color: var(--ink2);
+}
+.rows small {
+  font: var(--t-meta);
+  color: var(--mute);
+}
+.rows li button,
+.rows li p[role='alert'] {
+  position: relative;
+  z-index: 1;
+}
+.in {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font: var(--t-label);
+  color: var(--green);
+}
+.list {
+  min-width: 0;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--surface);
+  overflow: hidden;
+}
+.none {
+  padding: 48px 32px;
+  text-align: center;
+}
+.none h2 {
+  font: var(--t-section);
+}
+.none p {
+  margin: 4px 0 20px;
+  color: var(--ink2);
+}
+
+/* ---- looking for one ---- */
+.search {
+  display: grid;
+  gap: 16px;
+  padding: 20px;
+  border-bottom: 1px solid var(--line);
+}
+.search label {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 48px;
+  padding: 0 16px;
+  border-radius: 24px;
+  background: var(--sunken);
+  color: var(--mute);
+}
+.search label:focus-within {
+  background: var(--surface);
+  box-shadow: 0 0 0 2px var(--ind);
+}
+.search input {
+  flex: 1;
+  min-width: 0;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: 400 16px/24px var(--body);
+  color: var(--ink);
+}
+.search input:focus {
+  outline: none;
+}
+.search > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.search button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 36px;
+  padding: 0 14px;
+  border-radius: 18px;
+  box-shadow: inset 0 0 0 1px var(--line2);
+  font: 500 14px/20px var(--body);
+  color: var(--ink2);
+  transition:
+    background-color var(--fast),
+    color var(--fast);
+}
+.search button:hover {
+  box-shadow: inset 0 0 0 1px var(--ind);
+}
+.search button span {
+  color: var(--mute);
+}
+.search button[aria-pressed='true'],
+.search button[aria-pressed='true'] span {
+  background: var(--ind);
+  box-shadow: none;
+  color: var(--surface);
+}
+.search[data-busy] + * {
+  opacity: 0.56;
+  transition: opacity var(--menu);
+}
+.own {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 16px 20px;
+  border-radius: var(--r-lg);
+  background: var(--mar-soft);
+}
+.own a {
+  font: var(--t-row);
+}
+.own a::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+.own p {
+  color: var(--ink2);
+}
+.allOf {
+  display: inline-flex;
+  align-items: center;
+  min-height: 40px;
+  font: var(--t-label);
+  color: var(--ind);
+}
+
+/* ---- reading ---- */
+.lens {
+  justify-self: start;
+}
+.waits {
+  margin-bottom: 12px;
+  font: var(--t-label);
+  color: var(--ind-press);
+}
+.as {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  overflow-wrap: anywhere;
+}
+.as p {
+  display: grid;
+  min-width: 0;
+  font: var(--t-meta);
+  color: var(--mute);
+}
+.as b {
+  font: var(--t-label);
+  color: var(--ink);
+}
+.pair .as {
+  margin-top: 20px;
+}
+.quiet {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin-top: 16px;
+  font: var(--t-meta);
+  color: var(--mute);
+}
+.quiet svg {
+  flex: none;
+}
+
+@media (max-width: 960px) {
+  .pair {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 640px) {
+  .pair > div {
+    padding: 24px 16px;
+  }
+  .pair h2 {
+    font: 600 20px/28px var(--disp);
+  }
+  .example {
+    padding: 16px;
+  }
+  .sample {
+    min-height: 0;
+  }
+  .sample ul {
+    padding-left: 12px;
+  }
+  .rows li {
+    align-items: flex-start;
+    gap: 12px;
+    padding: 16px;
+  }
+  .search {
+    padding: 16px;
+  }
+  .search > div {
+    flex-wrap: nowrap;
+    margin: 0 -16px;
+    padding: 1px 16px;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .search button {
+    flex: none;
+    min-height: 40px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sample {
+    animation: none;
+  }
+}

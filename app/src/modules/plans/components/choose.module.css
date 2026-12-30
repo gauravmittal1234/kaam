@@ -1,0 +1,248 @@
+/* The ground of the sign-in page: free is said on it, and the two passes float over it. */
+.back {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 32px;
+  font: var(--t-label);
+  color: var(--ink2);
+}
+.back:hover {
+  color: var(--ink);
+}
+.running {
+  color: var(--ink2);
+}
+.stage {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr) minmax(0, 1fr);
+  align-items: start;
+  gap: 20px;
+  padding: 40px 40px 48px;
+  border-radius: 28px;
+  background: var(--ind);
+  color: #fff;
+  overflow: hidden;
+}
+.stage::before,
+.stage::after {
+  content: '';
+  position: absolute;
+  z-index: -1;
+}
+.stage::before {
+  top: 0;
+  left: 0;
+  width: 54%;
+  height: 52%;
+  border-radius: 0 999px 999px 0;
+  background: var(--ind-deep);
+}
+.stage::after {
+  right: 0;
+  bottom: 0;
+  width: 280px;
+  aspect-ratio: 1;
+  border-radius: 100% 0 0;
+  background: var(--mar);
+}
+.stage ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.start {
+  align-self: stretch;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 40px;
+}
+.start h1 {
+  max-width: 10ch;
+  font: 600 36px/44px var(--disp);
+  letter-spacing: -0.03em;
+}
+.start h2 {
+  font: var(--t-section);
+}
+.start ul {
+  margin: 12px 0;
+}
+.start li {
+  display: grid;
+  grid-template-columns: 56px minmax(0, 1fr);
+  align-items: baseline;
+}
+.start li b {
+  font: 600 24px/36px var(--disp);
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+.start section > p {
+  color: var(--ind-band);
+}
+.pass {
+  padding: 24px;
+  border-radius: 20px;
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: 0 20px 48px rgb(17 19 41 / 0.28);
+}
+/* The longer one stands a step lower, as the cards on the sign-in page do. */
+.pass + .pass {
+  margin-top: 32px;
+}
+.pass h2 {
+  font: var(--t-section);
+}
+.price {
+  display: block;
+  margin-top: 16px;
+  font: 600 36px/44px var(--disp);
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+}
+.pass header p,
+.once {
+  font: var(--t-meta);
+  color: var(--mute);
+}
+.pass ul {
+  margin: 20px 0 16px;
+}
+.pass li {
+  display: grid;
+  grid-template-columns: 80px minmax(0, 1fr);
+  align-items: center;
+  min-height: 48px;
+  border-top: 1px solid var(--line);
+}
+.pass li b {
+  font: 600 24px/32px var(--disp);
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+  color: var(--ind);
+}
+.pass li span {
+  font: var(--t-label);
+}
+.later {
+  font: var(--t-label);
+}
+.once {
+  margin-top: 12px;
+}
+
+/* ---- always free ---- */
+.always {
+  position: relative;
+  isolation: isolate;
+  padding: 32px 40px 36px;
+  border-radius: 28px;
+  background: var(--ink);
+  color: #fff;
+  overflow: hidden;
+}
+.always::after {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  top: 0;
+  right: 0;
+  width: 160px;
+  aspect-ratio: 1;
+  border-radius: 0 0 0 100%;
+  background: #23264a;
+}
+.always > h2 {
+  font: 600 24px/32px var(--disp);
+  letter-spacing: -0.01em;
+}
+.always > ul {
+  list-style: none;
+  margin: 20px 0 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 20px 40px;
+}
+.always > ul[data-count='4'] {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.always h3 {
+  font: var(--t-row);
+}
+.always li p {
+  color: var(--ind-band);
+}
+
+@media (max-width: 1080px) {
+  .stage {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+  .start {
+    grid-column: 1 / -1;
+  }
+  .start h1 {
+    max-width: none;
+  }
+  .always > ul,
+  .always > ul[data-count='4'] {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+@media (max-width: 640px) {
+  .stage {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+    padding: 24px 16px;
+    border-radius: 24px;
+  }
+  /* As tall as the words on it, however many lines they take. */
+  .stage::before {
+    display: none;
+  }
+  .start::before {
+    content: '';
+    position: absolute;
+    z-index: -1;
+    inset: -24px 8% -4px -16px;
+    border-radius: 0 999px 999px 0;
+    background: var(--ind-deep);
+  }
+  .start {
+    position: relative;
+    gap: 28px;
+    padding: 0 4px 8px;
+  }
+  .start h1 {
+    font-size: 32px;
+    line-height: 40px;
+  }
+  .start ul {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0 12px;
+  }
+  .start li {
+    grid-template-columns: 36px minmax(0, 1fr);
+  }
+  .pass {
+    padding: 20px;
+  }
+  .pass + .pass {
+    margin-top: 0;
+  }
+  .always {
+    padding: 24px 20px;
+    border-radius: 24px;
+  }
+  .always > ul,
+  .always > ul[data-count='4'] {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 14px;
+  }
+}

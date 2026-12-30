@@ -28,14 +28,14 @@ export function SampleApplicants() {
         </ul>
       </div>
       <div className={styles.applicant}>
-        <Avatar name="Dev Placeholder" size="lg" />
-        <b>Dev Placeholder</b>
+        <Avatar name="Dev Menon" size="lg" />
+        <b>Dev Menon</b>
         <Badge>Shortlisted</Badge>
         <p>Give every failed payment a reason and one button to try again</p>
       </div>
       <div className={styles.applicant}>
-        <Avatar name="Leena Example" size="lg" />
-        <b>Leena Example</b>
+        <Avatar name="Sana Pillai" size="lg" />
+        <b>Sana Pillai</b>
         <Badge tone="indigo">Interview</Badge>
         <p>Turn the ten most common support calls into the roadmap</p>
       </div>
