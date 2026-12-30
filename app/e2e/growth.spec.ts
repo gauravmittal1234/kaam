@@ -112,8 +112,15 @@ test('a friend comes by an invite and sends a pitch, and its page brings somebod
   const nudge = page.getByTestId('invite-nudge');
   await expect(nudge).toContainText('Your pitch is out');
   await look(page, 'nudge');
+  // It goes at once and is saved just after: a reload in between would cut the saving off.
+  const saved = page.waitForResponse(
+    (response) =>
+      response.request().method() === 'POST' &&
+      (response.request().postData() ?? '').includes('closed'),
+  );
   await nudge.getByRole('button', { name: 'Not now' }).click();
   await expect(nudge).toHaveCount(0);
+  await saved;
   await expect(async () => {
     await page.reload();
     await expect(page.getByTestId('timeline')).toBeVisible();
