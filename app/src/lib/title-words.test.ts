@@ -42,7 +42,7 @@ describe('health care', () => {
     ['Physiotherapist', 'health'],
     ['Associate, Prior Authorization', 'health'],
     ['Professional, Coding - Denials', 'health'],
-    ['Community Health Officer', 'health'],
+    ['Village Health Worker', 'health'],
     ['RCM Bihar', null],
     ['Coding Teacher', null],
     // What another rule knows stays as it was.
