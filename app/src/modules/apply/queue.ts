@@ -402,7 +402,9 @@ export async function leaseNext(
   sites: string[],
   now = new Date(),
 ): Promise<NextTask | null> {
-  const wanted = sites.filter(isRunnerSite).map((site) => ({ site, perDay: perDayOn(site) }));
+  const wanted = [...new Set(sites)]
+    .filter(isRunnerSite)
+    .map((site) => ({ site, perDay: perDayOn(site) }));
   if (wanted.length === 0) return null;
   await withQueue(userId, now, (tx) =>
     q.markBrowserReady(

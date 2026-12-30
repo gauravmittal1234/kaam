@@ -201,6 +201,8 @@ describe('minimum pay stays private', () => {
       // The answers for application forms: current pay is theirs to give out. The least they
       // accept is not among them. apply/apply.test.ts pins that.
       file === 'modules/apply/answers.ts' ||
+      // Where they write that answer: their own form, for them alone.
+      file === 'modules/apply/components/AnswersEditor.tsx' ||
       // The market page sets the candidate's own pay beside what postings state, for them alone.
       // market/market.test.ts pins that neither figure is in the page's address.
       file.startsWith('modules/market/');
