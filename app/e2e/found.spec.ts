@@ -4,7 +4,9 @@ import { expect, test, type Browser } from './test';
 import { shownName } from '../src/lib/shown-name';
 import {
   closeRole,
+  expectBarAtTheEnd,
   expectNoSidewaysScroll,
+  isPhone,
   readSignInCode,
   signInAsNew,
   startPitchHere,
@@ -165,8 +167,42 @@ test('a candidate chooses to be found, a team invites them without a name, and a
   await team.goto(`/hiring/people?role=${roleId}`);
   await expect(team.getByRole('heading', { level: 1 })).toBeVisible();
   await expect(team.getByTestId('person-row')).toHaveCount(0);
-  await team.goto(`/hiring/roles/${roleId}`);
-  await closeRole(team);
+
+  // The longest name a role is likely to have fits its button on the narrowest phones.
+  const long = 'Senior Reliability Engineer, Cross Border Payout Settlements';
+  expect(long).toHaveLength(60);
+  await team.goto('/hiring/roles/new');
+  await form.getByLabel('Role title').fill(long);
+  await form.getByLabel('Location').fill('Pune');
+  await form.getByLabel('Description').fill('Keep the money of small shops moving every hour.');
+  if (isPhone(team)) await expectBarAtTheEnd(team);
+  await form.getByRole('button', { name: 'Post role' }).click();
+  await expect(team).toHaveURL(/\/hiring\/roles\/\d+\?posted=1$/, { timeout: 30_000 });
+  const longId = new URL(team.url()).pathname.split('/').pop() as string;
+  const size = team.viewportSize();
+  for (const width of [320, 360]) {
+    await team.setViewportSize({ width, height: 740 });
+    await team.goto(`/hiring/people?role=${roleId}`);
+    const nobody = team.getByTestId('people-start');
+    await expect(nobody.getByRole('link', { name: `Look for ${long}` })).toBeVisible();
+    // The card cuts what is too wide, so the page itself never scrolls sideways.
+    const cut = await nobody.evaluate((card) => {
+      const edge = card.getBoundingClientRect().right;
+      return [...card.querySelectorAll('h2, p, a, li')]
+        .filter((each) => {
+          const box = each.getBoundingClientRect();
+          return box.right > edge || each.scrollWidth > each.clientWidth + 1;
+        })
+        .map((each) => each.textContent);
+    });
+    expect(cut, `at ${width}`).toEqual([]);
+    await expectNoSidewaysScroll(team);
+  }
+  if (size) await team.setViewportSize(size);
+  for (const id of [longId, roleId]) {
+    await team.goto(`/hiring/roles/${id}`);
+    await closeRole(team);
+  }
   await context.close();
 });
 
@@ -189,6 +225,7 @@ test('a role asks a question, the candidate answers it from their profile, and t
   await form.getByLabel('Description').fill(POSTING);
   await form.getByLabel('Skills').fill('Payments, SQL');
   // What may not be asked is refused, with the reason.
+  if (isPhone(team)) await form.getByRole('button', { name: 'Add questions' }).click();
   await form.getByRole('button', { name: 'Write your own' }).click();
   const question = form.getByTestId('role-question').first();
   await question.getByRole('textbox').first().fill('Are you married?');
@@ -210,6 +247,7 @@ test('a role asks a question, the candidate answers it from their profile, and t
   await page.waitForURL(/\/pitches\/\d+/, { timeout: 60_000 });
   const open = page.getByTestId('apply-open');
   await expect(open).toBeEnabled({ timeout: 60_000 });
+  if (isPhone(page)) await expectBarAtTheEnd(page);
   await open.click();
   const sheet = page.getByRole('dialog', { name: /^Apply to / });
   const asks = sheet.getByTestId('answer-fields');

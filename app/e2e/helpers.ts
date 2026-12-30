@@ -192,9 +192,34 @@ export async function startPitchHere(page: Page, title: string): Promise<void> {
 
 /** Close a role from its own page: the button asks, and says what it does, before it is done. */
 export async function closeRole(page: Page): Promise<void> {
+  await openMore(page, 'Edit or close this role');
   await page.getByRole('button', { name: 'Close role' }).click();
   await page.getByRole('alertdialog').getByRole('button', { name: 'Close role' }).click();
   await expect(page.getByRole('button', { name: 'Reopen role' })).toBeVisible();
+}
+
+/**
+ * The end of a page whose main button is in a bar: the bar stands right on the menu, or at the
+ * foot of the window, and what comes before it is not under it.
+ */
+export async function expectBarAtTheEnd(page: Page): Promise<void> {
+  const bar = page.locator('[data-action-bar]').filter({ visible: true });
+  await expect(bar).toHaveCount(1);
+  const measure = () =>
+    bar.evaluate((element) => {
+      window.scrollTo(0, document.documentElement.scrollHeight);
+      const box = element.getBoundingClientRect();
+      const menu = [...document.querySelectorAll('nav')].find((each) => {
+        const style = getComputedStyle(each);
+        return style.position === 'fixed' && style.display !== 'none' && each.offsetHeight > 0;
+      });
+      const before = element.previousElementSibling?.getBoundingClientRect();
+      return {
+        under: Math.round((menu?.getBoundingClientRect().top ?? window.innerHeight) - box.bottom),
+        covered: before ? Math.max(0, Math.round(before.bottom - box.top)) : 0,
+      };
+    });
+  await expect.poll(measure).toEqual({ under: 0, covered: 0 });
 }
 
 /** Where the test wants a look at the screen: `SHOTS=<folder>` keeps pictures of each step. */

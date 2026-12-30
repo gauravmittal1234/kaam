@@ -6,6 +6,7 @@ import {
   closeTour,
   companyIdOf,
   expectNoSidewaysScroll,
+  isPhone,
   readSignInCode,
   requestCode,
   signInAsNew,
@@ -188,6 +189,11 @@ test('a hiring user checks their work email, posts a role, and a candidate finds
   await expect(hiring.page.getByTestId('role-posted')).toContainText('Your role is live');
   await expect(hiring.page.getByTestId('share-role')).toContainText(title);
   // The picture that goes with the link is really drawn, not only given its room.
+  if (isPhone(hiring.page)) {
+    // Three lines of the words, until somebody changes them.
+    await hiring.page.getByRole('button', { name: 'Change the words' }).click();
+    await expect(hiring.page.getByTestId('share-role').getByRole('textbox')).toBeFocused();
+  }
   const picture = hiring.page.getByRole('img', { name: /^The picture that goes with the link/ });
   await expect
     .poll(() => picture.evaluate((image: HTMLImageElement) => image.naturalWidth), {

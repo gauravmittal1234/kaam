@@ -43,7 +43,33 @@ test('a candidate practises by typing, reads the report, and keeps notes of an i
   await expectNoSidewaysScroll(page);
   await page.getByRole('button', { name: 'Save my notes' }).click();
   await expect(page).toHaveURL(/\/notetaker\/notes\/\d+$/, { timeout: 30_000 });
+  // A saved note is read. It is a form only while it is changed.
+  const read = page.getByTestId('debrief-read');
+  await expect(read).toContainText('Nothing is written down yet');
+  await expect(page.getByLabel('Company', { exact: true })).toHaveCount(0);
+  await read.getByRole('button', { name: 'Edit' }).click();
+  await page.getByLabel('Question 1').fill('Why did the launch slip?');
+  await page.getByLabel('What went well').fill('The numbers came easily.');
+  await page.getByRole('button', { name: 'Save my notes' }).click();
+  await expect(read).toContainText('Why did the launch slip?');
+  await expect(read).toContainText('The numbers came easily.');
+  await expect(read.getByRole('status')).toHaveText('Saved');
+  await expect(read.getByRole('button', { name: 'Edit' })).toBeFocused();
+  // What is thrown away does not stay, and what was left half written comes back as a form.
+  await read.getByRole('button', { name: 'Edit' }).click();
+  await page.getByLabel('What went well').fill('Not this.');
+  await page.getByRole('button', { name: 'Cancel' }).click();
+  await expect(read).toContainText('The numbers came easily.');
+  await read.getByRole('button', { name: 'Edit' }).click();
+  await page.getByLabel('What went well').fill('Half a thought');
+  await expect(page.getByText('Not saved yet. Kept in this browser.')).toBeVisible();
+  await page.reload();
+  await expect(page.getByLabel('What went well')).toHaveValue('Half a thought');
+  await page.getByRole('button', { name: 'Cancel' }).click();
+  await expectNoSidewaysScroll(page);
   await page.goto('/notetaker');
   await expect(page.getByTestId('debrief-item')).toContainText('Harbour Money');
+  // With notes of their own there is no example of one.
+  await expect(page.getByText('What you get after an interview')).toHaveCount(0);
   await expectNoSidewaysScroll(page);
 });

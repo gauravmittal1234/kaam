@@ -2,7 +2,9 @@ import { execFileSync } from 'node:child_process';
 import path from 'node:path';
 import { expect, test, type Browser, type Page } from './test';
 import {
+  expectBarAtTheEnd,
   expectNoSidewaysScroll,
+  isPhone,
   openRole,
   readSignInCode,
   signInAsNew,
@@ -149,8 +151,28 @@ test('an interview and an offer go from the hiring team to the candidate and bac
   const team = hiring.getByTestId('interviews-card');
   const desk = hiring.getByTestId('desk');
   await desk.getByRole('tab', { name: /^Interview/ }).click();
-  await team.getByRole('button', { name: 'Plan interview' }).click();
+  await team.getByRole('button', { name: 'Offer times' }).click();
   const plan = hiring.getByRole('dialog');
+  await expect(plan).toContainText('Offer times to');
+  await hiring.keyboard.press('Escape');
+  await expect(plan).toBeHidden();
+  await expect(team.getByRole('button', { name: 'Offer times' })).toBeFocused();
+  // From "Offer times" on another page the form is open already. Closed, it leaves the keyboard
+  // on the interviews, and loading the page again does not ask a second time.
+  await hiring.goto('/hiring');
+  await hiring.goto(`/hiring/applications/${applicationId}#offer-times`);
+  await expect(plan).toBeVisible();
+  await hiring.keyboard.press('Escape');
+  await expect(plan).toBeHidden();
+  const tab = desk.getByRole('tab', { name: /^Interview/ });
+  await expect(tab).toBeFocused();
+  await expect(tab).toHaveAttribute('aria-selected', 'true');
+  await expect(hiring).toHaveURL(/#interviews$/);
+  if (isPhone(hiring)) await expectBarAtTheEnd(hiring);
+  await hiring.reload();
+  await expect(team.getByRole('button', { name: 'Offer times' })).toBeVisible();
+  await expect(plan).toHaveCount(0);
+  await team.getByRole('button', { name: 'Offer times' }).click();
   // Pressing a time is enough. The exact times and the rest are behind Details.
   await plan.locator('summary', { hasText: 'Details' }).click();
   await plan.getByRole('button', { name: 'Add another time' }).click();

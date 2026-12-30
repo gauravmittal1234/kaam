@@ -4,8 +4,10 @@ import path from 'node:path';
 import { expect, test } from './test';
 import {
   closeRole,
+  expectBarAtTheEnd,
   expectNoSidewaysScroll,
   fictionalEmail,
+  isPhone,
   look,
   readSignInCode,
   signInAsNew,
@@ -106,6 +108,21 @@ test('a role is kept while it is written, asked about when its pay is far apart,
     /Pune · Full time · On site · ₹12 to 18 lakh a year/,
   );
   await expectNoSidewaysScroll(page);
+  if (isPhone(page)) {
+    // The way to the form is there while the form is not, and gone once it is.
+    const bar = page.getByTestId('apply-bar');
+    await page.setViewportSize({ width: 375, height: 500 });
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await expect(bar).toBeVisible();
+    await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+    await expect(page.getByLabel('Email')).toBeInViewport();
+    await expect(bar).toBeHidden();
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await expect(bar).toBeVisible();
+    await bar.getByRole('link', { name: 'Apply' }).click();
+    await expect(page.getByLabel('Email')).toBeInViewport();
+    await expect(bar).toBeHidden();
+  }
 
   // A new person comes back to the job once their first run is done.
   const email = fictionalEmail('shared');
@@ -140,6 +157,7 @@ test('a role is kept while it is written, asked about when its pay is far apart,
   await expect(page.getByRole('heading', { level: 1, name: title })).toBeVisible();
   // The comparing ends by itself in the whole job.
   await expect(page.getByTestId('role-description')).toBeVisible({ timeout: 90_000 });
+  if (isPhone(page)) await expectBarAtTheEnd(page);
 
   // A closed role is not hinted at, and neither is a number with none.
   await hiring.goto(`/hiring/roles/${roleId}`);
