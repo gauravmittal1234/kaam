@@ -602,7 +602,7 @@ export function jobBar(panel: Panel): Child[] {
       'div',
       { class: 'also' },
       applied,
-      job.state === 'dismissed'
+      job.state === 'dismissed' || job.applied
         ? null
         : button('Not for me', () => panel.setJobState('dismissed'), {
             look: 'quiet',

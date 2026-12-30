@@ -1,4 +1,6 @@
 .none {
+  margin: 0;
+  padding: 0 var(--pad) 20px;
   color: var(--ink2);
 }
 .list {
@@ -11,7 +13,7 @@
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto;
   gap: 12px;
-  padding: 12px 0;
+  padding: 12px var(--pad);
 }
 .list li + li {
   border-top: 1px solid var(--line);

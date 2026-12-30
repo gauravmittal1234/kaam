@@ -46,9 +46,13 @@ cpSync(new URL('static/icons/', root), new URL('icons/', outdir), { recursive: t
 const template = readFileSync(new URL('panel/manifest.template.json', root), 'utf8');
 const manifest = renderManifest(template, origin, version);
 // A test cannot press Chrome's own icon, which is what allows a page to be read. Its build may
-// read the two sites it answers for itself instead. The build people get never has these.
+// read the three sites it answers for itself instead. The build people get never has these.
 if (process.argv.includes('--e2e')) {
-  manifest.host_permissions.push('https://www.naukri.com/*', 'https://www.linkedin.com/*');
+  manifest.host_permissions.push(
+    'https://www.naukri.com/*',
+    'https://www.linkedin.com/*',
+    'https://job-boards.greenhouse.io/*',
+  );
 }
 writeFileSync(new URL('manifest.json', outdir), JSON.stringify(manifest, null, 2) + '\n');
 console.log(`Built ${folder} for ${origin} (version ${version})`);

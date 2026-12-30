@@ -1,0 +1,132 @@
+.tour {
+  overflow: hidden;
+}
+.first {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+}
+.words {
+  display: grid;
+  align-content: center;
+  gap: 16px;
+  padding: 40px 32px;
+}
+.words h2 {
+  font: var(--t-page);
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+.words p,
+.more p {
+  color: var(--ink2);
+  text-wrap: pretty;
+}
+.sites {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.sites li {
+  padding: 4px 12px;
+  border-radius: var(--r-full);
+  background: var(--sunken);
+  color: var(--ink);
+  font: var(--t-meta);
+}
+.promises {
+  display: grid;
+  gap: 12px;
+  margin-top: 8px;
+}
+.promises li {
+  display: grid;
+  grid-template-columns: 20px minmax(0, 1fr);
+  gap: 12px;
+  color: var(--ink2);
+}
+.promises svg {
+  margin-top: 1px;
+  color: var(--ind);
+}
+.sites,
+.promises,
+.more {
+  padding: 0;
+  list-style: none;
+}
+.sites,
+.more {
+  margin: 0;
+}
+
+/* The panel, standing on the edge of its picture as it does beside a page. */
+.stage {
+  overflow: hidden;
+  position: relative;
+  display: grid;
+  justify-items: center;
+  align-items: end;
+  margin: 0;
+  padding: 40px 32px 0;
+  background: var(--ind-soft);
+}
+.stage img {
+  display: block;
+  width: 100%;
+  max-width: 340px;
+  height: auto;
+  border-radius: var(--r-lg) var(--r-lg) 0 0;
+  box-shadow: 0 16px 40px rgb(18 20 43 / 0.14);
+}
+.stage figcaption {
+  position: absolute;
+  top: 12px;
+  right: 16px;
+  color: var(--ink2);
+  font: var(--t-small);
+}
+.more {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 32px 24px;
+  padding: 32px;
+  border-top: 1px solid var(--line);
+}
+.more h3 {
+  margin-top: 16px;
+  font: var(--t-row);
+}
+.more p {
+  margin-top: 4px;
+}
+.crop {
+  height: 280px;
+  padding: 20px 20px 0;
+  overflow: hidden;
+  border-radius: var(--r-lg);
+  background: var(--tint);
+  border: 1px solid var(--line);
+}
+.crop img {
+  display: block;
+  width: 100%;
+  max-width: 300px;
+  height: auto;
+  margin: 0 auto;
+  border-radius: var(--r-md) var(--r-md) 0 0;
+  box-shadow: 0 8px 24px rgb(18 20 43 / 0.12);
+}
+
+@media (max-width: 960px) {
+  .first,
+  .more {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .words,
+  .more {
+    padding: 24px var(--pad);
+  }
+  .stage {
+    padding: 40px var(--pad) 0;
+  }
+}

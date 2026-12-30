@@ -178,6 +178,11 @@ const change = (name: string, work: () => Promise<JobView>, done: string, after?
     showView(view);
     after?.();
     say(done);
+    // Where the job stands is said at the top: it is brought into sight when it changes.
+    if (name === 'save' || name === 'applied' || name === 'state') {
+      state.writing = null;
+      app.scrollTop = 0;
+    }
   });
 
 /** Bring something that has just opened into sight, and start in its first field. */

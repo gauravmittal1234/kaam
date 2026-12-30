@@ -8,7 +8,7 @@ import {
   savedFromText,
 } from '@/modules/saved-jobs';
 import { getFunnelView } from '@/modules/funnel';
-import { listNextSteps } from '@/modules/next-steps';
+import { isPerson, listNextSteps } from '@/modules/next-steps';
 import { getRole } from '@/modules/roles';
 import {
   LIMITS,
@@ -99,12 +99,13 @@ export async function getToday(
   userId: number,
   { now = new Date() }: { now?: Date } = {},
 ): Promise<TodayResponse> {
-  const [steps, people, saved, funnel] = await Promise.all([
+  const [allSteps, people, saved, funnel] = await Promise.all([
     listNextSteps(userId, { now }),
     listDuePeople(userId, { now }),
     listSavedRoles(userId),
     getFunnelView(userId, { now }),
   ]);
+  const steps = allSteps.filter((step) => !isPerson(step));
   const ids = saved.map((role) => role.roleId);
   const [applied, pitches, sources] = await Promise.all([
     getAppliedForRoles(userId, ids),
