@@ -320,6 +320,8 @@ function painter(accent: string, photo: Uint8Array | null) {
         );
       case 'photo':
         return photo ? (
+          // A picture in a PDF, not on a page: this component has no alt text to give.
+          // eslint-disable-next-line jsx-a11y/alt-text
           <Image
             key={key}
             src={{ data: Buffer.from(photo), format: 'jpg' }}
