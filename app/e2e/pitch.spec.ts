@@ -489,10 +489,22 @@ test('a pitch opens at its top, when it is started and when the draft arrives', 
 
   await startFor(ROLE);
   await expect.poll(y).toBe(0);
-  await page.setViewportSize(size);
+  // From here on nothing may move it, not even for a moment. The window stays low until the draft
+  // is there: in a tall one there is nothing to scroll, and a jump would not be seen.
+  await page.evaluate(() => {
+    document.documentElement.dataset.furthest = '0';
+    window.addEventListener('scroll', () => {
+      const { dataset } = document.documentElement;
+      dataset.furthest = String(Math.max(Number(dataset.furthest), window.scrollY));
+    });
+  });
   await expect(status(page)).toHaveText('Needs your review', { timeout: 90_000 });
   await expect(page.getByTestId('pitch-progress')).toHaveCount(0);
+  // Whatever takes the focus or lights up once it is drawn has had its time.
+  await page.waitForTimeout(1_000);
   expect(await y()).toBe(0);
+  await expect(page.locator('html')).toHaveAttribute('data-furthest', '0');
+  await page.setViewportSize(size);
   expect(await isInView(`Pitch for ${ROLE}`)).toBe(true);
 
   // Somebody who has scrolled themselves stays where they are when the draft arrives.
