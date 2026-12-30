@@ -78,9 +78,14 @@ export function AnswersEditor({ initial }: { initial: AnswersForm }) {
             Goes only on forms that ask, for jobs you approve. The least you accept is never told.
           </p>
           <Problem error={error} />
+          <div className={styles.deskActs}>
+            <Button type="submit" variant="primary" busy={pending}>
+              Save
+            </Button>
+          </div>
         </CardBody>
       </Card>
-      <ActionBar>
+      <ActionBar isPhoneOnly>
         <Button type="submit" variant="primary" busy={pending}>
           Save
         </Button>

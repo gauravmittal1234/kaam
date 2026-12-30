@@ -15,25 +15,27 @@ export default async function AddToReadyPage({ searchParams }: PageProps<'/ready
   const missing = await missingFirst(user.id);
   return (
     <Stack className={phone.sections}>
-      <PageHeader
-        title="Add a job"
-        subtitle="From any job site, a message or an email."
-        back={{ href: '/ready', label: 'Ready to apply' }}
-      />
-      {missing ?? (
-        <Frame kind="single">
-          <Segmented
-            label="How to add it"
-            isBlock
-            current={isMail ? 'email' : 'job'}
-            options={[
-              { value: 'job', label: 'Link or text', href: '/ready/add' },
-              { value: 'email', label: 'Email from a site', href: '/ready/add?from=email' },
-            ]}
-          />
-          {isMail ? <AddFromMail /> : <AddJob base="/ready" />}
-        </Frame>
-      )}
+      <Frame kind="single">
+        <PageHeader
+          title="Add a job"
+          subtitle="From any job site, a message or an email."
+          back={{ href: '/ready', label: 'Ready to apply' }}
+        />
+        {missing ?? (
+          <>
+            <Segmented
+              label="How to add it"
+              isBlock
+              current={isMail ? 'email' : 'job'}
+              options={[
+                { value: 'job', label: 'Link or text', href: '/ready/add' },
+                { value: 'email', label: 'Email from a site', href: '/ready/add?from=email' },
+              ]}
+            />
+            {isMail ? <AddFromMail /> : <AddJob base="/ready" />}
+          </>
+        )}
+      </Frame>
     </Stack>
   );
 }

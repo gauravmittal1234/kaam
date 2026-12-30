@@ -15,17 +15,19 @@ export default async function AnswersPage() {
   const [form, saved] = await Promise.all([getAnswersForm(user.id), listSavedAnswers(user.id)]);
   return (
     <Stack className={phone.sections}>
-      <PageHeader
-        title="Answers for forms"
-        subtitle="What nearly every form asks. Answer it once."
-        back={{ href: '/ready', label: 'Ready to apply' }}
-      />
-      {missing ?? (
-        <Frame kind="single">
-          <SavedAnswers answers={saved} />
-          <AnswersEditor initial={form} />
-        </Frame>
-      )}
+      <Frame kind="single">
+        <PageHeader
+          title="Answers for forms"
+          subtitle="What nearly every form asks. Answer it once."
+          back={{ href: '/ready', label: 'Ready to apply' }}
+        />
+        {missing ?? (
+          <>
+            <SavedAnswers answers={saved} />
+            <AnswersEditor initial={form} />
+          </>
+        )}
+      </Frame>
     </Stack>
   );
 }

@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import type { ReactNode } from 'react';
-import { Icon, PageHeader, Short, TabRow, Wide, type IconName } from '@/components/ui';
+import { Icon, PageHeader, TabRow, type IconName } from '@/components/ui';
+import phone from '@/components/ui/phone.module.css';
 import styles from './head.module.css';
 
 const PLACES = [
@@ -35,8 +36,8 @@ export function JobsHead({
             <Icon name={place.icon} size="sm" />
             {place.short ? (
               <>
-                <Wide>{place.label}</Wide>
-                <Short>{place.short}</Short>
+                <b className={phone.wide}>{place.label}</b>
+                <b className={phone.phone}>{place.short}</b>
               </>
             ) : (
               place.label

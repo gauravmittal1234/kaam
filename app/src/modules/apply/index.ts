@@ -6,7 +6,8 @@
  * Other modules import from here only.
  */
 import { sqlPool } from '@/lib/db/tx';
-import { loadAllReady, loadSites } from './queries';
+import { getRole } from '@/modules/roles';
+import { loadAllReady, loadApplySettings, loadSites } from './queries';
 import { listSavedAnswers } from './queue';
 import { loadChoices, loadTasks } from './task-queries';
 import { storedResumeSchema, type Change } from './types';
@@ -30,6 +31,7 @@ export {
   getJobToApply,
   getReady,
   getRunsLeft,
+  listAskedOf,
   makeNote,
   makeReadyFile,
   noteNotApplied,
@@ -62,24 +64,34 @@ export const listOwnSites = async (userId: number) =>
 
 /** For the copy of their data that a person can download. */
 export async function getApplyCopy(userId: number) {
-  const [ready, sites, answers, tasks, choices] = await Promise.all([
+  const [ready, sites, answers, tasks, choices, settings] = await Promise.all([
     loadAllReady(userId),
     loadSites(userId),
     listSavedAnswers(userId),
     loadTasks(userId),
     loadChoices(sqlPool(), userId),
+    loadApplySettings(userId),
   ]);
+  const names = new Map<number, { job: string; company: string }>();
+  for (const roleId of new Set([...ready, ...tasks].map((one) => one.roleId))) {
+    const role = await getRole(roleId, userId);
+    names.set(roleId, { job: role?.title ?? '', company: role?.companyName ?? '' });
+  }
   return {
     jobSites: sites,
+    answersKeptForForms: {
+      workPermission: settings.workPermission,
+      relocation: settings.relocation,
+    },
     answersToForms: answers,
     applyForMeOn: choices,
     applicationsSentForMe: tasks.map(({ roleId, site, state, answers, proof, finishedAt }) => ({
-      ...{ roleId, site, state, answers, whatTheSiteSaid: proof, finishedAt },
+      ...{ ...names.get(roleId), site, state, answers, whatTheSiteSaid: proof, finishedAt },
     })),
     readyApplications: ready.map((row) => {
       const stored = storedResumeSchema.safeParse(row.stored);
       return {
-        roleId: row.roleId,
+        ...names.get(row.roleId),
         whyThisRole: row.why,
         coverNote: row.note,
         resume: stored.success ? stored.data.resume : null,

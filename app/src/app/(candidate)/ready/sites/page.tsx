@@ -24,14 +24,18 @@ export default async function SitesPage() {
         back={{ href: '/ready', label: 'Ready to apply' }}
       />
       {missing ?? (
-        <Frame kind="single">
+        <Frame
+          kind="work"
+          right={
+            <SendingChoices
+              choices={choices.map(({ chosenAt, ...choice }) => ({
+                ...choice,
+                since: chosenAt ? writeDay(indiaDate(chosenAt)) : null,
+              }))}
+            />
+          }
+        >
           <SiteList sites={list?.sites ?? []} mine={mine} />
-          <SendingChoices
-            choices={choices.map(({ chosenAt, ...choice }) => ({
-              ...choice,
-              since: chosenAt ? writeDay(indiaDate(chosenAt)) : null,
-            }))}
-          />
         </Frame>
       )}
     </Stack>

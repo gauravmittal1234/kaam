@@ -20,6 +20,7 @@ import {
   getReadyList,
   getRunsLeft,
   isBareText,
+  listAskedOf,
   listChoices,
   listFormAnswers,
   listTasks,
@@ -110,19 +111,18 @@ export default async function ReadyJobPage({ params }: PageProps<'/ready/[roleId
       <Stack>
         {head}
         <Frame kind="rail" right={<AnswersCard answers={answers} />}>
-          <Card data-edge>
-            <CardHeader
-              title="Get ready"
-              subtitle="A resume for this job and a short answer to “Why this role?”"
+          {role.closedAt ? (
+            <Card data-edge>
+              <CardHeader title="This job is closed" />
+            </Card>
+          ) : (
+            <PrepareJob
+              roleId={roleId}
+              runsLeft={runsLeft}
+              isBare={isBare}
+              asked={isBare ? [] : await listAskedOf(user.id, role)}
             />
-            <CardBody>
-              {role.closedAt ? (
-                <p>This job is closed.</p>
-              ) : (
-                <PrepareJob roleId={roleId} runsLeft={runsLeft} isBare={isBare} />
-              )}
-            </CardBody>
-          </Card>
+          )}
         </Frame>
       </Stack>
     );
@@ -147,7 +147,7 @@ export default async function ReadyJobPage({ params }: PageProps<'/ready/[roleId
             title="Your resume for this job"
             subtitle={
               ready.madeBy === 'ai'
-                ? 'AI put your own facts in the order they ask for.'
+                ? 'AI wrote it from your own facts. Read it once.'
                 : 'Your own words, with the skills they ask for first.'
             }
             actions={

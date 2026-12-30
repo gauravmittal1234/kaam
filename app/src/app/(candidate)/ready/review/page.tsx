@@ -46,32 +46,34 @@ export default async function ReviewPage() {
   }
   return (
     <Stack>
-      <PageHeader title="Read and apply" back={{ href: '/ready', label: 'Ready to apply' }} />
-      {missing ?? (
-        <Frame kind="single">
-          {items.length > 0 ? (
-            <LookThrough
-              // What was approved leaves this list, and the screen must still say so.
-              key="look"
-              items={items}
-              allowed={choices.filter(({ isOn }) => isOn).map(({ group }) => group)}
-            />
-          ) : (
-            <Card data-edge>
-              <EmptyState
-                art="jobs"
-                title="Nothing to read"
-                tall
-                action={
-                  <ButtonLink href="/ready" variant="primary">
-                    See the list
-                  </ButtonLink>
-                }
+      <Frame kind="single">
+        <PageHeader title="Read and apply" back={{ href: '/ready', label: 'Ready to apply' }} />
+        {missing ?? (
+          <>
+            {items.length > 0 ? (
+              <LookThrough
+                // What was approved leaves this list, and the screen must still say so.
+                key="look"
+                items={items}
+                allowed={choices.filter(({ isOn }) => isOn).map(({ group }) => group)}
               />
-            </Card>
-          )}
-        </Frame>
-      )}
+            ) : (
+              <Card data-edge>
+                <EmptyState
+                  art="jobs"
+                  title="Nothing to read"
+                  tall
+                  action={
+                    <ButtonLink href="/ready" variant="primary">
+                      See the list
+                    </ButtonLink>
+                  }
+                />
+              </Card>
+            )}
+          </>
+        )}
+      </Frame>
     </Stack>
   );
 }

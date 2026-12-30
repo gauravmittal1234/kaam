@@ -10,6 +10,10 @@
   min-width: 0;
   border-bottom: 1px solid var(--line2);
 }
+/* A name that is shorter on a phone. A `span` in a tab is a count. */
+.places a b {
+  font: inherit;
+}
 .places a svg {
   color: var(--mute);
   transition: color var(--fast);

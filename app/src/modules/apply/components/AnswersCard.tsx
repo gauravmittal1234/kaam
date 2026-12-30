@@ -22,7 +22,7 @@ export function AnswersCard({ answers }: { answers: FormAnswer[] }) {
             <dd>{value ?? 'Not filled in'}</dd>
             {value === null ? (
               <ButtonLink
-                href="/ready/answers"
+                href={label === 'Phone' ? '/resume' : '/ready/answers'}
                 size="sm"
                 variant="ghost"
                 aria-label={`Add ${label}`}

@@ -82,6 +82,12 @@ async function openJob(userId: number, roleId: number): Promise<RoleDetail> {
   return role;
 }
 
+/** The person's own skills that a post names. */
+export async function listAskedOf(userId: number, role: RoleDetail): Promise<string[]> {
+  const { skills } = await ownSource(userId);
+  return askedSkills(role.descriptionText, skills).slice(0, 12);
+}
+
 const postOf = (role: RoleDetail) => ({
   title: role.title,
   company: role.companyName,

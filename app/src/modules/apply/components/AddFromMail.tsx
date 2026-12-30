@@ -158,9 +158,14 @@ export function AddFromMail() {
             ))}
           </SelectField>
           <Problem error={error} />
+          <div className={styles.deskActs}>
+            <Button type="submit" variant="primary" busy={pending}>
+              Find the jobs
+            </Button>
+          </div>
         </CardBody>
       </Card>
-      <ActionBar>
+      <ActionBar isPhoneOnly>
         <Button type="submit" variant="primary" busy={pending}>
           Find the jobs
         </Button>

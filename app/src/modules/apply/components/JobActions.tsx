@@ -8,7 +8,17 @@ import {
   sayAppliedAction,
 } from '@/app/actions/apply';
 import { Problem, reach, useRun } from '@/components/forms';
-import { ActionBar, Button, ButtonLink, Icon, TextAreaField, useToast } from '@/components/ui';
+import {
+  ActionBar,
+  Button,
+  ButtonLink,
+  Card,
+  CardBody,
+  CardHeader,
+  Icon,
+  TextAreaField,
+  useToast,
+} from '@/components/ui';
 import { useRouter } from 'next/navigation';
 import type { ChoiceGroup } from '../runner-sites';
 import { ApplyForMe, type Approved } from './ApplyForMe';
@@ -19,11 +29,14 @@ export function PrepareJob({
   roleId,
   runsLeft,
   isBare,
+  asked = [],
   isAgain,
 }: {
   roleId: number;
   runsLeft: number;
   isBare: boolean;
+  /** Their own skills that the post names. */
+  asked?: string[];
   isAgain?: boolean;
 }) {
   const router = useRouter();
@@ -53,27 +66,50 @@ export function PrepareJob({
   }
   return (
     <div className={styles.form}>
-      {isBare ? (
-        <TextAreaField
-          label="Text of the job (optional)"
-          name="post"
-          rows={6}
-          maxLength={20_000}
-          value={post}
-          disabled={pending}
-          onChange={(event) => setPost(event.target.value)}
-          hint="Open the job, copy its text and paste it. The resume then follows what they ask."
+      <Card data-edge>
+        <CardHeader
+          title="Get ready"
+          subtitle="A resume for this job and a short answer to “Why this role?”"
         />
-      ) : null}
-      <p className={styles.quiet} role="status">
-        {pending
-          ? 'Making your resume. This takes a few seconds.'
-          : runsLeft > 0
-            ? `AI writes it from your own facts. ${runsLeft} left today, none from your plan.`
-            : 'Today’s AI resumes are used up. This one is made from your own words.'}
-      </p>
-      <Problem error={error} />
-      <ActionBar>
+        <CardBody className={styles.form}>
+          {asked.length > 0 ? (
+            <div className={styles.asked}>
+              <h3>They ask for, and you have</h3>
+              <ul>
+                {asked.map((skill) => (
+                  <li key={skill}>{skill}</li>
+                ))}
+              </ul>
+            </div>
+          ) : null}
+          {isBare ? (
+            <TextAreaField
+              label="Text of the job (optional)"
+              name="post"
+              rows={6}
+              maxLength={20_000}
+              value={post}
+              disabled={pending}
+              onChange={(event) => setPost(event.target.value)}
+              hint="Open the job, copy its text and paste it. The resume then follows what they ask."
+            />
+          ) : null}
+          <p className={styles.quiet} role="status">
+            {pending
+              ? 'Making your resume. This takes a few seconds.'
+              : runsLeft > 0
+                ? `AI writes it from your own facts. ${runsLeft} left today, none from your plan.`
+                : 'Today’s AI resumes are used up. This one is made from your own words.'}
+          </p>
+          <Problem error={error} />
+          <div className={styles.deskActs}>
+            <Button variant="primary" busy={pending} onClick={go}>
+              Get ready
+            </Button>
+          </div>
+        </CardBody>
+      </Card>
+      <ActionBar isPhoneOnly>
         <Button variant="primary" busy={pending} onClick={go}>
           Get ready
         </Button>
@@ -121,8 +157,8 @@ export function SendJob({
             : 'No link is known for this job.'
       }
     >
-      {job ? <ApplyForMe jobs={[job]} allowed={allowed} /> : null}
       {open}
+      {job ? <ApplyForMe jobs={[job]} allowed={allowed} /> : null}
     </ActionBar>
   );
 }

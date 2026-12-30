@@ -192,7 +192,7 @@ export function SiteList({ sites, mine }: { sites: SiteCounts[]; mine: string[] 
                     title="Edit"
                     onClick={() => setOpen(one.site)}
                   >
-                    <Icon name="more" size="sm" />
+                    <Icon name="edit" size="sm" />
                   </Button>
                 }
               />
