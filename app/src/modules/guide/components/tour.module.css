@@ -275,8 +275,9 @@
     display: none;
   }
   .layer[data-quiet] .length {
-    flex-basis: auto;
-    margin-left: auto;
+    position: absolute;
+    top: 19px;
+    right: 16px;
   }
   /* The end of the page can still be scrolled clear of the card. */
   :global(body):has(.layer[data-quiet]) :global(#main) {
