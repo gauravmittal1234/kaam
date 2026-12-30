@@ -86,7 +86,12 @@ export async function CandidateFrame({ children }: { children: ReactNode }) {
               ? [{ href: '/plans', label: 'Plans and passes', icon: 'rupee' as const }]
               : []),
             { href: '/account', label: 'Account', icon: 'gear' },
-            { href: tourHref('candidate'), label: 'Take the tour', icon: 'flag', words: 'help guide' },
+            {
+              href: tourHref('candidate'),
+              label: 'Take the tour',
+              icon: 'flag',
+              words: 'help guide',
+            },
             { href: '/how-it-works', label: 'How Rolish works', icon: 'info', words: 'help' },
           ],
         ]}
