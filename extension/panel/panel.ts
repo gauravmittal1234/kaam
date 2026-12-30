@@ -1,67 +1,85 @@
-/** The side panel's screens. Plain DOM, no framework, no HTML from strings. */
+/**
+ * The side panel: what it knows, what it asks Rolish for, and which screen is shown. The screens
+ * themselves are in `screen-*.ts`.
+ */
 import { ROLISH_ORIGIN } from '../src/config';
 import { h } from '../src/dom';
 import { PanelApi, PanelApiError } from './api';
+import { CONNECT_PAGE, PAIRING_CODE_PATTERN, type JobView } from './contract';
+import { icon, mark, wordmark } from './draw';
+import { button, indiaDay, notice, skeleton, type Child } from './parts';
+import { answersScreen, todayScreen } from './screen-day';
+import { jobBar, jobScreen } from './screen-job';
+import { personBar, personScreen } from './screen-person';
+import { connectScreen, idleScreen, nothingScreen } from './screen-start';
 import {
-  CONNECT_PAGE,
-  PAIRING_CODE_PATTERN,
-  type MessageRequest,
-  type PersonResponse,
-} from './contract';
-import { shortName, visitKey, type Visit } from './visit';
-
-interface Account {
-  token: string;
-  label: string;
-}
-type Kind = MessageRequest['kind'];
+  emptyPerson,
+  missingIn,
+  newState,
+  relationOf,
+  type Account,
+  type Panel,
+  type State,
+  type Tab,
+  type Writing,
+} from './state';
+import { readTab, visitKey, type Visit } from './visit';
 
 const ACCOUNT_KEY = 'account';
+const top = document.getElementById('top') as HTMLElement;
 const app = document.getElementById('app') as HTMLElement;
+const bar = document.getElementById('bar') as HTMLElement;
 const statusLine = document.getElementById('status') as HTMLElement;
-const accountLine = document.getElementById('account') as HTMLElement;
 
-let account: Account | null = null;
-let visit: Visit | null = null;
-let found: PersonResponse | null = null;
-let isEditing = false;
-let isBusy = false;
-let problem: string | null = null;
-let kind: Kind = 'advice';
-let roleId: number | null = null;
-let text = '';
-/** The person changed the message: nothing may replace it unless they ask. */
-let isOwnText = false;
-let isCopied = false;
-/** What is typed in a form, so that drawing the screen again never loses it. */
-let draft = new Map<string, string>();
-/** Goes up with every request and every click on the toolbar: only the latest may answer. */
-let turn = 0;
+const state: State = newState();
+let windowId = -1;
+let isMenuOpen = false;
+/** Per tab: what runs there, and the number of its last request. Only the latest may answer. */
+const running: Record<Tab, string | null> = { page: null, today: null, answers: null };
+const turns: Record<Tab, number> = { page: 0, today: 0, answers: 0 };
+const problems: Record<Tab, State['problem']> = { page: null, today: null, answers: null };
 
-const api = new PanelApi(ROLISH_ORIGIN, async () => account?.token ?? null);
+const api = new PanelApi(ROLISH_ORIGIN, async () => state.account?.token ?? null);
+const go = (path: string) => void chrome.tabs.create({ url: `${ROLISH_ORIGIN}${path}` });
+const say = (words: string) => {
+  statusLine.textContent = words;
+};
 
-const open = (path: string) => void chrome.tabs.create({ url: `${ROLISH_ORIGIN}${path}` });
-
-/** Run one request. It replaces the one before; `isCurrent` says whether it still counts. */
-async function run(work: (isCurrent: () => boolean) => Promise<void>): Promise<void> {
-  turn += 1;
-  const mine = turn;
-  const token = account?.token;
-  isBusy = true;
-  problem = null;
+/** Run one piece of work for a tab. It takes the place of the one before it there. */
+async function run(
+  tab: Tab,
+  name: string,
+  work: (isCurrent: () => boolean) => Promise<void>,
+  canRepeat = false,
+): Promise<void> {
+  turns[tab] += 1;
+  const mine = turns[tab];
+  const isCurrent = () => mine === turns[tab];
+  const token = state.account?.token;
+  running[tab] = name;
+  problems[tab] = null;
   render();
   try {
-    await work(() => mine === turn);
+    await work(isCurrent);
   } catch (error) {
     if (token && error instanceof PanelApiError && error.code === 'unauthorised') {
       await forget(token);
     }
-    if (mine === turn) {
-      problem = error instanceof PanelApiError ? error.message : 'Something went wrong. Try again.';
+    if (isCurrent()) {
+      const text =
+        error instanceof PanelApiError ? error.message : 'Something went wrong. Try again.';
+      const isPassing =
+        canRepeat ||
+        (error instanceof PanelApiError && ['network', 'bad_response'].includes(error.code));
+      problems[tab] = {
+        text,
+        again: isPassing ? () => void run(tab, name, work, canRepeat) : null,
+      };
+      say(text);
     }
   }
-  if (mine !== turn) return;
-  isBusy = false;
+  if (!isCurrent()) return;
+  running[tab] = null;
   render();
 }
 
@@ -71,454 +89,556 @@ async function forget(token: string): Promise<void> {
   if ((kept[ACCOUNT_KEY] as Account | undefined)?.token === token) {
     await chrome.storage.local.remove(ACCOUNT_KEY);
   }
-  if (account?.token !== token) return;
-  account = null;
-  clear();
+  if (state.account?.token === token) setAccount(null);
 }
 
-function clear(): void {
-  found = null;
-  text = '';
-  isOwnText = false;
-  isCopied = false;
-  isEditing = false;
-  draft = new Map();
-}
-
-function show(answer: PersonResponse): void {
-  clear();
-  found = answer;
-  isEditing = !answer.person?.companyName;
-  roleId = answer.jobs[0]?.roleId ?? null;
-}
-
-async function lookUp(): Promise<void> {
-  turn += 1;
-  clear();
-  isBusy = false;
-  problem = null;
-  const profileUrl = visit?.profileUrl;
-  if (!account || !profileUrl) return render();
-  await run(async (isCurrent) => {
-    const answer = await api.person(profileUrl);
-    if (!isCurrent()) return;
-    show(answer);
-    await write(isCurrent);
+/** Another account, or none: nothing of the one before stays on the screen. */
+function setAccount(account: Account | null): void {
+  Object.assign(state, {
+    ...{ account, view: null, found: null, today: null, answers: null, answersFor: null },
+    ...{ pay: null, writing: null, open: null, code: '' },
   });
+  isMenuOpen = false;
 }
 
-/** Ask Rolish for the words, for the job and the kind of message that are chosen. */
-async function write(isCurrent: () => boolean): Promise<void> {
-  const person = found?.person;
-  if (!person || isEditing) return;
-  // Words for another job must not stay under this one, also when the answer never comes.
-  text = '';
-  isOwnText = false;
-  isCopied = false;
-  const words = await api.message({ personId: person.id, kind, roleId });
-  if (isCurrent()) text = words;
+// --- this page ------------------------------------------------------------------------------
+
+/** Start from what was read. What was typed for the page before does not carry over. */
+function take(visit: Visit | null): void {
+  const reading = visit?.reading ?? null;
+  const person = reading?.person ?? null;
+  const read = person
+    ? emptyPerson({
+        ...person,
+        relation: relationOf(person.title),
+        isEmailFromPost: reading?.kind === 'post' && person.email !== '',
+      })
+    : null;
+  turns.page += 1;
+  running.page = null;
+  problems.page = null;
+  Object.assign(state, {
+    ...{ visit, hasMoved: false, view: null, found: null, writing: null, open: null, target: '' },
+    draft: reading?.job ? structuredClone(reading.job) : null,
+    poster: reading?.kind === 'profile' ? null : read,
+    isPosterKept: true,
+    newPerson: (reading?.kind === 'profile' ? read : null) ?? emptyPerson(),
+    appliedOn: '',
+    isEditing: reading?.job ? reading.kind === 'post' || missingIn(reading.job).length > 0 : false,
+  });
+  if (visit?.status === 'done') state.tab = 'page';
+  if (!state.account) return render();
+  if (reading?.kind === 'profile') lookUp();
+  else if (state.draft && missingIn(state.draft).length === 0) look();
+  else render();
 }
 
-function field(
-  label: string,
-  name: string,
-  value: string,
-  options: { isOptional?: boolean; list?: string; max: number },
-) {
-  return h(
-    'div',
-    { class: 'field' },
-    h(
-      'label',
-      { for: name },
-      label,
-      options.isOptional && h('span', { class: 'optional' }, ' (optional)'),
-    ),
-    h('input', {
-      type: 'text',
-      id: name,
-      name,
-      value: draft.get(name) ?? value,
-      oninput: remember,
-      maxlength: String(options.max),
-      autocomplete: 'off',
-      required: !options.isOptional,
-      list: options.list,
-    }),
-  );
-}
-
-function remember(event: Event): void {
-  const { id, value } = event.target as HTMLInputElement;
-  draft.set(id, value);
-}
-
-/** While a request runs, buttons do nothing but keep the keyboard's place. */
-const button = (id: string, label: string, look: string, onclick?: () => void, isOff = isBusy) =>
-  h(
-    'button',
-    {
-      type: onclick ? 'button' : 'submit',
-      id,
-      class: `btn ${look}`,
-      'aria-disabled': isOff ? 'true' : undefined,
-      onclick: onclick && (() => void (isOff || onclick())),
-    },
-    label,
-  );
-const link = (id: string, label: string, onclick: () => void) =>
-  h('button', { type: 'button', id, class: 'link', onclick }, label);
-
-function form(onsubmit: (values: FormData) => void, ...children: (Node | false | null)[]) {
-  return h(
-    'form',
-    {
-      class: 'stack',
-      onsubmit: (event: Event) => {
-        event.preventDefault();
-        if (!isBusy) onsubmit(new FormData(event.target as HTMLFormElement));
-      },
-    },
-    ...children,
-  );
-}
-
-const browserName = () => {
-  const { platform, brands = [] } = (
-    navigator as Navigator & { userAgentData?: { platform: string; brands: { brand: string }[] } }
-  ).userAgentData ?? { platform: '' };
-  const isEdge = brands.some(({ brand }) => brand === 'Microsoft Edge');
-  return `${isEdge ? 'Edge' : 'Chrome'}${platform ? ` on ${platform}` : ''}`.slice(0, 60);
+const showView = (view: JobView) => {
+  const isSaved = view.job !== null && view.job.state === 'saved';
+  Object.assign(state, { view, isEditing: isSaved ? false : state.isEditing });
+  // Who raised the post is the first to offer when the job was saved without them.
+  const { poster } = state;
+  if (isSaved && poster && !view.job?.people.some(({ name }) => name === poster.name)) {
+    if (!state.newPerson.name) state.newPerson = { ...poster };
+  }
 };
 
-function connectScreen() {
-  return [
-    h('h1', {}, 'Connect to Rolish'),
-    h('p', {}, 'Rolish shows you a code on its own page. Type it here once.'),
-    h(
-      'div',
-      { class: 'row' },
-      button('get-code', 'Get a code', 'secondary', () => open(CONNECT_PAGE)),
-    ),
-    form(
-      (values) => {
-        const code = String(values.get('code')).toUpperCase().replace(/[\s-]/g, '');
-        if (!PAIRING_CODE_PATTERN.test(code)) {
-          problem = 'The code has 8 letters and numbers.';
-          return render();
-        }
-        void run(async () => {
-          const { token, accountLabel } = await api.pair(code, browserName());
-          account = { token, label: accountLabel };
-          await chrome.storage.local.set({ [ACCOUNT_KEY]: account });
-        }).then(() => account && lookUp());
-      },
-      h(
-        'div',
-        { class: 'field' },
-        h('label', { for: 'code' }, 'Code'),
-        h('input', {
-          type: 'text',
-          id: 'code',
-          name: 'code',
-          value: draft.get('code'),
-          oninput: remember,
-          class: 'code',
-          maxlength: '12',
-          autocomplete: 'off',
-          required: true,
-        }),
-      ),
-      h('div', { class: 'row' }, button('connect', 'Connect', 'primary')),
-    ),
-  ];
-}
-
-function nobodyScreen() {
-  return [
-    h('h1', {}, visit ? 'That is not a LinkedIn profile' : 'Open a LinkedIn profile'),
-    h('p', {}, 'Go to someone’s profile on LinkedIn, then click the Rolish icon in the toolbar.'),
-    h(
-      'p',
-      { class: 'note' },
-      'The panel takes the address of that page and nothing else, and only when you click.',
-    ),
-  ];
-}
-
-function editScreen(answer: PersonResponse, profileUrl: string) {
-  const { person } = answer;
-  return [
-    h('h1', {}, person?.name || shortName(profileUrl)),
-    h(
-      'p',
-      {},
-      person
-        ? 'Where do they work? Type it from the page: Rolish does not read LinkedIn.'
-        : 'Not in your network on Rolish yet. Type what you see on the page: Rolish does not read LinkedIn.',
-    ),
-    form(
-      (values) => {
-        const typed = (name: string) => String(values.get(name) ?? '').trim();
-        void run(async (isCurrent) => {
-          const saved = await api.save({
-            profileUrl,
-            company: typed('company'),
-            position: typed('position'),
-            ...(person ? {} : { name: typed('name') }),
-          });
-          if (!isCurrent()) return;
-          show(saved);
-          await write(isCurrent);
-        });
-      },
-      !person && field('Name', 'name', '', { max: 200 }),
-      field('Company', 'company', person?.companyName ?? '', { max: 200, list: 'companies' }),
-      h(
-        'datalist',
-        { id: 'companies' },
-        ...answer.companies.map((name) => h('option', { value: name })),
-      ),
-      field('Job title', 'position', person?.position ?? '', { max: 400, isOptional: true }),
-      h(
-        'div',
-        { class: 'row' },
-        button('save', 'Save', 'primary'),
-        Boolean(person?.companyName) &&
-          button('cancel', 'Cancel', 'ghost', () => {
-            isEditing = false;
-            draft = new Map();
-            problem = null;
-            render();
-          }),
-      ),
-      h('p', { class: 'note' }, 'Only you can see this.'),
-    ),
-  ];
-}
-
-function choice(name: string, label: string, isChosen: boolean, onchange: () => void) {
-  return h(
-    'label',
-    { class: 'choice' },
-    h('input', { type: 'radio', name, checked: isChosen, onchange }),
-    h('span', {}, label),
-  );
-}
-
-function personScreen(answer: PersonResponse) {
-  const person = answer.person as NonNullable<PersonResponse['person']>;
-  const choose = (change: () => void) => () => {
-    change();
-    if (isOwnText) return render();
-    void run(write);
-  };
-  const box = h('textarea', {
-    id: 'message',
-    oninput: (event: Event) => {
-      text = (event.target as HTMLTextAreaElement).value;
-      if (isOwnText && !isCopied) return;
-      isOwnText = true;
-      isCopied = false;
-      render();
-    },
+const missingLine = 'Add the job title, the company and what the job asks for first.';
+function look(): void {
+  const { draft } = state;
+  if (!draft) return;
+  if (missingIn(draft).length > 0) {
+    problems.page = { text: missingLine, again: null };
+    return render();
+  }
+  void run('page', 'look', async (isCurrent) => {
+    const view = await api.look(draft);
+    if (isCurrent()) showView(view);
   });
-  box.value = text;
-  return [
-    h('h1', {}, person.name),
-    h('p', {}, [person.position, person.companyName].filter(Boolean).join(' at ')),
-    link('change', 'Change', () => {
-      isEditing = true;
-      draft = new Map();
-      render();
-    }),
-    answer.jobs.length > 0
-      ? h(
-          'fieldset',
-          {},
-          h('legend', {}, `Your matches at ${person.companyName}`),
-          ...answer.jobs.map((job) =>
-            h(
-              'div',
-              { class: 'job' },
-              choice(
-                'job',
-                job.title,
-                roleId === job.roleId,
-                choose(() => (roleId = job.roleId)),
-              ),
-              job.pitchId === null
-                ? link(`open-${job.roleId}`, 'Open the job', () => open(`/matches/${job.roleId}`))
-                : link(`open-${job.roleId}`, 'Open your pitch', () =>
-                    open(`/pitches/${job.pitchId}`),
-                  ),
-            ),
-          ),
-          choice(
-            'job',
-            'No particular job',
-            roleId === null,
-            choose(() => (roleId = null)),
-          ),
-        )
-      : h('p', { class: 'note' }, `None of your matches is at ${person.companyName} right now.`),
-    h(
-      'fieldset',
-      {},
-      h('legend', {}, 'Ask for'),
-      choice(
-        'kind',
-        'A short chat',
-        kind === 'advice',
-        choose(() => (kind = 'advice')),
-      ),
-      choice(
-        'kind',
-        'A referral',
-        kind === 'referral',
-        choose(() => (kind = 'referral')),
-      ),
-    ),
-    h('div', { class: 'field' }, h('label', { for: 'message' }, 'Your message'), box),
-    h(
-      'div',
-      { class: 'row' },
-      button(
-        'copy',
-        isCopied ? 'Copied' : 'Copy the message',
-        'primary',
-        () => {
-          void navigator.clipboard.writeText(text).then(
-            () => {
-              isCopied = true;
-              render();
-            },
-            () => {
-              problem = 'Chrome did not allow copying. Select the text and copy it yourself.';
-              render();
-            },
-          );
-        },
-        isBusy || !text.trim(),
-      ),
-      !isBusy &&
-        (isOwnText || !text) &&
-        button('rewrite', isOwnText ? 'Write it again' : 'Try again', 'secondary', () => {
-          void run(write);
-        }),
-    ),
-    isOwnText &&
-      h('p', { class: 'note' }, 'You changed this message, so choosing above does not replace it.'),
-    h('p', { class: 'note' }, 'Paste it into LinkedIn and send it yourself. Rolish sends nothing.'),
-  ];
 }
 
-function render(): void {
-  // Drawing again must not take the keyboard away from what was in use.
-  const active = document.activeElement;
-  const hadFocus = app.contains(active);
-  const focused =
-    active instanceof HTMLInputElement && active.type === 'radio'
-      ? `input[name="${active.name}"]:checked`
-      : active?.id
-        ? `#${active.id}`
-        : null;
-  const caret =
-    active instanceof HTMLTextAreaElement ||
-    (active instanceof HTMLInputElement && active.type === 'text')
-      ? ([active.selectionStart, active.selectionEnd] as const)
-      : null;
-  accountLine.textContent = account ? account.label : '';
-  const profileUrl = visit?.profileUrl ?? null;
-  let screen: (Node | false | null)[];
-  if (!account) screen = connectScreen();
-  else if (!profileUrl) screen = nobodyScreen();
-  else if (!found)
-    screen = [
-      h('h1', {}, shortName(profileUrl)),
-      isBusy && h('p', {}, 'Looking…'),
-      !isBusy && button('try-again', 'Try again', 'secondary', () => void lookUp()),
-    ];
-  else if (isEditing || !found.person) screen = editScreen(found, profileUrl);
-  else screen = personScreen(found);
-  app.replaceChildren(
-    ...[
-      problem !== null && h('p', { class: 'alert', role: 'alert' }, problem),
-      ...screen,
-      account && profileUrl
+function lookUp(): void {
+  const { profileUrl } = state.newPerson;
+  if (!profileUrl) return render();
+  void run('page', 'person', async (isCurrent) => {
+    const found = await api.person(profileUrl, state.newPerson.company);
+    if (!isCurrent()) return;
+    state.found = found;
+    state.target = String([...found.here, ...found.others][0]?.roleId ?? '');
+    if (!state.newPerson.name && found.person) state.newPerson.name = found.person.name;
+  });
+}
+
+/** One change to the job that is shown, with the answer drawn in its place. */
+const change = (name: string, work: () => Promise<JobView>, done: string, after?: () => void) =>
+  void run('page', name, async (isCurrent) => {
+    const view = await work();
+    state.today = null;
+    if (!isCurrent()) return;
+    showView(view);
+    after?.();
+    say(done);
+  });
+
+function write(writing: Omit<Writing, 'words' | 'kind'>): void {
+  state.writing = { ...writing, kind: 'note', words: null };
+  void run('page', 'words', async (isCurrent) => {
+    const words = await api.message({
+      name: writing.name,
+      relation: writing.relation,
+      roleId: writing.roleId,
+    });
+    if (isCurrent() && state.writing) state.writing = { ...state.writing, words };
+  });
+}
+
+// --- the panel, as the screens see it ---------------------------------------------------------
+
+const panel: Panel = {
+  state,
+  set: (part) => {
+    Object.assign(state, part);
+    render();
+  },
+  go,
+  openLink: (address) => void chrome.tabs.create({ url: address }),
+  copy: (key, text) => {
+    navigator.clipboard.writeText(text).then(
+      () => {
+        state.copied = key;
+        say('Copied');
+        render();
+        setTimeout(() => {
+          if (state.copied !== key) return;
+          state.copied = null;
+          render();
+        }, 2000);
+      },
+      () => say('It could not be copied. Select the words and copy them yourself.'),
+    );
+  },
+  pair: (code) => {
+    if (!PAIRING_CODE_PATTERN.test(code)) {
+      problems.page = { text: 'This code is not right. Copy it again from Rolish.', again: null };
+      return render();
+    }
+    void run('page', 'pair', async () => {
+      const { token, accountLabel } = await api.pair(code, browserName());
+      const account: Account = { token, label: accountLabel };
+      await chrome.storage.local.set({ [ACCOUNT_KEY]: account });
+      setAccount(account);
+      say(`Connected as ${accountLabel}`);
+      take(state.visit);
+    });
+  },
+  readAgain: () => {
+    void (async () => {
+      const [tab] = await chrome.tabs.query({ active: true, windowId });
+      if (tab?.id !== undefined) await readTab(windowId, tab.id);
+    })();
+  },
+  byHand: () => {
+    const reading = state.visit?.reading;
+    state.draft = {
+      ...{ title: '', company: '', places: '', workMode: 'unstated', jobType: 'unstated' },
+      ...{ pay: '', experience: '', description: '', link: reading?.url ?? '' },
+      source: {
+        site: reading?.site || 'the web',
+        url: reading?.url ?? '',
+        isPost: false,
+        howToApply: '',
+      },
+    };
+    state.isEditing = true;
+    render();
+    document.getElementById('f-title')?.focus();
+  },
+  look,
+  openJob: (roleId) => change('look', () => api.open(roleId), 'Opened'),
+  saveJob: () => {
+    const { draft, poster, isPosterKept } = state;
+    if (!draft) return;
+    if (missingIn(draft).length > 0) {
+      state.isEditing = true;
+      problems.page = { text: missingLine, again: null };
+      render();
+      document.querySelector<HTMLElement>('[data-missing] input,[data-missing] textarea')?.focus();
+      return;
+    }
+    // A job they chose as "that one" is kept as that one, not by the address of this page.
+    const chosen = state.view?.job;
+    const isChosen = chosen && state.view?.job?.roleId === chosenRole;
+    change(
+      'save',
+      async () => {
+        if (!isChosen) return api.saveJob(draft, isPosterKept ? poster : null);
+        const view = await api.setState(chosen.roleId, 'saved');
+        return poster && isPosterKept ? api.putPerson(chosen.roleId, poster) : view;
+      },
+      'Saved',
+    );
+  },
+  setJobState: (next) => {
+    const roleId = state.view?.job?.roleId;
+    if (roleId) {
+      change(
+        'state',
+        () => api.setState(roleId, next),
+        next === 'dismissed' ? 'Put aside' : 'Saved',
+      );
+    }
+  },
+  setApplied: (on) => {
+    const { draft, view, isPosterKept, poster } = state;
+    if (!draft) return;
+    if (!view?.job && missingIn(draft).length > 0) return panel.saveJob();
+    change(
+      'applied',
+      async () => {
+        // Applied before it was saved: it is saved first, so that nothing has to be done twice.
+        const job = view?.job ?? (await api.saveJob(draft, isPosterKept ? poster : null)).job;
+        if (!job)
+          throw new PanelApiError('bad_response', 'This job could not be saved. Try again.');
+        return api.setApplied(job.roleId, on, draft.source.site);
+      },
+      on ? 'Marked as applied' : 'Undone',
+      () => Object.assign(state, { open: null }),
+    );
+  },
+  addPersonToJob: () => {
+    const roleId = state.view?.job?.roleId;
+    const person = { ...state.newPerson, name: state.newPerson.name.trim() };
+    if (!roleId || !person.name) return;
+    change(
+      'put',
+      () => api.putPerson(roleId, person),
+      `${person.name} added`,
+      () => {
+        Object.assign(state, { open: null, newPerson: emptyPerson(), poster: null });
+      },
+    );
+  },
+  removePerson: (personId) => {
+    const roleId = state.view?.job?.roleId;
+    if (!roleId) return;
+    change(
+      'remove',
+      async () => {
+        await api.closePerson(personId, 'removed');
+        return api.open(roleId);
+      },
+      'Removed',
+    );
+  },
+  addToJob: () => {
+    const person = { ...state.newPerson, name: state.newPerson.name.trim() };
+    const roleId = Number(state.target);
+    if (!roleId || !person.name) return;
+    void run('page', 'put', async (isCurrent) => {
+      await api.putPerson(roleId, person);
+      state.today = null;
+      const found = await api.person(person.profileUrl, person.company);
+      if (!isCurrent()) return;
+      state.found = found;
+      say(`${person.name} added`);
+      write({ name: person.name, relation: person.relation, roleId });
+    });
+  },
+  addToNetwork: () => {
+    const { profileUrl, title, company, ...rest } = state.newPerson;
+    const name = rest.name.trim();
+    if (!name) return;
+    void run('page', 'put', async (isCurrent) => {
+      const found = await api.savePerson({ profileUrl, name, company, position: title });
+      if (!isCurrent()) return;
+      state.found = found;
+      say(`${name} is in your network`);
+      write({ name, relation: 'network', roleId: null });
+    });
+  },
+  write,
+  loadToday: () =>
+    void run('today', 'today', async (isCurrent) => {
+      const today = await api.today();
+      if (isCurrent()) state.today = today;
+    }),
+  personDone: (personId) =>
+    void run('today', 'done', async (isCurrent) => {
+      await api.closePerson(personId, 'done');
+      const today = await api.today();
+      if (isCurrent()) state.today = today;
+      say('Done');
+    }),
+  loadAnswers: (roleId) => {
+    state.answersFor = roleId;
+    void run('answers', 'answers', async (isCurrent) => {
+      const answers = await api.answers(roleId);
+      if (isCurrent()) state.answers = answers;
+    });
+  },
+  showPay: () =>
+    void run('answers', 'pay', async (isCurrent) => {
+      const { items } = await api.pay();
+      if (isCurrent()) state.pay = items;
+    }),
+  downloadResume: () =>
+    void run('answers', 'resume', async () => {
+      const { file, name } = await api.resume();
+      const address = URL.createObjectURL(file);
+      h('a', { href: address, download: name }).click();
+      setTimeout(() => URL.revokeObjectURL(address), 10_000);
+      say('Your resume is in your downloads');
+    }),
+};
+/** The job they picked instead of the one on the page. */
+let chosenRole: number | null = null;
+const openChosen = panel.openJob;
+panel.openJob = (roleId) => {
+  chosenRole = roleId;
+  openChosen(roleId);
+};
+
+function browserName(): string {
+  const { userAgentData, userAgent } = navigator as Navigator & {
+    userAgentData?: { platform: string };
+  };
+  const system = userAgentData?.platform || (/Mac/.test(userAgent) ? 'macOS' : '');
+  const brand = /\bEdg\//.test(userAgent) ? 'Edge' : 'Chrome';
+  return `${brand}${system ? ` on ${system}` : ''}, side panel`.slice(0, 60);
+}
+
+// --- drawing ----------------------------------------------------------------------------------
+
+const TABS: readonly (readonly [Tab, string])[] = [
+  ['page', 'This page'],
+  ['today', 'Today'],
+  ['answers', 'Answers'],
+];
+
+function openTab(tab: Tab): void {
+  state.tab = tab;
+  state.copied = null;
+  // Pay is asked for each time it is to be seen.
+  state.pay = null;
+  if (tab === 'today') panel.loadToday();
+  else if (tab === 'answers' && !state.answers) {
+    // The job on the page is the one they are most likely filling a form for.
+    panel.loadAnswers(state.view?.job?.state === 'saved' ? state.view.job.roleId : null);
+  } else render();
+}
+
+function moveTab(event: Event): void {
+  const { key } = event as KeyboardEvent;
+  const step = key === 'ArrowRight' ? 1 : key === 'ArrowLeft' ? -1 : 0;
+  if (!step) return;
+  event.preventDefault();
+  const at = TABS.findIndex(([tab]) => tab === state.tab);
+  const next = TABS[(at + step + TABS.length) % TABS.length]?.[0] ?? 'page';
+  openTab(next);
+  document.getElementById(`t-${next}`)?.focus();
+}
+
+function drawTop(): void {
+  const { account, tab } = state;
+  top.replaceChildren(
+    h(
+      'div',
+      { class: 'brand' },
+      h('span', { class: 'logo' }, mark(), wordmark(), h('span', { class: 'hidden' }, 'Rolish')),
+      account
         ? h(
-            'p',
-            { class: 'about' },
-            `About linkedin.com/in/${shortName(profileUrl)}. On another profile now? Click the Rolish icon again.`,
+            'button',
+            {
+              type: 'button',
+              id: 'b-account',
+              class: 'account',
+              'aria-expanded': String(isMenuOpen),
+              'aria-label': `Connected as ${account.label}`,
+              onclick: () => {
+                isMenuOpen = !isMenuOpen;
+                render();
+              },
+            },
+            account.label,
+            icon('down'),
           )
         : null,
-      account &&
-        h(
-          'div',
-          { class: 'foot' },
-          h('span', {}, `Connected as ${account.label}`),
-          link('disconnect', 'Disconnect', () => void disconnect()),
-        ),
-    ].filter((item): item is Node => item instanceof Node),
+    ),
   );
-  app.setAttribute('aria-busy', String(isBusy));
-  statusLine.textContent = isBusy ? 'Working…' : isCopied ? 'Copied' : '';
-  if (!hadFocus) return;
-  const back = focused ? app.querySelector<HTMLElement>(focused) : null;
-  const heading = app.querySelector('h1');
-  heading?.setAttribute('tabindex', '-1');
-  (back ?? heading)?.focus();
-  if (caret && (back instanceof HTMLInputElement || back instanceof HTMLTextAreaElement)) {
-    back.setSelectionRange(...caret);
+  if (!account) return;
+  if (isMenuOpen) {
+    top.append(
+      h(
+        'div',
+        { class: 'menu' },
+        button('Open Rolish', () => go('/home'), { look: 'quiet', icon: 'external', key: 'home' }),
+        button('Connected browsers', () => go(CONNECT_PAGE), {
+          look: 'quiet',
+          icon: 'gear',
+          key: 'browsers',
+        }),
+        button('Disconnect', disconnect, { look: 'quiet', icon: 'exit', key: 'disconnect' }),
+      ),
+    );
   }
+  top.append(
+    h(
+      'div',
+      { class: 'tabs', role: 'tablist', 'aria-label': 'Rolish', onkeydown: moveTab },
+      ...TABS.map(([name, label]) =>
+        h(
+          'button',
+          {
+            type: 'button',
+            role: 'tab',
+            id: `t-${name}`,
+            'aria-selected': String(tab === name),
+            'aria-controls': 'app',
+            tabindex: tab === name ? '0' : '-1',
+            onclick: () => openTab(name),
+          },
+          label,
+        ),
+      ),
+    ),
+  );
 }
 
-async function disconnect(): Promise<void> {
-  const token = account?.token;
+function disconnect(): void {
+  const token = state.account?.token;
   if (!token) return;
-  turn += 1;
-  isBusy = false;
-  let isTold = true;
-  try {
-    await api.revoke();
-  } catch (error) {
-    isTold = error instanceof PanelApiError && error.code === 'unauthorised';
+  // The browser forgets first: it works offline too. The web page lists what is still connected.
+  void api
+    .revoke()
+    .catch(() => undefined)
+    .then(() => forget(token))
+    .then(() => {
+      say('Disconnected');
+      render();
+    });
+}
+
+function pageScreen(): Child[] {
+  const { visit, draft, hasMoved } = state;
+  const moved = hasMoved
+    ? h(
+        'div',
+        { class: 'moved' },
+        h('span', {}, 'You are on another page now.'),
+        button('Read this one', panel.readAgain, { look: 'quiet', key: 'read' }),
+      )
+    : null;
+  if (draft) return [moved, ...jobScreen(panel)];
+  if (!visit) return idleScreen();
+  if (visit.status === 'reading') return [skeleton('title', 'line', 'box', 'line', 'short')];
+  if (visit.status === 'blocked') return nothingScreen(panel, 'blocked');
+  const { reading } = visit;
+  if (reading?.kind === 'profile') return [moved, ...personScreen(panel)];
+  return [moved, ...nothingScreen(panel, reading?.kind === 'list' ? 'list' : 'unknown')];
+}
+
+function screen(): Child[] {
+  if (!state.account) return connectScreen(panel);
+  if (state.tab === 'today') return todayScreen(panel);
+  return state.tab === 'answers' ? answersScreen(panel) : pageScreen();
+}
+function foot(): Child[] {
+  if (!state.account || state.tab !== 'page') return [];
+  if (state.draft) return jobBar(panel);
+  return state.visit?.reading?.kind === 'profile' ? personBar(panel) : [];
+}
+
+let shown = '';
+/** Draw what is so now. Focus, the cursor, what is unfolded and the scroll stay where they were. */
+function render(): void {
+  const tab: Tab = state.account ? state.tab : 'page';
+  state.busy = running[tab];
+  state.problem = problems[tab];
+  const active = document.activeElement as HTMLInputElement | null;
+  const focused = active?.id ?? '';
+  const caret = active && 'selectionStart' in active ? active.selectionStart : null;
+  const unfolded = [...app.querySelectorAll('details[open] > summary')].map(({ id }) => id);
+  const { scrollTop } = app;
+  const now = `${state.account ? tab : 'connect'}:${state.visit?.at ?? 0}`;
+
+  drawTop();
+  const { problem } = state;
+  app.replaceChildren(
+    ...[
+      problem
+        ? notice(
+            'bad',
+            'alert',
+            h('p', {}, problem.text),
+            problem.again
+              ? button('Try again', problem.again, { look: 'quiet', key: 'again' })
+              : null,
+          )
+        : null,
+      ...screen(),
+    ].filter((part): part is Node | string => Boolean(part)),
+  );
+  app.setAttribute('aria-busy', String(state.busy !== null));
+  app.classList.toggle('enter', now !== shown);
+  bar.replaceChildren(...foot().filter((part): part is Node | string => Boolean(part)));
+
+  for (const id of unfolded) {
+    document.getElementById(id)?.parentElement?.setAttribute('open', '');
   }
-  await forget(token);
-  problem = isTold
-    ? null
-    : 'Rolish could not be reached. To finish, remove this browser on Rolish: Network, then Side panel.';
+  app.scrollTop = now === shown && !problem ? scrollTop : 0;
+  shown = now;
+  if (!focused || document.activeElement?.id === focused) return;
+  const again = document.getElementById(focused) as HTMLInputElement | null;
+  again?.focus({ preventScroll: true });
+  if (again && caret !== null && /^(text|)$/.test(again.type)) {
+    again.setSelectionRange?.(caret, caret);
+  }
+}
+
+// --- what comes from outside the panel ----------------------------------------------------------
+
+chrome.storage.onChanged.addListener((changes, area) => {
+  const visit = area === 'session' ? changes[visitKey(windowId)] : undefined;
+  if (visit) {
+    chosenRole = null;
+    take((visit.newValue as Visit | undefined) ?? null);
+  }
+  const kept = area === 'local' ? changes[ACCOUNT_KEY] : undefined;
+  if (kept) {
+    const account = (kept.newValue as Account | undefined) ?? null;
+    if (account?.token === state.account?.token) return;
+    setAccount(account);
+    take(state.visit);
+  }
+});
+
+/** Only which tab is in front, never what is on it: the panel then says whose page it shows. */
+const moved = (hasMoved: boolean) => {
+  if (state.hasMoved === hasMoved || !state.visit) return;
+  state.hasMoved = hasMoved;
+  if (state.tab === 'page') render();
+};
+chrome.tabs.onActivated.addListener((tab) => {
+  if (tab.windowId === windowId) moved(tab.tabId !== state.visit?.tabId);
+});
+chrome.tabs.onUpdated.addListener((tabId, change) => {
+  if (tabId === state.visit?.tabId && change.status === 'loading') moved(true);
+});
+document.addEventListener('keydown', (event) => {
+  if (event.key !== 'Escape' || !(isMenuOpen || state.open)) return;
+  isMenuOpen = false;
+  state.open = null;
   render();
-}
+});
 
-async function begin(): Promise<void> {
-  const { id } = await chrome.windows.getCurrent();
-  const key = visitKey(id as number);
-  chrome.storage.session.onChanged.addListener((changes) => {
-    const change = changes[key];
-    if (!change) return;
-    const next = (change.newValue as Visit | undefined) ?? null;
-    const isSamePerson = next?.profileUrl === visit?.profileUrl;
-    visit = next;
-    // A second click on the same person must not wipe what is being written about them.
-    if (!(isSamePerson && found && (isEditing || isOwnText))) void lookUp();
-  });
-  // Another window connected or disconnected this browser.
-  chrome.storage.local.onChanged.addListener((changes) => {
-    const change = changes[ACCOUNT_KEY];
-    if (!change) return;
-    const next = (change.newValue as Account | undefined) ?? null;
-    if (next?.token === account?.token) return;
-    account = next;
-    void lookUp();
-  });
-  const [saved, kept] = await Promise.all([
-    chrome.storage.session.get(key),
+void (async () => {
+  windowId = (await chrome.windows.getCurrent()).id ?? -1;
+  const key = visitKey(windowId);
+  const [kept, visits] = await Promise.all([
     chrome.storage.local.get(ACCOUNT_KEY),
+    chrome.storage.session.get(key),
   ]);
-  visit ??= (saved[key] as Visit | undefined) ?? null;
-  account = (kept[ACCOUNT_KEY] as Account | undefined) ?? null;
-  await lookUp();
-}
-
-void begin();
+  state.account = (kept[ACCOUNT_KEY] as Account | undefined) ?? null;
+  state.appliedOn = indiaDay();
+  take((visits[key] as Visit | undefined) ?? null);
+})();

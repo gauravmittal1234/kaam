@@ -1,9 +1,9 @@
 {
   "manifest_version": 3,
-  "name": "Rolish beside LinkedIn",
+  "name": "Rolish: save and follow jobs",
   "short_name": "Rolish",
   "version": "__VERSION__",
-  "description": "On a LinkedIn profile, click to see your Rolish matches at that company. Takes the page’s address only, and only when you click.",
+  "description": "Save a job, a hiring post or a hiring manager from the page you are on. It reads that page only when you click.",
   "minimum_chrome_version": "116",
   "icons": {
     "16": "icons/icon-16.png",
@@ -12,12 +12,15 @@
     "128": "icons/icon-128.png"
   },
   "action": {
-    "default_title": "Open Rolish beside this profile",
+    "default_title": "Read this page with Rolish",
     "default_icon": { "16": "icons/icon-16.png", "32": "icons/icon-32.png" }
+  },
+  "commands": {
+    "_execute_action": { "suggested_key": { "default": "Alt+Shift+S" } }
   },
   "side_panel": { "default_path": "panel.html" },
   "background": { "service_worker": "service-worker.js" },
-  "permissions": ["sidePanel", "activeTab", "storage"],
+  "permissions": ["sidePanel", "activeTab", "scripting", "storage"],
   "host_permissions": ["__ROLISH_ORIGIN__/*"],
   "content_security_policy": {
     "extension_pages": "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; connect-src __ROLISH_ORIGIN__; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
