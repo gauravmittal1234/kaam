@@ -171,6 +171,21 @@ describe('getMatchReadiness', () => {
 });
 
 describe('recomputeMatchesForUser', () => {
+  it('forgets a match that nobody looked at a month after its job was gone', async () => {
+    await ready();
+    await seedRoles();
+    await recompute();
+    await setMatchState(asha, await roleId('pm-remote'), 'saved');
+    await getPool().query('UPDATE roles SET closed_at = now()');
+    const count = async () =>
+      (await getPool().query('SELECT role_id FROM role_matches WHERE user_id = $1', [asha])).rows
+        .length;
+    await recompute();
+    expect(await count()).toBe(4);
+    await recomputeMatchesForUser(asha, { now: new Date(NOW.getTime() + 31 * DAY) });
+    expect(await count()).toBe(1);
+  });
+
   it('does nothing until the profile is confirmed and preferences are saved', async () => {
     await seedRoles();
     expect(await recompute()).toMatchObject({ status: 'skipped', considered: 0 });

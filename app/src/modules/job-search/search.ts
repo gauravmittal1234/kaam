@@ -166,17 +166,22 @@ export function searchJobs(
     if (isNamed || filters.isDeep) found.push({ job, isNamed });
   }
 
-  const rank = ({ job, isNamed }: (typeof found)[number]) => {
+  // The newest come first already: only jobs of a different rank change places.
+  const byRank = new Map<number, CatalogueJob[]>();
+  for (const { job, isNamed } of found) {
     const own = viewer.scores.get(job.id);
-    return (isNamed ? 1000 : 0) + (own && !own.isOutside ? 200 + own.score : 0);
-  };
-  const fresh = (job: CatalogueJob) => job.postedAt ?? 0;
-  found.sort((a, b) => {
-    const byRank = filters.sort === 'best' ? rank(b) - rank(a) : 0;
-    const byPay = filters.sort === 'pay' ? (b.job.payTopInr ?? 0) - (a.job.payTopInr ?? 0) : 0;
-    return byPay || byRank || fresh(b.job) - fresh(a.job) || b.job.id - a.job.id;
-  });
-  return { jobs: found.map(({ job }) => job), total: found.length, counts, named, mentioned };
+    const rank =
+      filters.sort === 'pay'
+        ? (job.payTopInr ?? 0)
+        : filters.sort === 'best'
+          ? (isNamed ? 1000 : 0) + (own && !own.isOutside ? 200 + own.score : 0)
+          : 0;
+    const same = byRank.get(rank);
+    if (same) same.push(job);
+    else byRank.set(rank, [job]);
+  }
+  const jobs = [...byRank].sort(([a], [b]) => b - a).flatMap(([, same]) => same);
+  return { jobs, total: found.length, counts, named, mentioned };
 }
 
 /**

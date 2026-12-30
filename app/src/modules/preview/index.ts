@@ -2,10 +2,12 @@ import { z } from 'zod';
 import { getConfig } from '@/lib/config';
 import { errors } from '@/lib/errors';
 import { parseLakh } from '@/lib/rupees';
-import { listMatchableRoles } from '@/modules/roles';
+import { getCatalogue } from '@/modules/job-search';
+import { listSharedRolesById } from '@/modules/roles';
 import { KIND_LIST, MAX_YEARS } from './choices';
 import {
   chooseRoles,
+  fromList,
   nearRoles,
   isPlace,
   keep,
@@ -14,7 +16,7 @@ import {
   type PreviewRole,
 } from './fit';
 import { ideaFor, readingOf, type Idea } from './idea';
-import { loadPublicPostings, loadReviewedCompanies, loadStillOpen } from './queries';
+import { loadPublicPostings, loadStillOpen } from './queries';
 import type { ResumeLine } from './resume';
 
 /**
@@ -30,7 +32,7 @@ export const isPreviewOn = (): boolean => getConfig().isPreviewOn;
 /** Whether that visitor may add a resume too: PREVIEW_RESUME_ENABLED=1 as well. */
 export const isPreviewResumeOn = (): boolean => getConfig().isPreviewResumeOn;
 
-const PAGE = 500;
+const MOST_UNREAD = 500;
 const KEEP_MS = 5 * 60_000;
 /** Read past the ones shown, in case one has closed since the list was read. */
 const SPARE = 5;
@@ -129,7 +131,7 @@ export const forgetRoles = (): void => void (kept = null);
 
 function openRoles(now: number): Promise<OpenRole[]> {
   if (kept && now - kept.at < KEEP_MS) return kept.roles;
-  const mine = { at: now, roles: readRoles() };
+  const mine = { at: now, roles: readRoles(now) };
   kept = mine;
   mine.roles.catch(() => {
     if (kept === mine) kept = null;
@@ -137,18 +139,21 @@ function openRoles(now: number): Promise<OpenRole[]> {
   return mine.roles;
 }
 
-async function readRoles(): Promise<OpenRole[]> {
-  const companies = await loadReviewedCompanies();
-  const roles: OpenRole[] = [];
-  for (let afterId = 0; ;) {
-    const page = await listMatchableRoles(afterId, PAGE);
-    for (const role of page) {
-      const name = companies.get(role.companyId);
+/** From the list of all jobs. Only postings that came within the last minutes are read here. */
+async function readRoles(now: number): Promise<OpenRole[]> {
+  const { open } = await getCatalogue(new Date(now));
+  const shown = open.filter(
+    (job) =>
+      job.isCompanyReviewed &&
+      (job.isInIndia || job.remote !== null) &&
       // An address in a title would show someone's contact to strangers.
-      if (name && !role.title.includes('@')) roles.push(keep(role, name));
-    }
-    const last = page.at(-1);
-    if (page.length < PAGE || !last) return roles;
-    afterId = last.id;
-  }
+      !job.title.includes('@'),
+  );
+  const unread = shown.filter((job) => !job.isRead).slice(0, MOST_UNREAD);
+  const names = new Map(unread.map((job) => [job.id, job.companyName]));
+  const read = await listSharedRolesById([...names.keys()]);
+  return [
+    ...shown.filter((job) => job.isRead).map(fromList),
+    ...read.map((role) => keep(role, names.get(role.id) ?? '')),
+  ];
 }

@@ -66,7 +66,7 @@ const LEVEL_WORDS = new Set(
   ),
 );
 
-function coreTokens(title: string): string[] {
+export function coreTokens(title: string): string[] {
   return [
     ...new Set(
       spacedTitle(title)
