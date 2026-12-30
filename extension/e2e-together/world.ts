@@ -5,6 +5,7 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium, expect, type BrowserContext, type Page } from '@playwright/test';
 import { addressOf, pageAt, type Variant } from '../e2e/forms';
+import { answerProfile, newProfile, type Profile } from '../e2e/profile';
 import type { RunnerSite } from '../panel/apply/contract';
 
 const at = (path: string) => fileURLToPath(new URL(path, import.meta.url));
@@ -22,6 +23,8 @@ export interface World {
   app: Page;
   panel: Page;
   context: BrowserContext;
+  /** Their profile on Naukri, of which only the resume may be touched. */
+  profile: Profile;
   /** What the sites were sent. Each entry is one application. */
   sent: Record<string, unknown>[];
   /** Serve this kind of our copy at the address of a job. */
@@ -50,6 +53,7 @@ export async function openWorld(baseURL: string): Promise<World> {
   const strays: string[] = [];
   const served = new Map<string, string>();
   const hold: World['hold'] = new Map();
+  const profile = newProfile();
   await context.route(/^https:/, async (route) => {
     const request = route.request();
     const { pathname, hostname, origin } = new URL(request.url());
@@ -58,6 +62,7 @@ export async function openWorld(baseURL: string): Promise<World> {
       return route.fulfill({ body: 'ok' });
     }
     await hold.get(hostname);
+    if (await answerProfile(route, profile)) return;
     const html = pageAt(served.get(`${origin}${pathname}`) ?? request.url());
     if (html) return route.fulfill({ contentType: 'text/html; charset=utf-8', body: html });
     if (/hcaptcha|google/.test(hostname)) return route.fulfill({ body: '' });
@@ -81,7 +86,7 @@ export async function openWorld(baseURL: string): Promise<World> {
   await panel.getByRole('tab', { name: 'Apply' }).click();
   await expect(panel.getByRole('heading', { name: 'Choose sites in Rolish' })).toBeVisible();
   return {
-    ...{ app, panel, context, sent, hold },
+    ...{ app, panel, context, sent, hold, profile },
     serve: (link, site, variant) => {
       const { origin, pathname } = new URL(link);
       served.set(`${origin}${pathname}`, addressOf(site, variant));
@@ -90,6 +95,7 @@ export async function openWorld(baseURL: string): Promise<World> {
       await context.close();
       rmSync(folder, { recursive: true, force: true });
       expect(strays).toEqual([]);
+      expect(profile.touched).toEqual([]);
     },
   };
 }

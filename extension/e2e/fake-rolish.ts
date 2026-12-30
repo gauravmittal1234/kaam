@@ -302,7 +302,8 @@ export async function startRolish(): Promise<FakeRolish> {
       const isKnown =
         report.state === 'applied' ||
         report.state === 'sent_by_person' ||
-        (report.state === 'needs_you' && !['changed_page', 'send', 'by_hand', 'resume_not_updated'].includes(report.reason)) ||
+        (report.state === 'needs_you' &&
+          !['changed_page', 'send', 'by_hand', 'resume_not_updated'].includes(report.reason)) ||
         (report.state === 'stopped' && !line.task.resumed);
       const wasPressed = line.state === 'submitting' || line.task.resumed;
       line.state =

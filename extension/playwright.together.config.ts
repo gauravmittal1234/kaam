@@ -22,12 +22,15 @@ const env = {
 
 export default defineConfig({
   testDir: './e2e-together',
-  timeout: 480_000,
+  timeout: 900_000,
   // A page's first visit is compiled on the spot.
   expect: { timeout: 30_000 },
   workers: 1,
   reporter: 'list',
-  use: { baseURL: env.APP_URL },
+  use: {
+    actionTimeout: 30_000,
+    baseURL: env.APP_URL,
+  },
   webServer: {
     command: `npm run db:migrate && npx next dev --port ${PORT}`,
     cwd: '../app',

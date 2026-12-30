@@ -29,6 +29,8 @@ export interface Profile {
   date: string;
   /** Every file that was given to it, in order. */
   uploads: { name: string; size: number }[];
+  /** Called when it has been given a file. */
+  given?: () => void;
   /** What was asked of anything else on the profile. It has to stay empty. */
   touched: string[];
 }
@@ -87,6 +89,7 @@ export async function answerProfile(route: Route, profile: Profile): Promise<boo
   if (pathname === '/profile-upload') {
     const file = request.postDataJSON() as { name: string; size: number };
     profile.uploads.push(file);
+    profile.given?.();
     if (['ok', 'quiet', 'words-only'].includes(profile.kind)) {
       Object.assign(profile, { fileName: file.name, date: today() });
     }
