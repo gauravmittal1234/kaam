@@ -193,6 +193,9 @@
   color: var(--ink);
   overflow-wrap: anywhere;
 }
+.change {
+  display: none;
+}
 @media (max-width: 860px) {
   .part {
     grid-template-columns: minmax(0, 1fr);
@@ -208,7 +211,7 @@
   .ways button {
     flex: 1;
   }
-  /* The heading, the post, then what to do with it. */
+  /* The heading, what to do, then the words, three lines of them until they are changed. */
   .say {
     display: contents;
   }
@@ -221,15 +224,33 @@
   .say > p {
     margin: 4px 16px 0;
   }
-  .post {
+  .ways {
     order: 1;
     margin: 16px 12px 0;
-    border-radius: 14px;
-    overflow: hidden;
   }
-  .ways {
+  .post {
     order: 2;
     margin: 16px 12px 0;
+    padding-top: 16px;
+    border-radius: 14px;
+    box-shadow: none;
+    overflow: hidden;
+  }
+  .post[data-folded] textarea {
+    height: 74px;
+    min-height: 0;
+    margin-bottom: 0;
+    padding-bottom: 0;
+    overflow: hidden;
+    resize: none;
+    field-sizing: fixed;
+  }
+  .post[data-folded] figure {
+    display: none;
+  }
+  .change {
+    display: block;
+    padding: 4px 8px 8px;
   }
   .brought {
     order: 3;

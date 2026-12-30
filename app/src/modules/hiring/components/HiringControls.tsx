@@ -328,7 +328,7 @@ export function CopyLink({ url }: { url: string }) {
       }
     >
       <Icon name="copy" size="sm" />
-      Copy the link
+      Copy link
     </Button>
   );
 }

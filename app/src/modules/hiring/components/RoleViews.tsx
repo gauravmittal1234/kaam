@@ -13,6 +13,7 @@ import {
   PageHeader,
   Sparkline,
   Stack,
+  Tucked,
   TipSlot,
   type Column,
 } from '@/components/ui';
@@ -482,22 +483,31 @@ function RoleBoard({ role, applicants }: { role: CompanyRoleDetail; applicants: 
   );
 }
 
-/** Right after posting: that it worked, whether anybody can apply, and the link to send around. */
+/** Right after posting: one line that it worked, or what it waits for. */
 function Posted({ isInReview, isLink }: { isInReview: boolean; isLink: boolean }) {
+  if (!isInReview) {
+    return (
+      <p className={styles.live} role="status" data-testid="role-posted">
+        <Icon name="check" />
+        <span>
+          <b>Your role is live.</b>{' '}
+          <span>
+            {isLink ? 'Candidates apply on your own page.' : 'We email you when somebody applies.'}
+          </span>
+        </span>
+      </p>
+    );
+  }
   return (
     <Card data-testid="role-posted">
       <div className={styles.posted} role="status">
-        <span data-waiting={isInReview || undefined}>
-          <Icon name={isInReview ? 'clock' : 'check'} />
+        <span>
+          <Icon name="clock" />
         </span>
         <div>
-          <h2>{isInReview ? 'Posted. Waiting for review' : 'Your role is live'}</h2>
+          <h2>Posted. Waiting for review</h2>
           <p>
-            {isInReview
-              ? `${IN_REVIEW.title}. ${IN_REVIEW.text} The link to share is here once they can.`
-              : isLink
-                ? 'Candidates it fits find it in their jobs. They apply on your own page.'
-                : 'Candidates it fits find it in their jobs. We email you when somebody applies.'}
+            {IN_REVIEW.title}. {IN_REVIEW.text} The link to share is here once they can.
           </p>
         </div>
       </div>
@@ -614,6 +624,17 @@ export function RoleDetailView({
     ],
     ['Listed for', openFor(role.listedAt, now)],
   ];
+  const openButton = (
+    <RoleOpenButton
+      roleId={role.roleId}
+      isOpen={role.isOpen}
+      title={role.title}
+      inProgress={APPLICATION_STAGES.filter((stage) => !CLOSED_STAGES.includes(stage)).reduce(
+        (sum, stage) => sum + role.counts[stage],
+        0,
+      )}
+    />
+  );
   return (
     <Stack>
       <PageHeader
@@ -628,27 +649,18 @@ export function RoleDetailView({
           </span>
         }
         actions={
-          role.isEditable ? (
-            <>
-              {role.isOpen && !share && !isJustPosted && !isHeldBack ? (
-                <CopyLink url={shareUrl} />
-              ) : null}
-              {role.isOpen ? (
-                <ButtonLink href={`/hiring/roles/${role.roleId}/edit`}>
-                  <Icon name="edit" size="sm" />
-                  Edit
-                </ButtonLink>
-              ) : null}
-              <RoleOpenButton
-                roleId={role.roleId}
-                isOpen={role.isOpen}
-                title={role.title}
-                inProgress={APPLICATION_STAGES.filter(
-                  (stage) => !CLOSED_STAGES.includes(stage),
-                ).reduce((sum, stage) => sum + role.counts[stage], 0)}
-              />
-            </>
-          ) : undefined
+          !role.isEditable ? undefined : role.isOpen ? (
+            <Tucked label="Edit or close this role">
+              {!share && !isJustPosted && !isHeldBack ? <CopyLink url={shareUrl} /> : null}
+              <ButtonLink href={`/hiring/roles/${role.roleId}/edit`}>
+                <Icon name="edit" size="sm" />
+                Edit
+              </ButtonLink>
+              {openButton}
+            </Tucked>
+          ) : (
+            openButton
+          )
         }
       />
       {isJustPosted && role.isEditable && role.isOpen ? (

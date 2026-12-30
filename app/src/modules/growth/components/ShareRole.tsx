@@ -40,6 +40,8 @@ export function ShareRole({
   const [isOpen, setIsOpen] = useState(!startsClosed);
   const [words, setWords] = useState(suggested);
   const [copied, setCopied] = useState<'words' | 'link' | null>(null);
+  /** On a phone the words are folded until they are to be changed. */
+  const [isFolded, setIsFolded] = useState(true);
   const field = useRef<HTMLTextAreaElement>(null);
   const id = useId();
   const toast = useToast();
@@ -92,10 +94,7 @@ export function ShareRole({
           <h2 id={id}>Share this role</h2>
           {startsClosed ? toggle : null}
         </header>
-        <p>
-          Change the words so they sound like you, then post them yourself. The link brings people
-          straight to the job.
-        </p>
+        <p>LinkedIn opens with your words copied. Paste them, change them, post.</p>
         <ol className={styles.ways}>
           <li>
             <Button
@@ -106,7 +105,7 @@ export function ShareRole({
                 void copy('words');
               }}
             >
-              Copy the words and open LinkedIn
+              Share on LinkedIn
               <Icon name="external" size="sm" />
             </Button>
             <span role="status">
@@ -124,7 +123,7 @@ export function ShareRole({
             </Button>
             <Button onClick={() => void copy('link')}>
               <Icon name={copied === 'link' ? 'check' : 'copy'} size="sm" />
-              {copied === 'link' ? 'Copied' : 'Copy the link'}
+              {copied === 'link' ? 'Copied' : 'Copy link'}
             </Button>
           </li>
         </ol>
@@ -169,7 +168,7 @@ export function ShareRole({
           )}
         </div>
       </div>
-      <div className={styles.post}>
+      <div className={styles.post} data-folded={isFolded || undefined}>
         <p className={styles.by}>
           <Avatar name={you} />
           <span>
@@ -185,12 +184,21 @@ export function ShareRole({
           ref={field}
           value={words}
           rows={7}
+          onFocus={() => setIsFolded(false)}
           maxLength={2800}
           onChange={(event) => {
             setWords(event.currentTarget.value);
             setCopied(null);
           }}
         />
+        {isFolded ? (
+          <div className={styles.change}>
+            <Button variant="ghost" onClick={() => field.current?.focus()}>
+              <Icon name="edit" size="sm" />
+              Change the words
+            </Button>
+          </div>
+        ) : null}
         <figure>
           {/* Drawn by the server for this one role, so there is nothing for an image service to do. */}
           {/* eslint-disable-next-line @next/next/no-img-element */}
