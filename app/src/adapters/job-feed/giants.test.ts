@@ -29,6 +29,7 @@ describe('who a job is for', () => {
 
   it('is outside tech only when the kind of work is known', () => {
     expect(isOutsideTech({ title: 'Relationship Manager' })).toBe(true);
+    expect(isOutsideTech({ title: 'Staff Nurse' })).toBe(true);
     expect(isOutsideTech({ title: 'Java Developer' })).toBe(false);
     expect(isOutsideTech({ title: 'Zyx' })).toBe(false);
   });

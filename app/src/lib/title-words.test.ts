@@ -29,6 +29,37 @@ describe('jobs at banks, call centres and warehouses', () => {
   });
 });
 
+describe('health care', () => {
+  it.each([
+    ['Staff Nurse - ICU', 'health'],
+    ['Pool Nurse- Jharkhand', 'health'],
+    ['Phlebotomist - Jamui', 'health'],
+    ['Pharmacist- Bamanala', 'health'],
+    ['Lab Technician', 'health'],
+    ['Patient Care Attendant', 'health'],
+    ['Medical Billing Executive', 'health'],
+    ['Medical Coder (Fresher)', 'health'],
+    ['Physiotherapist', 'health'],
+    // What another rule knows stays as it was.
+    ['Pharma Sales Leader - Raipur', 'sales'],
+    ['Hospital Operations Manager', 'operations'],
+    ['Nurse Recruiter', 'people'],
+    ['Software Engineer, Pharmacy', 'engineering'],
+    ['Medical Billing Analyst', 'data'],
+    ['Billing Executive', 'finance'],
+    ['Nursery Teacher', null],
+  ])('%s is %s', (title, family) => expect(roleFamilyOf(title)).toBe(family));
+
+  it('finds a job by its other names, and keeps each qualification apart', () => {
+    expect(isSameWork('Staff Nurse', 'GNM Nurse')).toBe(true);
+    expect(isSameWork('Medical Coder', 'AR Caller')).toBe(false);
+    expect(isSameWork('Nurse', 'Pharmacist')).toBe(false);
+    expect(levelOf('Staff Nurse')).toBe(2);
+    expect(levelOf('Senior Staff Nurse')).toBe(3);
+    expect(levelOf('Staff Engineer')).toBe(4);
+  });
+});
+
 describe('the many names of one job', () => {
   it.each([
     ['Telecaller', 'Tele Sales Executive'],

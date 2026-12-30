@@ -27,6 +27,7 @@ const TITLE_WORDS = new Set(
     'customer success support service services experience onboarding implementation solutions solution consultant consulting advisor specialist expert coordinator administrator ' +
     'finance financial accountant accounting controller tax treasury audit auditor payroll credit risk collections underwriter compliance legal counsel lawyer ' +
     'people hr human resources talent acquisition recruiter recruitment recruiting operations strategy supply chain logistics procurement category planning delivery process ' +
+    'nurse nursing pharmacist pharmacy phlebotomist lab laboratory technician medical coder patient care caregiver ward icu ' +
     'payments checkout billing lending merchant consumer b2b b2c saas marketplace fintech ecommerce commerce mobile internal tools pricing search trust safety fraud identity notifications integrations api apis'
   ).split(' '),
 );
@@ -48,6 +49,7 @@ const FAMILY_TITLE: Record<string, string> = {
   operations: 'operations',
   retail: 'stores and retail',
   hospitality: 'hotels and restaurants',
+  health: 'health care',
 };
 export const familyName = (family: string | null) =>
   family ? (FAMILY_TITLE[family] ?? null) : null;
