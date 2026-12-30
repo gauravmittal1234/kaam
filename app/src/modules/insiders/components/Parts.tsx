@@ -63,10 +63,13 @@ export function NetworkTabs({
 export function NotOpenYet({
   mode,
   isShort,
+  isBooking,
 }: {
   mode: PaymentsMode;
   /** Where people are only looked at: the one line. The rest is said before anything is booked. */
   isShort?: boolean;
+  /** Over the times themselves, which can be tried: that it is a test, and what that means. */
+  isBooking?: boolean;
 }) {
   const note = PAYMENTS_NOTE[mode];
   if (!note) return null;
@@ -79,7 +82,7 @@ export function NotOpenYet({
     >
       <Icon name={isOff ? 'lock' : 'info'} size="sm" />
       <span>
-        <strong>Booking is not open yet.</strong>
+        {isBooking ? null : <strong>Booking is not open yet.</strong>}
         {isShort ? null : ` ${note}`}
       </span>
     </p>

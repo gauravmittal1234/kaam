@@ -1,5 +1,5 @@
 export { AskAbout, NoteProvider } from './Ask';
-export { BookingForm } from './BookingForm';
+export { BookingBar, BookingForm } from './BookingForm';
 export { EarningsView } from './Earnings';
 export { SessionNote } from './SessionNote';
 export { BecomeInsider } from './BecomeInsider';

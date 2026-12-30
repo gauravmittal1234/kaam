@@ -1639,3 +1639,31 @@
     display: none;
   }
 }
+
+/* Creating one, on a phone: a step fills the screen and its buttons stand at the foot. */
+@media (max-width: 640px) {
+  .start {
+    grid-template-rows: auto minmax(0, 1fr);
+    min-height: calc(100dvh - var(--nav-h) - var(--foot-h) - 12px);
+    /* Not `hidden`: the foot would stick to this box, which does not scroll. */
+    overflow: clip;
+  }
+  .startMain {
+    padding-bottom: 0;
+  }
+  .startFoot {
+    position: sticky;
+    bottom: var(--foot-h);
+    z-index: 5;
+    margin: 0 calc(var(--gutter) * -1);
+    padding: 12px var(--gutter);
+    border-top: 1px solid var(--line);
+    background: var(--surface);
+  }
+}
+@media (max-width: 640px) {
+  /* Only a button that a phone has at its foot instead. */
+  .bandSide:has(> [data-wide-only]:only-child) {
+    display: none;
+  }
+}

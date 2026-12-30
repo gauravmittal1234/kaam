@@ -3,7 +3,7 @@
 import { useRouter } from 'next/navigation';
 import { useId, useState } from 'react';
 import { holdSlotAction } from '@/app/actions/insiders';
-import { Button, TextAreaField } from '@/components/ui';
+import { ActionBar, Button, Drawer, TextAreaField, useIsPhone } from '@/components/ui';
 import phone from '@/components/ui/phone.module.css';
 import {
   formatPaise,
@@ -18,24 +18,70 @@ import { FREE_CANCEL_HOURS } from '../policy';
 import { formatWhen } from '../schedule';
 import styles from './insiders.module.css';
 import { useNote } from './Ask';
+import { NotOpenYet } from './Parts';
 import { SlotPicker } from './SlotPicker';
 import { useRun } from './use-run';
 
-/** Pick a length and a time. The next screen is the session itself, waiting for payment. */
-export function BookingForm({
-  insiderId,
-  slots,
-  prices,
-  mode,
-  asked,
-}: {
+interface BookingProps {
   insiderId: number;
   mode: PaymentsMode;
   slots: Partial<Record<number, string[]>>;
   prices: Prices;
   /** The time picked on the screen before this one. */
   asked?: { minutes: number; at: string } | null;
-}) {
+}
+
+/** The booking beside the person, where there is room. A phone has `BookingBar`. */
+export function BookingForm(props: BookingProps) {
+  if (useIsPhone()) return null;
+  return (
+    <div className={phone.wide}>
+      <Times {...props} />
+    </div>
+  );
+}
+
+/**
+ * The foot of a phone: what a call costs and the one button. The times open as a sheet, with
+ * what is said before anything is booked. While booking is shut the button says so.
+ */
+export function BookingBar({ isOn, ...props }: BookingProps & { isOn: boolean }) {
+  const [isOpen, setOpen] = useState(isOn && props.asked != null);
+  const isPhone = useIsPhone();
+  const first = SESSION_KINDS.find((kind) => props.slots[kind.minutes]);
+  return (
+    <div className={phone.foot}>
+      <ActionBar
+        isPhoneOnly
+        note={
+          first
+            ? `${first.minutes} minutes, ${formatPaise(props.prices[first.minutes] ?? 0)}${isOn ? testMark(props.mode) : ' planned'}`
+            : undefined
+        }
+      >
+        {isOn ? (
+          <Button variant="primary" aria-haspopup="dialog" onClick={() => setOpen(true)}>
+            Pick a time
+          </Button>
+        ) : (
+          <Button variant="primary" disabled>
+            Not open yet
+          </Button>
+        )}
+      </ActionBar>
+      <Drawer title="Pick a time" isOpen={isOpen && isPhone} onClose={() => setOpen(false)}>
+        <div className={styles.sheet}>
+          <NotOpenYet mode={props.mode} isBooking />
+          <p className={styles.small}>It is not a referral, an interview or a job.</p>
+          <Times {...props} />
+        </div>
+      </Drawer>
+    </div>
+  );
+}
+
+/** Pick a length and a time. The next screen is the session itself, waiting for payment. */
+function Times({ insiderId, slots, prices, mode, asked }: BookingProps) {
   const router = useRouter();
   const name = useId();
   const kinds = SESSION_KINDS.filter((kind) => slots[kind.minutes]);

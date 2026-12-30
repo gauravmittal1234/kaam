@@ -89,16 +89,25 @@ export default async function GroupPage({ params }: { params: Promise<{ groupId:
   if (!group.isMember) {
     // An open group, seen by a candidate who has not joined: what it is, and nothing in it.
     return (
-      <Stack>
+      <Stack className={phone.tall}>
         <BackLink href="/groups/browse" label="Open groups" />
-        <GroupHead group={group} actions={<JoinButton groupId={group.groupId} />} />
+        <GroupHead
+          group={group}
+          actions={
+            <div className={phone.wide} data-wide-only>
+              <JoinButton groupId={group.groupId} />
+            </div>
+          }
+        />
         <section className={room.pair}>
           <div>
             <h2>Join to read and write posts.</h2>
             <p className={phone.wide}>
               This is how members will see you, with the day you joined. Nothing else is shown.
             </p>
-            <AsOthersSee name={profile.displayName} line="Joined today" />
+            <div className={phone.wide}>
+              <AsOthersSee name={profile.displayName} line="Joined today" />
+            </div>
             <p className={room.quiet}>
               <Icon name="shield" size="sm" />
               Only members can read posts. Hiring teams cannot see groups. You can leave at any
@@ -110,6 +119,7 @@ export default async function GroupPage({ params }: { params: Promise<{ groupId:
           </div>
         </section>
         <GrievanceNote />
+        <JoinButton groupId={group.groupId} atFoot />
       </Stack>
     );
   }

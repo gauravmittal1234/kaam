@@ -567,6 +567,11 @@
   .first > .lead:not(:has(p:not(.noAmount))) ~ .fit {
     margin-left: 0;
   }
+  /* Nothing to see on the whole line: it takes no room. */
+  .first:has(> .lead:only-child > .noAmount:only-child) {
+    min-height: 0;
+    margin-top: 0;
+  }
   .job:not(:has(.track)) > .body:has(.fit) > .first {
     grid-column: 2 / -1;
     margin-top: 4px;

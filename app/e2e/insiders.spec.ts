@@ -104,6 +104,11 @@ const goOn = (page: Page) =>
     exact: true,
   });
 
+/** On a phone the times are a sheet, behind the button at the foot. */
+async function openTimes(page: Page): Promise<void> {
+  if (isPhone(page)) await page.getByRole('button', { name: 'Pick a time', exact: true }).click();
+}
+
 /** The third free day on the calendar. */
 async function pickDay(page: Page): Promise<void> {
   await page.getByRole('group', { name: 'Day', exact: true }).getByRole('radio').nth(2).check();
@@ -113,6 +118,7 @@ async function pickDay(page: Page): Promise<void> {
 async function bookLeela(page: Page): Promise<string> {
   await page.goto('/insiders');
   await page.getByRole('link', { name: /See times for Leela/ }).click();
+  await openTimes(page);
   await page.getByRole('radio', { name: /^45 minutes/ }).check();
   await pickDay(page);
   await page.getByRole('group', { name: /^Time/ }).getByRole('radio').first().check();
@@ -185,18 +191,39 @@ test.describe('Insider sessions', () => {
     await row.getByRole('link', { name: `See times for ${name}` }).click();
     await expect(candidate.getByRole('heading', { level: 1, name })).toBeVisible();
     await expect(candidate.getByText('It is not a referral, an interview or a job.')).toBeVisible();
-    await expect(candidate.getByText('full refund').first()).toBeVisible();
-    await pickDay(candidate);
-    await candidate.getByRole('radio', { name: '11:00 am', exact: true }).check();
     const note = candidate.getByLabel('What do you want to talk about?');
-    await note.fill('How does the team plan its work?');
-    // A question picked on the other side of the page goes on a line of its own.
     const starter = candidate.getByRole('button', { name: 'What does a normal week look like?' });
-    await starter.click();
-    await expect(starter).toHaveAttribute('aria-pressed', 'true');
-    await expect(note).toHaveValue(
-      'How does the team plan its work?\nWhat does a normal week look like?',
-    );
+    const time = candidate.getByRole('radio', { name: '11:00 am', exact: true });
+    if (isPhone(candidate)) {
+      // The price and the one button are on the first screen. A question picked there is in the
+      // note of the sheet it opens.
+      const book = candidate.getByRole('button', { name: 'Pick a time', exact: true });
+      await expect(book).toBeInViewport({ ratio: 1 });
+      await expect(candidate.getByText(/^30 minutes, ₹600/)).toBeInViewport({ ratio: 1 });
+      await expect(time).toHaveCount(0);
+      await starter.click();
+      await expect(starter).toHaveAttribute('aria-pressed', 'true');
+      await book.click();
+      const sheet = candidate.getByRole('dialog', { name: 'Pick a time' });
+      await expect(sheet.getByTestId('payments-not-live')).toContainText('This is a test.');
+      await expect(sheet).toContainText('It is not a referral, an interview or a job.');
+      await expect(sheet.getByText('full refund').first()).toBeVisible();
+      await pickDay(candidate);
+      await time.check();
+      await expect(note).toHaveValue('What does a normal week look like?');
+      await note.fill('How does the team plan its work?\nWhat does a normal week look like?');
+    } else {
+      await expect(candidate.getByText('full refund').first()).toBeVisible();
+      await pickDay(candidate);
+      await time.check();
+      await note.fill('How does the team plan its work?');
+      // A question picked on the other side of the page goes on a line of its own.
+      await starter.click();
+      await expect(starter).toHaveAttribute('aria-pressed', 'true');
+      await expect(note).toHaveValue(
+        'How does the team plan its work?\nWhat does a normal week look like?',
+      );
+    }
     await expectNoSidewaysScroll(candidate);
     await goOn(candidate).click();
 
@@ -316,6 +343,7 @@ test.describe('Insider sessions', () => {
     await signInAsNew(page, browser, baseURL!, 'cancels');
     await page.goto('/insiders');
     await page.getByRole('link', { name: /See times for Leela/ }).click();
+    await openTimes(page);
     await page.getByRole('radio', { name: /^45 minutes/ }).check();
     await pickDay(page);
     await page.getByRole('group', { name: /^Time/ }).getByRole('radio').first().check();
@@ -413,6 +441,7 @@ test.describe('Insider sessions', () => {
     if (isPhone(page)) {
       // The row of a phone leads to the page, where the time is picked.
       await page.getByRole('link', { name: /See times for Leela/ }).click();
+      await openTimes(page);
       await pickDay(page);
       await page.getByRole('group', { name: /^Time/ }).getByRole('radio').first().check();
     } else {

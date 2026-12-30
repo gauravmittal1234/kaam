@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { expect, test, type Page } from './test';
 import { writeZip } from '../src/lib/zip';
-import { expectNoSidewaysScroll, signInAsNew, isPhone } from './helpers';
+import { expectNoSidewaysScroll, isPhone, seedMatches, signInAsNew } from './helpers';
 import { closeSheet } from './pitch-panels';
 
 const RESUME_TEXT = readFileSync(path.join(__dirname, 'fixtures/resume.txt'), 'utf8');
@@ -529,4 +529,48 @@ test('a resume that cannot be read says so and offers typing the profile in', as
     timeout: 30_000,
   });
   expect(new URL(page.url()).search).toBe('');
+});
+
+const CANDIDATE_SCREENS = [
+  '/home',
+  '/matches',
+  '/companies',
+  '/market',
+  '/tracker',
+  '/progress',
+  '/messages',
+  '/offers',
+  '/resume',
+  '/resume/review',
+  '/resume/web',
+  '/resume/linkedin',
+  '/profile',
+  '/preferences',
+  '/network',
+  '/groups',
+  '/groups/browse',
+  '/groups/new',
+  '/groups/party',
+  '/insiders',
+  '/insiders/offer',
+  '/invite-friends',
+  '/connect-ai',
+  '/plans',
+  '/account',
+  '/how-it-works',
+];
+
+test('no screen of a candidate is wider than a phone', async ({ page, browser, baseURL }) => {
+  test.setTimeout(300_000);
+  seedMatches(await signInAsNew(page, browser, baseURL!, 'narrow'));
+  for (const width of [390, 360]) {
+    await page.setViewportSize({ width, height: 800 });
+    for (const path of CANDIDATE_SCREENS) {
+      await test.step(`${path} at ${width}`, async () => {
+        await page.goto(path);
+        await expect(page.getByRole('heading', { level: 1 }).first()).toBeAttached();
+        await expectNoSidewaysScroll(page);
+      });
+    }
+  }
 });

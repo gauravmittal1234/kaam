@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useState, useTransition } from 'react';
+import { useId, useState, useTransition } from 'react';
 import {
   askToReadAction,
   createInviteAction,
@@ -12,6 +12,7 @@ import {
 } from '@/app/actions/groups';
 import { reach } from '@/components/forms';
 import {
+  ActionBar,
   Avatar,
   Button,
   ButtonLink,
@@ -22,6 +23,7 @@ import {
   Icon,
   useToast,
 } from '@/components/ui';
+import phone from '@/components/ui/phone.module.css';
 import { shownName } from '@/lib/shown-name';
 import { GROUP_NAME_MAX, GROUP_NAME_MIN, PARTY_MAX_MEMBERS } from '../constants';
 import type { PageToRead, PageToShare, PartyMember } from '../party';
@@ -47,108 +49,121 @@ const YOUR_SAMPLE = 4;
  */
 export function StartParty() {
   const router = useRouter();
+  const form = useId();
   const [name, setName] = useState('');
+  const canStart = name.trim().length >= GROUP_NAME_MIN;
   const [isShown, setShown] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
   return (
-    <Card className={styles.begin}>
-      <form
-        className={styles.start}
-        onSubmit={(event) => {
-          event.preventDefault();
-          startTransition(async () => {
-            const result = await reach(() => createPartyAction(name));
-            if (result.ok) router.push(`/groups/${result.groupId}`);
-            else setError(result.error);
-          });
-        }}
-      >
-        <h2>Looking is easier with company</h2>
-        <p>
-          You and up to {PARTY_MAX_MEMBERS - 1} friends. They join with a link you send, and only
-          the people with it get in.
-        </p>
-        <Field
-          name="party-name"
-          label="Give it a name"
-          value={name}
-          minLength={GROUP_NAME_MIN}
-          maxLength={GROUP_NAME_MAX}
-          autoComplete="off"
-          required
-          onChange={(event) => setName(event.target.value)}
-        />
-        <div className={styles.names} role="group" aria-label="Names to start from">
-          {NAMES.map((one) => (
-            <button
-              key={one}
-              type="button"
-              aria-pressed={name === one}
-              onClick={() => setName(one)}
-            >
-              {one}
-            </button>
-          ))}
-        </div>
-        <Problem error={error} />
-        <Button
-          type="submit"
-          variant="primary"
-          busy={pending}
-          disabled={name.trim().length < GROUP_NAME_MIN}
+    <>
+      <Card className={styles.begin}>
+        <form
+          id={form}
+          className={styles.start}
+          onSubmit={(event) => {
+            event.preventDefault();
+            startTransition(async () => {
+              const result = await reach(() => createPartyAction(name));
+              if (result.ok) router.push(`/groups/${result.groupId}`);
+              else setError(result.error);
+            });
+          }}
         >
-          Start the group
-        </Button>
-      </form>
-      <figure className={styles.sketch}>
-        <figcaption>
-          <Icon name="info" size="sm" />
-          Example
-        </figcaption>
-        <div>
-          <h3>{name.trim() || 'Your friends group'}</h3>
-          <small>Pitches sent since Monday</small>
+          <h2>Looking is easier with company</h2>
           <p>
-            <Avatar name="You" size="sm" />
-            <span>
-              You
-              {isShown ? null : <small>Only you see this</small>}
-            </span>
-            <b data-dim={isShown ? undefined : true}>{YOUR_SAMPLE}</b>
+            You and up to {PARTY_MAX_MEMBERS - 1} friends. They join with a link you send, and only
+            the people with it get in.
           </p>
-          {FRIENDS.map((friend) => (
-            <p key={friend.name}>
-              <Avatar name={friend.name} size="sm" />
-              <span>{friend.name}</span>
-              {friend.sent === null ? <small>Not shown</small> : <b>{friend.sent}</b>}
+          <Field
+            name="party-name"
+            label="Give it a name"
+            value={name}
+            minLength={GROUP_NAME_MIN}
+            maxLength={GROUP_NAME_MAX}
+            autoComplete="off"
+            required
+            onChange={(event) => setName(event.target.value)}
+          />
+          <div className={styles.names} role="group" aria-label="Names to start from">
+            {NAMES.map((one) => (
+              <button
+                key={one}
+                type="button"
+                aria-pressed={name === one}
+                onClick={() => setName(one)}
+              >
+                {one}
+              </button>
+            ))}
+          </div>
+          <Problem error={error} />
+          <Button
+            className={phone.wide}
+            type="submit"
+            variant="primary"
+            busy={pending}
+            disabled={!canStart}
+          >
+            Start the group
+          </Button>
+        </form>
+        <figure className={styles.sketch}>
+          <figcaption>
+            <Icon name="info" size="sm" />
+            Example
+          </figcaption>
+          <div>
+            <h3>{name.trim() || 'Your friends group'}</h3>
+            <small>Pitches sent since Monday</small>
+            <p>
+              <Avatar name="You" size="sm" />
+              <span>
+                You
+                {isShown ? null : <small>Only you see this</small>}
+              </span>
+              <b data-dim={isShown ? undefined : true}>{YOUR_SAMPLE}</b>
             </p>
-          ))}
-          <label className={styles.switch}>
+            {FRIENDS.map((friend) => (
+              <p key={friend.name}>
+                <Avatar name={friend.name} size="sm" />
+                <span>{friend.name}</span>
+                {friend.sent === null ? <small>Not shown</small> : <b>{friend.sent}</b>}
+              </p>
+            ))}
+            <label className={styles.switch}>
+              <span>
+                <strong>Show my number</strong>
+                <small aria-live="polite">
+                  {isShown
+                    ? `Friends see ${YOUR_SAMPLE}. Never the companies or the jobs.`
+                    : 'Off until you turn it on. Friends see “Not shown”.'}
+                </small>
+              </span>
+              <input
+                type="checkbox"
+                role="switch"
+                checked={isShown}
+                onChange={(event) => setShown(event.target.checked)}
+              />
+            </label>
+          </div>
+          <p>
+            <Icon name="eye" size="sm" />
             <span>
-              <strong>Show my number</strong>
-              <small aria-live="polite">
-                {isShown
-                  ? `Friends see ${YOUR_SAMPLE}. Never the companies or the jobs.`
-                  : 'Off until you turn it on. Friends see “Not shown”.'}
-              </small>
+              Ask them to read a page before it goes out. They see it only when you share it.
             </span>
-            <input
-              type="checkbox"
-              role="switch"
-              checked={isShown}
-              onChange={(event) => setShown(event.target.checked)}
-            />
-          </label>
-        </div>
-        <p>
-          <Icon name="eye" size="sm" />
-          <span>
-            Ask them to read a page before it goes out. They see it only when you share it.
-          </span>
-        </p>
-      </figure>
-    </Card>
+          </p>
+        </figure>
+      </Card>
+      <div className={phone.foot}>
+        <ActionBar isPhoneOnly>
+          <Button form={form} type="submit" variant="primary" busy={pending} disabled={!canStart}>
+            Start the group
+          </Button>
+        </ActionBar>
+      </div>
+    </>
   );
 }
 
