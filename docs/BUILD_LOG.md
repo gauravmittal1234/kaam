@@ -1180,3 +1180,11 @@ maestro -p web test --headless --screen-size 1440x900 -e APP=http://localhost:31
 - `ROLISH_POLICIES=private` is set on the server, so https://rolish.in/privacy.html is public. The server's own copy of `deploy/server/bin/prepare` is still that of 27 December and does not set it by itself; run `setup.sh` again before job pages are switched on, which also need the new web service and `rolish` command.
 - Off, as before: payments, plans, job pages, invite requests, Gmail sending.
 - Checked from outside: 246 addresses of the website answer. Not checked: a signed-in screen on the live app, since codes go only to the invited mailboxes.
+
+## 30 December 2026: the website for everybody
+
+- No page speaks of private testing. The buttons lead to sign-in, for each side, and from the price page to the plans (`?next=plans`).
+- The price page was drawn again in the type and grounds of the other pages (`site/plans.py`, `site/logic/pages/pricing.css`). The numbers and the sums did not change.
+- `site/thumbs.py` holds one drawing for each guide and tool. `why` in `site/logic/compare/*.json` holds the reason, the three rows and what the other does better.
+- `site/logic/open.test.mjs` replaces the test of the invite pages.
+- Side panel: the account menu lay under the tabs. It lies above them now, and a press outside closes it.

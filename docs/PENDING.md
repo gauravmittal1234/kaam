@@ -4,7 +4,7 @@ Things the build cannot do without you. Add to this list during the build; do no
 
 ## Start here (30 December 2026)
 
-Nothing here stops the private testing. It is in the order it matters.
+Rolish opens to everybody on the free plan (decision 922). It is in the order it matters.
 
 **Look at first**
 
@@ -20,10 +20,10 @@ Nothing here stops the private testing. It is in the order it matters.
 - The public job pages (`JOB_PAGES_ENABLED`) are off. Advised: on, after the job boards were read again.
 - The offer for the first 100 companies is off (`FOUNDING_OFFER`), as you asked.
 
-**Before anybody can sign up**
+**Now that anybody can sign up**
 
 3. One person's name, title and contact for complaints, shown publicly (decision 727). It need not be the founder. Then `GRIEVANCE_OFFICER_NAME` and `GRIEVANCE_OFFICER_EMAIL`. Until then the website shows support@rolish.in only, and somebody must read that mailbox.
-4. Paid plans for Supabase (backups, no pausing) and Resend (more than 100 emails a day).
+4. Paid plans for Resend and Supabase. Resend's free plan sends 100 emails a day, 3,000 a month: after that **nobody gets a sign-in code** until the next day. Supabase's has no backups of its own and may pause. Also the daily limit on AI, $5 for everybody together (`AI_DOLLARS_PER_DAY`): about 14 pitches a day at $0.35 each.
 5. Gmail for everybody: a second Google project, then Google's review for reading mail, with a yearly security check by an outside company that costs money. Without it only listed testers can connect Gmail, and each connection ends after 7 days: the present one about 3 January 2027.
 
 **Before real money**
@@ -173,7 +173,7 @@ From the review of phases 2 to 4 (`docs/reviews/04-outreach.md`): decision 105 (
 ## Staff desk and website waitlist (phase 9)
 - [ ] **Say who is staff.** Nobody is yet, so nobody gets an alert. For each person run `npm run staff -- add <email> <name>` in `app/` (against the production database once there is one). The address must not already have a candidate or hiring account: use a work address. Also decide who is on call for the 2-hour and 3-hour group reports.
 - [ ] Alerts and waitlist emails go out the same way as sign-in codes, so they need the email-sending service listed under "Accounts and keys".
-- [ ] **The website has no form today.** It explains private testing and offers sign-in. To open the early-access list, set `COMPANY_LEGAL_NAME` (the registered name), `PRIVACY_CONTACT_EMAIL` (a mailbox somebody reads) and `SITE_URL` for the app and for the website build, get the notice approved, and build the website with `ROLISH_SIGNUPS=open`. The build stops if any of these is missing. The top of `site/build.py` says how.
+- [ ] **The website has no form.** It leads to sign-in, which is open to everybody. To open the early-access list, set `COMPANY_LEGAL_NAME` (the registered name), `PRIVACY_CONTACT_EMAIL` (a mailbox somebody reads) and `SITE_URL` for the app and for the website build, get the notice approved, and build the website with `ROLISH_SIGNUPS=open`. The build stops if any of these is missing. The top of `site/build.py` says how.
 - [ ] **A public contact address at rolish.in.** The founder has a mailbox there. Decide whether the public one is that or a shared name such as `privacy@` or `hello@`. Nothing is shown on the website until then. It comes back in the footer when `PRIVACY_CONTACT_EMAIL` is set.
 - [ ] **Lawyer: review the DRAFT notice beside the form** (`app/src/modules/waitlist/notice.json`). While it is a draft, a public website with the form cannot be built. Questions: is this wording and one tick for "18 or older" and "I agree" enough; must it also be offered in Hindi or other languages; is one year a fair time to keep an entry. When it is approved, change `version` so that it no longer starts with `draft`, and rebuild the website.
 - [ ] Lawyer: leaving the list deletes the whole entry, and with it the proof that the person agreed. Only "an entry was left", with its number, stays. Say if the rules on keeping logs or proof of consent require more than that.
