@@ -159,7 +159,10 @@ async function openNotes(app: Page): Promise<void> {
   await app.goto('/notetaker');
   await expect(async () => {
     await app.reload();
-    await expect(app.getByTestId('notes-row')).toContainText('Ready', { timeout: 2000 });
+    // A hum has no words, and the list says so.
+    await expect(app.getByTestId('notes-row')).toContainText(live ? 'Ready' : 'No notes', {
+      timeout: 2000,
+    });
   }).toPass({ timeout: 120_000 });
   await app.getByTestId('notes-row').getByRole('link').first().click();
   await expect(app.getByText('Deleted. Rolish keeps the words, not the sound')).toBeVisible();
