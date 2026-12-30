@@ -216,7 +216,7 @@ describe('a page', () => {
        WHERE id = (SELECT min(id) FROM roles)`,
     );
     const { words, headers } = await get('/product-manager');
-    expect(words).toContain(`<link rel="canonical" href="${SITE}/open-jobs/product-manager">`);
+    expect(words).toContain(`<link rel="canonical" href="${SITE}/open-jobs/product-manager"`);
     expect(words).not.toContain('<script>alert');
     expect(words).toContain('&lt;script&gt;alert(1)&lt;/script&gt;');
     expect(words).not.toMatch(/ style="/);

@@ -267,7 +267,7 @@ HAS_JOBS = os.environ.get('JOB_PAGES_ENABLED') == '1'
 JOB_NAV = [('/open-jobs', 'Open jobs')] if HAS_JOBS else []
 JOB_FOOT = '<a href="/open-jobs">Open jobs in India</a><a href="/open-jobs/report">Monthly hiring report</a>' if HAS_JOBS else ''
 JOB_LINE = '<a href="/open-jobs">See the jobs open in India today</a>, read from companies’ own job boards.<br>' if HAS_JOBS else ''
-JOB_HOME = '<section class="jobs-l"><div class="wrap"><p class="quiet"><a href="/open-jobs">See the jobs open in India today</a>, by kind of work, city and company, read from the companies’ own job boards. No account needed.</p></div></section>' if HAS_JOBS else ''
+JOB_HOME = '<div class="wrap jobs-l"><p class="quiet"><a href="/open-jobs">See the jobs open in India today</a>, by kind of work, city and company, read from the companies’ own job boards. No account needed.</p></div>' if HAS_JOBS else ''
 def job_shell():
     page('/open-jobs/shell.html', '%TITLE%', '%DESC%', '<!--BODY-->')
     with open(os.path.join(OUT, 'open-jobs/shell.html'), encoding='utf-8') as f: words = f.read()
