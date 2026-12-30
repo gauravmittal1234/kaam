@@ -69,8 +69,8 @@ export function SampleNote() {
         <div>
           <h3>What they asked</h3>
           <Points points={of('question')} transcript={TRANSCRIPT} />
+          <h3 className={phone.wide}>Next steps</h3>
           <div className={phone.wide}>
-            <h3>Next steps</h3>
             <Points points={of('next_step')} transcript={TRANSCRIPT} />
           </div>
         </div>

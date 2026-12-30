@@ -140,10 +140,14 @@ export function UploadPage({
           >
             <Icon name={file ? 'check' : 'upload'} />
             <span>
-              <b>
-                {file ? file.name : 'Choose a file'}
-                {file ? null : <span className={phone.wide}>, or drop it here</span>}
-              </b>
+              {file ? (
+                <b>{file.name}</b>
+              ) : (
+                <>
+                  <b className={phone.wide}>Choose a file, or drop it here</b>
+                  <b className={phone.phone}>Choose a file</b>
+                </>
+              )}
               <span>
                 {file
                   ? `${(file.size / 1024 / 1024).toFixed(1)} MB. Press to choose another`
