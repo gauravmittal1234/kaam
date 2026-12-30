@@ -112,11 +112,11 @@ export function shownOf(destination: PayoutDestination): string {
   return `••••${name.length > 4 ? name.slice(-2) : ''}@${bank}`.slice(0, 40);
 }
 
-const use = (userId: number) => ({ purpose: 'insider.payout', userId });
+const boundTo = (userId: number) => ({ purpose: 'insider.payout', userId });
 const seal = (userId: number, destination: PayoutDestination) =>
-  sealToken(getConfig().tokenKeys, JSON.stringify(destination), use(userId));
+  sealToken(getConfig().tokenKeys, JSON.stringify(destination), boundTo(userId));
 function open(userId: number, sealed: string): PayoutDestination | null {
-  const text = openToken(getConfig().tokenKeys, sealed, use(userId));
+  const text = openToken(getConfig().tokenKeys, sealed, boundTo(userId));
   return text === null ? null : (JSON.parse(text) as PayoutDestination);
 }
 

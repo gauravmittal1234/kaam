@@ -255,7 +255,7 @@ test.describe('Insider sessions', () => {
     await page.reload();
     await expect(page.getByLabel('Your notes')).toHaveValue('');
 
-    // The insider says where the money goes, and it goes on Monday.
+    // The insider says where the money goes, and it is sent.
     await page.goto('/insiders/offer');
     await expect(page.getByTestId('payout-balance')).toHaveText('₹420');
     await page.getByRole('link', { name: 'Earnings and payouts' }).click();
@@ -273,7 +273,7 @@ test.describe('Insider sessions', () => {
     await expect(page.getByTestId('payout-to')).toHaveText('••••9012');
     await expect(page.locator('body')).not.toContainText('123456789012');
     await expectNoSidewaysScroll(page);
-    script('scripts/e2e-insiders.ts', 'payday');
+    script('scripts/e2e-insiders.ts', 'pay-out');
     await page.reload();
     await expect(page.getByTestId('payout-balance')).toHaveText('₹0');
     await expect(page.getByTestId('statement')).toContainText('Sent to you');

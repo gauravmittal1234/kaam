@@ -245,7 +245,8 @@ describe('a payout', () => {
       hours(1, SETTLED),
     ]);
     const erase = eraseSteps().find(([name]) => name === 'insiders')![1];
-    await erase({ userId: w.ira, email: 'ira@candidates.example', closedAt: hours(1, SETTLED) });
+    const closedAt = hours(1, SETTLED);
+    await erase({ userId: w.ira, kind: 'candidate', email: null, closedAt, now: closedAt });
     expect(await payouts()).toMatchObject([{ status: 'sent', sealed: null }]);
     const { rows } = await getPool().query('SELECT 1 FROM insider_payout_details');
     expect(rows).toEqual([]);
