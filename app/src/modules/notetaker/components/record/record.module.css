@@ -362,7 +362,7 @@
   background: var(--red);
 }
 .clock {
-  font: 600 48px/52px var(--disp);
+  font: 600 44px/48px var(--disp);
   letter-spacing: -0.03em;
   font-variant-numeric: tabular-nums;
   color: var(--ink);
@@ -760,8 +760,8 @@
     align-items: center;
   }
   .clock {
-    font-size: 40px;
-    line-height: 44px;
+    font-size: 36px;
+    line-height: 40px;
   }
   .lane {
     grid-template-columns: 56px minmax(0, 1fr);
