@@ -1,4 +1,4 @@
-export { ExperiencePart, FilterBar, SortMenu, WherePart, type Choices } from './FilterBar';
+export { FilterBar, SortMenu, type Choices } from './FilterBar';
 export { JobRow, type OwnVerdict } from './JobRow';
 export { JobsHead, WaysIn, type JobsPlace } from './JobsHead';
 export { FollowedNews } from './FollowedNews';

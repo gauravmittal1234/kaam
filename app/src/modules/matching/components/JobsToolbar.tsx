@@ -2,17 +2,23 @@
 
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useOptimistic, useState, useTransition, type FormEvent, type ReactNode } from 'react';
+import { useOptimistic, useTransition, type FormEvent, type ReactNode } from 'react';
+import { countMatchesAction } from '@/app/actions/matches';
+import { reach } from '@/components/forms';
 import {
-  Button,
   ChipLink,
   DeckRow,
-  Drawer,
   Field,
+  FilterRow,
   Icon,
   Segmented,
   Sideways,
+  SortPill,
   Strip,
+  type FilterGroup,
+  type Filtering,
+  type FilterPart,
+  type Picked,
 } from '@/components/ui';
 import phone from '@/components/ui/phone.module.css';
 import { ENGAGEMENT_LABEL, ENGAGEMENTS } from '@/lib/engagement';
@@ -49,11 +55,109 @@ export interface FilterChoices {
   industries: readonly string[];
 }
 
+const SORT: FilterGroup = {
+  key: 'sort',
+  legend: 'Sort by',
+  kind: 'one',
+  usual: [DEFAULT_FILTERS.sort],
+  isFixed: true,
+  hasNoCounts: true,
+  options: [
+    { value: 'best', label: 'Best fit' },
+    { value: 'newest', label: 'Newest' },
+  ],
+};
+/** Everything the filters hold, by the name it is counted under. */
+const ONE_OF = ['city', 'engagement', 'industry', 'fundingStage', 'companySize'] as const;
+const toPicked = (filters: MatchFilters): Picked => ({
+  ...Object.fromEntries(ONE_OF.map((key) => [key, filters[key] === null ? [] : [filters[key]]])),
+  remoteOnly: filters.remoteOnly ? ['true'] : [],
+  postedWithinDays: filters.postedWithinDays === null ? [] : [String(filters.postedWithinDays)],
+  sort: [filters.sort],
+});
+const fromPicked = (picked: Picked, filters: MatchFilters): MatchFilters => ({
+  ...filters,
+  ...Object.fromEntries(ONE_OF.map((key) => [key, picked[key]?.[0] ?? null])),
+  remoteOnly: Boolean(picked.remoteOnly?.length),
+  postedWithinDays: picked.postedWithinDays?.[0] ? Number(picked.postedWithinDays[0]) : null,
+  sort: picked.sort?.[0] === 'newest' ? 'newest' : 'best',
+  page: 1,
+});
+const plain = (values: readonly string[]) => values.map((value) => ({ value, label: value }));
+
+const partsOf = (choices: FilterChoices): FilterPart[] => [
+  {
+    name: 'Place',
+    groups: [
+      {
+        key: 'remoteOnly',
+        legend: 'From home',
+        kind: 'many',
+        options: [{ value: 'true', label: 'Remote only', short: 'Remote' }],
+      },
+      { key: 'city', legend: 'City', kind: 'one', any: 'Any city' },
+    ],
+  },
+  {
+    name: 'Date posted',
+    groups: [
+      {
+        key: 'postedWithinDays',
+        legend: 'Date posted',
+        kind: 'one',
+        any: 'Any time',
+        options: POSTED_WITHIN_DAYS.map((days) => ({
+          value: String(days),
+          label: `Last ${days} days`,
+        })),
+      },
+    ],
+  },
+  {
+    name: 'Kind of work',
+    isTucked: true,
+    groups: [
+      {
+        key: 'engagement',
+        legend: 'Kind of work',
+        kind: 'one',
+        any: 'Any kind',
+        options: ENGAGEMENTS.map((kind) => ({ value: kind, label: ENGAGEMENT_LABEL[kind] })),
+      },
+    ],
+  },
+  {
+    name: 'Company',
+    note: 'Roles are left out when their posting or company does not say this.',
+    groups: [
+      { key: 'industry', legend: 'Industry', kind: 'one', any: 'Any industry' },
+      {
+        key: 'fundingStage',
+        legend: 'Stage',
+        kind: 'one',
+        any: 'Any stage',
+        options: plain(choices.fundingStages),
+      },
+      {
+        key: 'companySize',
+        legend: 'People',
+        kind: 'one',
+        any: 'Any size',
+        options: choices.companySizes.map((value) => ({
+          value,
+          label: value,
+          short: `${value} people`,
+        })),
+      },
+    ],
+  },
+];
+
 /**
- * Which jobs: the four lists, a search (on a phone among the filters), and one button for every
- * filter. The choices are kept
- * in the address, so a filtered list can be bookmarked; they describe roles and companies, and
- * nothing personal goes there. The search works before scripts have loaded.
+ * Which jobs: what the list is made from with the filters beside it, then the four lists, a search
+ * (on a phone among the filters) and the order. The choices are kept in the address, so a filtered
+ * list can be bookmarked; they describe roles and companies, and nothing personal goes there. The
+ * search works before scripts have loaded.
  */
 export function JobsToolbar({
   filters,
@@ -76,13 +180,12 @@ export function JobsToolbar({
   wishes: ReactNode;
 }) {
   const router = useRouter();
-  const [isOpen, setIsOpen] = useState(false);
   const find = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     go({ search: String(new FormData(event.currentTarget).get('q') ?? '').trim() });
   };
   const [isPending, start] = useTransition();
-  // What was pressed shows at once; the list follows.
+  // What was applied shows at once; the list follows.
   const [shown, setShown] = useOptimistic(filters);
   const go = (change: Partial<MatchFilters>) => {
     const next = { ...shown, ...change, page: 1 };
@@ -95,27 +198,39 @@ export function JobsToolbar({
   const isSorted = filters.sort !== DEFAULT_FILTERS.sort;
   const setCount = isOn.length + (isSorted ? 1 : 0);
   const isNarrowed = isOn.length > 0 || filters.search !== '';
-  const facet = (key: keyof FacetCounts) => counts[key];
+  const filtering: Filtering = {
+    picked: toPicked(shown),
+    counts,
+    total,
+    noun: ['job', 'jobs'],
+    isPending,
+    countFor: async (next) => {
+      const found = await reach(() =>
+        countMatchesAction(filtersToQuery(fromPicked(next, shown))),
+      );
+      return found.ok ? found : null;
+    },
+    onApply: (next) => go(fromPicked(next, shown)),
+  };
 
   return (
     <div className={styles.toolbar} data-busy={isPending || undefined}>
       <DeckRow className={styles.bar}>
         <div className={styles.wishes}>{wishes}</div>
-        <Button
-          className={styles.filters}
-          aria-haspopup="dialog"
-          aria-expanded={isOpen}
-          onClick={() => setIsOpen(true)}
-        >
-          <Icon name="sliders" size="sm" />
-          <span className={styles.word}>Filters</span>
-          {setCount > 0 ? (
-            <span className={styles.setCount}>
-              {setCount}
-              <span className="visually-hidden"> set</span>
-            </span>
-          ) : null}
-        </Button>
+        <FilterRow label="Filters" parts={partsOf(choices)} sort={SORT} filtering={filtering}>
+          {/* A phone has one magnifier, in the top bar, for every job. This list is narrowed here. */}
+          <form role="search" className={phone.phone} onSubmit={find}>
+            <Field
+              key={filters.search}
+              label="Role or company"
+              name="q"
+              type="search"
+              enterKeyHint="search"
+              defaultValue={filters.search}
+              maxLength={80}
+            />
+          </form>
+        </FilterRow>
       </DeckRow>
       <Strip className={styles.views}>
         <label className={styles.viewMenu}>
@@ -159,6 +274,7 @@ export function JobsToolbar({
               ) : null}
               {isSorted ? (
                 <On
+                  isInPill
                   label="Newest first"
                   href={`/matches${filtersToQuery(filters, { sort: 'best', page: 1 })}`}
                 />
@@ -166,11 +282,12 @@ export function JobsToolbar({
               {isOn.map((each) => (
                 <On
                   key={each.facet}
+                  isInPill={each.facet !== 'engagement'}
                   label={each.label}
                   href={`/matches${filtersToQuery(filters, withoutFacet(each.facet))}`}
                 />
               ))}
-              <li>
+              <li data-in-pill={(isOn.length < 2 && !filters.search) || undefined}>
                 <Link href={clear} scroll={false} className={styles.clear}>
                   Clear
                 </Link>
@@ -207,194 +324,17 @@ export function JobsToolbar({
             Search
           </button>
         </form>
+        <SortPill sort={SORT} filtering={filtering} />
       </Strip>
-      <Drawer
-        title="Filters"
-        isOpen={isOpen}
-        onClose={() => setIsOpen(false)}
-        actions={
-          <>
-            <Button variant="primary" busy={isPending} onClick={() => setIsOpen(false)}>
-              {total === 0
-                ? 'No jobs fit'
-                : `Show ${total.toLocaleString('en-IN')} ${total === 1 ? 'job' : 'jobs'}`}
-            </Button>
-            <Button
-              variant="quiet"
-              disabled={setCount === 0}
-              onClick={() => go({ ...DEFAULT_FILTERS, view: filters.view, search: filters.search })}
-            >
-              Clear all
-            </Button>
-          </>
-        }
-      >
-        <div className={styles.sheet}>
-          {/* A phone has one magnifier, in the top bar, for every job. This list is narrowed here. */}
-          <form role="search" className={phone.phone} onSubmit={find}>
-            <Field
-              key={filters.search}
-              label="Role or company"
-              name="q"
-              type="search"
-              enterKeyHint="search"
-              defaultValue={filters.search}
-              maxLength={80}
-            />
-          </form>
-          <Chips legend="Sort by">
-            {(['best', 'newest'] as const).map((sort) => (
-              <Chip
-                key={sort}
-                name="sort"
-                label={sort === 'best' ? 'Best fit first' : 'Newest first'}
-                isOn={shown.sort === sort}
-                onPick={() => go({ sort })}
-              />
-            ))}
-          </Chips>
-          <Pick
-            legend="City"
-            any="Any city"
-            value={shown.city}
-            options={choices.cities.map((city) => ({ value: city, label: city }))}
-            counts={facet('city')}
-            onPick={(city) => go({ city })}
-          />
-          <Chips legend="Remote">
-            <Chip
-              name="remote"
-              type="checkbox"
-              label="Remote only"
-              count={facet('remoteOnly').true ?? 0}
-              isOn={shown.remoteOnly}
-              onPick={() => go({ remoteOnly: !shown.remoteOnly })}
-            />
-          </Chips>
-          <Pick
-            legend="Posted within"
-            any="Any date"
-            value={shown.postedWithinDays === null ? null : String(shown.postedWithinDays)}
-            options={POSTED_WITHIN_DAYS.map((days) => ({
-              value: String(days),
-              label: `${days} days`,
-            }))}
-            counts={facet('postedWithinDays')}
-            onPick={(days) => go({ postedWithinDays: days === null ? null : Number(days) })}
-          />
-          <Pick
-            legend="Kind of work"
-            any="Any kind"
-            value={shown.engagement}
-            options={ENGAGEMENTS.map((kind) => ({ value: kind, label: ENGAGEMENT_LABEL[kind] }))}
-            counts={facet('engagement')}
-            onPick={(engagement) => go({ engagement })}
-          />
-          <Pick
-            legend="Industry"
-            any="Any industry"
-            value={shown.industry}
-            options={choices.industries.map((value) => ({ value, label: value }))}
-            counts={facet('industry')}
-            onPick={(industry) => go({ industry })}
-          />
-          <Pick
-            legend="Company stage"
-            any="Any stage"
-            value={shown.fundingStage}
-            options={choices.fundingStages.map((value) => ({ value, label: value }))}
-            counts={facet('fundingStage')}
-            onPick={(fundingStage) => go({ fundingStage })}
-          />
-          <Pick
-            legend="Company size"
-            any="Any size"
-            value={shown.companySize}
-            options={choices.companySizes.map((value) => ({ value, label: `${value} people` }))}
-            counts={facet('companySize')}
-            onPick={(companySize) => go({ companySize })}
-          />
-          <p className={styles.note}>
-            Roles are left out when their posting or company does not say this.
-          </p>
-        </div>
-      </Drawer>
     </div>
   );
 }
 
-function On({ label, href }: { label: string; href: string }) {
+/** One that is on, with a way off. With room its own pill says it, when it has one. */
+function On({ label, href, isInPill }: { label: string; href: string; isInPill?: boolean }) {
   return (
-    <li>
+    <li data-in-pill={isInPill || undefined}>
       <ChipLink isOn label={label} href={href} />
     </li>
-  );
-}
-
-function Chips({ legend, children }: { legend: string; children: ReactNode }) {
-  return (
-    <fieldset className={styles.group}>
-      <legend>{legend}</legend>
-      <div>{children}</div>
-    </fieldset>
-  );
-}
-
-function Chip({
-  name,
-  type = 'radio',
-  label,
-  count,
-  isOn,
-  onPick,
-}: {
-  name: string;
-  type?: 'radio' | 'checkbox';
-  label: string;
-  count?: number;
-  isOn: boolean;
-  onPick: () => void;
-}) {
-  return (
-    <label className={styles.chip}>
-      <input type={type} name={name} checked={isOn} onChange={onPick} />
-      <span>{label}</span>
-      {count === undefined ? null : <b>{count.toLocaleString('en-IN')}</b>}
-    </label>
-  );
-}
-
-/** One of several. A choice that would leave nothing is not offered, unless it is the one on. */
-function Pick<Value extends string>({
-  legend,
-  any,
-  value,
-  options,
-  counts,
-  onPick,
-}: {
-  legend: string;
-  any: string;
-  value: Value | null;
-  options: { value: Value; label: string }[];
-  counts: Record<string, number>;
-  onPick: (value: Value | null) => void;
-}) {
-  const offered = options.filter((option) => counts[option.value] || option.value === value);
-  if (offered.length === 0) return null;
-  return (
-    <Chips legend={legend}>
-      <Chip name={legend} label={any} isOn={value === null} onPick={() => onPick(null)} />
-      {offered.map((option) => (
-        <Chip
-          key={option.value}
-          name={legend}
-          label={option.label}
-          count={counts[option.value] ?? 0}
-          isOn={option.value === value}
-          onPick={() => onPick(option.value)}
-        />
-      ))}
-    </Chips>
   );
 }

@@ -48,12 +48,15 @@ const WHEN: Record<EmailEvery, string> = {
 export function SaveSearch({
   query,
   suggested,
+  isPill,
   label = 'Save search',
   startsWith = 'off',
   variant = 'outline',
 }: {
   query: string;
   suggested: string;
+  /** In the line over the list, beside the other pills. */
+  isPill?: boolean;
   label?: string;
   /** What the choice of email starts at. Only where the button itself speaks of an email. */
   startsWith?: EmailEvery;
@@ -79,7 +82,12 @@ export function SaveSearch({
     );
   return (
     <>
-      <Button size="sm" variant={variant} onClick={open}>
+      <Button
+        size="sm"
+        variant={variant}
+        className={isPill ? styles.save : undefined}
+        onClick={open}
+      >
         <Icon name="bookmark" size="sm" />
         {label}
       </Button>
@@ -143,8 +151,8 @@ function EmailChoice({
 }
 
 /**
- * Kept searches, each with what is new, and one more button to look after them. With room they
- * are a menu under one button; on a phone a row of buttons.
+ * What they keep: searches, each with what is new, and the companies they follow. With room one
+ * pill with a panel under it; on a phone the searches are a row of buttons.
  */
 export function KeptSearches({
   searches,
@@ -164,24 +172,31 @@ export function KeptSearches({
   useEffect(() => {
     if (currentId !== null) void reach(() => lookedAtSearchAction(currentId));
   }, [currentId]);
-  if (searches.length === 0 && followedCount === 0) return null;
   const isKept = searches.length > 0;
+  const hasAny = isKept || followedCount > 0;
   const fresh = searches.reduce(
     (sum, { newCount, isPaused }) => sum + (isPaused ? 0 : newCount),
     0,
   );
+  const hide = () => document.getElementById(id)?.hidePopover?.();
   const close = () => {
     setOpen(false);
-    // What opened it was in the menu, which is closed by now: the button of the menu takes over.
+    // What opened it was in the panel, which is closed by now: the pill takes the keyboard.
     requestAnimationFrame(() => {
       if (document.activeElement === document.body) button.current?.focus();
     });
   };
   return (
     <>
-      <button ref={button} type="button" popoverTarget={id} className={styles.open}>
-        <Icon name={isKept ? 'bookmark' : 'bell'} size="sm" />
-        {isKept ? 'Your searches' : 'Alerts'}
+      <button
+        ref={button}
+        type="button"
+        popoverTarget={id}
+        aria-haspopup="dialog"
+        className={styles.open}
+      >
+        <Icon name="bookmark" size="sm" />
+        Saved
         {fresh > 0 ? <b>{fresh.toLocaleString('en-IN')} new</b> : null}
         <Icon name="down" size="sm" />
       </button>
@@ -189,35 +204,60 @@ export function KeptSearches({
         id={id}
         popover="auto"
         className={styles.kept}
-        aria-label="Your searches"
+        aria-label="Saved"
         data-kept={isKept || undefined}
+        data-empty={!hasAny || undefined}
       >
-        <h2>{isKept ? 'Your searches' : 'Companies you follow'}</h2>
-        <ul>
-          {searches
-            .filter((search) => !search.isPaused)
-            .map((search) => (
-              <li key={search.id}>
-                <Link
-                  href={search.href}
-                  scroll={false}
-                  aria-current={search.id === currentId ? 'true' : undefined}
-                  onClick={() => document.getElementById(id)?.hidePopover?.()}
-                >
-                  <span>{search.name}</span>
-                  {search.newCount > 0 ? (
-                    <b>{search.newCount.toLocaleString('en-IN')} new</b>
-                  ) : (
-                    <small>{search.total.toLocaleString('en-IN')}</small>
-                  )}
-                </Link>
-              </li>
-            ))}
-        </ul>
-        <Button size="sm" variant="ghost" aria-haspopup="dialog" onClick={() => setOpen(true)}>
-          <Icon name="bell" size="sm" />
-          <span className={styles.word}>Manage</span>
-        </Button>
+        <h2>Your searches</h2>
+        {isKept ? (
+          <ul>
+            {searches
+              .filter((search) => !search.isPaused)
+              .map((search) => (
+                <li key={search.id}>
+                  <Link
+                    href={search.href}
+                    scroll={false}
+                    aria-current={search.id === currentId ? 'true' : undefined}
+                    onClick={hide}
+                  >
+                    <span>{search.name}</span>
+                    {search.newCount > 0 ? (
+                      <b>{search.newCount.toLocaleString('en-IN')} new</b>
+                    ) : (
+                      <small>{search.total.toLocaleString('en-IN')}</small>
+                    )}
+                  </Link>
+                </li>
+              ))}
+          </ul>
+        ) : (
+          <p>Save a search, and it is here with how many jobs are new.</p>
+        )}
+        {followedCount > 0 ? (
+          <div className={styles.followed}>
+            <h2>Companies you follow</h2>
+            <Link href="/jobs?followed=1" scroll={false} onClick={hide}>
+              <Icon name="briefcase" size="sm" />
+              <span>Their open jobs</span>
+              <small>{followedCount === 1 ? '1 company' : `${followedCount} companies`}</small>
+            </Link>
+          </div>
+        ) : null}
+        {hasAny ? (
+          <footer>
+            <Button
+              size="sm"
+              variant="tonal"
+              aria-haspopup="dialog"
+              aria-label="Edit searches and emails"
+              onClick={() => setOpen(true)}
+            >
+              <Icon name="bell" size="sm" />
+              <span className={styles.word}>Edit searches and emails</span>
+            </Button>
+          </footer>
+        ) : null}
       </section>
       <Drawer title="Your searches and alerts" isOpen={isOpen} onClose={close}>
         <div className={styles.manage}>

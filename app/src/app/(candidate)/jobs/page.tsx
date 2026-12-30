@@ -29,7 +29,6 @@ import {
   type Viewer,
 } from '@/modules/job-search';
 import {
-  ExperiencePart,
   FilterBar,
   JobRow,
   JobsHead,
@@ -40,18 +39,15 @@ import {
   SortMenu,
   UpdateSearch,
   WaysIn,
-  WherePart,
   type OwnVerdict,
 } from '@/modules/job-search/components';
 import {
   FAMILY_LABEL,
   filtersOn,
-  JOB_SORTS,
   NO_FILTERS,
   readFilters,
   fromQuery,
   searchOf,
-  SORT_LABEL,
   toQuery,
   type JobFilters,
   type OnFilter,
@@ -122,7 +118,6 @@ export default async function AllJobsPage({
   const paneHref = (id: number) => `/jobs${query}${query ? '&' : '?'}role=${id}`;
   const search = searchOf(filters);
   const isPlain = search === '';
-  const sorts = JOB_SORTS.map((value) => ({ value, label: SORT_LABEL[value] }));
   const levels = LEVEL_NAMES.map((name, level) => ({ value: String(level), label: name }));
   // The words stand in the search itself.
   const chips = on.filter((each) => each.key !== 'q');
@@ -133,36 +128,17 @@ export default async function AllJobsPage({
       <Stack className={phone.sections}>
         <JobsHead current="all" actions={<WaysIn />} />
         <DeckRow className={styles.finder}>
-          <SearchBar filters={filters}>
-            <WherePart filters={filters} counts={found.counts} />
-            <ExperiencePart filters={filters} counts={found.counts} levels={levels} />
-          </SearchBar>
+          <SearchBar filters={filters} />
           <FilterBar
             filters={filters}
             counts={found.counts}
             total={found.total}
-            on={on}
             choices={{
               companies: [...names].map(([value, name]) => ({ value, label: name })),
               levels,
               stages: FUNDING_STAGES,
               sizes: COMPANY_SIZE_BANDS,
             }}
-            sorts={sorts}
-          />
-          <KeptSearches
-            searches={searches.map((each) => ({
-              id: each.id,
-              name: each.name,
-              href: `/jobs${toQuery(fromQuery(each.query), { saved: each.id })}`,
-              email: each.email,
-              isPaused: each.isPaused,
-              newCount: each.newCount,
-              total: each.total,
-            }))}
-            currentId={kept?.id ?? null}
-            followEmail={followEmail}
-            followedCount={viewer.followed.size}
           />
         </DeckRow>
 
@@ -182,7 +158,8 @@ export default async function AllJobsPage({
             {chips.length > 0 ? (
               <ul className={styles.on} aria-label="Filters that are on">
                 {chips.map((each) => (
-                  <li key={each.key}>
+                  // With room its own pill says it. One of a skill is among all the filters.
+                  <li key={each.key} data-in-pill={!each.key.startsWith('skill:') || undefined}>
                     <ChipLink
                       isOn
                       href={`/jobs${toQuery(filters, { ...each.without, page: 1 })}`}
@@ -191,7 +168,7 @@ export default async function AllJobsPage({
                   </li>
                 ))}
                 {chips.length > 1 ? (
-                  <li>
+                  <li data-in-pill>
                     <Link
                       href={`/jobs${toQuery({
                         ...NO_FILTERS,
@@ -216,10 +193,26 @@ export default async function AllJobsPage({
               <UpdateSearch id={kept.id} name={kept.name} query={search} />
             ) : null}
             {!isPlain && found.total > 0 && !searches.some((each) => each.query === search) ? (
-              <SaveSearch query={search} suggested={describeSearch(filters, label.company)} />
+              <SaveSearch isPill query={search} suggested={describeSearch(filters, label.company)} />
             ) : null}
-            <SortMenu filters={filters} options={sorts} />
           </div>
+        <div className={styles.keptRow}>
+          <KeptSearches
+            searches={searches.map((each) => ({
+              id: each.id,
+              name: each.name,
+              href: `/jobs${toQuery(fromQuery(each.query), { saved: each.id })}`,
+              email: each.email,
+              isPaused: each.isPaused,
+              newCount: each.newCount,
+              total: each.total,
+            }))}
+            currentId={kept?.id ?? null}
+            followEmail={followEmail}
+            followedCount={viewer.followed.size}
+          />
+        </div>
+          <SortMenu filters={filters} counts={found.counts} total={found.total} />
         </Strip>
 
         {found.isWidened ? (

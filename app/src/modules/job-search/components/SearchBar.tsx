@@ -8,11 +8,10 @@ import {
   useState,
   useTransition,
   type KeyboardEvent,
-  type ReactNode,
 } from 'react';
 import { suggestJobsAction } from '@/app/actions/jobs';
 import { reach } from '@/components/forms';
-import { barClass, Button, Icon, type IconName } from '@/components/ui';
+import { barClass, Icon, type IconName } from '@/components/ui';
 import { shownName } from '@/lib/shown-name';
 import { toQuery, type JobFilters } from '../filters';
 import type { Suggestion } from '../search';
@@ -30,14 +29,7 @@ const WAIT_MS = 140;
  * The search over all jobs. While typing it offers titles, companies and skills that are really
  * among the open jobs, each with how many. It is a plain form underneath, and works as one.
  */
-export function SearchBar({
-  filters,
-  children,
-}: {
-  filters: JobFilters;
-  /** What else the bar asks, between the words and the button: `BarPart`s. */
-  children?: ReactNode;
-}) {
+export function SearchBar({ filters }: { filters: JobFilters }) {
   const router = useRouter();
   const id = useId();
   const box = useRef<HTMLFormElement>(null);
@@ -132,8 +124,7 @@ export function SearchBar({
         go({ q: typed.trim() });
       }}
       onBlur={(event) => {
-        const next = event.relatedTarget;
-        if (!event.currentTarget.contains(next) || next?.closest('[data-bar-part]')) setOpen(false);
+        if (!event.currentTarget.contains(event.relatedTarget)) setOpen(false);
       }}
     >
       {rest.map(([name, value], index) => (
@@ -180,10 +171,9 @@ export function SearchBar({
       ) : (
         <kbd aria-hidden="true">/</kbd>
       )}
-      {children}
-      <Button type="submit" variant="primary" busy={isPending}>
-        Search
-      </Button>
+      <button type="submit" className={styles.go} aria-label="Search">
+        <Icon name="search" size="sm" />
+      </button>
       <ul id={`${id}list`} role="listbox" aria-label="Suggestions" hidden={shown.length === 0}>
         {shown.map((one, index) => (
           <li
