@@ -26,12 +26,25 @@ export function Tucked({
 }) {
   const [isOpen, setIsOpen] = useState(false);
   const root = useRef<HTMLDivElement>(null);
+  const things = useRef<HTMLDivElement>(null);
   const id = useId();
+
+  // On a phone a sheet from the foot, above everything else on the screen.
+  useEffect(() => {
+    const sheet = things.current;
+    if (!isOpen || !sheet?.showPopover) return;
+    sheet.showPopover();
+    return () => sheet.hidePopover();
+  }, [isOpen]);
 
   useEffect(() => {
     if (!isOpen) return;
     const onPointer = (event: PointerEvent) => {
-      if (!root.current?.contains(event.target as Node) && !isInDialog(event.target)) {
+      const isBeside = event.target === things.current;
+      if (
+        isBeside ||
+        (!root.current?.contains(event.target as Node) && !isInDialog(event.target))
+      ) {
         setIsOpen(false);
       }
     };
@@ -53,6 +66,7 @@ export function Tucked({
       ref={root}
       className={styles.root}
       data-open={isOpen || undefined}
+      data-tucked
       onBlur={(event) => {
         const next = event.relatedTarget;
         if (next && !root.current?.contains(next) && !isInDialog(next)) setIsOpen(false);
@@ -69,8 +83,8 @@ export function Tucked({
           <Icon name={icon} />
         </Button>
       </div>
-      <div id={id} className={styles.things}>
-        {children}
+      <div ref={things} id={id} popover="manual" className={styles.things}>
+        <div className={styles.sheet}>{children}</div>
       </div>
     </div>
   );

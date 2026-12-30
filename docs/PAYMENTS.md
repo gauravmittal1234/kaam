@@ -139,3 +139,7 @@ Paid with Razorpay's own test card on its page, came back signed, session booked
 full ₹1,500 refund was processed. Wrong code and "Cancel payment" both came back with nothing
 booked and the time still held. The page works although we send no name, email or phone. Not
 tried: notices to a public address, UPI, real money
+
+  Seen again on 30 December 2026 with a pass (test mode, simulated bank): order, payment, receipt and
+  the pass itself worked; the refund was approved, and Razorpay refused it for want of balance. The
+  buyer read "we are sending it now", staff saw the reason, and the worker kept trying.
