@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import { BackLink, ButtonLink, Stack, StatusPage } from '@/components/ui';
+import phone from '@/components/ui/phone.module.css';
 import { requirePageUser } from '@/lib/auth';
 import { getSharedRole } from '@/modules/hiring';
 import { getMatchOrScore } from '@/modules/matching';
@@ -58,7 +59,7 @@ export default async function RolePage({ params }: Props) {
   }
   return (
     <MatchActionsProvider>
-      <Stack>
+      <Stack className={phone.sections}>
         <BackLink href="/matches" label="Jobs for you" />
         {detail}
       </Stack>

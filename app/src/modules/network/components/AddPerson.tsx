@@ -1,7 +1,7 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
-import { useState, useTransition } from 'react';
+import { useState, useTransition, type ReactNode } from 'react';
 import { addKnownPersonAction } from '@/app/actions/network';
 import { reach } from '@/components/forms';
 import {
@@ -47,7 +47,7 @@ export function AddPerson({
   variant = 'outline',
   size = 'sm',
 }: {
-  label?: string;
+  label?: ReactNode;
   /** Said after the label to a screen reader, where several buttons say the same. */
   about?: string;
   /** Filled in when the button stands at one company. */

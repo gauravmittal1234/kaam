@@ -1,4 +1,6 @@
-import { Card } from '@/components/ui';
+import type { ReactNode } from 'react';
+import { Card, Said } from '@/components/ui';
+import phone from '@/components/ui/phone.module.css';
 import { shownName } from '@/lib/shown-name';
 import { linkTo, placesOf, writeForward, type KnownPeople } from '@/modules/network';
 import { AddPerson, KnownPeopleCard, wordStyles as styles } from '@/modules/network/components';
@@ -21,7 +23,7 @@ export async function WordIn({
   if (known.companyKey === null || (known.total === 0 && !role.isOpen)) return null;
   const places = placesOf(await getConfirmedProfile(userId));
   const link = linkTo(role.companyName, places);
-  const add = (label: string) => (
+  const add = (label: ReactNode) => (
     <AddPerson
       label={label}
       about={`at ${shownName(role.companyName)}`}
@@ -35,13 +37,17 @@ export async function WordIn({
       <Card className={styles.nobody} data-testid="word-in">
         <div>
           <h2>Know someone at {shownName(role.companyName)}?</h2>
-          <p>
+          <p className={phone.wide}>
             {link
               ? `${link.kind === 'worked' ? 'You worked' : 'You studied'} here. Add someone from then, and a note they can pass on is ready.`
               : 'Add them, and a note they can pass on is ready.'}
           </p>
         </div>
-        {add('Add them')}
+        {add(
+          <span>
+            Add<Said> them</Said>
+          </span>,
+        )}
       </Card>
     );
   }

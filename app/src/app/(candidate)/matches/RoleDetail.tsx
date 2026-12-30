@@ -14,6 +14,9 @@ import {
   Popover,
   RangeBar,
   TipSlot,
+  Said,
+  Short,
+  Wide,
 } from '@/components/ui';
 import { Fit } from '@/components/job-card';
 import { workText } from '@/lib/engagement';
@@ -32,7 +35,6 @@ import {
   evidencePairs,
   getMatchOrScore,
   postingSections,
-  workLine,
   type EvidencePair,
   type MatchDetail,
   type MatchReason,
@@ -194,7 +196,6 @@ export async function RoleDetail({
   const typed = role.provider === 'kaam' ? splitPosted(role.descriptionText) : null;
   const words = typed?.description ?? role.descriptionText;
   const sections = postingSections(words);
-  const work = workLine(words);
   const asked = [
     { label: 'Experience', value: typed?.experience },
     { label: 'Skills', value: typed?.skills.join(', ') },
@@ -292,7 +293,8 @@ export async function RoleDetail({
       label={
         <>
           <Icon name="rupee" size="sm" />
-          {pay.range ? 'What similar roles pay' : 'More about the pay'}
+          <Said>{pay.range ? 'What similar roles pay' : 'More about the pay'}</Said>
+          <Icon name="next" />
         </>
       }
       title="Pay"
@@ -385,9 +387,15 @@ export async function RoleDetail({
       </div>
     ) : null;
   const postedText = `${postedWhen(role.postedAt, now)}${isOldPosting(role.postedAt, now) ? ', may be filled' : ''}`;
-  const when = isAdded
-    ? `Added ${formatDay(role.firstSeenAt)}`
-    : `${role.provider === 'kaam' ? 'Posted on Rolish' : 'Posted'} ${postedText.charAt(0).toLowerCase()}${postedText.slice(1)}`;
+  const when = isAdded ? (
+    `Added ${formatDay(role.firstSeenAt)}`
+  ) : (
+    <>
+      {/* Where it was posted is behind the sign beside it. */}
+      <Wide>{role.provider === 'kaam' ? 'Posted on Rolish ' : 'Posted '}</Wide>
+      {postedText.charAt(0).toLowerCase() + postedText.slice(1)}
+    </>
+  );
   // On a scale only where there is something to hold it against: similar roles, in the same terms.
   const scale =
     pay?.posted?.currency === 'INR' &&
@@ -472,7 +480,7 @@ export async function RoleDetail({
     ) : null;
 
   const hero = (
-    <header className={own.hero} data-pane={inPane || undefined}>
+    <header className={own.hero} data-pane={inPane || undefined} data-edge={!inPane || undefined}>
       <div className={own.top}>
         <CompanyMark name={role.companyName} size={inPane ? 'lg' : 'xl'} logo={logo} />
         <div className={own.who}>
@@ -482,7 +490,9 @@ export async function RoleDetail({
             <ExampleTag of={role.companyName} />
           </p>
           <div className={own.meta} data-testid="role-meta">
-            <span>{[where, kindOfWork, when, null].filter(Boolean).join(' · ')}</span>
+            <span>
+              {[where, kindOfWork].filter(Boolean).join(' · ')} · {when}
+            </span>
             {sources}
           </div>
           {inPane ? null : knownLink}
@@ -502,12 +512,6 @@ export async function RoleDetail({
         </div>
         {actions}
       </div>
-      {/* A phone shows the head alone at first: one line of what the job is goes with it. */}
-      {work && !inPane ? (
-        <p className={own.work} data-testid="work-line">
-          <b>The work</b> {work}
-        </p>
-      ) : null}
       {pitchButton ? <TipSlot id="job-pitch" /> : null}
       {scale && !inPane ? (
         <div className={own.scale}>
@@ -537,6 +541,10 @@ export async function RoleDetail({
   // The pairs say it. What else counts is one press away; what is missing or outside never is.
   const hasPairs = pairs.length > 0;
   const isCalm = hasPairs && gaps.length === 0;
+  // Each of them stands on a pair in sight already: a phone does not say it twice in a row.
+  const named = pairs.slice(0, PAIRS_SHOWN).flatMap((pair) => pair.missing);
+  const isTold =
+    gaps.length > 0 && gaps.every((gap) => named.some((one) => gap.text.includes(one)));
   const tail = (
     <>
       <div className={own.reasons} data-rest={(isCalm && outside.length === 0) || undefined}>
@@ -552,7 +560,7 @@ export async function RoleDetail({
             <p className={styles.small}>Nothing we compared lines up with this role.</p>
           )}
         </Reasons>
-        <Reasons id="why-missing" title="What’s missing" isRest={isCalm}>
+        <Reasons id="why-missing" title="What’s missing" isRest={isCalm} isTold={isTold}>
           {gaps.length > 0 ? (
             <ReasonList reasons={gaps} />
           ) : (
@@ -717,6 +725,7 @@ function Reasons({
   id,
   title,
   isRest,
+  isTold,
   isPlain,
   children,
 }: {
@@ -726,10 +735,12 @@ function Reasons({
   isPlain?: boolean;
   /** Behind the press on a phone. */
   isRest?: boolean;
+  /** Said above in short: on a phone it waits for the press too. */
+  isTold?: boolean;
   children: ReactNode;
 }) {
   return (
-    <section aria-labelledby={id} data-rest={isRest || undefined}>
+    <section aria-labelledby={id} data-rest={isRest || undefined} data-told={isTold || undefined}>
       <h3 id={id} className={isPlain ? 'visually-hidden' : undefined}>
         {title}
       </h3>
@@ -749,21 +760,30 @@ function Pairs({ pairs }: { pairs: EvidencePair[] }) {
           data-part={pair.missing.length > 0 || undefined}
         >
           <div>
-            <span>They need</span>
+            <Said>They need</Said>
             <p>{pair.need}</p>
           </div>
           <i aria-hidden="true">
             <Icon name={pair.missing.length > 0 ? 'dash' : 'check'} size="sm" />
           </i>
           <div>
-            <span>
+            <Said>
               {pair.missing.length > 0
                 ? 'You have part of it'
                 : pair.yours
                   ? 'You did'
                   : 'You have'}
-            </span>
-            <p>{pair.yours ? pair.yours.text : `${pair.skill}, in your skills`}</p>
+            </Said>
+            <p>
+              {pair.yours ? (
+                pair.yours.text
+              ) : (
+                <>
+                  <Said>{pair.skill}, in</Said>
+                  <Short>In</Short> your skills
+                </>
+              )}
+            </p>
             {pair.yours ? <small>{shownName(pair.yours.where)}</small> : null}
             {pair.missing.length > 0 ? (
               <small>Not in your profile: {pair.missing.join(', ')}</small>
