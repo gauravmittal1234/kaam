@@ -226,7 +226,7 @@ export function UploadPage({
             </p>
           ) : null}
         </section>
-        <div className={styles.go}>
+        <div className={styles.go} data-action-bar>
           <Button variant="primary" busy={share !== null} onClick={() => void send()}>
             Write it up
           </Button>

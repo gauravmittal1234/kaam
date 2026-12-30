@@ -96,8 +96,10 @@ export function ShareRole({
           {startsClosed ? toggle : null}
         </header>
         <p>
-          LinkedIn opens with your words copied. Paste them
-          <span className={phone.wide}>, change them, post</span>.
+          <span className={phone.wide}>
+            LinkedIn opens with your words copied. Paste them, change them, post.
+          </span>
+          <span className={phone.phone}>LinkedIn opens. Paste your copied words.</span>
         </p>
         <ol className={styles.ways}>
           <li>
@@ -184,7 +186,8 @@ export function ShareRole({
           <Avatar name={you} />
           <span>
             <b>{you}</b>
-            How your post will look
+            <span className={phone.wide}>How your post will look</span>
+            <span className={phone.phone}>Your post</span>
           </span>
         </p>
         <label className="visually-hidden" htmlFor={`${id}-words`}>

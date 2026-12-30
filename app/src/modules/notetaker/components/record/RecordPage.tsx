@@ -384,7 +384,7 @@ function Before({
           </Step>
         ) : null}
 
-        <div className={styles.go}>
+        <div className={styles.go} data-action-bar>
           <Button variant="primary" busy={isBusy} onClick={() => void start()}>
             {place === 'memo' ? 'Start speaking' : 'Start recording'}
           </Button>

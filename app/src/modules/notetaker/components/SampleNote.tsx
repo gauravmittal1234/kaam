@@ -2,6 +2,7 @@ import { Badge } from '@/components/ui';
 import type { PointInput, TranscriptEntry } from '@/modules/notetaker';
 import { Points, TimeLine } from './NotetakerViews';
 import { Transcript } from './Transcript';
+import phone from '@/components/ui/phone.module.css';
 import styles from './notetaker.module.css';
 
 const at = (minutes: number, seconds: number) => (minutes * 60 + seconds) * 1000;
@@ -68,8 +69,10 @@ export function SampleNote() {
         <div>
           <h3>What they asked</h3>
           <Points points={of('question')} transcript={TRANSCRIPT} />
-          <h3>Next steps</h3>
-          <Points points={of('next_step')} transcript={TRANSCRIPT} />
+          <div className={phone.wide}>
+            <h3>Next steps</h3>
+            <Points points={of('next_step')} transcript={TRANSCRIPT} />
+          </div>
         </div>
         <div className={styles.sampleWords}>
           <h3>Every word</h3>

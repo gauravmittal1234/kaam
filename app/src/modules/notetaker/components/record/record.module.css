@@ -905,3 +905,19 @@
     border-radius: 0;
   }
 }
+
+/* The one button stands at the foot of a phone. */
+@media (max-width: 640px) {
+  .go {
+    position: sticky;
+    bottom: var(--foot-h);
+    z-index: 5;
+    padding: 12px var(--gutter);
+    border-top: 1px solid var(--line);
+    background: var(--surface);
+  }
+  .go {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+  }
+}

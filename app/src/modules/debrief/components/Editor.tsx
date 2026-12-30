@@ -403,7 +403,7 @@ export function Editor({
             </div>
           </Part>
 
-          <div className={styles.save}>
+          <div className={styles.save} data-action-bar>
             <Problem error={error} />
             <Button type="submit" variant="primary" busy={pending}>
               Save my notes

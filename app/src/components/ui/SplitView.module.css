@@ -190,4 +190,8 @@
   .listHead:has([data-bar]) {
     padding: 0;
   }
+  /* The line of the bar, not of a list's head. */
+  .listHead:has([data-bar]) h1 {
+    font: 600 18px/52px var(--disp);
+  }
 }

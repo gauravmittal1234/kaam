@@ -117,7 +117,14 @@ function EmptyRoleStep({
   const step = stepFor(role, now, isInReview);
   return step ? (
     <Link href={step.href} className={styles.step}>
-      {isShort ? step.short : step.label}
+      {isShort ? (
+        step.short
+      ) : (
+        <>
+          <span className={phone.wide}>{step.label}</span>
+          <span className={phone.phone}>{step.short}</span>
+        </>
+      )}
       <span className="visually-hidden">: {role.title}</span>
     </Link>
   ) : null;

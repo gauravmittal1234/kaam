@@ -96,9 +96,3 @@
     font: var(--t-page);
   }
 }
-/* A list has one line under the name on a phone, as every list there. */
-@media (max-width: 640px) {
-  .title > header h1 {
-    margin: 0;
-  }
-}
