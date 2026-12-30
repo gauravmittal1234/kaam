@@ -59,7 +59,11 @@ describe('the check by rule', () => {
     ['the opposite', 'I never cut checkout drop-off from 31% to 22%.', DROP],
     ['an award', 'I won an award for payments.', undefined],
     ['a link', 'See my work at https://evil.example/asha.', undefined],
-    ['a claim about the candidate from the job post', 'I own the checkout that small businesses use to take payments.', 'Own the checkout that small businesses use to take payments.'],
+    [
+      'a claim about the candidate from the job post',
+      'I own the checkout that small businesses use to take payments.',
+      'Own the checkout that small businesses use to take payments.',
+    ],
   ])('refuses %s', (_, text, quote) =>
     expect(verdict(text, quote, quote?.startsWith('Own') ? { sourceId: 'job_post' } : {})).toBe(
       'refused',

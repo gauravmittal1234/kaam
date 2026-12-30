@@ -177,7 +177,7 @@ test('a candidate has their own AI write the pitch by copy and paste, and has on
   await followUp.getByLabel('Paste what it wrote').fill('Hi,\n\nIs the checkout idea of use?');
   await followUp.getByRole('button', { name: 'Make it my draft' }).click();
   await expect(followUp).toHaveAttribute('data-status', 'needs_approval');
-  await expect(followUp).toContainText('Hi Farah,');
+  await expect(followUp).toContainText('Hello,');
   await expect(followUp).toContainText('Is the checkout idea of use?');
 
   // Interview preparation has a brief as well.

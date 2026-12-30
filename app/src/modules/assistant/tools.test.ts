@@ -391,7 +391,8 @@ describe('a company that is not reviewed or is on hold', () => {
 
   /** What the list of waiting pitches says, with the one pitch there is left to their own AI. */
   async function whileWaiting<T>(ask: () => Promise<T>): Promise<T> {
-    const [was] = (await getPool().query('SELECT approved_at, approved_hash, sent_at FROM pitches')).rows;
+    const [was] = (await getPool().query('SELECT approved_at, approved_hash, sent_at FROM pitches'))
+      .rows;
     const set = (values: unknown[]) =>
       getPool().query(
         'UPDATE pitches SET stage = $1, status = $2, writer = $3, approved_at = $4, approved_hash = $5, sent_at = $6',
