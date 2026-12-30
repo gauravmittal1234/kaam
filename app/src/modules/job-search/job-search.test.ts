@@ -111,6 +111,40 @@ describe('all jobs', () => {
     expect((await find('?city=Pune&pay=stated')).total).toBe(1);
   });
 
+  it('offers every country and its cities, and shows them wherever the search is', async () => {
+    const abroad = async (title: string, name: string) => {
+      const id = await open(lantern, title, { city: undefined });
+      await getPool().query(`UPDATE roles SET india_fit = 'elsewhere' WHERE id = $1`, [id]);
+      await getPool().query(
+        `INSERT INTO role_locations (role_id, name, is_india, position) VALUES ($1, $2, false, 0)`,
+        [id, name],
+      );
+    };
+    await abroad('Baker', 'London, UK, United Kingdom');
+    await abroad('Miller', 'UK - Leeds');
+    await abroad('Cook', 'US-NY-New York');
+
+    const near = await find('');
+    expect(near.total).toBe(3);
+    expect(near.counts.country).toEqual({ India: 3, 'United Kingdom': 2, 'United States': 1 });
+    expect(near.counts.city).toMatchObject({ Pune: 2, 'London, United Kingdom': 1 });
+    expect((await find('?where=all')).total).toBe(6);
+
+    // Asked for by name, it is shown without "Everywhere" too.
+    expect(await titles('?country=United+Kingdom')).toHaveLength(2);
+    // A city narrows its own country, and stands beside another.
+    const both = '?country=United+Kingdom&city=London%2C+United+Kingdom';
+    expect(await titles(both)).toEqual(['Baker']);
+    expect((await titles(`${both}&country=United+States`)).sort()).toEqual(['Baker', 'Cook']);
+    expect((await titles('?country=India&city=Pune&country=United+States')).sort()).toEqual([
+      'Cook',
+      'Product Manager, Billing',
+      'Senior Product Manager',
+    ]);
+    expect(await titles('?where=all&q=united+kingdom')).toHaveLength(2);
+    expect(fromQuery('?country=India').country).toEqual(['India']);
+  });
+
   it('filters by what the posting says of years and skills', async () => {
     expect(await titles('?skill=SQL')).toHaveLength(2);
     expect(await titles('?years=3-5')).toEqual(['Product Manager, Billing']);
