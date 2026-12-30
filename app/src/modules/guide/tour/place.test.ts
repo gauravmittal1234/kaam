@@ -27,6 +27,8 @@ describe('where the card stands', () => {
   it('in the corner when nothing is free, and in the middle with nothing lit', () => {
     const wide = { x: 100, y: 60, width: 1240, height: 830 };
     expect(cardAt(wide, CARD, DESK)).toEqual({ x: 1024, y: 584 });
+    const tall = { x: 148, y: 340, width: 1144, height: 540 };
+    expect(cardAt(tall, CARD, DESK), 'not over the bar').toEqual({ x: 1024, y: 584 });
     expect(cardAt(null, CARD, DESK)).toEqual({ x: 520, y: 300 });
   });
 

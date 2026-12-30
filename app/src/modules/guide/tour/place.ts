@@ -86,7 +86,8 @@ export function cardAt(light: Box | null, card: Size, view: View): { x: number; 
     over: { x: along, y: light.y - GAP - card.height },
   };
   const fits = ({ x, y }: { x: number; y: number }) =>
-    x >= GAP && x <= maxX && y >= GAP && y <= maxY;
+    // Never over the bar at the top.
+    x >= GAP && x <= maxX && y >= view.top + GAP && y <= maxY;
   const order =
     light.height < LOW
       ? (['under', 'over', 'right', 'left'] as const)
