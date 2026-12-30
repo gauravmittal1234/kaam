@@ -89,6 +89,20 @@ describe('all jobs', () => {
     expect(await titles('?q=nothing+like+it')).toEqual([]);
   });
 
+  it('finds a job under its other names, and by its kind', async () => {
+    await open(lantern, 'Tele Sales Executive', { city: 'Pune' });
+    await open(lantern, 'Outlet Manager');
+    await open(lantern, 'Customer Care Executive');
+    await open(lantern, 'Trainee Engineer');
+    expect(await titles('?q=telecaller')).toEqual(['Tele Sales Executive']);
+    expect(await titles('?q=telecaller+pune')).toEqual(['Tele Sales Executive']);
+    expect(await titles('?q=telecaller+chennai')).toEqual([]);
+    expect(await titles('?q=store+manager')).toEqual(['Outlet Manager']);
+    expect(await titles('?q=customer+support+associate')).toEqual(['Customer Care Executive']);
+    expect(await titles('?q=graduate+engineer+trainee')).toEqual(['Trainee Engineer']);
+    expect(await titles('?kind=retail')).toEqual(['Outlet Manager']);
+  });
+
   it('counts each choice with the other filters as they are', async () => {
     const { counts, total } = await find('?city=Pune');
     expect(total).toBe(2);

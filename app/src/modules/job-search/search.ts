@@ -1,4 +1,5 @@
 import { sqlPool } from '@/lib/db/tx';
+import { otherSearches } from '@/lib/title-words';
 import type { OwnScore } from '@/modules/matching';
 import { plainWords, type Catalogue, type CatalogueJob } from './catalogue';
 import {
@@ -38,13 +39,17 @@ export interface SearchResult {
 
 const isInScope = (job: CatalogueJob) => job.isInIndia || job.remote !== null;
 
-/** Every word typed starts a word of the title, the team, the company or the place. */
-export function hasWords(job: CatalogueJob, q: string): boolean {
-  return plainWords(q)
-    .trim()
-    .split(' ')
-    .filter(Boolean)
-    .every((word) => job.words.includes(` ${word}`));
+const wordsIn = (q: string) => plainWords(q).trim().split(' ').filter(Boolean);
+const hasAll = (job: CatalogueJob, words: string[]) =>
+  words.every((word) => job.words.includes(` ${word}`));
+
+/**
+ * Every word typed starts a word of the title, the team, the company or the place, or the job
+ * goes by another of its names: "telecaller" and "tele sales".
+ */
+function namedBy(q: string): (job: CatalogueJob) => boolean {
+  const ways = [q, ...otherSearches(q)].map(wordsIn);
+  return (job) => ways.some((words) => hasAll(job, words));
 }
 
 /** Open jobs whose posting has all these words anywhere, in any form of them. */
@@ -98,8 +103,9 @@ export function searchJobs(
   let named = 0;
   let mentioned = 0;
 
+  const isNamedBy = namedBy(filters.q);
   for (const job of catalogue.open) {
-    const isNamed = !filters.q || hasWords(job, filters.q);
+    const isNamed = !filters.q || isNamedBy(job);
     const isMentioned = !isNamed && Boolean(inPostings?.has(job.id));
     if (!isNamed && !isMentioned) continue;
 

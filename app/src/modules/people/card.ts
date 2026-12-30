@@ -46,6 +46,8 @@ const FAMILY_TITLE: Record<string, string> = {
   customer: 'customer support',
   sales: 'sales',
   operations: 'operations',
+  retail: 'stores and retail',
+  hospitality: 'hotels and restaurants',
 };
 export const familyName = (family: string | null) =>
   family ? (FAMILY_TITLE[family] ?? null) : null;

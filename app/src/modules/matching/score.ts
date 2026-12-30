@@ -1,4 +1,5 @@
 import { ENGAGEMENT_LABEL, engagementText, workKindOf, type Engagement } from '@/lib/engagement';
+import { familyByName, isSameWork } from '@/lib/title-words';
 import type { Preferences } from '@/modules/profile';
 import { indiaCityOf, type MatchableRole } from '@/modules/roles';
 import { scoreCeiling, type Dimension, type MatchReason, type ReasonKind } from './types';
@@ -90,7 +91,7 @@ const FAMILIES: [string, RegExp][] = [
   ],
   [
     'sales',
-    /\b(sales|account (executive|manager)|business development|bdr|sdr|partnerships?|revenue|pre-?sales)\b/,
+    /\b(sales|account (executive|manager|director)|key accounts? manage\w*|kam|business development|bdr|sdr|partnerships?|revenue|pre-?sales)\b/,
   ],
   [
     'operations',
@@ -103,9 +104,12 @@ const spaced = (title: string) =>
   title.toLowerCase().replace(/\b(sde|sdet|swe|mts)[-_]?(?=[1-5iv]+\b)/g, '$1 ');
 
 export function roleFamilyOf(title: string): string | null {
+  // Names used in India come first: an "accounts executive" is not an account executive.
+  const named = familyByName(title);
+  if (named) return named;
   const text = spaced(title);
   for (const [family, pattern] of FAMILIES) if (pattern.test(text)) return family;
-  return null;
+  return familyByName(title, true);
 }
 
 // ---------------------------------------------------------------------------
@@ -126,9 +130,10 @@ const LEVELS: [number, RegExp][] = [
   [6, /\b(vp|svp|evp|vice president|chief|c[eotfmp]o|general manager)\b/],
   [5, /\b(director|head of|head)\b/],
   [4, /\b(lead|staff|principal|group|engineering manager)\b/],
-  [0, /\b(intern|internship|trainee|apprentice)\b/],
+  // A graduate engineer trainee or management trainee has a full-time job.
+  [0, /\b(intern|internship|apprentice|(summer|industrial) trainee)\b/],
   [3, /\b(senior|sr|architect)\b/],
-  [1, /\b(junior|jr|associate|assistant|entry|graduate|fresher)\b/],
+  [1, /\b(junior|jr|associate|assistant(?! manager)|entry|trainee|graduate|fresher)\b/],
 ];
 
 /**
@@ -448,9 +453,11 @@ export function scoreRole(input: ScoreInput): ScoreResult {
   let bestTitle = { share: 0, wanted: '', covered: 0 };
   for (const wanted of preferences.roleTitles) {
     const tokens = coreTokens(wanted);
-    const covered = tokens.length
+    const shared = tokens.length
       ? tokens.filter((token) => roleTokens.has(token)).length / tokens.length
       : 0;
+    // Another name for the same job counts nearly as much as the name itself.
+    const covered = shared < 0.9 && isSameWork(wanted, role.title) ? 0.9 : shared;
     const wantedFamily = roleFamilyOf(wanted);
     let share: number;
     if (family && wantedFamily) share = family === wantedFamily ? 0.5 + 0.5 * covered : 0;

@@ -1,0 +1,351 @@
+/**
+ * The many names one job has in India, most of all outside tech and for freshers. Matching and
+ * search both go by these, so "Telecaller" finds "Tele Sales Executive". Plain word lists: two
+ * names stand together only when an employer would hire the same person for either.
+ */
+interface Work {
+  /** The kind of work, in the words of matching. */
+  family: string;
+  names: string[];
+}
+
+const WORK: Work[] = [
+  {
+    family: 'sales',
+    names: [
+      'telecaller',
+      'tele caller',
+      'telecalling executive',
+      'tele calling executive',
+      'telesales executive',
+      'tele sales executive',
+      'telesales',
+      'tele sales',
+      'telemarketing executive',
+      'tele marketing executive',
+      'calling executive',
+      'inside sales executive',
+      'inside sales associate',
+      'inside sales representative',
+    ],
+  },
+  {
+    family: 'sales',
+    names: [
+      'field sales executive',
+      'field sales officer',
+      'field sales associate',
+      'field sales representative',
+      'field executive sales',
+      'sales executive',
+      'sales officer',
+      'direct sales executive',
+      'territory sales executive',
+      'territory sales officer',
+      'area sales executive',
+      'business development executive',
+      'business development associate',
+      'bde',
+    ],
+  },
+  {
+    family: 'sales',
+    names: [
+      'relationship manager',
+      'relationship officer',
+      'relationship executive',
+      'relationship associate',
+      'client relationship manager',
+      'virtual relationship manager',
+    ],
+  },
+  {
+    family: 'customer',
+    names: [
+      'customer support associate',
+      'customer support executive',
+      'customer support representative',
+      'customer support specialist',
+      'customer care executive',
+      'customer care associate',
+      'customer care representative',
+      'customer service associate',
+      'customer service executive',
+      'customer service representative',
+      'customer relationship executive',
+      'call center executive',
+      'call centre executive',
+      'call center agent',
+      'call centre agent',
+      'bpo executive',
+      'voice process',
+      'voice process executive',
+      'non voice process',
+      'chat support executive',
+      'chat process',
+    ],
+  },
+  {
+    family: 'finance',
+    names: [
+      'accounts executive',
+      'accounts assistant',
+      'accounts associate',
+      'accounts officer',
+      'account assistant',
+      'accountant',
+      'junior accountant',
+      'tally operator',
+      'billing executive',
+    ],
+  },
+  {
+    family: 'finance',
+    names: [
+      'accounts payable',
+      'accounts receivable',
+      'record to report',
+      'procure to pay',
+      'order to cash',
+      'general ledger',
+      'rtr',
+      'r2r',
+      'p2p executive',
+    ],
+  },
+  {
+    family: 'people',
+    names: [
+      'hr executive',
+      'hr associate',
+      'hr assistant',
+      'hr officer',
+      'hr generalist',
+      'hr recruiter',
+      'human resources executive',
+      'human resource executive',
+      'people generalist',
+      'talent acquisition executive',
+    ],
+  },
+  {
+    family: 'retail',
+    names: [
+      'store manager',
+      'assistant store manager',
+      'shop manager',
+      'showroom manager',
+      'outlet manager',
+      'retail store manager',
+      'store in charge',
+      'store incharge',
+      'department manager',
+    ],
+  },
+  {
+    family: 'retail',
+    names: [
+      'sales advisor',
+      'store associate',
+      'store executive',
+      'retail associate',
+      'retail sales associate',
+      'retail sales executive',
+      'retail executive',
+      'shop assistant',
+      'fashion consultant',
+      'cashier',
+      'visual merchandiser',
+    ],
+  },
+  {
+    family: 'hospitality',
+    names: [
+      'front office executive',
+      'front office associate',
+      'front office assistant',
+      'front desk executive',
+      'front desk associate',
+      'receptionist',
+      'guest service associate',
+      'guest service executive',
+      'guest service agent',
+      'guest relation executive',
+      'guest relations executive',
+      'gsa',
+    ],
+  },
+  {
+    family: 'hospitality',
+    names: [
+      'commis',
+      'commi',
+      'chef',
+      'demi chef',
+      'cook',
+      'sous chef',
+      'chef de partie',
+      'executive chef',
+    ],
+  },
+  {
+    family: 'hospitality',
+    names: [
+      'steward',
+      'waiter',
+      'food and beverage associate',
+      'f&b associate',
+      'f&b executive',
+      'restaurant captain',
+      'banquet executive',
+      'barista',
+    ],
+  },
+  {
+    family: 'hospitality',
+    names: [
+      'housekeeping executive',
+      'housekeeping associate',
+      'housekeeping supervisor',
+      'housekeeping attendant',
+      'room attendant',
+    ],
+  },
+  {
+    family: 'hospitality',
+    names: ['duty manager', 'hotel manager', 'restaurant manager', 'f&b manager'],
+  },
+  {
+    family: 'operations',
+    names: [
+      'back office executive',
+      'back office associate',
+      'data entry operator',
+      'data entry executive',
+      'mis executive',
+      'process associate',
+      'process executive',
+      'operations executive',
+      'operations associate',
+      'office executive',
+      'office assistant',
+      'admin executive',
+    ],
+  },
+  {
+    family: 'operations',
+    names: [
+      'warehouse executive',
+      'warehouse associate',
+      'warehouse supervisor',
+      'warehouse manager',
+      'store keeper',
+      'storekeeper',
+      'logistics executive',
+      'dispatch executive',
+      'fulfilment associate',
+      'delivery executive',
+      'delivery associate',
+    ],
+  },
+  {
+    family: 'engineering',
+    names: [
+      'graduate engineer trainee',
+      'graduate engineering trainee',
+      'graduate trainee engineer',
+      'graduate engineer',
+      'trainee engineer',
+      'engineer trainee',
+      'associate engineer trainee',
+      'junior engineer trainee',
+      'software engineer trainee',
+      'trainee software engineer',
+      'software trainee',
+      'associate software engineer',
+    ],
+  },
+  {
+    family: 'marketing',
+    names: [
+      'digital marketing executive',
+      'digital marketing associate',
+      'social media executive',
+      'social media manager',
+      'marketing executive',
+      'marketing associate',
+      'seo executive',
+    ],
+  },
+];
+
+/** Every title as " like this ", so that a name is found as whole words. */
+const plain = (text: string): string =>
+  ` ${text
+    .toLowerCase()
+    .replace(/\bfood (?:&|and) beverages?\b/g, 'food and beverage')
+    .replace(/\bf ?& ?b\b/g, 'f&b')
+    .replace(/[^\p{L}\p{N}&]+/gu, ' ')
+    .trim()} `;
+
+/** Said of many jobs once a word stands before them: a data steward, a people operations associate. */
+const ALONE = new Set([
+  'steward',
+  'accountant',
+  'account assistant',
+  'sales executive',
+  'sales officer',
+  'marketing executive',
+  'marketing associate',
+  'operations executive',
+  'operations associate',
+  'office executive',
+  'office assistant',
+  'department manager',
+  'graduate engineer',
+]);
+const LEVEL = / (?:senior|sr|junior|jr|lead|assistant|deputy|trainee|fresher|i{1,3}|\d+)(?= )/g;
+
+/** Longest first: "store manager" is asked for before the "manager" of another. */
+const NAMES = WORK.flatMap(({ names }, group) =>
+  names.map((name) => ({ name, group, words: plain(name), plural: `${plain(name).trimEnd()}s ` })),
+).sort((a, b) => b.name.length - a.name.length);
+
+const cut = (text: string) => text.split(/\s[-–—|:]\s|[,(|/]/)[0] ?? text;
+
+function nameIn(text: string) {
+  const words = plain(text);
+  const bare = words.replace(LEVEL, '');
+  return NAMES.find((one) =>
+    ALONE.has(one.name)
+      ? [words, bare].some((each) => each === one.words || each === one.plural)
+      : words.includes(one.words) || words.includes(one.plural),
+  );
+}
+const groupIn = (text: string): number | null => nameIn(text)?.group ?? null;
+
+/** Which of the jobs above a title is, by its number. What comes before a dash or comma decides. */
+const groupOf = (title: string): number | null => groupIn(cut(title)) ?? groupIn(title);
+
+/** The kind of work, when what comes before the first dash or comma is one of the names. */
+export function familyByName(title: string, isWhole = false): string | null {
+  const group = isWhole ? groupIn(title) : groupIn(cut(title));
+  return group === null ? null : (WORK[group]?.family ?? null);
+}
+
+/** Are these two names of one job? */
+export function isSameWork(a: string, b: string): boolean {
+  const group = groupOf(a);
+  return group !== null && group === groupOf(b);
+}
+
+/** The same search with the job's other names in its place: "telecaller pune", "telesales pune". */
+export function otherSearches(typed: string): string[] {
+  const words = plain(typed);
+  const asked = NAMES.find((one) => words.includes(one.words) || words.includes(one.plural));
+  if (!asked) return [];
+  const found = words.includes(asked.words) ? asked.words : asked.plural;
+  return NAMES.filter((one) => one.group === asked.group && one !== asked).map((one) =>
+    words.replace(found, one.words).trim(),
+  );
+}
