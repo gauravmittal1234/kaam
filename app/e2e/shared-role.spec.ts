@@ -65,7 +65,9 @@ test('a role is kept while it is written, asked about when its pay is far apart,
   // What is typed is there after the page is left, and starting over can be taken back.
   const form = hiring.getByTestId('role-form');
   await form.getByLabel('Role title').fill(title);
+  await nextPart(hiring);
   await form.getByLabel('Location').fill('Pune');
+  await nextPart(hiring);
   await form.getByLabel('Pay from').fill('12');
   await form.getByLabel('Pay to').fill('180');
   await expect(form).toContainText('Draft kept');
@@ -80,6 +82,8 @@ test('a role is kept while it is written, asked about when its pay is far apart,
   await expectNoSidewaysScroll(hiring);
 
   // Fifteen times the bottom is asked about before anybody reads it.
+  await nextPart(hiring);
+  await nextPart(hiring);
   if (!isPhone(hiring)) {
     await form
       .getByLabel('Description')

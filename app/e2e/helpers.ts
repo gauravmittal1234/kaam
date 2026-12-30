@@ -216,7 +216,7 @@ export async function nextPart(page: Page): Promise<void> {
   );
   await expect(form.getByRole('button', { name: 'Post role' })).toHaveCount(0);
   await form.getByRole('button', { name: 'Next', exact: true }).click();
-  await expect(form.getByRole('img', { name: `Part ${now + 1} of 3` })).toBeVisible();
+  await expect(form.getByRole('img', { name: `Part ${now + 1} of 5` })).toBeVisible();
 }
 
 /**

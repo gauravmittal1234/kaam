@@ -266,18 +266,6 @@
   }
 }
 @media (max-width: 640px) {
-  .sentence {
-    font: 400 20px/56px var(--body);
-  }
-  .sentence .blank {
-    height: 44px;
-    font: 600 20px/32px var(--body);
-  }
-  /* What goes in a gap is its label too, so it is read as easily as the sentence. */
-  .sentence .blank::placeholder {
-    color: var(--ink);
-    font-size: 16px;
-  }
   .starters button {
     min-height: 44px;
     font-size: 14px;
@@ -287,13 +275,6 @@
   }
   .starters button {
     min-height: 40px;
-  }
-}
-@media (max-width: 640px) {
-  /* A gap is something to press: never smaller than a finger. */
-  .sentence .blank {
-    min-width: 56px;
-    height: 44px;
   }
 }
 .listing {
@@ -353,5 +334,29 @@
   }
   .form[data-steps] > [data-action-bar] {
     margin-top: auto;
+  }
+}
+
+/* From and to, beside each other. */
+.range {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  align-items: start;
+}
+@media (max-width: 640px) {
+  /* A phone has a field for each gap. The page arrives with the sentence: it is not shown there
+     for the moment until the fields take its place. */
+  .fields [data-sentence] {
+    display: none;
+  }
+  .under {
+    font-size: 14px;
+  }
+}
+/* One part a screen has nothing before it to be parted from. */
+@media (max-width: 640px) {
+  .form[data-steps] .fields section + section {
+    border-top: 0;
   }
 }
