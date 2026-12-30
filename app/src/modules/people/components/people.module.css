@@ -262,6 +262,15 @@
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
+  max-width: 100%;
+}
+/* The name of a role is as long as it is: it breaks inside the button. */
+.ways > a {
+  max-width: 100%;
+  padding-block: 8px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
 }
 
 /* ---- from the note to the talk ---- */
@@ -302,6 +311,11 @@
   }
 }
 @media (max-width: 640px) {
+  .ways {
+    width: 100%;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+  }
   .pane {
     padding: 20px var(--pad) 28px;
   }

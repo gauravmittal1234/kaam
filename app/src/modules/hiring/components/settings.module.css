@@ -352,6 +352,13 @@
   align-items: center;
   gap: 8px;
 }
+/* A company's name is as long as it is: it breaks inside the button. */
+.join {
+  max-width: 100%;
+  padding-block: 8px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
 .sent {
   display: flex;
   gap: 12px;

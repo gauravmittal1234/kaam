@@ -6,12 +6,15 @@
 }
 .say {
   display: grid;
+  /* A long button never makes the column wider than the card. */
+  grid-template-columns: minmax(0, 1fr);
   align-content: center;
   gap: 28px;
   padding: 40px;
 }
 .say > div {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   justify-items: start;
   gap: 16px;
 }

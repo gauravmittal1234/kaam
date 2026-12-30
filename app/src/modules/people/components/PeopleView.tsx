@@ -151,7 +151,7 @@ export function PeopleView({
             </ButtonLink>
             {roles
               .filter((role) => role.roleId !== roleId)
-              .slice(0, 2)
+              .slice(0, 1)
               .map((role) => (
                 <ButtonLink key={role.roleId} href={peopleHref(role.roleId)} variant="quiet">
                   Look for {role.title}

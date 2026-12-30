@@ -216,7 +216,7 @@ export function VerifyForm({
         )}
         <Problem error={error} />
         <div className={styles.row}>
-          <Button type="submit" variant="primary" busy={pending}>
+          <Button type="submit" variant="primary" busy={pending} className={styles.join}>
             {known.companyName ? `Join ${shownName(known.companyName)}` : 'Add my company'}
           </Button>
           <Button variant="ghost" onClick={() => setOther(true)} disabled={pending}>
