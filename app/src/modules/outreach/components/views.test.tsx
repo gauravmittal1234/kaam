@@ -294,6 +294,14 @@ describe('an application that went to a shared inbox', () => {
     expect(out).toContain('Get the message');
   });
 
+  it('says in one line where it went: a hiring team on Rolish is no inbox', () => {
+    expect(page({ first: inbox, sentAt: at })).toMatch(/Sent to a shared inbox on \d+ \w+\./);
+    const team = { stage: 'new', hasWritten: false } as unknown as TrackerPitch['team'];
+    const out = page({ first: null, sentAt: at, team });
+    expect(out).toMatch(/Sent to the hiring team on Rolish on \d+ \w+\./);
+    expect(out).not.toContain('shared inbox');
+  });
+
   it('offers the message by name where somebody is known', () => {
     const out = page({});
     expect(out).toContain('write to Priya Example on LinkedIn');

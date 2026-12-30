@@ -373,7 +373,7 @@ function standing(
           next.dueAt ? `due on ${formatDay(next.dueAt)}` : 'planned'
         }. It goes only if you approve it.`
       : !person
-        ? `Sent to a shared inbox${view.sentAt ? ` on ${shortDay.format(view.sentAt)}` : ''}.`
+        ? `Sent to ${team ? 'the hiring team on Rolish' : 'a shared inbox'}${view.sentAt ? ` on ${shortDay.format(view.sentAt)}` : ''}.`
         : view.channelText
           ? `We tell you when someone answers. No follow-up is planned, so if it stays quiet, write to ${person} on LinkedIn.`
           : 'Nothing is needed from you. We tell you when someone answers.',
