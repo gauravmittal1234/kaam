@@ -1,7 +1,8 @@
 import { execFileSync } from 'node:child_process';
 import path from 'node:path';
 import { expect, test, type Page } from './test';
-import { expectNoSidewaysScroll, signInAsNew } from './helpers';
+import { expectNoSidewaysScroll, signInAsNew, isPhone } from './helpers';
+import { closeSheet } from './pitch-panels';
 
 const TEMPLATES = ['Classic', 'Side column', 'Big numbers', 'Timeline', 'European CV'];
 
@@ -43,6 +44,7 @@ test('a resume is improved one line at a time', async ({ page, browser, baseURL 
   await page.getByLabel('Email').fill('');
   await expect(page.getByTestId('resume-preview')).not.toContainText(email);
   await expect(page.getByTestId('resume-status')).toHaveText('Saved');
+  await closeSheet(page);
   await expect(page.getByTestId('review-entry')).toContainText('Add your email and phone');
   await page.getByTestId('review-entry').click();
   await expect(page).toHaveURL(/\/resume\/review$/);
@@ -111,7 +113,9 @@ test('a resume is improved one line at a time', async ({ page, browser, baseURL 
 
   // One is left as it is. It stays away, and can be brought back.
   const title = await finding(page).getByRole('heading').innerText();
-  await finding(page).getByRole('button', { name: 'Leave it as it is' }).click();
+  await finding(page)
+    .getByRole('button', { name: isPhone(page) ? 'Skip' : 'Leave it as it is' })
+    .click();
   await expect(done(page)).toContainText('Left as it is.');
   await page.reload();
   const aside = page.getByTestId('review-aside');

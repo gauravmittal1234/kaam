@@ -200,14 +200,17 @@ export function HowItWorks({
             </details>
           ))}
         </section>
-        <aside className={styles.again}>
+        <aside className={isPathHidden ? styles.again : `${styles.again} ${phone.wide}`}>
           <h2>
             <span className={phone.wide}>Want a hand as you go?</span>
-            <span className={phone.phone}>Tips</span>
+            <span className={phone.phone}>First steps</span>
           </h2>
           <p className={phone.wide}>Tips show one at a time, beside the button they are about.</p>
           <div className={styles.buttons}>
-            <ShowTipsAgain />
+            {/* A phone shows no tips. */}
+            <div className={phone.wide}>
+              <ShowTipsAgain />
+            </div>
             {isPathHidden ? <ShowPathAgain home={isCandidate ? '/home' : '/hiring'} /> : null}
           </div>
         </aside>

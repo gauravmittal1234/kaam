@@ -249,10 +249,18 @@ export function ResumeStudio({
                 <Icon name="download" size="sm" />
                 Download PDF
               </Button>
-              <Button busy={isFetching === 'docx'} onClick={(event) => download(event, 'docx')}>
+              <Button
+                data-done
+                busy={isFetching === 'docx'}
+                onClick={(event) => download(event, 'docx')}
+              >
                 Word
               </Button>
-              <Button busy={isFetching === 'txt'} onClick={(event) => download(event, 'txt')}>
+              <Button
+                data-done
+                busy={isFetching === 'txt'}
+                onClick={(event) => download(event, 'txt')}
+              >
                 Plain text
               </Button>
             </Tucked>

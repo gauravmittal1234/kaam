@@ -78,6 +78,9 @@ test('a LinkedIn profile is prepared, copied and ticked off', async ({
   await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
   await panel.getByRole('button', { name: 'Copy About text' }).click();
   expect(await page.evaluate(() => navigator.clipboard.readText())).toContain('31% to 22%');
+  // What was typed before is kept by now, so the next answer is about the tick.
+  await page.waitForLoadState('networkidle');
+  await page.waitForTimeout(1500);
   const saved = page.waitForResponse(
     (response) => response.request().method() === 'POST' && response.ok(),
   );
@@ -88,7 +91,7 @@ test('a LinkedIn profile is prepared, copied and ticked off', async ({
   await expect(page.getByTestId('linkedin-done')).toHaveText(/^1 of/);
 
   await steps.getByRole('button', { name: /^Skills/ }).click();
-  await expect(panel.getByRole('heading', { name: 'Skills', exact: true })).toBeVisible();
+  await expect(panel).toHaveAccessibleName('Skills');
   await page.setViewportSize({ width: 390, height: 844 });
   await expectNoSidewaysScroll(page);
   await steps.getByRole('button', { name: /^Last checks/ }).click();

@@ -18,7 +18,11 @@ export function PartyCard({
           this week, and read each other’s pages.
         </p>
       </div>
-      <ButtonLink href="/groups/party" variant={isQuiet ? 'outline' : 'primary'}>
+      <ButtonLink
+        aria-label="Start a friends group"
+        href="/groups/party"
+        variant={isQuiet ? 'outline' : 'primary'}
+      >
         Start<span className={phone.wide}> a friends group</span>
       </ButtonLink>
     </section>

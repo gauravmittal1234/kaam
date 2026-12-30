@@ -1633,3 +1633,9 @@
     min-height: 48px;
   }
 }
+
+@media (max-width: 640px) {
+  .startFoot > span:empty {
+    display: none;
+  }
+}

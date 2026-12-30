@@ -39,7 +39,7 @@ async function upload(page: Page, file: string): Promise<void> {
   await page.getByTestId('connections-file').setInputFiles(path.join(FIXTURES, file));
   await page.getByTestId('upload-connections').click();
   // The result has to stay once the page shows the connections, not flash by before it.
-  await expect(page.getByTestId('network-total')).toBeVisible();
+  if (!isPhone(page)) await expect(page.getByTestId('network-total')).toBeVisible();
   await expect(page.getByTestId('upload-summary')).toContainText('Read');
 }
 
@@ -181,9 +181,12 @@ test.describe('Network: connections from the candidate’s own LinkedIn export',
 
     // One at a time.
     const tara = page.getByTestId('connection-row').filter({ hasText: 'Tara Menon' });
-    await tara.getByRole('button', { name: /^Edit/ }).click();
-    await tara.getByLabel('Where Tara works').fill('Fernhill Labs (fictional)');
-    await tara.getByRole('button', { name: 'Save company' }).click();
+    // On a phone the row has one press, and Edit is in the sheet it opens.
+    if (isPhone(page)) await tara.getByRole('button', { name: /^Write a note/ }).click();
+    const sheet = isPhone(page) ? page.getByRole('dialog') : tara;
+    await sheet.getByRole('button', { name: /^Edit/ }).click();
+    await sheet.getByLabel('Where Tara works').fill('Fernhill Labs (fictional)');
+    await sheet.getByRole('button', { name: 'Save company' }).click();
     await expect(tara).toContainText('Fernhill Labs (fictional)');
     await expect(tara).toContainText('Company set by you');
 

@@ -618,6 +618,8 @@ export function PreferencesForm({
     );
   }
 
+  // The first time there is more than one part to answer, so a sheet only closes.
+  const isSaving = initial.isSaved && (isEdited || toFix > 0);
   const part = (name: PartName) => ({
     isOpen: isPartOpen(name),
     isPhone,
@@ -628,9 +630,9 @@ export function PreferencesForm({
         <Button
           variant="primary"
           busy={pending}
-          onClick={() => (isEdited || toFix > 0 ? submit() : setSheet(null))}
+          onClick={() => (isSaving ? submit() : setSheet(null))}
         >
-          {isEdited ? 'Save' : 'Done'}
+          {isSaving ? 'Save' : 'Done'}
         </Button>
       </>
     ),

@@ -85,6 +85,9 @@ test('connect, use every tool, review what it drafted, and remove it', async ({
     .click();
   await expect(page).toHaveURL(/\/connect-ai$/);
   await expect(page.getByRole('heading', { level: 1, name: 'Connect your AI' })).toBeVisible();
+  if (isPhone(page)) {
+    await page.getByRole('button', { name: 'See the steps', exact: true }).click();
+  }
   // It opens on what most people use, with nothing to type in a terminal.
   await expect(page.getByRole('tab', { name: 'Claude', exact: true })).toHaveAttribute(
     'aria-selected',
@@ -92,7 +95,7 @@ test('connect, use every tool, review what it drafted, and remove it', async ({
   );
   await expect(page.getByTestId('copy-address')).toHaveText(`${origin}/mcp`);
   // It is set up on a computer. On a phone that is said first, with the steps to mail to oneself.
-  const steps = page.getByRole('link', { name: 'Send me the steps' });
+  const steps = page.getByRole('link', { name: 'Send me the steps', includeHidden: true });
   if (isPhone(page)) {
     const mail = decodeURIComponent((await steps.getAttribute('href')) as string);
     expect(mail).toMatch(/^mailto:[^?]+@/);
@@ -443,7 +446,9 @@ test('the sections and Sign out stay on the screen between phone and desktop wid
       .evaluate((panel) => panel.scrollHeight - panel.clientHeight);
     if (height === 740) expect(hidden).toBeLessThanOrEqual(0);
     else expect(hidden).toBeGreaterThan(0);
-    await page.getByRole('button', { name: /Your menu/ }).click();
+    // It is a sheet there, over the bar with the button.
+    await page.keyboard.press('Escape');
+    await expect(page.getByRole('button', { name: 'Sign out' })).toBeHidden();
   }
 });
 

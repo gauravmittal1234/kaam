@@ -266,7 +266,8 @@ export default async function NetworkPage({
                   {namesOnly
                     ? 'Your file does not say where these people work: LinkedIn left that out from 20 December 2026. '
                     : `${overview.withoutCompany.toLocaleString('en-IN')} ${overview.withoutCompany === 1 ? 'person has' : 'people have'} no company. `}
-                  Set it with Edit, or Select several at once.
+                  <span className={phone.wide}>Set it with Edit, or Select several at once.</span>
+                  <span className={phone.phone}>Press a person to set it.</span>
                 </span>
               </p>
             ) : null

@@ -409,7 +409,9 @@ test('with nothing that fits, the jobs that come close are there with one press 
   if (await remote.isChecked()) await remote.uncheck();
   // Typed and not added: saving takes it.
   await page.getByLabel('Where', { exact: true }).fill('Kochi');
-  await page.getByRole('button', { name: /^Save/ }).click();
+  await page
+    .getByRole('button', { name: isPhone(page) ? 'Save' : 'Save preferences', exact: true })
+    .click();
   // Saving goes on to the jobs. They change by themselves, with no reload.
   await expect(page).toHaveURL(/\/matches/);
   await expect(page.getByText(/ in Kochi/).filter({ visible: true })).toBeVisible();
