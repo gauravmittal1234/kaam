@@ -41,7 +41,8 @@ keeping a live session of theirs, and an account with a supplier, so it is decid
 - No getting round a CAPTCHA, a one-time code or a block, and nothing that hides that a tool is at
   work. The run stops and the person takes over.
 - A site that says stop, or limits the account, switches that site off for that person.
-- A daily number for each site, below the site's own where it is known. Naukri: 25 to start.
+- A daily number for each site, below the site's own where it is known. To start: Naukri 25, LinkedIn 10, Indeed 10, the
+  others 15.
 - Never a portal password or cookie on our servers.
 
 ## Which site when
@@ -50,8 +51,18 @@ keeping a live session of theirs, and an account with a supplier, so it is decid
 |---|---|---|
 | 1 | Greenhouse, Lever, Ashby | Every live job we have today is on these. No portal account is at risk |
 | 2 | Naukri | The one that matters most in India. We found no rule about filling in forms, and could not open the full terms |
-| 3 | Foundit, Instahyre, Hirist, IIMJobs, Shine and others | One recipe each, after Naukri holds |
-| 4 | LinkedIn, Indeed, Cutshort, Apna | Their rules forbid it in plain words, and LinkedIn and Indeed say they can restrict or close the account. Until the founder decides: prepare, open, and the person sends |
+| 3 | LinkedIn (Easy Apply), Indeed (its own apply form) | The founder's decision of 31 December 2026: every major portal has to work |
+| 4 | Foundit, Shine, TimesJobs, Instahyre, Hirist, IIMJobs, Cutshort, Apna, Internshala, Wellfound, WorkIndia, Glassdoor | One recipe each, in this order |
+
+LinkedIn, Indeed, Cutshort and Apna forbid tools in plain words, and LinkedIn and Indeed say they can
+restrict or close the account. They are off until the person has read that and chosen the site.
+
+**The first application on every portal is filled in and left open: the person presses send.** After
+one has gone through, Rolish may send the next ones they approve. It proves the recipe on the real
+page, and the person sees what is sent in their name.
+
+A job that sends people to the company's own site is opened there, and applied for there when the
+company page is one we know.
 
 Before a site is switched on, the person is told what that site's rules say and what could happen to
 their account, and chooses. That choice is recorded with its date.
