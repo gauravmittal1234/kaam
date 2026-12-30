@@ -13,9 +13,9 @@ Naukri could limit or close an account that uses tools like this one. **Only ste
 4. **Let Chrome open Naukri.** In the panel open "Apply". Press "Allow in Chrome" beside Naukri and say yes to Chrome.
    _You see:_ "Ready. You send the first one." _Sent:_ nothing.
 5. **The resume alone.** In Rolish, at Naukri, press "Update my Naukri resume now". Go back to the panel and wait.
-   _You see:_ your Naukri profile opens by itself. A sign at the top says "Rolish is updating your resume here", then "Your resume is updated". Your profile shows a file with your name and today's date. _Sent:_ nothing.
+   _You see:_ your Naukri profile opens by itself. A sign at the top says "Rolish is updating your resume here", then "Your resume is updated". Your profile shows a file with your name, the date and the time. _Sent:_ nothing.
 6. **And back.** In Rolish press "Put my usual one back". Go back to the panel and wait.
-   _You see:_ the profile opens again, and the sign says "Your usual resume is back". Is the file name yours? If not, put your own file there by hand and stop here. _Sent:_ nothing.
+   _You see:_ the profile opens again, and the sign says "Your usual resume is back". The file has the name of yours, with the date and time added. If it is another file, put your own file there by hand and stop here. _Sent:_ nothing.
 7. **One application, which you send.** In Rolish get one Naukri job ready that you really want. On Naukri it must say "Apply", not "Apply on company site". Press "Apply for me" and go back to the panel. Your profile opens first, then the job. Wait for the sign "Press Apply yourself, Rolish does the rest", and press "Apply". Answer what Naukri still asks.
    _You see:_ "Applied" in the panel. **_Sent: one real application._**
 8. **Look.** After a minute open your Naukri profile, then your applications there.

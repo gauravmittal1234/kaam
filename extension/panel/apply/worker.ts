@@ -49,6 +49,9 @@ const browser: Browser = {
   async halt(tabId) {
     await chrome.tabs.sendMessage(tabId, { kind: 'apply:halt' } satisfies Halt);
   },
+  async reload(tabId) {
+    await chrome.tabs.reload(tabId).catch(() => undefined);
+  },
   async go(tabId, url) {
     if (new URL(url).protocol !== 'https:') throw new Error('Not a page to open.');
     await chrome.tabs.update(tabId, { url });

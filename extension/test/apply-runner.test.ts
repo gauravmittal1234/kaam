@@ -63,6 +63,7 @@ const browser = {
   enter: vi.fn(async () => entered),
   halt: vi.fn(async () => undefined),
   again: vi.fn(async () => true),
+  reload: vi.fn(async (_tabId: number) => undefined),
   go: vi.fn(async (_tabId: number, _url: string) => undefined),
   siteAt: vi.fn(async () => landed),
   isOpen: async () => isTabOpen,
@@ -199,7 +200,8 @@ describe('one application', () => {
   it('waits for a page that did not load, and leaves one that went elsewhere', async () => {
     entered = 'not_loaded';
     await runner.wake();
-    await runner.loaded(41);
+    for (let count = 0; count < 5; count += 1) await runner.loaded(41);
+    expect(browser.reload).toHaveBeenCalledTimes(3);
     expect(reports).toEqual([]);
     entered = 'away';
     await runner.loaded(41);
@@ -897,6 +899,31 @@ describe('the resume on their Naukri profile', () => {
     expect(kept.get(KEYS.restore)).toBeUndefined();
     expect(kept.get(KEYS.restored)).toMatchObject({ purpose: 'usual', reason: null });
     expect(reports).toEqual([]);
+  });
+
+  it('loads the profile again when it did not come, and says so when it never does', async () => {
+    usual = usualBack();
+    queue = [];
+    entered = 'not_loaded';
+    await runner.wake();
+    await runner.loaded(41);
+    await runner.wake();
+    expect(browser.reload).toHaveBeenCalledTimes(2);
+    expect(browser.open).toHaveBeenCalledTimes(1);
+    expect(restored).toEqual([]);
+    now += LIMITS.updating + 1;
+    await runner.wake();
+    expect(restored).toEqual([{ state: 'not_restored', reason: 'changed_page' }]);
+  });
+
+  it('never loads a page again after the press', async () => {
+    queue = [naukri(7, { profileResume: null })];
+    await fillIn();
+    expect(await runner.hear(41, ready)).toMatchObject({ do: 'press' });
+    entered = 'not_loaded';
+    await runner.loaded(41);
+    await runner.wake();
+    expect(browser.reload).not.toHaveBeenCalled();
   });
 
   it('puts it back once they stopped the one that waited for their press', async () => {

@@ -48,10 +48,11 @@ export interface Browser {
   front(tabId: number): Promise<void>;
   /**
    * Put our script in the page. `away`: it is not on a site that was allowed. `not_loaded`: it is,
-   * and the page did not come, so Chrome tries again by itself.
+   * and the page did not come. Chrome tries again by itself, but only while the tab is in view.
    */
   enter(tabId: number): Promise<Entered>;
   halt(tabId: number): Promise<void>;
+  reload(tabId: number): Promise<void>;
   /** Go to an address the page gave, in the same tab. */
   go(tabId: number, url: string): Promise<void>;
   /** The site in the tab, if it is one that was allowed. */
@@ -88,6 +89,8 @@ const isPassing = (error: unknown): boolean =>
  */
 export class Runner {
   private line: Promise<unknown> = Promise.resolve();
+  /** How often a page that did not come was asked for again, by tab. */
+  private readonly reloads = new Map<number, number>();
 
   constructor(
     private readonly rolish: Rolish,
@@ -159,7 +162,9 @@ export class Runner {
       run.step === 'updating' ||
       (run.task.resumed && run.fills === 0)
     ) {
-      await this.browser.enter(run.tabId);
+      const entered = await this.browser.enter(run.tabId);
+      // Before anything was filled in or pressed, a page that did not come may be asked for again.
+      if (entered === 'not_loaded' && run.step !== 'pressed') await this.browser.reload(run.tabId);
     }
   }
 
@@ -264,8 +269,9 @@ export class Runner {
     this.inLine(async () => {
       const restore = await this.store.get<Restore>(KEYS.restore);
       if (restore?.tabId === tabId && !restore.outcome) {
-        if ((await this.browser.enter(tabId)) === 'away')
-          await this.endRestore(restore, 'changed_page');
+        const entered = await this.browser.enter(tabId);
+        if (entered === 'away') await this.endRestore(restore, 'changed_page');
+        if (entered === 'not_loaded') await this.loadAgain(tabId);
         return;
       }
       let run = await this.run();
@@ -283,6 +289,8 @@ export class Runner {
       }
       if (run?.tabId === tabId && run.step !== 'telling') {
         const entered = await this.browser.enter(tabId);
+        const isEarly = run.step === 'opening' || run.step === 'updating';
+        if (entered === 'not_loaded' && isEarly) await this.loadAgain(tabId);
         // After the press we wait: the confirmation may still come back to this site.
         if (entered === 'away' && run.step === 'updating') {
           await this.end(run, { report: { state: 'needs_you', reason: 'resume_not_updated' } });
@@ -295,6 +303,14 @@ export class Runner {
         await this.browser.enter(tabId);
       }
     });
+
+  /** A short break in the connection. At once, a few times: the alarm asks again later. */
+  private async loadAgain(tabId: number): Promise<void> {
+    const count = this.reloads.get(tabId) ?? 0;
+    if (count >= 3) return;
+    this.reloads.set(tabId, count + 1);
+    await this.browser.reload(tabId);
+  }
 
   /** The portal opened the company's page in a tab of its own. */
   opened = (tabId: number, fromTab: number): Promise<void> =>
@@ -690,7 +706,7 @@ export class Runner {
     if (this.now() - at > LIMITS.updating || this.now() > Date.parse(task.leaseUntil)) {
       return this.endRestore(restore, 'changed_page');
     }
-    await this.browser.enter(tabId);
+    if ((await this.browser.enter(tabId)) === 'not_loaded') await this.browser.reload(tabId);
   }
   private async hearRestore(restore: Restore, tabId: number, message: FromPage): Promise<Told> {
     if (restore.outcome) {

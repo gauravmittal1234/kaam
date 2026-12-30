@@ -45,8 +45,9 @@ What Rolish does with it:
 Still a guess:
 
 - that no button has to be pressed after the file is chosen. The oldest project presses one
-- that the message comes every time. With the same file name twice on one day it is the only proof:
-  without it Rolish says "Naukri does not show the new resume" and does not apply
+- that Naukri shows the file name as we gave it. Every upload has a new name, with its date and time,
+  so another name than before is proof without any message. A name that the page cuts short looks the
+  same twice on one day: then only the message is proof, and without it Rolish does not apply
 - that the resume stands under a name with its date in one part of the page
 - whether the page of a job, or its chat, ever names the resume. If it names another one, Rolish stops
 - which resume an employer sees after it was replaced. Step 8 of the first try answers that

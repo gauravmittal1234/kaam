@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { PanelApi } from '../api';
+import { PanelApi, PanelApiError } from '../api';
 import {
   NEEDS,
   nextResponseSchema,
@@ -90,9 +90,12 @@ export class ApplyApi extends PanelApi {
     if (url.origin !== this.rolish || !url.pathname.startsWith(`${BASE}/`)) {
       throw new Error('The resume is not at Rolish.');
     }
-    const response = await this.send(`${url.pathname}${url.search}`, null, true);
-    if (!response.ok) throw await this.refusal(response);
-    const bytes = new Uint8Array(await response.arrayBuffer());
+    const path = `${url.pathname}${url.search}`;
+    // Read only, and nothing was sent yet: one slow or broken download must not end an application.
+    const bytes = await this.bytes(path).catch((error: unknown) => {
+      if (error instanceof PanelApiError && error.code !== 'network') throw error;
+      return this.bytes(path);
+    });
     if (bytes.length > MAX_RESUME || String.fromCharCode(...bytes.subarray(0, 5)) !== '%PDF-') {
       throw new Error('The resume is not a PDF.');
     }
@@ -101,5 +104,11 @@ export class ApplyApi extends PanelApi {
       text += String.fromCharCode(...bytes.subarray(at, at + 8192));
     }
     return btoa(text);
+  }
+
+  private async bytes(path: string): Promise<Uint8Array> {
+    const response = await this.send(path, null, true);
+    if (!response.ok) throw await this.refusal(response);
+    return new Uint8Array(await response.arrayBuffer());
   }
 }

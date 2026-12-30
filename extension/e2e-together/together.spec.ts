@@ -46,8 +46,10 @@ const isOver = async (address: string) => {
     });
   }).toPass({ timeout: 90_000 });
 };
-const OURS = /^[A-Z][A-Za-z-]+-Resume\.pdf$/;
-const USUAL = 'My usual resume.pdf';
+/** Theirs, with the date and time in India: a new name for every upload. */
+const OURS = /^Asha-Sample-Resume-\d{1,2}[A-Z][a-z]{2}-\d{6}\.pdf$/;
+const USUAL_FILE = 'My usual resume.pdf';
+const USUAL = /^My usual resume-\d{1,2}[A-Z][a-z]{2}-\d{6}\.pdf$/;
 
 test('Naukri: from one try of the resume to what Rolish sends by itself, and every stop', async () => {
   const { app, panel, sent, context, serve, profile } = world;
@@ -59,11 +61,11 @@ test('Naukri: from one try of the resume to what Rolish sends by itself, and eve
   /** Theirs is on the profile again, and Rolish says so. */
   const isBack = async () => {
     await look(world);
-    await expect.poll(() => names().at(-1), { timeout: 60_000 }).toBe(USUAL);
+    await expect.poll(() => names().at(-1), { timeout: 60_000 }).toMatch(USUAL);
     await expect(panel.getByText('Your usual resume is back on Naukri.')).toBeVisible({
       timeout: 60_000,
     });
-    expect(profile.fileName).toBe(USUAL);
+    expect(profile.fileName).toMatch(USUAL);
     await expect(async () => {
       await settings();
       await expect(app.getByText(/Your usual one went back on/)).toBeVisible({ timeout: 3000 });
@@ -79,7 +81,7 @@ test('Naukri: from one try of the resume to what Rolish sends by itself, and eve
     await settings();
     await app.getByLabel(/Update my Naukri resume/).check();
     await app.getByTestId('usual-resume-file').setInputFiles({
-      ...{ name: USUAL, mimeType: 'application/pdf' },
+      ...{ name: USUAL_FILE, mimeType: 'application/pdf' },
       buffer: Buffer.from('%PDF-1.4 the usual one'),
     });
     await expect(app.getByLabel(/My usual resume\.pdf/)).toBeChecked();
@@ -161,6 +163,10 @@ test('Naukri: from one try of the resume to what Rolish sends by itself, and eve
     await applied(address);
     await isBack();
     expect(names()).toHaveLength(8);
+    // The page is the only proof, so no two uploads of a day look the same.
+    expect(names().filter((name) => OURS.test(name))).toHaveLength(4);
+    expect(names().filter((name) => USUAL.test(name))).toHaveLength(4);
+    expect(new Set(names()).size).toBe(8);
   });
 
   let count = 3;
@@ -230,7 +236,7 @@ test('Naukri: from one try of the resume to what Rolish sends by itself, and eve
     await isOver(address);
     await look(world);
     await goOn();
-    await expect.poll(() => profile.fileName, { timeout: 60_000 }).toBe(USUAL);
+    await expect.poll(() => profile.fileName, { timeout: 60_000 }).toMatch(USUAL);
     expect(sent).toHaveLength(3);
   });
 });
