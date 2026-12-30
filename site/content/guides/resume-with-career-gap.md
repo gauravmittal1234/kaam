@@ -114,6 +114,6 @@ Your illness, your family plans, who looks after your child, your marriage, or w
 
 ## Sources
 
-Apart from the study, this is our own advice. The people in the samples are invented. Written with the help of AI and checked against this source.
+Apart from the study, this is our own advice. The people are examples. Written with the help of AI and checked against this source.
 
 @sources

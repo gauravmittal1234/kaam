@@ -2,7 +2,7 @@
  * What is free, what a pass adds and what it costs. The one place to change any of it.
  * Safe to import from client components.
  *
- * EVERY PRICE AND EVERY LIMIT HERE IS A PROPOSAL. The founder has to confirm them before
+ * The prices are settled for this build (30 December 2026); the founder can still change them before
  * PLANS_OPEN_FROM is set. The reasons and the prices of others: docs/research/17-pricing.md.
  *
  * - A pass is paid for once and ends by itself. Nothing renews: a repeating payment needs an
@@ -34,6 +34,8 @@ export interface Feature {
   about: string;
   /** Free in each calendar month (India). */
   freePerMonth: number;
+  /** What uses one up, and what never does. */
+  counts: string;
   /** What is not counted, and what stays when it is used up. */
   stays: string;
   /**
@@ -67,6 +69,8 @@ export const FEATURES: readonly Feature[] = [
     one: 'pitch',
     many: 'pitches',
     about: 'An idea page, an email and a resume for one job',
+    counts:
+      'Starting a pitch uses one. Changing it, sending it and trying a failed draft again do not.',
     freePerMonth: 5,
     stays:
       'Every pitch you have started stays open: edit it, send it, follow it up. Trying a failed draft again is not counted.',
@@ -81,6 +85,7 @@ export const FEATURES: readonly Feature[] = [
     one: 'preparation',
     many: 'preparations',
     about: 'The company, likely questions and your own answers',
+    counts: 'A preparation uses one, but never for an interview in your calendar on Rolish.',
     freePerMonth: 2,
     stays:
       'An interview that is in your calendar on Rolish can always be prepared for. It is never counted.',
@@ -95,6 +100,7 @@ export const FEATURES: readonly Feature[] = [
     one: 'practice answer',
     many: 'practice answers',
     about: 'Answer aloud or in writing, and hear what to change',
+    counts: 'Each practice answer uses one, and a practice you began can always be finished.',
     freePerMonth: 20,
     stays: 'The questions, your answers and the feedback you have stay open.',
     isReady: true,
@@ -108,6 +114,7 @@ export const FEATURES: readonly Feature[] = [
     one: 'LinkedIn rewrite',
     many: 'LinkedIn rewrites',
     about: 'Headline, about and job lines from your own facts',
+    counts: 'A LinkedIn rewrite uses one only when the words are written.',
     freePerMonth: 1,
     stays: 'What was written for you stays, to copy whenever you like.',
     isReady: true,
@@ -121,6 +128,7 @@ export const FEATURES: readonly Feature[] = [
     one: 'new role',
     many: 'new roles',
     about: 'Posted on Rolish and matched to people it fits',
+    counts: 'Posting a role uses one. Changing, closing and opening it again do not.',
     freePerMonth: 5,
     stays:
       'Roles that are open stay open. Changing, closing and opening them again is not counted.',
@@ -135,6 +143,7 @@ export const FEATURES: readonly Feature[] = [
     one: 'invitation',
     many: 'invitations',
     about: 'Ask somebody who chose to be found if they want to talk',
+    counts: 'Each invitation you send uses one. Writing to who said yes does not.',
     freePerMonth: 10,
     stays: 'Invitations you have sent can still be answered, and you can write to who said yes.',
     isReady: true,
@@ -148,6 +157,7 @@ export const FEATURES: readonly Feature[] = [
     one: 'role with a scorecard',
     many: 'roles with a scorecard',
     about: 'One shared scorecard, and candidates side by side',
+    counts: 'A role uses one when you first give it a scorecard, however many people you score.',
     freePerMonth: 2,
     stays: 'Scorecards you have started can always be filled in and read.',
     isReady: true,
@@ -168,7 +178,7 @@ export interface Plan {
   extras: Extras;
 }
 
-/** PROPOSED. A unit test refuses any plan whose full use could cost more than it brings in. */
+/** A unit test refuses any plan whose full use could cost more than it brings in. */
 export const PLANS: readonly Plan[] = [
   {
     key: 'candidate-30',
@@ -211,9 +221,9 @@ export const PLANS: readonly Plan[] = [
  */
 export const TAX_LINE: string | null = null;
 
-/** PROPOSED refund rule. Staff decide each one; see `/staff/plans`. */
-export const REFUND_LINE =
-  'Changed your mind? Ask within 7 days, before you use anything from the pass, and all of it comes back. After that, ask anyway: a person at Rolish reads it and answers.';
+/** Decision 723. Staff decide each one; see `/staff/plans`. */
+export const REFUND_DAYS = 7;
+export const REFUND_LINE = `A pass nobody has used is refunded in full if you ask within ${REFUND_DAYS} days of paying.`;
 
 /** What nobody is ever asked to pay for. Shown on the page, so keep it true. */
 export const ALWAYS_FREE: Record<Audience, { title: string; text: string }[]> = {
@@ -238,6 +248,55 @@ export const ALWAYS_FREE: Record<Audience, { title: string; text: string }[]> = 
 
 export const REMIND_DAYS_BEFORE = 5;
 
+/**
+ * The founding offer: what one 90-day team pass adds, twice, over six months, for nothing. The
+ * number of places is also a check in the database (`founding_places`): change both or neither.
+ */
+export const FOUNDING = {
+  places: 100,
+  months: 6,
+  plan: 'hiring-90',
+  /** Six months hold two passes of 90 days. */
+  passes: 2,
+  /** Working days, Monday to Friday, in which each applicant gets an answer. */
+  replyDays: 5,
+  /** Longer than for a bought pass: a team has to plan for it. */
+  remindDaysBefore: 14,
+} as const;
+
+export function foundingExtras(): Extras {
+  const extras = planOf(FOUNDING.plan)?.extras ?? {};
+  return Object.fromEntries(
+    Object.entries(extras).map(([key, count]) => [key, count * FOUNDING.passes]),
+  );
+}
+
+// --- the way back to the work ------------------------------------------------------------
+
+/** Where work can stop at a limit. Any other path is dropped: it comes from the address bar. */
+const WORK_PATHS: { path: RegExp; label: string }[] = [
+  { path: /^\/pitches\/new\?role=[1-9]\d{0,9}$/, label: 'Go on with your pitch' },
+  { path: /^\/prep\/new$/, label: 'Go on with your preparation' },
+  { path: /^\/prep\/practice$/, label: 'Go on practising' },
+  { path: /^\/resume\/linkedin$/, label: 'Go on with your LinkedIn profile' },
+  { path: /^\/hiring\/roles\/new$/, label: 'Go on with your role' },
+  { path: /^\/hiring\/people(\?role=[1-9]\d{0,9})?$/, label: 'Go on finding people' },
+  { path: /^\/hiring\/roles\/[1-9]\d{0,9}$/, label: 'Go on with your scorecard' },
+];
+
+export function workAt(path: unknown): { href: string; label: string } | null {
+  if (typeof path !== 'string') return null;
+  const work = WORK_PATHS.find((one) => one.path.test(path));
+  return work ? { href: path, label: work.label } : null;
+}
+
+export const plansHome = (audience: Audience): string =>
+  audience === 'hiring' ? '/hiring/plans' : '/plans';
+
+/** The page to choose on, which keeps the way back to the work. */
+export const choosePath = (audience: Audience, back?: string): string =>
+  `${plansHome(audience)}/choose${workAt(back) ? `?back=${encodeURIComponent(back as string)}` : ''}`;
+
 // --- reading the lists -------------------------------------------------------------
 
 export const readyFeatures = (audience: Audience): Feature[] =>
@@ -253,6 +312,13 @@ export const plansFor = (audience: Audience): Plan[] =>
   PLANS.filter((plan) => plan.audience === audience);
 
 export const planOf = (key: string): Plan | undefined => PLANS.find((plan) => plan.key === key);
+
+/** "12 pitches", "5 preparations": what a pass adds, in the order of the page. */
+export const addsOf = (audience: Audience, extras: Extras): string[] =>
+  readyFeatures(audience).flatMap((feature) => {
+    const count = extras[feature.key] ?? 0;
+    return count > 0 ? [countOf(feature, count)] : [];
+  });
 
 export const countOf = (feature: Pick<Feature, 'one' | 'many'>, count: number): string =>
   `${count} ${count === 1 ? feature.one : feature.many}`;

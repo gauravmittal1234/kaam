@@ -3,7 +3,7 @@ import { ButtonLink } from '@/components/ui';
 import { getHiringAccount, getHiringPageActor, IN_REVIEW } from '@/modules/hiring';
 import { CompanyOnHold, VerifyFirst } from '@/modules/hiring/components';
 import { getAllowance } from '@/modules/plans';
-import { LimitNote } from '@/modules/plans/components';
+import { LimitNote, PassLine } from '@/modules/plans/components';
 import {
   countInvitesLeft,
   findPeople,
@@ -73,6 +73,7 @@ export default async function FindPeoplePage({
   const open = isListed
     ? await openPerson(actor, role.roleId, asked)
     : (list.people.find(({ key }) => key === openKey) ?? null);
+  const here = `/hiring/people?role=${role.roleId}`;
   return (
     <PeopleView
       roles={roles}
@@ -83,7 +84,12 @@ export default async function FindPeoplePage({
       isOpen={isListed}
       companyName={account.company.name}
       left={left}
-      note={allowance.isAllowed ? null : <LimitNote allowance={allowance} />}
+      note={
+        allowance.isAllowed ? null : (
+          <LimitNote allowance={allowance} owner={{ companyId: actor.companyId }} back={here} />
+        )
+      }
+      passLine={<PassLine allowance={allowance} back={here} />}
       waiting={sent.filter((item) => item.unread > 0).length}
     />
   );

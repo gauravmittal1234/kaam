@@ -125,6 +125,7 @@ const schema = z.object({
   // Unset, there are none: no page, no link and no monthly limit. Who joined before this day
   // keeps what they had, so once plans are open it must not be moved later.
   PLANS_OPEN_FROM: z.iso.date().optional(),
+  FOUNDING_OFFER: z.enum(['yes', 'no']).optional(),
   STORAGE_ADAPTER: z.enum(['local']).default('local'),
   NOTIFY_ADAPTER: z.enum(['dev', 'webhook', 'resend']).optional(),
   // Where NOTIFY_ADAPTER=webhook posts notices, and the secret it presents.
@@ -267,6 +268,8 @@ export interface Config {
     | undefined;
   /** The first day of plans and passes in India ("2027-02-01"), or null: there are none. */
   plansOpenFrom: string | null;
+  /** The free six months for the first companies. Off unless FOUNDING_OFFER is exactly yes. */
+  isFoundingOffered: boolean;
   emailFinderCreditsPerMonth: number;
   prepResearchPerDay: number;
   aiDollarsPerDay: number;
@@ -633,6 +636,7 @@ export function loadConfig(options: LoadConfigOptions = {}): Config {
           }
         : undefined,
     plansOpenFrom: values.PLANS_OPEN_FROM ?? null,
+    isFoundingOffered: values.FOUNDING_OFFER === 'yes',
     emailFinderCreditsPerMonth: values.EMAIL_FINDER_CREDITS_PER_MONTH,
     prepResearchPerDay: values.PREP_RESEARCH_PER_DAY,
     aiDollarsPerDay: values.AI_DOLLARS_PER_DAY,

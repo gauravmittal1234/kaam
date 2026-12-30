@@ -99,16 +99,18 @@ test('the link for hiring teams chooses Hiring, and the whole page follows the c
   await expect(page.getByRole('radio', { name: 'Hiring' })).toBeChecked();
   await expect(toHiring).toBeVisible();
   await expect(toCandidates).toHaveCount(0);
-  await expect(example.getByText('Shortlisted')).toBeVisible();
+  // A phone shows one thing: the way in. The example is for larger screens.
+  const hasExample = page.viewportSize()!.width > 800;
+  await expect(example.getByText('Shortlisted')).toBeVisible({ visible: hasExample });
 
   await page.getByText('Job hunting', { exact: true }).click();
   await expect(toCandidates).toBeVisible();
   await expect(toHiring).toHaveCount(0);
   await expect(example.getByText('Shortlisted')).toBeHidden();
   // The example takes the name being typed, and falls back when there is none.
-  await expect(example.getByText('Case study by Asha')).toBeVisible();
+  await expect(example.getByText('Case study by Asha')).toBeVisible({ visible: hasExample });
   await page.getByLabel('Email').fill('kabir.sample@example.test');
-  await expect(example.getByText('Case study by Kabir')).toBeVisible();
+  await expect(example.getByText('Case study by Kabir')).toBeVisible({ visible: hasExample });
 
   // With the keyboard, as with any choice of two.
   await page.getByRole('radio', { name: 'Job hunting' }).focus();
@@ -118,7 +120,7 @@ test('the link for hiring teams chooses Hiring, and the whole page follows the c
   await page.getByRole('button', { name: 'Send code' }).click();
   await expect(page.getByLabel('Code')).toBeVisible();
   // The side that was chosen stays beside the code.
-  await expect(example.getByText('Shortlisted')).toBeVisible();
+  await expect(example.getByText('Shortlisted')).toBeVisible({ visible: hasExample });
   await expectNoSidewaysScroll(page);
 });
 

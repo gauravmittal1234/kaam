@@ -8,7 +8,5 @@ export const dynamic = 'force-dynamic';
 
 export default async function HiringHowItWorksPage() {
   const user = await requirePageUser('hiring');
-  return (
-    <HowItWorks who="hiring" isPathHidden={await isPathHidden(user.id)} />
-  );
+  return <HowItWorks who="hiring" isPathHidden={await isPathHidden(user.id)} />;
 }

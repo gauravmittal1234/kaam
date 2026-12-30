@@ -10,7 +10,7 @@ const wait = (ms) => new Promise((done) => setTimeout(done, ms));
 /* ---- the desk: a page made from a resume and a job post, with a thread from each fact to its line */
 const papers = $('#papers'), sheet = $('#sheet'), threads = $('#threads'), refs = $$('.ref', sheet), postLine = $('#postLine');
 const lines = () => $$('#facts li, #facts2 li');
-let now = factsOf(DATA, 'product', 'pay'), used = lines()[now.line], run = 0;
+let now = factsOf(DATA, 'product', 'razorpay'), used = lines()[now.line], run = 0;
 const cut = new Set();
 let isPlaying = false;
 
@@ -105,7 +105,7 @@ const follow = () => { if (!wide.matches) return; const n = Math.max(0, Math.min
 addEventListener('scroll', follow, { passive: true }); wide.addEventListener('change', place); place(); document.fonts?.ready.then(() => wide.matches && underline());
 
 const tabs = $$('.tabs button'), ways = tabs.map((t) => $(`#${t.getAttribute('aria-controls')}`)), send = $('#go');
-const show = (n, isFocused) => { tabs.forEach((t, i) => { t.setAttribute('aria-selected', i === n); t.tabIndex = i === n ? 0 : -1; ways[i].hidden = i !== n; }); if (isFocused) tabs[n].focus(); send.textContent = n === 0 ? 'Send' : 'Copy'; send.previousElementSibling.textContent = n === 0 ? 'A sample. Nothing is sent.' : 'You send this one yourself.'; };
+const show = (n, isFocused) => { tabs.forEach((t, i) => { t.setAttribute('aria-selected', i === n); t.tabIndex = i === n ? 0 : -1; ways[i].hidden = i !== n; }); if (isFocused) tabs[n].focus(); send.textContent = n === 0 ? 'Send' : 'Copy'; send.previousElementSibling.textContent = n === 0 ? 'Nothing is sent from this page.' : 'You send this one yourself.'; };
 tabs.forEach((t, i) => { t.addEventListener('click', () => show(i)); t.addEventListener('keydown', (e) => { const step = { ArrowRight: 1, ArrowLeft: -1 }[e.key]; if (step) { e.preventDefault(); show((i + step + tabs.length) % tabs.length, true); } }); });
 show(0);
 send.addEventListener('click', async () => {

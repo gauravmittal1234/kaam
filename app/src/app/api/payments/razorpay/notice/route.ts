@@ -1,6 +1,6 @@
 import { errorResponse, json, readBodyWithin } from '@/lib/http/api';
 import { acceptPaymentNotice } from '@/modules/insiders';
-import { lookAtPassLater } from '@/modules/plans';
+import { heardOfPayment } from '@/modules/plans';
 
 const MAX_BYTES = 256 * 1024;
 
@@ -17,7 +17,7 @@ export async function POST(request: Request): Promise<Response> {
     const isOurs = await acceptPaymentNotice(
       new TextDecoder().decode(bytes),
       request.headers.get('x-razorpay-signature') ?? '',
-      { pass: lookAtPassLater },
+      { pass: (passId) => heardOfPayment(passId) },
     );
     return isOurs ? json({ ok: true }) : json({ error: 'Not signed.' }, 400);
   } catch (error) {

@@ -1,5 +1,6 @@
 import { enqueueUnique } from '@/lib/jobs/queue';
 import { getLogger } from '@/lib/logger';
+import { noteProblem } from '@/modules/payment-problems';
 import { getPorts } from '@/ports/registry';
 import { checkPayment, isPaidElsewhere } from './booking';
 import { referenceOf } from './money';
@@ -47,9 +48,16 @@ export async function acceptPaymentNotice(
   if (!notice) return false;
   const { reference } = notice;
   const [about = '', id] = reference?.split(':') ?? [];
-  if (notice.isRefundFailure) {
+  if (notice.kind === 'refund_failed') {
     // The money is owed and is not on its way. A person has to look in the payment dashboard.
     getLogger().error('payments.refund_failed', { reference });
+    if (reference) {
+      await noteProblem(
+        'refund_failed',
+        reference,
+        'Razorpay took the refund, and then it failed.',
+      );
+    }
   } else if (about === 'session') {
     await lookLater(Number(id));
   } else {

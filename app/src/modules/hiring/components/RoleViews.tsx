@@ -524,7 +524,17 @@ function Posted({
 }
 
 /** What the team looks for in this role: the lines of everybody's scorecard. */
-function LookFor({ roleId, lookFor }: { roleId: number; lookFor: RoleCriteria }) {
+function LookFor({
+  roleId,
+  lookFor,
+  left,
+  usedUp,
+}: {
+  roleId: number;
+  lookFor: RoleCriteria;
+  left?: ReactNode;
+  usedUp?: ReactNode;
+}) {
   const { criteria, isLocked } = lookFor;
   return (
     <section className={styles.part} data-testid="look-for">
@@ -534,36 +544,43 @@ function LookFor({ roleId, lookFor }: { roleId: number; lookFor: RoleCriteria })
           <CriteriaButton roleId={roleId} criteria={criteria} variant="ghost" />
         ) : null}
       </header>
-      <Card>
-        {criteria.length > 0 ? (
-          <>
-            <ol className={styles.lookFor}>
-              {criteria.map(({ id, name, hint }) => (
-                <li key={id}>
-                  <b>{name}</b>
-                  {hint ? <span>{hint}</span> : null}
-                </li>
-              ))}
-            </ol>
-            <p className={styles.lookNote}>
-              {isLocked
-                ? 'Somebody has scored with these, so they stay as they are.'
-                : 'Each of you scores applicants on these, alone first. Candidates never see them.'}
-            </p>
-          </>
-        ) : (
-          <div className={styles.lookStart}>
-            <div>
-              <h3>Agree on it before the first interview</h3>
-              <p>
-                Three to six things this role needs. Everybody scores the same ones on their own,
-                and then you see where you agree. Candidates never see them.
+      {criteria.length === 0 && usedUp ? (
+        usedUp
+      ) : (
+        <Card>
+          {criteria.length > 0 ? (
+            <>
+              <ol className={styles.lookFor}>
+                {criteria.map(({ id, name, hint }) => (
+                  <li key={id}>
+                    <b>{name}</b>
+                    {hint ? <span>{hint}</span> : null}
+                  </li>
+                ))}
+              </ol>
+              <p className={styles.lookNote}>
+                {isLocked
+                  ? 'Somebody has scored with these, so they stay as they are.'
+                  : 'Each of you scores applicants on these, alone first. Candidates never see them.'}
               </p>
+            </>
+          ) : (
+            <div className={styles.lookStart}>
+              <div>
+                <h3>Agree on it before the first interview</h3>
+                <p>
+                  Three to six things this role needs. Everybody scores the same ones on their own,
+                  and then you see where you agree. Candidates never see them.
+                </p>
+              </div>
+              <div className={styles.lookGo}>
+                <CriteriaButton roleId={roleId} criteria={[]} />
+                {left}
+              </div>
             </div>
-            <CriteriaButton roleId={roleId} criteria={[]} />
-          </div>
-        )}
-      </Card>
+          )}
+        </Card>
+      )}
     </section>
   );
 }
@@ -577,6 +594,8 @@ export function RoleDetailView({
   isJustPosted = false,
   shareUrl,
   lookFor,
+  scorecardLeft,
+  scorecardsUsedUp,
 }: {
   role: CompanyRoleDetail;
   applicants: Applicant[];
@@ -588,6 +607,10 @@ export function RoleDetailView({
   shareUrl: string;
   /** What the team agreed to look for. */
   lookFor: RoleCriteria;
+  /** How many more roles can have a scorecard, where that is counted. */
+  scorecardLeft?: ReactNode;
+  /** Shown instead of starting one when none is left. */
+  scorecardsUsedUp?: ReactNode;
 }) {
   const { posted } = role;
   const step = stepFor(role, now, isInReview);
@@ -687,7 +710,12 @@ export function RoleDetailView({
         )}
         <OnlyNewest count={applicants.length} limit={APPLICANTS_SHOWN} what="applicants" />
       </section>
-      <LookFor roleId={role.roleId} lookFor={lookFor} />
+      <LookFor
+        roleId={role.roleId}
+        lookFor={lookFor}
+        left={scorecardLeft}
+        usedUp={scorecardsUsedUp}
+      />
       <section className={styles.part}>
         <h2>What candidates read</h2>
         <dl className={styles.facts}>

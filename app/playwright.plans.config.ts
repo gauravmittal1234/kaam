@@ -13,6 +13,8 @@ const env = {
   APP_URL,
   PLANS_OPEN_FROM: '2026-01-01',
   PAYMENTS_ADAPTER: 'fake',
+  // Off, as on the server. E2E_FOUNDING_OFFER=yes runs the tests of the founding offer instead.
+  FOUNDING_OFFER: process.env.E2E_FOUNDING_OFFER ?? '',
   STORAGE_DIR: './storage/e2e-plans',
 };
 

@@ -44,7 +44,11 @@ export interface RefundRequest {
 export interface PaymentNotice {
   /** What it is about, or null when it is nothing of ours. */
   reference: string | null;
-  isRefundFailure: boolean;
+  /**
+   * payment: something may have been paid. refund_failed: money we gave back did not arrive.
+   * Money we pay out would bring its own kinds here.
+   */
+  kind: 'payment' | 'refund_failed';
 }
 
 export interface PaymentsPort {
