@@ -7,10 +7,12 @@ import { writeMoment } from '@/lib/india-time';
 import {
   getResumeSettings,
   getResumeSource,
+  getWebArt,
   getWebPage,
   pageAddressUrl,
   suggestAddress,
 } from '@/modules/resumes';
+import { publicDocument } from '@/modules/resumes/public-copy';
 import { WebPageManager } from '@/modules/resumes/components';
 import { countToImprove } from '../review/aim-jobs';
 
@@ -37,6 +39,7 @@ export default async function WebResumePage() {
         reportTo={grievanceOfficer?.email ?? null}
         toImprove={await countToImprove(user.id)}
         ownEmail={user.email}
+        art={await getWebArt(user.id, publicDocument(source, settings, state.contact))}
         canBeListed={invitedEmails === null}
       />
       <p>

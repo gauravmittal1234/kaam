@@ -58,8 +58,7 @@ export async function makePhoto(input: Uint8Array): Promise<Uint8Array> {
   }
 }
 
-export const hasPhoto = async (userId: number) =>
-  (await loadPhotoKey(userId, 'photoKey')) !== null;
+export const hasPhoto = async (userId: number) => (await loadPhotoKey(userId, 'photoKey')) !== null;
 
 export async function readPhoto(
   userId: number,

@@ -311,7 +311,9 @@ export interface PublicResume {
 /** The logos we hold for the companies in a resume, looked up when it is shown and never stored. */
 const logosOf = (document: ResumeDocument) =>
   companyLogosByName(
-    readDocument(document).jobs.flatMap((job) => (job.company ? [companyKey(job.company)] : [])),
+    (readDocument(document).jobs?.items ?? []).flatMap((job) =>
+      job.company ? [companyKey(job.company)] : [],
+    ),
   );
 
 /** What the owner's own screens draw their page with. The photo is given whether it is on or not. */

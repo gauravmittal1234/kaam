@@ -15,5 +15,7 @@ export async function GET(
       headers: headersFor('text/plain; charset=utf-8', false),
     });
   }
-  return new Response(photo as Uint8Array<ArrayBuffer>, { headers: headersFor('image/jpeg', false) });
+  return new Response(photo as Uint8Array<ArrayBuffer>, {
+    headers: headersFor('image/jpeg', false),
+  });
 }

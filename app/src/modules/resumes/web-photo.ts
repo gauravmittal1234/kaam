@@ -20,13 +20,19 @@ const SIDE = 880;
 export async function makeWebPhoto(input: Uint8Array, crop: Crop): Promise<Uint8Array> {
   const { image, width, height } = await openPicture(input);
   const size = Math.max(1, Math.round(crop.size * Math.min(width, height)));
-  if (size < 160) throw errors.validation('That part of the picture is too small. Zoom out a little.');
+  if (size < 160)
+    throw errors.validation('That part of the picture is too small. Zoom out a little.');
   const place = (share: number, whole: number) =>
     Math.min(Math.max(0, Math.round(share * whole)), whole - size);
   try {
     return await image
       .rotate()
-      .extract({ left: place(crop.x, width), top: place(crop.y, height), width: size, height: size })
+      .extract({
+        left: place(crop.x, width),
+        top: place(crop.y, height),
+        width: size,
+        height: size,
+      })
       .resize(SIDE, SIDE)
       .flatten({ background: '#ffffff' })
       .toColourspace('srgb')

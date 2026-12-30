@@ -20,7 +20,15 @@ import {
   WEB_ROLES,
 } from './designs';
 import { webFont } from './fonts';
-import { chartOf, cutFigure, finderOf, halvesOf, readDocument } from './read';
+import {
+  chartOf,
+  companyKey,
+  cutFigure,
+  finderOf,
+  halvesOf,
+  readDocument,
+  type WebArt,
+} from './read';
 
 const FULL: ResumeDocument = {
   name: 'Asha Sample',
@@ -123,9 +131,9 @@ const EXTREMES: Record<string, ResumeDocument> = {
   }),
 };
 
-const html = (document: ResumeDocument, look: ReturnType<typeof lookOf>) =>
+const html = (document: ResumeDocument, look: ReturnType<typeof lookOf>, art: WebArt = {}) =>
   publicResumeHtml(
-    { document, look, isListed: false },
+    { document, look, isListed: false, art },
     { url: 'https://example.test/r/asha', nonce: 'n1' },
   );
 /** What a reader sees: no style sheet, no tags, one space between words. */
@@ -210,6 +218,16 @@ describe.each(WEB_DESIGNS)('the design "%s"', (design) => {
   it('has a contact line only when the document has one', () => {
     expect(html(FULL, look)).toContain('mailto:asha.sample@example.test');
     expect(html({ ...FULL, contact: [] }, look)).not.toContain('asha.sample@example.test');
+  });
+
+  it('shows a photo and a logo only when it is given one, and initials without', () => {
+    expect(html(FULL, look)).not.toContain('<img');
+    const [job] = readDocument(FULL).jobs!.items;
+    const logos = { [companyKey(job!.company!)]: '/api/logos/abc' };
+    const page = html(FULL, look, { photo: '/r/asha/photo?v=1', logos });
+    expect(page).toContain('src="/r/asha/photo?v=1"');
+    expect(page).toContain('content="https://example.test/r/asha/photo?v=1"');
+    expect(page).toContain('src="/api/logos/abc"');
   });
 
   it.each(Object.entries(EXTREMES))('holds up with %s', (_, document) => {

@@ -327,7 +327,7 @@ export const DEFAULT_SETTINGS: ResumeSettings = {
   extras: { projects: [], achievements: [], certificates: [], languages: [], marks: [] },
   special: NO_SPECIAL,
   web: null,
-  page: { note: '', order: [], hidden: [] },
+  page: NO_PAGE_CHOICES,
   review: DEFAULT_REVIEW,
 };
 

@@ -18,6 +18,7 @@ export function WebStage({
   fullHref,
   onLeave,
   words,
+  photo,
 }: {
   document: ResumeDocument;
   look: WebLook;
@@ -29,6 +30,7 @@ export function WebStage({
   onLeave: () => void;
   /** The note, and the parts in their order. */
   words: ReactNode;
+  photo: ReactNode;
 }) {
   const table = useRef<HTMLElement>(null);
   const [isPlaying, setIsPlaying] = useState(false);
@@ -115,6 +117,7 @@ export function WebStage({
             <h2>{info.label}</h2>
             <p>{info.note}</p>
             <Palettes look={look} onChange={onChange} />
+            {photo}
           </div>
         )}
       </div>

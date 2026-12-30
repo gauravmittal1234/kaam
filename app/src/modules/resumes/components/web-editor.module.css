@@ -192,6 +192,72 @@
   outline-offset: 5px;
 }
 
+/* Their photo, and the square it is cut to */
+.photo {
+  display: grid;
+  gap: 12px;
+  padding-top: 20px;
+  border-top: 1px solid var(--line);
+}
+.photo h3 {
+  font: var(--t-label);
+}
+.photoActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.photo > .wrong {
+  color: var(--red);
+  font: var(--t-meta);
+}
+.face {
+  width: 40px;
+  height: 40px;
+  border-radius: var(--r-md);
+  object-fit: cover;
+}
+.cropper {
+  display: grid;
+  gap: 12px;
+}
+.frame {
+  position: relative;
+  width: 100%;
+  max-width: 280px;
+  aspect-ratio: 1;
+  overflow: hidden;
+  border-radius: var(--r-lg);
+  background: var(--sunken);
+  cursor: grab;
+  touch-action: none;
+}
+.frame:active {
+  cursor: grabbing;
+}
+.frame:focus-visible {
+  outline: 3px solid var(--ind);
+  outline-offset: 2px;
+}
+.frame img {
+  position: absolute;
+  max-width: none;
+  user-select: none;
+}
+.zoom {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 12px;
+  align-items: center;
+  max-width: 280px;
+  min-height: 40px;
+  font: var(--t-meta);
+}
+.zoom input {
+  width: 100%;
+  accent-color: var(--ind);
+}
+
 /* What it says, and in what order */
 .words {
   display: grid;
