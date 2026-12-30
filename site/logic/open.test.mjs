@@ -15,22 +15,20 @@ function build(settings) {
 after(() => made.forEach((out) => rmSync(out, { recursive: true, force: true })));
 const PAGES = ['index.html', 'hiring.html', 'insiders.html', 'pricing.html', 'trust.html', 'start.html', 'tools/resume-checker/index.html'];
 
-test('while the switch is off no page offers an invite, and the page about testing says so', () => {
-  for (const settings of [{}, { INVITE_REQUESTS_ENABLED: '' }, { INVITE_REQUESTS_ENABLED: '0' }]) {
-    const read = build(settings);
-    for (const name of PAGES) assert.doesNotMatch(read(name), /\/invite|Ask for an invite/, name);
-    assert.match(read('start.html'), /The free tools are open to everyone/);
-    assert.match(read('hiring.html'), new RegExp(`href="${APP}/sign-in\\?as=hiring"`));
-  }
-});
-test('with it on every page leads to the form in the app, hiring to its own side, and none has a form of its own that sends', () => {
-  const read = build({ INVITE_REQUESTS_ENABLED: '1' });
+test('anybody can start: no page speaks of an invite, both sides lead to the way in, and nothing is sent from here', () => {
+  const read = build({});
   for (const name of PAGES) {
-    assert.match(read(name), new RegExp(`href="${APP}/invite[?"]`), name);
-    assert.match(read(name), new RegExp(`href="${APP}/sign-in"`), `${name}: the invited still find the way in`);
-    assert.doesNotMatch(read(name), /There is no list to join|<form[^>]+action=/, name);
+    assert.doesNotMatch(read(name), /private testing|invite-only|Ask for an invite|\/invite|waiting list|<form[^>]+action=/i, name);
+    if (name !== 'insiders.html') assert.doesNotMatch(read(name), /by invit/i, name); // there, a group can be by invitation
+    assert.match(read(name), new RegExp(`href="${APP}/sign-in[?"]`), name);
   }
-  assert.match(read('hiring.html'), new RegExp(`href="${APP}/invite\\?as=hiring"`));
+  for (const name of ['hiring.html', 'start.html']) assert.match(read(name), new RegExp(`href="${APP}/sign-in\\?as=hiring"`), name);
+  assert.match(read('pricing.html'), new RegExp(`href="${APP}/sign-in\\?next=plans"`));
+  assert.match(read('pricing.html'), new RegExp(`href="${APP}/sign-in\\?as=hiring&amp;next=plans"`));
+});
+test('it says that Gmail cannot be connected yet, until it can', () => {
+  assert.match(build({})('trust.html'), /once Google has approved/i);
+  assert.doesNotMatch(build({ ROLISH_GMAIL_OPEN: '1' })('trust.html'), /once Google has approved/i);
 });
 test('the legal pages stay unlinked until they are approved', () => {
   for (const name of PAGES) assert.doesNotMatch(readFileSync(new URL(`../${name}`, import.meta.url), 'utf8'), /href="\/(privacy|terms|refunds|grievance)\.html"/, name);

@@ -128,5 +128,14 @@
    "them": "open",
    "us": "open"
   }
- ]
+ ],
+ "why": {
+  "head": "It writes the application, and keeps track of it too",
+  "rows": [
+   "Letters",
+   "Resume for each job",
+   "Finding jobs"
+  ],
+  "keep": "Huntr is better for tracking jobs from anywhere, with notes and a map."
+ }
 }

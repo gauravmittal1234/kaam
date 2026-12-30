@@ -24,19 +24,20 @@ test('nothing asked for: no legal page, and no link to one', () => built({}, ({ 
   for (const f of pages) assert.doesNotMatch(read(f), /href="\/(privacy|terms|refunds|grievance)\.html"/, f);
 }));
 
-test('private: the privacy page alone, linked from every page, with the support address', () =>
+test('private: the privacy and terms pages, linked from every page, with the support address', () =>
   // A name that is set for another reason must not come out here.
   built({ ROLISH_POLICIES: 'private', COMPANY_LEGAL_NAME: 'Nobody Example', COMPANY_ADDRESS: '1 Example Road', PRIVACY_CONTACT_EMAIL: 'other@example.com' }, ({ has, read, pages }) => {
-    assert.deepEqual(PAGES.filter((n) => has(`${n}.html`)), ['privacy']);
-    for (const f of pages) { const html = read(f); assert.ok(html.slice(html.indexOf('<footer')).includes('href="/privacy.html"'), f); assert.doesNotMatch(html, /href="\/?(terms|refunds|grievance)\.html"/, f); }
+    assert.deepEqual(PAGES.filter((n) => has(`${n}.html`)), ['privacy', 'terms']);
+    for (const f of pages) { const html = read(f); assert.ok(html.slice(html.indexOf('<footer')).includes('href="/privacy.html"') && html.includes('href="/terms.html"'), f); assert.doesNotMatch(html, /href="\/?(refunds|grievance)\.html"/, f); }
     const html = read('privacy.html'), said = words(html.slice(html.indexOf('<main'), html.indexOf('<footer')));
     assert.match(html, /<a class="mail-to" href="mailto:support@rolish\.in">/); assert.match(said, /write to support@rolish\.in/i);
     assert.doesNotMatch(said, /Nobody Example|Example Road|other@example\.com|\[\[|\]\]|\{\w+\}|is run by|grievance page|not registered/i);
+    assert.doesNotMatch(words(read('terms.html').replace(/<footer[\s\S]*/, '')), /Nobody Example|Example Road|other@example\.com|\[\[|\]\]|\{\w+\}|is run by|grievance page|not registered|private testing/i);
     assert.match(read('sitemap.xml'), /https:\/\/example\.test\/privacy\.html/); assert.doesNotMatch(html, /noindex/);
   }));
 
 test('private needs no setting, on this machine as well', () => built({ ROLISH_POLICIES: 'private', SITE_URL: '', ROLISH_APP_URL: '' }, ({ has }) =>
-  assert.deepEqual(PAGES.filter((n) => has(`${n}.html`)), ['privacy'])));
+  assert.deepEqual(PAGES.filter((n) => has(`${n}.html`)), ['privacy', 'terms'])));
 
 const FULL = { ROLISH_POLICIES: 'final', COMPANY_LEGAL_NAME: 'Rolish Example', COMPANY_ADDRESS: '1 Example Road, Pune', COMPANY_REGISTRATION: 'EXAMPLE1', PRIVACY_CONTACT_EMAIL: 'privacy@example.com', GRIEVANCE_OFFICER: 'Asha Example', GRIEVANCE_DESIGNATION: 'Grievance Officer', PRIVACY_ANSWER_DAYS: '30' };
 test('final: all four, with who runs Rolish and the complaints page', () => built(FULL, ({ has, read }) => {

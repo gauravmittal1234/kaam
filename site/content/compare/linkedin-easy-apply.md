@@ -10,6 +10,10 @@ published: 2026-12-29
 checked: 2026-12-29
 related: /compare/linkedin-premium/, /guides/mail-to-hr-for-job/, /tools/follow-up-email/
 -->
+@why
+
+@open
+
 ## Which one suits you
 
 ```choose
@@ -17,7 +21,7 @@ Choose Easy Apply if
 - Your resume matches the post closely, line for line.
 - The job is new and you want to be in early.
 - You have ten minutes, and the job is one of many that would do.
-Choose Rolish if you were invited and
+Choose Rolish if
 - You want this job more than the others.
 - Your resume does not say it all: a change of field, a gap, an unusual path.
 - You want the person to see how you think, and you can give it an hour.
@@ -30,8 +34,6 @@ Choose Rolish if you were invited and
 ## Side by side
 
 @versus
-
-@open
 
 ## The daily limit
 

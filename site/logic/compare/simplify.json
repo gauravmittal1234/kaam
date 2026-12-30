@@ -160,5 +160,14 @@
    "them": "open",
    "us": "open"
   }
- ]
+ ],
+ "why": {
+  "head": "Written for the job, not filled in from a profile",
+  "rows": [
+   "What the company gets",
+   "Tailored resume",
+   "Jobs in India"
+  ],
+  "keep": "Simplify is better at filling in long company forms. Many people will want both."
+ }
 }

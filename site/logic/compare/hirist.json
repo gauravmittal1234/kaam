@@ -154,5 +154,14 @@
    "them": "price",
    "us": "price"
   }
- ]
+ ],
+ "why": {
+  "head": "You write first, with something worth reading",
+  "rows": [
+   "Hearing from people",
+   "If nobody answers",
+   "Resume"
+  ],
+  "keep": "Hirist is better for browsing technology jobs in India by the tools you use."
+ }
 }

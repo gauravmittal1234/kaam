@@ -1,17 +1,23 @@
 <!--
 kind: hub
 title: Job sites and job search tools compared, for India | Rolish
-description: Naukri, LinkedIn, Indeed, Backdoor, Simplify and more: what each is, who it suits, what it costs and where it runs, with sources and dates.
-h1: Job sites and job search tools, compared
+description: Rolish beside Naukri, LinkedIn, Indeed, Backdoor and eleven more: why it is different, what each does better, and what each costs, with sources.
+h1: Why Rolish, next to the site you use now
 name: Compare
-intro: What each one is, who it suits, what it costs and where it runs. Most people do well with two: one wide job site, and one way to reach a person.
+intro: A job site puts you in a list. Rolish helps you write to one person, with a case study of how you would do the job. Here it is beside fifteen others, with what each does better.
 card: Job sites and tools side by side
 order: 2
 published: 2026-12-29
 checked: 2026-12-29
 cards: no
 -->
+@whys
+
+@open
+
 ## Which should you use?
+
+Most people do well with two: one wide job site, and one way to reach a person.
 
 ```pick
 You want a job in India and have some experience | [Naukri](/compare/naukri/)
@@ -20,7 +26,7 @@ You want a startup | [Wellfound](/compare/wellfound/)
 You are a student or fresher | [Internshala](/compare/internshala/)
 You want work near home | [Apna](/compare/apna/)
 Forms take up your evenings | [Simplify](/compare/simplify/)
-You apply and hear nothing | [Write to a person](/guides/direct-outreach-tools/)
+You apply and hear nothing | [Rolish](/), or [another way to write to a person](/guides/direct-outreach-tools/)
 ```
 
 ## All of them, side by side
@@ -51,17 +57,11 @@ Press a name for the full page. The order inside a group is not a ranking.
 
 ## And ours
 
-@open
-
 @hub(ours)
 
 ## Read more
 
 Two longer guides use the same facts: [job sites in India, by who each suits](/guides/job-sites-in-india/), and [what to use to write to a hiring manager](/guides/direct-outreach-tools/).
-
-## How we made this
-
-Each source was opened on the day shown. We used the company's own page wherever it would open. Where we could not confirm a fact, we left it out. That is why some well-known names are missing. Written with the help of AI.
 
 ## Sources
 

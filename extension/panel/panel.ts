@@ -649,6 +649,13 @@ chrome.tabs.onActivated.addListener((tab) => {
 chrome.tabs.onUpdated.addListener((tabId, change) => {
   if (tabId === state.visit?.tabId && change.status === 'loading') moved(true);
 });
+// A press anywhere else puts the menu away.
+document.addEventListener('pointerdown', (event) => {
+  if (!isMenuOpen || (event.target as Element).closest('.menu, .account')) return;
+  isMenuOpen = false;
+  top.querySelector('.menu')?.remove();
+  top.querySelector('.account')?.setAttribute('aria-expanded', 'false');
+});
 document.addEventListener('keydown', (event) => {
   if (event.key !== 'Escape' || !(isMenuOpen || state.open)) return;
   isMenuOpen = false;

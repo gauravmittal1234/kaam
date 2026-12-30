@@ -8,7 +8,6 @@ intro: Current CTC is what your company spends on you in a year now. Expected CT
 card: What they mean, and six short answers
 published: 2026-12-29
 order: 4
-piece: words phone low
 checked: 2026-12-29
 related: /tools/in-hand-salary-calculator/, /guides/mail-to-hr-for-job/, /guides/notice-period-mail/
 -->

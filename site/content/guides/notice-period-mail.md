@@ -8,7 +8,6 @@ intro: Pick the mail you need, change the marked words, and send it to your mana
 card: Resign, ask for early release, get your dues
 published: 2026-12-29
 order: 5
-piece: mail resign
 checked: 2026-12-29
 related: /tools/before-you-resign/, /tools/notice-period-calculator/, /tools/in-hand-salary-calculator/
 -->

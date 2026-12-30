@@ -10,6 +10,10 @@ published: 2026-12-29
 checked: 2026-12-29
 related: /compare/lazyapply/, /compare/huntr/, /guides/current-and-expected-ctc/
 -->
+@why
+
+@open
+
 ## Which one suits you
 
 ```choose
@@ -18,7 +22,7 @@ Choose Simplify if
 - The forms are the part that wears you out.
 - You want a free tracker that fills itself as you apply.
 - You will read each form before you submit it.
-Choose Rolish if you were invited and
+Choose Rolish if
 - The form is not your problem. Silence after it is.
 - You want to reach the person who runs the team.
 - You want help with what to say, for a few jobs.
@@ -31,8 +35,6 @@ Choose Rolish if you were invited and
 ## Side by side
 
 @versus
-
-@open
 
 ## Copilot and Autopilot are different things
 

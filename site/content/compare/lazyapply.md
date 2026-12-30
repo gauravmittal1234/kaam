@@ -10,6 +10,10 @@ published: 2026-12-29
 checked: 2026-12-29
 related: /compare/simplify/, /compare/linkedin-easy-apply/, /guides/mail-to-hr-for-job/
 -->
+@why
+
+@open
+
 ## Which one suits you
 
 ```choose
@@ -18,7 +22,7 @@ Choose LazyApply if
 - Most of them are on the sites it names, which are mainly used in the US.
 - You have read each site's rules and accept the risk to your account.
 - You can pay for a year.
-Choose Rolish if you were invited and
+Choose Rolish if
 - You want ten good tries, not a thousand.
 - You want to read every word that goes out under your name.
 - You are looking in India.
@@ -31,8 +35,6 @@ Choose Rolish if you were invited and
 ## Side by side
 
 @versus
-
-@open
 
 ## What it costs
 

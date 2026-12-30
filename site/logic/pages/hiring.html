@@ -4,17 +4,26 @@
 </div></section>
 
 <section class="desk" id="ideas" aria-labelledby="ideasH"><div class="wrap">
-  <div class="desk-h"><h2 id="ideasH">Four people answered. Who would you talk to?</h2><p>Say you are hiring a senior product manager for checkout. <span class="js-only">Open an idea, turn it over for the resume, then move it.</span></p></div>
+  <div class="desk-h"><h2 id="ideasH">Four people answered. Who would you talk to?</h2><p>You are hiring a product manager for a checkout. <span class="js-only">Read each idea, then say what happens next.</span></p></div>
   <div class="bench" id="bench">
-    <div class="lanes js-only" id="lanes" aria-label="Where each person stands"></div>
-    <div class="reader">{{people}}
-      <div class="moves js-only"><div class="stage-b" role="group" aria-label="Move this person" id="moves">{{moves}}</div><p class="hears"><span id="hearsWho">What Ishita reads</span><b id="hears" aria-live="polite">Your application is with the hiring team.</b></p></div>
-    </div>
+    <div class="who js-only"><h3><i>1</i>Pick a person</h3><ul id="who"></ul><p class="tally-p" id="tallyP" role="status"></p></div>
+    <div class="reader"><h3 class="js-only"><i>2</i><span id="readH">Read the idea</span></h3>{{people}}</div>
+    <div class="moves js-only"><h3><i>3</i>Decide</h3><div class="stage-b" role="group" aria-label="What happens next" id="moves">{{moves}}</div>
+      <div class="hears"><span id="hearsWho"></span><p id="hears" aria-live="polite"></p></div><button class="btn line" type="button" id="nextP" hidden></button></div>
   </div>
   <p class="desk-n"><span class="eg">Example</span>Pages are drafted with Rolish’s AI from the person’s own resume, then checked, changed and sent by them.</p>
 </div></section>
 
-{{proofs}}
+<section class="checks" id="checks"><div class="wrap">
+  <div class="bighead"><h2>Checked before anyone applies</h2><p>Two things Rolish checks, and one it leaves to you.</p></div>
+  <ol>
+    <li><div class="ck-p" aria-hidden="true"><span class="ck-co"><i>Y</i><b>Your company</b><em>Reviewed by a person</em></span></div><h3>Your company</h3><p>A person at Rolish reviews it before it can receive a single application.</p></li>
+    <li><div class="ck-p" aria-hidden="true"><span class="ck-code"><i>4</i><i>0</i><i>7</i><i>1</i><i>9</i><i>2</i></span><em>Again every 90 days</em></div><h3>Your work email</h3><p>Everyone who posts a role or reads an application proves it with a code.</p></li>
+    <li class="not"><div class="ck-p" aria-hidden="true"><span class="ck-id"><i></i><u></u><u></u></span><em>Yours to check</em></div><h3>Not the candidate</h3><p>Rolish does not check identity or past employers. Please do that yourself.</p></li>
+  </ol>
+</div></section>
+
+
 <section id="compare"><div class="wrap">
   <div class="bighead"><h2>Two good people, side by side</h2><p>Lay any two side by side, then mark each one on what your team agreed matters. The marks are yours. Rolish never scores a person in secret, and never turns one away.</p></div>
   <div class="picks js-only" id="picks">{{picks}}</div>
@@ -40,9 +49,4 @@
     <p class="fine"><span class="eg">Example</span></p></div>
 </div></section>
 
-<section class="ink-s" id="checks"><div class="wrap">
-  <div class="bighead"><h2>What is checked, and what is not</h2></div>
-  <ol class="gates"><li><b>Your work email</b><p>A code goes to everyone who posts or reads, and again every 90 days.</p></li><li><b>Your company</b><p>A person at Rolish reviews it before it can receive a single application.</p></li><li class="not"><b>Not the candidate</b><p>Rolish does not check identity or past employers. Please do that yourself.</p></li></ol>
-</div></section>
-
-<section id="use-now"><div class="wrap"><div class="bighead side"><h2>Use these now, with no account</h2></div><ul class="free two"><li><a href="/guides/job-description-format/"><b>Job description format</b><span>One page people can decide on, to copy</span></a></li><li><a href="/guides/mails-to-candidates/"><b>Mails to candidates</b><span>Interview call, a kind no, and the offer</span></a></li></ul></div></section>
+{{tools}}

@@ -8,11 +8,10 @@ intro: For your first five, use nothing but your own email: it is free, and you 
 card: Email, InMail, Hunter, Backdoor and ours, compared
 published: 2026-12-29
 order: 8
-piece: table
 checked: 2026-12-29
 related: /guides/email-hiring-manager/, /tools/follow-up-email/, /compare/backdoor/
 -->
-One of these tools, Rolish, is ours. It is in private testing, by invitation, with no sign-up today, so you will need one of the others. We are not connected to any of them.
+One of these tools, Rolish, is ours. Anybody can use its free plan. We are not connected to any of them.
 
 ## The short answer
 
@@ -59,7 +58,7 @@ You write inside the site and need no address. It is the easiest way to reach a 
 
 @facts(rolish.what,rolish.reach,rolish.approve,rolish.jobs,rolish.norole,rolish.price)
 
-It suits a few careful applications. It is of no use for a wide search, and closed to you today unless you were invited.
+It suits a few careful applications. It is of no use for a wide search.
 
 ## What to send, whichever you use
 

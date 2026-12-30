@@ -33,10 +33,16 @@ checked: 2026-12-29
 
 ## What happens to what you type
 
-Nothing leaves your device. The tools run inside the page, save nothing and add nothing to the address. To test it, open a tool, switch off your internet and use it.
+<ul class="made">
+<li><b>It stays on your device</b><span>The tools run inside the page. Switch off your internet and they still work.</span></li>
+<li><b>Nothing is saved</b><span>Close the page and it is gone. There is no login.</span></li>
+<li><b>Results are estimates</b><span>Your offer letter, payslip and HR team have the final word.</span></li>
+</ul>
 
-The results are estimates to help you ask the right question. Your offer letter, payslip and HR team have the final word.
+## Looking for something else?
 
-## Reading instead of working out
-
-The [guides](/guides/) have mails to copy and full sample resumes.
+<ul class="next">
+<li><a href="/guides/"><b>Mails to copy</b><span>To HR, to resign, and to follow up</span></a></li>
+<li><a href="/resume-templates/"><b>A resume to start from</b><span>Thirty types, in Word and PDF</span></a></li>
+<li><a href="/compare/"><b>Where to look for jobs</b><span>Fifteen sites and tools, beside Rolish</span></a></li>
+</ul>

@@ -1,46 +1,41 @@
 /* The hiring page. Without it every idea, resume and row is on the page. $, $$ and still come from site.js */
 (() => {
-  const STAGES = [
-    ['new', 'New', 'Your application is with the hiring team.'],
-    ['short', 'Shortlisted', 'The hiring team shortlisted your application.'],
-    ['talk', 'Interview', 'The hiring team would like to interview you. Pick a time that suits you.'],
-    ['offer', 'Offer', 'You have an offer. See the pay and the terms, then accept, ask or decline.'],
-    ['no', 'Not moving forward', 'The hiring team is not moving forward with your application.'],
-  ];
-  const turns = $$('.turn'), lanes = $('#lanes'), at = {}, notes = {};
-  let now = turns[0].id;
-  const put = document.createElement.bind(document);
-  STAGES.forEach(([id, name]) => {
-    const lane = put('section'), h = put('h3'), ul = put('ul');
-    lane.className = `lane ${id}`; h.textContent = name; lane.append(h, ul); lanes.append(lane);
-    lane.addEventListener('dragover', (e) => { e.preventDefault(); lane.classList.add('over'); });
-    lane.addEventListener('dragleave', () => lane.classList.remove('over'));
-    lane.addEventListener('drop', (e) => { e.preventDefault(); lane.classList.remove('over'); const who = e.dataTransfer.getData('text/plain'); if (notes[who]) { open(who); move(id); } });
-  });
-  const listOf = (id) => $(`.lane.${id} ul`, lanes);
-  turns.forEach((t) => {
-    const li = put('li'), b = put('button'), name = put('b'), idea = put('span');
-    name.textContent = t.dataset.name; idea.textContent = $('.front h3', t).textContent; b.type = 'button'; b.className = 'note-b'; b.draggable = true; b.append(name, idea); li.append(b);
-    b.addEventListener('click', () => { open(t.id); if (innerWidth <= 1000) t.scrollIntoView({ block: 'start', behavior: still ? 'instant' : 'smooth' }); });
-    b.addEventListener('dragstart', (e) => { e.dataTransfer.setData('text/plain', t.id); e.dataTransfer.effectAllowed = 'move'; });
-    notes[t.id] = li; at[t.id] = 'new'; listOf('new').append(li);
-    $('.turn-b button', t).addEventListener('click', (e) => { const on = t.classList.toggle('over'); e.target.textContent = on ? 'Back to the idea' : 'Turn over for the resume'; });
-  });
-  const paint = () => {
-    turns.forEach((t) => { t.classList.toggle('now', t.id === now); $('button', notes[t.id]).setAttribute('aria-pressed', t.id === now); });
-    $$('#moves button').forEach((b) => b.setAttribute('aria-pressed', b.dataset.to === at[now]));
-    $('#hearsWho').textContent = `What ${$(`#${now}`).dataset.name.split(' ')[0]} reads`; $('#hears').textContent = STAGES.find(([id]) => id === at[now])[2];
+  // What the team decides, what stands beside the name after it, and what the app then tells the person.
+  const STAGES = {
+    new: ['New', 'Your application is with the hiring team.'],
+    short: ['Shortlisted', 'The hiring team shortlisted your application.'],
+    talk: ['Interview', 'The hiring team would like to interview you. Pick a time that suits you.'],
+    offer: ['Offer', 'You have an offer. See the pay and the terms, then accept, ask or decline.'],
+    no: ['Closed', 'The hiring team is not moving forward with your application.'],
   };
-  function open(who) { now = who; paint(); }
-  function move(to) {
-    if (at[now] === to) return;
-    // Every note goes from where it was to where it is, so the eye can follow.
-    const were = Object.fromEntries(Object.entries(notes).map(([k, n]) => [k, n.getBoundingClientRect()]));
-    at[now] = to; listOf(to).append(notes[now]);
-    if (!still) Object.entries(notes).forEach(([k, n]) => { const a = were[k], b = n.getBoundingClientRect(); if (a.top !== b.top || a.left !== b.left) n.animate([{ transform: `translate(${a.left - b.left}px, ${a.top - b.top}px)` }, { transform: 'none' }], { duration: 480, easing: 'cubic-bezier(.2,.8,.2,1)' }); });
-    paint();
+  const turns = $$('.turn'), at = {}, notes = {}, put = document.createElement.bind(document), next = $('#nextP');
+  const first = (id) => $(`#${id}`).dataset.name.split(' ')[0];
+  let now = turns[0].id;
+  turns.forEach((t) => {
+    const li = put('li'), b = put('button'), face = put('i'), name = put('b'), idea = put('span'), state = put('em');
+    face.textContent = t.dataset.name.split(' ').map((w) => w[0]).join(''); name.textContent = t.dataset.name; idea.textContent = $('.front h3', t).textContent;
+    face.setAttribute('aria-hidden', 'true'); b.type = 'button'; b.append(face, name, state, idea); li.append(b); $('#who').append(li);
+    b.addEventListener('click', () => open(t.id)); notes[t.id] = b; at[t.id] = 'new';
+    $('.turn-b button', t).addEventListener('click', () => { t.classList.toggle('over'); paint(); });
+  });
+  const waiting = () => turns.map((t) => t.id).filter((id) => at[id] === 'new');
+  function paint() {
+    turns.forEach((t) => {
+      const b = notes[t.id]; t.classList.toggle('now', t.id === now);
+      b.setAttribute('aria-pressed', t.id === now); b.dataset.at = at[t.id]; $('em', b).textContent = STAGES[at[t.id]][0];
+      $('.turn-b button', t).textContent = t.classList.contains('over') ? 'Back to the idea' : 'Turn over for the resume';
+    });
+    const left = waiting(), done = at[now] !== 'new', after = left[0];
+    $('#readH').textContent = $(`#${now}`).classList.contains('over') ? 'Then the resume' : 'Read the idea';
+    $$('#moves button').forEach((b) => b.setAttribute('aria-pressed', b.dataset.to === at[now]));
+    $('#hearsWho').textContent = done ? `${first(now)} now reads` : `${first(now)} reads this until you decide`; $('#hears').textContent = STAGES[at[now]][1];
+    $('.hears').classList.toggle('on', done);
+    next.hidden = !done || !after; if (after) next.textContent = `Next: ${first(after)}’s idea`;
+    $('#tallyP').textContent = left.length ? `${turns.length - left.length} of ${turns.length} answered` : 'All four have an answer. Nobody is left waiting.';
   }
-  $$('#moves button').forEach((b) => b.addEventListener('click', () => move(b.dataset.to))); paint();
+  function open(who) { now = who; paint(); }
+  next.addEventListener('click', () => { open(waiting()[0]); notes[now].focus({ preventScroll: true }); if (innerWidth <= 1000) $('.reader').scrollIntoView({ block: 'start', behavior: still ? 'instant' : 'smooth' }); });
+  $$('#moves button').forEach((b) => b.addEventListener('click', () => { at[now] = b.dataset.to; paint(); })); paint();
 
   /* two side by side; choosing a third lets the first go */
   const picks = $$('#picks button'); let two = ['ishita', 'rhea'];

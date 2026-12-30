@@ -10,6 +10,10 @@ published: 2026-12-29
 checked: 2026-12-29
 related: /compare/cutshort/, /compare/backdoor/, /compare/jack-and-jill/
 -->
+@why
+
+@open
+
 ## Which one suits you
 
 ```choose
@@ -18,7 +22,7 @@ Choose Wellfound if
 - You want to know the pay and the shares before you apply.
 - You are happy to write a short note for each job.
 - You want an account now.
-Choose Rolish if you were invited and
+Choose Rolish if
 - You want to send more than a note: a case study of how you would do the work.
 - You want to keep going after two weeks of silence.
 - You also look at companies that are no longer small.
@@ -31,8 +35,6 @@ Choose Rolish if you were invited and
 ## Side by side
 
 @versus
-
-@open
 
 ## Two weeks, then it expires
 

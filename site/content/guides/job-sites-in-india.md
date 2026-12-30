@@ -8,11 +8,10 @@ intro: Pick by the kind of work you want: Naukri for most office jobs, Apna for 
 card: Sorted by who each one suits, with prices
 published: 2026-12-29
 order: 7
-piece: table
 checked: 2026-12-29
 related: /compare/, /recently-funded-startups/, /guides/direct-outreach-tools/
 -->
-We make Rolish, a tool for writing to hiring teams. It is not a job site, it is in private testing and you cannot sign up today, so it is not in the lists below. We are not connected to any company named here.
+We make Rolish, a tool for writing to hiring teams. It is not a job site, so it is not in the lists below. We are not connected to any company named here.
 
 ## The short answer
 

@@ -168,5 +168,14 @@
    "them": "price",
    "us": "price"
   }
- ]
+ ],
+ "why": {
+  "head": "Fewer applications, each made for one job",
+  "rows": [
+   "How you apply",
+   "If nobody answers",
+   "Resume"
+  ],
+  "keep": "Indeed is better for one wide search across many kinds of work."
+ }
 }

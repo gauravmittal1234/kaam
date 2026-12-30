@@ -4,12 +4,16 @@ title: Backdoor AI alternatives: Backdoor and Rolish compared
 description: Backdoor and Rolish both send job mails from your Gmail. How they differ on price, approval, follow-ups and jobs, from Backdoor’s own pages.
 h1: Backdoor and Rolish compared, and other ways to reach founders
 name: Backdoor
-intro: Both help you write to the people who hire, from your own Gmail. Backdoor is open today, works in chat and finds startups for you, with or without a posted job. Rolish starts from a posted job, or a company you name, and sends a case study with the email.
+intro: Both help you write to the people who hire, from your own Gmail. Backdoor works in chat and finds startups for you, with or without a posted job. Rolish starts from a posted job, or a company you name, and sends a case study with the email.
 card: The closest to Rolish: how the two differ
 published: 2026-12-29
 checked: 2026-12-29
 related: /guides/direct-outreach-tools/, /guides/email-hiring-manager/, /compare/weekday/
 -->
+@why
+
+@open
+
 ## Which one suits you
 
 ```choose
@@ -18,7 +22,7 @@ Choose Backdoor if
 - You want it to find young startups for you, before they post a job.
 - You like working in WhatsApp or iMessage.
 - You want to reach many founders, up to 10 a day.
-Choose Rolish if you were invited and
+Choose Rolish if
 - You know the job or the company you want.
 - You want to send a case study of the work and a resume made for that job.
 - You want to read each follow-up before it goes.
@@ -32,8 +36,6 @@ Choose Rolish if you were invited and
 ## Side by side
 
 @versus
-
-@open
 
 ## Where the two differ most
 
@@ -86,7 +88,7 @@ Yes. It has its own prices in rupees, lower than in the US.
 
 ### Can Rolish write to a company that has posted no job?
 
-Yes, if you were invited to test it. You give the company and the work you would do there. It does not search for such companies for you.
+Yes. You give the company and the work you would do there. It does not search for such companies for you.
 
 ### Does either of them guess email addresses?
 

@@ -166,5 +166,14 @@
    "them": "price",
    "us": "price"
   }
- ]
+ ],
+ "why": {
+  "head": "A whole pitch to the right person, not a short InMail",
+  "rows": [
+   "Reaching a stranger",
+   "If they stay silent",
+   "Showing you fit"
+  ],
+  "keep": "LinkedIn Premium is better if you want InMail, courses, or to see who viewed you."
+ }
 }

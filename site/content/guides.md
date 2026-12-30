@@ -12,10 +12,16 @@ checked: 2026-12-29
 -->
 ## How these are made
 
-They are written with the help of AI. Facts about law, tax and pay link to where we read them, with the day we checked. Advice with no source beside it is our own view. The people are examples.
+<ul class="made">
+<li><b>Facts have a source</b><span>Law, tax and pay link to where we read them, with the day we checked.</span></li>
+<li><b>The rest is our own view</b><span>Advice with no source beside it comes from us, written with the help of AI.</span></li>
+<li><b>The people are examples</b><span>Copy the words, and put your own facts in their place.</span></li>
+</ul>
 
-Hiring? Start with the [job description format](/guides/job-description-format/) and the [mails to candidates](/guides/mails-to-candidates/).
+## Looking for something else?
 
-Need a date or a number instead? Use the [free tools](/tools/).
-
-Writing a resume? Pick one of the [resume templates](/resume-templates/), or start from a full sample for a [product manager](/resume/product-manager/), a [sales executive](/resume/sales-executive/) or [customer support](/resume/customer-support-executive/).
+<ul class="next">
+<li><a href="/tools/"><b>A date or a number</b><span>Free tools for pay, notice and follow-ups</span></a></li>
+<li><a href="/resume-templates/"><b>A resume to start from</b><span>Thirty types, in Word and PDF</span></a></li>
+<li><a href="/resume/product-manager/"><b>A full sample</b><span>Product, sales and customer support</span></a></li>
+</ul>

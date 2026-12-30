@@ -10,6 +10,10 @@ published: 2026-12-29
 checked: 2026-12-29
 related: /compare/simplify/, /tools/follow-up-email/, /guides/email-hiring-manager/
 -->
+@why
+
+@open
+
 ## Which one suits you
 
 ```choose
@@ -18,7 +22,7 @@ Choose Huntr if
 - You want to save a job with one click from any page.
 - You want recruiters, notes and interviews in one place.
 - You want to start now.
-Choose Rolish if you were invited and
+Choose Rolish if
 - You have few applications, each with a letter behind it.
 - You want replies from Gmail to appear beside the job.
 - You want help with writing to people, before there is anything to track.
@@ -31,8 +35,6 @@ Choose Rolish if you were invited and
 ## Side by side
 
 @versus
-
-@open
 
 ## Free, or Pro?
 

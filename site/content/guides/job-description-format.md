@@ -8,7 +8,6 @@ intro: Say what the person will do, what must be true after six months, what you
 card: For hiring teams: one page people can decide on
 published: 2026-12-29
 order: 20
-piece: mail post
 checked: 2026-12-29
 related: /guides/mails-to-candidates/, /guides/job-sites-in-india/, /guides/current-and-expected-ctc/
 -->
@@ -88,4 +87,4 @@ This is our view, not legal advice. For a job with rules of its own, ask somebod
 
 ## Post it on Rolish
 
-Rolish asks for the same parts, and shows the job as people will see it while you write. Applicants send a case study of how they would do the work, next to their resume. It is in private testing: [see how it works for hiring teams](/hiring.html).
+Rolish asks for the same parts, and shows the job as people will see it while you write. Applicants send a case study of how they would do the work, next to their resume. Posting is free: [see how it works for hiring teams](/hiring.html).

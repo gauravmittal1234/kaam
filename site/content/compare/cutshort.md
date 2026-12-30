@@ -10,6 +10,10 @@ published: 2026-12-29
 checked: 2026-12-29
 related: /compare/wellfound/, /compare/hirist/, /compare/weekday/
 -->
+@why
+
+@open
+
 ## Which one suits you
 
 ```choose
@@ -18,7 +22,7 @@ Choose Cutshort if
 - You want startups to come to you, and to decide whether agencies may.
 - You are employed and want to pause the search with one switch.
 - You want to begin today.
-Choose Rolish if you were invited and
+Choose Rolish if
 - You already know which company you want.
 - That company is not on Cutshort, or has not written to you.
 - You can show your thinking in a page better than a profile can.
@@ -31,8 +35,6 @@ Choose Rolish if you were invited and
 ## Side by side
 
 @versus
-
-@open
 
 ## Who can reach you
 

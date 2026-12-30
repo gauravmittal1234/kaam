@@ -161,5 +161,14 @@
    "them": "open",
    "us": "open"
   }
- ]
+ ],
+ "why": {
+  "head": "More than a short note: a case study of the work",
+  "rows": [
+   "What the startup gets",
+   "If nobody answers",
+   "Your current employer"
+  ],
+  "keep": "Wellfound is better for startup jobs that show the pay before you apply."
+ }
 }

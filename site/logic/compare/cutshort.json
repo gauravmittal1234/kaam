@@ -141,5 +141,14 @@
    "them": "open",
    "us": "open"
   }
- ]
+ ],
+ "why": {
+  "head": "You do not wait for a match. You make the first move",
+  "rows": [
+   "Who starts",
+   "What they see first",
+   "Your contact details"
+  ],
+  "keep": "Cutshort is better if you want companies to come to you, at no cost."
+ }
 }

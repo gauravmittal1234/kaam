@@ -136,5 +136,14 @@
    "them": "open",
    "us": "open"
   }
- ]
+ ],
+ "why": {
+  "head": "Made for India, and you choose the job",
+  "rows": [
+   "Places",
+   "What the company gets",
+   "How you begin"
+  ],
+  "keep": "Jack and Jill is better for London and San Francisco, and if you would rather talk than type."
+ }
 }

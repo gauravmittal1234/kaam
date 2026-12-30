@@ -8,7 +8,6 @@ intro: One page, one column, in this order: name and contact, education, project
 card: Three full samples in Word and PDF
 published: 2026-12-29
 order: 3
-piece: cv
 checked: 2026-12-29
 related: /resume-templates/, /tools/resume-checker/, /guides/resume-with-career-gap/, /guides/current-and-expected-ctc/
 -->

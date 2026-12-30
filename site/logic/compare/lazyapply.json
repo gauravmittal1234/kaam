@@ -150,5 +150,14 @@
    "them": "price",
    "us": "price"
   }
- ]
+ ],
+ "why": {
+  "head": "One good application, not hundreds of forms",
+  "rows": [
+   "What the company gets",
+   "Your say",
+   "Emails to people"
+  ],
+  "keep": "LazyApply is better only if you want numbers, on the sites it names."
+ }
 }

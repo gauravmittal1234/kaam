@@ -10,6 +10,10 @@ published: 2026-12-29
 checked: 2026-12-29
 related: /guides/resume-format-for-freshers/, /compare/apna/, /compare/naukri/
 -->
+@why
+
+@open
+
 ## Which one suits you
 
 ```choose
@@ -18,7 +22,7 @@ Choose Internshala if
 - You want an internship, with a stipend, for a few months.
 - You need a simple resume builder and listings that expect no experience.
 - You want something open today.
-Choose Rolish if you were invited and
+Choose Rolish if
 - You have done real work, paid or not, that you can describe with a result.
 - You want a full-time job and know which companies you want.
 - You are ready to write a case study of how you would do the job.
@@ -33,8 +37,6 @@ Choose Rolish if you were invited and
 ## Side by side
 
 @versus
-
-@open
 
 ## What the rules say
 

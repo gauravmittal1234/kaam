@@ -10,6 +10,10 @@ published: 2026-12-29
 checked: 2026-12-29
 related: /compare/cutshort/, /compare/backdoor/, /compare/hirist/
 -->
+@why
+
+@open
+
 ## Which one suits you
 
 ```choose
@@ -18,7 +22,7 @@ Choose Weekday if
 - You work in tech, product, design or data.
 - You want to say yes or no to a job in one word.
 - You want a referral, and are happy to ask a stranger who offered to give one.
-Choose Rolish if you were invited and
+Choose Rolish if
 - You want the hiring team to get something written for them, with your name on it.
 - You want to choose the person it goes to.
 - You would rather keep your job search in your own email.
@@ -33,8 +37,6 @@ Choose Rolish if you were invited and
 ## Side by side
 
 @versus
-
-@open
 
 ## What to know before you say Hi
 

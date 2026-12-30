@@ -8,22 +8,22 @@
   "how": {
    "name": "Rolish: how it works",
    "url": "/trust.html",
-   "checked": "2026-12-29"
+   "checked": "2026-12-30"
   },
   "price": {
    "name": "Rolish: pricing",
    "url": "/pricing.html",
-   "checked": "2026-12-29"
+   "checked": "2026-12-30"
   },
   "start": {
-   "name": "Rolish: private testing",
+   "name": "Rolish: getting started",
    "url": "/start.html",
-   "checked": "2026-12-29"
+   "checked": "2026-12-30"
   },
   "home": {
    "name": "Rolish: home page",
    "url": "/",
-   "checked": "2026-12-29"
+   "checked": "2026-12-30"
   }
  },
  "facts": {
@@ -36,8 +36,8 @@
    "source": "home"
   },
   "price": {
-   "say": "Free today. Prices come before anybody is asked to pay",
-   "open": "Free today. When plans open, a free plan stays, and a pass is {candidate-30} for 30 days or {candidate-90} for 90, paid once",
+   "say": "A free plan with no end date. Prices come before anybody is asked to pay",
+   "open": "A free plan with no end date. A pass is {candidate-30} for 30 days or {candidate-90} for 90, paid once. Passes are not on sale yet",
    "source": "price"
   },
   "runs": {
@@ -45,7 +45,7 @@
    "source": "home"
   },
   "open": {
-   "say": "Private testing, by invitation. No sign-up today",
+   "say": "Yes. You sign in with your email and a code",
    "source": "start"
   },
   "jobs": {
@@ -65,7 +65,7 @@
    "source": "how"
   },
   "follow": {
-   "say": "It drafts follow-ups for you to approve. A reply stops them",
+   "say": "It drafts follow-ups for you to approve",
    "source": "how"
   },
   "pace": {
@@ -73,7 +73,7 @@
    "source": "price"
   },
   "resume": {
-   "say": "Fourteen templates, a review that points at the weak line, and a resume for each job, in PDF or Word",
+   "say": "Thirty templates, a review that points at the weak line, and a resume for each job, in PDF or Word",
    "source": "home"
   },
   "prep": {
@@ -101,7 +101,7 @@
    "source": "home"
   },
   "track": {
-   "say": "A list of your applications, with the replies that came to your Gmail",
+   "say": "A list of your applications, and where each one stands",
    "source": "how"
   },
   "norole": {
@@ -113,7 +113,7 @@
    "source": "home"
   },
   "answer": {
-   "say": "The reply comes to your inbox. Rolish drafts an answer for you to change",
+   "say": "The reply comes to your inbox. Paste it in, and Rolish drafts an answer for you to change",
    "source": "how"
   },
   "first": {
@@ -121,8 +121,8 @@
    "source": "how"
   },
   "employers": {
-   "say": "Free today for hiring teams too",
-   "open": "Free today for hiring teams too. Later a free plan stays, and a pass is {hiring-30} for 30 days",
+   "say": "Hiring teams have a free plan too",
+   "open": "Hiring teams have a free plan too. A pass is {hiring-30} for 30 days, and is not on sale yet",
    "source": "price"
   },
   "chat": {
@@ -162,11 +162,11 @@
    "source": "how"
   },
   "s4": {
-   "say": "You change what you like, choose who gets it and press Send. It goes from your own Gmail.",
+   "say": "You change what you like, choose who gets it and press Send in your own Gmail.",
    "source": "how"
   },
   "s5": {
-   "say": "If nobody answers, it drafts a follow-up for you to approve. A reply stops them.",
+   "say": "If nobody answers, it drafts a follow-up for you to approve.",
    "source": "how"
   }
  },

@@ -147,5 +147,14 @@
    "them": "price",
    "us": "price"
   }
- ]
+ ],
+ "why": {
+  "head": "For jobs where the hiring team reads before it calls",
+  "rows": [
+   "How you make contact",
+   "Jobs",
+   "Interview practice"
+  ],
+  "keep": "Apna is better for work near home, shifts, and calling a recruiter today."
+ }
 }

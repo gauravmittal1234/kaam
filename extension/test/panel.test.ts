@@ -57,6 +57,10 @@ describe('what the panel may do', () => {
   });
 });
 
+it('shows the account menu above the tabs, which stand after it on the page', () => {
+  expect(read('panel.css')).toMatch(/\.menu \{[^}]*z-index: 1;/);
+});
+
 describe('one click', () => {
   const session: Record<string, unknown> = {};
   const executeScript = vi.fn();

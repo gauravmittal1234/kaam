@@ -163,5 +163,14 @@
    "them": "open",
    "us": "open"
   }
- ]
+ ],
+ "why": {
+  "head": "When you have work to show, show it",
+  "rows": [
+   "What the employer reads",
+   "Jobs",
+   "Resume"
+  ],
+  "keep": "Internshala is better for internships and a first job."
+ }
 }

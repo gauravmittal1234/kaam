@@ -210,7 +210,7 @@ def gallery():
         load = 'decoding="async"' if i < 4 else 'loading="lazy" decoding="async"'
         layout = 'Safe for online forms' if isPlain else 'Best sent to a person'
         return (f'<li data-id="{key}" data-for="{kinds}"><a class="g-p" data-large="{name}" data-does="{esc(t["does"])}" data-pages="{count}" href="/files/templates/{key}.pdf"><img src="/img/templates/{key}.webp" width="{w}" height="{h}" alt="Open {name} large. {esc(t["shows"])}" {load}><span class="g-o" aria-hidden="true">See it large</span></a>'
-                f'<h2 class="g-n">{name}</h2><p class="g-l{" is-ok" if isPlain else ""}">{layout}</p><div class="g-i"><p><b>For</b> {low(t["suits"])}.</p><p><b>Not when</b> {low(t["skip"])}.</p></div>'
+                f'<h2 class="g-n">{name}</h2><div class="g-i"><p class="g-w">{esc(t["suits"])}</p><p class="g-no"><b>Skip it if</b> {low(t["skip"])}.</p></div><p class="g-l{" is-ok" if isPlain else ""}">{layout}</p>'
                 f'{template_files("templates/" + key, name + " resume template")}</li>')
     pick = lambda i, label, on='': f'<label><input type="radio" name="for" value="{i}" id="for-{i}"{on}><span>{esc(label)}</span></label>'
     tip = lambda i, words: f'<span data-tip="{i}">{esc(words)}</span>'
@@ -294,7 +294,23 @@ class Marks:
         return '<dl class="pick-u">' + ''.join(f'<div><dt>{esc(l.split("|")[0].strip())}</dt><dd>{link(l.split("|")[1])}</dd></div>' for l in words.split('\n') if l.strip()) + '</dl>'
     def open(self):
         who = f' We are not connected to {esc(COMPARE[self.product]["name"])}.' if self.product else ' We are not connected to any of the others.'
-        return f'<p class="note"><b>Rolish is ours, and it is not open yet.</b> It is in private testing, by invitation, with no sign-up today. It is free today. <a href="/pricing.html">What a pass will add later</a> is on our pricing page.{who}</p>'
+        return f'<p class="ours-n"><b>Rolish is ours,</b> so read this page with that in mind. Every fact has a source.{who}</p>'
+    def why(self):
+        """Why Rolish and not this one: a sentence, the three facts on each side that show it, and what the other does better."""
+        p = COMPARE[self.product]; w = p['why']; name = esc(p['name'])
+        rows = [next(r for r in p['rows'] if r['label'] == label) for label in w['rows']]
+        side = lambda key: ''.join(f'<li><span>{esc(r["label"])}</span>{self.fact(r["them"] if key == "them" else "rolish." + r["us"])}</li>' for r in rows)
+        return (f'<section class="whyus" aria-labelledby="why"><h2 id="why">{esc(w["head"])}</h2><div class="why-g"><div class="why-t"><h3>{name}</h3><ul>{side("them")}</ul></div>'
+                f'<div class="why-r"><h3>Rolish</h3><ul>{side("us")}</ul></div></div><p class="why-k"><b>In fairness:</b> {esc(w["keep"])}</p></section>')
+    def whys(self):
+        """One card for each company with a page: the reason in a sentence, and one fact from each side."""
+        def card(slug, p):
+            r = next(r for r in p['rows'] if r['label'] == p['why']['rows'][0]); say = lambda f: esc(f['say'].split('. ')[0].rstrip('.'))
+            return (f'<li data-g="{p["group"]}"><a href="/compare/{slug}/"><span class="wy-n">Rolish or {esc(p["name"])}</span><b>{esc(p["why"]["head"])}</b><span class="wy-v"><span><i>{esc(p["name"])}</i>{say(p["facts"][r["them"]])}</span>'
+                    f'<span class="us"><i>Rolish</i>{say(COMPARE["rolish"]["facts"][r["us"]])}</span></span></a></li>')
+        order = ('india', 'global', 'outreach', 'apply', 'resume')
+        ones = sorted(((s, p) for s, p in COMPARE.items() if p['page']), key=lambda x: (order.index(x[1]['group']), x[1]['order']))
+        return f'<ul class="whys">{"".join(card(s, p) for s, p in ones)}</ul>'
     def choose(self, words):
         lists = []
         for line in filter(None, (l.strip() for l in words.split('\n'))):
@@ -321,6 +337,8 @@ class Marks:
         words = re.sub(r'^@gallery$', lambda m: self.keep(gallery()), words, flags=re.M)
         words = re.sub(r'^@sample\(([\w-]+)\)$', lambda m: self.keep(sample(m[1])), words, flags=re.M)
         words = re.sub(r'^@open$', lambda m: self.keep(self.open()), words, flags=re.M)
+        words = re.sub(r'^@why$', lambda m: self.keep(self.why()), words, flags=re.M)
+        words = re.sub(r'^@whys$', lambda m: self.keep(self.whys()), words, flags=re.M)
         words = re.sub(r'^@raised$', lambda m: self.keep(raised()), words, flags=re.M)
         words = re.sub(r'^@paths$', lambda m: self.keep(self.paths()), words, flags=re.M)
         words = re.sub(r'^@versus$', lambda m: self.keep(self.versus()), words, flags=re.M)

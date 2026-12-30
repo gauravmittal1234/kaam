@@ -150,5 +150,14 @@
    "them": "open",
    "us": "open"
   }
- ]
+ ],
+ "why": {
+  "head": "Your own words, sent in your own name",
+  "rows": [
+   "Your say",
+   "Jobs",
+   "A way in through people"
+  ],
+  "keep": "Weekday is better if you want to apply from WhatsApp, or ask for a referral."
+ }
 }

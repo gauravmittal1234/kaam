@@ -8,7 +8,6 @@ intro: Pick the mail, change the marked words and send it the same day. A quick,
 card: For hiring teams: interview call, no, and offer
 published: 2026-12-29
 order: 21
-piece: mail interview
 checked: 2026-12-29
 related: /guides/job-description-format/, /guides/notice-period-mail/, /tools/interview-questions/
 -->

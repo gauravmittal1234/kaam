@@ -89,20 +89,16 @@ if (PLANS) $$('.px-need').forEach((box) => {
     const need = Object.fromEntries(bars.map((b) => [b.dataset.need, +b.value])), weeks = +span.value;
     [...bars, span].forEach((b) => { b.previousElementSibling.textContent = b.value; b.style.setProperty('--f', (b.value - b.min) / (b.max - b.min)); });
     const best = leastFor(plan, need, weeks), n = best.passes.length, first = best.passes[0] && { name: best.passes[0].name.replace('-', '-\u2060') };
-    $('.px-a', box).textContent = best.short ? 'This is more than a pass holds' : !n ? 'Free is enough'
-      : n > 1 ? `Take two ${first.name}es, ${rupees(best.price)}, in weeks ${best.starts.join(' and ')}` : `Take the ${first.name}, ${rupees(best.price)}, in week ${best.starts[0]}`;
+    $('.px-r', box).classList.toggle('is-pass', n > 0 && !best.short);
+    $('.px-a', box).textContent = best.short ? 'More than a pass holds' : !n ? 'The free plan' : `${n > 1 ? `Two ${first.name}es` : `The ${first.name}`}, ${rupees(best.price)}`;
     const gone = best.parts.filter((p) => p.none).map((p) => named(plan.features.find((f) => f.key === p.key), p.none));
-    $('.px-ap', box).textContent = !best.parts.some((p) => p.total) ? 'You pay nothing.'
-      : best.short ? `Even the ${first.name} leaves you short of ${gone.join(' and ')}. Fewer, better ones may do more for you.`
-      : !n ? 'You pay nothing. A pass would add nothing you need here.'
-      : `${n > 1 ? 'That is the first week when something free runs out, and again after the first pass has ended.' : 'That is the first week when something free runs out.'} Nothing renews.`;
-    const main = best.parts[0], grid = $('.px-w', box), tall = Math.max(...main.weeks.map((w) => w.length), 4);
-    grid.style.setProperty('--n', weeks); grid.style.setProperty('--h', `${Math.floor(210 / tall) - 4}px`);
-    grid.replaceChildren(...main.weeks.map((week, w) => { const d = make('div', ''); d.append(make('span', '', w + 1), ...week.map((x) => make('i', { free: '', pass: 'px-x', none: 'px-no' }[x]))); return d; }));
-    $('.px-kn', box).hidden = !main.none;
-    $('.px-parts', box).replaceChildren(...best.parts.filter((p) => p.key in need).map((p) => {
-      const li = make('li', ''), f = plan.features.find((x) => x.key === p.key);
-      li.append(make('b', '', named(f, p.total)), make('span', '', [p.free && `${p.free} free`, p.pass && `${p.pass} from the pass`, p.none && `${p.none} short`].filter(Boolean).join(', ') || 'None needed')); return li;
+    $('.px-ap', box).textContent = best.short ? `You would be short of ${gone.join(' and ')}. Fewer, better ones may do more for you.`
+      : !n ? 'You pay nothing, and a pass would add nothing you need here.'
+      : n > 1 ? `Start the first in week ${best.starts[0]} and the second in week ${best.starts[1]}. Nothing renews.` : `Start it in week ${best.starts[0]}, when something free runs out. Nothing renews.`;
+    $('.px-parts', box).replaceChildren(...best.parts.filter((p) => p.key in need && p.total).map((p) => {
+      const li = make('li', ''), f = plan.features.find((x) => x.key === p.key), meter = make('i', 'px-bar');
+      for (const [k, c] of [['free', ''], ['pass', 'px-x'], ['none', 'px-no']]) if (p[k]) { const part = make('u', c); part.style.setProperty('flex-grow', p[k]); meter.append(part); }
+      li.append(make('b', '', named(f, p.total)), make('span', '', [p.free && `${p.free} free`, p.pass && `${p.pass} from the pass`, p.none && `${p.none} short`].filter(Boolean).join(', ')), meter); return li;
     }));
   };
   [...bars, span].forEach((b) => b.addEventListener('input', draw)); draw();

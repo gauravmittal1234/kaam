@@ -149,5 +149,14 @@
    "them": "price",
    "us": "price"
   }
- ]
+ ],
+ "why": {
+  "head": "A case study and a resume for the job, not only a note",
+  "rows": [
+   "What they receive",
+   "Follow-ups",
+   "Where you use it"
+  ],
+  "keep": "Backdoor is better for reaching many startup founders from a chat."
+ }
 }

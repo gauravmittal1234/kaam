@@ -10,6 +10,10 @@ published: 2026-12-29
 checked: 2026-12-29
 related: /compare/cutshort/, /compare/naukri/, /compare/wellfound/
 -->
+@why
+
+@open
+
 ## Which one suits you
 
 ```choose
@@ -18,7 +22,7 @@ Choose Hirist if
 - You want to filter by the tools you use.
 - You want recruiters to be able to write to you.
 - You want to start today.
-Choose Rolish if you were invited and
+Choose Rolish if
 - You have a view on how a team should solve its problem, and can write it up as a case study.
 - You want your letter to reach the engineering manager.
 - You are happy with fewer jobs and more time on each.
@@ -31,8 +35,6 @@ Choose Rolish if you were invited and
 ## Side by side
 
 @versus
-
-@open
 
 ## What Hirist Pro costs
 

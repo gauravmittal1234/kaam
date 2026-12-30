@@ -58,13 +58,14 @@ test('in all four, every button on a plan leads somewhere, nothing can be bought
   for (const site of [off, prices, offer, both]) {
     const page = site.read('pricing.html');
     for (const [card] of page.matchAll(/<li class="px-c .*?<!--c-->/gs)) {
+      if (card.includes('No price yet')) continue; // with the prices closed, a pass has no button
       const [, to] = card.match(/<a class="btn[^"]*" href="([^"]+)"/);
       assert.ok(to.startsWith('https://app.example.test/sign-in') || (to[0] === '#' && page.includes(`id="${to.slice(1)}"`)) || site.names.includes(`${to.slice(1)}index.html`), to);
     }
     assert.doesNotMatch(page, /checkout|\{\w*\}|None|undefined/);
-    assert.match(page, /everything (in it )?is free/i);
     assert.match(page, /within 7 days, if nothing from the pass was used/);
-    assert.match(page, /Rolish is in private testing\. The free tools are open to everyone\./);
+    assert.match(page, /Can I buy a pass today\?[\s\S]{0,80}Not yet\./);
+    assert.doesNotMatch(page, /private testing/i);
   }
 });
 test('the refund rule is the one in the app, on the page and in the policy', () => {

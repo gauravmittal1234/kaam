@@ -10,6 +10,10 @@ published: 2026-12-29
 checked: 2026-12-29
 related: /compare/wellfound/, /compare/weekday/, /compare/cutshort/
 -->
+@why
+
+@open
+
 ## Which one suits you
 
 ```choose
@@ -18,7 +22,7 @@ Choose Jack & Jill if
 - You explain yourself better in speech than on paper.
 - You are in a job and want to hear only about a few good roles.
 - You are fine with an AI speaking for you first.
-Choose Rolish if you were invited and
+Choose Rolish if
 - You want a job in India.
 - You want to speak for yourself, in writing, to a named person.
 - You want to see each word before the company does.
@@ -31,8 +35,6 @@ Choose Rolish if you were invited and
 ## Side by side
 
 @versus
-
-@open
 
 ## Is it for people in India?
 

@@ -132,5 +132,14 @@
    "them": "price",
    "us": "price"
   }
- ]
+ ],
+ "why": {
+  "head": "Show how you would do the job, instead of one more quick form",
+  "rows": [
+   "Work for each job",
+   "Who receives it",
+   "How many a day"
+  ],
+  "keep": "Easy Apply is faster when you fit the job well on paper."
+ }
 }
