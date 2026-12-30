@@ -236,7 +236,8 @@
   .bar > :first-child {
     display: none;
   }
-  .bar:not(:has(.stages)) {
+  .bar:not(:has(.stages)),
+  .bar:has([data-few]) {
     display: none;
   }
   .stages {
