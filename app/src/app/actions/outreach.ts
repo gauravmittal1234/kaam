@@ -33,6 +33,7 @@ import {
   settleSend,
   type SettleResult,
   undoSelfSent,
+  getTrackerPitch,
 } from '@/modules/outreach';
 import { clearReminder } from '@/modules/reminders';
 import { asCandidate, type ActionResult } from './as-candidate';
@@ -295,12 +296,15 @@ export async function markSelfSentAction(pitchId: unknown, input: unknown): Prom
 }
 
 export async function undoSelfSentAction(pitchId: unknown): Promise<ActionResult> {
-  return asCandidate('outreach.self_sent_undo_failed', async (user) => {
+  const result = await asCandidate('outreach.self_sent_undo_failed', async (user) => {
     const id = pitchIdOf(pitchId);
     await undoSelfSent(user.id, id);
     refresh(id);
-    return {};
+    // An application on another site had nothing but that on it: its page is gone.
+    return { isGone: (await getTrackerPitch(user.id, id)) === null };
   });
+  if (result.ok && result.isGone) redirect('/tracker');
+  return result;
 }
 
 /** Throw away a pitch that never went. Its page is gone, so this ends on the applications. */

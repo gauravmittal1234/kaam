@@ -144,6 +144,15 @@
 .status p:first-of-type {
   color: var(--ink2);
 }
+.also {
+  position: relative;
+  z-index: 1;
+  color: var(--ind-press);
+  font: var(--t-label);
+}
+.also:hover {
+  text-decoration: underline;
+}
 /* The steps under the word, as four short bars. Their names are still read out. */
 .meter {
   width: 160px;
@@ -217,6 +226,9 @@
   }
 }
 @media (max-width: 640px) {
+  .also {
+    padding: 6px 0;
+  }
   .onPhone {
     display: inline-flex;
   }

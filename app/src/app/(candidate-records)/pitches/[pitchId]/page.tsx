@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { notFound } from 'next/navigation';
+import { notFound, redirect } from 'next/navigation';
 import { cache } from 'react';
 import { requirePageUser } from '@/lib/auth';
 import { getConfig } from '@/lib/config';
@@ -102,6 +102,8 @@ export default async function PitchPage({ params }: { params: Promise<{ pitchId:
   const user = await requirePageUser('candidate');
   const pitch = await loadOwn((await params).pitchId);
   if (!pitch) notFound();
+  // They applied on another site and wrote nothing here: its page is the application.
+  if (pitch.status === 'applied') redirect(`/tracker/${pitch.id}`);
   // Sending belongs to outreach: what became of it, and the button for it, are handed in.
   const outreach = pitch.status === 'approved' ? await getTrackerPitch(user.id, pitch.id) : null;
   const appliedAt = (await mapAppliedPitches(user.id)).get(pitch.id)?.at ?? null;

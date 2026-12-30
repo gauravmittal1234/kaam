@@ -12,9 +12,10 @@ import { getWriterChoice, listPitches } from '@/modules/pitch';
 import { listPitchRoutes } from '@/modules/pitch-routes';
 import { isPrepOn, listPreps } from '@/modules/prep';
 import { listDueReminders } from '@/modules/reminders';
+import { listDuePeople } from '@/modules/saved-jobs';
 import { isStanding, nextSteps, type NextStep } from './steps';
 
-export { isNews, isStanding, type NextStep } from './steps';
+export { isNews, isPerson, isStanding, type NextStep } from './steps';
 
 export async function listNextSteps(
   userId: number,
@@ -40,6 +41,7 @@ export async function listNextSteps(
     promises,
     invitations,
     writer,
+    people,
   ] = await Promise.all([
     listOwnOffers(userId),
     listOwnInterviews(userId, { now }),
@@ -53,6 +55,7 @@ export async function listNextSteps(
     listDuePromises(userId, { now }),
     listOwnInvitations(userId),
     getWriterChoice(userId),
+    listDuePeople(userId, { now }),
   ]);
   const unsent = pitches.filter((pitch) => ['needs_review', 'approved'].includes(pitch.status));
   const routes = await listPitchRoutes(
@@ -73,6 +76,7 @@ export async function listNextSteps(
       reminders,
       promises,
       invitations,
+      people,
       canPrepare: isPrepOn(),
       isForOwnAi: writer === 'own_ai',
       isGmailLost: mail.state === 'needs_reconnect',

@@ -18,7 +18,14 @@ import type { AddressProvenance, FinderConfidence, FinderDepartment } from '@/po
 const id = () => integer('id').primaryKey().generatedAlwaysAsIdentity({ startWith: 100 });
 const ts = (name: string) => timestamp(name, { withTimezone: true, mode: 'date' });
 
-export const PITCH_STATUSES = ['drafting', 'needs_review', 'approved', 'failed'] as const;
+/** 'applied': the candidate applied on another site, and no pitch is written. */
+export const PITCH_STATUSES = [
+  'drafting',
+  'needs_review',
+  'approved',
+  'failed',
+  'applied',
+] as const;
 export type PitchStatus = (typeof PITCH_STATUSES)[number];
 
 /** `waiting`: everything is read, and the candidate's own AI is to write it. */
@@ -71,7 +78,8 @@ export const SELF_SENT_WAYS = [
   'own_email',
   'other',
 ] as const;
-export type SelfSentWay = (typeof SELF_SENT_WAYS)[number];
+/** 'job_site' is never chosen from a list: it is an application saved from another site. */
+export type SelfSentWay = (typeof SELF_SENT_WAYS)[number] | 'job_site';
 /** Where they say it stands since. The same words as a pitch Rolish sent. */
 export type SelfSentStage =
   'sent' | 'replied' | 'interview' | 'offer' | 'closed' | 'not_a_fit' | 'withdrawn';
@@ -122,6 +130,9 @@ export const pitches = pgTable('pitches', {
   selfSentOn: date('self_sent_on', { mode: 'string' }),
   selfSentVia: varchar('self_sent_via', { length: 12 }).$type<SelfSentWay>(),
   selfSentStage: varchar('self_sent_stage', { length: 10 }).$type<SelfSentStage>(),
+  /** They applied on another site: the day, and the site's name. Stays when a pitch is written. */
+  appliedOn: date('applied_on', { mode: 'string' }),
+  appliedSite: varchar('applied_site', { length: 60 }),
   /** Set while the first email is being sent: nothing about the pitch may change. */
   sendLockedAt: ts('send_locked_at'),
   createdAt: ts('created_at').notNull().defaultNow(),

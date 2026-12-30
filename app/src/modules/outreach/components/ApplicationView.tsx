@@ -269,6 +269,19 @@ function standing(
       testId: 'applied-on-rolish',
     };
   }
+  if (view.selfSent && !view.hasPitch && view.stage === 'sent') {
+    return {
+      icon: 'text',
+      title: `You applied on ${view.applied?.site ?? 'another site'} on ${writeDay(view.selfSent.on)}`,
+      text: `A case study sent to the person who hires stands out from the applications there. When ${view.companyName} answers, press the stage above.`,
+      action: {
+        label: 'Write a case study',
+        href: `/pitches/new?role=${view.roleId}`,
+        isMain: true,
+      },
+      testId: 'applied-elsewhere',
+    };
+  }
   if (view.selfSent) {
     const { on, via } = view.selfSent;
     return view.stage === 'replied'
@@ -459,7 +472,7 @@ function NextMove({
       ) : null}
       {view.selfSent && !view.appliedAt && view.stage === 'sent' ? (
         <div className={own.nextNote}>
-          <UndoSelfSent pitchId={view.pitchId} />
+          <UndoSelfSent pitchId={view.pitchId} hasPitch={view.hasPitch} />
         </div>
       ) : null}
       {view.first?.isSettled ? (
@@ -832,7 +845,7 @@ export function TrackerDetail({
   // The drawer is called what is in it: "People, files and pay", or only "Pay".
   const inDrawer = [
     sent && view.first ? 'people' : null,
-    sent || view.selfSent ? 'files' : null,
+    sent || (view.selfSent && view.hasPitch) ? 'files' : null,
     aside ? 'pay' : null,
   ].filter((part) => part !== null);
   const drawerName = inDrawer
@@ -875,7 +888,7 @@ export function TrackerDetail({
                 >
                   <div className={own.parts}>
                     {sent && view.first ? <People view={view} first={view.first} /> : null}
-                    {sent || view.selfSent ? <Files view={view} /> : null}
+                    {sent || (view.selfSent && view.hasPitch) ? <Files view={view} /> : null}
                     {aside}
                   </div>
                 </DrawerButton>

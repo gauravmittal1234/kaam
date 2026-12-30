@@ -350,6 +350,7 @@ export async function runPitchGeneration(
     const discovered =
       existing.length === 0
         ? await discoverRecipients(context.role, context.company, context.research, {
+            userId: pitch.userId,
             tier,
             signal: options.signal,
           })

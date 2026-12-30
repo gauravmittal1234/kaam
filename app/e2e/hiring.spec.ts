@@ -279,7 +279,8 @@ test('a hiring user checks their work email, posts a role, and a candidate finds
   await expect(hiring.page.getByRole('region', { name: 'New', exact: true })).toContainText('1');
   // And among everyone who applied, by role and by stage, with a badge in the navigation.
   await hiring.page.goto(`/hiring/applicants?role=${roleId}&stage=new`);
-  const applicant = hiring.page.getByTestId('applicant-row');
+  // A page that streams in can hold a hidden second copy for a moment.
+  const applicant = hiring.page.getByTestId('applicant-row').filter({ visible: true });
   await expect(applicant).toHaveCount(1);
   await expect(applicant).toContainText('Asha Sample');
   await expect(applicant).toContainText(title);

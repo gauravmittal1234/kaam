@@ -72,7 +72,12 @@ export {
 } from './evidence';
 export { countFacets, setFilters, withoutFacet, type FacetCounts, type SetFilter } from './facets';
 export { lockCandidateMatches, topReasons, type OwnScore } from './queries';
-export { matchAddedRole, recomputeMatchesForUser, type RecomputeResult } from './recompute';
+export {
+  matchAddedRole,
+  recomputeMatchesForUser,
+  scoreUnsaved,
+  type RecomputeResult,
+} from './recompute';
 export {
   DEFAULT_FILTERS,
   MATCH_SORTS,

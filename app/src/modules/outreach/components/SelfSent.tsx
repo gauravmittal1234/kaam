@@ -279,12 +279,16 @@ export function OwnWayCard({
   );
 }
 
-export function UndoSelfSent({ pitchId }: { pitchId: number }) {
+export function UndoSelfSent({ pitchId, hasPitch }: { pitchId: number; hasPitch: boolean }) {
   return (
     <ConfirmButton
       variant="ghost"
-      label="I have not sent it"
-      question="Take back that you sent this pitch? It goes back to how it was before."
+      label={hasPitch ? 'I have not sent it' : 'I did not apply'}
+      question={
+        hasPitch
+          ? 'Take back that you sent this pitch? It goes back to how it was before.'
+          : 'Take back that you applied? The job stays saved.'
+      }
       confirmLabel="Take it back"
       action={() => undoSelfSentAction(pitchId)}
     />

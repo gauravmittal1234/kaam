@@ -7,7 +7,9 @@ import { openPlans } from '@/modules/plans/testing';
 import { ownAiWithPass, questionsFor } from '@/modules/plans/words';
 import { resetPorts } from '@/ports/registry';
 import { latestRunId, setUpPitchWorld, type PitchWorld } from '@/test/pitch';
-import { letRolishWrite, mayRolishTakeOver, runPitchPrepare, startPitch } from '..';
+import { getPitch, letRolishWrite, mayRolishTakeOver, runPitchPrepare, startPitch } from '..';
+import { inTransaction } from '../queries';
+import { recordApplied } from '../self-sent';
 import { mayOwnAiStart, ownAiAtLimit, ownAiNote } from './writer';
 
 /** Does a pitch by the person's own AI use one up? Each of the three answers, end to end. */
@@ -130,6 +132,21 @@ it('is counted once, whoever writes it in the end', async () => {
   expect(await mayRolishTakeOver(world.asha, pitchId)).toBe(true);
   await letRolishWrite(world.asha, pitchId);
   expect(await usedNow()).toBe(5);
+});
+
+it('keeps the choice of who writes for a pitch started after applying on another site', async () => {
+  const { rows } = await getPool().query('SELECT company_id FROM roles WHERE id = $1', [
+    world.roleId,
+  ]);
+  const role = { id: world.roleId, companyId: rows[0].company_id as number };
+  await inTransaction((tx) =>
+    recordApplied(tx, world.asha, role, { on: '2026-12-01', site: 'LinkedIn' }),
+  );
+  const { pitchId } = await start();
+  await runPitchPrepare(pitchId, await latestRunId(pitchId));
+  expect(await getPitch(world.asha, pitchId)).toMatchObject({ writer: 'own_ai', stage: 'waiting' });
+  expect(await usedNow()).toBe(1);
+  expect(world.llm.requests).toHaveLength(0);
 });
 
 it('says nothing about counting where nothing is counted', async () => {

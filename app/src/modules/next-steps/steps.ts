@@ -12,6 +12,7 @@ import { isReadyForOwnAi, READY_FOR_OWN_AI } from '@/modules/pitch/format';
 import { shortDay, type PitchRoute } from '@/modules/pitch-routes/types';
 import type { PrepSummary } from '@/modules/prep';
 import type { Reminder } from '@/modules/reminders';
+import type { DuePerson } from '@/modules/saved-jobs/types';
 
 /** One thing that waits for the candidate. */
 export interface NextStep {
@@ -49,6 +50,8 @@ export interface Facts {
   preps: PrepSummary[];
   /** Those whose day has come. */
   reminders: Reminder[];
+  /** People on saved jobs whom they asked to be reminded of, whose day has come. */
+  people?: DuePerson[];
   /** What was promised in an interview, from their own notes, whose day has come. */
   promises?: DuePromise[];
   /** Hiring teams that found them and ask to talk. */
@@ -67,6 +70,9 @@ const NEWS: Partial<Record<NonNullable<OwnApplication['stage']>, string>> = {
   offer: 'You moved to the offer stage',
   hired: 'You are marked as hired',
 };
+
+/** The side panel lists these people itself, with a button to be done with them. */
+export const isPerson = (step: Pick<NextStep, 'key'>): boolean => step.key.startsWith('person-');
 
 /** News is to be seen, not done: it is gone once the application has been opened. */
 export const isNews = (step: Pick<NextStep, 'key'>): boolean => step.key.startsWith('news-');
@@ -284,6 +290,21 @@ export function nextSteps(facts: Facts, now: Date): NextStep[] {
       isUrgent: false,
       action: 'Open',
       href: `/tracker/${item.pitchId}`,
+    });
+  }
+
+  for (const person of facts.people ?? []) {
+    steps.push({
+      key: `person-${person.id}`,
+      section: 'account',
+      pitchId: null,
+      icon: 'bell',
+      title: `Get back to ${person.name}`,
+      about: aboutOf(person),
+      when: person.note,
+      isUrgent: false,
+      action: 'Open the job',
+      href: `/matches/${person.roleId}#known-people`,
     });
   }
 

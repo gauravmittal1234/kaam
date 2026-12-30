@@ -72,10 +72,17 @@ export function PairingCode({
 }) {
   const { pending, error, run } = useRun();
   const [shown, setShown] = useState<{ code: string; until: Date; newest: number } | null>(null);
+  const [isCopied, setCopied] = useState(false);
   const isUsed = shown !== null && newestBrowserId > shown.newest;
   const ask = () =>
-    run(action, ({ code, expiresAt }) =>
-      setShown({ code, until: new Date(expiresAt), newest: newestBrowserId }),
+    run(action, ({ code, expiresAt }) => {
+      setShown({ code, until: new Date(expiresAt), newest: newestBrowserId });
+      setCopied(false);
+    });
+  const copy = (code: string) =>
+    navigator.clipboard.writeText(code).then(
+      () => setCopied(true),
+      () => setCopied(false),
     );
   return (
     <div className={styles.codeBox} aria-live="polite" data-shown={(shown && !isUsed) || undefined}>
@@ -85,7 +92,7 @@ export function PairingCode({
             {shown.code}
           </p>
           <p className={styles.small}>
-            Works once, until {clock.format(shown.until)}. Type it only into the Rolish extension.
+            Works once, until {clock.format(shown.until)}. Use it only in the Rolish extension.
           </p>
           <AutoRefresh />
         </>
@@ -94,7 +101,12 @@ export function PairingCode({
         <p className={styles.done}>That browser is connected. It is listed below.</p>
       ) : null}
       <Problem error={error} />
-      <div>
+      <div className={styles.row}>
+        {shown && !isUsed ? (
+          <Button variant="primary" onClick={() => void copy(shown.code)}>
+            {isCopied ? 'Copied' : 'Copy the code'}
+          </Button>
+        ) : null}
         <Button variant={shown ? 'outline' : 'primary'} busy={pending} onClick={ask}>
           {shown ? 'Get a new code' : 'Get a code'}
         </Button>

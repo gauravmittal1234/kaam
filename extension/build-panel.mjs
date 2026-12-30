@@ -1,5 +1,6 @@
-// Builds the LinkedIn side panel, unpacked, into dist-panel/ (or dist-panel-e2e/ with --e2e).
+// Builds the side panel, unpacked, into dist-panel/ (or dist-panel-e2e/ with --e2e).
 //   ROLISH_ORIGIN=https://your-rolish-address node build-panel.mjs
+// ROLISH_PANEL_LINKEDIN=no builds one that reads nothing on LinkedIn.
 import { build } from 'esbuild';
 import { cpSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { checkOrigin, renderManifest } from './scripts/manifest.mjs';
@@ -8,6 +9,11 @@ const root = new URL('./', import.meta.url);
 const folder = process.argv.includes('--e2e') ? 'dist-panel-e2e' : 'dist-panel';
 const outdir = new URL(`${folder}/`, root);
 const origin = checkOrigin(process.env.ROLISH_ORIGIN ?? 'http://localhost:3100');
+const linkedin = process.env.ROLISH_PANEL_LINKEDIN || 'yes';
+if (!['yes', 'no'].includes(linkedin)) {
+  throw new Error(`ROLISH_PANEL_LINKEDIN must be yes or no, not "${linkedin}"`);
+}
+const switches = { __READS_LINKEDIN__: String(linkedin === 'yes') };
 const { version } = JSON.parse(readFileSync(new URL('package.json', root), 'utf8'));
 
 rmSync(outdir, { recursive: true, force: true });
@@ -21,16 +27,45 @@ await build({
   target: 'chrome116',
   minify: true,
   legalComments: 'none',
-  define: { __ROLISH_ORIGIN__: JSON.stringify(origin), __CHUNK_SECONDS__: 'undefined' },
+  define: {
+    __ROLISH_ORIGIN__: JSON.stringify(origin),
+    __CHUNK_SECONDS__: 'undefined',
+    ...switches,
+  },
   logLevel: 'warning',
 });
-for (const file of ['panel/panel.html', 'panel/panel.css', 'static/popup.css']) {
-  cpSync(new URL(file, root), new URL(file.split('/').at(-1), outdir));
+// Runs in the page on a click. Its last value is the reading, which Chrome hands back.
+await build({
+  absWorkingDir: root.pathname,
+  entryPoints: { page: 'panel/page.ts' },
+  outdir: outdir.pathname,
+  bundle: true,
+  format: 'iife',
+  globalName: 'rolishPage',
+  define: switches,
+  footer: { js: 'rolishPage.read();' },
+  target: 'chrome116',
+  minify: true,
+  legalComments: 'none',
+  logLevel: 'warning',
+});
+for (const file of ['panel.html', 'panel.css']) {
+  cpSync(new URL(`panel/${file}`, root), new URL(file, outdir));
 }
+cpSync(new URL('panel/fonts/', root), new URL('fonts/', outdir), { recursive: true });
 cpSync(new URL('static/icons/', root), new URL('icons/', outdir), { recursive: true });
 const template = readFileSync(new URL('panel/manifest.template.json', root), 'utf8');
-writeFileSync(
-  new URL('manifest.json', outdir),
-  JSON.stringify(renderManifest(template, origin, version), null, 2) + '\n',
+const manifest = renderManifest(template, origin, version);
+// A test cannot press Chrome's own icon, which is what allows a page to be read. Its build may
+// read the three sites it answers for itself instead. The build people get never has these.
+if (process.argv.includes('--e2e')) {
+  manifest.host_permissions.push(
+    'https://www.naukri.com/*',
+    'https://www.linkedin.com/*',
+    'https://job-boards.greenhouse.io/*',
+  );
+}
+writeFileSync(new URL('manifest.json', outdir), JSON.stringify(manifest, null, 2) + '\n');
+console.log(
+  `Built ${folder} for ${origin} (version ${version}${linkedin === 'no' ? ', without LinkedIn' : ''})`,
 );
-console.log(`Built ${folder} for ${origin} (version ${version})`);

@@ -133,6 +133,7 @@ const schema = z.object({
   // "without_pass": only for people without a pass.
   OWN_AI_PITCHES_COUNT: z.enum(OWN_AI_RULES).default('without_pass'),
   FOUNDING_OFFER: z.enum(['yes', 'no']).optional(),
+  ROLISH_PANEL_LINKEDIN: z.enum(['yes', 'no']).optional(),
   STORAGE_ADAPTER: z.enum(['local']).default('local'),
   NOTIFY_ADAPTER: z.enum(['dev', 'webhook', 'resend']).optional(),
   // Where NOTIFY_ADAPTER=webhook posts notices, and the secret it presents.
@@ -282,6 +283,8 @@ export interface Config {
   ownAiPitchesCount: OwnAiRule;
   /** The free six months for the first companies. Off unless FOUNDING_OFFER is exactly yes. */
   isFoundingOffered: boolean;
+  /** Whether the side panel that is handed out reads LinkedIn: its set-up page says the same. */
+  doesPanelReadLinkedIn: boolean;
   emailFinderCreditsPerMonth: number;
   prepResearchPerDay: number;
   aiDollarsPerDay: number;
@@ -653,6 +656,7 @@ export function loadConfig(options: LoadConfigOptions = {}): Config {
     plansOpenFrom: values.PLANS_OPEN_FROM ?? null,
     ownAiPitchesCount: values.OWN_AI_PITCHES_COUNT,
     isFoundingOffered: values.FOUNDING_OFFER === 'yes',
+    doesPanelReadLinkedIn: values.ROLISH_PANEL_LINKEDIN !== 'no',
     emailFinderCreditsPerMonth: values.EMAIL_FINDER_CREDITS_PER_MONTH,
     prepResearchPerDay: values.PREP_RESEARCH_PER_DAY,
     aiDollarsPerDay: values.AI_DOLLARS_PER_DAY,

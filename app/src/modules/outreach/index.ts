@@ -31,7 +31,7 @@ export {
 } from './drafts';
 export { disconnectOwnMailbox } from './disconnect';
 export { SETTLE_ANSWERS, settleSend, type SettleAnswer, type SettleResult } from './settle';
-export { discardPitch, markSelfSent, undoSelfSent } from './self-sent';
+export { discardPitch, markApplied, markSelfSent, undoApplied, undoSelfSent } from './self-sent';
 export { listAppliedRoleIds, listSentApplications, type SentApplication } from './sent';
 export { runReconnectNotice } from './reconnect';
 export { checkReplies, followStage, setReplyCategory, setStage } from './replies';
