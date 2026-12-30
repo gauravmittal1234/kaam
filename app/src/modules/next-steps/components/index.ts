@@ -1,1 +1,1 @@
-export { MOVES_SHOWN, TodayList, type Move } from './TodayList';
+export { TodayList, type Move } from './TodayList';

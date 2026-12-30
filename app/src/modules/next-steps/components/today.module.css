@@ -77,6 +77,9 @@
 .today [data-urgent] .words b {
   color: var(--mar-text);
 }
+.all {
+  display: none;
+}
 /* On a phone the first one is the screen's one thing to do, with the button the width of a
    thumb. The others are rows: the whole row is the press. */
 @media (max-width: 640px) {
@@ -87,10 +90,28 @@
   }
   .today header {
     min-height: 44px;
-    padding: 0 4px;
+    padding: 0;
   }
   .today header a {
-    min-height: 44px;
+    display: none;
+  }
+  .today li[data-folded] {
+    display: none;
+  }
+  .all {
+    display: grid;
+    place-items: center;
+    width: 100%;
+    min-height: 48px;
+    border: 1px solid var(--line);
+    border-top: 0;
+    border-radius: 0 0 16px 16px;
+    background: var(--surface);
+    font: var(--t-label);
+    color: var(--ind);
+  }
+  .all:active {
+    background: var(--tint);
   }
   .today li {
     position: relative;
@@ -144,7 +165,11 @@
     overflow: hidden;
     text-wrap: pretty;
   }
+  .today li[data-job]:not(:first-child) h3 {
+    -webkit-line-clamp: 1;
+  }
   .words p {
+    font: var(--t-body);
     flex-wrap: nowrap;
     gap: 0;
     margin-top: 2px;
@@ -188,11 +213,14 @@
     font: 600 20px/28px var(--disp);
     letter-spacing: -0.01em;
   }
+  .today li[data-job]:first-child h3 {
+    font: 600 18px/26px var(--disp);
+  }
   .today li:first-child p {
     display: grid;
     gap: 2px;
     margin-top: 6px;
-    font: var(--t-meta);
+    font: var(--t-body);
   }
   .today li:first-child p > :is(span, b) {
     white-space: normal;

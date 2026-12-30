@@ -110,6 +110,10 @@ export function titleBeside(title: string, companyName: string): string {
   return found ? title.slice(0, -found.length) : title;
 }
 
+/** A draft that has not gone. Several say the same thing, and only the job tells them apart. */
+export const isDraft = (step: Pick<NextStep, 'key'>): boolean =>
+  /^(send|review|own-ai|failed)-/.test(step.key);
+
 /**
  * The line under a step's title, with each thing said once: a title that names the company is
  * not followed by the company again.

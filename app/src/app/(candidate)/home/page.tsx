@@ -23,8 +23,9 @@ import {
   MatchActionsProvider,
   MatchRow,
 } from '@/modules/matching/components';
-import { listNextSteps, quietLine, type NextStep } from '@/modules/next-steps';
-import { MOVES_SHOWN, TodayList, type Move } from '@/modules/next-steps/components';
+import { isDraft, listNextSteps, quietLine, type NextStep } from '@/modules/next-steps';
+import { TodayList, type Move } from '@/modules/next-steps/components';
+import { MOVES_SHOWN } from '@/modules/next-steps/shown';
 import { listOwnOffers, type OwnOffer } from '@/modules/offers';
 import { breakdownOf } from '@/modules/offers/types';
 import { listTracker, mailState, type TrackerItem } from '@/modules/outreach';
@@ -112,7 +113,12 @@ export default async function CandidateHomePage() {
         step.section === 'account' || !name
           ? null
           : { name, logo: item ? (logos.get(item.companyId) ?? null) : null };
-      return moveOf(step, { company, figure: figureOf(step, offers), isFirst: place === 0 });
+      return moveOf(step, {
+        company,
+        role: item?.roleTitle ?? null,
+        figure: figureOf(step, offers),
+        isFirst: place === 0,
+      });
     }),
     ...(prepare === null
       ? []
@@ -307,6 +313,8 @@ const moveOf = (
   step: NextStep,
   extra: {
     company: Move['company'];
+    /** The job of the application it belongs to. */
+    role: string | null;
     figure: string | null;
     /** The first one on the list is the main thing to press on the page. */
     isFirst: boolean;
@@ -314,8 +322,14 @@ const moveOf = (
 ): Move => ({
   key: step.key,
   icon: step.icon,
-  title: step.title,
-  about: shownName(quietLine(step)),
+  // Three drafts that wait say the same: each is named by its job, and what to do comes under it.
+  ...(isDraft(step) && extra.role && extra.company
+    ? {
+        title: extra.role,
+        isJob: true,
+        about: `${shownName(extra.company.name)} · ${step.state ?? step.title}`,
+      }
+    : { title: step.title, about: shownName(quietLine(step)) }),
   company: extra.company,
   when: [extra.figure, step.when].filter(Boolean).join(' · ') || null,
   isUrgent: step.isUrgent,
