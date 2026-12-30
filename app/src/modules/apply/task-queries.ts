@@ -20,10 +20,13 @@ export interface TaskRecord {
   tries: number;
   proof: string | null;
   finishedAt: Date | null;
+  /** `submitting` was reported, and then the site asked something: Apply is not pressed again. */
+  resumed: boolean;
 }
 
 const TASK = `id, role_id AS "roleId", site, url, state, reason, questions, answers,
-  version,  leased_by AS "leasedBy", lease_until AS "leaseUntil", tries, proof, finished_at AS "finishedAt"`;
+  version,  leased_by AS "leasedBy", lease_until AS "leaseUntil", tries, proof, finished_at AS "finishedAt",
+  resumed`;
 
 export async function loadTasks(userId: number): Promise<TaskRecord[]> {
   const { rows } = await sqlPool().query<TaskRecord>(
@@ -67,7 +70,7 @@ export async function putApproved(
      ON CONFLICT (user_id, role_id) DO UPDATE SET
        site = EXCLUDED.site, url = EXCLUDED.url, version = EXCLUDED.version, state = 'approved', reason = NULL,
        questions = '[]', approved_at = EXCLUDED.approved_at, leased_by = NULL,
-       lease_until = NULL, tries = 0, proof = NULL, finished_at = NULL,
+       lease_until = NULL, tries = 0, proof = NULL, finished_at = NULL, resumed = false,
        updated_at = EXCLUDED.updated_at`,
     [userId, task.roleId, task.site, task.url, task.version, now],
   );
@@ -91,6 +94,13 @@ export async function endLease(
   await tx.query(
     `UPDATE apply_tasks SET state = $3::varchar, reason = $4, questions = $5, proof = $6,
        leased_by = NULL, lease_until = NULL,
+       resumed = ($3 = 'needs_you' AND (resumed OR state = 'submitting')),
+       submitted_at = CASE
+         WHEN $3 = 'applied' AND NOT resumed AND state NOT IN ('submitting', 'unconfirmed')
+           THEN $7::timestamptz
+         -- Said only when nothing was pressed: it does not count for the day
+         WHEN $3 = 'stopped' AND state = 'submitting' THEN NULL
+         ELSE submitted_at END,
        finished_at = CASE WHEN $3 = 'approved' THEN NULL ELSE $7::timestamptz END, updated_at = $7
      WHERE user_id = $1 AND id = $2`,
     [
@@ -144,7 +154,8 @@ export async function markSubmitting(
   now: Date,
 ): Promise<void> {
   await tx.query(
-    `UPDATE apply_tasks SET state = 'submitting', submitted_at = $4, updated_at = $4,
+    `UPDATE apply_tasks SET state = 'submitting', updated_at = $4,
+       submitted_at = CASE WHEN resumed THEN submitted_at ELSE $4 END,
        lease_until = GREATEST(lease_until, $3)
      WHERE user_id = $1 AND id = $2 AND state = 'running'`,
     [userId, id, until, now],
@@ -160,10 +171,13 @@ export async function endOldLeases(
 ): Promise<void> {
   await tx.query(
     `UPDATE apply_tasks SET
-       state = CASE WHEN state = 'submitting' THEN 'unconfirmed'
+       state = CASE WHEN state = 'submitting' OR resumed THEN 'unconfirmed'
                     WHEN tries >= $3 THEN 'needs_you' ELSE 'approved' END,
-       reason = CASE WHEN state = 'running' AND tries >= $3 THEN 'changed_page' END,
-       finished_at = CASE WHEN state = 'submitting' OR tries >= $3 THEN $2::timestamptz END,
+       reason = CASE WHEN state = 'running' AND NOT resumed AND tries >= $3
+                     THEN 'changed_page' END,
+       finished_at = CASE WHEN state = 'submitting' OR resumed OR tries >= $3
+                          THEN $2::timestamptz END,
+       resumed = false,
        leased_by = NULL, lease_until = NULL, updated_at = $2
      WHERE user_id = $1 AND state IN ('running', 'submitting') AND lease_until <= $2`,
     [userId, now, mostTries],
@@ -178,7 +192,10 @@ export async function hasLiveLease(tx: Sql, userId: number): Promise<boolean> {
   return rows.length > 0;
 }
 
-/** Approved, on a site that is on, that has room today and does not wait for them to sign in. */
+/**
+ * Approved, on a site that is on, that has room today and does not wait for them to sign in or to
+ * send the first one. What a site has half of comes first, and was counted when it went.
+ */
 export async function loadWaiting(
   tx: Sql,
   userId: number,
@@ -193,10 +210,10 @@ export async function loadWaiting(
                    WHERE c.user_id = $1 AND c.site = t.site AND c.off_at IS NULL)
        AND NOT EXISTS (SELECT 1 FROM apply_tasks w
                        WHERE w.user_id = $1 AND w.site = t.site AND w.state = 'needs_you'
-                         AND w.reason = 'sign_in')
-       AND (SELECT count(*) FROM apply_tasks d
-            WHERE d.user_id = $1 AND d.site = t.site AND d.submitted_at >= $4) < s.per_day
-     ORDER BY t.approved_at, t.id LIMIT 50 FOR UPDATE OF t`,
+                         AND w.reason IN ('sign_in', 'send'))
+       AND (t.resumed OR (SELECT count(*) FROM apply_tasks d
+            WHERE d.user_id = $1 AND d.site = t.site AND d.submitted_at >= $4) < s.per_day)
+     ORDER BY t.resumed DESC, t.approved_at, t.id LIMIT 50 FOR UPDATE OF t`,
     [userId, sites.map(({ site }) => site), sites.map(({ perDay }) => perDay), dayStart],
   );
   return rows;
@@ -220,11 +237,18 @@ export interface SiteChoice {
   site: RunnerSite;
   chosenAt: Date;
   offReason: 'person' | 'blocked' | null;
+  /** Which wording they read. */
+  wording: string;
+  /** One of their applications there has gone through, so Rolish may press send. */
+  firstSentAt: Date | null;
+  /** A browser of theirs said that Chrome lets it open this site. */
+  browserAt: Date | null;
 }
 
 export async function loadChoices(db: Sql, userId: number): Promise<SiteChoice[]> {
   const { rows } = await db.query<SiteChoice>(
-    `SELECT site, chosen_at AS "chosenAt", off_reason AS "offReason"
+    `SELECT site, chosen_at AS "chosenAt", off_reason AS "offReason", wording,
+       first_sent_at AS "firstSentAt", browser_at AS "browserAt"
      FROM apply_site_choices WHERE user_id = $1 ORDER BY id`,
     [userId],
   );
@@ -255,9 +279,37 @@ export async function turnSiteOff(
   now: Date,
 ): Promise<void> {
   await tx.query(
-    `UPDATE apply_site_choices SET off_at = $4, off_reason = $3, updated_at = $4
+    `UPDATE apply_site_choices SET off_at = $4, off_reason = $3::varchar, updated_at = $4,
+       -- The panel lets go of a site that said stop, and has to be asked again
+       browser_at = CASE WHEN $3::varchar = 'blocked' THEN NULL ELSE browser_at END
      WHERE user_id = $1 AND site = $2`,
     [userId, site, reason, now],
+  );
+}
+
+export async function markFirstSent(
+  tx: Sql,
+  userId: number,
+  site: RunnerSite,
+  now: Date,
+): Promise<void> {
+  await tx.query(
+    `UPDATE apply_site_choices SET first_sent_at = COALESCE(first_sent_at, $3)
+     WHERE user_id = $1 AND site = $2`,
+    [userId, site, now],
+  );
+}
+
+export async function markBrowserReady(
+  tx: Sql,
+  userId: number,
+  sites: string[],
+  now: Date,
+): Promise<void> {
+  await tx.query(
+    `UPDATE apply_site_choices SET browser_at = $3
+     WHERE user_id = $1 AND site = ANY($2) AND off_at IS NULL`,
+    [userId, sites, now],
   );
 }
 

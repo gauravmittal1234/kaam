@@ -7,7 +7,7 @@ import { isBareText } from './bare';
 import { sweep } from './lease';
 import { loadFinds, loadReadyMarks, loadReceipts, loadSites, type Find } from './queries';
 import type { RunnerSite } from './runner-contract';
-import { runnerSiteOf } from './runner-sites';
+import { isPortal, runnerLinkAt } from './runner-sites';
 import { knownSiteAt, siteByName, siteOf } from './sites';
 import { loadTasks, type TaskRecord } from './task-queries';
 import type { ReadyRow } from './types';
@@ -43,7 +43,7 @@ const linksOf = (
   );
 
 /**
- * The form Rolish can send an approved application with: the company's own before Naukri's. Null:
+ * The form Rolish can send an approved application with: the company's own before a portal's. Null:
  * there is none, and the person sends it. `embed` is asked for only for a Greenhouse job that
  * is shown on the company's own site, whose form stands on Greenhouse too.
  */
@@ -54,11 +54,8 @@ export function runnerLinkOf(
   boardToken: string | null,
 ): { site: RunnerSite; url: string | null } | null {
   const links = linksOf(place, source, finds);
-  const known = links.flatMap((url) => {
-    const site = runnerSiteOf(url);
-    return site ? [{ site, url }] : [];
-  });
-  const own = known.find(({ site }) => site !== 'naukri');
+  const known = links.flatMap((url) => runnerLinkAt(url) ?? []);
+  const own = known.find(({ site }) => !isPortal(site));
   if (own) return own;
   if (place.provider === 'greenhouse' && /^\d{1,20}$/.test(place.externalId)) {
     const ids = new URLSearchParams({ for: boardToken ?? '', token: place.externalId });

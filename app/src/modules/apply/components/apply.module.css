@@ -438,3 +438,8 @@
     text-overflow: ellipsis;
   }
 }
+/* What is sent, who presses and when: one thing to a line. */
+.before {
+  display: grid;
+  gap: 2px;
+}

@@ -20,8 +20,8 @@ import {
   useToast,
 } from '@/components/ui';
 import { useRouter } from 'next/navigation';
-import type { ChoiceGroup } from '../runner-sites';
-import { ApplyForMe, type Approved } from './ApplyForMe';
+import type { SendingChoice } from '../queue';
+import { ApplyForMe, BeforeSending, type Approved } from './ApplyForMe';
 import styles from './apply.module.css';
 
 /** Make everything for one job. When only its title is known, its post can be pasted first. */
@@ -121,13 +121,13 @@ export function PrepareJob({
 /** The main thing to do with a job that is ready: let Rolish send it, or open its page. */
 export function SendJob({
   job,
-  allowed,
+  choices,
   link,
   roleId,
 }: {
   /** Null: Rolish does not send there. */
   job: Approved | null;
-  allowed: ChoiceGroup[];
+  choices: SendingChoice[];
   link: { url: string; name: string; isExact: boolean } | null;
   roleId: number;
 }) {
@@ -150,15 +150,17 @@ export function SendJob({
   return (
     <ActionBar
       note={
-        job
-          ? 'Sends this resume and these answers from your Chrome.'
-          : link
-            ? `Opens ${link.name === 'Company’s page' ? 'the company’s page' : link.name}. Your answers stay here to copy.`
-            : 'No link is known for this job.'
+        job ? (
+          <BeforeSending sites={[job.site]} choices={choices} />
+        ) : link ? (
+          `Opens ${link.name === 'Company’s page' ? 'the company’s page' : link.name}. Your answers stay here to copy.`
+        ) : (
+          'No link is known for this job.'
+        )
       }
     >
       {open}
-      {job ? <ApplyForMe jobs={[job]} allowed={allowed} /> : null}
+      {job ? <ApplyForMe jobs={[job]} choices={choices} /> : null}
     </ActionBar>
   );
 }

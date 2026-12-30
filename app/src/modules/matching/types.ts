@@ -34,6 +34,8 @@ export const matchReasonsSchema = z
       kind: z.enum(REASON_KINDS),
       dimension: z.enum(DIMENSIONS),
       text: z.string().min(1).max(300),
+      /** The years are clearly not theirs: whatever else fits, it is no strong fit. */
+      isFar: z.boolean().optional(),
     }),
   )
   .max(30);
@@ -45,8 +47,14 @@ export type MatchReason = z.infer<typeof matchReasonsSchema>[number];
  * nothing about the private minimum away.
  */
 export const SCORE_WITH_GAP = 95;
-export const scoreCeiling = (reasons: readonly Pick<MatchReason, 'kind'>[]): number =>
-  reasons.some((reason) => reason.kind === 'gap') ? SCORE_WITH_GAP : 100;
+/** The most when the years are clearly not theirs: one under what is called strong everywhere. */
+export const SCORE_WHEN_FAR = 79;
+export const scoreCeiling = (reasons: readonly Pick<MatchReason, 'kind' | 'isFar'>[]): number =>
+  reasons.some((reason) => reason.isFar)
+    ? SCORE_WHEN_FAR
+    : reasons.some((reason) => reason.kind === 'gap')
+      ? SCORE_WITH_GAP
+      : 100;
 
 export { MATCH_STATES, type MatchState };
 

@@ -181,6 +181,8 @@ test('Rolish applies after a yes: it asks what it does not know, and ends as app
   const question = page.getByRole('alertdialog', { name: 'Let Rolish apply on Naukri?' });
   await expect(question).toContainText('Naukri could limit or close your account');
   await expect(question).toContainText('never sees your password');
+  await expect(question).toContainText('the resume saved in your Naukri profile, not this one');
+  await expect(question).toContainText('you press send');
   await page.waitForTimeout(400);
   await look(page, 'allow');
   await question.getByRole('button', { name: 'Allow and apply' }).click();
@@ -221,11 +223,13 @@ test('Rolish applies after a yes: it asks what it does not know, and ends as app
   const again = (await runner('/next', { sites: ['naukri'] })).task;
   expect(again.id).toBe(task.id);
   expect(again.answers).toHaveLength(2);
-  await runner(`/${task.id}/report`, { state: 'submitting' });
-  await runner(`/${task.id}/report`, { state: 'unconfirmed' });
+  // The first one on Naukri is left open for the person, and no other goes there before it.
+  expect(again.mayPress).toBe(false);
+  await runner(`/${task.id}/report`, { state: 'needs_you', reason: 'send' });
   await page.goto(address);
-  await expect(page.getByRole('heading', { name: 'Did it go through?' })).toBeVisible();
-  await look(page, 'task-unconfirmed');
+  await expect(needs).toContainText('Filled in. You press send');
+  await look(page, 'task-send');
+  expect((await runner('/list', {})).needsYou).toMatchObject([{ id: task.id, reason: 'send' }]);
   expect((await runner('/next', { sites: ['naukri'] })).task).toBeNull();
   await runner(`/${task.id}/report`, { state: 'applied', proof: 'You have successfully applied' });
   await page.goto('/tracker');
@@ -253,8 +257,25 @@ test('Rolish applies after a yes: it asks what it does not know, and ends as app
     2,
   );
   await look(page, 'ready-moving');
+  const second = (await runner('/next', { sites: ['naukri'] })).task;
+  expect(second).toMatchObject({ mayPress: true, resumed: false });
+  await runner(`/${second.id}/report`, { state: 'submitting' });
+  await runner(`/${second.id}/report`, { state: 'unconfirmed' });
+  await page.goto('/ready');
+  await page
+    .getByRole('region', { name: 'Needs you' })
+    .getByRole('link', { name: /Growth/ })
+    .click();
+  await expect(page.getByRole('heading', { name: 'Did it go through?' })).toBeVisible();
+  await look(page, 'task-unconfirmed');
+
   await page.goto('/ready/sites');
   await look(page, 'sites-on');
+  await page.getByRole('button', { name: /^LinkedIn.*Off$/ }).click();
+  await expect(page.getByText('It can restrict or close your account.')).toBeVisible();
+  await page.waitForTimeout(400);
+  await look(page, 'site-linkedin');
+  await page.keyboard.press('Escape');
   await page.getByRole('button', { name: /^Naukri.*On$/ }).click();
   await page.getByRole('button', { name: 'Turn off' }).click();
   await expect(page.getByText('Off. Nothing more goes out there.')).toBeVisible();

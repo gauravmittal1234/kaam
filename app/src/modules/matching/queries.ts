@@ -9,6 +9,7 @@ import {
   matchReasonsSchema,
   OLD_POSTING_DAYS,
   PAGE_SIZE,
+  SCORE_WHEN_FAR,
   SCORE_WITH_GAP,
   type FilterFacts,
   type MatchDetail,
@@ -43,7 +44,8 @@ export interface ComputedMatch {
  * recompute stores it.
  */
 const CEILING = (reasons: SQL | typeof roleMatches.reasons): SQL =>
-  sql`(CASE WHEN ${reasons} @> '[{"kind":"gap"}]'::jsonb THEN ${sql.raw(String(SCORE_WITH_GAP))} ELSE 100 END)`;
+  sql`(CASE WHEN ${reasons} @> '[{"isFar":true}]'::jsonb THEN ${sql.raw(String(SCORE_WHEN_FAR))}
+    WHEN ${reasons} @> '[{"kind":"gap"}]'::jsonb THEN ${sql.raw(String(SCORE_WITH_GAP))} ELSE 100 END)`;
 const capped = (score: SQL | AnyPgColumn, reasons: SQL | typeof roleMatches.reasons): SQL<number> =>
   sql<number>`LEAST(${score}, ${CEILING(reasons)})`;
 
@@ -515,6 +517,8 @@ export function topReasons(reasons: MatchReason[], isOutside: boolean): MatchRea
   const outside = isOutside ? reasons.find((reason) => reason.kind === 'outside') : undefined;
   const against =
     outside ??
+    // Years that are not theirs weigh more than a tool they have not listed.
+    reasons.find((reason) => reason.isFar) ??
     reasons.find((reason) => reason.kind === 'gap') ??
     // Pay in another currency: nobody has compared it, and the row shows the sum.
     reasons.find(

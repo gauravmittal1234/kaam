@@ -15,7 +15,7 @@ mkdir -p "$stage/app" "$stage/site"
   --exclude='.next/cache' --exclude='.next/dev' --exclude='.next/types' \
   .next src scripts drizzle package.json package-lock.json next.config.ts tsconfig.json) |
   tar -xf - -C "$stage/app"
-(cd "$root/site" && tar -cf - build.py marks.py plans.py site.css site.js img policies content logic) | tar -xf - -C "$stage/site"
+(cd "$root/site" && tar -cf - ./*.py site.css site.js img policies content logic) | tar -xf - -C "$stage/site"
 (cd "$stage/app" && npm ci --omit=dev --ignore-scripts --no-audit --no-fund --loglevel=error)
 tar -czf "$out" -C "$stage" app site
 echo "Made $out ($(du -h "$out" | cut -f1 | tr -d ' '))"

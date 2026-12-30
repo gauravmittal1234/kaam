@@ -180,7 +180,7 @@ export default async function ReadyJobPage({ params }: PageProps<'/ready/[roleId
         <SendJob
           roleId={roleId}
           job={site ? { roleId, version: ready.version, site } : null}
-          allowed={choices.filter(({ isOn }) => isOn).map(({ group }) => group)}
+          choices={choices}
           link={link}
         />
       )}

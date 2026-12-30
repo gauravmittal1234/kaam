@@ -5,9 +5,10 @@ import { allowSiteAction, approveJobsAction } from '@/app/actions/apply';
 import { Problem, useRun } from '@/components/forms';
 import { Button, Dialog, useToast } from '@/components/ui';
 import type { RunnerSite } from '../runner-contract';
+import type { SendingChoice } from '../queue';
 import { CHOICES, groupOf, type ChoiceGroup } from '../runner-sites';
 import styles from './apply.module.css';
-import { jobs as countJobs } from './say';
+import { beforeSending, jobs as countJobs } from './say';
 
 export interface Approved {
   roleId: number;
@@ -21,19 +22,18 @@ export interface Approved {
  */
 export function ApplyForMe({
   jobs,
-  allowed,
+  choices,
   onDone,
 }: {
   jobs: Approved[];
-  /** The kinds of site they allowed before. */
-  allowed: ChoiceGroup[];
+  choices: SendingChoice[];
   onDone?: () => void;
 }) {
   const toast = useToast();
   const [isAsking, setAsking] = useState(false);
   const { pending, error, run, setError } = useRun();
   const missing = [...new Set(jobs.map(({ site }) => groupOf(site)))].filter(
-    (group) => !allowed.includes(group),
+    (group) => !choices.some((one) => one.group === group && one.isOn),
   );
   const send = () =>
     run(
@@ -97,10 +97,30 @@ export function ApplyForMe({
         {missing.map((group) => (
           <ChoicePoints key={group} group={group} isNamed={missing.length > 1} />
         ))}
+        <BeforeSending sites={jobs.map(({ site }) => site)} choices={choices} />
         <p className={styles.quiet}>You can turn it off in Job sites whenever you like.</p>
         <Problem error={error} />
       </Dialog>
     </>
+  );
+}
+
+/** What is sent, who presses and when it goes. Read before every yes. */
+export function BeforeSending({
+  sites,
+  choices,
+}: {
+  sites: RunnerSite[];
+  choices: SendingChoice[];
+}) {
+  const isPressed = (site: RunnerSite) =>
+    choices.some(({ group, mayPress }) => group === groupOf(site) && mayPress);
+  return (
+    <span className={styles.before} data-testid="before-sending">
+      {beforeSending(sites, isPressed).map((line) => (
+        <span key={line}>{line}</span>
+      ))}
+    </span>
   );
 }
 

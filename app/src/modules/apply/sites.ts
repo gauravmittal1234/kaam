@@ -14,6 +14,8 @@ export interface JobSiteKind {
   keep?: readonly string[];
   /** The one address of a job, where its number is all that counts. */
   one?: (match: RegExpExecArray) => string;
+  /** The part of a list's address that names the job which is open beside the list. */
+  inList?: { name: string; address: (id: string) => string };
   /** The words of the title stand in the address, so the two can be held against each other. */
   isNamedInLink?: boolean;
   /** The side panel knows its pages. For LinkedIn that also depends on how the panel was built. */
@@ -38,6 +40,10 @@ export const SITES: readonly JobSiteKind[] = [
     domains: ['linkedin.com'],
     job: /\/jobs\/view\/(?:[^/]*-)?(\d{6,})\/?$/,
     one: (match) => `https://www.linkedin.com/jobs/view/${match[1]}/`,
+    inList: {
+      name: 'currentJobId',
+      address: (id) => `https://www.linkedin.com/jobs/view/${id}/`,
+    },
     hasPanel: true,
   },
   {
@@ -46,6 +52,7 @@ export const SITES: readonly JobSiteKind[] = [
     domains: ['indeed.com', 'indeed.co.in'],
     job: /^\/(?:viewjob|rc\/clk|pagead\/clk|m\/viewjob)/,
     keep: ['jk'],
+    inList: { name: 'vjk', address: (id) => `https://in.indeed.com/viewjob?jk=${id}` },
     hasPanel: true,
   },
   {
@@ -114,6 +121,18 @@ export const SITES: readonly JobSiteKind[] = [
     name: 'Shine',
     domains: ['shine.com'],
     job: /^\/jobs\/.+\/\d+\/?$/,
+  },
+  {
+    key: 'timesjobs',
+    name: 'TimesJobs',
+    domains: ['timesjobs.com'],
+    job: /^\/job-detail\/.+/,
+  },
+  {
+    key: 'workindia',
+    name: 'WorkIndia',
+    domains: ['workindia.in'],
+    job: /^\/jobs?\/.*\d{4,}/,
   },
 ];
 

@@ -49,6 +49,7 @@ export {
   getTaskResume,
   leaseNext,
   listChoices,
+  listForRunner,
   listSavedAnswers,
   listTasks,
   removeSavedAnswer,

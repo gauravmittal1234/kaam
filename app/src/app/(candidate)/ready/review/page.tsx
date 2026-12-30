@@ -55,7 +55,7 @@ export default async function ReviewPage() {
                 // What was approved leaves this list, and the screen must still say so.
                 key="look"
                 items={items}
-                allowed={choices.filter(({ isOn }) => isOn).map(({ group }) => group)}
+                choices={choices}
               />
             ) : (
               <Card data-edge>

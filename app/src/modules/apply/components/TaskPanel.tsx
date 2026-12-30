@@ -20,7 +20,8 @@ import {
   useToast,
 } from '@/components/ui';
 import type { TaskView } from '../queue';
-import { placeName } from './say';
+import type { Need } from '../runner-contract';
+import { isPortal, nameOf, placeName } from '../runner-sites';
 import styles from './apply.module.css';
 
 /** One approved application: where it stands, and the one thing it waits for. */
@@ -65,7 +66,9 @@ function OnItsWay({ task, hasBrowser }: { task: TaskView; hasBrowser: boolean })
         subtitle={
           task.state === 'approved'
             ? hasBrowser
-              ? 'It goes when Chrome is open on your computer.'
+              ? task.isInChrome
+                ? 'It goes when Chrome is next open on your computer.'
+                : `Let Chrome open ${nameOf(task.site)}, in the Rolish panel, and it goes from there.`
               : 'Connect Chrome on your computer, and it goes from there.'
             : 'You can watch it in your Chrome.'
         }
@@ -124,7 +127,7 @@ function DidItGo({ task }: { task: TaskView }) {
     <Card data-edge>
       <CardHeader
         title="Did it go through?"
-        subtitle={`We pressed send, and ${place} did not say. Look there${task.site === 'naukri' ? '' : ', or in your email'}. We will not send it again by ourselves.`}
+        subtitle={`It was sent, and ${place} did not say if it arrived. Look there${isPortal(task.site) ? '' : ', or in your email'}. We will not send it again by ourselves.`}
       />
       <CardBody className={styles.form}>
         <div className={styles.acts}>
@@ -161,25 +164,7 @@ function OverToYou({ task }: { task: TaskView }) {
   const again = () => run(() => answerTaskAction(task.id, { answers: [] }));
   const isSignIn = task.reason === 'sign_in';
   const place = placeName(task.site);
-  const says = isSignIn
-    ? {
-        title: `Sign in to ${place}`,
-        text: 'In Chrome on your computer. Rolish never sees your password.',
-      }
-    : task.reason === 'captcha'
-      ? {
-          title: 'One check only you can do',
-          text: `${capital(place)} asks for a check or a code. Finish it there; your resume and answers are below.`,
-        }
-      : task.reason === 'blocked'
-        ? {
-            title: `${capital(place)} told us to stop`,
-            text: 'Rolish is off there now. You can still open the job and apply.',
-          }
-        : {
-            title: 'This one needs you to finish it',
-            text: `Rolish did not find its way on ${place}. Your resume and answers are below.`,
-          };
+  const says = saysOf(task.reason, place);
   return (
     <Card data-edge data-testid="needs-you">
       <CardHeader title={says.title} subtitle={says.text} />
@@ -208,7 +193,7 @@ function OverToYou({ task }: { task: TaskView }) {
               I applied
             </Button>
           )}
-          {task.reason === 'changed_page' || task.reason === 'captcha' ? (
+          {task.reason !== null && AGAIN.includes(task.reason) ? (
             <Button variant="ghost" disabled={pending} onClick={again}>
               Let Rolish try again
             </Button>
@@ -223,6 +208,48 @@ function OverToYou({ task }: { task: TaskView }) {
       </CardBody>
     </Card>
   );
+}
+/** Where another try can end differently. */
+const AGAIN: readonly Need[] = ['changed_page', 'captcha', 'code', 'send'];
+
+function saysOf(reason: Need | null, place: string): { title: string; text: string } {
+  switch (reason) {
+    case 'sign_in':
+      return {
+        title: `Sign in to ${place}`,
+        text: 'In Chrome on your computer. Rolish never sees your password.',
+      };
+    case 'captcha':
+      return {
+        title: 'One check only you can do',
+        text: `${capital(place)} wants to see that you are a person. Finish it there.`,
+      };
+    case 'code':
+      return {
+        title: 'Enter the code they sent you',
+        text: `${capital(place)} sent it to your phone or email. Enter it there, not here.`,
+      };
+    case 'send':
+      return {
+        title: 'Filled in. You press send',
+        text: `It waits in Chrome on your computer. After this first one on ${place}, Rolish sends what you approve.`,
+      };
+    case 'other_site':
+      return {
+        title: 'They take applications on another site',
+        text: `${capital(place)} sends you on to it. Your resume and answers are below.`,
+      };
+    case 'blocked':
+      return {
+        title: `${capital(place)} told us to stop`,
+        text: 'Rolish is off there until you turn it on again. You can still open the job and apply.',
+      };
+    default:
+      return {
+        title: 'This one needs you to finish it',
+        text: `Rolish did not find its way on ${place}. Your resume and answers are below.`,
+      };
+  }
 }
 const capital = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
 

@@ -3,10 +3,13 @@ import fixtures from '../../../e2e/fixtures/llm.json';
 import type { FakeLlm } from '@/adapters/fakes/fake-llm';
 import { GET as getResumeFile } from '@/app/api/panel/apply/[id]/resume/route';
 import { POST as postReport } from '@/app/api/panel/apply/[id]/report/route';
+import { POST as postList } from '@/app/api/panel/apply/list/route';
 import { POST as postNext } from '@/app/api/panel/apply/next/route';
 import { closeDb, getPool } from '@/lib/db';
 import { listPitches } from '@/modules/pitch';
 import { addJob } from '@/modules/reach';
+import { saveJob } from '@/modules/panel/job';
+import { jobDraftSchema } from '@/modules/panel/contract';
 import { createPanelCode, redeemPanelCode } from '@/modules/panel/pairing';
 import { getPorts } from '@/ports/registry';
 import { addCandidate, setUpPitchWorld, type PitchWorld } from '@/test/pitch';
@@ -17,6 +20,7 @@ import {
   forbidSite,
   getReady,
   getReadyList,
+  keepMailJobs,
   leaseNext,
   listChoices,
   listSavedAnswers,
@@ -29,8 +33,15 @@ import {
   stopTask,
   takeReceipt,
 } from './index';
-import { LEASE_MS, nextResponseSchema, RUNNER_SITES } from './runner-contract';
-import { CHOICES, runnerSiteOf } from './runner-sites';
+import {
+  LEASE_MS,
+  listResponseSchema,
+  nextResponseSchema,
+  PORTAL_SITES,
+  RUNNER_SITES,
+  type RunnerSite,
+} from './runner-contract';
+import { CHOICES, groupOf, perDayOn, runnerLinkAt, runnerSiteOf } from './runner-sites';
 import { READY_TASK } from './write';
 
 const NOW = new Date('2026-12-30T07:00:00Z');
@@ -60,8 +71,16 @@ async function readyJob(n = 0, user = me, link = naukriUrl(n)): Promise<number> 
   await prepareJob(user, roleId, { now: NOW });
   return roleId;
 }
-const allow = (user = me) =>
-  allowSite(user, { group: 'naukri', version: CHOICES.naukri.version }, NOW);
+const allow = (user = me, site: RunnerSite = 'naukri') => {
+  const group = groupOf(site);
+  return allowSite(user, { group, version: CHOICES[group].version }, NOW);
+};
+/** One of theirs has gone through there before, so Rolish may press send. */
+const proven = (site: RunnerSite = 'naukri') =>
+  getPool().query(
+    'UPDATE apply_site_choices SET first_sent_at = $3 WHERE user_id = $1 AND site = $2',
+    [me, site, NOW],
+  );
 const approve = async (roleIds: number[], user = me) => {
   const jobs = await Promise.all(
     roleIds.map(async (roleId) => ({
@@ -74,6 +93,7 @@ const approve = async (roleIds: number[], user = me) => {
 async function approvedJob(n = 0): Promise<number> {
   const roleId = await readyJob(n);
   await allow();
+  await proven();
   await approve([roleId]);
   return roleId;
 }
@@ -89,14 +109,91 @@ describe('where Rolish may send', () => {
     ['https://jobs.ashbyhq.com/lantern/0a', 'ashby'],
     [naukriUrl(1), 'naukri'],
     ['https://www.naukri.com/mnjuser/profile', null],
-    ['https://www.linkedin.com/jobs/view/3712345678/', null],
-    ['https://in.indeed.com/viewjob?jk=1', null],
-    ['https://cutshort.io/job/x', null],
+    ['https://www.linkedin.com/jobs/view/3712345678/', 'linkedin'],
+    ['https://in.linkedin.com/jobs/view/pm-at-lantern-3712345678?trk=x', 'linkedin'],
+    ['https://www.linkedin.com/jobs/search/?currentJobId=3712345678&f_AL=true', 'linkedin'],
+    ['https://www.linkedin.com/in/asha-sample/', null],
+    ['https://www.linkedin.com/jobs/search/?keywords=pm', null],
+    ['https://in.indeed.com/viewjob?jk=0a1b2c3d4e5f6071&from=serp', 'indeed'],
+    ['https://in.indeed.com/jobs?q=pm&l=Pune&vjk=0a1b2c3d4e5f6071', 'indeed'],
+    ['https://in.indeed.com/viewjob', null],
+    ['https://www.foundit.in/job/growth-manager-lantern-pune-30122651', 'foundit'],
+    ['https://www.shine.com/jobs/growth-manager/lantern/17234567', 'shine'],
+    [
+      'https://www.timesjobs.com/job-detail/growth-manager-lantern-pune-jobid-75123456',
+      'timesjobs',
+    ],
+    ['https://www.instahyre.com/job-312345-growth-manager-at-lantern-pune/', 'instahyre'],
+    ['https://www.hirist.tech/j/backend-engineer-lantern-1412345', 'hirist'],
+    ['https://www.iimjobs.com/j/growth-manager-lantern-1512345.html', 'iimjobs'],
+    ['https://cutshort.io/job/Growth-Manager-Pune-Lantern-aB3dE5fG', 'cutshort'],
+    ['https://apna.co/job/pune/growth-manager-1012345678', 'apna'],
+    [
+      'https://internshala.com/job/detail/growth-manager-job-in-pune-at-lantern1735600000',
+      'internshala',
+    ],
+    ['https://wellfound.com/jobs/3123456-growth-manager', 'wellfound'],
+    ['https://www.workindia.in/jobs/growth-manager-pune-1234567/', 'workindia'],
+    [
+      'https://www.glassdoor.co.in/job-listing/growth-manager-lantern-JV_IC2856202.htm?jl=1009123456789',
+      'glassdoor',
+    ],
+    ['https://www.linkedin.com.jobs.example/jobs/view/3712345678/', null],
+    ['https://linkedln.com/jobs/view/3712345678/', null],
+    ['https://notlinkedin.com/jobs/view/3712345678/', null],
+    ['https://in-indeed.com/viewjob?jk=0a1b2c3d4e5f6071', null],
+    ['https://indeed.com.apply.example/viewjob?jk=0a1b2c3d4e5f6071', null],
+    ['https://foundit.in.example/job/growth-manager-lantern-pune-30122651', null],
+    ['https://www.shine.com@evil.example/jobs/growth-manager/lantern/17234567', null],
+    ['https://timesjobs.co/job-detail/growth-manager-jobid-75123456', null],
+    ['https://apna.co.evil.example/job/pune/growth-manager-1012345678', null],
+    ['https://www.glassdoor.co.in:8443/job-listing/x-JV_IC1.htm?jl=1009123456789', null],
+    ['http://wellfound.com/jobs/3123456-growth-manager', null],
     ['https://jobs.lever.co.evil.example/x/y', null],
     ['http://jobs.lever.co/x/y', null],
     ['https://jobs.lever.co@evil.example/x/y', null],
     [null, null],
   ])('%s: %s', (link, site) => expect(runnerSiteOf(link)).toBe(site));
+
+  it('opens the job itself, without what follows a person around', () => {
+    expect(
+      runnerLinkAt('https://www.linkedin.com/jobs/search/?currentJobId=3712345678&trk=me')?.url,
+    ).toBe('https://www.linkedin.com/jobs/view/3712345678/');
+    expect(runnerLinkAt('https://in.indeed.com/viewjob?jk=0a1b2c3d4e5f6071&tk=me')?.url).toBe(
+      'https://in.indeed.com/viewjob?jk=0a1b2c3d4e5f6071',
+    );
+  });
+
+  it('has a number a day, a wording and a name for each portal', () => {
+    expect(PORTAL_SITES).toHaveLength(15);
+    for (const site of PORTAL_SITES) {
+      expect(CHOICES[site]).toMatchObject({ sites: [site], version: '2026-12-31' });
+      expect(CHOICES[site].points.length).toBeGreaterThan(2);
+    }
+    const days = RUNNER_SITES.map((site) => [site, perDayOn(site)]);
+    expect(days.filter(([, perDay]) => perDay !== 15)).toEqual([
+      ['naukri', 25],
+      ['linkedin', 10],
+      ['indeed', 10],
+    ]);
+    for (const site of ['linkedin', 'indeed', 'cutshort', 'apna'] as const) {
+      const { name, points } = CHOICES[site];
+      expect(points[0]).toBe(
+        `${name}’s rules do not allow tools that apply for you. It can restrict or close your account.`,
+      );
+    }
+  });
+
+  it('keeps the choice with its day and the wording they read', async () => {
+    await expect(
+      allowSite(me, { group: 'linkedin', version: '2026-12-30' }, NOW),
+    ).rejects.toMatchObject({ code: 'conflict' });
+    await allow(me, 'linkedin');
+    const { rows } = await getPool().query(
+      'SELECT site, wording, chosen_at FROM apply_site_choices',
+    );
+    expect(rows).toEqual([{ site: 'linkedin', wording: '2026-12-31', chosen_at: NOW }]);
+  });
 });
 
 describe('nothing goes out without an approval', () => {
@@ -128,7 +225,7 @@ describe('nothing goes out without an approval', () => {
   });
 
   it('of a job on a portal where the person sends it, or that they applied for', async () => {
-    const link = 'https://www.linkedin.com/jobs/view/3712345678/';
+    const link = 'https://jobs.example.in/openings/growth-manager-12345';
     const other = await readyJob(1, me, link);
     await allow();
     await expect(approve([other])).rejects.toThrow(/Rolish cannot send/);
@@ -225,16 +322,186 @@ describe('the lease', () => {
     expect((await next(ONE, gone))!.id).toBe(id);
   });
 
-  it.each([{ state: 'needs_you', reason: 'captcha' }, { state: 'stopped' }] as const)(
-    'after the last press is unconfirmed, whatever else is said: %o',
-    async (said) => {
-      await approvedJob();
-      const { id } = (await next())!;
-      await report(id, { state: 'submitting' });
-      await report(id, said);
-      expect(await stateOf()).toBe('unconfirmed');
+  it.each([
+    { state: 'needs_you', reason: 'changed_page' },
+    { state: 'needs_you', reason: 'send' },
+    { state: 'unconfirmed' },
+  ] as const)('after the last press is unconfirmed when nobody can say: %o', async (said) => {
+    await approvedJob();
+    const { id } = (await next())!;
+    await report(id, { state: 'submitting' });
+    await report(id, said);
+    expect(await stateOf()).toBe('unconfirmed');
+  });
+});
+
+describe('what a site asks after the first press', () => {
+  const questions = [{ question: 'How many years of SQL?' }];
+  const pressed = async () => {
+    await approvedJob();
+    const { id, resumed } = (await next())!;
+    expect(resumed).toBe(false);
+    await report(id, { state: 'submitting' });
+    return id;
+  };
+
+  it('is kept, answered, and carried on with, and the browser is told that it was pressed', async () => {
+    const id = await pressed();
+    await report(id, { state: 'needs_you', reason: 'question', questions });
+    expect((await listTasks(me, NOW))[0]).toMatchObject({ state: 'needs_you', questions });
+    const given = [{ question: questions[0]!.question, answer: '6', isKept: false }];
+    await answerTask(me, id, { answers: given }, NOW);
+    expect(await next()).toMatchObject({ id, resumed: true, answers: [{ answer: '6' }] });
+    await report(id, { state: 'submitting' });
+    await report(id, { state: 'applied', proof: 'Applied' });
+    expect(await stateOf()).toBe('applied');
+  });
+
+  it.each(['sign_in', 'captcha', 'code', 'other_site', 'blocked'] as const)(
+    'also when it is %s',
+    async (reason) => {
+      const id = await pressed();
+      await report(id, { state: 'needs_you', reason });
+      expect((await listTasks(me, NOW))[0]).toMatchObject({ state: 'needs_you', reason });
     },
   );
+
+  it('is never pressed a second time: lost, stopped or approved again', async () => {
+    const id = await pressed();
+    const ask = () => report(id, { state: 'needs_you', reason: 'question', questions });
+    await ask();
+    const [task] = await listTasks(me, NOW);
+    await expect(approve([task!.roleId])).rejects.toThrow(/Finish it first/);
+    const given = [{ question: questions[0]!.question, answer: '6', isKept: false }];
+    await answerTask(me, id, { answers: given }, NOW);
+    await next();
+    // Lost while it carried on.
+    expect(await stateOf(later(LEASE_MS + 1))).toBe('unconfirmed');
+    expect(await next(TWO, later(LEASE_MS + 1))).toBeNull();
+  });
+
+  it.each(['person', 'browser'])('is unconfirmed when the %s stops it then', async (who) => {
+    const id = await pressed();
+    await report(id, { state: 'needs_you', reason: 'captcha' });
+    if (who === 'person') await stopTask(me, id, NOW);
+    else {
+      await answerTask(me, id, { answers: [] }, NOW);
+      await next();
+      await report(id, { state: 'stopped' });
+    }
+    expect(await stateOf()).toBe('unconfirmed');
+  });
+
+  it('is stopped when nothing was pressed after all, and does not count for the day', async () => {
+    const id = await pressed();
+    await report(id, { state: 'stopped' });
+    expect(await listTasks(me, NOW)).toEqual([]);
+    const naukri = (await listChoices(me, NOW)).find(({ group }) => group === 'naukri');
+    expect(naukri).toMatchObject({ sentToday: 0 });
+    const { roleId } = (await getReadyList(me, { now: NOW })).rows.filter(
+      (row) => row.title === 'Growth Manager 0',
+    )[0]!;
+    await approve([roleId]);
+    expect(await next()).toMatchObject({ id, resumed: false });
+  });
+});
+
+describe('the first one on a portal', () => {
+  const first = async () => {
+    const roleId = await readyJob(1);
+    await allow();
+    await approve([roleId, await readyJob(2)]);
+    const task = (await next())!;
+    expect(task.mayPress).toBe(false);
+    return task.id;
+  };
+
+  it('is sent by the person, and the next one waits for it', async () => {
+    const id = await first();
+    await expect(report(id, { state: 'submitting' })).rejects.toThrow(/Do not press/);
+    await report(id, { state: 'needs_you', reason: 'send' });
+    expect((await listTasks(me, NOW)).find((task) => task.id === id)).toMatchObject({
+      state: 'needs_you',
+      reason: 'send',
+    });
+    expect(await next(TWO)).toBeNull();
+    // They pressed. The page says so to the browser, which has no lease any more.
+    await report(id, { state: 'applied', proof: 'Applied' });
+    expect((await listPitches(me)).map(({ applied }) => applied?.site)).toEqual(['Naukri']);
+    // The server decides it, so another browser knows it too.
+    expect(await next(TWO)).toMatchObject({ mayPress: true });
+    const naukri = (await listChoices(me, NOW)).find(({ group }) => group === 'naukri');
+    expect(naukri).toMatchObject({ sentToday: 1, mayPress: true });
+  });
+
+  it('counts by their own word too, but only for a form that Rolish filled in', async () => {
+    const id = await first();
+    await report(id, { state: 'needs_you', reason: 'sign_in' });
+    const [one, two] = (await listTasks(me, NOW)).sort((a, b) => (a.id === id ? -1 : b.id - a.id));
+    await sayApplied(me, one!.roleId, { now: NOW });
+    expect(await next()).toMatchObject({ id: two!.id, mayPress: false });
+    await report(two!.id, { state: 'needs_you', reason: 'send' });
+    await sayApplied(me, two!.roleId, { now: NOW });
+    const third = await readyJob(3);
+    await approve([third]);
+    expect(await next()).toMatchObject({ mayPress: true });
+  });
+
+  it('is not asked for on a company’s own form', async () => {
+    const roleId = await readyJob(0, me, 'https://jobs.lever.co/lantern/0a1b');
+    await allow(me, 'lever');
+    await approve([roleId]);
+    expect(await next()).toMatchObject({ site: 'lever', mayPress: true });
+  });
+});
+
+describe('every way in ends in the same list', () => {
+  const LINKEDIN = 'https://www.linkedin.com/jobs/view/3712345678/';
+  const INDEED = 'https://in.indeed.com/viewjob?jk=0a1b2c3d4e5f6071';
+
+  const canSend = async (company: string) =>
+    (await getReadyList(me, { now: NOW })).rows.find((row) => row.companyName === company)?.sendsOn;
+
+  it('from the side panel, a pasted link and an alert email', async () => {
+    const description =
+      'Own growth for a money app, from the first visit to the first transfer. '.repeat(4);
+    const draft = jobDraftSchema.parse({
+      title: 'Growth Manager',
+      company: 'Tidewater Example',
+      description,
+      places: '',
+      workMode: 'unstated',
+      jobType: 'unstated',
+      pay: '',
+      experience: '',
+      link: '',
+      source: { site: 'LinkedIn', url: `${LINKEDIN}?trk=me`, isPost: false, howToApply: '' },
+    });
+    await saveJob(me, { job: draft, poster: null });
+    await addJob(me, {
+      title: 'Growth Lead',
+      company: 'Lantern Example',
+      description,
+      link: INDEED,
+    });
+    await keepMailJobs(
+      me,
+      {
+        site: 'foundit',
+        jobs: [
+          {
+            title: 'Growth Head',
+            company: 'Harbour Example',
+            url: 'https://www.foundit.in/job/growth-head-harbour-pune-30122651',
+          },
+        ],
+      },
+      { now: NOW },
+    );
+    expect(await canSend('Tidewater Example')).toBe('linkedin');
+    expect(await canSend('Lantern Example')).toBe('indeed');
+    expect(await canSend('Harbour Example')).toBe('foundit');
+  });
 });
 
 describe('how it ends', () => {
@@ -339,6 +606,19 @@ describe('a question that the form asks', () => {
   });
 });
 
+it('says in the list whether Chrome lets the panel open the site', async () => {
+  await approvedJob();
+  const isInChrome = async () => (await listTasks(me, NOW))[0]?.isInChrome;
+  expect(await isInChrome()).toBe(false);
+  await leaseNext(me, ONE, ['lever'], NOW);
+  expect(await isInChrome()).toBe(false);
+  const { id } = (await next())!;
+  expect(await isInChrome()).toBe(true);
+  // The panel lets go of a site that said stop.
+  await report(id, { state: 'needs_you', reason: 'blocked' });
+  expect(await isInChrome()).toBe(false);
+});
+
 it('sends no more than the site’s number a day', async () => {
   await approvedJob();
   await getPool().query(
@@ -379,9 +659,7 @@ describe('the panel’s endpoints', () => {
   const NEXT = '/api/panel/apply/next';
 
   it('follow the contract, and are nobody else’s', async () => {
-    const roleId = await readyJob();
-    await allow();
-    await approve([roleId]);
+    await approvedJob();
     const [mine, second] = [await connect(me), await connect(me)];
     const theirs = await connect(await addCandidate('ravi'));
     expect((await postNext(ask('nonsense', NEXT, { sites: SITES }))).status).toBe(401);
@@ -401,6 +679,8 @@ describe('the panel’s endpoints', () => {
       title: 'Growth Manager 0',
       company: 'Paperboat Money',
       resume: { name: 'Asha Sample - Resume.pdf' },
+      mayPress: true,
+      resumed: false,
       fields: { fullName: 'Asha Sample', firstName: 'Asha', currentPayInr: '3600000' },
     });
     // The least they accept is theirs alone.
@@ -423,6 +703,27 @@ describe('the panel’s endpoints', () => {
     expect((await postReport(ask(mine, `${path}/report`, said), at('1e3'))).status).toBe(404);
     const done = await postReport(ask(mine, `${path}/report`, said), at(id));
     expect([done.status, await done.json()]).toEqual([200, { done: true }]);
+  });
+
+  it('lists what waits, for its owner only', async () => {
+    const LIST = '/api/panel/apply/list';
+    await approvedJob(1);
+    await approve([await readyJob(2)]);
+    const questions = [{ question: 'Can you work nights?', options: ['Yes', 'No'] }];
+    const { id } = (await next())!;
+    await report(id, { state: 'needs_you', reason: 'question', questions });
+    const mine = await connect(me);
+    const theirs = await connect(await addCandidate('ravi'));
+    const read = async (token: string) =>
+      listResponseSchema.parse(await (await postList(ask(token, LIST, {}))).json());
+    const got = await read(mine);
+    expect(got).toMatchObject({
+      waiting: [{ site: 'naukri', title: 'Growth Manager 2', company: 'Paperboat Money' }],
+      needsYou: [{ id, site: 'naukri', reason: 'question', questions }],
+      sites: ['naukri'],
+    });
+    expect(await read(theirs)).toEqual({ waiting: [], needsYou: [], sites: [] });
+    expect((await postList(ask('nonsense', LIST, {}))).status).toBe(401);
   });
 
   it('for somebody else’s application, every action says it is not there', async () => {

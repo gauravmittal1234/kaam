@@ -4,7 +4,7 @@ import { getConfig } from '@/lib/config';
 import { AccountView } from '@/modules/account-deletion/components';
 import { listConnections } from '@/modules/assistant';
 import { hasComingBooking } from '@/modules/insiders';
-import { getMailbox } from '@/modules/mailbox';
+import { getMailbox, mayConnectGmail } from '@/modules/mailbox';
 import { loadPlanLine } from '@/modules/plans';
 import { getConfirmedProfile } from '@/modules/profile';
 import { hasResumePhoto } from '@/modules/resumes';
@@ -15,15 +15,18 @@ export const dynamic = 'force-dynamic';
 
 export default async function AccountPage() {
   const user = await requirePageUser('candidate');
-  const [booking, mailbox, assistants, plan, held, profile, hasPhoto] = await Promise.all([
-    hasComingBooking(user.id),
-    getMailbox(user.id),
-    listConnections(user.id),
-    loadPlanLine({ userId: user.id }),
-    loadHolds(user.id),
-    getConfirmedProfile(user.id),
-    hasResumePhoto(user.id),
-  ]);
+  const { mail } = getConfig().adapters;
+  const [canConnectMailbox, booking, mailbox, assistants, plan, held, profile, hasPhoto] =
+    await Promise.all([
+      mail === 'gmail' ? mayConnectGmail(user.id) : mail !== 'off',
+      hasComingBooking(user.id),
+      getMailbox(user.id),
+      listConnections(user.id),
+      loadPlanLine({ userId: user.id }),
+      loadHolds(user.id),
+      getConfirmedProfile(user.id),
+      hasResumePhoto(user.id),
+    ]);
   return (
     <AccountView
       email={user.email}
@@ -41,7 +44,7 @@ export default async function AccountPage() {
           address: mailbox.address,
           isEnded: mailbox.status === 'needs_reconnect',
         },
-        canConnectMailbox: getConfig().adapters.mail !== 'off',
+        canConnectMailbox,
         assistants: assistants.map((one) => one.name),
         plan,
       }}

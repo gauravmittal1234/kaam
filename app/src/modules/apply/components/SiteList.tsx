@@ -25,7 +25,7 @@ import {
 } from '@/components/ui';
 import type { SiteCounts } from '../list';
 import type { ChoiceGroup } from '../runner-sites';
-import { CHOICES } from '../runner-sites';
+import { CHOICES, isRunnerSite } from '../runner-sites';
 import { SITES, siteOf } from '../sites';
 import { ChoicePoints } from './ApplyForMe';
 import styles from './apply.module.css';
@@ -38,10 +38,29 @@ export interface ChoiceView {
   isBlocked: boolean;
   sentToday: number;
   perDay: number;
+  mayPress: boolean;
+  isInChrome: boolean;
+}
+
+/** What a switch says under its name. */
+function standing(one: ChoiceView): string {
+  if (one.isBlocked) return 'The site said stop';
+  if (!one.isOn)
+    return one.group === 'company' ? 'Greenhouse, Lever and Ashby forms' : 'From your own Chrome';
+  if (!one.isInChrome) return 'Let Chrome open it, in the Rolish panel';
+  if (!one.mayPress) return 'You press send on the first one';
+  return `${one.sentToday} sent today, at most ${one.perDay}${one.group === 'company' ? ' on each' : ''}`;
 }
 
 /** Where Rolish may press send, each with its rules and its own switch. */
-export function SendingChoices({ choices }: { choices: ChoiceView[] }) {
+export function SendingChoices({ choices, mine }: { choices: ChoiceView[]; mine: string[] }) {
+  const [isAll, setAll] = useState(false);
+  const isFirst = ({ group, isOn, isBlocked }: ChoiceView) =>
+    ['company', 'naukri', 'linkedin', 'indeed'].includes(group) ||
+    isOn ||
+    isBlocked ||
+    mine.includes(group);
+  const shown = isAll ? choices : choices.filter(isFirst);
   const [open, setOpen] = useState<ChoiceGroup | null>(null);
   const { pending, error, run, setError } = useRun();
   const toast = useToast();
@@ -54,27 +73,26 @@ export function SendingChoices({ choices }: { choices: ChoiceView[] }) {
     <Card data-edge>
       <CardHeader title="Rolish applies for you" subtitle="After you approve each job." />
       <ul className={styles.switches}>
-        {choices.map((one) => (
+        {shown.map((one) => (
           <li key={one.group}>
             <button type="button" aria-haspopup="dialog" onClick={() => setOpen(one.group)}>
-              <Icon name={one.group === 'naukri' ? 'search' : 'briefcase'} />
+              <Icon name={one.group === 'company' ? 'briefcase' : 'search'} />
               <span>
                 <b>{CHOICES[one.group].name}</b>
-                <small>
-                  {one.isBlocked
-                    ? 'The site said stop'
-                    : one.isOn
-                      ? `${one.sentToday} sent today, at most ${one.perDay} on one site`
-                      : one.group === 'naukri'
-                        ? 'From your own signed-in Chrome'
-                        : 'Greenhouse, Lever and Ashby forms'}
-                </small>
+                <small>{standing(one)}</small>
               </span>
               <em data-on={one.isOn || undefined}>{one.isOn ? 'On' : 'Off'}</em>
             </button>
           </li>
         ))}
       </ul>
+      {shown.length < choices.length ? (
+        <CardBody>
+          <Button variant="quiet" onClick={() => setAll(true)}>
+            Show {choices.length - shown.length} more
+          </Button>
+        </CardBody>
+      ) : null}
       <Drawer
         title={open ? CHOICES[open].name : ''}
         isOpen={open !== null}
@@ -164,9 +182,7 @@ export function AlertMail({ isOn, isConnected }: { isOn: boolean; isConnected: b
 
 /** What Rolish does with a site today, in one line. */
 function doesWith(key: string): string {
-  const site = siteOf(key);
-  if (key === 'naukri') return 'Finds, prepares and applies for you';
-  if (site?.hasPanel) return 'Reads jobs you open, and prepares';
+  if (isRunnerSite(key)) return 'Rolish can apply here for you';
   return 'Takes jobs from its emails, and prepares';
 }
 

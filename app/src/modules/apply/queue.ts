@@ -18,15 +18,25 @@ import { getJobToApply, getReady, makeReadyFile } from './prepare';
 import { loadFinds } from './queries';
 import {
   LEASE_MS,
-  RUNNER_SITES,
   type FormQuestion,
   type Need,
   type NextTask,
   type Report,
+  type RunnerList,
   type RunnerSite,
   type TaskState,
 } from './runner-contract';
-import { CHOICES, groupOf, RUNNER, type ChoiceGroup } from './runner-sites';
+import {
+  CHOICE_GROUPS,
+  CHOICES,
+  groupOf,
+  isPortal,
+  isRunnerSite,
+  nameOf,
+  perDayOn,
+  placeName,
+  type ChoiceGroup,
+} from './runner-sites';
 import * as q from './task-queries';
 
 /**
@@ -41,8 +51,19 @@ const ANSWER_MS = 3 * 60_000;
 export const MOST_APPROVED_AT_ONCE = 25;
 
 const dayStart = (now: Date) => fromIndiaClock(`${indiaDate(now)}T00:00`)!;
-const siteName = (site: RunnerSite) =>
-  site === 'naukri' ? RUNNER.naukri.name : 'the company’s page';
+
+/** The first form on a portal is sent by the person. A company's own form puts no account at risk. */
+const mayPress = (site: RunnerSite, choices: q.SiteChoice[]) =>
+  !isPortal(site) || choices.some((one) => one.site === site && one.firstSentAt !== null);
+/** What can still be asked once the site has the first press. Anything else leaves it unknown. */
+const ASKED_AFTER: readonly Need[] = [
+  'question',
+  'sign_in',
+  'captcha',
+  'code',
+  'other_site',
+  'blocked',
+];
 
 /** The form for one job, with the address of a Greenhouse form that a company shows on its own site. */
 async function formOf(
@@ -79,6 +100,10 @@ export interface SendingChoice {
   chosenAt: Date | null;
   /** The site said stop. */
   isBlocked: boolean;
+  /** One has gone through there, so Rolish presses send from now on. */
+  mayPress: boolean;
+  /** A browser of theirs has said that Chrome lets it open the site. */
+  isInChrome: boolean;
   sentToday: number;
   perDay: number;
 }
@@ -88,7 +113,7 @@ export async function listChoices(userId: number, now = new Date()): Promise<Sen
     q.loadChoices(sqlPool(), userId),
     q.countSubmitted(userId, dayStart(now)),
   ]);
-  return (Object.keys(CHOICES) as ChoiceGroup[]).map((group) => {
+  return CHOICE_GROUPS.map((group) => {
     const { sites } = CHOICES[group];
     const mine = choices.filter(({ site }) => sites.includes(site));
     return {
@@ -96,13 +121,15 @@ export async function listChoices(userId: number, now = new Date()): Promise<Sen
       isOn: mine.length > 0 && mine.some(({ offReason }) => offReason === null),
       chosenAt: mine[0]?.chosenAt ?? null,
       isBlocked: mine.some(({ offReason }) => offReason === 'blocked'),
+      mayPress: mayPress(sites[0]!, choices),
+      isInChrome: mine.some(({ browserAt }) => browserAt !== null),
       sentToday: sites.reduce((sum, site) => sum + (sent.get(site) ?? 0), 0),
-      perDay: Math.max(...sites.map((site) => RUNNER[site].perDay)),
+      perDay: perDayOn(sites[0]!),
     };
   });
 }
 
-const groupSchema = z.enum(['company', 'naukri'], 'Choose the site.');
+const groupSchema = z.enum(CHOICE_GROUPS as [ChoiceGroup, ...ChoiceGroup[]], 'Choose the site.');
 const choiceSchema = z.object({ group: groupSchema, version: z.string().max(20) });
 
 /** "Apply for me here", with the day and the words they read. */
@@ -175,6 +202,9 @@ export async function approveJobs(
       if (known?.state === 'unconfirmed') {
         throw errors.conflict('Say first whether the last one went through.');
       }
+      if (known?.state === 'needs_you' && known.resumed) {
+        throw errors.conflict('The site has part of this one already. Finish it first.');
+      }
       if (known?.state === 'applied') throw errors.conflict('That application has gone out.');
       if (known && ['approved', 'running', 'submitting'].includes(known.state)) continue;
       await q.putApproved(tx, userId, job, now);
@@ -196,7 +226,8 @@ export async function stopTask(userId: number, id: number, now = new Date()): Pr
       throw errors.conflict('It is being sent right now, so it is too late to stop it.');
     }
     if (['approved', 'running', 'needs_you'].includes(task.state)) {
-      await q.endLease(tx, userId, id, { state: 'stopped' }, now);
+      // Pressed once already: whether it went is for the person to say, not for us to forget.
+      await q.endLease(tx, userId, id, { state: task.resumed ? 'unconfirmed' : 'stopped' }, now);
     }
   });
 }
@@ -254,7 +285,7 @@ export async function answerTask(
 async function assertOn(tx: Sql, userId: number, site: RunnerSite): Promise<void> {
   const choice = (await q.loadChoices(tx, userId)).find((one) => one.site === site);
   if (!choice || choice.offReason !== null) {
-    throw errors.conflict(`Rolish is off for ${RUNNER[site].name}. Turn it on first.`);
+    throw errors.conflict(`Rolish is off for ${nameOf(site)}. Turn it on first.`);
   }
 }
 
@@ -289,15 +320,19 @@ export interface TaskView {
   questions: (FormQuestion & { known: string })[];
   url: string;
   proof: string | null;
+  /** Chrome lets the panel open that site. */
+  isInChrome: boolean;
 }
 
 /** Everything in line, on its way, or waiting for the person, and what ended lately. */
 export async function listTasks(userId: number, now = new Date()): Promise<TaskView[]> {
   await sweep(userId, now);
-  const [tasks, saved] = await Promise.all([
+  const [tasks, saved, choices] = await Promise.all([
     q.loadTasks(userId),
     q.loadSavedAnswers(sqlPool(), userId),
+    q.loadChoices(sqlPool(), userId),
   ]);
+  const inChrome = new Set(choices.filter((one) => one.browserAt).map(({ site }) => site));
   const known = new Map(saved.map(({ question, answer }) => [questionKey(question), answer]));
   const since = now.getTime() - 14 * 24 * 3_600_000;
   const shown = tasks.filter(
@@ -313,7 +348,8 @@ export async function listTasks(userId: number, now = new Date()): Promise<TaskV
         known: known.get(questionKey(one.question)) ?? '',
       }));
       const named = { title: role.title, company: role.companyName };
-      return { id, roleId, ...named, site, state, reason, questions, url, proof };
+      const isInChrome = inChrome.has(site);
+      return { id, roleId, ...named, site, state, reason, questions, url, proof, isInChrome };
     }),
   );
   return views.filter((view) => view !== null);
@@ -329,7 +365,7 @@ export const removeSavedAnswer = (userId: number, question: string) =>
 async function payloadOf(
   userId: number,
   task: q.TaskRecord,
-): Promise<Omit<NextTask, 'leaseUntil'> | null> {
+): Promise<Omit<NextTask, 'leaseUntil' | 'mayPress'> | null> {
   const [role, ready, form] = await Promise.all([
     getJobToApply(userId, task.roleId),
     getReady(userId, task.roleId),
@@ -354,6 +390,7 @@ async function payloadOf(
       ...(ready.why ? { why: ready.why } : {}),
       ...(ready.note ? { coverNote: ready.note } : {}),
     },
+    resumed: task.resumed,
     answers: [...task.answers, ...saved.filter(({ question }) => !own.has(questionKey(question)))],
   };
 }
@@ -365,11 +402,16 @@ export async function leaseNext(
   sites: string[],
   now = new Date(),
 ): Promise<NextTask | null> {
-  const wanted = RUNNER_SITES.filter((site) => sites.includes(site)).map((site) => ({
-    site,
-    perDay: RUNNER[site].perDay,
-  }));
+  const wanted = sites.filter(isRunnerSite).map((site) => ({ site, perDay: perDayOn(site) }));
   if (wanted.length === 0) return null;
+  await withQueue(userId, now, (tx) =>
+    q.markBrowserReady(
+      tx,
+      userId,
+      wanted.map(({ site }) => site),
+      now,
+    ),
+  );
   const waiting = async (tx: Sql) =>
     (await q.hasLiveLease(tx, userId)) ? [] : q.loadWaiting(tx, userId, wanted, dayStart(now));
   for (let round = 0; round < MOST_APPROVED_AT_ONCE; round += 1) {
@@ -377,17 +419,48 @@ export async function leaseNext(
     if (!task) return null;
     const payload = await payloadOf(userId, task);
     const until = new Date(now.getTime() + LEASE_MS);
-    const isLeased = await withQueue(userId, now, async (tx) => {
-      if (!(await waiting(tx)).some((one) => one.id === task.id)) return false;
-      if (payload) await q.startLease(tx, userId, task.id, { by: browserId, until }, now);
-      else await q.endLease(tx, userId, task.id, { state: 'stopped' }, now);
-      return payload !== null;
+    const leased = await withQueue(userId, now, async (tx) => {
+      if (!(await waiting(tx)).some((one) => one.id === task.id)) return null;
+      if (!payload) {
+        const state = task.resumed ? 'unconfirmed' : 'stopped';
+        await q.endLease(tx, userId, task.id, { state }, now);
+        return null;
+      }
+      await q.startLease(tx, userId, task.id, { by: browserId, until }, now);
+      return { mayPress: mayPress(task.site, await q.loadChoices(tx, userId)) };
     });
-    if (isLeased && payload) return { ...payload, leaseUntil: until.toISOString() };
+    if (leased && payload) return { ...payload, ...leased, leaseUntil: until.toISOString() };
     // Taken by another browser in between: there is nothing more for this one now.
     if (payload) return null;
   }
   return null;
+}
+
+/** What stands in line and what waits for the person, for the panel. */
+export async function listForRunner(userId: number, now = new Date()): Promise<RunnerList> {
+  const [tasks, choices] = await Promise.all([
+    listTasks(userId, now),
+    q.loadChoices(sqlPool(), userId),
+  ]);
+  const named = ({ id, site, title, company }: TaskView) => ({ id, site, title, company });
+  return {
+    waiting: tasks
+      .filter(({ state }) => state === 'approved')
+      .map(named)
+      .slice(0, 50),
+    needsYou: tasks
+      .filter(({ state }) => state === 'needs_you')
+      .map((task) => ({
+        ...named(task),
+        reason: task.reason ?? ('changed_page' as const),
+        questions: task.questions.map(({ question, options }) => ({
+          question,
+          ...(options ? { options } : {}),
+        })),
+      }))
+      .slice(0, 50),
+    sites: choices.filter(({ offReason }) => offReason === null).map(({ site }) => site),
+  };
 }
 
 async function putOnTracker(userId: number, task: q.TaskRecord, now: Date): Promise<void> {
@@ -396,7 +469,7 @@ async function putOnTracker(userId: number, task: q.TaskRecord, now: Date): Prom
   await markApplied(
     userId,
     { id: role.id, companyId: role.companyId },
-    { on: indiaDate(now), site: siteName(task.site) },
+    { on: indiaDate(now), site: placeName(task.site) },
     { now },
   );
 }
@@ -419,8 +492,8 @@ export async function reportTask(
       task.leasedBy === browserId && (task.state === 'running' || task.state === 'submitting');
     if (report.state === 'applied') {
       if (task.state === 'applied') return null;
-      // The site's own word counts, also when it comes after the lease ran out.
-      if (isMine || task.state === 'unconfirmed') return task;
+      // The site's own word counts, also after the lease, or when the person pressed send.
+      if (isMine || task.state === 'unconfirmed' || task.state === 'needs_you') return task;
       throw lost();
     }
     if (isMine) return task.state === report.state ? null : task;
@@ -437,6 +510,9 @@ export async function reportTask(
     const task = await check(tx);
     if (!task) return;
     if (report.state === 'submitting') {
+      if (!mayPress(task.site, await q.loadChoices(tx, userId))) {
+        throw errors.conflict('The first one on this site is sent by the person. Do not press.');
+      }
       const until = new Date(now.getTime() + ANSWER_MS);
       return q.markSubmitting(tx, userId, id, until, now);
     }
@@ -444,8 +520,13 @@ export async function reportTask(
       await q.turnSiteOff(tx, userId, task.site, 'blocked', now);
       getLogger().warn('apply.site_said_stop', { site: task.site });
     }
-    // After the last press nobody can say that it did not go, unless the site says that it did.
-    if (task.state === 'submitting' && report.state !== 'applied') {
+    // Once pressed, it is unknown whether it went, unless the site says so or asks for more.
+    // "Stopped" right after `submitting` is said only when nothing was pressed.
+    const isKnown =
+      report.state === 'applied' ||
+      (report.state === 'needs_you' && ASKED_AFTER.includes(report.reason)) ||
+      (report.state === 'stopped' && !task.resumed);
+    if ((task.state === 'submitting' || task.resumed) && !isKnown) {
       return q.endLease(tx, userId, id, { state: 'unconfirmed' }, now);
     }
     switch (report.state) {
@@ -455,6 +536,7 @@ export async function reportTask(
         return q.endLease(tx, userId, id, move, now);
       }
       case 'applied':
+        await q.markFirstSent(tx, userId, task.site, now);
         return q.endLease(tx, userId, id, { state: 'applied', proof: report.proof }, now);
       default:
         return q.endLease(tx, userId, id, { state: report.state }, now);

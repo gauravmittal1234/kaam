@@ -174,7 +174,7 @@ export function reportPage(
       'mar',
       says.years,
       columns(facts.years.bands),
-      html`We read the first number of years in each posting. ${count(facts.years.said)} of the
+      html`We read the years of experience each posting asks for. ${count(facts.years.said)} of the
       ${count(facts.jobs)} postings give one, most often
       ${[...facts.years.bands].sort((a, b) => b.count - a.count)[0]!.name.toLowerCase()}.`,
     )}

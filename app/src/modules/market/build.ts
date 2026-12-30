@@ -1,4 +1,10 @@
-import { levelOf, scoreRole, type ScoreInput, type SkillReading } from '@/modules/matching';
+import {
+  levelOf,
+  scoreRole,
+  type ScoreInput,
+  type SkillReading,
+  type YearsAsked,
+} from '@/modules/matching';
 import { byWeek, type Week } from '@/modules/company-pages';
 import { plainTitle, type CatalogueJob } from '@/modules/job-search';
 import { MIN_COMPANIES, MIN_POSTINGS } from '@/modules/pay';
@@ -13,24 +19,28 @@ export interface Posting {
   job: CatalogueJob;
   role: ScoreInput['role'];
   reading: SkillReading;
+  asks: YearsAsked | null;
 }
 
 export interface Wishes {
   preferences: Preferences;
   skills: string[];
+  /** Of work, as the matches count them. */
+  years: number | null;
   minimumPayInr: number | null;
 }
 
 export const score = (
-  { job, role, reading }: Posting,
-  { preferences, skills, minimumPayInr }: Wishes,
+  { job, role, reading, asks }: Posting,
+  { preferences, skills, years, minimumPayInr }: Wishes,
 ) =>
   scoreRole({
-    profile: { skills },
+    profile: { skills, years },
     preferences,
     minimumPayInr,
     role,
     reading,
+    asks,
     company: { industry: job.industry, fundingStage: job.fundingStage, sizeBand: job.sizeBand },
   });
 

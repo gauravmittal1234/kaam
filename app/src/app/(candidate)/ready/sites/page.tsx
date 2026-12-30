@@ -34,6 +34,7 @@ export default async function SitesPage() {
           right={
             <>
               <SendingChoices
+                mine={mine}
                 choices={choices.map(({ chosenAt, ...choice }) => ({
                   ...choice,
                   since: chosenAt ? writeDay(indiaDate(chosenAt)) : null,

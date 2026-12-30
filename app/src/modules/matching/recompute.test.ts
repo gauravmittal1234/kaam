@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { afterAll, afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { fakeFeedRole } from '@/adapters/fakes/fake-job-feed';
 import type { FakeLlm } from '@/adapters/fakes/fake-llm';
@@ -537,6 +538,76 @@ describe('the ceiling while something is missing', () => {
     await getPool().query('UPDATE role_matches SET score = 1 WHERE role_id = $1', [role]);
     await recomputeMatchesForUser(asha, { now: NOW, explain: false });
     expect(await rank()).toBe(95);
+  });
+});
+
+describe('years of work', () => {
+  const working = (startYear: number, startMonth = 1) => ({
+    ...PROFILE,
+    experience: [
+      {
+        company: 'Paperboat Systems (fictional)',
+        title: 'Product Manager',
+        startYear,
+        startMonth,
+        isCurrent: true,
+      },
+    ],
+  });
+  const asking = (text: string) =>
+    getPool().query(`UPDATE roles SET description_text = $1 WHERE external_id = 'pm-blr'`, [text]);
+  const match = async () => getMatchForRole(asha, await roleId('pm-blr'));
+  const recomputeAt = (now = NOW) => recomputeMatchesForUser(asha, { now, explain: false });
+
+  beforeEach(async () => {
+    await ready();
+    await seedRoles();
+    await asking('SQL and pricing. 5+ years of experience.');
+  });
+
+  it('come from the confirmed jobs, and are compared with the posting', async () => {
+    await saveProfile(asha, working(2025), {});
+    await recomputeAt();
+    const short = await match();
+    expect(short!.score).toBeLessThan(80);
+    expect(short!.reasons.map((reason) => reason.text)).toContain('Asks for 5 years. You have 2.');
+    await saveProfile(asha, working(2016), {});
+    await recomputeAt();
+    expect((await match())!.score).toBeGreaterThanOrEqual(80);
+  });
+
+  it('are unknown for a profile without jobs, and change no score', async () => {
+    await recomputeAt();
+    const unknown = await match();
+    await asking('SQL and pricing.');
+    await recomputeAt();
+    expect((await match())!.score).toBe(unknown!.score);
+  });
+
+  it('the AI’s nudge does not make a strong fit of a job for more years', async () => {
+    await saveProfile(asha, working(2024), {});
+    await recomputeAt();
+    const role = await roleId('pm-blr');
+    const pending = (await loadTopFitsWithoutNote(asha, 10)).find((item) => item.roleId === role);
+    await getPool().query('UPDATE role_matches SET score = 75 WHERE role_id = $1', [role]);
+    await writeAiNote(asha, role, { text: 'Close.', adjustment: 10 }, NOW, pending!.aiKey);
+    expect((await match())!.score).toBe(79);
+    expect((await listMatches(asha, {})).items.find((item) => item.roleId === role)?.score).toBe(
+      79,
+    );
+  });
+
+  it('the release asks for every candidate’s matches once more, after the new worker is up', async () => {
+    await recomputeAt();
+    await getPool().query('DELETE FROM jobs');
+    const sqlText = readFileSync('drizzle/20261230_0540_recompute_matches_with_years.sql', 'utf8');
+    await getPool().query(sqlText.slice(0, sqlText.indexOf('INSERT INTO schema_migrations')));
+    const { rows } = await getPool().query(
+      'SELECT kind, payload, run_at > now() AS is_later FROM jobs',
+    );
+    expect(rows).toEqual([
+      { kind: 'matching.recompute_user', payload: { userId: asha }, is_later: true },
+    ]);
   });
 });
 

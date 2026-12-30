@@ -71,6 +71,11 @@ export function linkOnSite(link: string, site: JobSiteKind): SiteLink | null {
     if (site.keep && kept.search === '') return null;
     return isPlainHttpsLink(kept.href) ? { url: kept.href, isJob: true } : null;
   }
+  // A list with one job open beside it.
+  const open = site.inList && url.searchParams.get(site.inList.name);
+  if (site.inList && open && /^[\w-]{6,40}$/.test(open)) {
+    return { url: site.inList.address(open), isJob: true };
+  }
   // A closed tracking link on the site's own mail address, such as "cts.indeed.com/v3/…".
   const isMailHost = !/^(?:www\.|m\.|in\.)?[a-z0-9-]+\.[a-z.]+$/i.test(url.hostname);
   if (!isMailHost || url.href.length > 1000 || !isPlainHttpsLink(url.href)) return null;

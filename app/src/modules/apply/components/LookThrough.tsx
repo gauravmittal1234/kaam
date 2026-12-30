@@ -3,10 +3,11 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Button, ButtonLink, Card, CardBody, CardHeader, CompanyMark, Icon } from '@/components/ui';
 import { ActionBar } from '@/components/ui';
-import type { ChoiceGroup } from '../runner-sites';
+import type { SendingChoice } from '../queue';
 import type { Change } from '../types';
-import { ApplyForMe, type Approved } from './ApplyForMe';
+import { ApplyForMe, BeforeSending, type Approved } from './ApplyForMe';
 import { Changes } from './Changes';
+import { NAUKRI_RESUME } from './say';
 import styles from './apply.module.css';
 
 export interface LookItem extends Approved {
@@ -22,7 +23,7 @@ export interface LookItem extends Approved {
 }
 
 /** One application after the other, read by the person. At the end one press sends the good ones. */
-export function LookThrough({ items, allowed }: { items: LookItem[]; allowed: ChoiceGroup[] }) {
+export function LookThrough({ items, choices }: { items: LookItem[]; choices: SendingChoice[] }) {
   const [at, setAt] = useState(0);
   const [good, setGood] = useState<number[]>([]);
   const [isDone, setDone] = useState(false);
@@ -49,7 +50,7 @@ export function LookThrough({ items, allowed }: { items: LookItem[]; allowed: Ch
       <Card data-edge>
         <CardHeader
           title={chosen.length === 1 ? 'It is in line' : `${chosen.length} are in line`}
-          subtitle="They go one at a time when Chrome is open on your computer."
+          subtitle="They go one at a time when Chrome is next open on your computer."
         />
         <CardBody>
           <ButtonLink href="/ready" variant="primary">
@@ -67,7 +68,7 @@ export function LookThrough({ items, allowed }: { items: LookItem[]; allowed: Ch
             title={chosen.length > 0 ? 'Ready to go' : 'Nothing chosen'}
             subtitle={
               chosen.length > 0
-                ? 'Sent from your own Chrome, one at a time.'
+                ? 'One at a time, from your own Chrome.'
                 : 'You skipped all of them.'
             }
           />
@@ -97,12 +98,18 @@ export function LookThrough({ items, allowed }: { items: LookItem[]; allowed: Ch
             </ul>
           ) : null}
         </Card>
-        <ActionBar>
+        <ActionBar
+          note={
+            chosen.length > 0 ? (
+              <BeforeSending sites={chosen.map(({ site }) => site)} choices={choices} />
+            ) : null
+          }
+        >
           <Button variant="quiet" onClick={() => setAt(0)}>
             Look again
           </Button>
           {chosen.length > 0 ? (
-            <ApplyForMe jobs={chosen} allowed={allowed} onDone={() => setDone(true)} />
+            <ApplyForMe jobs={chosen} choices={choices} onDone={() => setDone(true)} />
           ) : null}
         </ActionBar>
       </div>
@@ -148,6 +155,7 @@ export function LookThrough({ items, allowed }: { items: LookItem[]; allowed: Ch
       <Card data-edge>
         <CardHeader
           title="Resume"
+          subtitle={item.site === 'naukri' ? NAUKRI_RESUME : undefined}
           actions={
             <ButtonLink href={`/ready/${item.roleId}`} variant="ghost">
               Change
