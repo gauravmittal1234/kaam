@@ -5,9 +5,9 @@ import { Brief } from './Brief';
 import { Career } from './Career';
 import { Cases } from './Cases';
 import { Document } from './Document';
-import { LensBar, type DesignProps } from './parts';
+import { FootBar, LensBar, type DesignProps } from './parts';
 import { Profile } from './Profile';
-import { readDocument } from './read';
+import { readDocument, type WebArt } from './read';
 
 const DRAWN: Record<WebDesign, ComponentType<DesignProps>> = {
   profile: Profile,
@@ -28,6 +28,7 @@ export function WebResume({
   isPage = false,
   foot = null,
   today,
+  art,
 }: {
   document: ResumeDocument;
   look: WebLook;
@@ -35,9 +36,11 @@ export function WebResume({
   isPage?: boolean;
   foot?: ReactNode;
   today?: Date;
+  /** Their photo and the logos of their companies, by address. */
+  art?: WebArt;
 }) {
   const Design = DRAWN[look.design];
-  const doc = readDocument(document, today);
+  const doc = readDocument(document, today, art);
   // A very long word in the name takes smaller letters, so that it is never cut in two.
   const script = `${doc.isOtherScript ? ' wr-other' : ''}${doc.longest > 16 ? ' wr-word' : ''}`;
   return (
@@ -52,6 +55,7 @@ export function WebResume({
         foot={foot ? <div className="wr-foot">{foot}</div> : null}
       />
       <LensBar doc={doc} />
+      <FootBar doc={doc} downloadHref={downloadHref} />
     </div>
   );
 }

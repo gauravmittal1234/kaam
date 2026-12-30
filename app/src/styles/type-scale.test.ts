@@ -8,6 +8,7 @@ const SIZES = new Set([11, 12, 13, 14, 16, 18, 20, 24, 28, 32, 36, 44]);
 const OWN_SCALE = [
   '/p/[token]/',
   'web-resume',
+  '/fit-page.module.css',
   // Part of the website, whose sizes are in site/site.css.
   'job-pages/',
 ];

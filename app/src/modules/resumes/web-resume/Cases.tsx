@@ -1,213 +1,345 @@
 import {
-  Change,
   cityOf,
-  Contact,
+  CompanyMark,
   Download,
+  Drawn,
+  Ending,
+  Figure,
   headings,
   inOrder,
   JobLines,
   Jump,
   Lens,
+  lineOf,
   Lines,
   listAt,
+  OtherSkills,
   part,
+  Person,
   place,
+  placesOf,
+  Project,
   Reach,
   Seen,
-  Skills,
   Study,
   titleOf,
+  Ways,
   When,
   Words,
   type DesignProps,
 } from './parts';
-import { halvesOf, strongest, type WebDoc, type WebResult } from './read';
+import {
+  capital,
+  cutFigure,
+  halvesOf,
+  shownOf,
+  strongest,
+  type WebDoc,
+  type WebJob,
+  type WebLine,
+} from './read';
 
-const MOST_CASES = 5;
+const [MOST_CASES, MOST_FIGURES] = [5, 3];
 
-/**
- * The rows after the stories the person told: their strongest lines. A line whose figure is in a
- * story is not said again. Without a figure there are none, and the page begins with the work.
- */
-function casesOf(doc: WebDoc): WebResult[] {
-  const jobs = [...(doc.jobs?.items ?? []), ...(doc.projects?.items ?? [])];
-  const told = doc.stories.map((story) => `${story.title} ${story.problem} ${story.result}`).join();
-  const best = strongest(jobs).filter(({ line }) => !told.includes(line.figure ?? ''));
-  return best.slice(0, Math.max(0, MOST_CASES - doc.stories.length));
+/** One result told in full: from a story the person wrote, or from the line that carries it. */
+interface Chapter {
+  id: string;
+  line: WebLine;
+  job: WebJob | null;
+  /** What changed, as the sentence that stands beside the figure. */
+  came: string;
+  title: string | null;
+  told: { label: string; text: string; line?: WebLine }[];
 }
 
-/** The results first, each as a row that opens into how it was done. The jobs stand under them. */
+/** Their stories first, then their strongest lines. A figure a story holds is not told again. */
+function chaptersOf(doc: WebDoc): Chapter[] {
+  const stories = doc.stories.map((story, index): Chapter => ({
+    id: `result-${index + 1}`,
+    line: {
+      id: `story-${index + 1}`,
+      text: story.result,
+      figure: cutFigure(story.result),
+      shows: [],
+    },
+    job: null,
+    came: story.result,
+    title: story.title,
+    told: [
+      { label: 'The problem', text: story.problem },
+      { label: 'What I did', text: story.action },
+    ].filter(({ text }) => text),
+  }));
+  const said = doc.stories.map((story) => `${story.title} ${story.problem} ${story.result}`).join();
+  const best = strongest([...(doc.jobs?.items ?? []), ...(doc.projects?.items ?? [])])
+    .filter(({ line }) => !said.includes(line.figure ?? ''))
+    .slice(0, Math.max(0, MOST_CASES - stories.length));
+  return [
+    ...stories,
+    ...best.map(({ line, job }, index): Chapter => {
+      const halves = halvesOf(line);
+      const isHow = /^(?:by|with|through|after)\s/.test(halves?.did ?? '');
+      return {
+        id: `result-${stories.length + index + 1}`,
+        line,
+        job,
+        came: capital(halves?.came ?? line.text),
+        title: null,
+        told: halves
+          ? [{ label: isHow ? 'How' : 'What I did', text: capital(halves.did), line }]
+          : [],
+      };
+    }),
+  ];
+}
+
+/** A cover, then every result as a chapter as wide as the page. The work itself stands after them. */
 export function Cases({ doc, level, isPage, downloadHref, foot }: DesignProps) {
   const { Name, Title, Item } = headings(level);
   const skills = doc.skills?.proven ?? [];
-  const cases = casesOf(doc);
-
-  const facts = [
-    ['Now', doc.now ? [doc.now.title, doc.now.company].filter(Boolean).join(', ') : null],
-    ['Work', doc.worked],
-    ['Based in', cityOf(doc)],
-    ['Looking for', doc.note],
-  ].filter((fact): fact is [string, string] => Boolean(fact[1]));
-
-  const sideOf = ({ job, line }: WebResult) => {
-    const own = skills.filter((skill) => line.shows.includes(skill.key));
-    return (
-      <div className="cs-where">
-        <h4>Where</h4>
-        <p>
-          <Jump to={job.id} isPage={isPage}>
-            {job.title}
-          </Jump>
-          {job.company ? `, ${job.company}` : null}
-        </p>
-        <When job={job} />
-        {own.length > 0 ? (
-          <p className="wr-used">
-            {own.map((skill) => (
-              <Lens key={skill.key} skill={skill} isPage={isPage} />
-            ))}
-          </p>
-        ) : null}
-      </div>
+  const chapters = chaptersOf(doc);
+  const more = doc.opening
+    ? [...(doc.statement?.from === 'opening' ? [] : [doc.opening.first]), ...doc.opening.rest]
+    : [];
+  const facts = [cityOf(doc), doc.worked ? `${doc.worked} of work` : null].filter(Boolean);
+  // A story the person wrote is about a line of their work too: the figure they share says which.
+  const chapterOf = (line: WebLine) =>
+    chapters.find(
+      (chapter) =>
+        chapter.line === line ||
+        (chapter.job === null && line.figure !== null && chapter.line.figure === line.figure),
     );
-  };
+  const isTold = (line: WebLine) => chapterOf(line) !== undefined;
 
   return (
     <div className="cs-page">
-      <header className="cs-who">
-        <div>
+      <header className={`cs-cover${chapters.length === 0 ? ' has-no-cases' : ''}`}>
+        <div className="cs-in">
+          <div className="cs-top">
+            <p className="cs-headline">
+              {doc.statement?.from === 'headline' ? cityOf(doc) : doc.headline}
+            </p>
+            <div className="cs-reach">
+              <Ways doc={doc} />
+              <Download href={downloadHref} />
+              <Reach doc={doc} />
+            </div>
+          </div>
           <Name className="cs-name">{doc.name}</Name>
-          {doc.headline ? <p className="cs-headline">{doc.headline}</p> : null}
-          {facts.length > 0 ? (
-            <dl className="cs-facts">
-              {facts.map(([label, text]) => (
-                <div key={label}>
-                  <dt>{label}</dt>
-                  <dd>{text}</dd>
-                </div>
+          <div className="cs-about">
+            <Person doc={doc} className="cs-person" />
+            <div>
+              {doc.statement ? (
+                <p
+                  className={`cs-statement${doc.statement.text.length > 110 ? ' is-long' : doc.statement.text.length < 60 ? ' is-short' : ''}`}
+                >
+                  {doc.statement.text}
+                </p>
+              ) : null}
+              {facts.length > 0 || doc.note ? (
+                <p className="cs-facts">
+                  {facts.map((fact) => (
+                    <span key={fact}>{fact}</span>
+                  ))}
+                  {doc.note ? <span>Looking for: {doc.note}</span> : null}
+                </p>
+              ) : null}
+            </div>
+          </div>
+          {chapters.length > 0 ? (
+            <ol className={`cs-contents cs-contents-${Math.min(3, chapters.length)}`}>
+              {chapters.slice(0, 3).map((chapter) => (
+                <li key={chapter.id}>
+                  <Jump to={chapter.id} isPage={isPage}>
+                    <Figure line={chapter.line} />
+                    <span className="cs-short">
+                      {chapter.title ?? shownOf(chapter.line)?.words ?? chapter.came}
+                    </span>
+                  </Jump>
+                </li>
               ))}
-            </dl>
+            </ol>
           ) : null}
-        </div>
-        <div className="cs-reach">
-          <p>
-            <Reach doc={doc} />
-            <Download href={downloadHref} />
-          </p>
-          <Contact doc={doc} />
         </div>
       </header>
 
-      {cases.length + doc.stories.length > 0 ? (
-        <section className="cs-cases" {...part('results', isPage)}>
-          <Title>Results, one by one</Title>
-          {doc.stories.map((story, index) => (
-            <details key={index} open={index === 0}>
-              <summary>
-                <span className="cs-what">{story.title}</span>
-              </summary>
-              <div className="cs-how">
-                {(
-                  [
-                    ['The problem', story.problem],
-                    ['What I did', story.action],
-                    ['What came of it', story.result],
-                  ] as const
-                ).map(([label, text]) =>
-                  text ? (
-                    <div key={label}>
-                      <h4>{label}</h4>
-                      <p>{text}</p>
-                    </div>
-                  ) : null,
-                )}
-              </div>
-            </details>
-          ))}
-          {cases.map((result, index) => {
-            const { job, line } = result;
-            const halves = halvesOf(line);
-            const rest = job.lines.filter((other) => other !== line).slice(0, 2);
+      {chapters.length > 0 ? (
+        <section {...part('results', isPage)}>
+          <Title className="wr-unseen">Results, one by one</Title>
+          {chapters.map((chapter, index) => {
+            const { job, line } = chapter;
+            const used = skills.filter((skill) => line.shows.includes(skill.key));
             return (
-              <details key={line.id} open={index + doc.stories.length === 0}>
-                <summary>
-                  <span className="cs-what">
-                    <Words text={halves?.came} line={line} />
-                  </span>
-                  <Change line={line} />
-                </summary>
-                <div className="cs-how">
-                  {halves ? (
-                    <div>
-                      <h4>
-                        {/^(?:by|with|through|after)\s/.test(halves.did) ? 'How' : 'What I did'}
-                      </h4>
-                      <p className="cs-did">
-                        <Words text={halves.did} line={line} />
-                      </p>
-                    </div>
-                  ) : null}
-                  {rest.length > 0 ? (
-                    <div>
-                      <h4>Also in this job</h4>
-                      {rest.map((other) => (
-                        <p key={other.id}>{other.text}</p>
-                      ))}
-                    </div>
-                  ) : null}
-                  {sideOf(result)}
+              <article
+                key={chapter.id}
+                className={`cs-chapter cs-way-${index % 3} cs-tone-${index % 4}${line.figure ? '' : ' has-no-figure'}`}
+                data-holds=""
+                {...part(chapter.id, isPage)}
+              >
+                <div className="cs-in" {...lineOf(line, isPage)}>
+                  <div className="cs-big">
+                    <Figure line={line} />
+                    <Drawn line={line} />
+                  </div>
+                  <div className="cs-tale">
+                    {chapter.title ? <Item className="cs-title">{chapter.title}</Item> : null}
+                    <p className="cs-came">
+                      <Words text={chapter.came} line={line} skills={skills} />
+                    </p>
+                  </div>
+                  <div className="cs-how">
+                    {chapter.told.map(({ label, text, line: own }) => (
+                      <div key={label}>
+                        <h4>{label}</h4>
+                        <p>{own ? <Words text={text} line={own} skills={skills} /> : text}</p>
+                      </div>
+                    ))}
+                    {used.length > 0 ? (
+                      <div>
+                        <h4>With</h4>
+                        <p className="cs-with">
+                          {used.map((skill) => (
+                            <Lens key={skill.key} skill={skill} isPage={isPage} />
+                          ))}
+                        </p>
+                      </div>
+                    ) : null}
+                    {job ? (
+                      <Jump to={job.id} isPage={isPage} className="cs-where">
+                        <CompanyMark job={job} />
+                        <span>
+                          <b>{job.title}</b>
+                          <span>{[job.company, job.dates].filter(Boolean).join(', ')}</span>
+                        </span>
+                      </Jump>
+                    ) : null}
+                  </div>
                 </div>
-              </details>
+              </article>
             );
           })}
         </section>
       ) : null}
 
-      {inOrder(doc, (name) => {
-        const list = listAt(doc, name);
-        const jobs = name === 'jobs' || name === 'projects' ? doc[name] : null;
-        return (
-          <section className={`cs-part cs-${list ? 'list' : name}`} {...part(name, isPage)}>
-            <Title>{titleOf(doc, name)}</Title>
-            {name === 'opening' && doc.opening ? (
-              <div>
-                <p>{doc.opening.first}</p>
-                {doc.opening.rest.map((text, index) => (
-                  <p key={index}>{text}</p>
-                ))}
-              </div>
-            ) : null}
-            {jobs ? (
-              <div className="cs-strip">
-                {jobs.items.map((job) => (
-                  <article key={job.id} data-holds="" {...part(job.id, isPage)}>
-                    <When job={job} />
-                    <Item>{job.title}</Item>
-                    {place(job) ? <p className="cs-place">{place(job)}</p> : null}
-                    <JobLines job={job} isPage={isPage} skills={skills} hasCharts={false} />
-                    <Seen job={job} />
-                  </article>
-                ))}
-              </div>
-            ) : null}
-            {name === 'studies' ? (
-              <div className="cs-strip">
-                {doc.studies?.items.map((study) => (
-                  <article key={study.id}>
-                    {study.dates ? <p className="wr-when">{study.dates}</p> : null}
-                    <Study study={study} Item={Item} />
-                  </article>
-                ))}
-              </div>
-            ) : null}
-            {name === 'skills' && doc.skills ? (
-              <Skills skills={doc.skills} isPage={isPage} />
-            ) : null}
-            {list ? <Lines list={list} /> : null}
-          </section>
-        );
-      })}
-      {foot}
+      <div className="cs-rest">
+        {inOrder(doc, (name) => {
+          if (name === 'opening' && more.length === 0) return null;
+          const list = listAt(doc, name);
+          return (
+            <section className={`cs-part cs-${list ? 'list' : name}`} {...part(name, isPage)}>
+              <Title className={name === 'opening' ? 'wr-unseen' : undefined}>
+                {titleOf(doc, name)}
+              </Title>
+              {name === 'opening' ? (
+                <div>
+                  {more.map((text) => (
+                    <p key={text}>{text}</p>
+                  ))}
+                </div>
+              ) : null}
+              {name === 'jobs' ? (
+                <div>
+                  {doc.jobs?.items.map((job) => {
+                    const above = job.lines.filter(isTold);
+                    return (
+                      <article
+                        key={job.id}
+                        className="cs-job"
+                        data-holds=""
+                        {...part(job.id, isPage)}
+                      >
+                        <CompanyMark job={job} />
+                        <header>
+                          <Item>{job.title}</Item>
+                          {place(job) ? <p>{place(job)}</p> : null}
+                          <When job={job} />
+                        </header>
+                        <div>
+                          <JobLines job={job} isPage={isPage} skills={skills} without={above} />
+                          {above.length > 0 ? (
+                            <p className="cs-above">
+                              <span>Told above</span>
+                              {above.map((line) => (
+                                <Jump key={line.id} to={chapterOf(line)!.id} isPage={isPage}>
+                                  {line.figure}
+                                </Jump>
+                              ))}
+                            </p>
+                          ) : null}
+                          <Seen job={job} />
+                        </div>
+                      </article>
+                    );
+                  })}
+                </div>
+              ) : null}
+              {name === 'projects' ? (
+                <div className="cs-shelf">
+                  {doc.projects?.items.map((job) => (
+                    <Project
+                      key={job.id}
+                      job={job}
+                      isPage={isPage}
+                      skills={skills}
+                      Item={Item}
+                      className="cs-card"
+                      without={job.lines.filter(isTold)}
+                    />
+                  ))}
+                </div>
+              ) : null}
+              {name === 'studies' ? (
+                <div className="cs-studies-in">
+                  {doc.studies?.items.map((study) => (
+                    <article key={study.id}>
+                      <Study study={study} Item={Item} />
+                      {study.dates ? <p className="wr-when">{study.dates}</p> : null}
+                    </article>
+                  ))}
+                </div>
+              ) : null}
+              {name === 'skills' && doc.skills ? (
+                <div>
+                  {skills.length > 0 ? (
+                    <ul className="wr-own cs-wall">
+                      {skills.map((skill) => {
+                        // The figures that a skill had a part in: to its chapter, or to its job.
+                        const told = skill.proof
+                          .filter(({ line }) => shownOf(line) !== null)
+                          .slice(0, MOST_FIGURES);
+                        return (
+                          <li key={skill.key} data-shows={skill.key}>
+                            <Lens skill={skill} isPage={isPage} />
+                            <span className="wr-own-more">
+                              {told.map(({ line, job }) => (
+                                <Jump
+                                  key={line.id}
+                                  to={chapterOf(line)?.id ?? job.id}
+                                  isPage={isPage}
+                                >
+                                  <Figure line={line} />
+                                </Jump>
+                              ))}
+                              <small>
+                                {placesOf([skill])
+                                  .map((job) => job.company ?? job.title)
+                                  .join(', ')}
+                              </small>
+                            </span>
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  ) : null}
+                  <OtherSkills doc={doc} />
+                </div>
+              ) : null}
+              {list ? <Lines list={list} /> : null}
+            </section>
+          );
+        })}
+      </div>
+      <Ending doc={doc} downloadHref={downloadHref} Title={Title} isPage={isPage} foot={foot} />
     </div>
   );
 }

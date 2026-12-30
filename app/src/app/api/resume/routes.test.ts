@@ -1,3 +1,4 @@
+import sharp from 'sharp';
 import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { User } from '@/lib/db/schema';
 import { closeDb, getPool } from '@/lib/db';
@@ -24,6 +25,9 @@ const { GET: getPitchFile } = await import('../pitches/[id]/files/[name]/route')
 const { POST: postLinkedIn } = await import('../profile/linkedin/route');
 const { GET: getPage } = await import('@/app/(public)/r/[address]/route');
 const { GET: getPagePdf } = await import('@/app/(public)/r/[address]/resume.pdf/route');
+
+const { POST: postPhoto, GET: getPhoto, DELETE: dropPhoto } = await import('./photo/web/route');
+const { GET: getPagePhoto } = await import('@/app/(public)/r/[address]/photo/route');
 
 const ORIGIN = 'http://localhost:3100';
 const request = (path: string) => new Request(`${ORIGIN}${path}`, { headers: { 'x-nonce': 'n0' } });
@@ -205,5 +209,64 @@ describe('the page on the web', () => {
     await same('asha-two');
     await same('../admin');
     await same('admin');
+  });
+});
+
+describe('the photo on a web resume', () => {
+  const post = async (fields: object, origin = ORIGIN) => {
+    const body = new FormData();
+    const image = await sharp({
+      create: { width: 400, height: 400, channels: 3, background: '#224466' },
+    })
+      .png()
+      .toBuffer();
+    body.set('photo', new File([new Uint8Array(image)], 'me.png', { type: 'image/png' }));
+    for (const [key, value] of Object.entries(fields)) body.set(key, String(value));
+    return postPhoto(
+      new Request(`${ORIGIN}/api/resume/photo/web`, {
+        method: 'POST',
+        body,
+        headers: { host: 'localhost:3100', origin },
+      }),
+    );
+  };
+  const onPage = () =>
+    getPagePhoto(request('/r/asha-sample/photo'), {
+      params: Promise.resolve({ address: 'asha-sample' }),
+    });
+  const WHOLE = { x: 0, y: 0, size: 1 };
+
+  it('is its owner’s alone until it is published, and gone when they remove it', async () => {
+    expect((await getPhoto()).status).toBe(404);
+    expect((await post(WHOLE, 'https://elsewhere.example')).status).toBe(403);
+    expect((await post({ x: 3, y: 0, size: 1 })).status).toBe(400);
+    expect((await post(WHOLE)).status).toBe(204);
+    expect((await getPhoto()).headers.get('content-type')).toBe('image/jpeg');
+    signedIn = { id: ben, kind: 'candidate' };
+    expect((await getPhoto()).status).toBe(404);
+    signedIn = { id: world.asha, kind: 'candidate' };
+    await saveResumeSettings(world.asha, {
+      ...DEFAULT_SETTINGS,
+      page: { ...DEFAULT_SETTINGS.page, photo: true },
+    });
+    expect((await onPage()).status).toBe(404);
+    await publishWebPage(world.asha, {
+      address: 'asha-sample',
+      contact: NO_CONTACT,
+      isUnreachable: true,
+      isListed: false,
+    });
+    const seen = await onPage();
+    expect(seen.status).toBe(200);
+    expect(Object.fromEntries(seen.headers)).toMatchObject({
+      'content-type': 'image/jpeg',
+      'x-robots-tag': 'noindex, nofollow, noarchive',
+    });
+    const gone = new Request(`${ORIGIN}/api/resume/photo/web`, {
+      method: 'DELETE',
+      headers: { host: 'localhost:3100', origin: ORIGIN },
+    });
+    expect((await dropPhoto(gone)).status).toBe(204);
+    expect((await onPage()).status).toBe(404);
   });
 });
