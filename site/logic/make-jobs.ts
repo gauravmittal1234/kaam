@@ -4,7 +4,7 @@
 //
 // What it counts: jobs still open, that a company published on its own job board, in India or remote and open to
 // India. The same job posted twice counts once. Left out: jobs a person added to their own list, which are
-// private, and samples. After 21 days the page drops the figures by itself and keeps the names.
+// private, samples, and boards that only signed-in people see (`isSignedInOnly` in the app's job-boards.ts). After 21 days the page drops the figures by itself and keeps the names.
 // The kind of work is read from the title with the app's own rules, so the page and the job pages agree.
 import { execFileSync } from "node:child_process";
 import { writeFileSync } from "node:fs";
@@ -67,7 +67,7 @@ const sql = `
     LEFT JOIN LATERAL (SELECT india_city FROM role_locations l WHERE l.role_id = r.id AND l.deleted_at IS NULL AND l.is_india
                        ORDER BY (india_city IS NULL), position LIMIT 1) l ON true
     WHERE r.closed_at IS NULL AND r.duplicate_of_role_id IS NULL
-      AND r.provider IN ('greenhouse', 'lever', 'ashby', 'smartrecruiters', 'successfactors', 'oracle', 'amazon', 'cognizant', 'keka') AND r.india_fit IN ('india', 'remote_india')
+      AND r.provider IN ('greenhouse', 'lever', 'ashby', 'smartrecruiters', 'successfactors', 'oracle') AND r.india_fit IN ('india', 'remote_india')
     ORDER BY c.name, r.id) j`;
 // psql, so that the address is never printed and a database elsewhere is only reached over an encrypted line.
 const rows: Row[] = JSON.parse(

@@ -2,7 +2,7 @@ import { hkdfSync } from 'node:crypto';
 import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { z } from 'zod';
-import { isOptionalBoard, JOB_BOARD_IDS, type JobBoard } from './job-boards';
+import { isOptionalBoard, JOB_BOARD_IDS, needsPermission, type JobBoard } from './job-boards';
 import { OWN_AI_RULES, type OwnAiRule } from './own-ai-rule';
 
 /**
@@ -183,7 +183,7 @@ const schema = z.object({
     .string()
     .default('')
     .transform((value) => value.split(',').flatMap((name) => name.trim().toLowerCase() || []))
-    .pipe(z.array(z.enum(JOB_BOARD_IDS))),
+    .pipe(z.array(z.enum(JOB_BOARD_IDS).refine((board) => !needsPermission(board)))),
   // How often every job board is read.
   JOB_SYNC_HOURS: z.coerce.number().int().min(1).max(24).default(6),
   // The folder the built website stands in. Its header and footer are used on those pages.

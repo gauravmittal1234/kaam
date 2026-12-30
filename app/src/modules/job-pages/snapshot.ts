@@ -1,4 +1,5 @@
 import { sqlPool } from '@/lib/db/tx';
+import { isForEveryone } from '@/lib/job-boards';
 import { getCompanyLogos } from '@/modules/companies';
 import { openedAt } from '@/modules/company-pages';
 import { getCatalogue, type Catalogue, type CatalogueJob } from '@/modules/job-search';
@@ -73,7 +74,10 @@ export const slugOf = (name: string): string =>
     .replace(/^-|-$/g, '');
 
 const isShown = (job: CatalogueJob) =>
-  job.provider !== 'manual' && job.isCompanyReviewed && (job.isInIndia || job.remote === 'india');
+  job.provider !== 'manual' &&
+  isForEveryone(job.provider) &&
+  job.isCompanyReviewed &&
+  (job.isInIndia || job.remote === 'india');
 
 /** A link out is an ordinary web address, or it is no link. */
 const plainLink = (url: string | undefined): string | null =>

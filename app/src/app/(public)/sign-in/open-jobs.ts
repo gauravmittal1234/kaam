@@ -1,3 +1,4 @@
+import { isForEveryone } from '@/lib/job-boards';
 import { getLogger } from '@/lib/logger';
 import { getCompanyLogos } from '@/modules/companies';
 import { getCatalogue, type CatalogueJob } from '@/modules/job-search';
@@ -51,7 +52,10 @@ export async function readOpenJobs(): Promise<OpenJobs | null> {
   try {
     const { open } = await getCatalogue();
     const shown = open.filter(
-      (job) => job.provider !== 'manual' && (job.isInIndia || job.remote === 'india'),
+      (job) =>
+        job.provider !== 'manual' &&
+        isForEveryone(job.provider) &&
+        (job.isInIndia || job.remote === 'india'),
     );
     if (shown.length < ENOUGH_JOBS) return null;
     const per = new Map<number, { name: string; jobs: number }>();
