@@ -75,6 +75,8 @@ test('a friend comes by an invite and sends a pitch, and its page brings somebod
   const email = fictionalEmail('friend');
   await page.getByLabel('Email').fill(email);
   await page.getByRole('button', { name: 'Send code' }).click();
+  // The code is in the mailbox once its box is here.
+  await expect(page.getByLabel('Code')).toBeVisible();
   await page.getByLabel('Code').fill(await readSignInCode(browser, base, email));
   await page.getByRole('button', { name: 'Sign in' }).click();
   await expect(page).toHaveURL(/\/home$/);
@@ -148,6 +150,8 @@ test('a friend comes by an invite and sends a pitch, and its page brings somebod
   await look(reader, 'sign-in-from-pitch');
   await reader.getByLabel(/email/i).first().fill(to);
   await reader.getByRole('button', { name: 'Send code' }).click();
+  // The code is in the mailbox once its box is here.
+  await expect(reader.getByLabel('Code')).toBeVisible();
   await reader.getByLabel('Code').fill(await readSignInCode(browser, base, to));
   await reader.getByRole('button', { name: 'Sign in' }).click();
   // Signing in with the work address is the check: only who they are is asked.
