@@ -175,7 +175,7 @@ test('someone with no account sees open jobs that fit four answers', async ({
   await expect(example).toHaveCount(0);
   await expect(jobs.filter({ hasText: ROLE })).toBeVisible();
   await expect(jobs.first().getByRole('list', { name: 'Why it fits' })).toContainText(
-    'A senior role',
+    'Asks for 5+ years. You have 6 years.',
   );
   await expect(page.getByTestId('preview-next')).toContainText('With an account');
   await expect(page.getByRole('link', { name: 'Create an account' })).toHaveAttribute(
