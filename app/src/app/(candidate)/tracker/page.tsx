@@ -595,7 +595,7 @@ function Row({
       </div>
       <div
         className={styles.status}
-        data-yours={open && text && stage !== 'drafted' ? '' : undefined}
+        data-yours={(step ?? news) && text && stage !== 'drafted' ? '' : undefined}
       >
         {isOnTrack ? (
           <>
@@ -610,6 +610,15 @@ function Row({
             {isBeingWritten ? 'Being written' : (step?.state ?? name)}
           </strong>
         )}
+        {isOpenElsewhere ? (
+          <Link
+            href={`/pitches/new?role=${item.roleId}`}
+            className={`${styles.also} ${styles.onPhone}`}
+          >
+            Write a case study
+            <span className="visually-hidden">: {item.roleTitle}</span>
+          </Link>
+        ) : null}
         {isOpenElsewhere && !hasManager ? (
           <Link href={`/matches/${item.roleId}#known-people`} className={styles.also}>
             Add the hiring manager
