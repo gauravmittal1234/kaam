@@ -42,6 +42,7 @@ export {
   getPitchContact,
   getResumeSettings,
   getResumeSource,
+  drawResume,
   makeResumeFile,
   removeResumePhoto,
   removeWebPhoto,

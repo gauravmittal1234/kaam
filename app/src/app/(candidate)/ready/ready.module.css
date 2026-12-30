@@ -1,0 +1,57 @@
+/* What is set up once, as rows that open their own screen. */
+.links {
+  list-style: none;
+  margin: 0;
+  padding: 0 8px 8px;
+}
+.links a {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 48px;
+  padding: 0 12px;
+  border-radius: 10px;
+  color: var(--ink);
+  transition: background-color var(--fast);
+}
+.links a:hover {
+  background: var(--tint);
+}
+.links svg {
+  flex: none;
+  color: var(--mute);
+}
+.links span {
+  flex: 1;
+  font: var(--t-label);
+}
+.links small {
+  font: var(--t-meta);
+  color: var(--mute);
+}
+.links small[data-missing] {
+  color: var(--mar-text);
+  font-weight: 600;
+}
+/* A resume as its page. On a phone it can be made large enough to read. */
+.sheet {
+  margin: 0 var(--pad) var(--pad);
+  overflow-x: auto;
+  border-radius: 4px;
+  background: var(--surface);
+  box-shadow: 0 0 0 1px var(--line2);
+}
+.files {
+  display: flex;
+  gap: 8px;
+}
+.again {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  color: var(--mute);
+}
+.sheet + .again {
+  padding-top: 0;
+}

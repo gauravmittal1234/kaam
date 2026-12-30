@@ -1,0 +1,316 @@
+'use client';
+
+import { useState } from 'react';
+import {
+  answerTaskAction,
+  sayAppliedAction,
+  settleTaskAction,
+  stopTaskAction,
+} from '@/app/actions/apply';
+import { Problem, useRun } from '@/components/forms';
+import {
+  Button,
+  ButtonLink,
+  Card,
+  CardBody,
+  CardHeader,
+  Field,
+  Icon,
+  SelectField,
+  useToast,
+} from '@/components/ui';
+import type { TaskView } from '../queue';
+import { placeName } from './say';
+import styles from './apply.module.css';
+
+/** One approved application: where it stands, and the one thing it waits for. */
+export function TaskPanel({ task, hasBrowser }: { task: TaskView; hasBrowser: boolean }) {
+  switch (task.state) {
+    case 'approved':
+    case 'running':
+    case 'submitting':
+      return <OnItsWay task={task} hasBrowser={hasBrowser} />;
+    case 'unconfirmed':
+      return <DidItGo task={task} />;
+    case 'needs_you':
+      return task.reason === 'question' && task.questions.length > 0 ? (
+        <Questions task={task} />
+      ) : (
+        <OverToYou task={task} />
+      );
+    default:
+      return null;
+  }
+}
+
+const STEPS = [
+  { state: 'approved', name: 'In line' },
+  { state: 'running', name: 'Filling in' },
+  { state: 'submitting', name: 'Sending' },
+] as const;
+
+function OnItsWay({ task, hasBrowser }: { task: TaskView; hasBrowser: boolean }) {
+  const { pending, error, run } = useRun();
+  const at = STEPS.findIndex(({ state }) => state === task.state);
+  return (
+    <Card data-edge>
+      <CardHeader
+        title={
+          task.state === 'approved'
+            ? 'In line to be sent'
+            : task.state === 'running'
+              ? `Filling in ${placeName(task.site)}`
+              : 'Sending it now'
+        }
+        subtitle={
+          task.state === 'approved'
+            ? hasBrowser
+              ? 'It goes when Chrome is open on your computer.'
+              : 'Connect Chrome on your computer, and it goes from there.'
+            : 'You can watch it in your Chrome.'
+        }
+      />
+      <CardBody className={styles.form}>
+        <ol className={styles.steps} data-at={at}>
+          {STEPS.map(({ state, name }, place) => (
+            <li
+              key={state}
+              data-done={place < at || undefined}
+              aria-current={place === at ? 'step' : undefined}
+            >
+              {name}
+            </li>
+          ))}
+        </ol>
+        <div className={styles.acts}>
+          {task.state === 'approved' && !hasBrowser ? (
+            <ButtonLink href="/network/side-panel" variant="primary">
+              Connect Chrome
+            </ButtonLink>
+          ) : null}
+          {task.state === 'submitting' ? null : (
+            <Button
+              variant="quiet"
+              busy={pending}
+              onClick={() => run(() => stopTaskAction(task.id))}
+            >
+              Stop
+            </Button>
+          )}
+        </div>
+        <Problem error={error} />
+      </CardBody>
+    </Card>
+  );
+}
+
+const Open = ({ task, label, isMain }: { task: TaskView; label: string; isMain?: boolean }) => (
+  <ButtonLink
+    href={task.url}
+    target="_blank"
+    rel="noopener noreferrer"
+    variant={isMain ? 'primary' : 'quiet'}
+  >
+    {label}
+    <Icon name="external" size="sm" />
+  </ButtonLink>
+);
+
+function DidItGo({ task }: { task: TaskView }) {
+  const toast = useToast();
+  const { pending, error, run } = useRun();
+  const place = placeName(task.site);
+  return (
+    <Card data-edge>
+      <CardHeader
+        title="Did it go through?"
+        subtitle={`We pressed send, and ${place} did not say. Look there${task.site === 'naukri' ? '' : ', or in your email'}. We will not send it again by ourselves.`}
+      />
+      <CardBody className={styles.form}>
+        <div className={styles.acts}>
+          <Button
+            variant="primary"
+            busy={pending}
+            onClick={() =>
+              run(
+                () => settleTaskAction(task.id, true),
+                () => toast('Applied. It is in Applications.'),
+              )
+            }
+          >
+            Yes, it is there
+          </Button>
+          <Button
+            variant="quiet"
+            disabled={pending}
+            onClick={() => run(() => settleTaskAction(task.id, false))}
+          >
+            No, it is not
+          </Button>
+          <Open task={task} label="Look" />
+        </div>
+        <Problem error={error} />
+      </CardBody>
+    </Card>
+  );
+}
+
+function OverToYou({ task }: { task: TaskView }) {
+  const toast = useToast();
+  const { pending, error, run } = useRun();
+  const again = () => run(() => answerTaskAction(task.id, { answers: [] }));
+  const isSignIn = task.reason === 'sign_in';
+  const place = placeName(task.site);
+  const says = isSignIn
+    ? {
+        title: `Sign in to ${place}`,
+        text: 'In Chrome on your computer. Rolish never sees your password.',
+      }
+    : task.reason === 'captcha'
+      ? {
+          title: 'One check only you can do',
+          text: `${capital(place)} asks for a check or a code. Finish it there; your resume and answers are below.`,
+        }
+      : task.reason === 'blocked'
+        ? {
+            title: `${capital(place)} told us to stop`,
+            text: 'Rolish is off there now. You can still open the job and apply.',
+          }
+        : {
+            title: 'This one needs you to finish it',
+            text: `Rolish did not find its way on ${place}. Your resume and answers are below.`,
+          };
+  return (
+    <Card data-edge data-testid="needs-you">
+      <CardHeader title={says.title} subtitle={says.text} />
+      <CardBody className={styles.form}>
+        <div className={styles.acts}>
+          <Open
+            task={task}
+            label={isSignIn ? `Open ${place}` : 'Open the job'}
+            isMain={!isSignIn}
+          />
+          {isSignIn ? (
+            <Button variant="primary" busy={pending} onClick={again}>
+              I have signed in
+            </Button>
+          ) : (
+            <Button
+              variant="quiet"
+              busy={pending}
+              onClick={() =>
+                run(
+                  () => sayAppliedAction(task.roleId, true),
+                  () => toast('Applied. It is in Applications.'),
+                )
+              }
+            >
+              I applied
+            </Button>
+          )}
+          {task.reason === 'changed_page' || task.reason === 'captcha' ? (
+            <Button variant="ghost" disabled={pending} onClick={again}>
+              Let Rolish try again
+            </Button>
+          ) : null}
+          {task.reason === 'blocked' ? (
+            <ButtonLink href="/ready/sites" variant="ghost">
+              Job sites
+            </ButtonLink>
+          ) : null}
+        </div>
+        <Problem error={error} />
+      </CardBody>
+    </Card>
+  );
+}
+const capital = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
+
+/** About one company: right for this form, and wrong for the next. */
+const isAboutThem = (question: string, company: string) =>
+  /\b(?:why|our|us|this (?:role|job|position|company))\b/i.test(question) ||
+  question.toLowerCase().includes(company.toLowerCase());
+
+function Questions({ task }: { task: TaskView }) {
+  const toast = useToast();
+  const { pending, error, run } = useRun();
+  const [given, setGiven] = useState(() =>
+    task.questions.map(({ question, options, known }) => ({
+      question,
+      answer: !options?.length || options.includes(known) ? known : '',
+      isKept: !isAboutThem(question, task.company),
+    })),
+  );
+  const set = (place: number, change: { answer?: string; isKept?: boolean }) =>
+    setGiven(given.map((one, index) => (index === place ? { ...one, ...change } : one)));
+  return (
+    <Card data-edge data-testid="needs-you">
+      <CardHeader
+        title={
+          task.questions.length === 1 ? 'They ask one more thing' : 'They ask a few more things'
+        }
+        subtitle="Answer, and the application goes on."
+      />
+      <CardBody>
+        <form
+          className={styles.form}
+          onSubmit={(event) => {
+            event.preventDefault();
+            run(
+              () => answerTaskAction(task.id, { answers: given }),
+              () => toast('Back in line.'),
+            );
+          }}
+        >
+          {task.questions.map(({ question, options }, place) => {
+            const { answer, isKept } = given[place]!;
+            const field = {
+              label: question,
+              name: `answer-${place}`,
+              required: true,
+              missing: 'Answer this one.',
+              value: answer,
+              onChange: (event: { target: { value: string } }) =>
+                set(place, { answer: event.target.value }),
+            };
+            return (
+              <div key={question} className={styles.question}>
+                {options?.length ? (
+                  <SelectField {...field}>
+                    <option value="">Choose</option>
+                    {options.map((option) => (
+                      <option key={option}>{option}</option>
+                    ))}
+                  </SelectField>
+                ) : (
+                  <Field {...field} maxLength={1000} autoComplete="off" />
+                )}
+                <label className={styles.tick}>
+                  <input
+                    type="checkbox"
+                    checked={isKept}
+                    onChange={(event) => set(place, { isKept: event.target.checked })}
+                  />
+                  Use it when others ask the same
+                </label>
+              </div>
+            );
+          })}
+          <Problem error={error} />
+          <div className={styles.acts}>
+            <Button type="submit" variant="primary" busy={pending}>
+              Save and go on
+            </Button>
+            <Button
+              variant="quiet"
+              disabled={pending}
+              onClick={() => run(() => stopTaskAction(task.id))}
+            >
+              Stop
+            </Button>
+          </div>
+        </form>
+      </CardBody>
+    </Card>
+  );
+}

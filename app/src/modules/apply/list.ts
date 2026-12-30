@@ -243,3 +243,31 @@ export async function getReadyList(
     }),
   };
 }
+
+/** The two counts that Home shows. */
+export async function getApplyPulse(
+  userId: number,
+  now = new Date(),
+): Promise<{ ready: number; needsYou: number }> {
+  await sweep(userId, now);
+  const [marks, tasks, pitches] = await Promise.all([
+    loadReadyMarks(userId),
+    loadTasks(userId),
+    listPitches(userId),
+  ]);
+  const done = new Set(
+    pitches.filter((one) => one.sentAt || one.selfSent || one.applied).map(({ roleId }) => roleId),
+  );
+  const open = new Map(
+    tasks.filter(({ state }) => state !== 'stopped').map((task) => [task.roleId, task.state]),
+  );
+  return {
+    ready: marks.filter(
+      ({ roleId, openedAt }) => !done.has(roleId) && !open.has(roleId) && !openedAt,
+    ).length,
+    needsYou: tasks.filter(
+      ({ state, roleId }) =>
+        (state === 'needs_you' || state === 'unconfirmed') && !done.has(roleId),
+    ).length,
+  };
+}

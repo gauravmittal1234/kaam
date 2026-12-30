@@ -24,8 +24,9 @@ export {
 } from './finds';
 export { isBareText } from './bare';
 export { removeSite, saveSite } from './linked';
-export { getReadyList, type ReadyList, type SiteCounts } from './list';
+export { getApplyPulse, getReadyList, type ReadyList, type SiteCounts } from './list';
 export {
+  drawReady,
   getJobToApply,
   getReady,
   getRunsLeft,
@@ -54,6 +55,10 @@ export {
   type TaskView,
 } from './queue';
 export type { FormAnswer, ReadyApplication, ReadyRow } from './types';
+
+/** The keys of the job sites they said they use. */
+export const listOwnSites = async (userId: number) =>
+  (await loadSites(userId)).map(({ site }) => site);
 
 /** For the copy of their data that a person can download. */
 export async function getApplyCopy(userId: number) {

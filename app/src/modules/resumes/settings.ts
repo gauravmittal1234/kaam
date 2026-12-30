@@ -123,22 +123,35 @@ export interface MadeFile {
   bytes: Uint8Array;
 }
 
+/** The same resume as it was put for one job. What the person hid is already out of it. */
+interface MadeFor {
+  source: ResumeSource;
+  company: string;
+}
+
+/** The pages of a resume in the person's own design, for a file or for the screen. */
+export async function drawResume(userId: number, aim: AimJob | null, made: MadeFor | null = null) {
+  const source = made?.source ?? (await getResumeSource(userId));
+  if (!source) return null;
+  const own = await getResumeSettings(userId);
+  const settings = made ? { ...own, hiddenJobs: [], hiddenLines: [], skillOrder: [] } : own;
+  const photo = await readPhoto(userId);
+  const layout = layoutOf(source, settings, { aim, now: thisMonth(), hasPhoto: photo !== null });
+  return { layout, settings, photo };
+}
+
 /** The person's resume as a file, as they last set it up. Null without a confirmed profile. */
 export async function makeResumeFile(
   userId: number,
   kind: FileKind,
   /** The job it is aimed at, for the templates that name it. */
   aim: AimJob | null = null,
-  /** The same resume as it was put for one job. What the person hid is already out of it. */
-  made: { source: ResumeSource; company: string } | null = null,
+  made: MadeFor | null = null,
 ): Promise<MadeFile | null> {
-  const source = made?.source ?? (await getResumeSource(userId));
-  if (!source) return null;
-  const own = await getResumeSettings(userId);
-  const settings = made ? { ...own, hiddenJobs: [], hiddenLines: [], skillOrder: [] } : own;
-  const photo = await readPhoto(userId);
+  const drawn = await drawResume(userId, aim, made);
+  if (!drawn) return null;
+  const { layout, settings, photo } = drawn;
   const look = { accent: settings.accent, photo };
-  const layout = layoutOf(source, settings, { aim, now: thisMonth(), hasPhoto: photo !== null });
   const name = fileNameFor(made ? `${layout.name} - ${made.company}` : layout.name, 'Resume', kind);
   await recordAudit({
     actorUserId: userId,

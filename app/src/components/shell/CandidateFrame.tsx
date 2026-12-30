@@ -37,7 +37,7 @@ export async function CandidateFrame({ children }: { children: ReactNode }) {
             href: '/matches',
             label: 'Jobs',
             icon: 'briefcase',
-            also: ['/jobs', '/companies', '/market'],
+            also: ['/ready', '/jobs', '/companies', '/market'],
           },
           {
             href: '/tracker',
@@ -102,6 +102,12 @@ export async function CandidateFrame({ children }: { children: ReactNode }) {
         // One press from a page that is in the menu or the bar, and found by the search.
         pages={[
           { href: '/profile', label: 'Profile', icon: 'user' },
+          {
+            href: '/ready',
+            label: 'Ready to apply',
+            icon: 'send',
+            words: 'apply naukri job sites resume',
+          },
           { href: '/connect-ai', label: 'Connect your AI', icon: 'plug' },
           {
             href: tourHref('candidate'),

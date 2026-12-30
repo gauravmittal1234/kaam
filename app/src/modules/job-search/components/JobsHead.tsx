@@ -1,17 +1,18 @@
 import Link from 'next/link';
 import type { ReactNode } from 'react';
-import { Icon, PageHeader, TabRow, type IconName } from '@/components/ui';
+import { Icon, PageHeader, Short, TabRow, Wide, type IconName } from '@/components/ui';
 import styles from './head.module.css';
 
 const PLACES = [
   { value: 'for-you', href: '/matches', label: 'For you', icon: 'star' },
+  { value: 'ready', href: '/ready', label: 'Ready to apply', short: 'Apply', icon: 'send' },
   { value: 'all', href: '/jobs', label: 'All jobs', icon: 'search' },
   { value: 'companies', href: '/companies', label: 'Companies', icon: 'people' },
   { value: 'market', href: '/market', label: 'Your market', icon: 'rupee' },
-] as const satisfies { value: string; href: string; label: string; icon: IconName }[];
-export type JobsPlace = (typeof PLACES)[number]['value'];
+] satisfies { value: string; href: string; label: string; short?: string; icon: IconName }[];
+export type JobsPlace = 'for-you' | 'ready' | 'all' | 'companies' | 'market';
 
-/** The head of the Jobs area: its name, and the four ways to look at the same open jobs. */
+/** The head of the Jobs area: its name, and the ways to look at the same open jobs. */
 export function JobsHead({
   current,
   subtitle,
@@ -32,7 +33,14 @@ export function JobsHead({
             aria-current={place.value === current ? 'page' : undefined}
           >
             <Icon name={place.icon} size="sm" />
-            {place.label}
+            {place.short ? (
+              <>
+                <Wide>{place.label}</Wide>
+                <Short>{place.short}</Short>
+              </>
+            ) : (
+              place.label
+            )}
           </Link>
         ))}
       </TabRow>

@@ -1,4 +1,5 @@
 import type { Held } from '@/modules/account-deletion/components';
+import { getApplyCopy } from '@/modules/apply';
 import { listDebriefs } from '@/modules/debrief';
 import { listOwnInterviews } from '@/modules/interviews';
 import { listSearches } from '@/modules/job-search';
@@ -25,13 +26,14 @@ export async function loadHolds(userId: number): Promise<Held[]> {
     listOwnInterviews(userId),
     listOwnOffers(userId),
   ]);
-  const [preps, practice, debriefs, notes, network, searches] = await Promise.all([
+  const [preps, practice, debriefs, notes, network, searches, applying] = await Promise.all([
     listPreps(userId),
     listPractice(userId),
     listDebriefs(userId),
     listNotes(userId),
     getNetworkOverview(userId),
     listSearches(userId),
+    getApplyCopy(userId),
   ]);
   const sent = pitches.filter((pitch) => pitch.sentAt || pitch.selfSent).length;
   return [
@@ -57,6 +59,17 @@ export async function loadHolds(userId: number): Promise<Held[]> {
       count: both(some(sent, 'sent', 'sent'), some(pitches.length - sent, 'draft')),
       reads: 'sent',
       href: '/tracker',
+    },
+    {
+      icon: 'file',
+      title: 'Ready to apply',
+      count: both(
+        some(applying.readyApplications.length, 'resume'),
+        some(applying.answersToForms.length, 'answer'),
+        some(applying.jobSites.length, 'job site'),
+      ),
+      reads: 'sent',
+      href: '/ready',
     },
     {
       icon: 'calendar',

@@ -7,11 +7,13 @@ import { readInput, typedText } from '@/lib/typed-text';
 import { getAnswers } from '@/modules/panel';
 import {
   askedSkills,
+  drawResume,
   getResumeSettings,
   getResumeSource,
   makeResumeFile,
   profileText,
   withoutHidden,
+  type AimJob,
   type FileKind,
   type MadeFile,
   type ResumeSource,
@@ -195,24 +197,38 @@ export async function noteNotApplied(userId: number, roleId: number): Promise<vo
   await setOpened(userId, roleId, null);
 }
 
+async function madeFor(userId: number, roleId: number) {
+  const role = await getJobToApply(userId, roleId);
+  const ready = role ? await getReady(userId, roleId) : null;
+  if (!role || !ready) return null;
+  const aim: AimJob = {
+    roleId,
+    title: role.title,
+    company: role.companyName,
+    because: 'fits',
+    asks: askedSkills(role.descriptionText, ready.resume.skills),
+  };
+  return { aim, made: { source: ready.resume, company: role.companyName } };
+}
+
 export async function makeReadyFile(
   userId: number,
   roleId: number,
   kind: FileKind,
 ): Promise<MadeFile | null> {
-  const role = await getJobToApply(userId, roleId);
-  const ready = role ? await getReady(userId, roleId) : null;
-  if (!role || !ready) return null;
-  return makeResumeFile(
-    userId,
-    kind,
-    {
-      roleId,
-      title: role.title,
-      company: role.companyName,
-      because: 'fits',
-      asks: askedSkills(role.descriptionText, ready.resume.skills),
-    },
-    { source: ready.resume, company: role.companyName },
+  const ready = await madeFor(userId, roleId);
+  return ready && makeResumeFile(userId, kind, ready.aim, ready.made);
+}
+
+/** The same pages as the file, for the screen where the person reads them. */
+export async function drawReady(userId: number, roleId: number) {
+  const ready = await madeFor(userId, roleId);
+  const drawn = ready && (await drawResume(userId, ready.aim, ready.made));
+  return (
+    drawn && {
+      layout: drawn.layout,
+      accent: drawn.settings.accent,
+      photo: drawn.photo ? '/api/resume/photo' : null,
+    }
   );
 }

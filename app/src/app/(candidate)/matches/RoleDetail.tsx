@@ -169,6 +169,11 @@ export async function RoleDetail({
   const applyLink =
     appliesHere || !role.applyUrl ? null : (
       <div className={styles.apply}>
+        {role.isOpen && role.provider !== 'kaam' && isScored ? (
+          <ButtonLink href={`/ready/${role.id}`} prefetch={false}>
+            Get ready to apply
+          </ButtonLink>
+        ) : null}
         <ButtonLink
           href={role.applyUrl}
           target="_blank"
