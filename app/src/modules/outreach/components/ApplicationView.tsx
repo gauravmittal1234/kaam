@@ -517,7 +517,18 @@ function WriteElsewhere({
   return (
     <DrawerButton
       title="Write on LinkedIn or WhatsApp"
-      label={lookFor ? 'Get the message' : 'Write on LinkedIn'}
+      label={
+        isQuiet ? (
+          <>
+            <Said>{lookFor ? 'Get the message' : 'Write on LinkedIn'}</Said>
+            <Short>
+              <Icon name="next" size="sm" />
+            </Short>
+          </>
+        ) : (
+          'Write on LinkedIn'
+        )
+      }
       variant={isQuiet ? 'quiet' : 'primary'}
       size={isQuiet ? 'sm' : 'md'}
       data-testid="open-channels"
