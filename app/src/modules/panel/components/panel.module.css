@@ -110,14 +110,15 @@
   border-radius: var(--r-md) var(--r-md) 0 0;
   box-shadow: 0 8px 24px rgb(18 20 43 / 0.12);
 }
-.crop span {
+.more h3 span {
+  margin-left: 4px;
+  color: var(--ink2);
+  font: var(--t-small);
+}
+.stage figcaption {
   position: absolute;
-  right: 12px;
-  bottom: 12px;
-  padding: 2px 8px;
-  border-radius: var(--r-full);
-  background: var(--surface);
-  border: 1px solid var(--line);
+  top: 8px;
+  right: 16px;
   color: var(--ink2);
   font: var(--t-small);
 }

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { MatchableRole } from '@/modules/roles';
-import { levelOf, roleFamilyOf, scoreRole, type ScoreInput } from './score';
+import { levelOf, roleFamilyOf, scoreRole, type ScoreInput, readSkills } from './score';
 import { scoreCeiling, SCORE_WITH_GAP } from './types';
 
 const role = (overrides: Partial<MatchableRole> = {}): MatchableRole => ({
@@ -102,6 +102,13 @@ describe('scoreRole', () => {
     expect(texts(result, 'gap')).toEqual([
       'The posting mentions Figma, which is not in your profile.',
     ]);
+  });
+
+  it('does not take an investor for a skill', () => {
+    const read = (descriptionText: string) =>
+      readSkills({ title: 'Product Manager', descriptionText }, ['SQL']).lacking;
+    expect(read('Backed by GIC and Salesforce Ventures.')).toEqual([]);
+    expect(read('You know Salesforce. Backed by Salesforce Ventures.')).toEqual(['Salesforce']);
   });
 
   it('is deterministic', () => {

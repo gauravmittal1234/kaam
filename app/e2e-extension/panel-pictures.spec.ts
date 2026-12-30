@@ -154,7 +154,7 @@ test('make the pictures', async () => {
   await panel.setViewportSize({ width: 380, height: 500 });
   await take('job');
   await panel.setViewportSize({ width: 380, height: 640 });
-  await panel.getByRole('button', { name: /more reasons?$/ }).click();
+  await panel.locator('#d-reasons').click();
   const job = await take('job-long', 'test-results');
 
   await clickIconOn(PAGES.job);

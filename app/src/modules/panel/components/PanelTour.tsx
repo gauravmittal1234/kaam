@@ -72,6 +72,7 @@ export function PanelTour({ isWithLinkedIn }: { isWithLinkedIn: boolean }) {
             file={job}
             alt="The panel beside a job at Razorpay: how it fits, and a button to save it"
           />
+          <figcaption>Example profile</figcaption>
         </figure>
       </div>
       <ul className={styles.more}>
@@ -79,9 +80,10 @@ export function PanelTour({ isWithLinkedIn }: { isWithLinkedIn: boolean }) {
           <li key={title}>
             <div className={styles.crop}>
               <Picture file={file} alt={alt} />
-              <span>Example</span>
             </div>
-            <h3>{title}</h3>
+            <h3>
+              {title} <span>Example</span>
+            </h3>
             <p>{text}</p>
           </li>
         ))}
