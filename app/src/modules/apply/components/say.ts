@@ -1,5 +1,5 @@
 import type { Need, RunnerSite, TaskState } from '../runner-contract';
-import { isPortal, nameOf } from '../runner-sites';
+import { nameOf, pressesOn, type Presses } from '../runner-sites';
 
 /** The few words for where an application stands. */
 
@@ -8,12 +8,18 @@ export const WAITING: readonly TaskState[] = ['needs_you', 'unconfirmed'];
 
 /** Said before "Apply for me": what is sent, and who presses. */
 export function beforeSending(sites: RunnerSite[], pressedOn: (site: RunnerSite) => boolean) {
-  const first = [...new Set(sites)].filter((site) => isPortal(site) && !pressedOn(site));
+  const all = [...new Set(sites)];
+  const names = (presses: Presses) =>
+    all
+      .filter((site) => pressesOn(site) === presses && !pressedOn(site))
+      .map(nameOf)
+      .join(', ');
+  const [first, always, byHand] = [names('after_first'), names('person'), names('by_hand')];
   return [
     ...(sites.includes('naukri') ? [NAUKRI_RESUME] : []),
-    ...(first.length > 0
-      ? [`Your first on ${first.map(nameOf).join(', ')}: Rolish fills it in, you press send.`]
-      : []),
+    ...(first ? [`Your first on ${first}: Rolish fills it in, you press send.`] : []),
+    ...(always ? [`On ${always}, Rolish fills it in and you press send.`] : []),
+    ...(byHand ? [`On ${byHand}, Rolish opens the job. You fill it in and send it.`] : []),
   ];
 }
 export const NAUKRI_RESUME =
@@ -44,6 +50,7 @@ export const NEED: Record<Need, string> = {
   code: 'Enter the code',
   question: 'Answer',
   send: 'Press send',
+  by_hand: 'Send it',
   other_site: 'Apply there',
   changed_page: 'Finish it',
   blocked: 'Site said stop',

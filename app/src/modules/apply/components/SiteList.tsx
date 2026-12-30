@@ -25,7 +25,7 @@ import {
 } from '@/components/ui';
 import type { SiteCounts } from '../list';
 import type { ChoiceGroup } from '../runner-sites';
-import { CHOICES, isRunnerSite } from '../runner-sites';
+import { CHOICES, isRunnerSite, pressesOn } from '../runner-sites';
 import { SITES, siteOf } from '../sites';
 import { ChoicePoints } from './ApplyForMe';
 import styles from './apply.module.css';
@@ -48,6 +48,10 @@ function standing(one: ChoiceView): string {
   if (!one.isOn)
     return one.group === 'company' ? 'Greenhouse, Lever, Ashby' : 'From your own Chrome';
   if (!one.isInChrome) return 'Let Chrome open it, in the Rolish panel';
+  const presses = one.group === 'company' ? 'rolish' : pressesOn(one.group);
+  if (presses === 'by_hand') return 'Rolish opens the job, you send it';
+  if (presses === 'person')
+    return `You press send. ${one.sentToday} sent today, at most ${one.perDay}`;
   if (!one.mayPress) return 'You press send on the first one';
   return `${one.sentToday} sent today, at most ${one.perDay}${one.group === 'company' ? ' on each' : ''}`;
 }
@@ -182,7 +186,11 @@ export function AlertMail({ isOn, isConnected }: { isOn: boolean; isConnected: b
 
 /** What Rolish does with a site today, in one line. */
 function doesWith(key: string): string {
-  if (isRunnerSite(key)) return 'Rolish can apply here for you';
+  if (isRunnerSite(key)) {
+    return pressesOn(key) === 'by_hand'
+      ? 'Rolish prepares it, you send it'
+      : 'Rolish can apply here for you';
+  }
   return 'Takes jobs from its emails, and prepares';
 }
 

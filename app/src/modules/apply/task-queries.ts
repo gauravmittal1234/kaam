@@ -22,11 +22,15 @@ export interface TaskRecord {
   finishedAt: Date | null;
   /** `submitting` was reported, and then the site asked something: Apply is not pressed again. */
   resumed: boolean;
+  /** The site whose form it was, when it was not the one the job was found on. */
+  appliedOn: RunnerSite | null;
+  confirmedBy: ConfirmedBy | null;
 }
+export type ConfirmedBy = 'site' | 'email' | 'person';
 
 const TASK = `id, role_id AS "roleId", site, url, state, reason, questions, answers,
   version,  leased_by AS "leasedBy", lease_until AS "leaseUntil", tries, proof, finished_at AS "finishedAt",
-  resumed`;
+  resumed, applied_on AS "appliedOn", confirmed_by AS "confirmedBy"`;
 
 export async function loadTasks(userId: number): Promise<TaskRecord[]> {
   const { rows } = await sqlPool().query<TaskRecord>(
@@ -71,6 +75,7 @@ export async function putApproved(
        site = EXCLUDED.site, url = EXCLUDED.url, version = EXCLUDED.version, state = 'approved', reason = NULL,
        questions = '[]', approved_at = EXCLUDED.approved_at, leased_by = NULL,
        lease_until = NULL, tries = 0, proof = NULL, finished_at = NULL, resumed = false,
+       applied_on = NULL, confirmed_by = NULL,
        updated_at = EXCLUDED.updated_at`,
     [userId, task.roleId, task.site, task.url, task.version, now],
   );
@@ -81,6 +86,7 @@ export interface Move {
   reason?: Need | null;
   questions?: FormQuestion[];
   proof?: string | null;
+  confirmedBy?: ConfirmedBy | null;
 }
 
 /** Out of a browser's hands, whatever the state. */
@@ -93,6 +99,7 @@ export async function endLease(
 ): Promise<void> {
   await tx.query(
     `UPDATE apply_tasks SET state = $3::varchar, reason = $4, questions = $5, proof = $6,
+       confirmed_by = $8,
        leased_by = NULL, lease_until = NULL,
        resumed = ($3 = 'needs_you' AND (resumed OR state = 'submitting')),
        submitted_at = CASE
@@ -111,6 +118,7 @@ export async function endLease(
       JSON.stringify(move.questions ?? []),
       move.proof ?? null,
       now,
+      move.confirmedBy ?? null,
     ],
   );
 }
@@ -140,6 +148,7 @@ export async function startLease(
 ): Promise<void> {
   await tx.query(
     `UPDATE apply_tasks SET state = 'running', reason = NULL, questions = '[]', leased_by = $3,
+       applied_on = CASE WHEN resumed THEN applied_on END,
        lease_until = $4, tries = tries + 1, updated_at = $5
      WHERE user_id = $1 AND id = $2 AND state = 'approved'`,
     [userId, id, lease.by, lease.until, now],
@@ -160,6 +169,20 @@ export async function markSubmitting(
      WHERE user_id = $1 AND id = $2 AND state = 'running'`,
     [userId, id, until, now],
   );
+}
+
+/** The portal led on to this site: from here on it counts there, and proves nothing of the portal. */
+export async function setAppliedOn(
+  tx: Sql,
+  userId: number,
+  id: number,
+  site: RunnerSite,
+): Promise<void> {
+  await tx.query('UPDATE apply_tasks SET applied_on = $3 WHERE user_id = $1 AND id = $2', [
+    userId,
+    id,
+    site,
+  ]);
 }
 
 /** Leases that ran out. Before the last press it goes back in line. After it, nobody knows. */
@@ -209,10 +232,10 @@ export async function loadWaiting(
        AND EXISTS (SELECT 1 FROM apply_site_choices c
                    WHERE c.user_id = $1 AND c.site = t.site AND c.off_at IS NULL)
        AND NOT EXISTS (SELECT 1 FROM apply_tasks w
-                       WHERE w.user_id = $1 AND w.site = t.site AND w.state = 'needs_you'
+                       WHERE w.user_id = $1 AND COALESCE(w.applied_on, w.site) = t.site AND w.state = 'needs_you'
                          AND w.reason IN ('sign_in', 'send'))
        AND (t.resumed OR (SELECT count(*) FROM apply_tasks d
-            WHERE d.user_id = $1 AND d.site = t.site AND d.submitted_at >= $4) < s.per_day)
+            WHERE d.user_id = $1 AND COALESCE(d.applied_on, d.site) = t.site AND d.submitted_at >= $4) < s.per_day)
      ORDER BY t.resumed DESC, t.approved_at, t.id LIMIT 50 FOR UPDATE OF t`,
     [userId, sites.map(({ site }) => site), sites.map(({ perDay }) => perDay), dayStart],
   );
@@ -224,8 +247,8 @@ export async function countSubmitted(
   dayStart: Date,
 ): Promise<Map<RunnerSite, number>> {
   const { rows } = await sqlPool().query<{ site: RunnerSite; n: number }>(
-    `SELECT site, count(*)::int AS n FROM apply_tasks
-     WHERE user_id = $1 AND submitted_at >= $2 GROUP BY site`,
+    `SELECT COALESCE(applied_on, site) AS site, count(*)::int AS n FROM apply_tasks
+     WHERE user_id = $1 AND submitted_at >= $2 GROUP BY 1`,
     [userId, dayStart],
   );
   return new Map(rows.map(({ site, n }) => [site, n]));

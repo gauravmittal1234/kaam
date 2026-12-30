@@ -23,6 +23,7 @@ import {
   keepMailJobs,
   leaseNext,
   listChoices,
+  listForRunner,
   listSavedAnswers,
   listTasks,
   prepareJob,
@@ -434,16 +435,33 @@ describe('the first one on a portal', () => {
     expect(naukri).toMatchObject({ sentToday: 1, mayPress: true });
   });
 
-  it('counts by their own word too, but only for a form that Rolish filled in', async () => {
+  it('is not proven by their own word, whichever way they give it', async () => {
     const id = await first();
-    await report(id, { state: 'needs_you', reason: 'sign_in' });
-    const [one, two] = (await listTasks(me, NOW)).sort((a, b) => (a.id === id ? -1 : b.id - a.id));
-    await sayApplied(me, one!.roleId, { now: NOW });
-    expect(await next()).toMatchObject({ id: two!.id, mayPress: false });
-    await report(two!.id, { state: 'needs_you', reason: 'send' });
-    await sayApplied(me, two!.roleId, { now: NOW });
-    const third = await readyJob(3);
-    await approve([third]);
+    await report(id, { state: 'needs_you', reason: 'send' });
+    const one = (await listTasks(me, NOW)).find((task) => task.id === id)!;
+    await sayApplied(me, one.roleId, { now: NOW });
+    const second = (await next())!;
+    expect(second.mayPress).toBe(false);
+    await report(second.id, { state: 'needs_you', reason: 'send' });
+    await report(second.id, { state: 'sent_by_person' });
+    expect((await listTasks(me, NOW)).map((task) => [task.state, task.confirmedBy])).toEqual([
+      ['applied', 'person'],
+      ['applied', 'person'],
+    ]);
+    await approve([await readyJob(3)]);
+    expect(await next()).toMatchObject({ mayPress: false });
+  });
+
+  it('is proven by the site’s own email', async () => {
+    const id = await first();
+    await report(id, { state: 'needs_you', reason: 'send' });
+    const { title } = (await listTasks(me, NOW)).find((task) => task.id === id)!;
+    const n = Number(title.at(-1));
+    const job = { title, company: 'Paperboat Money', url: naukriUrl(n) };
+    await takeReceipt(me, { site: 'naukri', job }, { now: NOW });
+    expect((await listTasks(me, NOW)).find((task) => task.id === id)).toMatchObject({
+      confirmedBy: 'email',
+    });
     expect(await next()).toMatchObject({ mayPress: true });
   });
 
@@ -453,6 +471,118 @@ describe('the first one on a portal', () => {
     await approve([roleId]);
     expect(await next()).toMatchObject({ site: 'lever', mayPress: true });
   });
+});
+
+describe('who presses, by site', () => {
+  it('is always the person on Indeed, also after one was confirmed', async () => {
+    const link = (n: number) => `https://in.indeed.com/viewjob?jk=0a1b2c3d4e5f607${n}`;
+    await allow(me, 'indeed');
+    await approve([await readyJob(1, me, link(1)), await readyJob(2, me, link(2))]);
+    const one = (await next())!;
+    await report(one.id, { state: 'needs_you', reason: 'send' });
+    await report(one.id, { state: 'applied', proof: 'Your application has been submitted' });
+    const two = (await next())!;
+    expect(two.mayPress).toBe(false);
+    await expect(report(two.id, { state: 'submitting' })).rejects.toThrow(/Do not press/);
+  });
+
+  it('is the person where there is no recipe, and "not yet" keeps it with them', async () => {
+    const link = (n: number) => `https://www.foundit.in/job/growth-manager-pune-3012265${n}`;
+    await allow(me, 'foundit');
+    await approve([await readyJob(1, me, link(1)), await readyJob(2, me, link(2))]);
+    const { id, mayPress } = (await next())!;
+    expect(mayPress).toBe(false);
+    await report(id, { state: 'needs_you', reason: 'by_hand' });
+    // It does not hold up the next one.
+    const two = (await next())!;
+    expect(two.id).not.toBe(id);
+    expect((await listTasks(me, NOW)).find((task) => task.id === id)).toMatchObject({
+      state: 'needs_you',
+      reason: 'by_hand',
+    });
+    await report(id, { state: 'sent_by_person' });
+    expect((await listTasks(me, NOW)).find((task) => task.id === id)).toMatchObject({
+      state: 'applied',
+      confirmedBy: 'person',
+      proof: null,
+    });
+    expect((await listPitches(me)).map(({ applied }) => applied?.site)).toEqual(['Foundit']);
+    const { rows } = await getPool().query('SELECT first_sent_at FROM apply_site_choices');
+    expect(rows).toEqual([{ first_sent_at: null }]);
+    await report(two.id, { state: 'sent_by_person' });
+    const foundit = (await listChoices(me, NOW)).find(({ group }) => group === 'foundit');
+    expect(foundit).toMatchObject({ sentToday: 2, mayPress: false });
+  });
+});
+
+describe('a portal that leads on to a company’s page', () => {
+  const LINK = 'https://www.linkedin.com/jobs/view/3712345678/';
+  const followed = async () => {
+    await allow(me, 'linkedin');
+    await approve([await readyJob(1, me, LINK)]);
+    return (await next())!.id;
+  };
+  const standing = async (site: RunnerSite) =>
+    (await listForRunner(me, NOW)).sites.find((one) => one.site === site);
+
+  it('is counted and proven for the system of the form, never for the portal', async () => {
+    await allow(me, 'greenhouse');
+    const id = await followed();
+    await report(id, { state: 'submitting', appliedOn: 'greenhouse' });
+    await report(id, { state: 'applied', proof: 'Thank you', appliedOn: 'greenhouse' });
+    expect(await listTasks(me, NOW)).toMatchObject([
+      { site: 'linkedin', sentOn: 'greenhouse', confirmedBy: 'site' },
+    ]);
+    expect(await standing('greenhouse')).toMatchObject({ usedToday: 1, mayPress: true });
+    expect(await standing('linkedin')).toMatchObject({ usedToday: 0, mayPress: false });
+    expect((await listPitches(me)).map(({ applied }) => applied?.site)).toEqual([
+      'the company’s page',
+    ]);
+  });
+
+  it('is not pressed when that system is off, or its day is full', async () => {
+    const id = await followed();
+    const press = () => report(id, { state: 'submitting', appliedOn: 'greenhouse' });
+    await expect(press()).rejects.toMatchObject({ code: 'conflict' });
+    await allow(me, 'greenhouse');
+    await getPool().query(
+      `WITH r AS (
+         INSERT INTO roles (company_id, provider, external_id, title, description_text, apply_url,
+                            india_fit, content_hash, first_seen_at, last_seen_at)
+         SELECT company_id, provider, 'copy' || n, title, description_text, apply_url, india_fit,
+                content_hash, first_seen_at, last_seen_at
+         FROM roles, generate_series(1, 15) n WHERE id = $3 RETURNING id)
+       INSERT INTO apply_tasks (user_id, role_id, site, url, state, version, approved_at, submitted_at)
+       SELECT $1, id, 'greenhouse', 'https://x.example', 'applied', repeat('x', 64), $2, $2 FROM r`,
+      [me, NOW, world.roleId],
+    );
+    expect(await standing('greenhouse')).toMatchObject({ stopped: 'limit', usedToday: 15 });
+    await expect(press()).rejects.toThrow(/Do not press/);
+  });
+
+  it('switches off the one that said stop', async () => {
+    await allow(me, 'greenhouse');
+    const id = await followed();
+    await report(id, { state: 'needs_you', reason: 'blocked', appliedOn: 'greenhouse' });
+    expect(await standing('greenhouse')).toMatchObject({ isOn: false, stopped: 'blocked' });
+    expect(await standing('linkedin')).toMatchObject({ isOn: true, stopped: null });
+  });
+});
+
+it('tells the panel how each site stands', async () => {
+  const naukri = async () =>
+    (await listForRunner(me, NOW)).sites.find(({ site }) => site === 'naukri');
+  const off = { isOn: false, perDay: 25, usedToday: 0, mayPress: false, stopped: 'off' };
+  expect((await listForRunner(me, NOW)).sites).toHaveLength(18);
+  expect(await naukri()).toMatchObject(off);
+  await allow();
+  await approve([await readyJob()]);
+  expect(await naukri()).toMatchObject({ isOn: true, stopped: null });
+  const { id } = (await next())!;
+  await report(id, { state: 'needs_you', reason: 'send' });
+  expect(await naukri()).toMatchObject({ isOn: true, stopped: 'send' });
+  await forbidSite(me, 'naukri', NOW);
+  expect(await naukri()).toMatchObject(off);
 });
 
 describe('every way in ends in the same list', () => {
@@ -720,9 +850,11 @@ describe('the panel’s endpoints', () => {
     expect(got).toMatchObject({
       waiting: [{ site: 'naukri', title: 'Growth Manager 2', company: 'Paperboat Money' }],
       needsYou: [{ id, site: 'naukri', reason: 'question', questions }],
-      sites: ['naukri'],
     });
-    expect(await read(theirs)).toEqual({ waiting: [], needsYou: [], sites: [] });
+    expect(got.sites.filter(({ isOn }) => isOn).map(({ site }) => site)).toEqual(['naukri']);
+    const empty = await read(theirs);
+    expect(empty).toMatchObject({ waiting: [], needsYou: [] });
+    expect(empty.sites.some(({ isOn }) => isOn)).toBe(false);
     expect((await postList(ask('nonsense', LIST, {}))).status).toBe(401);
   });
 

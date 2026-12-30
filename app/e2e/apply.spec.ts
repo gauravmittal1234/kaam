@@ -63,7 +63,7 @@ test('a job is pasted, made ready, opened, marked as applied and seen in Applica
 
   await page.goto('/ready/add');
   await look(page, 'add');
-  // Foundit does not want its pages read. This person sends it there themself.
+  // Foundit does not want its pages read, and there the person fills in the form themself.
   await addJob(
     page,
     'https://www.foundit.in/job/growth-product-manager-harbourline-30122651',
@@ -78,7 +78,8 @@ test('a job is pasted, made ready, opened, marked as applied and seen in Applica
   );
   // What the AI made up is not in it.
   await expect(page.getByTestId('ready-resume')).not.toContainText('300%');
-  await expect(page.getByRole('button', { name: 'Apply for me' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Apply for me' })).toHaveCount(0);
+  await expect(page.getByTestId('before-sending')).toContainText('You fill it in and send it');
   await look(page, 'job-ready');
 
   const file = await page.request.get(`/api${new URL(page.url()).pathname}/pdf`);

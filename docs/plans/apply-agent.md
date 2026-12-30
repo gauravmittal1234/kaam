@@ -57,9 +57,10 @@ keeping a live session of theirs, and an account with a supplier, so it is decid
 LinkedIn, Indeed, Cutshort and Apna forbid tools in plain words, and LinkedIn and Indeed say they can
 restrict or close the account. They are off until the person has read that and chosen the site.
 
-**The first application on every portal is filled in and left open: the person presses send.** After
-one has gone through, Rolish may send the next ones they approve. It proves the recipe on the real
-page, and the person sees what is sent in their name.
+**The first application on Naukri and LinkedIn is filled in and left open: the person presses send.** After
+the site has confirmed one, Rolish may send the next ones they approve. On Indeed the last press is always the
+person's. The first one proves the recipe on the real page, and the person sees what is sent in their name.
+On the 12 portals without a recipe Rolish opens the job, and the person fills in the form and sends it.
 
 A job that sends people to the company's own site is opened there, and applied for there when the
 company page is one we know.
@@ -92,23 +93,38 @@ the server. It leases one approved application for ten minutes and gives `{ task
 | `fields: Record<string, string>` | `fullName`, `firstName`, `lastName`, `email`, `phone`, `city`, `currentCompany`, `currentTitle`, `totalExperience`, `linkedin`, `github`, `website`, `noticePeriodDays`, `currentPayInr`, `expectedPayInr`, `workPermission`, `relocation`, `why`, `coverNote`. Only those that are known |
 | `answers: { question, answer }[]` | What the person answered to forms before |
 | `leaseUntil` | When the lease ends |
-| `mayPress: boolean` | False until one application of this person has gone through on this portal. The runner then fills in the form, leaves it open, and reports `needs_you` with `send`. Always true on Greenhouse, Lever and Ashby |
+| `mayPress: boolean` | Whether the runner may do the last press on `site`. When false it fills in the form, leaves it open, and reports `needs_you` with `send`. See the table below |
 | `resumed: boolean` | True: `submitting` was reported for this one before, and the site then asked for something. Carry on with that. **Never press Apply again.** |
+
+| Last press | Sites |
+|---|---|
+| Always Rolish | `greenhouse`, `lever`, `ashby` |
+| The person until the site has confirmed one, then Rolish | `naukri`, `linkedin` |
+| Always the person | `indeed` |
+| The person, who fills it in too: there is no recipe. The runner opens the job and reports `needs_you` with `by_hand` | the other 12 |
+
+"The site has confirmed" means its own page (`applied`) or its own email, for a form that Rolish
+filled in. A person's word is never enough.
 
 One application at a time for a person. Others of a site wait while one there needs a sign-in, or
 waits for the person to press send.
 
 ### `POST /api/panel/apply/list` `{}`
 
-Gives `{ waiting: [{ id, site, title, company }], needsYou: [{ id, site, title, company, reason, questions }], sites: string[] }`,
-50 of each at most. `sites` are the ones switched on in Rolish.
+Gives `{ waiting: [{ id, site, title, company }], needsYou: [{ id, site, title, company, reason, questions }], sites: [{ site, isOn, perDay, usedToday, mayPress, stopped }] }`,
+50 of the first two at most, and every site. `isOn` is the switch in Rolish. `stopped` is null when nothing
+stands in the way, or `off` (not chosen, or switched off by the person), `blocked` (the site said stop),
+`limit` (all for today), `sign_in` or `send` (one there waits for the person).
 
 ### `POST /api/panel/apply/:id/report`
 
 - `{ state: 'needs_you', reason, questions?: { question, options? }[] }`
 - `{ state: 'submitting' }`, before the last press. **Press only after a 200.** A 409 means do not press:
-  the lease is gone, or `mayPress` is false.
+  the lease is gone, the person does the last press there, or the site of the form is off or full for today.
 - `{ state: 'applied', proof }`, with the site's own words
+- `{ state: 'sent_by_person' }`: the person says that they sent it. Taken for a task in `running`, `needs_you`
+  or `unconfirmed`. Rolish shows it as told by the person, and it never proves anything about the site.
+  "Not yet" needs no report: the task stays in `needs_you`.
 - `{ state: 'unconfirmed' }`
 - `{ state: 'stopped' }`
 
@@ -119,15 +135,23 @@ Gives `{ waiting: [{ id, site, title, company }], needsYou: [{ id, site, title, 
 | `code` | A one-time code |
 | `question` | The form asks something with no saved answer. `questions` go with it |
 | `send` | Filled in and left open, because `mayPress` is false |
+| `by_hand` | No recipe for this site: the person fills it in and sends it |
 | `other_site` | The job is applied for on the company's own site |
 | `changed_page` | The runner did not find its way |
 | `blocked` | The site says stop, warns, or says that a limit is reached. It is off for this person until they switch it on again in Rolish |
+
+`appliedOn?: site` goes with `needs_you`, `submitting`, `applied` and `sent_by_person` when the portal led
+on to a form of another system we know, such as Greenhouse. From then on the application is counted,
+limited, switched off by `blocked`, and confirmed for that system, **never for the portal**. The runner looks
+in `list.sites` whether that system is on and may be pressed. The server checks it again at
+`submitting`, and answers 409 when the person has not switched that system on or its day is full.
+The runner then reports `needs_you` with `other_site`.
 
 After `submitting`:
 
 - `needs_you` with `question`, `sign_in`, `captcha`, `code`, `other_site` or `blocked` is kept as it is,
   with its questions. When the person has answered, the task comes again with `resumed: true`.
-- `needs_you` with `changed_page` or `send` becomes `unconfirmed`: nobody can say if it went.
+- `needs_you` with `changed_page`, `send` or `by_hand` becomes `unconfirmed`: nobody can say if it went.
 - `stopped` is `stopped`. It is sent only when nothing was pressed. For a `resumed` task it becomes
   `unconfirmed`, because the first press was taken.
 - A lost lease becomes `unconfirmed`, never a second try. The same goes for a `resumed` task.

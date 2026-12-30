@@ -48,6 +48,8 @@ export const NEEDS = [
   'question',
   /** The form is filled in and left open: the person presses send. */
   'send',
+  /** The runner has no recipe for this site: the person fills it in and sends it. */
+  'by_hand',
   /** The job is applied for on another site. */
   'other_site',
   'changed_page',
@@ -89,6 +91,9 @@ export const nextResponseSchema = z.object({
 });
 export type NextTask = NonNullable<z.infer<typeof nextResponseSchema>['task']>;
 
+/** `off`: not chosen, or switched off by the person. `blocked`: the site said stop. */
+export const STOPS = ['off', 'blocked', 'limit', 'sign_in', 'send'] as const;
+
 const listedSchema = z.object({
   id: z.number().int().positive(),
   site: z.enum(RUNNER_SITES),
@@ -102,21 +107,42 @@ export const listResponseSchema = z.object({
   needsYou: z.array(
     listedSchema.extend({ reason: z.enum(NEEDS), questions: z.array(questionSchema) }),
   ),
-  /** Switched on in Rolish, which is the only switch. Chrome's own permission comes on top. */
-  sites: z.array(z.enum(RUNNER_SITES)),
+  /** Every site, as it stands for this person. Chrome's own permission comes on top. */
+  sites: z.array(
+    z.object({
+      site: z.enum(RUNNER_SITES),
+      /** Switched on in Rolish, which is the only switch. */
+      isOn: z.boolean(),
+      perDay: z.number().int(),
+      usedToday: z.number().int(),
+      mayPress: z.boolean(),
+      /** Why nothing goes there now. Null: nothing stands in the way. */
+      stopped: z.enum(STOPS).nullable(),
+    }),
+  ),
 });
 export type RunnerList = z.infer<typeof listResponseSchema>;
+
+/** The site whose form it is, when the job led on from a portal to a page of another one. */
+const appliedOn = z.enum(RUNNER_SITES).optional();
 
 export const reportSchema = z.discriminatedUnion('state', [
   z.object({
     state: z.literal('needs_you'),
     reason: z.enum(NEEDS),
     questions: z.array(questionSchema).max(30).optional(),
+    appliedOn,
   }),
   /** Before the last press. Press only after this was answered with success. */
-  z.object({ state: z.literal('submitting') }),
+  z.object({ state: z.literal('submitting'), appliedOn }),
   /** `proof`: the site's own words that it has the application. */
-  z.object({ state: z.literal('applied'), proof: z.string().trim().min(1).max(500) }),
+  z.object({
+    state: z.literal('applied'),
+    proof: z.string().trim().min(1).max(500),
+    appliedOn,
+  }),
+  /** The person says that they sent it. The site has not said so. */
+  z.object({ state: z.literal('sent_by_person'), appliedOn }),
   z.object({ state: z.literal('unconfirmed') }),
   z.object({ state: z.literal('stopped') }),
 ]);

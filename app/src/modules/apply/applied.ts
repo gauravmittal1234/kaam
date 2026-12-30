@@ -50,6 +50,6 @@ export async function sayApplied(
     { now },
   );
   // Whatever stood in line for this job must not go out a second time.
-  await settleTask(userId, roleId, 'applied', 'You said that you applied.', now);
+  await settleTask(userId, roleId, 'applied', null, now);
   return applied;
 }

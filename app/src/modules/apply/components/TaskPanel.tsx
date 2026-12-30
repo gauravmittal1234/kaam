@@ -21,7 +21,7 @@ import {
 } from '@/components/ui';
 import type { TaskView } from '../queue';
 import type { Need } from '../runner-contract';
-import { isPortal, nameOf, placeName } from '../runner-sites';
+import { isPortal, nameOf, placeName, pressesOn } from '../runner-sites';
 import styles from './apply.module.css';
 
 /** One approved application: where it stands, and the one thing it waits for. */
@@ -52,15 +52,18 @@ const STEPS = [
 
 function OnItsWay({ task, hasBrowser }: { task: TaskView; hasBrowser: boolean }) {
   const { pending, error, run } = useRun();
+  const isByHandSite = pressesOn(task.site) === 'by_hand';
   const at = STEPS.findIndex(({ state }) => state === task.state);
   return (
     <Card data-edge>
       <CardHeader
         title={
           task.state === 'approved'
-            ? 'In line to be sent'
+            ? isByHandSite
+              ? 'In line to be opened'
+              : 'In line to be sent'
             : task.state === 'running'
-              ? `Filling in ${placeName(task.site)}`
+              ? `${isByHandSite ? 'Opening' : 'Filling in'} ${placeName(task.site)}`
               : 'Sending it now'
         }
         subtitle={
@@ -164,8 +167,9 @@ function OverToYou({ task }: { task: TaskView }) {
   const again = () => run(() => answerTaskAction(task.id, { answers: [] }));
   const isSignIn = task.reason === 'sign_in';
   const isSend = task.reason === 'send';
+  const isByHand = task.reason === 'by_hand';
   const place = placeName(task.site);
-  const says = saysOf(task.reason, place);
+  const says = saysOf(task.reason, place, pressesOn(task.site) === 'person');
   return (
     <Card data-edge data-testid="needs-you">
       <CardHeader title={says.title} subtitle={says.text} />
@@ -193,9 +197,14 @@ function OverToYou({ task }: { task: TaskView }) {
                 )
               }
             >
-              {isSend ? 'I pressed send' : 'I applied'}
+              {isSend ? 'I pressed send' : isByHand ? 'Yes, I sent it' : 'I applied'}
             </Button>
           )}
+          {isByHand ? (
+            <ButtonLink href="/ready" variant="ghost">
+              Not yet
+            </ButtonLink>
+          ) : null}
           {task.reason !== null && AGAIN.includes(task.reason) ? (
             <Button variant="ghost" disabled={pending} onClick={again}>
               {isSend ? 'Fill it in again' : 'Let Rolish try again'}
@@ -215,7 +224,11 @@ function OverToYou({ task }: { task: TaskView }) {
 /** Where another try can end differently. */
 const AGAIN: readonly Need[] = ['changed_page', 'captcha', 'code', 'send'];
 
-function saysOf(reason: Need | null, place: string): { title: string; text: string } {
+function saysOf(
+  reason: Need | null,
+  place: string,
+  isAlways: boolean,
+): { title: string; text: string } {
   switch (reason) {
     case 'sign_in':
       return {
@@ -235,7 +248,14 @@ function saysOf(reason: Need | null, place: string): { title: string; text: stri
     case 'send':
       return {
         title: 'Filled in. You press send',
-        text: `The form waits in Chrome on your computer. After this one, Rolish sends what you approve on ${place}.`,
+        text: isAlways
+          ? `The form waits in Chrome on your computer. On ${place} the last press is always yours.`
+          : `The form waits in Chrome on your computer. Once ${place} confirms one, Rolish sends the next ones.`,
+      };
+    case 'by_hand':
+      return {
+        title: 'Did you send it?',
+        text: `On ${place} you fill in the form. Your resume and answers are below.`,
       };
     case 'other_site':
       return {

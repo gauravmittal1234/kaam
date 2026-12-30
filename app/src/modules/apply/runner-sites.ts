@@ -35,6 +35,19 @@ export const nameOf = (site: RunnerSite): string =>
 export const placeName = (site: RunnerSite): string =>
   isPortal(site) ? nameOf(site) : 'the company’s page';
 
+/** Portals whose form the runner knows. On the others the person fills it in. */
+const WITH_RECIPE: readonly RunnerSite[] = [...COMPANY_SITES, 'naukri', 'linkedin', 'indeed'];
+/**
+ * Who does the last press. `rolish`: always Rolish. `after_first`: Rolish, once the site has
+ * confirmed one that Rolish filled in. `person`: always the person. `by_hand`: the person fills it in too.
+ */
+export type Presses = 'rolish' | 'after_first' | 'person' | 'by_hand';
+export function pressesOn(site: RunnerSite): Presses {
+  if (!isPortal(site)) return 'rolish';
+  if (!WITH_RECIPE.includes(site)) return 'by_hand';
+  return site === 'indeed' ? 'person' : 'after_first';
+}
+
 /** Applications in a day in India. Below the site's own number where that is known. */
 const PER_DAY: Partial<Record<RunnerSite, number>> = { naukri: 25, linkedin: 10, indeed: 10 };
 export const perDayOn = (site: RunnerSite): number => PER_DAY[site] ?? 15;

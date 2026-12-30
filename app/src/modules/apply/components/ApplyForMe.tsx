@@ -6,7 +6,7 @@ import { Problem, useRun } from '@/components/forms';
 import { Button, Dialog, useToast } from '@/components/ui';
 import type { RunnerSite } from '../runner-contract';
 import type { SendingChoice } from '../queue';
-import { CHOICES, groupOf, type ChoiceGroup } from '../runner-sites';
+import { CHOICES, groupOf, pressesOn, type ChoiceGroup } from '../runner-sites';
 import styles from './apply.module.css';
 import { beforeSending, jobs as countJobs } from './say';
 
@@ -35,6 +35,8 @@ export function ApplyForMe({
   const missing = [...new Set(jobs.map(({ site }) => groupOf(site)))].filter(
     (group) => !choices.some((one) => one.group === group && one.isOn),
   );
+  /** Nothing here is filled in by Rolish, so nothing says that it is. */
+  const isByHand = jobs.length === 1 && pressesOn(jobs[0]!.site) === 'by_hand';
   const send = () =>
     run(
       async () => {
@@ -48,7 +50,7 @@ export function ApplyForMe({
       },
       () => {
         setAsking(false);
-        toast(jobs.length === 1 ? 'In line to be sent.' : `${countJobs(jobs.length)} in line.`);
+        toast(jobs.length === 1 ? 'In line.' : `${countJobs(jobs.length)} in line.`);
         onDone?.();
       },
     );
@@ -61,13 +63,17 @@ export function ApplyForMe({
         aria-haspopup={missing.length > 0 ? 'dialog' : undefined}
         onClick={() => (missing.length > 0 ? setAsking(true) : send())}
       >
-        {jobs.length > 1 ? `Apply to ${jobs.length} for me` : 'Apply for me'}
+        {isByHand
+          ? 'Open it in my Chrome'
+          : jobs.length > 1
+            ? `Apply to ${jobs.length} for me`
+            : 'Apply for me'}
       </Button>
       {!isAsking ? <Problem error={error} /> : null}
       <Dialog
         title={
           missing.length === 1
-            ? `Let Rolish apply on ${CHOICES[missing[0]!].name}?`
+            ? `Let Rolish ${isByHand ? 'help' : 'apply'} on ${CHOICES[missing[0]!].name}?`
             : 'Let Rolish apply for you?'
         }
         isAlert
@@ -81,7 +87,7 @@ export function ApplyForMe({
         actions={
           <>
             <Button variant="primary" busy={pending} onClick={send}>
-              Allow and apply
+              {isByHand ? 'Allow' : 'Allow and apply'}
             </Button>
             <Button
               variant="quiet"

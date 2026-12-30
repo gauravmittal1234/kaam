@@ -24,7 +24,9 @@ import {
   listChoices,
   listFormAnswers,
   listTasks,
+  type TaskView,
 } from '@/modules/apply';
+import { placeName } from '@/modules/apply/runner-sites';
 import {
   AnswersCard,
   Changes,
@@ -43,6 +45,15 @@ import styles from '../ready.module.css';
 
 export const metadata: Metadata = { title: 'Ready to apply' };
 export const dynamic = 'force-dynamic';
+
+/** The site's own word, or only theirs: the two are never mixed up. */
+function whoSaysSo(task: TaskView | undefined): string {
+  if (task?.state !== 'applied') return 'Follow it up from Applications.';
+  const place = placeName(task.sentOn);
+  if (task.confirmedBy === 'site') return `Confirmed on ${place}.`;
+  if (task.confirmedBy === 'email') return `Confirmed by email from ${place}.`;
+  return `You told us so. We have no confirmation from ${place}.`;
+}
 
 export default async function ReadyJobPage({ params }: PageProps<'/ready/[roleId]'>) {
   const user = await requirePageUser('candidate');
@@ -92,7 +103,7 @@ export default async function ReadyJobPage({ params }: PageProps<'/ready/[roleId
         <Card data-edge>
           <CardHeader
             title="You applied"
-            subtitle="Follow it up from Applications."
+            subtitle={whoSaysSo(tasks.find((one) => one.roleId === roleId))}
             actions={<Badge tone="green">Applied</Badge>}
           />
           <CardBody>

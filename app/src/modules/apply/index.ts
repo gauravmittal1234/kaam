@@ -89,8 +89,15 @@ export async function getApplyCopy(userId: number) {
     },
     answersToForms: answers,
     applyForMeOn: choices,
-    applicationsSentForMe: tasks.map(({ roleId, site, state, answers, proof, finishedAt }) => ({
-      ...{ ...names.get(roleId), site, state, answers, whatTheSiteSaid: proof, finishedAt },
+    applicationsSentForMe: tasks.map((task) => ({
+      ...names.get(task.roleId),
+      site: task.site,
+      sentOn: task.appliedOn ?? task.site,
+      state: task.state,
+      answers: task.answers,
+      confirmedBy: task.confirmedBy,
+      whatTheSiteSaid: task.proof,
+      finishedAt: task.finishedAt,
     })),
     readyApplications: ready.map((row) => {
       const stored = storedResumeSchema.safeParse(row.stored);

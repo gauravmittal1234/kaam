@@ -21,7 +21,7 @@ export function withQueue<T>(userId: number, now: Date, work: (tx: Sql) => Promi
 }
 export const sweep = (userId: number, now: Date) => withQueue(userId, now, async () => undefined);
 
-/** A form that Rolish filled in was sent, by whoever pressed: the next one there may be pressed. */
+/** A form that Rolish filled in was sent, by whoever pressed, and the site says that it has it. */
 const wasFilledIn = (task: TaskRecord) =>
   task.state === 'submitting' ||
   task.state === 'unconfirmed' ||
@@ -32,13 +32,17 @@ export async function settleTask(
   userId: number,
   roleId: number,
   state: 'applied' | 'stopped',
+  /** Null: only the person says so. That proves nothing about the form. */
   proof: string | null,
   now: Date,
 ): Promise<void> {
   await withQueue(userId, now, async (tx) => {
     const task = await loadTaskForRole(tx, userId, roleId);
     if (!task || task.state === state) return;
-    if (state === 'applied' && wasFilledIn(task)) await markFirstSent(tx, userId, task.site, now);
-    await endLease(tx, userId, task.id, { state, proof }, now);
+    if (proof && wasFilledIn(task)) {
+      await markFirstSent(tx, userId, task.appliedOn ?? task.site, now);
+    }
+    const confirmedBy = state === 'applied' ? (proof ? 'email' : 'person') : null;
+    await endLease(tx, userId, task.id, { state, proof, confirmedBy }, now);
   });
 }
