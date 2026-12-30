@@ -111,3 +111,44 @@ For Meet, Zoom and Teams: pass or fail for each row, your Chrome version and com
 - Whether the sign covers a button in the call.
 
 When you finish, delete your test recordings from "Interview notes".
+
+# Try applying from the side panel
+
+**Nobody has done this yet on a real site.** It sends real applications. Use only jobs you want, and your own account.
+
+Build it with `npm run build:panel` in the `extension` folder, load `extension/dist-panel` in `chrome://extensions`, and connect it to Rolish. In Rolish, allow applying on that site too, get a job ready and approve it.
+
+## 1. Before anything is sent
+
+| Step                                                                     | Expect                                                                         |
+| ------------------------------------------------------------------------ | ------------------------------------------------------------------------------ |
+| Open the panel, "Apply"                                                  | Four sites, all off                                                            |
+| Press the switch of one site                                             | Its rules, in a few sentences. It is still off                                 |
+| Press "Turn on"                                                          | Chrome asks about that one site only. Say no: it stays off. Say yes: it is on  |
+| Approve a job on that site, and press "Stop" while the form is filled in | The page says "Stopped". Nothing was sent. Read the form: is everything right? |
+
+## 2. Greenhouse, Lever and Ashby, one job each
+
+| Step                                  | Expect                                                                                         |
+| ------------------------------------- | ---------------------------------------------------------------------------------------------- |
+| Approve a job again and press "Go on" | A tab opens by itself, within five minutes at most                                             |
+| Watch it                              | Name, email, phone, place and resume are yours. A question you never answered is not filled in |
+| If the form asks something new        | It stops. The question is in the panel and in Rolish. Answer it there, and it is tried again   |
+| If a check or a code comes            | The tab comes to the front. Do it yourself. It goes on by itself after that                    |
+| When it is sent                       | The site's own confirmation, "Applied" in the panel, and one email from the company, not two   |
+
+## 3. Naukri
+
+Everything here is assumed from public scripts, so go slowly. Sign in to Naukri yourself in the same Chrome first.
+
+| Step                               | Expect, if we assumed right                                                                  |
+| ---------------------------------- | -------------------------------------------------------------------------------------------- |
+| A job with "Apply on company site" | It stops and says that the job is applied for on another site                                |
+| A job with "Apply", signed out     | It stops and asks you to sign in                                                             |
+| A job with "Apply", signed in      | It presses "Apply" once. Questions with a saved answer are answered in the chat on the right |
+| A question without a saved answer  | It stops, and the chat stays open for you                                                    |
+| At the end                         | "Applied". Check "My applies" on Naukri: it is there once                                    |
+
+## 4. What to send back
+
+For each site: pass or fail for each row, and a picture of the page where it stopped. If it says "The page is not what Rolish knows", the picture is what we need to fix it. If it says "Could not confirm", look on the site first: it may well have gone.
