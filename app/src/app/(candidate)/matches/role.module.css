@@ -37,9 +37,6 @@
   margin-block: -8px;
   vertical-align: middle;
 }
-.work {
-  display: none;
-}
 /* The button, and under it how a pitch goes out. */
 .do {
   display: grid;
@@ -188,6 +185,10 @@
   font: var(--t-small);
   color: var(--mute);
 }
+.pairs.pairs.pairs li > div p span {
+  font: inherit;
+  color: inherit;
+}
 .pairs li > div:last-child span {
   color: var(--green);
 }
@@ -294,6 +295,9 @@
 .payMore {
   margin-left: -8px;
 }
+.payMore svg:last-child:not(:first-child) {
+  display: none;
+}
 /* The drawer is its box. */
 .payIn {
   --pad: 0px;
@@ -383,6 +387,7 @@
     grid-template-columns: 48px minmax(0, 1fr) auto;
     gap: 12px;
     padding: 16px;
+    background: var(--surface);
   }
   .hero:not([data-pane]) > * {
     grid-column: 1 / -1;
@@ -410,25 +415,48 @@
     font: 600 20px/32px var(--disp);
   }
   .payMore {
-    margin-block: -4px -8px;
+    margin: -6px 0 -6px -8px;
+    padding-inline: 4px;
+    min-width: 44px;
+    justify-content: flex-start;
+    color: var(--mute);
+  }
+  .payMore svg:first-child {
+    display: none;
+  }
+  /* Keeping it, and what is done less often, stand in the corner, as on the cards. */
+  .hero:not([data-pane]) {
+    position: relative;
+  }
+  .hero:has(> .pay > [data-corner]) .who h1::before {
+    content: '';
+    float: right;
+    width: 76px;
+    height: 26px;
+  }
+  .pay > .do[data-corner] {
+    display: contents;
+  }
+  .do[data-corner] > .actions {
+    position: absolute;
+    top: 6px;
+    right: 6px;
+    z-index: 6;
+    gap: 0;
+  }
+  .do[data-corner] > [data-route] {
+    grid-column: 1 / -1;
+  }
+  /* Where it can go today the button says enough, and the page it opens says where. */
+  .do[data-corner] > [data-route][data-open] {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
   }
   .pay > .do {
     grid-column: 1 / -1;
-  }
-  .work {
-    display: -webkit-box;
-    -webkit-box-orient: vertical;
-    -webkit-line-clamp: 4;
-    overflow: hidden;
-    padding-top: 12px;
-    border-top: 1px solid var(--line);
-    color: var(--ink2);
-    overflow-wrap: anywhere;
-  }
-  .work b {
-    display: block;
-    font: var(--t-label);
-    color: var(--ink);
   }
   .line {
     gap: 10px 28px;
@@ -436,31 +464,64 @@
   .actions {
     position: relative;
   }
-  .pairs li {
-    grid-template-columns: minmax(0, 1fr);
+  /* A tick, what they need, and under it what the person has: rows, not boxes. */
+  .pairs {
+    gap: 0;
+    padding-bottom: 0;
   }
-  /* What they ask and what you bring, joined in one block of short lines. */
   .pairs li {
-    border-radius: var(--r-md);
-    overflow: hidden;
+    grid-template-columns: 24px minmax(0, 1fr);
+    gap: 0 12px;
+    padding: 10px 0;
+    border-top: 1px solid var(--line);
+  }
+  .pairs li:first-child {
+    border-top: 0;
   }
   .pairs li > i {
-    display: none;
+    grid-area: 1 / 1;
+    align-self: start;
+    width: 24px;
+    height: 24px;
+    margin: 0;
+    border: 0;
   }
-  .pairs li > div {
-    display: grid;
-    grid-template-columns: 68px minmax(0, 1fr);
-    padding: 8px 12px;
+  .pairs li > div,
+  .pairs li > div:last-child,
+  .pairs li[data-part] > div:last-child {
+    grid-column: 2;
+    padding: 0;
+    border-radius: 0;
+    background: none;
+  }
+  .pairs p {
+    margin: 0;
+    font: var(--t-body);
+  }
+  .pairs li > div:first-child p {
+    font: var(--t-row);
+  }
+  .pairs li > div:last-child p {
+    color: var(--ink2);
+  }
+  .pairs small {
+    margin-top: 0;
+    font: var(--t-body);
+    color: var(--mute);
+  }
+  .two {
+    gap: 8px;
+  }
+  .two > [data-card],
+  .two > * > [data-card] {
+    margin-inline: calc(-1 * var(--gutter));
+    border-inline: 0;
     border-radius: 0;
   }
-  .pairs li > div > span {
-    line-height: 20px;
+  .two > * > [data-card] + [data-card] {
+    border-top: 0;
   }
-  .pairs li > div > :not(span) {
-    grid-column: 2;
-    margin: 0;
-  }
-  .phoneFold:not([data-open]) [data-rest] {
+  .phoneFold:not([data-open]) :is([data-rest], [data-told]) {
     display: none;
   }
   .phoneFold > button {
@@ -480,5 +541,12 @@
 @media (max-width: 640px) {
   .hero:not([data-pane]) .who :is(h1, h2) {
     font: 600 20px/26px var(--disp);
+    text-wrap: wrap;
+  }
+}
+/* The pay stays on one line beside the fit. */
+@media (max-width: 380px) {
+  .hero:not([data-pane]) .amount > p:not([data-none]) {
+    font: 600 18px/32px var(--disp);
   }
 }

@@ -14,7 +14,12 @@ export function PathLine({
   next: { title: string; href: string } | null;
 }) {
   return (
-    <section className={styles.line} data-testid="get-started-line" aria-label="Get started">
+    <section
+      className={styles.line}
+      data-edge
+      data-testid="get-started-line"
+      aria-label="Get started"
+    >
       <svg
         viewBox={`0 0 ${path.steps.length * 10 - 2} 6`}
         width={path.steps.length * 10 - 2}

@@ -15,7 +15,7 @@ export function HomeStrip({
   const sent = view.weeks.at(-1)?.count ?? 0;
   const goal = view.weeklyGoal;
   return (
-    <section className={styles.strip} data-testid="home-funnel" aria-label="This week">
+    <section className={styles.strip} data-edge data-testid="home-funnel" aria-label="This week">
       <div className={styles.part}>
         <ProgressRing
           size={40}
@@ -45,7 +45,7 @@ export function HomeStrip({
         </div>
       ) : null}
       <Link href="/progress" className={styles.link}>
-        See your plan <Icon name="next" size="sm" />
+        Weekly goal <Icon name="next" size="sm" />
       </Link>
     </section>
   );

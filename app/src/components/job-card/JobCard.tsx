@@ -118,10 +118,10 @@ export function JobCard({
             data-long={Boolean(companyNote || kind || hasLongDetail || note) || undefined}
           >
             <span className={styles.name}>{shownName(company)}</span>
-            {companyNote ? <span>{companyNote}</span> : null}
+            {companyNote ? <span className={styles.domain}>{companyNote}</span> : null}
             {place ? <span className={styles.place}>{place}</span> : null}
             {kind ? <span>{kind}</span> : null}
-            {detail ? <span>{detail}</span> : null}
+            {detail ? <span className={styles.more}>{detail}</span> : null}
             {pay === null && !isPayLine ? (
               <span className={styles.noPay}>Pay not stated</span>
             ) : null}
@@ -215,7 +215,7 @@ export function Fit({ score, isThin = false }: { score: number; isThin?: boolean
       <span className="visually-hidden">Fit score </span>
       <b>{score}</b>
       <span className="visually-hidden"> of 100: </span>
-      <span>{WORD[band]}</span>
+      <span className={styles.word}>{WORD[band]}</span>
     </p>
   );
 }

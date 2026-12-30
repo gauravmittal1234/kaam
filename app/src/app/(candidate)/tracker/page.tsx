@@ -12,7 +12,9 @@ import {
   Segmented,
   Tucked,
   Stack,
+  Wide,
 } from '@/components/ui';
+import phone from '@/components/ui/phone.module.css';
 import { requirePageUser } from '@/lib/auth';
 import { writeDay } from '@/lib/india-time';
 import { shownName } from '@/lib/shown-name';
@@ -22,7 +24,8 @@ import { FunnelCard } from '@/modules/funnel/components';
 import { getMatchReadiness } from '@/modules/matching';
 import { JobsRail, MatchActionsProvider, MatchRow } from '@/modules/matching/components';
 import { listOwnInterviews } from '@/modules/interviews';
-import { isNews, listNextSteps, titleBeside, type NextStep } from '@/modules/next-steps';
+import { listNextSteps, titleBeside } from '@/modules/next-steps';
+import { StateWords } from '@/modules/next-steps/components';
 import { listOwnOffers } from '@/modules/offers';
 import {
   FUNNEL_LINE,
@@ -45,6 +48,7 @@ import { getConfirmedProfile } from '@/modules/profile';
 import { findJobsWithManager } from '@/modules/saved-jobs';
 import { freshMatches, ROLES_SHOWN } from '../fresh-matches';
 import styles from './tracker.module.css';
+import { waitingOn, type Waiting } from './waiting';
 import { SetUpLink } from '../SetUpLink';
 import { groupAdded, type Added } from './added';
 import { JoinAdded } from './JoinAdded';
@@ -56,13 +60,12 @@ const one = (value: string | string[] | undefined) => (Array.isArray(value) ? va
 const ON_BOARD = ['sent', 'replied', 'interview', 'offer'] as const;
 /** With fewer than this there is room for what comes next: the week's plan, and jobs to pitch. */
 const FEW = 4;
+/** From here on a phone has the chips to choose a stage by. A shorter list is read whole. */
+const MANY = 8;
 const ENDED: readonly TrackerStage[] = ['closed', 'not_a_fit', 'withdrawn'];
 
-interface Entry {
+interface Entry extends Waiting {
   item: TrackerItem;
-  step: NextStep | null;
-  /** What a hiring team did that has not been seen yet. */
-  news: NextStep | null;
   /** Further than the pitch says, when an interview or an offer shows that it is. */
   stage: TrackerStage;
   isBeingWritten: boolean;
@@ -110,14 +113,12 @@ export default async function ApplicationsPage({
   // An application with something waiting comes first, the most pressing before the rest.
   const all = tracker.items
     .map((item) => {
-      const mine = steps.filter((step) => step.pitchId === item.pitchId);
-      const step = mine.find((each) => !isNews(each)) ?? null;
-      const news = mine.find(isNews) ?? null;
+      const waiting = waitingOn(steps, item.pitchId);
+      const { step, news } = waiting;
       const first = step ?? news;
       const entry: Entry = {
         item,
-        step,
-        news,
+        ...waiting,
         stage: reachedStage(item.stage, {
           interviews: of(interviews, item.pitchId),
           offers: of(offers, item.pitchId),
@@ -149,19 +150,19 @@ export default async function ApplicationsPage({
     (item) => countAt(item) > 0 || item === stage,
   );
   // The first two together are what the badge in the navigation counts.
-  const rest = entries.filter((each) => !each.step && !each.news);
+  const rest = entries.filter((each) => !each.needsYou && !each.news);
   const isHired = (each: (typeof entries)[number]) => each.item.team?.stage === 'hired';
   const groups = [
     {
       title: 'Needs you',
       isYours: true,
       loose: loose.filter((each) => each.step),
-      entries: entries.filter((each) => each.step),
+      entries: entries.filter((each) => each.needsYou),
     },
     {
       title: 'New for you',
       isYours: true,
-      entries: entries.filter((each) => !each.step && each.news),
+      entries: entries.filter((each) => !each.needsYou && each.news),
     },
     { title: 'Hired', entries: rest.filter(isHired) },
     {
@@ -173,13 +174,13 @@ export default async function ApplicationsPage({
   ].filter((group) => group.entries.length + (group.loose?.length ?? 0) > 0);
 
   return (
-    <Stack>
+    <Stack className={phone.sections}>
       <PageHeader
         title="Applications"
         actions={
           <Tucked label="More about applications">
             <ButtonLink href="/offers">Interviews and offers</ButtonLink>
-            <ButtonLink href="/progress">Your plan</ButtonLink>
+            <ButtonLink href="/progress">Weekly goal</ButtonLink>
             <ButtonLink
               href={isBoard ? '/tracker' : '/tracker?view=board'}
               className={styles.onPhone}
@@ -190,7 +191,7 @@ export default async function ApplicationsPage({
         }
       />
       {tracker.total === 0 && added.length === 0 ? (
-        <Card>
+        <Card data-edge>
           <EmptyState
             art="applications"
             icon="send"
@@ -206,7 +207,7 @@ export default async function ApplicationsPage({
               )
             }
           >
-            Every job you pitch for is followed here, from draft to offer.
+            <Wide>Every job you pitch for is followed here, from draft to offer.</Wide>
           </EmptyState>
         </Card>
       ) : (
@@ -221,7 +222,12 @@ export default async function ApplicationsPage({
               ]}
             />
             {isBoard ? null : (
-              <nav className={styles.stages} aria-label="Stage" data-testid="funnel">
+              <nav
+                className={styles.stages}
+                aria-label="Stage"
+                data-testid="funnel"
+                data-few={(stage === null && all.length + added.length < MANY) || undefined}
+              >
                 <Link href="/tracker" aria-current={stage === null ? 'page' : undefined}>
                   All <b>{(all.length + added.length).toLocaleString('en-IN')}</b>
                 </Link>
@@ -308,7 +314,12 @@ async function WhatNext({ userId, now, isNew }: { userId: number; now: Date; isN
   const logos = await getCompanyLogos(fresh.map((item) => item.companyId));
   return (
     <>
-      {isNew ? null : <FunnelCard view={funnel} />}
+      {isNew ? null : (
+        // A phone has the goal on Home and behind the dots up here.
+        <div className={phone.wide}>
+          <FunnelCard view={funnel} />
+        </div>
+      )}
       {fresh.length > 0 ? (
         <MatchActionsProvider>
           <JobsRail
@@ -406,7 +417,7 @@ function Stages({
             key,
             title: nameOf(key),
             count: here.length + own.length,
-            isYours: [...here, ...own].some(({ step }) => step !== null),
+            isYours: here.some(({ needsYou }) => needsYou) || own.some(({ step }) => step !== null),
             children: [
               ...here.map((entry) => {
                 const { item, step, news } = entry;
@@ -498,7 +509,7 @@ function LooseRow({ row, isFirst }: { row: Added; isFirst: boolean }) {
           <Link href={step?.href ?? row.href}>{roleTitle}</Link>
         </h3>
         <p>{shownName(companyName)}</p>
-        <p>Added by you</p>
+        <p className={phone.wide}>Added by you</p>
         {likely ? (
           <JoinAdded
             pitchId={likely.pitchId}
@@ -618,7 +629,7 @@ function Row({
           </>
         ) : (
           <strong data-quiet={ENDED.includes(stage) || undefined}>
-            {isBeingWritten ? 'Being written' : (step?.state ?? name)}
+            {isBeingWritten ? 'Being written' : <StateWords text={step?.state ?? name} />}
           </strong>
         )}
         {isOpenElsewhere ? (

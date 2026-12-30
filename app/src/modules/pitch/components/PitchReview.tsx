@@ -12,7 +12,11 @@ import {
   Icon,
   Popover,
   Stack,
+  Said,
+  Short,
+  Wide,
 } from '@/components/ui';
+import phone from '@/components/ui/phone.module.css';
 import { shownName } from '@/lib/shown-name';
 import {
   addressSourceText,
@@ -206,7 +210,7 @@ export function PitchReview({
       <BringToSending
         stage={isSent ? 'sent' : isSending ? 'sending' : hasFailed ? 'failed' : 'review'}
       />
-      <Stack>
+      <Stack className={phone.sections}>
         <Head
           pitch={pitch}
           appliedAt={appliedAt}
@@ -245,7 +249,7 @@ export function PitchReview({
                       <CompanyMark name={pitch.company.name} size="sm" logo={logo} />
                       <span>
                         <b>Their hiring team, on Rolish</b>
-                        <span>They take applications here.</span>
+                        <Wide>They take applications here.</Wide>
                       </span>
                     </p>
                   }
@@ -404,11 +408,23 @@ function Recipients({ pitch: { plan, company }, hasPage }: { pitch: PitchView; h
     return (
       <p className={styles.toWho} data-testid="mail-to">
         <span>
-          <b>{hasPage ? 'Their own application page' : 'Nobody yet'}</b>
+          <b>
+            {hasPage ? (
+              <>
+                Their <Said>own application </Said>page
+              </>
+            ) : (
+              'Nobody yet'
+            )}
+          </b>
           <span>
-            {hasPage
-              ? `No address for ${shownName(company.name)} yet.`
-              : `Choose who gets this at ${shownName(company.name)}.`}
+            {hasPage ? (
+              <>
+                No address<Said> for {shownName(company.name)}</Said> yet
+              </>
+            ) : (
+              <Wide>Choose who gets this at {shownName(company.name)}.</Wide>
+            )}
           </span>
         </span>
       </p>
@@ -659,8 +675,12 @@ function Documents({
           <Icon name="info" size="sm" />
           <span>
             <ArrivedNews />
-            Your own AI wrote this. A program looked for the quote behind each fact. It cannot judge
-            meaning, and it marks what it was unsure of as not checked. Read it closely.
+            Your own AI wrote this.{' '}
+            <Wide>
+              A program looked for the quote behind each fact. It cannot judge meaning, and it marks
+              what it was unsure of as not checked.{' '}
+            </Wide>
+            Read it closely.
           </span>
         </p>
       ) : null}
@@ -726,7 +746,11 @@ function Documents({
             )}
             {hasNotes ? (
               <p className={styles.underSheet} data-testid="page-notes">
-                The page also shows where each fact about {shownName(pitch.company.name)} was read.{' '}
+                <Wide>
+                  The page also shows where each fact about {shownName(pitch.company.name)} was
+                  read.{' '}
+                </Wide>
+                <Short>The page shows its sources. </Short>
                 <a href="#claims">See which</a>
               </p>
             ) : null}
@@ -740,8 +764,11 @@ function Documents({
             />
             {pitch.sentAt || isOnRolish ? null : (
               <p className={styles.underSheet}>
-                How to reach you comes from your Resume page.{' '}
-                <Link href="/resume#contact">Change it there</Link>
+                <Wide>How to reach you comes from your Resume page. </Wide>
+                <Short>Your contact details. </Short>
+                <Link href="/resume#contact">
+                  Change it<Said> there</Said>
+                </Link>
               </p>
             )}
           </DocumentPanel>
@@ -760,7 +787,7 @@ const WRITTEN_BY: Record<DocumentView['author'], string> = {
   candidate: 'Edited by you',
 };
 
-function docSubtitle(doc: DocumentView, notBacked: number, isByRule: boolean): string {
+function docSubtitle(doc: DocumentView, notBacked: number, isByRule: boolean): ReactNode {
   const who = WRITTEN_BY[doc.author];
   const from = doc.kind === 'resume' ? ' from your profile, nothing added' : '';
   const open = [
@@ -769,7 +796,14 @@ function docSubtitle(doc: DocumentView, notBacked: number, isByRule: boolean): s
   ].filter(Boolean);
   if (open.length > 0) return [who, ...open].join(' · ');
   // Nobody judged what a quote means where only a program looked.
-  return `${who}${doc.author === 'ai' ? from : ''} · ${isByRule ? 'every quote found' : 'every claim checked'}`;
+  return (
+    <>
+      {who}
+      <Said>
+        {doc.author === 'ai' ? from : ''} · {isByRule ? 'every quote found' : 'every claim checked'}
+      </Said>
+    </>
+  );
 }
 
 const VERSION_BY: Record<VersionView['author'], string> = {
@@ -1466,7 +1500,12 @@ function SendingBar({
   const hasMore = isByPage || blockers.length > 0;
   return (
     <ApprovalRegion>
-      <div className={styles.barText} data-more={hasMore || undefined}>
+      <div
+        className={styles.barText}
+        data-more={hasMore || undefined}
+        // "No address yet" stands at the top of a phone's page already.
+        data-said={(isByPage && !tooSoon && !isOpen) || undefined}
+      >
         {isByPage ? (
           <>
             <h2>
@@ -1475,7 +1514,11 @@ function SendingBar({
             </h2>
             {isOpen ? <OpenClaims counts={counts} before="apply" /> : null}
             <p data-testid="approval-blockers">
-              {tooSoon ? tooSoon.text : 'Use it on their own page today, or add somebody.'}
+              {tooSoon ? (
+                tooSoon.text
+              ) : (
+                <Wide>Use it on their own page today, or add somebody.</Wide>
+              )}
             </p>
           </>
         ) : blockers.length > 0 ? (

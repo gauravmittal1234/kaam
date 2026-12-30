@@ -8,7 +8,7 @@ export function Card({ className, ...rest }: HTMLAttributes<HTMLDivElement>) {
 }
 
 export interface CardHeaderProps {
-  title: string;
+  title: ReactNode;
   /** 1 for the page's main card, 2 (default) for the rest. */
   level?: 1 | 2;
   subtitle?: ReactNode;

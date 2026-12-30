@@ -31,7 +31,7 @@ export function PathView({
   const current = canOpen(picked) ? picked : openId;
   if (!current) return null;
   return (
-    <section className={styles.path} data-testid="get-started" aria-label="Get started">
+    <section className={styles.path} data-edge data-testid="get-started" aria-label="Get started">
       <header className={styles.top}>
         <p>
           <b>Get started</b>

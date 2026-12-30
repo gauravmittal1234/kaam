@@ -65,7 +65,6 @@ export {
 export {
   evidencePairs,
   postingSections,
-  workLine,
   sentences,
   skillsOnOneLine,
   type EvidencePair,

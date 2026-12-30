@@ -43,7 +43,7 @@ export function FunnelCard({ view }: { view: FunnelView }) {
         </ol>
       </div>
       <Link href="/progress" className={styles.link}>
-        See your plan <Icon name="next" size="sm" />
+        Weekly goal <Icon name="next" size="sm" />
       </Link>
     </section>
   );

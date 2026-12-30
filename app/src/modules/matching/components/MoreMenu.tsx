@@ -17,6 +17,7 @@ export function MoreMenu({
   about,
   label = 'More',
   icon,
+  isIconOnPhone,
   children,
 }: {
   /** Read out after the label. Not with an icon, whose label says it all. */
@@ -24,16 +25,34 @@ export function MoreMenu({
   label?: string;
   /** The button is this icon alone; the label is its name. */
   icon?: IconName;
+  /** On a phone the button is three dots in a corner. Its name stays for the ear. */
+  isIconOnPhone?: boolean;
   children: ReactNode;
 }) {
   const [isOpen, setIsOpen] = useState(false);
   const root = useRef<HTMLDivElement>(null);
   const button = useRef<HTMLDivElement>(null);
   const panelId = useId();
+  const panel = useRef<HTMLDivElement>(null);
+
+  // On a phone a sheet from the foot, over everything else on the screen.
+  useEffect(() => {
+    const sheet = panel.current;
+    if (!isOpen || !isIconOnPhone || !sheet?.showPopover) return;
+    if (!window.matchMedia('(max-width: 640px)').matches) return;
+    sheet.showPopover();
+    return () => sheet.hidePopover();
+  }, [isOpen, isIconOnPhone]);
 
   useEffect(() => {
     if (!isOpen) return;
     const onPointer = (event: PointerEvent) => {
+      // The shade behind the sheet of a phone belongs to the sheet itself.
+      const sheet = panel.current;
+      if (event.target === sheet && sheet && event.clientY < sheet.getBoundingClientRect().top) {
+        setIsOpen(false);
+        return;
+      }
       if (!root.current?.contains(event.target as Node) && !isInDialog(event.target)) {
         setIsOpen(false);
       }
@@ -66,6 +85,7 @@ export function MoreMenu({
           aria-expanded={isOpen}
           aria-controls={panelId}
           iconOnly={Boolean(icon)}
+          className={isIconOnPhone ? styles.corner : undefined}
           aria-label={icon ? label : undefined}
           onClick={() => setIsOpen((open) => !open)}
         >
@@ -73,14 +93,26 @@ export function MoreMenu({
             <Icon name={icon} />
           ) : (
             <>
-              {label}
+              <span className={styles.word}>{label}</span>
               <span className="visually-hidden"> for {about}</span>
               <Icon name="down" size="sm" />
+              {isIconOnPhone ? <Icon name="more" /> : null}
             </>
           )}
         </Button>
       </div>
-      <div id={panelId} className={styles.morePanel} hidden={!isOpen}>
+      <div
+        ref={panel}
+        id={panelId}
+        className={styles.morePanel}
+        data-more
+        popover={isIconOnPhone ? 'manual' : undefined}
+        hidden={!isOpen}
+        onClick={(event) => {
+          // One that is done with a press answers with a notice, which the sheet would cover.
+          if ((event.target as Element).closest('[data-closes]')) setIsOpen(false);
+        }}
+      >
         {children}
       </div>
     </div>

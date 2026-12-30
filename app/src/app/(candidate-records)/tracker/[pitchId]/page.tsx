@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { cache } from 'react';
-import { Card, CardHeader, DrawerButton } from '@/components/ui';
+import { Card, CardHeader, DrawerButton, Said } from '@/components/ui';
 import { requirePageUser } from '@/lib/auth';
 import { shownName } from '@/lib/shown-name';
 import { CompanyLink } from '@/modules/company-pages/components/CompanyLink';
@@ -184,14 +184,17 @@ export default async function ApplicationPage({
         ) : null
       }
       after={
-        isNudged ? (
-          <InviteNudge isAnswered={lastReply !== undefined} pitches={giftTerms().pitches} />
-        ) : (
+        isNudged ? null : (
           <OwnVouches
             items={vouches.map((vouch) => ({ ...vouch, kind: kindText(vouch.kind) }))}
             isFindable={isFindable}
           />
         )
+      }
+      last={
+        isNudged ? (
+          <InviteNudge isAnswered={lastReply !== undefined} pitches={giftTerms().pitches} />
+        ) : null
       }
       aside={pay && isAnswered ? <PayCard view={pay} /> : null}
     >
@@ -280,11 +283,16 @@ async function Ways({
       {hasReminder ? null : <RemindInAWeek pitchId={pitchId} />}
       {places ? (
         <AddPerson
-          label="Add someone you know there"
+          label={
+            <span>
+              Add someone<Said> you know there</Said>
+            </span>
+          }
           company={companyName}
           at={linkTo(companyName, places)?.place}
           places={places}
           size="md"
+          variant="ghost"
         />
       ) : null}
     </>

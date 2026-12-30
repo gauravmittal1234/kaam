@@ -226,7 +226,7 @@ export function MoreAbout({ panels, children }: { panels: SidePanel[]; children?
             aria-controls={restId}
             onClick={() => setOpen(!isOpen)}
           >
-            Other ways and more
+            More
             <Icon name="down" size="sm" />
           </button>
           <div id={restId} className={styles.rest} data-open={isOpen || undefined}>

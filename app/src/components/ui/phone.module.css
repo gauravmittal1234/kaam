@@ -5,6 +5,19 @@
   .wide {
     display: none !important;
   }
+  /* Heard, not seen: for a name that the form of the screen already tells the eye. */
+  .said {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  /* A page made of sections from edge to edge: a strip of ground between them. */
+  .sections.sections {
+    gap: 8px;
+  }
 }
 @media (min-width: 641px) {
   .phone {

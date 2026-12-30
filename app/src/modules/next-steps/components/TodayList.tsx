@@ -1,13 +1,18 @@
+'use client';
+
 import Link from 'next/link';
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { CompanyMark, Icon, type IconName } from '@/components/ui';
 import { shownName } from '@/lib/shown-name';
+import { MOVES_ON_PHONE, MOVES_SHOWN } from '../shown';
 import styles from './today.module.css';
 
 export interface Move {
   key: string;
   icon: IconName;
   title: string;
+  /** The title is the job itself, which a phone keeps to one line. */
+  isJob?: boolean;
   /** The role and the company, or why. Untrusted text: shown as text only. */
   about: ReactNode;
   /** Whose mark stands beside it. Null: it is about no company, and the icon stands there. */
@@ -19,9 +24,6 @@ export interface Move {
   action: ReactNode;
 }
 
-/** More than this is a list to work through on its own page. */
-export const MOVES_SHOWN = 5;
-
 /** The title names the company, so on a phone the day alone is enough under it. */
 const isNamed = ({ title, company, when }: Move) =>
   when !== null && company !== null && shownName(title).includes(shownName(company.name));
@@ -31,16 +33,30 @@ const isNamed = ({ title, company, when }: Move) =>
  * marked as done here: a row goes away once it is really done.
  */
 export function TodayList({ moves }: { moves: Move[] }) {
+  const [isWhole, setWhole] = useState(false);
   const more = moves.length - MOVES_SHOWN;
+  const all = `See all ${moves.length.toLocaleString('en-IN')}`;
+  const isFolded = moves.length > MOVES_ON_PHONE && !isWhole;
   return (
-    <section className={styles.today} data-testid="next-steps" aria-labelledby="next-title">
+    <section
+      className={styles.today}
+      data-edge
+      data-testid="next-steps"
+      aria-labelledby="next-title"
+    >
       <header>
         <h2 id="next-title">Next for you</h2>
         {more > 0 ? <Link href="/tracker">{more.toLocaleString('en-IN')} more</Link> : null}
       </header>
       <ol>
-        {moves.slice(0, MOVES_SHOWN).map((move) => (
-          <li key={move.key} data-key={move.key} data-urgent={move.isUrgent || undefined}>
+        {moves.slice(0, MOVES_SHOWN).map((move, place) => (
+          <li
+            key={move.key}
+            data-key={move.key}
+            data-urgent={move.isUrgent || undefined}
+            data-job={move.isJob || undefined}
+            data-folded={(isFolded && place >= MOVES_ON_PHONE) || undefined}
+          >
             {move.company ? (
               <CompanyMark name={move.company.name} logo={move.company.logo} />
             ) : (
@@ -61,6 +77,16 @@ export function TodayList({ moves }: { moves: Move[] }) {
           </li>
         ))}
       </ol>
+      {/* A phone alone. More than fit here are on their own page; else the rest opens in place. */}
+      {!isFolded ? null : more > 0 ? (
+        <Link href="/tracker" className={styles.all}>
+          {all}
+        </Link>
+      ) : (
+        <button type="button" className={styles.all} onClick={() => setWhole(true)}>
+          {all}
+        </button>
+      )}
     </section>
   );
 }

@@ -7,6 +7,7 @@ import {
   Icon,
   InboxReply,
   InboxThread,
+  Wide,
 } from '@/components/ui';
 import { shownName } from '@/lib/shown-name';
 import { sharedText } from '@/lib/shared-facts';
@@ -63,7 +64,12 @@ export function OwnApplicationCard({ application }: { application: OwnApplicatio
       <StageSeen application={application} />
       <CardHeader
         title="With the hiring team on Rolish"
-        subtitle={`${shownName(application.companyName)} has this pitch on Rolish. Updates from them appear here.`}
+        subtitle={
+          <Wide>
+            {shownName(application.companyName)} has this pitch on Rolish. Updates from them appear
+            here.
+          </Wide>
+        }
         actions={
           application.stage ? (
             <Badge tone={STAGE_TONE[application.stage]}>

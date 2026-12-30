@@ -112,8 +112,10 @@
 }
 .morePanel {
   position: absolute;
-  top: calc(100% + 4px);
-  right: 0;
+  inset: calc(100% + 4px) 0 auto auto;
+  margin: 0;
+  overflow: visible;
+  color: var(--ink);
   z-index: 20;
   width: 280px;
   max-width: calc(100vw - 32px);
@@ -211,7 +213,61 @@
   font-size: 14px;
 }
 
+.corner > svg:nth-of-type(2) {
+  display: none;
+}
 @media (max-width: 640px) {
+  /* A button in the corner of a job: its icon alone, as on the cards. */
+  .corner {
+    width: 44px;
+    padding: 0;
+    border-color: transparent;
+    background: none;
+    color: var(--ink2);
+  }
+  .corner > .word {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .corner > svg {
+    width: 20px;
+    height: 20px;
+  }
+  .corner > svg:nth-of-type(1):not(:only-of-type) {
+    display: none;
+  }
+  .corner > svg:nth-of-type(2) {
+    display: block;
+    stroke-width: 2.75;
+  }
+  .corner[aria-pressed='true'] {
+    color: var(--ind);
+  }
+  /* What people must read, at the size of the text around it. */
+  .reasonsBrief {
+    font-size: 14px;
+    line-height: 20px;
+  }
+  /* The jobs are the page: rows from edge to edge, a hairline between them. */
+  .cards {
+    gap: 0;
+    margin-inline: calc(-1 * var(--gutter));
+    background: var(--surface);
+  }
+  /* In a section that goes from edge to edge already. */
+  [data-edge] .cards {
+    margin-inline: 0;
+  }
+  .cards.cards > li[data-look] {
+    border-width: 0 0 1px;
+    border-radius: 0;
+  }
+  .cards.cards > li[data-look]:last-child {
+    border-bottom: 0;
+  }
   .more {
     position: static;
   }
@@ -219,6 +275,38 @@
     left: 0;
     width: auto;
     max-width: none;
+  }
+  .morePanel:popover-open {
+    position: fixed;
+    inset: auto 0 0;
+    width: 100%;
+    max-height: 85dvh;
+    overflow-y: auto;
+    padding: 8px 8px calc(12px + env(safe-area-inset-bottom));
+    border: 0;
+    border-radius: 20px 20px 0 0;
+    animation: rise var(--enter) var(--ease);
+  }
+  .morePanel:popover-open::backdrop {
+    background: var(--backdrop);
+  }
+  .morePanel:popover-open::before {
+    content: '';
+    justify-self: center;
+    width: 36px;
+    height: 4px;
+    margin-bottom: 8px;
+    border-radius: 2px;
+    background: var(--line);
+  }
+  .morePanel:popover-open :is(a, button) {
+    min-height: 52px;
+    padding-inline: 12px;
+    border-color: transparent;
+    background: none;
+    box-shadow: none;
+    color: var(--ink);
+    font-size: 16px;
   }
 }
 
@@ -242,4 +330,9 @@
 }
 .route[data-open] svg {
   color: var(--green);
+}
+@keyframes rise {
+  from {
+    transform: translateY(48px);
+  }
 }

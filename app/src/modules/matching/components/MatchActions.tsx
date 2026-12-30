@@ -96,12 +96,15 @@ export function SaveButton({
   title,
   state,
   iconOnly,
+  isIconOnPhone,
 }: {
   roleId: number;
   title: string;
   state: MatchState;
   /** In a list: the icon alone, with its name for screen readers and on hover. */
   iconOnly?: boolean;
+  /** On a phone the icon stands alone in a corner. */
+  isIconOnPhone?: boolean;
 }) {
   const { change, pendingId } = useMatchActions();
   const isSaved = state === 'saved';
@@ -125,7 +128,11 @@ export function SaveButton({
       iconOnly={iconOnly}
       data-corner={iconOnly ? 'icon' : undefined}
       data-just={(wasClicked && isSaved) || undefined}
-      className={iconOnly ? undefined : styles.save}
+      className={
+        iconOnly
+          ? undefined
+          : [styles.save, isIconOnPhone && styles.corner].filter(Boolean).join(' ')
+      }
       aria-busy={pendingId === roleId || undefined}
       aria-pressed={isSaved}
       title={iconOnly ? word : undefined}
@@ -136,7 +143,7 @@ export function SaveButton({
       }}
     >
       <Icon name="bookmark" size={iconOnly ? 'md' : 'sm'} />
-      {iconOnly ? null : word}
+      {iconOnly ? null : <span className={styles.word}>{word}</span>}
     </Button>
   );
 }
@@ -157,6 +164,7 @@ export function NotForMeButton({
       variant={iconOnly ? 'outline' : 'ghost'}
       iconOnly={iconOnly}
       data-corner={iconOnly ? 'icon' : undefined}
+      data-closes
       aria-busy={pendingId === roleId || undefined}
       title={iconOnly ? 'Not for me' : undefined}
       aria-label={`Not for me: ${title}`}

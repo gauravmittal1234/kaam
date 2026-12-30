@@ -3,6 +3,7 @@
 import { setPicksOnAction } from '@/app/actions/picks';
 import { Problem, useRun } from '@/components/forms';
 import { Button, Icon, useToast } from '@/components/ui';
+import phone from '@/components/ui/phone.module.css';
 import styles from './picks.module.css';
 
 /** Asked once, among the jobs. Either answer takes it away for good. */
@@ -23,8 +24,9 @@ export function MorningAsk() {
     <section className={styles.ask} aria-label="Morning email" data-testid="picks-ask">
       <Icon name="bell" />
       <p>
-        <b>New jobs in your inbox?</b> Up to three that fit you, on weekday mornings. No email on a
-        day with nothing new.
+        <b>New jobs in your inbox?</b> Up to three<span className={phone.wide}> that fit you</span>,
+        on weekday mornings.
+        <span className={phone.wide}> No email on a day with nothing new.</span>
       </p>
       <div>
         <Button size="sm" busy={pending} onClick={() => answer(true)}>

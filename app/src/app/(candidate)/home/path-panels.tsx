@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { ButtonLink } from '@/components/ui';
+import { ButtonLink, Short, Wide } from '@/components/ui';
 import { shownName } from '@/lib/shown-name';
 import type { FunnelView } from '@/modules/funnel';
 import { WEEKLY_GOAL } from '@/modules/funnel/rates';
@@ -36,7 +36,8 @@ export function setUpPanels({ hasStarted }: CandidateFacts): Panels {
         actions={link('/onboarding', setUpWords(hasStarted))}
         picture={<ExampleJobs />}
       >
-        We read it into a profile, and you check every line before it is used.
+        <Wide>We read it into a profile, and you</Wide>
+        <Short>You</Short> check every line before it is used.
       </PathPanel>
     ),
     wants: (
@@ -97,9 +98,14 @@ export function candidatePanels({
         }
         picture={best ? <PitchPicture match={best} logo={logo} /> : <ExampleJobs />}
       >
-        {best
-          ? 'We draft an email, a case study and a resume for this one job. Nothing is sent until you say so.'
-          : suggested.about}
+        {best ? (
+          <>
+            <Wide>We draft an email, a case study and a resume for this one job. </Wide>
+            Nothing is sent until you say so.
+          </>
+        ) : (
+          suggested.about
+        )}
       </PathPanel>
     ),
     send: (
@@ -108,15 +114,30 @@ export function candidatePanels({
         actions={link(draft?.href ?? '/tracker', draft?.action ?? 'See how far it is')}
         picture={<SendPicture from={email} to={company} isApproved={isApproved} />}
       >
-        {!draft
-          ? 'It takes a few minutes. Then you read it, change what you like and send it.'
-          : draft.key.startsWith('failed-')
-            ? 'Nothing was sent. You can start it again.'
-            : isApproved
-              ? isGmailNeeded
-                ? 'Connect Gmail once, so that it goes from your own address and the answer shows here.'
-                : 'It goes when you press Send, and the answer shows here.'
-              : 'Change any word you like. Nothing goes until you approve it and press Send.'}
+        {!draft ? (
+          <>
+            It takes a few minutes.
+            <Wide> Then you read it, change what you like and send it.</Wide>
+          </>
+        ) : draft.key.startsWith('failed-') ? (
+          'Nothing was sent. You can start it again.'
+        ) : isApproved ? (
+          isGmailNeeded ? (
+            <>
+              Connect Gmail once, so that it goes from your own address
+              <Wide> and the answer shows here</Wide>.
+            </>
+          ) : (
+            <>
+              It goes when you press Send<Wide>, and the answer shows here</Wide>.
+            </>
+          )
+        ) : (
+          <>
+            <Wide>Change any word you like. </Wide>
+            Nothing goes until you approve it and press Send.
+          </>
+        )}
       </PathPanel>
     ),
     look: (
@@ -126,7 +147,7 @@ export function candidatePanels({
         actions={link('/resume', 'Open your resume')}
         picture={<LooksPicture name={profile.fullName} headline={profile.headline} />}
       >
-        Choose another look, hide a part, or put it on the web as one link to share.
+        <Wide>Choose another look, hide a part, or put it on the web as one link to share.</Wide>
       </PathPanel>
     ),
     goal: (
@@ -142,7 +163,7 @@ export function candidatePanels({
           />
         }
       >
-        Pick a pace you can keep. You can change it any time.
+        <Wide>Pick a pace you can keep. You can change it any time.</Wide>
       </PathPanel>
     ),
   };

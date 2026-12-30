@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { Suspense } from 'react';
 import { ButtonLink, Icon, Popover, Segmented, Stack } from '@/components/ui';
+import phone from '@/components/ui/phone.module.css';
 import { requirePageUser } from '@/lib/auth';
 import { shownName } from '@/lib/shown-name';
 import { getCompanyLogos } from '@/modules/companies';
@@ -109,11 +110,12 @@ export default async function AllJobsPage({
   const paneHref = (id: number) => `/jobs${query}${query ? '&' : '?'}role=${id}`;
   const search = searchOf(filters);
   const isPlain = search === '';
+  const sorts = JOB_SORTS.map((value) => ({ value, label: SORT_LABEL[value] }));
   const companyCount = new Set(found.jobs.map((job) => job.companyId)).size;
 
   return (
     <MatchActionsProvider>
-      <Stack>
+      <Stack className={phone.sections}>
         <JobsHead current="all" />
         <div className={styles.finder}>
           <SearchBar filters={filters} />
@@ -128,6 +130,7 @@ export default async function AllJobsPage({
               stages: FUNDING_STAGES,
               sizes: COMPANY_SIZE_BANDS,
             }}
+            sorts={sorts}
           />
           <KeptSearches
             searches={searches.map((each) => ({
@@ -150,7 +153,7 @@ export default async function AllJobsPage({
           <div className={styles.count} aria-live="polite">
             <h2>{many(found.total, 'job')}</h2>
             {found.total > 0 ? (
-              <p>
+              <p className={phone.wide}>
                 at{' '}
                 {companyCount === 1
                   ? '1 company'
@@ -177,10 +180,7 @@ export default async function AllJobsPage({
                 },
               ]}
             />
-            <SortMenu
-              filters={filters}
-              options={JOB_SORTS.map((value) => ({ value, label: SORT_LABEL[value] }))}
-            />
+            <SortMenu filters={filters} options={sorts} />
             {kept && search !== kept.query ? (
               <UpdateSearch id={kept.id} name={kept.name} query={search} />
             ) : null}

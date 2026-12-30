@@ -37,7 +37,7 @@ export function WeekAhead({ today, marks }: { today: string; marks: DayMark[] })
   const days = daysFrom(today, 7);
   const isQuiet = !marks.some((mark) => days.includes(mark.day));
   return (
-    <section className={styles.week} aria-labelledby="week-title" data-testid="home-week">
+    <section className={styles.week} data-edge aria-labelledby="week-title" data-testid="home-week">
       <header>
         <h2 id="week-title">Your week</h2>
         <Link href="/offers">Calendar</Link>

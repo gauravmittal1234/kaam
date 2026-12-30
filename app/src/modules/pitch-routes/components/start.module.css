@@ -1,65 +1,38 @@
-/* The first step of a pitch: who it goes to, asked before it is written. */
-.start {
-  --pad: 32px;
-}
+/* The first step of a pitch: who writes it, and where it goes, before a word is written. */
 .column {
+  --pad: 32px;
   width: 100%;
   max-width: 720px;
   margin-inline: auto;
 }
-.steps {
-  list-style: none;
-  margin: 0;
-  padding: 20px var(--pad);
-  display: flex;
-  gap: 8px;
-  border-bottom: 1px solid var(--line);
-}
-.steps li {
-  flex: 1;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  color: var(--mute);
-  font: var(--t-label);
-}
-.steps li span {
-  display: grid;
-  place-items: center;
-  width: 24px;
-  height: 24px;
-  border-radius: 50%;
-  background: var(--sunken);
-  font: var(--t-small);
-  font-variant-numeric: tabular-nums;
-}
-.steps li[aria-current] {
-  color: var(--ink);
-}
-.steps li[aria-current] span {
-  background: var(--ind);
-  color: #fff;
+.quiet {
+  padding: 16px var(--pad);
+  border-top: 1px solid var(--line);
+  color: var(--ink2);
+  text-wrap: pretty;
 }
 .to {
   display: grid;
-  grid-template-columns: 48px minmax(0, 1fr);
-  gap: 16px;
-  padding: 28px var(--pad);
+  grid-template-columns: 36px minmax(0, 1fr);
+  gap: 12px;
+  padding: 20px var(--pad);
+}
+/* Where it stands under the choice of who writes. */
+div + .to {
+  border-top: 1px solid var(--line);
 }
 .icon {
   display: grid;
   place-items: center;
-  width: 48px;
-  height: 48px;
+  width: 36px;
+  height: 36px;
   border-radius: 50%;
   background: var(--ind-soft);
   color: var(--ind-press);
 }
 .to h2 {
-  margin: 2px 0 6px;
-  font: var(--t-page);
-  letter-spacing: -0.01em;
-  text-wrap: balance;
+  margin: 0 0 2px;
+  font: var(--t-row);
   overflow-wrap: anywhere;
 }
 .to p {
@@ -77,9 +50,6 @@
 }
 .to .state[data-open] {
   color: var(--green);
-}
-.to .state[data-quiet] {
-  color: var(--ind-press);
 }
 .others {
   list-style: none;
@@ -105,39 +75,40 @@
 .others a:hover {
   text-decoration: underline;
 }
-.go {
-  padding: 24px var(--pad) 28px;
-  border-top: 1px solid var(--line);
+/* The button stands at the foot of the window, also when the page is shorter than that. */
+@media (max-width: 960px) {
+  .column {
+    margin-bottom: -24px;
+  }
+  .column > div {
+    display: flex;
+    flex-direction: column;
+    min-height: calc(100dvh - var(--nav-h) - var(--foot-h) - 16px);
+  }
+  .column > div > [data-action-bar] {
+    margin-top: auto;
+  }
 }
 @media (max-width: 640px) {
-  .start {
+  .column > div {
+    min-height: calc(100dvh - var(--nav-h) - var(--foot-h) - 12px);
+  }
+  .column {
     --pad: 16px;
   }
-  .steps {
-    padding-block: 14px;
-  }
-  .steps li {
-    flex: none;
-    white-space: nowrap;
-  }
-  .steps li:not(:last-child) {
-    margin-right: auto;
-  }
-  .to {
-    grid-template-columns: 40px minmax(0, 1fr);
-    gap: 12px;
-    padding-block: 20px;
-  }
-  .icon {
-    width: 40px;
-    height: 40px;
-  }
-  .go {
-    padding-block: 20px;
+  .others:not([data-known]),
+  .others li:not([data-way='known']) {
+    display: none;
   }
   .others a {
     display: inline-block;
     padding-block: 10px;
     margin-block: -10px;
+  }
+  /* The job is the first of the white sections, not words on the ground. */
+  .column header {
+    margin: -16px -16px 0;
+    padding: 16px;
+    background: var(--surface);
   }
 }

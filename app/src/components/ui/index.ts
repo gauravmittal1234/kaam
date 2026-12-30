@@ -11,6 +11,7 @@ export {
   type ButtonVariant,
 } from './Button';
 export { Card, CardBody, CardHeader, CardSection, type CardHeaderProps } from './Card';
+export { Said, Short, Wide } from './Words';
 export { DotLine } from './DotLine';
 export { EmptyState, type EmptyStateProps } from './EmptyState';
 export {

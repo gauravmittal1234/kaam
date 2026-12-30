@@ -14,6 +14,9 @@ import {
   Icon,
   SelectField,
   TextAreaField,
+  ActionBar,
+  Short,
+  Wide,
 } from '@/components/ui';
 import {
   JOB_TYPES,
@@ -151,20 +154,20 @@ export function AddJob() {
 
   const needed = step.kind === 'need_text' ? step : null;
   return (
-    <Card>
-      <div ref={top} tabIndex={-1} className={styles.step}>
-        <CardBody>
-          <form
-            className={styles.form}
-            onSubmit={(event) => {
-              event.preventDefault();
-              if (!text.trim()) {
-                setError(needed ? 'Paste the text of the job.' : 'Paste a link or a job post.');
-                return;
-              }
-              read(text, needed?.link);
-            }}
-          >
+    <div ref={top} tabIndex={-1} className={styles.step}>
+      <form
+        className={styles.form}
+        onSubmit={(event) => {
+          event.preventDefault();
+          if (!text.trim()) {
+            setError(needed ? 'Paste the text of the job.' : 'Paste a link or a job post.');
+            return;
+          }
+          read(text, needed?.link);
+        }}
+      >
+        <Card data-edge>
+          <CardBody className={styles.form}>
             {needed ? (
               <p className={styles.needs} role="status" data-testid="need-text">
                 <Icon name="alert" size="sm" />
@@ -186,14 +189,22 @@ export function AddJob() {
                 }}
                 error={error}
                 hint={
-                  needed
-                    ? 'Select the whole job on the page, copy it and paste it here.'
-                    : 'From a careers page, a message or a post. For LinkedIn and Naukri, paste the text: they do not let other services read their jobs.'
+                  needed ? (
+                    'Select the whole job on the page, copy it and paste it here.'
+                  ) : (
+                    <>
+                      <Wide>
+                        From a careers page, a message or a post. For LinkedIn and Naukri, paste the
+                        text: they do not let other services read their jobs.
+                      </Wide>
+                      <Short>LinkedIn or Naukri? Paste the text.</Short>
+                    </>
+                  )
                 }
               />
             </div>
             {pending ? <Reading /> : null}
-            <div className={styles.acts}>
+            <div className={`${styles.acts} ${styles.deskActs}`}>
               <Button type="submit" variant="primary" busy={pending}>
                 Read the job
               </Button>
@@ -203,10 +214,20 @@ export function AddJob() {
                 </Button>
               ) : null}
             </div>
-          </form>
-        </CardBody>
-      </div>
-    </Card>
+          </CardBody>
+        </Card>
+        <ActionBar isPhoneOnly note="Only you see it.">
+          {needed ? (
+            <Button variant="quiet" onClick={startAgain} disabled={pending}>
+              Start again
+            </Button>
+          ) : null}
+          <Button type="submit" variant="primary" busy={pending}>
+            Read the job
+          </Button>
+        </ActionBar>
+      </form>
+    </div>
   );
 }
 

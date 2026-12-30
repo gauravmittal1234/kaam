@@ -13,8 +13,12 @@ import {
   Popover,
   Stack,
   type IconName,
+  Said,
+  Short,
   Tucked,
+  Wide,
 } from '@/components/ui';
+import phone from '@/components/ui/phone.module.css';
 import { writeDay } from '@/lib/india-time';
 import { shownName } from '@/lib/shown-name';
 import { SELF_SENT_TEXT } from '@/modules/pitch/types';
@@ -77,14 +81,11 @@ function Stepper({
   stage,
   openFollowUps,
   kept,
-  hasNext,
 }: {
   view: TrackerPitch;
   stage: TrackerStage;
   openFollowUps: number;
   kept: number;
-  /** Something here waits for the candidate. */
-  hasNext: boolean;
 }) {
   const replied =
     view.timeline.findLast((event) => event.kind === 'reply_received')?.occurredAt ??
@@ -114,7 +115,6 @@ function Stepper({
       backTo={view.backTo}
       openFollowUps={openFollowUps}
       kept={kept}
-      hasNext={hasNext}
     />
   );
 }
@@ -130,7 +130,8 @@ export interface ApplicationStep {
 interface NextUp {
   icon: IconName;
   title: string;
-  text: string;
+  /** What a phone leaves out stands in `Wide`: there the title says it. */
+  text: ReactNode;
   action?: { label: string; href: string; isMain: boolean };
   /** Nobody there is known by name: the ways on come from the page, as `ways`. */
   isAlone?: boolean;
@@ -143,16 +144,22 @@ interface NextUp {
   testId?: string;
 }
 
-const KEEP_TIME = 'Once a time is agreed, keep it here with Add.';
+const KEEP_TIME = <Wide> Once a time is agreed, keep it here with Add.</Wide>;
 
 /** Why no reply can be seen right now, with what to do about it. Null: Rolish can see them. */
 function blind(view: TrackerPitch, mail: MailStatus): Pick<NextUp, 'text' | 'action'> | null {
   if (mail.state === 'needs_reconnect' || mail.state === 'not_connected') {
     const isLost = mail.state === 'needs_reconnect';
     return {
-      text: `Your Gmail is not connected, so Rolish cannot see replies. Check your own inbox, and ${
-        isLost ? 'reconnect' : 'connect'
-      } Gmail to see new ones here.`,
+      text: (
+        <>
+          Your Gmail is not connected, so Rolish cannot see replies.
+          <Wide>
+            {' '}
+            Check your own inbox, and {isLost ? 'reconnect' : 'connect'} Gmail to see new ones here.
+          </Wide>
+        </>
+      ),
       action: {
         label: isLost ? 'Reconnect Gmail' : 'Connect Gmail',
         href: RECONNECT_PATH,
@@ -195,9 +202,17 @@ function standing(
     return {
       icon: 'info',
       title: isRefused ? 'The hiring team is not moving forward' : 'This application has ended',
-      text: isRefused
-        ? 'Thank you for the work you put into this one. Nothing more is needed from you, and what you sent stays here.'
-        : 'Nothing more goes out for it. What you sent and what came back stays here.',
+      text: isRefused ? (
+        <>
+          <Wide>Thank you for the work you put into this one. </Wide>
+          Nothing more is needed from you<Wide>, and what you sent stays here</Wide>.
+        </>
+      ) : (
+        <>
+          Nothing more goes out for it.
+          <Wide> What you sent and what came back stays here.</Wide>
+        </>
+      ),
       action: { label: 'See jobs that fit you', href: '/matches', isMain: false },
     };
   }
@@ -205,21 +220,37 @@ function standing(
     return {
       icon: 'star',
       title: 'You are marked as hired',
-      text: 'The hiring team marked this application as hired. Everything about it stays here.',
+      text: (
+        <>
+          <Wide>
+            The hiring team marked this application as hired. Everything about it stays here.
+          </Wide>
+        </>
+      ),
     };
   }
   if (view.stage === 'offer' && team?.stage === 'offer' && !hasOffer) {
     return {
       icon: 'star',
       title: 'You moved to the offer stage',
-      text: 'The figures are not on Rolish yet. When the hiring team adds them, you see them here.',
+      text: (
+        <>
+          The figures are not on Rolish yet.
+          <Wide> When the hiring team adds them, you see them here.</Wide>
+        </>
+      ),
     };
   }
   if (view.stage === 'interview' && team?.stage === 'interview' && !hasInterview) {
     return {
       icon: 'calendar',
       title: 'You moved to the interview stage',
-      text: 'We tell you when the hiring team suggests times or writes to you. If you agreed a time another way, add it here.',
+      text: (
+        <>
+          <Wide>We tell you when the hiring team suggests times or writes to you. </Wide>If you
+          agreed a time another way, add it here.
+        </>
+      ),
       adds: 'interview',
     };
   }
@@ -227,9 +258,11 @@ function standing(
     return {
       icon: 'star',
       title: 'You are talking about an offer',
-      text: hasOffer
-        ? 'The figures are below. Read what is fixed and what is not before you answer.'
-        : 'Add it to see what in it is fixed and what is not.',
+      text: hasOffer ? (
+        <Wide>The figures are below. Read what is fixed and what is not before you answer.</Wide>
+      ) : (
+        'Add it to see what in it is fixed and what is not.'
+      ),
       ...(hasOffer ? {} : { adds: 'offer' as const }),
     };
   }
@@ -237,9 +270,11 @@ function standing(
     return {
       icon: 'calendar',
       title: 'You are interviewing',
-      text: hasInterview
-        ? 'Your interviews are below, with how to join each one.'
-        : 'Add the time to keep it here and to prepare for it.',
+      text: hasInterview ? (
+        <Wide>Your interviews are below, with how to join each one.</Wide>
+      ) : (
+        'Add the time to keep it here and to prepare for it.'
+      ),
       ...(hasInterview ? {} : { adds: 'interview' as const }),
     };
   }
@@ -247,7 +282,12 @@ function standing(
     return {
       icon: 'star',
       title: 'You are shortlisted',
-      text: 'Nothing is needed from you now. We tell you when the hiring team suggests a time or writes to you.',
+      text: (
+        <>
+          Nothing is needed from you now.
+          <Wide> We tell you when the hiring team suggests a time or writes to you.</Wide>
+        </>
+      ),
       action: view.appliedAt
         ? { label: 'See what you sent', href: `/apply/${view.pitchId}`, isMain: false }
         : undefined,
@@ -258,7 +298,14 @@ function standing(
     return {
       icon: 'chat',
       title: `${shownName(view.companyName)} wrote to you`,
-      text: 'Your messages with the hiring team are kept on Rolish. Once a time is agreed, it shows here.',
+      text: (
+        <>
+          <Wide>
+            Your messages with the hiring team are kept on Rolish. Once a time is agreed, it shows
+            here.
+          </Wide>
+        </>
+      ),
       action: {
         label: 'Open the conversation',
         href: `/messages/hiring/${team.applicationId}`,
@@ -270,7 +317,14 @@ function standing(
     return {
       icon: 'send',
       title: 'You applied through Rolish',
-      text: `The hiring team has had this pitch since ${formatDay(view.appliedAt)}. No email went out, so there are no follow-ups or page views to show.`,
+      text: (
+        <>
+          <Wide>The hiring team has had this pitch since </Wide>
+          <Short>Sent </Short>
+          {formatDay(view.appliedAt)}.
+          <Wide> No email went out, so there are no follow-ups or page views to show.</Wide>
+        </>
+      ),
       action: { label: 'See what you sent', href: `/apply/${view.pitchId}`, isMain: false },
       testId: 'applied-on-rolish',
     };
@@ -279,7 +333,12 @@ function standing(
     return {
       icon: 'text',
       title: `You applied on ${view.applied?.site ?? 'another site'} on ${writeDay(view.selfSent.on)}`,
-      text: `A case study sent to the person who hires stands out from the applications there. When ${view.companyName} answers, press the stage above.`,
+      text: (
+        <Wide>
+          A case study sent to the person who hires stands out from the applications there. When{' '}
+          {view.companyName} answers, press the stage above.
+        </Wide>
+      ),
       action: {
         label: 'Write a case study',
         href: `/pitches/new?role=${view.roleId}`,
@@ -294,13 +353,25 @@ function standing(
       ? {
           icon: 'chat',
           title: `${shownName(view.companyName)} replied to you`,
-          text: 'You set this stage yourself. Once a time is agreed, add the interview.',
+          text: (
+            <>
+              <Wide>You set this stage yourself. </Wide>Once a time is agreed, add the interview.
+            </>
+          ),
           adds: 'interview',
         }
       : {
           icon: 'send',
           title: 'You sent this yourself',
-          text: `You sent it ${SELF_SENT_TEXT[via]} on ${writeDay(on)}. Rolish did not send it, so it plans no follow-ups and cannot see replies. When you hear back, press the stage above.`,
+          text: (
+            <>
+              <Wide>You sent it </Wide>
+              <Short>Sent </Short>
+              {SELF_SENT_TEXT[via]} on {writeDay(on)}. Rolish{' '}
+              <Wide>did not send it, so it plans no follow-ups and </Wide>cannot see replies.
+              <Wide> When you hear back, press the stage above.</Wide>
+            </>
+          ),
           testId: 'self-sent',
         };
   }
@@ -309,13 +380,21 @@ function standing(
       ? {
           icon: 'send',
           title: 'Not sent yet',
-          text: 'You approved this pitch, and it has not gone out. Open it to send it.',
+          text: (
+            <>
+              <Wide>You approved this pitch, and it has not gone out. Open it to send it.</Wide>
+            </>
+          ),
           action: { label: 'Open and send it', href: pitch, isMain: true },
         }
       : {
           icon: 'text',
           title: 'Not sent yet',
-          text: 'Read the pitch, change what you like, and send it when you are ready.',
+          text: (
+            <>
+              <Wide>Read the pitch, change what you like, and send it when you are ready.</Wide>
+            </>
+          ),
           action: { label: 'Read and send it', href: pitch, isMain: true },
         };
   }
@@ -323,7 +402,12 @@ function standing(
     return {
       icon: 'chat',
       title: `You heard back from ${shownName(view.companyName)}`,
-      text: 'You set this yourself, and no follow-up goes out. Once a time is agreed, add the interview.',
+      text: (
+        <>
+          <Wide>You set this yourself, and no follow-up goes out. </Wide>Once a time is agreed, add
+          the interview.
+        </>
+      ),
       adds: 'interview',
       testId: 'heard-elsewhere',
     };
@@ -333,7 +417,12 @@ function standing(
     return {
       icon: 'chat',
       title: `You answered ${shownName(view.companyName)}`,
-      text: unseen?.text ?? `It is their turn. We tell you when they write again. ${KEEP_TIME}`,
+      text: unseen?.text ?? (
+        <>
+          It is their turn.<Wide> We tell you when they write again.</Wide>
+          {KEEP_TIME}
+        </>
+      ),
       isTime: !unseen,
       action: unseen?.action ?? {
         label: 'Open the conversation',
@@ -346,9 +435,17 @@ function standing(
     return {
       icon: 'chat',
       title: `${shownName(view.companyName)} wrote back`,
-      text: view.needsAnswer
-        ? `Answer from the conversation. ${KEEP_TIME}`
-        : `Nothing is waiting for you. ${KEEP_TIME}`,
+      text: view.needsAnswer ? (
+        <>
+          <Wide>Answer from the conversation.</Wide>
+          {KEEP_TIME}
+        </>
+      ) : (
+        <>
+          Nothing is waiting for you.
+          {KEEP_TIME}
+        </>
+      ),
       isTime: true,
       action: { label: 'Open the conversation', href: conversation, isMain: view.needsAnswer },
     };
@@ -372,15 +469,33 @@ function standing(
   return {
     icon: 'clock',
     title: 'Waiting for a reply',
-    text: next
-      ? `If nobody answers, a follow-up to ${next.toName ?? next.toEmail} is ${
-          next.dueAt ? `due on ${formatDay(next.dueAt)}` : 'planned'
-        }. It goes only if you approve it.`
-      : !person
-        ? 'It went to a shared inbox, and no follow-up is planned. We tell you when someone answers. Meanwhile, somebody who works there can put in a word.'
-        : view.channelText
-          ? `We tell you when someone answers. No follow-up is planned, so if it stays quiet, write to ${person} on LinkedIn.`
-          : 'Nothing is needed from you. We tell you when someone answers.',
+    text: next ? (
+      <>
+        <Wide>If nobody answers, a</Wide>
+        <Short>A</Short> follow-up to {next.toName ?? next.toEmail} is{' '}
+        {next.dueAt ? `due on ${formatDay(next.dueAt)}` : 'planned'}. It goes only if you approve
+        it.
+      </>
+    ) : !person ? (
+      <>
+        Sent<Wide> to {team ? 'the hiring team on Rolish' : 'a shared inbox'}</Wide>
+        {view.sentAt ? (
+          <>
+            <Wide> on</Wide> {shortDay.format(view.sentAt)}
+          </>
+        ) : null}
+        .
+      </>
+    ) : view.channelText ? (
+      <>
+        <Wide>We tell you when someone answers. </Wide>No follow-up is planned
+        <Wide>, so if it stays quiet, write to {person} on LinkedIn</Wide>.
+      </>
+    ) : (
+      <>
+        <Wide>Nothing is needed from you. </Wide>We tell you when someone answers.
+      </>
+    ),
     isWriting: !next && Boolean(view.channelText && person),
     isAlone: !next && !person,
   };
@@ -779,6 +894,7 @@ export function TrackerDetail({
   aside,
   foot,
   after,
+  last,
   ways,
   logo,
   company,
@@ -812,6 +928,8 @@ export function TrackerDetail({
   foot?: ReactNode;
   /** One thing more, under where it stands. */
   after?: ReactNode;
+  /** At the end of the page: what is not about this application. */
+  last?: ReactNode;
 }) {
   const sent = view.sentAt !== null;
   const openFollowUps = view.followUps.filter((item) => OPEN.includes(item.status)).length;
@@ -833,7 +951,15 @@ export function TrackerDetail({
     view.channelText && !next.isWriting && !hasHeard({ ...view, stage }) ? (
       <TimelineItem icon="external">
         <div className={own.write}>
-          <h2>{person ? `Write to ${person} yourself` : 'Find the recruiter on LinkedIn'}</h2>
+          <h2>
+            {person ? (
+              `Write to ${person} yourself`
+            ) : (
+              <>
+                Find the recruiter<Said> on LinkedIn</Said>
+              </>
+            )}
+          </h2>
           <WriteElsewhere
             pitchId={view.pitchId}
             text={view.channelText}
@@ -862,8 +988,8 @@ export function TrackerDetail({
     .replace(/, (?=[^,]*$)/, ' and ')
     .replace(/^./, (letter) => letter.toUpperCase());
   return (
-    <Stack>
-      <div className={own.headRow}>
+    <Stack className={phone.sections}>
+      <div className={own.headRow} data-edge>
         <BackLink href="/tracker" label="Applications" />
         <div className={own.top}>
           <CompanyMark name={view.companyName} size="lg" logo={logo} />
@@ -919,6 +1045,7 @@ export function TrackerDetail({
       </div>
       <section
         className={own.hero}
+        data-edge
         aria-label="Where it stands"
         data-needs-you={step ? '' : undefined}
       >
@@ -927,7 +1054,6 @@ export function TrackerDetail({
           stage={stage}
           openFollowUps={openFollowUps}
           kept={interviews + offers}
-          hasNext={step !== null || next.action?.isMain === true}
         />
         <NextMove
           ways={ways}
@@ -941,8 +1067,10 @@ export function TrackerDetail({
       </section>
       {after}
       {hasNow ? (
-        <Card data-testid="now-and-next">
-          <CardHeader title="Now and next" />
+        <Card data-edge data-testid="now-and-next">
+          <div className={phone.wide}>
+            <CardHeader title="Now and next" />
+          </div>
           <ul className={`${own.timeline} ${own.now}`}>
             {children}
             {followUps && !isPast ? (
@@ -954,7 +1082,12 @@ export function TrackerDetail({
           </ul>
         </Card>
       ) : null}
-      <Card data-testid="timeline">
+      <Card
+        data-edge
+        data-testid="timeline"
+        // With nothing in it a phone leaves it out.
+        className={events.length === 0 && !(followUps && isPast) ? phone.wide : undefined}
+      >
         <CardHeader title="Timeline" />
         {events.length === 0 ? (
           <CardBody>
@@ -990,6 +1123,7 @@ export function TrackerDetail({
           <p className={own.nothing}>Nothing has happened yet. It starts when the pitch goes.</p>
         ) : null}
       </Card>
+      {last}
     </Stack>
   );
 }

@@ -60,6 +60,9 @@
   font: var(--t-body);
   color: var(--ink2);
 }
+.writerText {
+  text-wrap: pretty;
+}
 .writer b {
   font: var(--t-row);
   color: var(--ink);
@@ -71,20 +74,8 @@
 }
 
 /* ---- on the first step of a pitch ---- */
-.start {
-  display: grid;
-  gap: 20px;
-}
-.go {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 12px 20px;
-}
-.go > :not(button) {
-  flex: 1 1 260px;
-  font: var(--t-meta);
-  color: var(--mute);
+.choice {
+  padding: 24px 32px;
 }
 
 /* ---- waiting for it ---- */
@@ -364,11 +355,41 @@
   .writers {
     grid-template-columns: minmax(0, 1fr);
   }
-  .writer {
-    padding: 14px;
+  /* A choice is a list of rows with a tick at the end of the one that counts. */
+  .writers {
+    gap: 0;
   }
-  .go button {
-    width: 100%;
+  .writers legend {
+    margin: 0;
+    padding: 14px 16px 4px;
+    font: var(--t-label);
+    color: var(--mute);
+  }
+  .writers .writer.writer {
+    flex-direction: row-reverse;
+    justify-content: space-between;
+    padding: 14px 16px;
+    border: 0;
+    border-radius: 0;
+    background: none;
+    box-shadow: none;
+  }
+  .writer + .writer {
+    border-top: 1px solid var(--line);
+  }
+  .writers[data-folded] .writer:not(:has(input:checked)) :is(.writerText, .writerNote) {
+    display: none;
+  }
+  /* Why it cannot be chosen is always said. */
+  .writers[data-folded] .writer:has(input:disabled) .writerText {
+    display: block;
+  }
+  .writerNote,
+  .writerNote p {
+    font: var(--t-body);
+  }
+  .choice {
+    padding: 0;
   }
   .main {
     gap: 20px;

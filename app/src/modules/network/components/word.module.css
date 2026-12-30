@@ -178,6 +178,16 @@
   }
 }
 @media (max-width: 640px) {
+  .nobody {
+    flex-wrap: nowrap;
+    padding-block: 12px;
+  }
+  .nobody > div {
+    flex-basis: 0;
+  }
+  .nobody h2 {
+    font: var(--t-row);
+  }
   .ask,
   .board[data-small] .ask {
     padding: 24px 16px;

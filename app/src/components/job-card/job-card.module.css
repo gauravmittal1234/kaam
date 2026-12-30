@@ -378,7 +378,6 @@
     flex: 0 0 100%;
     max-width: 100%;
   }
-  .title,
   .lead,
   .reasons {
     text-wrap: balance;
@@ -395,7 +394,6 @@
       flex: 0 0 100%;
       max-width: 100%;
     }
-    .title,
     .lead,
     .reasons {
       text-wrap: balance;
@@ -459,7 +457,9 @@
       order: 2;
     }
     /* How it goes out stands over the button: beside it there is no room for the words. */
-    .job[data-look='card'] .last:has(.actions > :not([data-corner])) .status:has([data-route]) {
+    .job[data-look='card']
+      .last:has(.actions > :not([data-corner]))
+      .status:has([data-route], [data-quiet]) {
       order: 0;
       flex: 0 0 100%;
     }
@@ -472,43 +472,159 @@
     }
   }
 }
-/* A phone. The card is one press: it opens the job, and the step waits there, at the thumb. On
-   the card itself there is one thing to do, to keep it. */
+/* A phone. The job is one press: it opens, and the step waits there, at the thumb. A row says
+   what it is, who and where on one line, and the pay beside how well it fits. The rest is read
+   out here and seen on the job itself. */
 @media (max-width: 640px) {
-  /* A card that can be saved opens a page with its step on it. Any other card keeps its button. */
+  .job[data-look='card'] > .body {
+    padding: 14px 16px;
+  }
+  .title {
+    font: 600 16px/22px var(--body);
+    text-wrap: wrap;
+  }
+  .meta,
+  .meta[data-long] {
+    flex-wrap: nowrap;
+    font: var(--t-body);
+  }
+  /* One line, whatever the job says of itself: the parts give way together. */
+  .meta > span {
+    flex: 0 1 auto;
+    min-width: 3ch;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .meta[data-long] > span {
+    white-space: nowrap;
+  }
+  /* The checked domain of a company nobody has looked at is never cut. */
+  .meta:has(> .domain) {
+    flex-wrap: wrap;
+  }
+  .meta > .domain.domain {
+    flex: none;
+    max-width: 100%;
+    white-space: normal;
+  }
+  .meta > .name,
+  .meta[data-long] > .name {
+    flex: 0 1 auto;
+    max-width: 62%;
+    color: var(--mute);
+    font-weight: 400;
+  }
+  .meta[data-long] > .place {
+    white-space: nowrap;
+  }
+  .meta > .more:not(:has(b)),
+  .meta > .more > :not(b),
+  .noAmount,
+  .body:has(.fit) :is(.lead, .last) > :is(ul, .reasons) {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  /* What fits is not what the list is about where nothing has a verdict. */
+  .body :is(.lead, .last) [data-kind='fit'] {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .pay,
+  .per {
+    font-size: 14px;
+  }
+  .pay b {
+    font: 600 14px/24px var(--body);
+    letter-spacing: 0;
+  }
+  .fit {
+    height: 22px;
+    padding: 0 7px;
+    font: 600 14px/22px var(--body);
+  }
+  /* The colour is the word. Where the post says too little, the word stays. */
+  .fit:not([data-band='thin']) > .word {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .fit:not([data-band='thin'])::after {
+    content: 'fit';
+    content: 'fit' / '';
+  }
+  /* Nothing to see before it: the verdict starts the line. */
+  .first > .lead:not(:has(p:not(.noAmount))) {
+    position: absolute;
+  }
+  .first > .lead:not(:has(p:not(.noAmount))) ~ .fit {
+    margin-left: 0;
+  }
+  .job:not(:has(.track)) > .body:has(.fit) > .first {
+    grid-column: 2 / -1;
+    margin-top: 4px;
+  }
+
+  /* One that can be kept has its bookmark in the corner, and its step on its own page. */
   .job[data-look='card']:has([data-corner='icon'])
     .actions
     > :is(:not([data-corner]), [data-corner='icon'] ~ [data-corner='icon']) {
     display: none;
   }
-  .job[data-look='card'] > .body {
-    padding: 16px;
-  }
-  .job[data-look='card']:has([data-corner='icon']) .who {
-    padding-right: 36px;
+  .job[data-look='card']:has([data-corner='icon']) .title {
+    padding-right: 32px;
   }
   .job[data-look='card'] .actions > [data-corner='icon']:first-of-type,
   .job[data-look='card'] .actions > [data-corner='icon']:not([data-corner='icon'] ~ *) {
     position: absolute;
-    top: 6px;
-    right: 6px;
+    top: 4px;
+    right: 4px;
     margin: 0;
   }
-  .job[data-look='card'] .first {
-    margin-top: 12px;
-  }
-  .job[data-look='card'] .last .reasons {
-    flex: 1 1 auto;
-    width: auto;
-  }
-  .job[data-look='card'] .last .status:has([data-route]) {
+  .job[data-look='card'] .last .status:has([data-route], [data-quiet]) {
     display: none;
   }
-  .title {
-    font: 600 18px/24px var(--body);
+  /* Where it stands takes the place of the verdict: that choice is made. */
+  .job[data-look='card']:has([data-corner='icon']) > .body {
+    grid-template-columns: auto minmax(0, 1fr) auto;
   }
-  .job:not([data-look='card']) .title {
-    font: 600 16px/22px var(--body);
+  .job[data-look='card']:has([data-corner='icon']) .mark {
+    grid-row: 1 / span 2;
+  }
+  .job[data-look='card']:has([data-corner='icon']) .who {
+    grid-column: 2 / -1;
+  }
+  .job[data-look='card']:has([data-corner='icon']) > .body > .first {
+    grid-area: 2 / 2 / auto / -1;
+  }
+  .job[data-look='card']:has([data-corner='icon']) > .body > .last {
+    grid-area: 3 / 2 / auto / -1;
+  }
+  .job[data-look='card']:has([data-corner='icon']) > .body:has(.fit) > .last {
+    grid-area: 2 / 3;
+    margin-top: 4px;
+  }
+  .job[data-look='card']:has([data-corner='icon'])
+    > .body:has(.last > .status > :not([data-route], [data-quiet]))
+    > .first {
+    grid-column-end: 3;
+  }
+  .job[data-look='card']:has([data-corner='icon'])
+    > .body:has(.last > .status > :not([data-route], [data-quiet]))
+    > .first
+    > .fit {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
   }
 }
 /* The narrowest phones: a long amount in another currency still sits beside the verdict. */

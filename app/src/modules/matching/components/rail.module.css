@@ -99,6 +99,9 @@
   .rail[data-list] header {
     padding: 8px 16px;
   }
+  .rail > ol h2 {
+    font: 600 16px/22px var(--body);
+  }
 }
 @media (prefers-reduced-motion: reduce) {
   .rail > ol[data-arrived] > li {

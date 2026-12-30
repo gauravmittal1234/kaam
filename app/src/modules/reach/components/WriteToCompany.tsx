@@ -4,7 +4,18 @@ import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState, useTransition, type FormEvent } from 'react';
 import { searchCompaniesAction, writeToCompanyAction } from '@/app/actions/reach';
 import { Problem, reach } from '@/components/forms';
-import { Button, Card, CardBody, CompanyMark, Field, Icon, SelectField } from '@/components/ui';
+import {
+  Button,
+  Card,
+  CardBody,
+  CompanyMark,
+  Field,
+  Icon,
+  SelectField,
+  ActionBar,
+  Short,
+  Wide,
+} from '@/components/ui';
 import { shownName } from '@/lib/shown-name';
 import type { CompanyChoice } from '../types';
 import styles from './reach.module.css';
@@ -85,9 +96,9 @@ export function WriteToCompany({
   };
 
   return (
-    <Card>
-      <CardBody>
-        <form ref={form} className={styles.form} onSubmit={send} noValidate>
+    <form ref={form} className={styles.form} onSubmit={send} noValidate>
+      <Card data-edge>
+        <CardBody className={styles.form}>
           {chosen ? (
             <div className={styles.chosen} data-testid="chosen-company">
               <CompanyMark name={chosen.name} size="md" />
@@ -141,14 +152,22 @@ export function WriteToCompany({
                   {shown.length > 0 ? `${shown.length} companies found below` : ''}
                 </p>
               </div>
-              <div className={styles.pair}>
+              {/* A phone asks these once there is a name to ask them of. */}
+              <div
+                className={styles.pair}
+                data-idle={(asked.length < 2 && !missing.website) || undefined}
+              >
                 <Field
                   label="Company website"
                   name="website"
                   maxLength={300}
                   inputMode="url"
                   autoComplete="off"
-                  hint="Needed if it is not in the list. We read it to write your pitch."
+                  hint={
+                    <>
+                      Needed if it is not in the list.<Wide> We read it to write your pitch.</Wide>
+                    </>
+                  }
                   value={website}
                   error={missing.website}
                   onChange={(event) => {
@@ -159,7 +178,7 @@ export function WriteToCompany({
                 <SelectField
                   label="How big is it?"
                   name="size"
-                  hint="In a small company the founder gets it first."
+                  hint={<Wide>In a small company the founder gets it first.</Wide>}
                   value={size}
                   onChange={(event) => setSize(event.target.value)}
                 >
@@ -176,7 +195,13 @@ export function WriteToCompany({
             label="What work would you do there?"
             name="work"
             maxLength={100}
-            hint="A kind of work, such as “Operations manager”. It need not be a job they have."
+            hint={
+              <>
+                <Wide>A kind of work, such as</Wide>
+                <Short>Such as</Short> “Operations manager”.
+                <Wide> It need not be a job they have.</Wide>
+              </>
+            }
             value={work}
             error={missing.work}
             onChange={(event) => {
@@ -190,14 +215,19 @@ export function WriteToCompany({
               Opening the company’s website. This takes a few seconds.
             </p>
           ) : null}
-          <div className={styles.acts}>
+          <div className={`${styles.acts} ${styles.deskActs}`}>
             <Button type="submit" variant="primary" busy={pending}>
               Write the pitch
             </Button>
             <p className={styles.small}>Nothing is sent. You read it first.</p>
           </div>
-        </form>
-      </CardBody>
-    </Card>
+        </CardBody>
+      </Card>
+      <ActionBar isPhoneOnly note="Nothing is sent. You read it first.">
+        <Button type="submit" variant="primary" busy={pending}>
+          Write the pitch
+        </Button>
+      </ActionBar>
+    </form>
   );
 }

@@ -65,7 +65,12 @@ export function JobsRail({
   const canMove = !(ends.isStart && ends.isEnd);
 
   return (
-    <section className={styles.rail} data-list={isList || undefined} aria-label={title}>
+    <section
+      className={styles.rail}
+      data-list={isList || undefined}
+      data-edge={isList || undefined}
+      aria-label={title}
+    >
       <header>
         <div>
           <h2>{title}</h2>

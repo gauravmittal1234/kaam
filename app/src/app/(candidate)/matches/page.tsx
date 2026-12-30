@@ -1,7 +1,19 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { Suspense, type ReactNode } from 'react';
-import { ButtonLink, Card, EmptyState, Icon, Popover, Stack, TipSlot } from '@/components/ui';
+import {
+  ButtonLink,
+  Card,
+  EmptyState,
+  Icon,
+  Popover,
+  Short,
+  Stack,
+  TipSlot,
+  Tucked,
+  Wide,
+} from '@/components/ui';
+import phone from '@/components/ui/phone.module.css';
 import { requirePageUser } from '@/lib/auth';
 import { ENGAGEMENT_LABEL } from '@/lib/engagement';
 import { getCompanyLogos } from '@/modules/companies';
@@ -29,7 +41,6 @@ import {
   MatchesComputing,
   MatchRow,
   matchStyles,
-  MoreMenu,
   WidenButton,
 } from '@/modules/matching/components';
 import { filtersToQuery, formatDay } from '@/modules/matching/format';
@@ -80,7 +91,7 @@ export default async function MatchesPage({
     return (
       <Stack>
         <JobsHead current="for-you" actions={readiness.status === 'no_sync' ? null : waysIn} />
-        <Card>
+        <Card data-edge>
           {readiness.status === 'no_profile' ? (
             <EmptyState
               art="resume"
@@ -88,8 +99,10 @@ export default async function MatchesPage({
               tall
               action={<SetUpLink userId={user.id} />}
             >
-              Matches are worked out from a profile you have checked. Add your resume and confirm
-              what we read from it.
+              <Wide>
+                Matches are worked out from a profile you have checked. Add your resume and confirm
+                what we read from it.
+              </Wide>
             </EmptyState>
           ) : readiness.status === 'no_preferences' ? (
             <EmptyState
@@ -102,8 +115,10 @@ export default async function MatchesPage({
                 </ButtonLink>
               }
             >
-              Your profile is confirmed. Add the roles and places you would consider, and matches
-              will be worked out from them.
+              <Wide>
+                Your profile is confirmed. Add the roles and places you would consider, and matches
+                will be worked out from them.
+              </Wide>
             </EmptyState>
           ) : readiness.status === 'no_sync' ? (
             <EmptyState
@@ -112,8 +127,10 @@ export default async function MatchesPage({
               tall
               action={<div className={styles.offs}>{waysIn}</div>}
             >
-              Roles come from companies’ public job boards. None has been read so far. You can add a
-              job you found yourself, or write to a company you like.
+              <Wide>
+                Roles come from companies’ public job boards. None has been read so far. You can add
+                a job you found yourself, or write to a company you like.
+              </Wide>
             </EmptyState>
           ) : (
             <>
@@ -128,8 +145,12 @@ export default async function MatchesPage({
                   </ButtonLink>
                 }
               >
-                Every open role is being compared with your profile and preferences. This usually
-                takes under a minute, and this page looks again by itself.
+                <Wide>
+                  Every open role is being compared with your profile and preferences. This usually
+                  takes
+                </Wide>
+                <Short>Usually</Short> under a minute
+                <Wide>, and this page looks again by itself</Wide>.
               </EmptyState>
             </>
           )}
@@ -174,7 +195,9 @@ export default async function MatchesPage({
     : [];
   const isPick = (item: MatchListItem) => picks.some((pick) => pick.roleId === item.roleId);
   // One question at a time: while a tip is about to open here, this one waits for another visit.
-  const isAsked = picksChoice?.isAnswered === false && !(await hasTipAt(user, '/matches'));
+  // A phone shows no tips, so there it waits for nothing.
+  const isAsked = picksChoice?.isAnswered === false;
+  const isAfterTip = isAsked && (await hasTipAt(user, '/matches'));
   // They come first in the list they belong to, once.
   const jobs = [...picks, ...list.items.filter((item) => !isPick(item))];
   const items = [...jobs, ...closest];
@@ -252,7 +275,7 @@ export default async function MatchesPage({
 
   return (
     <MatchActionsProvider>
-      <Stack>
+      <Stack className={phone.sections}>
         <JobsHead
           current="for-you"
           subtitle={<span className={styles.wantsWide}>{wanted}</span>}
@@ -279,7 +302,7 @@ export default async function MatchesPage({
                 {filters.view === 'fits' && !isFiltered && list.counts.outside > 0 ? (
                   <CloseJobs userId={user.id} now={now} isMain />
                 ) : (
-                  <Card>
+                  <Card data-edge>
                     <NothingToShow
                       filters={filters}
                       isOn={isOn}
@@ -313,7 +336,7 @@ export default async function MatchesPage({
                   <ol className={matchStyles.cards} aria-label={`Jobs: ${list.total}`}>
                     {jobs.slice(0, ASK_AFTER).map((item) => row(item))}
                     {isAsked ? (
-                      <li>
+                      <li className={isAfterTip ? phone.phone : undefined}>
                         <MorningAsk />
                       </li>
                     ) : null}
@@ -348,16 +371,22 @@ export default async function MatchesPage({
               </nav>
             ) : null}
             {leaveOut.length > 0 && (filters.view === 'fits' || filters.view === 'outside') ? (
-              <p className={styles.elsewhere}>
+              <p className={`${styles.elsewhere} ${phone.wide}`}>
                 Jobs you applied to are in <Link href="/tracker">Applications</Link>.
               </p>
             ) : null}
-            <div className={styles.wantsPhone}>
-              <h2>You are looking for</h2>
-              {wanted}
-            </div>
+            <Link href="/preferences" className={styles.wantsPhone}>
+              <Icon name="sliders" />
+              <span>
+                <b>Preferences</b>
+                <span>
+                  {firstFew(wants.roleTitles, 1) || 'Any role'} in {firstFew(places, 1) || 'India'}
+                </span>
+              </span>
+              <Icon name="next" size="sm" />
+            </Link>
             <div className={styles.foot}>
-              <p>
+              <p className={phone.wide}>
                 {readiness.lastSyncAt
                   ? `Job boards last read ${formatDay(readiness.lastSyncAt)}.`
                   : 'No company job board has been read yet.'}
@@ -383,13 +412,10 @@ export default async function MatchesPage({
   );
 }
 
-/**
- * Jobs that no board gave us: one they found themselves, or a company that posted none. Two
- * buttons where there is room, and one "+" with both behind it on a phone.
- */
+/** Jobs that no board gave us: one they found themselves, or a company that posted none. */
 function WaysIn() {
-  const ways = (
-    <>
+  return (
+    <Tucked icon="plus" label="Add a job or write to a company">
       <ButtonLink href="/matches/add">
         <Icon name="plus" size="sm" />
         Add a job
@@ -398,17 +424,7 @@ function WaysIn() {
         <Icon name="edit" size="sm" />
         Write to a company
       </ButtonLink>
-    </>
-  );
-  return (
-    <>
-      <div className={styles.waysWide}>{ways}</div>
-      <div className={styles.waysPhone}>
-        <MoreMenu icon="plus" label="Add a job or write to a company">
-          {ways}
-        </MoreMenu>
-      </div>
-    </>
+    </Tucked>
   );
 }
 
@@ -611,28 +627,34 @@ function NothingToShow({
   if (view === 'saved') {
     return (
       <EmptyState art="nothing" title="Nothing saved yet">
-        Save a role from your matches to keep it here. A job you add yourself is kept here too.
+        <Wide>
+          Save a role from your matches to keep it here. A job you add yourself is kept here too.
+        </Wide>
       </EmptyState>
     );
   }
   if (view === 'dismissed') {
     return (
       <EmptyState art="nothing" title="Nothing here yet">
-        Roles you mark as not for you are kept here, and you can put them back.
+        <Wide>Roles you mark as not for you are kept here, and you can put them back.</Wide>
       </EmptyState>
     );
   }
   if (view === 'outside') {
     return (
       <EmptyState title="Nothing outside your preferences">
-        Every open role we compared fits the role, place and pay you asked for.
+        <Wide>Every open role we compared fits the role, place and pay you asked for.</Wide>
       </EmptyState>
     );
   }
   return (
     <EmptyState
       art="jobs"
-      title="No open role fits your preferences right now"
+      title={
+        <>
+          No <Wide>open </Wide>role fits<Wide> your preferences right now</Wide>
+        </>
+      }
       action={
         <div className={styles.offs}>
           <ButtonLink href="/preferences" variant="primary">
@@ -644,7 +666,7 @@ function NothingToShow({
         </div>
       }
     >
-      New roles are read from company job boards through the day. Check back later.
+      <Wide>New roles are read from company job boards through the day. Check back later.</Wide>
     </EmptyState>
   );
 }

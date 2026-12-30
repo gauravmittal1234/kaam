@@ -60,20 +60,20 @@
 .places a:focus-visible {
   outline-offset: -2px;
 }
-/* One block on a phone: the title, and the four places right under it. */
+/* On a phone the title is in the top bar, and the four places are the strip right under it. */
 @media (max-width: 640px) {
   .head {
-    gap: 0;
-    margin-bottom: -4px;
+    margin: -16px calc(-1 * var(--gutter)) 0;
   }
   .places {
     gap: 0;
     justify-content: space-between;
+    padding-inline: var(--gutter);
+    background: var(--surface);
+    border-color: var(--line);
   }
   .places a {
     min-height: 44px;
-    gap: 6px;
-    font-size: 13px;
   }
   .places a svg {
     display: none;
