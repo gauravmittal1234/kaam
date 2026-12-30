@@ -13,6 +13,7 @@ import {
   startPitchFromJobs,
   startPitchHere,
   closeRole,
+  nextPart,
 } from './helpers';
 import { closeSheet, openPanel, openSend } from './pitch-panels';
 
@@ -168,16 +169,18 @@ test('a hiring user checks their work email, posts a role, and a candidate finds
   await hiring.page.getByRole('link', { name: 'Post a role' }).first().click();
   const form = hiring.page.getByTestId('role-form');
   // Two things missing are two sentences, each named by the box it is about.
-  await form.getByRole('button', { name: 'Post role' }).click();
+  await form.getByRole('button', { name: isPhone(hiring.page) ? 'Next' : 'Post role' }).click();
   await expect(form.getByRole('alert').first().getByRole('listitem')).toHaveCount(2);
   await expect(form.getByLabel('Location')).toHaveAccessibleDescription(/Say where the role is/);
   await form.getByLabel('Role title').fill(title);
   await form.getByLabel('Where the work happens').selectOption('onsite');
   await form.getByLabel('Location').fill('Bengaluru');
-  await form.getByLabel('Description').fill(DESCRIPTION);
-  await form.getByLabel('Skills').fill('Payments, SQL, Pricing');
   await form.getByLabel('Experience from').fill('5');
   await form.getByLabel('Experience to').fill('9');
+  await nextPart(hiring.page);
+  await form.getByLabel('Description').fill(DESCRIPTION);
+  await form.getByLabel('Skills').fill('Payments, SQL, Pricing');
+  await nextPart(hiring.page);
   await expectNoSidewaysScroll(hiring.page);
   await form.getByRole('button', { name: 'Post role' }).click();
   // The development server builds the role's page the first time it opens.
@@ -725,10 +728,12 @@ test('a company its own hiring user added takes no applications until Rolish rev
   await form.getByLabel('Role title').fill(title);
   await form.getByLabel('Where the work happens').selectOption('onsite');
   await form.getByLabel('Location').fill('Bengaluru');
-  await form.getByLabel('Description').fill(DESCRIPTION);
-  await form.getByLabel('Skills').fill('Payments, SQL, Pricing');
   await form.getByLabel('Experience from').fill('5');
   await form.getByLabel('Experience to').fill('9');
+  await nextPart(owner.page);
+  await form.getByLabel('Description').fill(DESCRIPTION);
+  await form.getByLabel('Skills').fill('Payments, SQL, Pricing');
+  await nextPart(owner.page);
   await form.getByRole('button', { name: 'Post role' }).click();
   await expect(owner.page).toHaveURL(/\/hiring\/roles\/\d+\?posted=1$/);
   const roleId = new URL(owner.page.url()).pathname.split('/').pop() as string;
@@ -816,6 +821,11 @@ test('signing in with a work address is the check: only the rest is asked', asyn
 
   // What is typed right after a prompt is pressed lands behind it, whole.
   const role = page.getByTestId('role-form');
+  if (isPhone(page)) {
+    await role.getByLabel('Role title').fill('Berth planner');
+    await role.getByLabel('Location').fill('Kochi');
+    await nextPart(page);
+  }
   await role.getByRole('button', { name: /In the first six months/ }).click();
   await page.keyboard.type('run the planner.');
   await expect(role.getByLabel('Description')).toHaveValue(

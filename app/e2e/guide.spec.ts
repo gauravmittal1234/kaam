@@ -5,6 +5,7 @@ import {
   readSignInCode,
   seedMatches,
   signInAsNew,
+  nextPart,
 } from './helpers';
 
 /** What a newcomer is shown: the path to the first win, and one tip at a time. */
@@ -169,9 +170,11 @@ test('a new hiring manager is shown the way from the work email to a team', asyn
   await role.getByLabel('Role title').fill('Senior Product Manager, Guide');
   await role.getByLabel('Where the work happens').selectOption('onsite');
   await role.getByLabel('Location').fill('Bengaluru');
+  await nextPart(page);
   await role
     .getByLabel('Description')
     .fill('Run our payments ledger. Own the roadmap and talk to customers each week.');
+  await nextPart(page);
   await role.getByRole('button', { name: 'Post role' }).click();
   await expect(page).toHaveURL(/\/hiring\/roles\/\d+\?posted=1$/);
   // First that it is posted and why nobody can apply yet; the tip is for the next visit.

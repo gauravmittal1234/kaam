@@ -11,6 +11,7 @@ import {
   startPitchFromJobs,
   closeRole,
   openMore,
+  nextPart,
 } from './helpers';
 import { closeSheet, openPanel, sendPitchNow } from './pitch-panels';
 
@@ -424,12 +425,14 @@ test('contract work is posted, found, filtered and chosen, and its rate is never
   await form.getByLabel('Length of the contract (months)').fill('3');
   await form.getByLabel('Where the work happens').selectOption('onsite');
   await form.getByLabel('Location').fill('Bengaluru');
-  await form
-    .getByLabel('Description')
-    .fill('Move our merchants to the new ledger. SQL and pricing work each week.');
   await form.getByLabel('Pay is for').selectOption('day');
   await form.getByLabel('Pay from').fill('9000');
   await form.getByLabel('Pay to').fill('12000');
+  await nextPart(hiring);
+  await form
+    .getByLabel('Description')
+    .fill('Move our merchants to the new ledger. SQL and pricing work each week.');
+  await nextPart(hiring);
   await expectNoSidewaysScroll(hiring);
   await shot(hiring, 'contract-form');
   await form.getByRole('button', { name: 'Post role' }).click();

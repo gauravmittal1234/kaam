@@ -198,6 +198,18 @@ export async function closeRole(page: Page): Promise<void> {
   await expect(page.getByRole('button', { name: 'Reopen role' })).toBeVisible();
 }
 
+/** On a phone a new role is asked for one part a screen, and the button of the bar leads on. */
+export async function nextPart(page: Page): Promise<void> {
+  if (!isPhone(page)) return;
+  const form = page.getByTestId('role-form');
+  const now = Number(
+    /\d/.exec((await form.getByRole('img', { name: /^Part / }).getAttribute('aria-label')) ?? ''),
+  );
+  await expect(form.getByRole('button', { name: 'Post role' })).toHaveCount(0);
+  await form.getByRole('button', { name: 'Next', exact: true }).click();
+  await expect(form.getByRole('img', { name: `Part ${now + 1} of 3` })).toBeVisible();
+}
+
 /**
  * The end of a page whose main button is in a bar: the bar stands right on the menu, or at the
  * foot of the window, and what comes before it is not under it.

@@ -11,6 +11,7 @@ import {
   look,
   readSignInCode,
   signInAsNew,
+  nextPart,
 } from './helpers';
 
 const RESUME_TEXT = readFileSync(path.join(__dirname, 'fixtures/resume.txt'), 'utf8');
@@ -65,9 +66,6 @@ test('a role is kept while it is written, asked about when its pay is far apart,
   const form = hiring.getByTestId('role-form');
   await form.getByLabel('Role title').fill(title);
   await form.getByLabel('Location').fill('Pune');
-  await form
-    .getByLabel('Description')
-    .fill('Own the payouts tables that small merchants read every day.');
   await form.getByLabel('Pay from').fill('12');
   await form.getByLabel('Pay to').fill('180');
   await expect(form).toContainText('Draft kept');
@@ -82,11 +80,21 @@ test('a role is kept while it is written, asked about when its pay is far apart,
   await expectNoSidewaysScroll(hiring);
 
   // Fifteen times the bottom is asked about before anybody reads it.
-  await form.getByRole('button', { name: 'Post role' }).click();
+  if (!isPhone(hiring)) {
+    await form
+      .getByLabel('Description')
+      .fill('Own the payouts tables that small merchants read every day.');
+  }
+  await form.getByRole('button', { name: isPhone(hiring) ? 'Next' : 'Post role' }).click();
   await expect(form).toContainText('The top is 15 times the bottom.');
   await expect(hiring).toHaveURL(/\/hiring\/roles\/new$/);
   await form.getByRole('button', { name: 'Yes, up to ₹18 lakh' }).click();
   await expect(form.getByLabel('Pay to')).toHaveValue('18');
+  await nextPart(hiring);
+  await form
+    .getByLabel('Description')
+    .fill('Own the payouts tables that small merchants read every day.');
+  await nextPart(hiring);
   await form.getByRole('button', { name: 'Post role' }).click();
   await expect(hiring).toHaveURL(/\/hiring\/roles\/\d+\?posted=1$/, { timeout: 30_000 });
   const link = new URL(hiring.url()).pathname.replace('/hiring/roles/', '/matches/');
@@ -161,6 +169,15 @@ test('a role is kept while it is written, asked about when its pay is far apart,
 
   // A closed role is not hinted at, and neither is a number with none.
   await hiring.goto(`/hiring/roles/${roleId}`);
+  if (isPhone(hiring)) {
+    // Thinking again leaves the keyboard on the button of the menu, not at the top of the page.
+    const more = hiring.getByRole('button', { name: 'Edit or close this role', exact: true });
+    await more.click();
+    await hiring.getByRole('button', { name: 'Close role' }).click();
+    await expect(hiring.getByRole('alertdialog')).toBeVisible();
+    await hiring.keyboard.press('Escape');
+    await expect(more).toBeFocused();
+  }
   await closeRole(hiring);
   const stranger = await (
     await browser.newContext({ baseURL, viewport: page.viewportSize() })

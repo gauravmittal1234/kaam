@@ -10,6 +10,7 @@ import {
   readSignInCode,
   signInAsNew,
   startPitchHere,
+  nextPart,
 } from './helpers';
 
 /** A candidate chooses to be found, a team invites them unseen, and a yes opens the talk. */
@@ -83,8 +84,10 @@ test('a candidate chooses to be found, a team invites them without a name, and a
   await form.getByLabel('Role title').fill(title);
   await form.getByLabel('Where the work happens').selectOption('onsite');
   await form.getByLabel('Location').fill('Bengaluru');
+  await nextPart(team);
   await form.getByLabel('Description').fill('Own how small shops get their money the same day.');
   await form.getByLabel('Skills').fill('Payments, SQL, Pricing');
+  await nextPart(team);
   await form.getByRole('button', { name: 'Post role' }).click();
   await expect(team).toHaveURL(/\/hiring\/roles\/\d+\?posted=1$/, { timeout: 30_000 });
   const roleId = new URL(team.url()).pathname.split('/').pop() as string;
@@ -174,7 +177,9 @@ test('a candidate chooses to be found, a team invites them without a name, and a
   await team.goto('/hiring/roles/new');
   await form.getByLabel('Role title').fill(long);
   await form.getByLabel('Location').fill('Pune');
+  await nextPart(team);
   await form.getByLabel('Description').fill('Keep the money of small shops moving every hour.');
+  await nextPart(team);
   if (isPhone(team)) await expectBarAtTheEnd(team);
   await form.getByRole('button', { name: 'Post role' }).click();
   await expect(team).toHaveURL(/\/hiring\/roles\/\d+\?posted=1$/, { timeout: 30_000 });
@@ -222,8 +227,10 @@ test('a role asks a question, the candidate answers it from their profile, and t
   await form.getByLabel('Role title').fill(title);
   await form.getByLabel('Where the work happens').selectOption('onsite');
   await form.getByLabel('Location').fill('Bengaluru');
+  await nextPart(team);
   await form.getByLabel('Description').fill(POSTING);
   await form.getByLabel('Skills').fill('Payments, SQL');
+  await nextPart(team);
   // What may not be asked is refused, with the reason.
   if (isPhone(team)) await form.getByRole('button', { name: 'Add questions' }).click();
   await form.getByRole('button', { name: 'Write your own' }).click();
