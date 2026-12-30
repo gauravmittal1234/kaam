@@ -400,6 +400,7 @@ const LARGE: [
   ['Amazon', 'amazon.com', 'amazon', 'www.amazon.jobs'],
   ['Asian Paints', 'asianpaints.com', 'successfactors', 'careers.asianpaints.com'],
   ['Cipla', 'cipla.com', 'successfactors', 'careers.cipla.com'],
+  ['Cognizant', 'cognizant.com', 'cognizant', 'careers.cognizant.com', SERVICES],
   ['HCLTech', 'hcltech.com', 'successfactors', 'careers.hcltech.com', SERVICES],
   ['Wipro', 'wipro.com', 'successfactors', 'careers.wipro.com', SERVICES],
   [

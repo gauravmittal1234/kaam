@@ -9,6 +9,7 @@ import {
 } from '@/ports/job-feed';
 import { readAmazon } from './amazon';
 import { readAshbyBoard } from './ashby';
+import { readCognizant } from './cognizant';
 import { readGreenhouseBoard } from './greenhouse';
 import { realSleep, type FetchFeedOptions } from './http';
 import { readLeverBoard } from './lever';
@@ -46,6 +47,7 @@ const READERS: Record<JobFeedProvider, Reader> = {
   successfactors: readSuccessFactorsSite,
   oracle: readOracleSite,
   amazon: readAmazon,
+  cognizant: readCognizant,
 };
 
 /**

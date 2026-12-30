@@ -42,6 +42,12 @@ export const JOB_BOARDS = {
     address: () => 'https://www.amazon.jobs/',
     isOptional: true,
   },
+  /** One employer, as above. */
+  cognizant: {
+    name: 'Cognizant Careers',
+    address: () => 'https://careers.cognizant.com/india-en/jobs/',
+    isOptional: true,
+  },
 } satisfies Record<string, BoardSystem>;
 
 export type JobBoard = keyof typeof JOB_BOARDS;
