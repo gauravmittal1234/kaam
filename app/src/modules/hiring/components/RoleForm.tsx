@@ -656,6 +656,7 @@ export function RoleForm({
             aria-required
             error={wrong.description}
             placeholder="What will they make better in the first six months?"
+            hint={<span className={phone.wide}>Candidates see it exactly as typed.</span>}
           />
           <div id={`${id}-skills`}>
             <TagInput

@@ -195,13 +195,11 @@ export function VerifyForm({
           <span>
             <Icon name="check" />
           </span>
-          <p>
-            <span className={phone.wide}>
-              Your work email is checked: you signed in with a code sent to <b>{known.email}</b>.
-            </span>
-            <span className={phone.phone}>
-              <b>{known.email}</b> is checked.
-            </span>
+          <p className={phone.wide}>
+            Your work email is checked: you signed in with a code sent to <b>{known.email}</b>.
+          </p>
+          <p className={phone.phone}>
+            <b>{known.email}</b> is checked.
           </p>
         </div>
         {who}

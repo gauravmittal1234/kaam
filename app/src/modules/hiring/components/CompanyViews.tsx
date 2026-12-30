@@ -528,7 +528,13 @@ function CompanySite({
           {website ? '. ' : null}
           {hasLogo
             ? 'The logo candidates see was read from there.'
-            : `Rolish reads your logo from your website${isReviewed ? '' : ' once your company is checked'}. Until one is found, candidates see the first letter of your name.`}
+            : `Rolish reads your logo from your website${isReviewed ? '' : ' once your company is checked'}.`}
+          {hasLogo ? null : (
+            <span className={phone.wide}>
+              {' '}
+              Until one is found, candidates see the first letter of your name.
+            </span>
+          )}
         </p>
       </div>
       {!website && domain ? <AddWebsite domain={domain} /> : null}

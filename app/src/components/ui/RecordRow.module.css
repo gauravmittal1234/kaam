@@ -206,3 +206,10 @@ a.title:focus-visible::after {
     padding: 4px;
   }
 }
+
+/* One line under the title on a phone, as every list there. */
+@media (max-width: 640px) {
+  .detail {
+    -webkit-line-clamp: 1;
+  }
+}

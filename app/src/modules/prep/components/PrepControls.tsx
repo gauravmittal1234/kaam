@@ -19,6 +19,7 @@ import {
   type ButtonVariant,
 } from '@/components/ui';
 import { LIMITS, PREPS_PER_DAY, type PrepSummary } from '../types';
+import phone from '@/components/ui/phone.module.css';
 import own from './prep.module.css';
 
 const value = (form: FormData, name: string) => String(form.get(name) ?? '');
@@ -49,6 +50,7 @@ export function PrepareForRoleButton({
   return (
     <>
       <Button
+        aria-label={`Prepare for the interview for ${roleTitle}`}
         size={size}
         variant={variant}
         busy={pending}
@@ -59,7 +61,8 @@ export function PrepareForRoleButton({
           )
         }
       >
-        Prepare for the interview<span className="visually-hidden"> for {roleTitle}</span>
+        <span className={phone.wide}>Prepare for the interview</span>
+        <span className={phone.phone}>Prepare</span>
       </Button>
       <Problem error={error} />
     </>

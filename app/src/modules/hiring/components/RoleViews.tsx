@@ -693,7 +693,14 @@ export function RoleDetailView({
               icon="people"
               title={isWaiting && !isJustPosted ? IN_REVIEW.title : 'Nobody has applied yet'}
               headingLevel={3}
-              action={step ? <ButtonLink href={step.href}>{step.label}</ButtonLink> : undefined}
+              action={
+                step ? (
+                  <ButtonLink href={step.href} aria-label={`${step.label}: ${role.title}`}>
+                    <span className={phone.wide}>{step.label}</span>
+                    <span className={phone.phone}>{step.short}</span>
+                  </ButtonLink>
+                ) : undefined
+              }
             >
               {!role.isOpen
                 ? 'Reopen the role for candidates to find it again.'

@@ -53,7 +53,7 @@
   flex: none;
 }
 @media (max-width: 960px) {
-  .title h1 {
+  .title > :is(h1, p) {
     font: var(--t-page);
   }
   .badge {
@@ -89,5 +89,16 @@
   .title > header h1 {
     font: 600 20px/28px var(--disp);
     letter-spacing: -0.01em;
+  }
+}
+@media (min-width: 641px) and (max-width: 960px) {
+  .title > header h1 {
+    font: var(--t-page);
+  }
+}
+/* A list has one line under the name on a phone, as every list there. */
+@media (max-width: 640px) {
+  .title > header h1 {
+    margin: 0;
   }
 }

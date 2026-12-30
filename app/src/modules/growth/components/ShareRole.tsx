@@ -131,7 +131,11 @@ export function ShareRole({
             </Button>
           </li>
         </ol>
-        <div className={styles.brought}>
+        <div
+          className={`${styles.brought} ${
+            opened === 0 && counts.every((one) => one.applied === 0) ? phone.wide : ''
+          }`}
+        >
           <h3>Who it brought</h3>
           {opened === 0 && counts.every((one) => one.applied === 0) ? (
             <p>
