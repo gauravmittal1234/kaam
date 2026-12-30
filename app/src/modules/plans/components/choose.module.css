@@ -1,155 +1,161 @@
-/* Free stands on the ground; the two passes are the things that can be picked up. */
-.plans {
-  display: grid;
-  grid-template-columns: minmax(0, 9fr) minmax(0, 11fr) minmax(0, 11fr);
-  gap: 20px;
+/* The ground of the sign-in page: free is said on it, and the two passes float over it. */
+.back {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 32px;
+  font: var(--t-label);
+  color: var(--ink2);
 }
-.free,
-.pass {
-  display: grid;
-  grid-template-rows: auto auto 1fr auto;
-  min-width: 0;
+.back:hover {
+  color: var(--ink);
 }
-.free {
-  padding: 24px 12px 24px 4px;
+.running {
+  color: var(--ink2);
 }
-.pass {
-  border: 1px solid var(--line2);
-  border-radius: 24px;
-  background: var(--surface);
-  overflow: hidden;
-}
-.pass > :last-child {
-  width: auto;
-  margin: 8px 24px 24px;
-}
-.plans header {
+.stage {
   position: relative;
   isolation: isolate;
-  display: flex;
-  flex-direction: column;
-  min-height: 176px;
-}
-.pass header {
-  padding: 24px;
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr) minmax(0, 1fr);
+  align-items: start;
+  gap: 20px;
+  padding: 40px 40px 48px;
+  border-radius: 28px;
   background: var(--ind);
   color: #fff;
   overflow: hidden;
 }
-.pass header::before,
-.pass header::after {
+.stage::before,
+.stage::after {
   content: '';
   position: absolute;
   z-index: -1;
 }
-.pass header::before {
-  top: -40px;
-  left: -48px;
-  width: 64%;
-  height: 104px;
+.stage::before {
+  top: 0;
+  left: 0;
+  width: 54%;
+  height: 52%;
   border-radius: 0 999px 999px 0;
   background: var(--ind-deep);
 }
-.pass header::after {
+.stage::after {
   right: 0;
   bottom: 0;
-  width: 64px;
+  width: 280px;
   aspect-ratio: 1;
   border-radius: 100% 0 0;
   background: var(--mar);
 }
-/* The longer one: the same shapes, larger and the other way round. */
-.pass[data-long] header {
-  background: var(--ind-deep);
+.stage ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
 }
-.pass[data-long] header::before {
-  background: var(--ind);
-  width: 78%;
+.start {
+  align-self: stretch;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 40px;
 }
-.pass[data-long] header::after {
-  width: 104px;
+.start h1 {
+  max-width: 10ch;
+  font: 600 36px/44px var(--disp);
+  letter-spacing: -0.03em;
 }
-.plans h2 {
+.start h2 {
+  font: var(--t-section);
+}
+.start ul {
+  margin: 12px 0;
+}
+.start li {
+  display: grid;
+  grid-template-columns: 56px minmax(0, 1fr);
+  align-items: baseline;
+}
+.start li b {
+  font: 600 24px/36px var(--disp);
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+.start section > p {
+  color: var(--ind-band);
+}
+.pass {
+  padding: 24px;
+  border-radius: 20px;
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: 0 20px 48px rgb(17 19 41 / 0.28);
+}
+/* The longer one stands a step lower, as the cards on the sign-in page do. */
+.pass + .pass {
+  margin-top: 32px;
+}
+.pass h2 {
   font: var(--t-section);
 }
 .price {
-  margin-top: auto;
+  display: block;
+  margin-top: 16px;
   font: 600 36px/44px var(--disp);
   letter-spacing: -0.03em;
   font-variant-numeric: tabular-nums;
 }
-.plans header p {
-  max-width: 24ch;
-  min-height: 40px;
-}
-.free header {
-  min-height: 152px;
-  padding-bottom: 24px;
-}
-.plans h3 {
-  padding: 20px 24px 0;
+.pass header p,
+.once {
   font: var(--t-meta);
   color: var(--mute);
 }
-.free h3 {
-  padding: 20px 0 0;
-  border-top: 2px solid var(--ink);
+.pass ul {
+  margin: 20px 0 16px;
 }
-.free header p {
-  color: var(--mute);
-}
-.gives {
-  list-style: none;
-  margin: 0;
-  padding: 4px 24px 12px;
-}
-.free .gives {
-  padding: 4px 0 12px;
-}
-.gives li {
+.pass li {
   display: grid;
-  grid-template-columns: 92px minmax(0, 1fr);
+  grid-template-columns: 80px minmax(0, 1fr);
   align-items: center;
-  min-height: 60px;
-}
-.free .gives li {
-  grid-template-columns: 52px minmax(0, 1fr);
-}
-.gives li + li {
+  min-height: 48px;
   border-top: 1px solid var(--line);
 }
-.free .gives li + li {
-  border-color: var(--line2);
-}
-.gives b {
-  font: 600 28px/36px var(--disp);
+.pass li b {
+  font: 600 24px/32px var(--disp);
   letter-spacing: -0.02em;
   font-variant-numeric: tabular-nums;
-}
-.pass .gives b {
   color: var(--ind);
 }
-.gives span {
+.pass li span {
   font: var(--t-label);
 }
-.have {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  min-height: 44px;
-  margin: 8px 0 0;
+.later {
   font: var(--t-label);
 }
-.have svg {
-  color: var(--green);
-}
-.fine {
-  color: var(--ink2);
+.once {
+  margin-top: 12px;
 }
 
 /* ---- always free ---- */
 .always {
-  padding: 24px 0 8px;
+  position: relative;
+  isolation: isolate;
+  padding: 32px 40px 36px;
+  border-radius: 28px;
+  background: var(--ink);
+  color: #fff;
+  overflow: hidden;
+}
+.always::after {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  top: 0;
+  right: 0;
+  width: 160px;
+  aspect-ratio: 1;
+  border-radius: 0 0 0 100%;
+  background: #23264a;
 }
 .always > h2 {
   font: 600 24px/32px var(--disp);
@@ -157,76 +163,86 @@
 }
 .always > ul {
   list-style: none;
-  margin: 16px 0 0;
+  margin: 20px 0 0;
   padding: 0;
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
-  gap: 0 48px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 20px 40px;
 }
-.always li {
-  padding: 14px 0;
-  border-top: 1px solid var(--line2);
+.always > ul[data-count='4'] {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
 }
 .always h3 {
   font: var(--t-row);
 }
 .always li p {
-  color: var(--mute);
+  color: var(--ind-band);
 }
 
-@media (max-width: 960px) {
-  .plans {
+@media (max-width: 1080px) {
+  .stage {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+  .start {
+    grid-column: 1 / -1;
+  }
+  .start h1 {
+    max-width: none;
+  }
+  .always > ul,
+  .always > ul[data-count='4'] {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+@media (max-width: 640px) {
+  .stage {
     grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+    padding: 24px 16px;
+    border-radius: 24px;
   }
-  .free {
-    padding: 0;
+  /* As tall as the words on it, however many lines they take. */
+  .stage::before {
+    display: none;
   }
-  .pass header {
-    min-height: 0;
+  .start::before {
+    content: '';
+    position: absolute;
+    z-index: -1;
+    inset: -24px 8% -4px -16px;
+    border-radius: 0 999px 999px 0;
+    background: var(--ind-deep);
   }
-  .free header {
-    min-height: 0;
-    padding: 8px 0 12px;
+  .start {
+    position: relative;
+    gap: 28px;
+    padding: 0 4px 8px;
   }
-  .plans header p {
-    min-height: 0;
-    max-width: 30ch;
+  .start h1 {
+    font-size: 32px;
+    line-height: 40px;
   }
-  .price {
-    margin-top: 12px;
-  }
-  .pass header {
-    padding: 20px;
-  }
-  /* What is free is known already: two and two, in small. */
-  .plans h3 {
-    padding: 16px 20px 0;
-  }
-  .free h3 {
-    padding: 12px 0 0;
-  }
-  .free .gives {
+  .start ul {
     display: grid;
     grid-template-columns: 1fr 1fr;
-    gap: 0 16px;
+    gap: 0 12px;
   }
-  .free .gives li,
-  .free .gives li + li {
-    grid-template-columns: 40px minmax(0, 1fr);
-    min-height: 48px;
-    border: 0;
+  .start li {
+    grid-template-columns: 36px minmax(0, 1fr);
   }
-  .free .gives b {
-    font-size: 24px;
-    line-height: 32px;
+  .pass {
+    padding: 20px;
   }
-  .gives {
-    padding: 8px 20px;
+  .pass + .pass {
+    margin-top: 0;
   }
-  .gives li {
-    min-height: 56px;
+  .always {
+    padding: 24px 20px;
+    border-radius: 24px;
   }
-  .pass > :last-child {
-    margin: 4px 20px 20px;
+  .always > ul,
+  .always > ul[data-count='4'] {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 14px;
   }
 }

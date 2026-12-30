@@ -144,7 +144,7 @@ function ProblemLine({ problem }: { problem: PaymentProblem }) {
         {tries === 1 ? 'Seen once' : `Seen ${tries} times`}, last {formatWhen(lastSeenAt)}
       </Cell>
       <Cell>{formatWhen(firstSeenAt)}</Cell>
-      <Cell>
+      <Cell kind="actions">
         {isPass ? (
           <DecisionForm
             action={retryPaymentAction}

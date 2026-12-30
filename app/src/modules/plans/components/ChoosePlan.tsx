@@ -1,5 +1,6 @@
+import Link from 'next/link';
 import type { ReactNode } from 'react';
-import { Icon, PageHeader, Stack } from '@/components/ui';
+import { Icon, Stack } from '@/components/ui';
 import type { PaymentsMode } from '@/lib/payments-mode';
 import { isRunning, runningPass } from '../page';
 import type { PassRow } from '../passes';
@@ -46,22 +47,22 @@ export function ChoosePlan({
   const running = runningPass(passes, now);
   return (
     <Stack>
-      <PageHeader
-        title={audience === 'hiring' ? 'Choose a plan for your team' : 'Choose a plan'}
-        subtitle={
-          running
-            ? `The ${planName(running)} is on until the end of ${lastDayOf(running)}. Another pass is added after it.`
-            : undefined
-        }
-        back={
-          work
-            ? { href: work.href, label: 'Back to what you were doing' }
-            : {
-                href: plansHome(audience),
-                label: audience === 'hiring' ? 'Your team’s plan' : 'Your plan',
-              }
-        }
-      />
+      <div>
+        <Link className={choose.back} href={work?.href ?? plansHome(audience)}>
+          <Icon name="back" size="sm" />
+          {work
+            ? 'Back to what you were doing'
+            : audience === 'hiring'
+              ? 'Your team’s plan'
+              : 'Your plan'}
+        </Link>
+        {running ? (
+          <p className={choose.running}>
+            The {planName(running)} is on until the end of {lastDayOf(running)}. Another pass is
+            added after it.
+          </p>
+        ) : null}
+      </div>
       {note ? (
         <p className={styles.test} role="note">
           <Icon name="info" size="sm" />
@@ -93,7 +94,7 @@ export function ChoosePlan({
       />
       <section className={choose.always} aria-labelledby="always-free">
         <h2 id="always-free">Never paid for</h2>
-        <ul>
+        <ul data-count={ALWAYS_FREE[audience].length}>
           {ALWAYS_FREE[audience].map(({ title, text }) => (
             <li key={title}>
               <h3>{title}</h3>

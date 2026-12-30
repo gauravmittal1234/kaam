@@ -113,7 +113,8 @@
 }
 @media (max-width: 640px) {
   .card {
-    min-height: 232px;
+    gap: 36px;
+    min-height: 248px;
     padding: 20px;
   }
   .card::after {

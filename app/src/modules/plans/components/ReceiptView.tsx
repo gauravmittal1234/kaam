@@ -2,7 +2,16 @@ import { ButtonLink, Card, Icon, PageHeader, Stack, SuccessMark } from '@/compon
 import { indiaDate, writeDay, writeMoment } from '@/lib/india-time';
 import type { ActionResult } from '@/app/actions/as-candidate';
 import type { PassResult, PassRow } from '../passes';
-import { choosePath, countOf, FEATURES, plansHome, REFUND_LINE, TAX_LINE, workAt } from '../plans';
+import {
+  choosePath,
+  countOf,
+  FEATURES,
+  plansHome,
+  REFUND_DAYS,
+  REFUND_LINE,
+  TAX_LINE,
+  workAt,
+} from '../plans';
 import { formatRupees, lastDayOf, listOf, planName } from '../words';
 import { PassCard } from './PassCard';
 import { StateBadge } from './YourPlan';
@@ -43,6 +52,9 @@ export function ReceiptView({
     feature,
     count: pass.extras[feature.key] ?? 0,
   }));
+  const isPastRule =
+    Object.values(used).some((count) => count > 0) ||
+    (pass.paidAt !== null && now.getTime() - pass.paidAt.getTime() > REFUND_DAYS * 86_400_000);
   return (
     <div className={styles.receiptPage}>
       <Stack>
@@ -175,6 +187,9 @@ export function ReceiptView({
             ) : (
               <>
                 <p>{REFUND_LINE}</p>
+                {isPastRule ? (
+                  <p>This one no longer fits that. You can still ask, and a person decides.</p>
+                ) : null}
                 <AskRefund passId={pass.id} ask={askRefund} />
               </>
             )}

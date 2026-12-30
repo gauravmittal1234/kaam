@@ -60,32 +60,28 @@ export function Planner(props: PlannerProps) {
   const answer = whatCovers(audience, need);
   return (
     <>
-      <div className={choose.plans} data-testid="plans">
-        <section className={choose.free} aria-labelledby="plan-free">
-          <header>
-            <h2 id="plan-free">Free</h2>
-            <b className={choose.price}>₹0</b>
-            <p>No end date</p>
-          </header>
-          <h3>Each month</h3>
-          <ul className={choose.gives}>
-            {features.map((feature) => (
-              <li key={feature.key}>
-                <b>{feature.freePerMonth}</b>
-                <span>{feature.freePerMonth === 1 ? feature.one : feature.many}</span>
-              </li>
-            ))}
-          </ul>
-          <p className={choose.have}>
-            <Icon name="check" size="sm" />
-            You always have this
-          </p>
-        </section>
-        {plans.map((plan, index) => (
+      <div className={choose.stage} data-testid="plans">
+        <div className={choose.start}>
+          <h1>
+            {audience === 'hiring' ? 'Hire for free.' : 'Start free.'} Pay once when you need more.
+          </h1>
+          <section aria-labelledby="plan-free">
+            <h2 id="plan-free">Free, with no end date</h2>
+            <ul>
+              {features.map((feature) => (
+                <li key={feature.key}>
+                  <b>{feature.freePerMonth}</b>
+                  <span>{feature.freePerMonth === 1 ? feature.one : feature.many}</span>
+                </li>
+              ))}
+            </ul>
+            <p>New each month. A pass comes on top.</p>
+          </section>
+        </div>
+        {plans.map((plan) => (
           <section
             key={plan.key}
             className={choose.pass}
-            data-long={index > 0 ? '' : undefined}
             aria-labelledby={plan.key}
             data-testid={plan.key}
           >
@@ -94,8 +90,7 @@ export function Planner(props: PlannerProps) {
               <b className={choose.price}>{formatRupees(plan.pricePaise)}</b>
               <p>{payingOf(plan)}</p>
             </header>
-            <h3>On top of free, for any of the {plan.days} days</h3>
-            <ul className={choose.gives}>
+            <ul>
               {features.map((feature) => (
                 <li key={feature.key}>
                   <b>+{plan.extras[feature.key] ?? 0}</b>
@@ -108,14 +103,12 @@ export function Planner(props: PlannerProps) {
                 Choose this one<span className="visually-hidden">: {plan.name}</span>
               </Button>
             ) : (
-              <p className={choose.have}>Not on sale yet</p>
+              <p className={choose.later}>Not on sale yet</p>
             )}
+            <p className={choose.once}>Use them on any of the {plan.days} days. It never renews.</p>
           </section>
         ))}
       </div>
-      <p className={choose.fine}>
-        A pass is added to what is free. You pay once: it never renews, and it ends by itself.
-      </p>
 
       <Card className={styles.planner} data-testid="planner">
         <div className={styles.ask}>
@@ -146,8 +139,8 @@ export function Planner(props: PlannerProps) {
 
 const payingOf = ({ days, pricePaise }: Plan): string =>
   days > 30
-    ? `Once, for ${days} days. About ${formatRupees(Math.round((pricePaise * 30) / days / 100) * 100)} for each 30`
-    : `Once, for ${days} days`;
+    ? `Once. About ${formatRupees(Math.round((pricePaise * 30) / days / 100) * 100)} for each 30 days`
+    : 'Once';
 
 function verdictOf({ kind, plan }: Answer): string {
   if (kind === 'free') return 'Free is enough';

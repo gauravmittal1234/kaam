@@ -100,74 +100,75 @@ export function YourPlan({
 
       {offer}
 
-      <section className={styles.made} aria-labelledby="plan-made">
-        <h2 id="plan-made">Made this month</h2>
-        {made.length > 0 ? (
-          <div className={styles.madeLists}>
-            {made.map(({ key, items }) => {
-              const used = allowances.find((one) => one.feature.key === key)?.usedThisMonth ?? 0;
-              return (
-                <div key={key}>
-                  <h3>
-                    {featureOf(key).label} <span>{used}</span>
-                  </h3>
-                  <ul>
-                    {items.map(({ title, note: about, href }, index) => (
-                      <li key={index}>
-                        {href ? <Link href={href}>{title}</Link> : <b>{title}</b>}
-                        <p>{about}</p>
-                      </li>
-                    ))}
-                    {used > items.length ? (
-                      <li>
-                        <p>
-                          {items.length > 0 ? `And ${used - items.length} more` : 'Deleted since'}
-                        </p>
-                      </li>
-                    ) : null}
-                  </ul>
-                </div>
-              );
-            })}
-          </div>
-        ) : (
-          <p className={styles.none}>
-            {isTeam
-              ? 'Nothing yet. Roles you post, people you invite and scorecards you start are listed here.'
-              : 'Nothing yet. Pitches, preparations, practice answers and LinkedIn rewrites are listed here as you make them.'}{' '}
-            <Link href={isTeam ? '/hiring/roles/new' : '/matches'}>
-              {isTeam ? 'Post a role' : 'Find a job to pitch'}
-            </Link>
-          </p>
-        )}
-      </section>
+      <div className={styles.record}>
+        <section className={styles.made} aria-labelledby="plan-made">
+          <h2 id="plan-made">Made this month</h2>
+          {made.length > 0 ? (
+            <div className={styles.madeLists} data-count={made.length}>
+              {made.map(({ key, items }) => {
+                const used = allowances.find((one) => one.feature.key === key)?.usedThisMonth ?? 0;
+                return (
+                  <div key={key}>
+                    <h3>
+                      {featureOf(key).label} <span>{used}</span>
+                    </h3>
+                    <ul>
+                      {items.map(({ title, note: about, href }, index) => (
+                        <li key={index}>
+                          {href ? <Link href={href}>{title}</Link> : <b>{title}</b>}
+                          <p>{about}</p>
+                        </li>
+                      ))}
+                      {used > items.length ? (
+                        <li>
+                          <p>
+                            {items.length > 0 ? `And ${used - items.length} more` : 'Deleted since'}
+                          </p>
+                        </li>
+                      ) : null}
+                    </ul>
+                  </div>
+                );
+              })}
+            </div>
+          ) : (
+            <p className={styles.none}>
+              {isTeam
+                ? 'Nothing yet. Roles you post, people you invite and scorecards you start are listed here.'
+                : 'Nothing yet. Pitches, preparations, practice answers and LinkedIn rewrites are listed here as you make them.'}{' '}
+              <Link href={isTeam ? '/hiring/roles/new' : '/matches'}>
+                {isTeam ? 'Post a role' : 'Find a job to pitch'}
+              </Link>
+            </p>
+          )}
+        </section>
 
-      <section className={styles.receipts} aria-labelledby="plan-receipts">
-        <h2 id="plan-receipts">Receipts</h2>
-        {paid.length > 0 ? (
-          <ul>
-            {paid.map((pass) => (
-              <li key={pass.id} data-testid="receipt-row">
-                <span className={styles.date}>
-                  {pass.paidAt ? writeDay(indiaDate(pass.paidAt)) : ''}
-                </span>
-                <div>
-                  <Link href={`${plansHome(audience)}/passes/${pass.id}`}>{planName(pass)}</Link>
-                  <p>{spanOf(pass)}</p>
-                </div>
-                <StateBadge pass={pass} now={now} />
-                <b>{formatRupees(pass.pricePaise)}</b>
-                <Icon name="next" size="sm" />
-              </li>
-            ))}
-          </ul>
-        ) : (
-          <p className={styles.none}>
-            {isTeam ? 'Your team has' : 'You have'} paid nothing. A receipt for each payment is kept
-            here, to open, print and ask for a refund.
-          </p>
-        )}
-      </section>
+        <section className={styles.receipts} aria-labelledby="plan-receipts">
+          <h2 id="plan-receipts">Receipts</h2>
+          {paid.length > 0 ? (
+            <ul>
+              {paid.map((pass) => (
+                <li key={pass.id} data-testid="receipt-row">
+                  <span className={styles.date}>
+                    {pass.paidAt ? writeDay(indiaDate(pass.paidAt)) : ''}
+                  </span>
+                  <div>
+                    <Link href={`${plansHome(audience)}/passes/${pass.id}`}>{planName(pass)}</Link>
+                    <p>{spanOf(pass)}</p>
+                  </div>
+                  <StateBadge pass={pass} now={now} />
+                  <b>{formatRupees(pass.pricePaise)}</b>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className={styles.none}>
+              {isTeam ? 'Your team has' : 'You have'} paid nothing. A receipt for each payment is
+              kept here, to open, print and ask for a refund.
+            </p>
+          )}
+        </section>
+      </div>
 
       <Questions audience={audience} />
     </Stack>

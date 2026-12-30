@@ -222,8 +222,8 @@ export const PLANS: readonly Plan[] = [
 export const TAX_LINE: string | null = null;
 
 /** Decision 723. Staff decide each one; see `/staff/plans`. */
-export const REFUND_LINE =
-  'A pass nobody has used is refunded in full if you ask within 7 days of paying.';
+export const REFUND_DAYS = 7;
+export const REFUND_LINE = `A pass nobody has used is refunded in full if you ask within ${REFUND_DAYS} days of paying.`;
 
 /** What nobody is ever asked to pay for. Shown on the page, so keep it true. */
 export const ALWAYS_FREE: Record<Audience, { title: string; text: string }[]> = {
