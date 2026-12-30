@@ -24,6 +24,19 @@
 .foot {
   display: contents;
 }
+/* On the `Stack` of a page with such a bar: a short page is as high as the screen, and the bar
+   comes last, at its foot. */
+@media (max-width: 640px) {
+  .tall.tall {
+    display: flex;
+    flex-direction: column;
+    min-height: calc(100dvh - var(--nav-h) - var(--foot-h) - 16px);
+  }
+  .tall.tall > .foot > [data-action-bar] {
+    order: 1;
+    margin-top: auto;
+  }
+}
 @media (min-width: 641px) {
   .phone,
   .foot {

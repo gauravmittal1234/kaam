@@ -1,12 +1,14 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { BackLink, Badge, CompanyMark, Popover, Stack } from '@/components/ui';
+import phone from '@/components/ui/phone.module.css';
 import { requirePageUser } from '@/lib/auth';
 import { shownName } from '@/lib/shown-name';
 import { getCompanyLogos } from '@/modules/companies';
 import { getInsider, isBookingOn, paymentsMode } from '@/modules/insiders';
 import {
   AskAbout,
+  BookingBar,
   BookingForm,
   InsiderFace,
   InsidersClosed,
@@ -62,8 +64,15 @@ export default async function InsiderPage({
   );
   const asked = askedFor(await searchParams);
   const about = <AskAbout topics={insider.topics} title={`Ask ${insider.firstName} about`} />;
+  const booking = {
+    insiderId: insider.insiderId,
+    slots: insider.slots,
+    prices: insider.prices,
+    mode,
+    asked,
+  };
   const page = (
-    <Stack>
+    <Stack className={phone.tall}>
       <BackLink href="/insiders" label="Insiders" />
       <div className={styles.meet}>
         <article className={styles.hero}>
@@ -97,16 +106,14 @@ export default async function InsiderPage({
         <section className={styles.side} aria-labelledby="book">
           <header>
             <h2 id="book">{isOn ? 'Book a call' : `A call with ${insider.firstName}`}</h2>
-            {isOn ? null : <Badge>Not open yet</Badge>}
+            {isOn ? null : (
+              <span className={phone.wide}>
+                <Badge>Not open yet</Badge>
+              </span>
+            )}
           </header>
           {isOn ? (
-            <BookingForm
-              insiderId={insider.insiderId}
-              slots={insider.slots}
-              prices={insider.prices}
-              mode={mode}
-              asked={asked}
-            />
+            <BookingForm {...booking} />
           ) : (
             <>
               <dl className={styles.prices}>
@@ -118,7 +125,7 @@ export default async function InsiderPage({
                 ))}
               </dl>
               {freeDays.size > 0 ? (
-                <div className={styles.usual}>
+                <div className={`${styles.usual} ${phone.wide}`}>
                   <p>Days with free time, next four weeks</p>
                   <ul>
                     {WEEKDAY_NAMES.map((day, index) =>
@@ -144,9 +151,14 @@ export default async function InsiderPage({
             <Rules label="What insiders agree not to do" lines={INSIDER_LIMITS} />
             <Rules label="If plans change" lines={REFUND_POLICY} />
           </div>
-          {isOn ? <NotOpenYet mode={mode} /> : null}
+          {isOn ? (
+            <div className={phone.wide}>
+              <NotOpenYet mode={mode} />
+            </div>
+          ) : null}
         </section>
       </div>
+      <BookingBar {...booking} isOn={isOn} />
     </Stack>
   );
   return isOn ? <NoteProvider key={insider.insiderId}>{page}</NoteProvider> : page;
