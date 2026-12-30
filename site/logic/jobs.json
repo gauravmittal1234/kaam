@@ -1,164 +1,224 @@
 {
  "counted": "2026-12-30",
- "jobs": 1153,
+ "jobs": 1158,
  "companies": 39,
- "newThisWeek": 41,
+ "newThisWeek": 40,
+ "places": [
+  "Bengaluru",
+  "Delhi NCR",
+  "Mumbai",
+  "Hyderabad",
+  "Remote in India",
+  "Pune",
+  "Other places"
+ ],
+ "works": [
+  "Engineering",
+  "Finance and legal",
+  "Sales and accounts",
+  "Product and projects",
+  "HR and operations",
+  "Data and AI",
+  "Support",
+  "Marketing",
+  "Design",
+  "Other work"
+ ],
  "byCompany": [
   {
    "name": "Paytm",
-   "jobs": 181
+   "jobs": 181,
+   "dots": "aaabababacacadadadadadadadadaeaeaeafagajbababababbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbcbcbcbcbcbcbcbdbdbdbdBdbdbdbdbdbdbdBdbdbdbdbdbdbdbdbdbdbebebebebebebebebebebebebebebebebebebebebebebfbfbfbfbgbgbgbgbhbhbhbhbibibjbjbjbjbjbjbjbjbjbjbjbjbjbjbjbjbjcbcbcbcbcbcbcbcbcbcbcccccccccdcdcecgcgchchcjcjcjcjcjcjdcdjfcgbgbgbgbgbgbgbgbgbgbgbgbgbgbgbgcgcgcgcgcgcgdgjgjgjgjgjgj"
   },
   {
    "name": "Okta",
-   "jobs": 87
+   "jobs": 87,
+   "dots": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaabababababadadadaeaeaeaeaeafafafafafaiaiajajajbc"
   },
   {
    "name": "MongoDB",
-   "jobs": 83
+   "jobs": 83,
+   "dots": "aaaaaaaaaaaaaaaaacacacacaeafafafagagagagagagbababababababababababababababababababababababaBabbbbbbbbbbbbbcbcbcbcbcbdbdbebebebebebeBebfbfbfbgbgbgbgBhbjbjcacacacaccdagj"
   },
   {
    "name": "Zscaler",
-   "jobs": 73
+   "jobs": 78,
+   "dots": "aaaaaaaaAaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaAaAaabAbAbacacacacadafagagagagagaiajajajAjAjbbbfbjccebgagagcgj"
   },
   {
    "name": "Meesho",
-   "jobs": 62
+   "jobs": 61,
+   "dots": "aaaaaaaaaaaaaaababababababababababAbadadadadadadadadAdadadaeaeaeaeaeaeaeAeafafafafafahahahahahajajajajajajajajAjbcbjcjcjgb"
   },
   {
    "name": "Pure Storage",
-   "jobs": 55
+   "jobs": 53,
+   "dots": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaAaadadadAdaeaeaeafafafafafafagagaj"
   },
   {
    "name": "Sarvam AI",
-   "jobs": 47
+   "jobs": 48,
+   "dots": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaAaAaAaababacacadahahahahaiaiajajajajajAjbabababababcbfbfbfbjbjcacacc"
   },
   {
    "name": "Databricks",
-   "jobs": 43
+   "jobs": 44,
+   "dots": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaAaababacacacaeaeajajbacacacacacaCaeaeaeaeaeagaga"
   },
   {
    "name": "Stripe",
-   "jobs": 42
+   "jobs": 42,
+   "dots": "aaaaaaaaaaaaaaaaaaabababababababababababababababacacacaeaeaeaeaeaeaeaeaeaeafafafagaj"
   },
   {
    "name": "Hevo Data",
-   "jobs": 37
-  },
-  {
-   "name": "Rubrik",
-   "jobs": 35
+   "jobs": 37,
+   "dots": "aaaaaaaaaaaaaaaaaaaaaaaaaaabacacacacacacacadaeaeaeaeagAhajajajajfafafafafc"
   },
   {
    "name": "InMobi",
-   "jobs": 34
+   "jobs": 34,
+   "dots": "aaaaaaababababacacadadadadadadadaeaeaeafafafafahahajajajajccgagagbgf"
+  },
+  {
+   "name": "Rubrik",
+   "jobs": 34,
+   "dots": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaabacacadAdadadaeafafafafajajcaccfagcgcgc"
   },
   {
    "name": "Zeta Global",
-   "jobs": 31
+   "jobs": 31,
+   "dots": "aaaaaaaaaaaaaaaaaaaaaaaaaaafafahajdadadadadbdbdbdbdbdbdedfdfdj"
   },
   {
    "name": "Smartsheet",
-   "jobs": 29
+   "jobs": 29,
+   "dots": "aaaaaaaaaaaaaaaaaaAaacacacAcadadafafafafafafafafafahaiaiaj"
   },
   {
    "name": "HighRadius",
-   "jobs": 26
+   "jobs": 26,
+   "dots": "dadadadadadadadadadadadadbdcdddddedfdfdhdhdjdjdjdjdj"
   },
   {
    "name": "Razorpay",
-   "jobs": 23
+   "jobs": 23,
+   "dots": "AaAaabadadadadadadadadAdafahahahAiaiajAjbjbjcj"
   },
   {
    "name": "Zeta",
-   "jobs": 23
+   "jobs": 23,
+   "dots": "aaababadadAdaeagagahajcacacbcjcjdadadadadededf"
   },
   {
    "name": "Celonis",
-   "jobs": 20
+   "jobs": 20,
+   "dots": "aaaaaaaaaaaaaaaaaaaaaaaaaaafafafafagagaj"
   },
   {
    "name": "GitLab",
-   "jobs": 17
+   "jobs": 17,
+   "dots": "aaaaaaaaaaaaaaadaeaeafagageaecejej"
   },
   {
    "name": "Saviynt",
-   "jobs": 17
+   "jobs": 17,
+   "dots": "aaaaaaaaaaabababababagagagagbabcBc"
   },
   {
    "name": "Tide",
-   "jobs": 17
+   "jobs": 16,
+   "dots": "babababbbcbcbddadadbdbdddddfdgdj"
   },
   {
    "name": "Fivetran",
-   "jobs": 15
+   "jobs": 15,
+   "dots": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaf"
   },
   {
    "name": "Mindtickle",
-   "jobs": 15
+   "jobs": 15,
+   "dots": "acaifafafafafafafafcfdfdfififj"
   },
   {
    "name": "Netskope",
-   "jobs": 14
+   "jobs": 14,
+   "dots": "aaaaaaaaaaaaaaadgagagagagagc"
   },
   {
    "name": "Airwallex",
-   "jobs": 13
+   "jobs": 13,
+   "dots": "aaAaacacacacacacacacacacae"
   },
   {
    "name": "Nium",
-   "jobs": 13
+   "jobs": 13,
+   "dots": "abababadadcbcbcbcececfcfcf"
   },
   {
    "name": "CRED",
-   "jobs": 11
+   "jobs": 11,
+   "dots": "afahajajbbdbdbdbgbgbgb"
   },
   {
    "name": "OpenAI",
-   "jobs": 11
+   "jobs": 11,
+   "dots": "acajbcbcbfbfbfbjcccece"
   },
   {
    "name": "Snowflake",
-   "jobs": 10
+   "jobs": 10,
+   "dots": "aaaaaaaaaaahfbfbfbfg"
   },
   {
    "name": "Twilio",
-   "jobs": 10
+   "jobs": 10,
+   "dots": "aaeaeeefefefegegegeg"
   },
   {
    "name": "ClickHouse",
-   "jobs": 9
-  },
-  {
-   "name": "Druva",
-   "jobs": 8
+   "jobs": 9,
+   "dots": "bceaeaeaeaeaeaeaea"
   },
   {
    "name": "Groww",
-   "jobs": 8
+   "jobs": 9,
+   "dots": "ababababAbahajajaj"
   },
   {
-   "name": "Turing",
-   "jobs": 8
+   "name": "Druva",
+   "jobs": 8,
+   "dots": "fafafafafafaFafb"
   },
   {
    "name": "Elastic",
-   "jobs": 7
+   "jobs": 8,
+   "dots": "acAcaeajbaccgagj"
+  },
+  {
+   "name": "Turing",
+   "jobs": 8,
+   "dots": "aaafbacacacacjej"
   },
   {
    "name": "Netomi",
-   "jobs": 6
+   "jobs": 7,
+   "dots": "bdbfEaedefefef"
   },
   {
    "name": "Atlan",
-   "jobs": 5
+   "jobs": 5,
+   "dots": "eaeaeaecej"
   },
   {
    "name": "Yugabyte",
-   "jobs": 5
+   "jobs": 5,
+   "dots": "gagagagegg"
   },
   {
    "name": "Observe.AI",
-   "jobs": 3
+   "jobs": 3,
+   "dots": "abagai"
   }
  ]
 }

@@ -516,21 +516,25 @@ def hero(h, lede, below, photo='', caption=''):
 LEAF = '<svg class="leaf" viewBox="0 0 40 50" aria-hidden="true"><path class="leaf-p" d="M0 0h40v50H0z"/><path d="M7 11h17M7 20h26M7 28h26M7 36h15"/></svg>'
 
 # What anyone can use on this site today, with no account: address, and the words of its link.
-FREE = [('/resume-templates/', 'A blank page', 'Pick from thirty resume types'), ('/tools/resume-checker/', 'A resume', 'Find the numbers it leaves out'),
-        ('/tools/interview-questions/', 'A job post', 'See what they are likely to ask'), ('/tools/follow-up-email/', 'An interview, and then silence', 'Write the follow-up'),
-        ('/tools/in-hand-salary-calculator/', 'An offer', 'Work out the monthly pay'), ('/tools/before-you-resign/', 'A resignation to write', 'Get the dates and money right')]
+FREE = [('/resume-templates/', 'No resume yet', 'Start from a ready template', 'Thirty types of work', 'Word and PDF, no login'),
+        ('/tools/resume-checker/', 'Resume is ready', 'Find the numbers it leaves out', None, None), ('/tools/interview-questions/', 'Interview coming up', 'See what they are likely to ask', None, None),
+        ('/tools/follow-up-email/', 'No reply since the interview', 'Write the follow-up', None, None), ('/tools/in-hand-salary-calculator/', 'Got an offer', 'See the pay that reaches your bank', None, None),
+        ('/tools/before-you-resign/', 'About to resign', 'Get your dates and dues right', None, None)]
 def free_links():
-    """By what the reader has in hand, which they know, and not by the name of a tool, which they do not."""
-    return '<ul class="have">' + ''.join(f'<li><a href="{to}"><b>{have}</b><span>{what}</span></a></li>' for to, have, what in FREE) + '</ul>'
+    """By where the reader is today, which they know, and not by the name of a tool, which they do not. Each card shows a piece of what comes out."""
+    def one(to, when, what, label, piece):
+        if label is None: label, _, piece = CONTENT[to]['peek'].partition('|')
+        return f'<li><a href="{to}"><span class="hv-w">{when}</span><b>{what}</b><span class="hv-p"><i>{esc(label.strip())}</i><em>{esc(piece.strip())}</em></span></a></li>'
+    return '<ol class="have">' + ''.join(one(*f) for f in FREE) + '</ol>'
 
 def ends(kind='seeker'):
     """The end of a page: the next step for the reader of that page, not the same words everywhere."""
     see = '<a class="btn" href="/#sample">See a sample page</a>'
     if IS_PRIVATE and kind in ('seeker', 'trust', 'pricing', 'insiders'):
         wait = ('Rolish is in private testing. Ask for an invite, and we write to you when there is a place.' if HAS_INVITES
-                else 'Rolish is in private testing. The free tools are open to everyone.')
+                else 'Pick where you are today. Each tool opens straight away, with no account.')
         if kind == 'pricing': return f'<section class="end"><div class="wrap"><div class="end-w"><div><h2>Start with what is open</h2><p>{wait if HAS_INVITES else "Rolish is in private testing. The free tools are open to everyone."}</p></div></div><div class="cta"><a class="btn" href="/tools/">See the free tools</a>{door("line")}</div></div></section>'
-        return f'''<section class="end free-s"><div class="wrap"><div class="end-w"><div><h2>What do you have today?</h2><p>{wait}</p></div></div><div class="cta">{door("" if HAS_INVITES else "line")}</div>{free_links()}</div></section>'''
+        return f'''<section class="end free-s"><div class="wrap"><div class="end-w"><div><h2>Start with a free tool</h2><p>{wait}</p></div></div><div class="cta">{door("" if HAS_INVITES else "line")}</div>{free_links()}</div></section>'''
     h, p, b = {
       'seeker': ('Try Rolish', 'Join the list. We write to you when your group opens.', '<a class="btn" href="/start.html">Get early access</a>'),
       'hiring': (('Hire with Rolish', 'Tell us you are hiring, and we write to you when there is a place.' if HAS_INVITES else 'Rolish is in private testing with invited teams. If you were invited, sign in with your work email. Your company is reviewed before the first application can arrive.',
@@ -602,14 +606,11 @@ def rack():
         small = l['file'] + '-m' if os.path.exists(os.path.join(HERE, 'img', l['file'] + '-m.webp')) else None
         return f'<figure{" class=w" if kind == "web" else ""} data-l="{esc(l["name"])}">{picture(l["file"], words, "", small)}</figure>'
     return ''.join(one(kind, l) for kind in ('paper', 'web') for l in LOOKS[kind])
-def pay_now(ctc=1500000):
-    """The same sum as logic/salary.mjs for the first figure shown; pages.test.mjs checks it."""
-    return {'hand': '₹1,08,599', 'pf': '₹9,005', 'tax': '₹7,397'}
 def wave():
     """A drawing of somebody speaking, the first two thirds of it already said."""
     tall = [round(10 + 46 * abs(math.sin(i * 1.7) * math.sin(i * .37 + .6)) + (i * 7 % 9)) for i in range(72)]
     return '<svg viewBox="0 0 572 72" preserveAspectRatio="none">' + ''.join(f'<rect{"" if i < 47 else " class=later-w"} x="{i * 8}" y="{36 - h / 2:g}" width="4" height="{h}" rx="2"/>' for i, h in enumerate(tall)) + '</svg>'
-# The companies whose open jobs Rolish reads, set as type. The count is in logic/jobs.json, made by logic/jobs.sql.
+# The companies whose open jobs Rolish reads, set as type. The count is in logic/jobs.json, made by logic/make-jobs.ts.
 # They are not customers, so the page says that in plain words beside them, and never shows a logo.
 JOBS_FILE = os.environ.get('ROLISH_JOBS_FILE') or os.path.join(HERE, 'logic', 'jobs.json')
 JOBS_KEEP_DAYS = 21   # the same as in logic/jobs.mjs, which applies it again when the page is opened
@@ -632,23 +633,28 @@ def board():
         title = f'Over {d["jobs"] // 100 * 100:,} open jobs in India, read from {d["companies"]} companies’ own job pages'
         day = datetime.date.fromisoformat(d['counted']); day = f'{day.day} {day:%B %Y}'
         extra = f'<p class="bd-d" id="boardSay">Counted on {day}, with remote jobs open to India.' + (f' {d["newThisWeek"]} were posted in the week before, by the companies’ own dates.' if d['newThisWeek'] else '') + '</p>'
-    return (f'<section class="board" id="jobs"' + (f' data-counted="{d["counted"]}" data-plain="{JOBS_PLAIN}"' if has else '') + f'><div class="wrap"><h2>{title}</h2><ul class="names" id="names">{names}</ul>'
-            f'<div class="bd-n">{extra}<p class="not-ours">These companies are not customers or partners of Rolish, and Rolish is not affiliated with them. It reads the jobs they publish. You write to them yourself.</p></div></div></section>')
+    # One dot for each job. The names below are the whole section without a script; the script draws the dots and sorts them.
+    draw = ('<div class="dt-b js-only"><p id="dotsBy">Sort them by</p><div role="group" aria-labelledby="dotsBy">' + ''.join(f'<button type="button" data-by="{k}" aria-pressed="{"true" if k == "company" else "false"}">{l}</button>' for k, l in [('company', 'Company'), ('place', 'City'), ('work', 'Kind of work')])
+            + '</div></div>') if has and d.get('places') else ''
+    data = f'<script type="application/json" id="dotsData">{json.dumps({k: d[k] for k in ("places", "works", "byCompany")}, ensure_ascii=False, separators=(",", ":"))}</script>' if draw else ''
+    return (f'<section class="board" id="jobs"' + (f' data-counted="{d["counted"]}" data-plain="{JOBS_PLAIN}"' if has else '') + f'><div class="wrap"><div class="dt-h"><h2>{title}</h2>{draw}</div>'
+            f'<ul class="names" id="names">{names}</ul>{data}<div class="bd-n">{extra}<p class="not-ours">These companies are not customers or partners of Rolish, and Rolish is not affiliated with them. It reads the jobs they publish. You write to them yourself.</p></div></div></section>')
 # Each of these can be tried or read on the spot. The link goes to the proof.
+# Each has a small drawing of the thing itself, which says nothing the words do not.
 CHECKED = [
- ('Nothing is sent until you press Send', '/trust.html#waits', 'See the screen it waits on'),
- ('The resume check makes 0 internet requests', '#check', 'Try it and watch the counter'),
- ('Each claim it drafts about you is traced to your resume or profile', '#sample', 'Follow the lines on a sample'),
- ('You can delete your account and your data', '/trust.html#leaving', 'Read what goes, and when'),
- ('The free tools ask for no account', '/tools/', 'Open one now'),
+ ('Nothing is sent until you press Send', '/trust.html#waits', 'See the screen it waits on', '<span class="p-mail"><i>To: the hiring manager</i><u></u><u></u><u></u><b>Send</b><em>Waiting for you</em></span>'),
+ ('Each claim it drafts about you is traced to your resume or profile', '#sample', 'Follow the lines on a sample', '<span class="p-tie"><i>Ran weekly calls with 30 customers</i><svg viewBox="0 0 90 60"><path d="M4 14C46 14 44 46 82 46"/><circle cx="84" cy="46" r="5"/></svg><i>Your resume, line 3</i></span>'),
+ ('The resume check makes 0 internet requests', '#check', 'Try it and watch the counter', '<span class="p-zero"><b>0</b><i>requests while you type</i></span>'),
+ ('You can delete your account and your data', '/trust.html#leaving', 'Read what goes, and when', '<span class="p-del"><i>Resume</i><i>Pitches</i><i>Replies</i></span>'),
+ ('The free tools ask for no account', '/tools/', 'Open one now', '<span class="p-door"><i>Email</i><i>Password</i></span>'),
 ]
 CHECKED_HIRING = [
- ('A person at Rolish reviews each company before it receives an application', '#checks', 'See what is checked'),
- ('Everyone who posts or reads proves a work email, again every 90 days', '/trust.html#teams', 'Read how'),
- ('Each application opens with the idea, and the resume is behind it', '#ideas', 'Turn one over'),
+ ('A person at Rolish reviews each company before it receives an application', '#checks', 'See what is checked', ''),
+ ('Everyone who posts or reads proves a work email, again every 90 days', '/trust.html#teams', 'Read how', ''),
+ ('Each application opens with the idea, and the resume is behind it', '#ideas', 'Turn one over', ''),
 ]
 def proofs(title, items, c=''):
-    return f'<section class="proof{c}" id="proof"><div class="wrap"><h2>{title}</h2><ul>' + ''.join(f'<li><a href="{to}"><b>{what}</b><span>{see}</span></a></li>' for what, to, see in items) + '</ul></div></section>'
+    return f'<section class="proof{c}" id="proof"><div class="wrap"><h2>{title}</h2><ul>' + ''.join(f'<li><a href="{to}">{f"""<span class="p-pic" aria-hidden="true">{pic}</span>""" if pic else ""}<b>{what}</b><span class="go">{see}</span></a></li>' for what, to, see, pic in items) + '</ul></div></section>'
 # A practice question with a clock. Three from the app's own bank, with its own good lengths: see logic/practice.test.mjs.
 PRACTICE = json.loads(read('logic', 'practice.json'))
 # What stands around a pitch in the app. Each was read in app/src/modules before it was written here: market, company-pages, doors, resumes/linkedin, debrief.
@@ -666,7 +672,7 @@ def home():
       'works': radios('work', [(k, p['label']) for k, p in pages.PITCHES['people'].items()]), 'companies': radios('company', [(k, c['label']) for k, c in pages.PITCHES['companies'].items()]),
       'ways': ''.join(f'<button type="button" role="tab" id="t-{k}" aria-controls="way-{k}" aria-selected="{"true" if i == 0 else "false"}">{l}</button>' for i, (k, l) in enumerate([('email', 'Email'), ('linkedin', 'LinkedIn'), ('whatsapp', 'WhatsApp'), ('letter', 'Cover letter')])),
       'pr_q': PRACTICE[0]['q'], 'pr_len': PRACTICE[0]['say'], 'pr_needs': ''.join(f'<li><label><input type="checkbox" class="js-only"><span>{n}</span></label></li>' for n in PRACTICE[0]['needs']), 'also': rows(ALSO),
-      'wave': wave(), 'switches': switches(), 'papers': looks('paper'), 'webs': looks('web'), 'rack': rack(), 'faq': questions(FAQ), **pay_now()}, sample)
+      'wave': wave(), 'switches': switches(), 'papers': looks('paper'), 'webs': looks('web'), 'rack': rack(), 'faq': questions(FAQ)}, sample)
     tool = part_tool('/tools/resume-checker/')
     return words.replace('id="check"', f'id="check" data-tool="{tool}"') + JOB_HOME + ends()
 def part_tool(address):
@@ -962,7 +968,7 @@ page('/404.html', 'Page not found | Rolish', 'There is no page at this address.'
  hero('There is no page here', f'The address may be mistyped, or the page may have moved. If a link of ours brought you here, please write to {MAIL}.',
    '<div class="cta"><a class="btn" href="/">I am looking for work</a><a class="btn line" href="/hiring.html">I am hiring</a></div>')
  + f'<section class="near" id="near" hidden><div class="wrap" id="nearL"></div></section>'
- + f'<section class="end free-s"><div class="wrap"><div class="end-w"><div><h2>Or start from what you have</h2></div></div>{free_links()}</div></section>', own='lost')
+ + f'<section class="end free-s"><div class="wrap"><div class="end-w"><div><h2>Or start with a free tool</h2></div></div>{free_links()}</div></section>', own='lost')
 
 # ------------------------------------------------------------------ legal pages
 # site/policies/*.md hold the words, docs/LEGAL_NOTES.md what is still open. Until those are settled,

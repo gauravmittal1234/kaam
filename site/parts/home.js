@@ -1,105 +1,4 @@
 (() => {
-// Rupees the Indian way: 12,34,567. Shared by the pages and by the build.
-function groupIndian(n) {
-  const whole = Math.round(Math.abs(n)).toString();
-  const last = whole.slice(-3);
-  const rest = whole.slice(0, -3).replace(/\B(?=(\d{2})+(?!\d))/g, ',');
-  return (Math.round(n) < 0 ? '-' : '') + (rest ? rest + ',' : '') + last;
-}
-function rupees(n) {
-  const text = groupIndian(n);
-  return text.startsWith('-') ? '-₹' + text.slice(1) : '₹' + text;
-}
-/** "₹12 lakh", "₹1.5 crore": the way people say it. */
-function inWords(n) {
-  const tidy = (x) => String(Math.round(x * 100) / 100);
-  if (n >= 1e7) return `₹${tidy(n / 1e7)} crore`;
-  if (n >= 1e5) return `₹${tidy(n / 1e5)} lakh`;
-  return rupees(n);
-}
-/** Reads what a person types: "12,00,000", "₹ 12 lakh", "12.5L", "1.2 cr", "80k". Null when it is not an amount. */
-function readRupees(text) {
-  const m = String(text ?? '').trim().toLowerCase().replace(/[₹,\s]|rs\.?|inr/g, '')
-    .match(/^(\d+(?:\.\d+)?|\.\d+)(lakhs?|lacs?|lpa|l|crores?|cr|k|thousand)?$/);
-  if (!m) return null;
-  const unit = m[2] || '';
-  const times = unit.startsWith('l') ? 1e5 : unit.startsWith('c') ? 1e7 : unit ? 1e3 : 1;
-  return Math.round(Number(m[1]) * times);
-}
-// CTC to in-hand pay for the tax year 2026-27, new tax regime, for a person living in India under
-// the default regime with no income but salary. Sources are listed on the page.
-const RULES = {
-  year: '2026-27',
-  // Income-tax Act 2025, section 202(1): the part of income up to `to` is taxed at `rate`.
-  slabs: [[400000, 0], [800000, 0.05], [1200000, 0.1], [1600000, 0.15], [2000000, 0.2], [2400000, 0.25], [Infinity, 0.3]],
-  standardDeduction: 75000, // section 19(1), serial 2
-  rebateUpTo: 1200000, rebateMost: 60000, // section 156(2)
-  surcharge: [[5000000, 0.1], [10000000, 0.15], [20000000, 0.25]], // above each limit
-  cess: 0.04,
-  pfRate: 0.12, pfWageLimit: 25000, pfWageLimitBefore: 15000, // the limit is a month's wages
-  employerFundsUntaxed: 750000, // section 17(1)(h)
-  gratuity: 15 / 26 / 12, // 15 days' wages a year, a month being 26 days: 4.81% of basic
-};
-
-const slabTax = (income) => {
-  let tax = 0, from = 0;
-  for (const [to, rate] of RULES.slabs) {
-    if (income > from) tax += (Math.min(income, to) - from) * rate;
-    from = to;
-  }
-  return tax;
-};
-const surchargeRate = (income) => RULES.surcharge.reduce((rate, [above, r]) => (income > above ? r : rate), 0);
-
-/** Income tax for a year on taxable income, that is, after the standard deduction. */
-function incomeTax(income) {
-  income = Math.max(0, income);
-  let tax = slabTax(income);
-  let relief = 0;
-  if (income <= RULES.rebateUpTo) relief = Math.min(tax, RULES.rebateMost);
-  // Just above the limit, the tax is never more than the income above the limit.
-  else relief = Math.max(0, tax - (income - RULES.rebateUpTo));
-  tax -= relief;
-  let surcharge = tax * surchargeRate(income);
-  // The same idea at each surcharge limit.
-  const limit = RULES.surcharge.map(([above]) => above).filter((above) => income > above).pop();
-  if (limit) {
-    const atLimit = slabTax(limit) * (1 + surchargeRate(limit));
-    surcharge = Math.min(surcharge, Math.max(0, atLimit + (income - limit) - tax));
-  }
-  const cess = (tax + surcharge) * RULES.cess;
-  return { relief, tax, surcharge, cess, total: tax + surcharge + cess };
-}
-
-/**
- * `pf`: 'limit' counts 12% of basic up to the wage limit, 'full' 12% of all of basic, 'none' no PF.
- * `basicShare` is a share of the fixed part of the CTC. Amounts are for a year unless the name says month.
- */
-function inHand({ ctc, variable = 0, basicShare = 0.5, pf = 'limit', gratuityInCtc = true, professionalTax = 0 }, rules = RULES) {
-  const fixed = ctc - variable;
-  const basic = fixed * basicShare;
-  const pfWages = pf === 'none' ? 0 : pf === 'full' ? basic : Math.min(basic, rules.pfWageLimit * 12);
-  const employerPf = pfWages * rules.pfRate;
-  const employeePf = employerPf;
-  const gratuity = gratuityInCtc ? basic * rules.gratuity : 0;
-  const gross = fixed - employerPf - gratuity;
-  const taxedPf = Math.max(0, employerPf - rules.employerFundsUntaxed);
-  // Professional tax is not taken off here: section 202(2) does not allow it in the new regime.
-  const taxable = Math.max(0, gross + taxedPf - rules.standardDeduction);
-  const taxableWithVariable = Math.max(0, gross + variable + taxedPf - rules.standardDeduction);
-  const tax = incomeTax(taxable);
-  const taxOnAll = incomeTax(taxableWithVariable);
-  const year = gross - employeePf - professionalTax - tax.total;
-  return {
-    ctc, variable, fixed, basic, employerPf, employeePf, gratuity, gross, taxable, taxableWithVariable, tax, taxOnAll,
-    professionalTax, year, month: year / 12,
-    variableTax: taxOnAll.total - tax.total,
-    variableAfterTax: variable - (taxOnAll.total - tax.total),
-    basicMonth: basic / 12,
-  };
-}
-const PF_CHOICES = ['limit', 'full', 'none'];
-const eachPf = (offer) => Object.fromEntries(PF_CHOICES.map((pf) => [pf, inHand({ ...offer, pf })]));
 // The facts of one sample: a person, a company and the idea between them. The build has the same list in
 // pages.py, for the sample a visitor sees first; pages.test.mjs holds the two together.
 function factsOf(data, work, company) {
@@ -113,7 +12,7 @@ function factsOf(data, work, company) {
     p1: x.plan[0], p2: x.plan[1], p3: x.plan[2], measure: x.measure, guard: x.guard, q: x.q, line: x.line,
   };
 }
-/** The count of open jobs on the first page. Figures older than this are not shown: see site/logic/jobs.sql. */
+/** The count of open jobs on the first page. Figures older than this are not shown: see site/logic/make-jobs.ts. */
 const KEEP_DAYS = 21;
 /** Whole days since the day of the count, "2026-12-30". A day that cannot be read is old. */
 const isOld = (counted, now = Date.now()) => !(Math.floor((now - Date.parse(`${counted}T00:00:00+05:30`)) / 864e5) <= KEEP_DAYS);
@@ -273,47 +172,87 @@ const looks = $$('#wear input'), sheets = $$('#rack figure');
 const wear = () => { const n = looks.findIndex((i) => i.checked); sheets.forEach((f, i) => { const k = i - n, far = Math.min(3, Math.abs(k)), side = Math.sign(k), set = (a, v) => f.style.setProperty(a, v); set('--dx', side * far * (innerWidth < 700 ? 9 : side < 0 ? 11 : 27)); set('--dy', far * 1.5); set('--dr', side * far * 2.4); set('--ds', 1 - far * .07); set('--dz', 20 - Math.abs(k)); set('--db', 1 - far * .05); f.setAttribute('aria-hidden', k !== 0); }); };
 looks.forEach((i) => i.addEventListener('change', wear)); sheets.forEach((f, i) => f.addEventListener('click', () => { looks[i].checked = true; wear(); })); wear();
 
-/* ---- pay */
-const pay = $('#ctc'), bar = $('#bar');
-const count = () => {
-  const lakhs = +pay.value, p = inHand({ ctc: lakhs * 100000, professionalTax: 2500 }), parts = [p.month, (p.employerPf + p.employeePf + p.gratuity) / 12, (p.tax.total + p.professionalTax) / 12];
-  $('#ctcSay').textContent = `₹${lakhs} lakh`; pay.setAttribute('aria-valuetext', `₹${lakhs} lakh a year, ${rupees(p.month)} in hand a month`);
-  $('#hand').textContent = rupees(p.month); parts.forEach((v, i) => { $(`#k${i + 1}`).textContent = rupees(v); bar.children[i].style.setProperty('--f', Math.max(.2, v / parts[0] * 100)); });
-};
-pay.addEventListener('input', count); $('#payF').addEventListener('submit', (e) => e.preventDefault()); count();
 new ResizeObserver(() => { tie(); if (wide.matches) underline(); }).observe(papers);
 
-/* ---- the companies whose jobs are read: a count for each name, or no figures at all when the count is old */
+/* ---- every open job is a dot. Sorted by company, city or kind of work, the same dots move to their new place */
 (() => {
-  const board = $('#jobs'), day = board.dataset.counted, names = $$('#names li'), say = $('#boardSay');
+  const board = $('#jobs'), day = board.dataset.counted, list = $('#names'), source = $('#dotsData');
   if (!day) return;
-  if (isOld(day)) { $('h2', board).textContent = board.dataset.plain; $$('.ct', board).forEach((e) => e.remove()); say.remove(); return; }
-  // One stop for the keyboard, then the arrow keys.
-  const buttons = names.map((li, i) => { const b = Object.assign(document.createElement('button'), { type: 'button', className: 'co', tabIndex: i ? -1 : 0 }); b.append(...li.firstChild.childNodes); li.replaceChildren(b); return b; });
-  let isTouched = false;
-  const show = (i) => { names.forEach((li, n) => li.classList.toggle('on', n === i)); board.classList.toggle('one', i >= 0);
-    // Near the right edge the count sits inside the name's end, so it is never cut.
-    if (i >= 0) { const li = names[i]; li.classList.remove('flip'); li.classList.toggle('flip', $('.ct', li).getBoundingClientRect().right > innerWidth - 8); } };
-  const mine = (i) => { isTouched = true; show(i); };
-  board.classList.add('live-b');
-  buttons.forEach((b, i) => {
-    b.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse') mine(i); });
-    b.addEventListener('focus', () => mine(i)); b.addEventListener('click', () => mine(i));
-    b.addEventListener('keydown', (e) => {
-      const to = { ArrowRight: i + 1, ArrowDown: i + 1, ArrowLeft: i - 1, ArrowUp: i - 1, Home: 0, End: buttons.length - 1 }[e.key];
-      if (to === undefined) return;
-      e.preventDefault(); const next = buttons[(to + buttons.length) % buttons.length]; b.tabIndex = -1; next.tabIndex = 0; next.focus();
+  if (isOld(day)) { $('h2', board).textContent = board.dataset.plain; $$('.ct', board).forEach((e) => e.remove()); $('#boardSay').remove(); $('.dt-b', board)?.remove(); return; }
+  if (!source) return;
+  const { places, works, byCompany } = JSON.parse(source.textContent);
+  const at = (s, i) => s.toLowerCase().charCodeAt(i) - 97, NAMES = { company: byCompany.map((c) => c.name), place: places, work: works };
+  const dots = byCompany.flatMap((c, company) => Array.from({ length: c.jobs }, (_, i) => {
+    const two = c.dots.slice(i * 2, i * 2 + 2);
+    return { company, place: at(two, 0), work: at(two, 1), isNew: two[0] < 'a', x: 0, y: 0, fx: 0, fy: 0, tx: 0, ty: 0, dx: 0, dy: 0, wait: Math.random() * 320 };
+  }));
+  const field = document.createElement('div'), canvas = document.createElement('canvas'), groups = document.createElement('ul'), say = document.createElement('p'), key = document.createElement('p');
+  field.className = 'dt-f'; groups.className = 'dt-g'; say.className = 'dt-s'; key.className = 'dt-k'; say.setAttribute('role', 'status'); canvas.setAttribute('aria-hidden', 'true');
+  key.textContent = `Posted in the week to ${new Date(`${day}T00:00:00Z`).toLocaleDateString('en-IN', { day: 'numeric', month: 'long', timeZone: 'UTC' })}`;
+  field.append(canvas, groups); list.replaceWith(field); const foot = document.createElement('div'); foot.className = 'dt-n'; foot.append(say, key); field.after(foot);
+  let by = 'company', held = null, over = null, frame = 0, began = 0, mouse = null, W = 0, H = 0, step = 9, was = 9, isShown = still;
+  const DUR = 900, ease = (t) => 1 - (1 - t) ** 4, isNarrow = () => innerWidth < 700;
+  // A phone shows the first eleven companies, and the rest as one group.
+  const most = () => (by === 'company' && isNarrow() ? 11 : 99), groupOf = (d, dim = by) => (dim === by ? Math.min(d[dim], most()) : d[dim]);
+  const isIn = (d, f) => !f || (f.rest ? d[f.dim] >= f.i : d[f.dim] === f.i);
+  const nameOf = (f) => (f.rest ? `${byCompany.length - f.i} more companies` : NAMES[f.dim][f.i]);
+  const top = (some, dim) => { const n = new Map(); some.forEach((d) => n.set(d[dim], (n.get(d[dim]) || 0) + 1)); return [...n].sort((a, b) => b[1] - a[1]).filter(([i]) => !/^Other/.test(NAMES[dim][i])).slice(0, 2).map(([i, c]) => `${c} ${dim === 'work' ? 'in ' + NAMES.work[i].replace(/^(?!HR|Data and AI)./, (l) => l.toLowerCase()) : dim === 'place' && !/^Remote/.test(NAMES.place[i]) ? 'in ' + NAMES.place[i] : dim === 'place' ? 'remote' : 'at ' + NAMES.company[i]}`); };
+  const tell = () => {
+    const f = over || held;
+    if (!f) { say.textContent = 'Each dot is one open job. Pick a group, then sort again to see where its jobs go.'; return; }
+    const some = dots.filter((d) => isIn(d, f)), two = ['place', 'work', 'company'].filter((d) => d !== f.dim).slice(0, 2);
+    say.innerHTML = '<b></b><span></span>'; say.firstChild.textContent = `${nameOf(f)}: ${some.length} open job${some.length === 1 ? '' : 's'}.`; say.lastChild.textContent = ` ${[...top(some, two[0]), ...top(some, two[1]).slice(0, 1)].join(', ')}.`;
+  };
+  const paint = () => {
+    const c = canvas.getContext('2d'), now = performance.now(), f = over || held, grown = ease(still ? 1 : Math.max(0, Math.min(1, (now - began) / DUR))), r = (was + (step - was) * grown) * .36; let isMoving = false;
+    c.clearRect(0, 0, W, H);
+    for (const d of dots) {
+      const t = still ? 1 : Math.max(0, Math.min(1, (now - began - d.wait) / DUR)); if (t < 1) isMoving = true;
+      const k = ease(t); d.x = d.fx + (d.tx - d.fx) * k; d.y = d.fy + (d.ty - d.fy) * k;
+      // The dots make room for the pointer.
+      let px = 0, py = 0; if (mouse && !still) { const mx = d.x - mouse.x, my = d.y - mouse.y, far = Math.hypot(mx, my); if (far < 46 && far > 0) { const push = (46 - far) * .42; px = mx / far * push; py = my / far * push; } }
+      d.dx += (px - d.dx) * .2; d.dy += (py - d.dy) * .2; if (Math.abs(px - d.dx) + Math.abs(py - d.dy) > .15) isMoving = true;
+      d.lit = isIn(d, f); if (!d.lit) dot(c, d, r, '#D5D7EC');
+    }
+    for (const d of dots) if (d.lit) dot(c, d, d.isNew ? r * 1.25 : r, d.isNew ? '#FFB020' : '#3B3FD8');
+    frame = isMoving ? requestAnimationFrame(paint) : 0;
+  };
+  const dot = (c, d, r, colour) => { c.fillStyle = colour; c.beginPath(); c.arc(d.x + d.dx, d.y + d.dy, r, 0, 7); c.fill(); };
+  const draw = () => { if (!frame) frame = requestAnimationFrame(paint); };
+  const label = () => { [...groups.children].forEach((li, i) => {
+    const f = held && held.dim !== by ? held : null, n = +li.dataset.n, mine = f ? dots.filter((d) => groupOf(d) === i && isIn(d, f)).length : n;
+    li.classList.toggle('none', mine === 0); $('span', li).textContent = f ? `${mine} of ${n}` : n;
+    $('button', li).setAttribute('aria-pressed', Boolean(held && held.dim === by && held.i === i));
+  }); };
+  // The page lays the groups out as words with room above them; the dots then fill that room.
+  const lay = (isMoved) => {
+    const room = field.clientWidth; was = step; step = isNarrow() ? (by === 'company' ? 6.6 : 7.4) : by === 'company' ? 9 : Math.min(11.2, room / 112); const count = []; dots.forEach((d) => { const g = groupOf(d); count[g] = (count[g] || 0) + 1; });
+    groups.dataset.by = by; groups.replaceChildren(...count.map((n, i) => {
+      const li = document.createElement('li'), b = document.createElement('button'), name = document.createElement('b'), many = document.createElement('span'), f = { dim: by, i, rest: i === most() && by === 'company' };
+      li.dataset.n = n; li.style.setProperty('--d', `${Math.ceil(2 * step * .56 * Math.sqrt(n) + step)}px`); b.type = 'button'; name.textContent = nameOf(f); b.append(name, ' ', many); li.append(b);
+      b.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse') { over = f; tell(); draw(); } }); b.addEventListener('pointerleave', () => { over = null; tell(); draw(); });
+      b.addEventListener('click', () => { held = held && held.dim === f.dim && held.i === f.i ? null : f; over = null; label(); tell(); draw(); });
+      return li;
+    }));
+    label();
+    const box = field.getBoundingClientRect(), ratio = Math.min(2, devicePixelRatio || 1); W = box.width; H = box.height; canvas.width = Math.round(W * ratio); canvas.height = Math.round(H * ratio); canvas.getContext('2d').setTransform(ratio, 0, 0, ratio, 0, 0);
+    const mid = [...groups.children].map((li) => { const b = $('button', li).getBoundingClientRect(), d = parseFloat(li.style.getPropertyValue('--d')); return { x: b.left - box.left + b.width / 2, y: b.top - box.top - d / 2 - 2 }; }), nth = [];
+    dots.forEach((d) => {
+      const g = groupOf(d), n = nth[g] = (nth[g] ?? -1) + 1, m = mid[g], far = step * .56 * Math.sqrt(n + .5), turn = n * 2.399963;
+      d.fx = d.x; d.fy = d.y; d.tx = m.x + Math.cos(turn) * far; d.ty = m.y + Math.sin(turn) * far; if (!isMoved) { d.fx = d.tx; d.fy = d.ty; }
     });
-  });
-  $('#names').addEventListener('pointerleave', () => { if (!$('#names').contains(document.activeElement)) show(-1); });
-  $('#names').addEventListener('focusout', (e) => { if (!$('#names').contains(e.relatedTarget)) show(-1); });
+    began = isMoved ? performance.now() : -1e6; draw();
+  };
+  const buttons = $$('.dt-b button', board);
+  buttons.forEach((b) => b.addEventListener('click', () => { if (by === b.dataset.by) return; by = b.dataset.by; over = null; buttons.forEach((x) => x.setAttribute('aria-pressed', x === b)); lay(true); tell(); }));
+  field.addEventListener('pointermove', (e) => { if (e.pointerType !== 'mouse') return; const b = field.getBoundingClientRect(); mouse = { x: e.clientX - b.left, y: e.clientY - b.top }; draw(); });
+  field.addEventListener('pointerleave', () => { mouse = null; draw(); });
+  board.classList.add('live-b'); lay(false); tell();
+  let wide = innerWidth; addEventListener('resize', () => { if (innerWidth === wide) return; wide = innerWidth; held = null; lay(false); tell(); }); document.fonts?.ready.then(() => { if (isShown) lay(false); });
   if (still) return;
-  // Once, when it comes into view, a marker passes over the first few names. Under five seconds, and it stops when touched.
-  new IntersectionObserver(async ([seen], watch) => {
-    if (!seen.isIntersecting) return;
-    watch.disconnect();
-    for (const i of [0, 1, 4, 7, 8, -1]) { if (isTouched) return; show(i); await wait(800); }
-  }, { threshold: .6 }).observe($('#names'));
+  // They come in from all over the field, once, when it is first seen.
+  const scatter = () => { dots.forEach((d) => { d.x = d.fx = d.tx = Math.random() * W; d.y = d.fy = d.ty = Math.random() * H; }); draw(); }; document.fonts?.ready.then(() => { if (!isShown) { lay(false); scatter(); } }); scatter();
+  new IntersectionObserver(([e], watch) => { if (!e.isIntersecting) return; watch.disconnect(); isShown = true; lay(true); }, { threshold: .3 }).observe(field);
 })();
 
 /* ---- a practice question on a clock. Nothing listens: it counts seconds, and the good lengths are the app's own */

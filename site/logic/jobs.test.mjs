@@ -40,10 +40,24 @@ test('the figures on the page are those of the file, rounded down, with the disc
   assert.match(words, /not customers or partners of Rolish/); assert.doesNotMatch(html, /<img|<svg/);
 });
 
+test('there is one dot for each job, in a place and a kind of work that the page names', () => {
+  let fresh = 0;
+  for (const c of data.byCompany) {
+    assert.equal(c.dots.length, c.jobs * 2, c.name);
+    for (let i = 0; i < c.dots.length; i += 2) {
+      assert.ok(data.places[c.dots[i].toLowerCase().charCodeAt(0) - 97] && data.works[c.dots.charCodeAt(i + 1) - 97], `${c.name}: ${c.dots.slice(i, i + 2)}`);
+      if (c.dots[i] < 'a') fresh += 1;
+    }
+  }
+  assert.equal(fresh, data.newThisWeek);
+  const sent = JSON.parse(built(withDate(counted(1)), board).match(/id="dotsData">([\s\S]*?)<\/script>/)[1]);
+  assert.deepEqual(sent, { places: data.places, works: data.works, byCompany: data.byCompany });
+});
+
 test('an old count, or none, leaves the names and no figure', () => {
   for (const file of [withDate(counted(KEEP_DAYS + 2)), (out) => join(out, 'nothing.json')]) {
     const html = built(file, board);
-    assert.doesNotMatch(flat(html), /\d/); assert.match(html, /Paytm/); assert.match(html, /not customers or partners/); assert.doesNotMatch(html, /data-counted/);
+    assert.doesNotMatch(flat(html), /\d/); assert.match(html, /Paytm/); assert.match(html, /not customers or partners/); assert.doesNotMatch(html, /data-counted|dotsData/);
   }
 });
 
