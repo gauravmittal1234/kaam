@@ -83,10 +83,10 @@ export const panelRoute = <T>(
   request: Request,
   schema: z.ZodType<T>,
   work: (holder: PanelHolder, body: T) => Promise<unknown>,
-  options: { maxBytes?: number } = {},
+  { maxBytes }: { maxBytes?: number } = {},
 ) =>
   answer(event, async () => {
     const holder = await authenticatePanel(request.headers.get('authorization'));
     if ((await countAsk(holder.userId, new Date())) > LIMITS.asksPerHour) throw refuse.tooMany();
-    return work(holder, await readJson(request, schema, options.maxBytes));
+    return work(holder, await readJson(request, schema, maxBytes));
   });

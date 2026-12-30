@@ -28,6 +28,7 @@ import { getFunnelView } from '@/modules/funnel';
 import { listTracker } from '@/modules/outreach';
 import { startPitch } from '@/modules/pitch';
 import { discoverRecipients } from '@/modules/pitch/people';
+import { getPreferences, savePreferences } from '@/modules/profile';
 import { getRole } from '@/modules/roles';
 import { resetDatabase } from '@/test/db';
 import { useTestPorts } from '@/test/ports';
@@ -463,7 +464,8 @@ describe('beside a job', () => {
       },
     };
     await sqlPool().query(
-      `INSERT INTO suppressions (email, reason) VALUES ('meera@lantern-payments.example.com', 'manual')`,
+      `INSERT INTO do_not_contact_entries (kind, value, reason)
+       VALUES ('address', 'meera@lantern-payments.example.com', 'They asked')`,
     );
     const refused = await call(saveJob, { job: post, poster: POSTER }, token);
     expect(refused).toMatchObject({ status: 400, data: { error: { code: 'invalid_request' } } });
@@ -471,7 +473,7 @@ describe('beside a job', () => {
       (await sqlPool().query('SELECT 1 FROM roles WHERE owner_user_id = $1', [world.asha]))
         .rowCount,
     ).toBe(0);
-    await sqlPool().query('DELETE FROM suppressions');
+    await sqlPool().query('DELETE FROM do_not_contact_entries');
 
     const saved = await call(saveJob, { job: post, poster: POSTER }, token);
     expect(saved.data.job).toMatchObject({
@@ -585,10 +587,12 @@ describe('answers for forms', () => {
   it('gives what is confirmed, and pay only from its own address', async () => {
     const world = await setUpPitchWorld();
     const token = await connect(world.asha);
-    await sqlPool().query(
-      'UPDATE candidate_preferences SET notice_period_days = 60, current_pay_inr = 2400000 WHERE user_id = $1',
-      [world.asha],
-    );
+    await savePreferences(world.asha, {
+      ...(await getPreferences(world.asha)),
+      noticePeriodDays: 60,
+      currentPayInr: 2_400_000,
+      minimumPayInr: null,
+    });
     const got = await call(answers, { roleId: world.roleId }, token);
     expect(got.data.isReady).toBe(true);
     expect(got.data.basics).toContainEqual({ label: 'Notice period', value: '60 days' });

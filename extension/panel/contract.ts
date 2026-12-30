@@ -88,13 +88,7 @@ export const doneSchema = z.object({ done: z.literal(true) });
 // --- jobs -----------------------------------------------------------------------------------
 
 export const WORK_MODES = ['unstated', 'office', 'remote'] as const;
-export const JOB_TYPES = [
-  'unstated',
-  'full_time',
-  'part_time',
-  'contract',
-  'internship',
-] as const;
+export const JOB_TYPES = ['unstated', 'full_time', 'part_time', 'contract', 'internship'] as const;
 
 /** A job as read from the page and corrected by the person. Empty text: the page does not say. */
 export const jobDraftSchema = z.object({
