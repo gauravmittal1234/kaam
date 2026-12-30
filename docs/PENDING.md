@@ -171,7 +171,7 @@ From the review of phases 2 to 4 (`docs/reviews/04-outreach.md`): decision 105 (
 
 
 ## Staff desk and website waitlist (phase 9)
-- [ ] **Say who is staff.** Nobody is yet, so nobody gets an alert. For each person run `npm run staff -- add <email> <name>` in `app/` (against the production database once there is one). The address must not already have a candidate or hiring account: use a work address. Also decide who is on call for the 2-hour and 3-hour group reports.
+- [x] **Say who is staff.** The founder is, on the live server. For each further person run `npm run staff -- add <email> <name>` in `app/` (against the production database once there is one). The address must not already have a candidate or hiring account: use a work address. Also decide who is on call for the 2-hour and 3-hour group reports.
 - [ ] Alerts and waitlist emails go out the same way as sign-in codes, so they need the email-sending service listed under "Accounts and keys".
 - [ ] **The website has no form.** It leads to sign-in, which is open to everybody. To open the early-access list, set `COMPANY_LEGAL_NAME` (the registered name), `PRIVACY_CONTACT_EMAIL` (a mailbox somebody reads) and `SITE_URL` for the app and for the website build, get the notice approved, and build the website with `ROLISH_SIGNUPS=open`. The build stops if any of these is missing. The top of `site/build.py` says how.
 - [ ] **A public contact address at rolish.in.** The founder has a mailbox there. Decide whether the public one is that or a shared name such as `privacy@` or `hello@`. Nothing is shown on the website until then. It comes back in the footer when `PRIVACY_CONTACT_EMAIL` is set.

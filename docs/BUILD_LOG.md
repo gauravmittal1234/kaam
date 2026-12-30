@@ -1188,3 +1188,11 @@ maestro -p web test --headless --screen-size 1440x900 -e APP=http://localhost:31
 - `site/thumbs.py` holds one drawing for each guide and tool. `why` in `site/logic/compare/*.json` holds the reason, the three rows and what the other does better.
 - `site/logic/open.test.mjs` replaces the test of the invite pages.
 - Side panel: the account menu lay under the tabs. It lies above them now, and a press outside closes it.
+
+## 30 December 2026, night: anybody can sign in
+
+- The app side of the open website: sign-in says it starts a free account for either side, `?next=plans` leads to the plans, a bar that closes (two weeks, for that person in that browser) and an Upgrade button lead there too.
+- Passes are not sold yet. "Tell me when it opens" writes one line in `plan_wishes`; when `PAYMENTS_ADAPTER` is live each person gets one email.
+- A pitch can be sent from the person's own email program, because Gmail sending stays off until Google approves the app.
+- On the server, at the opening: `INVITED_EMAILS=everyone` and `PLANS_OPEN_FROM`. The second must never be moved later.
+- `demo/web-resumes/source` holds the three web resume themes as trials. No AI pictures for sample resumes from now on (the founder's word).
