@@ -644,7 +644,7 @@
     flex: 1 0 calc(100vw - 2 * var(--gutter));
   }
   .write > button {
-    width: 100%;
+    align-self: stretch;
     min-height: 48px;
     font-size: 16px;
   }
