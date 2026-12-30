@@ -739,3 +739,11 @@
 | 765 | Insiders are listed with their first free time on each of three days. A press opens the profile with that time picked. Nothing is kept until "Continue to payment", and a time that has gone is said | The time is what decides a call | Yes |
 | 766 | Questions to start from are written by us for each topic. None asks for a referral, for interview questions or for what an employer keeps to itself. Picked ones go into the note the insider reads | People did not know what a call is for | Yes |
 | 767 | A finished session nobody has given feedback on stands first in My sessions | It read "Booked" in a list of past ones | Yes |
+| 830 | On a phone the way back stands in the top bar, in the place of the logo, and "Me" is the picture alone | Two headers took 170px before anything was said | Yes |
+| 831 | On a phone what a page also offers is behind one button (`Tucked`): the same links and buttons, never a second copy. With room they stand in the open | A row of equal boxes hides the one thing to do | Yes |
+| 832 | On a phone a card that is not what the page is for shows only its title until it is pressed (`Fold`) | A page should end within a few screens, and nothing is taken away | Yes |
+| 833 | On a phone a job card opens the job and has one button, Save. Its step and "Not for me" are on the job's own page | Three buttons in every card were the noise of the list | Yes |
+| 834 | An application shows its next move before how far it has got, on a phone | It is what the person came for | Yes |
+| 835 | On a phone applicants have one row of control: role, stage, and one button for search and filters. The board, comparing and interviews are behind "More" | Five rows stood before one person | Yes |
+| 836 | Who sees what is shown as rooms with a door: shut, or open to those named. The same on both sides | A table with a filter was not read; a door is understood at one look | Yes |
+| 837 | Company, Team and You share one masthead on the hiring side. Leaving and deleting are quiet lines at the end | Three pages looked like three products | Yes |

@@ -46,5 +46,39 @@ Scores are harsh on purpose. 10 means one job, one main action, nothing beside i
 | Messages, one conversation | 7 | Already one thing at a time |
 | Sign-in | 8.5 | The direction for the rest |
 
+## After, by the same harsh eye
+
+Scored by the builder from new pictures, so read them as an upper bound until an independent judge has looked.
+
+| Screen | Before | After | What did it |
+|---|---|---|---|
+| Hiring: your account | 2 | 8 | One masthead for company, team and you. Who you are, how candidates see you, sign-in, then the rare things as quiet lines |
+| Account | 3.5 | 8 | Who you are, three rooms for who sees what, what is connected, then the quiet lines |
+| Hiring: team | 4 | 8 | People first, one way to bring a colleague, the same rooms |
+| Hiring: company | 4.5 | 8 | The same masthead, facts at one look |
+| All jobs | 3 | 7.5 | One search and one filter button. Where to look is inside the filters |
+| One application | 3 | 7.5 | The next move stands first. The rest is behind one button |
+| Your market | 4 | 7 | The wish in two lines, the number, one button. Other charts open on a press |
+| Jobs for you | 4 | 8 | One line of control. A card has one thing to press |
+| Applications | 4 | 8 | The row is the button and says the step |
+| Hiring: applicants | 4 | 8 | One row of control; the rest behind one button |
+| Hiring: one applicant | 4.5 | 7 | Fewer lines, a shorter bar. The tour's tip still takes space |
+| Hiring: home | 4.5 | 7 | Little changed: the reading card was right |
+| Companies | 4.5 | 7.5 | Search and list first, the chart after it, a bell per row |
+| Home | 5 | 8 | One large next step, the others as rows |
+| Interviews and offers | 5 | 7.5 | Adding is one icon |
+| A pitch | 5 | 7 | What else there is became a list; no double pills |
+| Groups | 5 | 7 | Where to post is asked while writing |
+| One role (hiring) | 5 | 7.5 | Stages under each other, no cut board |
+| Resume | 5.5 | 7.5 | One download, other files behind it |
+| Company page | 5.5 | 7.5 | One main button, jobs next, facts folded |
+| Your plan | 5.5 | 7 | The picture went behind one button |
+| LinkedIn | 5.5 | 6.5 | Header only |
+| Post a role | 5.5 | 6 | Header only. The blanks are still small |
+| One job | 5.5 | 7 | Header only |
+| Preferences | 6 | 7 | Header only |
+| Prep, practice, one offer, sign-up | 6.5 | 7.5 | One header |
+| Messages, one conversation | 7 | 7.5 | One header |
+
 Not changed here, because others work on them tonight: web resume, plans, the tour, network and invitations,
 the notetaker, the side panel.
