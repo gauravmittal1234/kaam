@@ -10,7 +10,7 @@ import {
   type ReactNode,
 } from 'react';
 import { Button, Card, type ButtonProps } from '@/components/ui';
-import { DESK_EVENT, openDeskPart, type DeskKey } from '@/lib/desk-part';
+import { DESK_EVENT, OFFER_TIMES, openDeskPart, type DeskKey } from '@/lib/desk-part';
 import styles from './application.module.css';
 
 export type { DeskKey };
@@ -64,7 +64,8 @@ export function Desk({ parts, first }: { parts: DeskPart[]; first: DeskKey }) {
   // Kept from the first look: an answer that changes whose turn it is does not turn the page.
   const [start] = useState(first);
   const [chosen, setChosen] = useState<DeskKey | null>(null);
-  const linked = parts.find(({ key }) => key === hash)?.key;
+  const wanted = hash === OFFER_TIMES ? 'interviews' : hash;
+  const linked = parts.find(({ key }) => key === wanted)?.key;
   const open = chosen ?? linked ?? start;
 
   useEffect(() => {

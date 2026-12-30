@@ -29,7 +29,7 @@ describe('somebody waiting on Home', () => {
     } as unknown as AttentionItem;
     const html = renderToStaticMarkup(<Triage waiting={[item]} reads={[]} />);
     expect(html).toMatch(
-      /href="\/hiring\/applications\/7#interviews"[^>]*>Plan interview<span class="visually-hidden">: Asha Sample/,
+      /href="\/hiring\/applications\/7#offer-times"[^>]*>Offer times<span class="visually-hidden">: Asha Sample/,
     );
   });
 });
@@ -130,8 +130,8 @@ describe('the interviews of one applicant', () => {
       </ToastProvider>,
     );
   it('has the button only when the head of the page does not', () => {
-    expect(card(false)).toMatch(/<button[^>]*>(?:(?!<\/button>).)*Plan interview/);
-    expect(card(true)).not.toMatch(/<button[^>]*>(?:(?!<\/button>).)*Plan interview/);
+    expect(card(false)).toMatch(/<button[^>]*>(?:(?!<\/button>).)*Offer times/);
+    expect(card(true)).not.toMatch(/<button[^>]*>(?:(?!<\/button>).)*Offer times/);
   });
 });
 

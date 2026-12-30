@@ -1,10 +1,10 @@
 'use client';
 
-import { useId, useRef, useState, type FormEvent } from 'react';
+import { useId, useRef, useState, useSyncExternalStore, type FormEvent } from 'react';
 import { proposeInterviewAction, proposeNewTimesAction } from '@/app/actions/interviews';
 import { Problem, useRun } from '@/components/forms';
 import { Button, Dialog, Field, Fieldset, Icon, Popover, useToast } from '@/components/ui';
-import { openDeskPart } from '@/lib/desk-part';
+import { OFFER_TIMES, openDeskPart } from '@/lib/desk-part';
 import { writeDay } from '@/lib/india-time';
 import { clashesWith, durationText, MAX_DAYS_AHEAD, MAX_SLOTS, type TeamBusy } from '../types';
 import { addDays, addMinutes, clockWords, dayParts } from '../week';
@@ -14,41 +14,32 @@ import { WeekPicker } from './WeekPicker';
 
 type Target = { applicationId: number } | { interviewId: number };
 
-/** Offer times: for a new interview, or in place of the ones on offer or booked. */
-export function ProposeTimes({
-  label,
-  target,
-  earliest,
-  initial,
-  variant = 'outline',
-  size = 'sm',
-  block,
-  candidateName,
-  busy,
-  asked,
-}: {
+interface Times {
   target: Target;
   candidateName: string;
   /** What the team has booked or on offer, this interview aside. */
   busy: TeamBusy[];
   /** What the candidate wrote when they asked for other times. Empty: they gave no reason. */
   asked?: string | null;
-  label: string;
   /** The first minute that can be chosen, as the clock in India. */
   earliest: string;
   initial?: InterviewFormValues;
+}
+
+/** Offer times: for a new interview, or in place of the ones on offer or booked. */
+export function ProposeTimes({
+  label,
+  variant = 'outline',
+  size = 'sm',
+  block,
+  ...times
+}: Times & {
+  label: string;
   variant?: 'outline' | 'primary';
   size?: 'sm' | 'md';
   block?: boolean;
 }) {
   const [isOpen, setIsOpen] = useState(false);
-  const { pending, error, run, setError } = useRun();
-  const formId = useId();
-  const toast = useToast();
-  const close = () => {
-    setIsOpen(false);
-    setError(null);
-  };
   return (
     <>
       <Button
@@ -60,68 +51,125 @@ export function ProposeTimes({
       >
         {label}
       </Button>
-      <Dialog
-        size="wide"
-        title={
-          'applicationId' in target
-            ? `Plan an interview with ${candidateName}`
-            : `Offer other times to ${candidateName}`
-        }
-        isOpen={isOpen}
-        onClose={close}
-        isLocked={pending}
-        actions={
-          <>
-            <Button type="submit" form={formId} variant="primary" busy={pending}>
-              Send times to the candidate
-            </Button>
-            <Button variant="quiet" disabled={pending} onClick={close}>
-              Cancel
-            </Button>
-            <Problem error={error} />
-          </>
-        }
-      >
-        {asked === undefined || asked === null ? null : (
-          <p className={styles.asked} data-testid="asked-times">
-            <Icon name="clock" size="sm" />
-            <span>
-              {asked ? (
-                <>
-                  {candidateName} asked for: <b>“{asked}”</b>
-                </>
-              ) : (
-                `${candidateName} asked for other times and did not say which.`
-              )}
-            </span>
-          </p>
-        )}
-        <PlanForm
-          id={formId}
-          busy={busy}
-          earliest={earliest}
-          initial={initial}
-          onSend={(input) =>
-            run(
-              () =>
-                'applicationId' in target
-                  ? proposeInterviewAction(target.applicationId, input)
-                  : proposeNewTimesAction(target.interviewId, input),
-              () => {
-                close();
-                openDeskPart('interviews');
-                toast(
-                  input.slots.length === 1
-                    ? `Sent to ${candidateName}. They can accept the time or ask for another.`
-                    : `${input.slots.length} times sent to ${candidateName}. They choose one.`,
-                  { duration: 6000 },
-                );
-              },
-            )
-          }
-        />
-      </Dialog>
+      <TimesDialog {...times} isOpen={isOpen} onClose={() => setIsOpen(false)} />
     </>
+  );
+}
+
+const onHash = (changed: () => void) => {
+  window.addEventListener('hashchange', changed);
+  return () => window.removeEventListener('hashchange', changed);
+};
+
+/**
+ * The same form, open as soon as the page is, for whoever pressed "Offer times" somewhere else.
+ * Closed, the address names the interviews only, so going back or loading again does not ask twice.
+ */
+export function TimesOnArrival(times: Times) {
+  const isAsked = useSyncExternalStore(
+    onHash,
+    () => window.location.hash === `#${OFFER_TIMES}`,
+    () => false,
+  );
+  const place = useRef<HTMLSpanElement>(null);
+  return (
+    <>
+      <span ref={place} hidden />
+      <TimesDialog
+        {...times}
+        isOpen={isAsked}
+        onClose={() => {
+          window.history.replaceState(window.history.state, '', '#interviews');
+          // The browser says nothing when an address is replaced, and this waits to hear it.
+          window.dispatchEvent(new HashChangeEvent('hashchange'));
+          // No button opened it, so the keyboard goes to the part of the page it belongs to.
+          const part = place.current?.closest('[role="tabpanel"]')?.getAttribute('aria-labelledby');
+          requestAnimationFrame(() => part && document.getElementById(part)?.focus());
+        }}
+      />
+    </>
+  );
+}
+
+function TimesDialog({
+  target,
+  earliest,
+  initial,
+  candidateName,
+  busy,
+  asked,
+  isOpen,
+  onClose,
+}: Times & { isOpen: boolean; onClose: () => void }) {
+  const { pending, error, run, setError } = useRun();
+  const formId = useId();
+  const toast = useToast();
+  const close = () => {
+    onClose();
+    setError(null);
+  };
+  return (
+    <Dialog
+      size="wide"
+      title={
+        'applicationId' in target
+          ? `Offer times to ${candidateName}`
+          : `Offer other times to ${candidateName}`
+      }
+      isOpen={isOpen}
+      onClose={close}
+      isLocked={pending}
+      actions={
+        <>
+          <Button type="submit" form={formId} variant="primary" busy={pending}>
+            Send times to the candidate
+          </Button>
+          <Button variant="quiet" disabled={pending} onClick={close}>
+            Cancel
+          </Button>
+          <Problem error={error} />
+        </>
+      }
+    >
+      {asked === undefined || asked === null ? null : (
+        <p className={styles.asked} data-testid="asked-times">
+          <Icon name="clock" size="sm" />
+          <span>
+            {asked ? (
+              <>
+                {candidateName} asked for: <b>“{asked}”</b>
+              </>
+            ) : (
+              `${candidateName} asked for other times and did not say which.`
+            )}
+          </span>
+        </p>
+      )}
+      <PlanForm
+        id={formId}
+        busy={busy}
+        earliest={earliest}
+        initial={initial}
+        onSend={(input) =>
+          run(
+            () =>
+              'applicationId' in target
+                ? proposeInterviewAction(target.applicationId, input)
+                : proposeNewTimesAction(target.interviewId, input),
+            () => {
+              close();
+              openDeskPart('interviews');
+              toast(
+                input.slots.length === 1
+                  ? `Sent to ${candidateName}. They can accept the time or ask for another.`
+                  : `${input.slots.length} times sent to ${candidateName}. They choose one.`,
+                { duration: 6000 },
+              );
+            },
+          )
+        }
+      />
+    </Dialog>
   );
 }
 

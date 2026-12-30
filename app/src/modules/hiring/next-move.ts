@@ -65,7 +65,7 @@ export interface NextMove {
 const MOVE: Record<NeedKind, Omit<NextMove, 'isYours'>> = {
   times_asked: {
     text: 'They asked for other interview times.',
-    action: { label: 'See their request', href: '#interviews' },
+    action: { label: 'Offer other times', href: '#interviews' },
   },
   offer_accepted: {
     text: 'They accepted your offer. Send your letter or contract, then mark them as hired.',
@@ -93,7 +93,7 @@ const MOVE: Record<NeedKind, Omit<NextMove, 'isYours'>> = {
   },
   interview_to_plan: {
     text: 'No interview is planned yet.',
-    action: { label: 'Plan interview', href: '#interviews' },
+    action: { label: 'Offer times', href: '#interviews' },
   },
 };
 

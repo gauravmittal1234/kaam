@@ -1,4 +1,5 @@
 import type { IconName } from '@/components/ui';
+import { OFFER_TIMES } from '@/lib/desk-part';
 import type { Need } from '../inbox';
 
 /**
@@ -20,7 +21,7 @@ export const NEED: Record<
     short: 'New times',
     action: 'Offer times',
     icon: 'calendar',
-    href: (id) => `/hiring/applications/${id}#interviews`,
+    href: (id) => `/hiring/applications/${id}#${OFFER_TIMES}`,
   },
   offer_accepted: {
     title: 'Accepted your offer',
@@ -60,9 +61,9 @@ export const NEED: Record<
   interview_to_plan: {
     title: 'No interview planned',
     short: 'To plan',
-    action: 'Plan interview',
+    action: 'Offer times',
     icon: 'calendar',
-    href: (id) => `/hiring/applications/${id}#interviews`,
+    href: (id) => `/hiring/applications/${id}#${OFFER_TIMES}`,
   },
   new_application: {
     title: 'New application',

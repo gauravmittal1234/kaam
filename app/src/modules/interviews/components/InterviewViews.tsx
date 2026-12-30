@@ -31,7 +31,7 @@ import { CancelInterview, RemoveOutsideInterview } from './InterviewActions';
 import { dayParts, daysFrom } from '../week';
 import { ChooseSlot, JustBooked, type SlotDay } from './ChooseSlot';
 import { AddOutsideInterview, AskForTimes, EditDetails } from './InterviewForms';
-import { ProposeTimes } from './PlanInterview';
+import { ProposeTimes, TimesOnArrival } from './PlanInterview';
 
 const SHORT_DAY = new Intl.DateTimeFormat('en-IN', {
   timeZone: 'Asia/Kolkata',
@@ -460,7 +460,7 @@ export function InterviewDoor({
   return (
     <ProposeTimes
       target={asked ? { interviewId: asked.id } : { applicationId }}
-      label={asked ? 'Offer other times' : 'Plan interview'}
+      label={asked ? 'Offer other times' : 'Offer times'}
       earliest={earliest}
       initial={asked}
       candidateName={candidateName}
@@ -497,6 +497,7 @@ export function TeamInterviewsCard({
   const hasOpen = interviews.some(
     (each) => each.status === 'proposed' || each.status === 'change_asked',
   );
+  const asked = interviews.find(({ status }) => status === 'change_asked');
   return (
     <section className={own.team} data-testid="interviews-card" aria-label="Interviews">
       {interviews.length === 0 ? (
@@ -504,7 +505,7 @@ export function TeamInterviewsCard({
           {isClosed
             ? 'No interview was planned here.'
             : isDoorShown
-              ? 'Nothing planned yet. With “Plan interview” you offer a few times, and the candidate accepts one or asks for others.'
+              ? 'Nothing planned yet. Press “Offer times”, and the candidate accepts one or asks for others.'
               : 'Offer a few times. The candidate accepts one or asks for others.'}
         </p>
       ) : null}
@@ -570,11 +571,23 @@ export function TeamInterviewsCard({
           </section>
         );
       })}
+      {/* From a button on another page that says "Offer times": the form is open already. With
+          times on offer there is nothing to do, and this part of the page says so. */}
+      {isClosed || (hasOpen && !asked) ? null : (
+        <TimesOnArrival
+          target={asked ? { interviewId: asked.id } : { applicationId }}
+          earliest={earliest}
+          initial={asked}
+          candidateName={candidateName}
+          busy={busyBeside(busy, asked?.id)}
+          asked={asked?.changeNote}
+        />
+      )}
       {hasOpen || isClosed || isDoorShown ? null : (
         <div className={styles.section}>
           <ProposeTimes
             target={{ applicationId }}
-            label={interviews.length ? 'Plan another interview' : 'Plan interview'}
+            label={interviews.length ? 'Offer times for another interview' : 'Offer times'}
             earliest={earliest}
             candidateName={candidateName}
             busy={busy}

@@ -12,6 +12,7 @@ import {
   RecordList,
   RecordRow,
 } from '@/components/ui';
+import { OFFER_TIMES } from '@/lib/desk-part';
 import { shownName } from '@/lib/shown-name';
 import type { AttentionItem } from '../inbox';
 import { MoveButton, PassButton } from './HiringControls';
@@ -164,7 +165,7 @@ export function Triage({ waiting, reads }: { waiting: AttentionItem[]; reads: To
               </div>
               <ButtonLink
                 variant="quiet"
-                href={`/hiring/applications/${read.applicationId}#interviews`}
+                href={`/hiring/applications/${read.applicationId}#${OFFER_TIMES}`}
               >
                 Offer times
               </ButtonLink>

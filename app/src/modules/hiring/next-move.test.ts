@@ -12,7 +12,7 @@ const state = (change: Partial<ApplicationState> = {}): ApplicationState => ({
 describe('the one thing to do next', () => {
   it.each<[string, Partial<ApplicationState>, string | undefined]>([
     ['a new application', {}, 'Shortlist'],
-    ['a shortlisted one', { stage: 'shortlisted' }, 'Plan interview'],
+    ['a shortlisted one', { stage: 'shortlisted' }, 'Offer times'],
     ['times on offer', { stage: 'interview', interview: 'offered' }, undefined],
     ['an interview to come', { stage: 'interview', interview: 'booked' }, undefined],
     ['an interview that is over', { stage: 'interview', interview: 'past' }, 'Go to the offer'],
