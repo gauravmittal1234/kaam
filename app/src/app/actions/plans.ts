@@ -3,7 +3,13 @@
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 import { errors } from '@/lib/errors';
-import { askForRefund, buyPass, type Buying } from '@/modules/plans';
+import {
+  acceptFounding,
+  askForRefund,
+  buyPass,
+  setFoundingNaming,
+  type Buying,
+} from '@/modules/plans';
 import { asCandidate, type ActionResult } from './as-candidate';
 import { asVerifiedHiring } from './as-hiring';
 
@@ -50,6 +56,23 @@ export async function askRefundAction(passId: unknown): Promise<ActionResult> {
 export async function askTeamRefundAction(passId: unknown): Promise<ActionResult> {
   return asVerifiedHiring('plans.refund_failed', async (actor) => {
     await askForRefund({ companyId: actor.companyId }, idOf(passId));
+    revalidatePath('/hiring/plans', 'layout');
+    return {};
+  });
+}
+
+/** Take a founding place for the company. The name is a yes only when it is exactly that. */
+export async function acceptFoundingAction(mayBeNamed: unknown): Promise<ActionResult> {
+  return asVerifiedHiring('plans.founding_failed', async ({ userId, companyId }) => {
+    await acceptFounding({ userId, companyId }, { mayBeNamed: mayBeNamed === true });
+    revalidatePath('/hiring', 'layout');
+    return {};
+  });
+}
+
+export async function setFoundingNamingAction(mayBeNamed: unknown): Promise<ActionResult> {
+  return asVerifiedHiring('plans.founding_naming_failed', async ({ userId, companyId }) => {
+    await setFoundingNaming({ userId, companyId }, mayBeNamed === true);
     revalidatePath('/hiring/plans', 'layout');
     return {};
   });

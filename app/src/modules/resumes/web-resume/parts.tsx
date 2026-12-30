@@ -1,7 +1,9 @@
 import { Fragment, type ReactNode } from 'react';
+import type { ContactItem } from '../types';
 import {
   chartOf,
   finderOf,
+  shownOf,
   type WebDoc,
   type WebJob,
   type WebLine,
@@ -40,36 +42,137 @@ export const headings = (level: 1 | 2) =>
 const classes = (...names: (string | false | null | undefined)[]) =>
   names.filter(Boolean).join(' ');
 
+// --- the person --------------------------------------------------------------------
+
+/**
+ * Their photo when they chose to show one, and their initials when not. The two letters are two
+ * things, so that each design sets them its own way.
+ */
+export function Person({
+  doc,
+  className,
+}: {
+  doc: Pick<WebDoc, 'photo' | 'name' | 'initials'>;
+  className?: string;
+}) {
+  return doc.photo ? (
+    // eslint-disable-next-line @next/next/no-img-element -- the page is one plain document
+    <img
+      className={classes('wr-person wr-photo', className)}
+      src={doc.photo}
+      alt={doc.name}
+      width={880}
+      height={880}
+    />
+  ) : (
+    <span
+      className={classes('wr-person wr-mono', `wr-mono-${doc.initials.length}`, className)}
+      aria-hidden="true"
+    >
+      <span>
+        {doc.initials.map((letter, index) => (
+          <b key={index}>{letter}</b>
+        ))}
+      </span>
+    </span>
+  );
+}
+
+/** The company's own logo where we hold it, and its first letter where we do not. */
+export function CompanyMark({
+  job,
+  className,
+}: {
+  job: Pick<WebJob, 'company' | 'title' | 'logo'>;
+  className?: string;
+}) {
+  const name = job.company ?? job.title;
+  const [letter = ''] = /[\p{L}\p{N}]/u.exec(name) ?? [];
+  return (
+    <span className={classes('wr-company', job.logo && 'has-logo', className)} aria-hidden="true">
+      {job.logo ? (
+        // eslint-disable-next-line @next/next/no-img-element -- the page is one plain document
+        <img src={job.logo} alt="" width={64} height={64} />
+      ) : (
+        letter.toLocaleUpperCase('en')
+      )}
+    </span>
+  );
+}
+
 // --- ways to reach someone ---------------------------------------------------------
+
+/** Drawn on a grid of 20 with one stroke. */
+const ICONS = {
+  email: 'M2.5 5.5h15v10h-15zM3 6l7 5.2L17 6',
+  phone:
+    'M6.8 3.2 8.6 7 6.9 8.7c.9 1.9 2.5 3.5 4.4 4.4l1.7-1.7 3.8 1.8c.1 2-1.3 3.6-3.2 3.6C8 16.8 3.2 12 3.2 6.4c0-1.9 1.6-3.3 3.6-3.2Z',
+  linkedin:
+    'M3 3h14v14H3zM6.5 9v5M6.5 6.3v.1M9.7 14V9m0 2.2c0-1.3.9-2.2 2-2.2 1.2 0 1.9.8 1.9 2.2V14',
+  code: 'm7 6-4 4 4 4m6-8 4 4-4 4M11.3 4.5l-2.6 11',
+  link: 'M10 2.8a7.2 7.2 0 1 0 0 14.4 7.2 7.2 0 0 0 0-14.4ZM3 10h14M10 3c2 2 2.9 4.4 2.9 7S12 15 10 17c-2-2-2.9-4.4-2.9-7S8 5 10 3Z',
+  file: 'M10 3v9.5m-3.7-3.7L10 12.5l3.7-3.7M4 16.5h12',
+  out: 'M6 14 14 6m-6.5 0H14v6.5',
+} as const;
+export function Icon({ name }: { name: keyof typeof ICONS }) {
+  return (
+    <svg className="wr-icon" viewBox="0 0 20 20" aria-hidden="true">
+      <path d={ICONS[name]} />
+    </svg>
+  );
+}
+
+export const iconOf = ({ kind, text }: ContactItem): keyof typeof ICONS =>
+  kind === 'email' || kind === 'phone'
+    ? kind
+    : /linkedin\./i.test(text)
+      ? 'linkedin'
+      : /(?:github|gitlab|bitbucket)\./i.test(text)
+        ? 'code'
+        : 'link';
+
+/** Who to write to, and how. */
+export type Contact = Pick<WebDoc, 'contact' | 'firstName'>;
+export const waysOf = (doc: Contact) => doc.contact.filter((item) => item.kind !== 'city');
 
 export function Download({
   href,
   className,
-  children = 'Download PDF',
+  children = 'Resume PDF',
 }: {
   href: string | null;
   className?: string;
   children?: ReactNode;
 }) {
+  const inside = (
+    <>
+      <Icon name="file" />
+      {children}
+    </>
+  );
   return href ? (
     <a className={classes('wr-button', className)} href={href}>
-      {children}
+      {inside}
     </a>
   ) : (
-    <span className={classes('wr-button', className)}>{children}</span>
+    <span className={classes('wr-button', className)}>{inside}</span>
   );
 }
 
 const WAY = { email: 'Email', phone: 'Call', link: 'Open link' } as const;
 
 /** The best way to reach them: writing, then calling, then a link. */
-const mainContact = (doc: WebDoc) =>
+export const mainContact = (doc: Contact) =>
   (['email', 'phone', 'link'] as const)
     .map((kind) => doc.contact.find((item) => item.kind === kind && item.href))
     .find(Boolean) ?? null;
 
-/** One button for the best way to reach them. The address itself stands in `Contact`. */
-export function Reach({ doc, className }: { doc: WebDoc; className?: string }) {
+/** "Email Rohan" */
+export const asked = (doc: Contact, { kind }: ContactItem) =>
+  [WAY[kind as keyof typeof WAY], kind === 'link' ? null : doc.firstName].filter(Boolean).join(' ');
+
+/** One button for the best way to reach them. The address itself stands in the `Ending`. */
+export function Reach({ doc, className }: { doc: Contact; className?: string }) {
   const main = mainContact(doc);
   if (!main?.href) return null;
   return (
@@ -78,34 +181,94 @@ export function Reach({ doc, className }: { doc: WebDoc; className?: string }) {
       href={main.href}
       rel="noopener noreferrer nofollow"
     >
-      {WAY[main.kind as keyof typeof WAY]}
+      <Icon name={iconOf(main)} />
+      {asked(doc, main)}
     </a>
   );
 }
 
-/** Every way to reach them, in full. The city is a place and not a way: it is left to the layout. */
-export function Contact({ doc, className }: { doc: WebDoc; className?: string }) {
-  const ways = doc.contact.filter((item) => item.kind !== 'city');
+/** The other ways as small signs. Each is written out in the `Ending`. */
+export function Ways({ doc }: { doc: WebDoc }) {
+  const main = mainContact(doc);
+  const ways = waysOf(doc).filter((item) => item !== main && item.href);
   if (ways.length === 0) return null;
   return (
-    <ul className={classes('wr-contact', className)}>
+    <ul className="wr-ways">
       {ways.map((item, index) => (
         <li key={index}>
-          {item.href ? (
-            <a href={item.href} rel="noopener noreferrer nofollow">
-              {item.text}
-            </a>
-          ) : (
-            item.text
-          )}
-          {item.kind === 'email' ? (
-            <button type="button" className="wr-copy" data-copy={item.text}>
-              Copy
-            </button>
-          ) : null}
+          <a
+            href={item.href ?? undefined}
+            title={item.text}
+            aria-label={item.kind === 'phone' ? `Call ${item.text}` : item.text}
+            rel="noopener noreferrer nofollow"
+          >
+            <Icon name={iconOf(item)} />
+          </a>
         </li>
       ))}
     </ul>
+  );
+}
+
+/** The end of the page: how to reach them, large, and every way written out. */
+export function Ending({
+  doc,
+  downloadHref,
+  Title,
+  isPage,
+  foot,
+}: {
+  doc: WebDoc;
+  downloadHref: string | null;
+  Title: 'h2' | 'h3';
+  isPage: boolean;
+  foot: ReactNode;
+}) {
+  const main = mainContact(doc);
+  const rest = waysOf(doc).filter((item) => item !== main);
+  if (!main) return <footer className="wr-end is-bare">{foot}</footer>;
+  return (
+    <footer className="wr-end" {...part('contact', isPage)}>
+      <div className="wr-end-in">
+        <Title className="wr-ask">
+          <a href={main.href ?? undefined} rel="noopener noreferrer nofollow">
+            {asked(doc, main)}
+            <Icon name="out" />
+          </a>
+        </Title>
+        <ul className="wr-contact">
+          {[main, ...rest].map((item, index) => (
+            <li key={index}>
+              <Icon name={iconOf(item)} />
+              {item.href ? (
+                <a href={item.href} rel="noopener noreferrer nofollow">
+                  {item.text}
+                </a>
+              ) : (
+                <span>{item.text}</span>
+              )}
+              {item.kind === 'email' ? (
+                <button type="button" className="wr-copy" data-copy={item.text}>
+                  Copy
+                </button>
+              ) : null}
+            </li>
+          ))}
+        </ul>
+        <Download href={downloadHref} />
+      </div>
+      {foot}
+    </footer>
+  );
+}
+
+/** On a phone the two things to do stay at the foot of the screen. */
+export function FootBar({ doc, downloadHref }: { doc: WebDoc; downloadHref: string | null }) {
+  return (
+    <div className="wr-bar">
+      <Reach doc={doc} />
+      <Download href={downloadHref}>{mainContact(doc) ? 'PDF' : 'Resume PDF'}</Download>
+    </div>
   );
 }
 
@@ -146,7 +309,7 @@ export const part = (name: string, isPage: boolean) => ({
 });
 
 /** A place from 0 to 100 as class names, since the page allows no style of its own on a thing. */
-export const at = (value: number, name: 'f' | 'w'): string => {
+export const at = (value: number, name: 'f' | 'w' | 'h'): string => {
   const whole = Math.min(100, Math.max(0, Math.round(value)));
   return `wr-${name}${Math.floor(whole / 10)}0 wr-${name}${whole % 10}`;
 };
@@ -203,29 +366,46 @@ export const lineOf = (line: WebLine, isPage: boolean) => ({
   ...(line.shows.length > 0 ? { 'data-shows': line.shows.join(' ') } : {}),
 });
 
-/** The lines of a job. With `hasCharts`, a before and after stands beside the line that says it. */
+/**
+ * The lines of a job. With `hasCharts`, a change stands drawn beside the line that says it, unless
+ * it is already drawn elsewhere on the page (`drawn`).
+ */
 export function JobLines({
   job,
   isPage,
   skills,
   hasCharts = true,
+  drawn = [],
+  without = [],
 }: {
   job: WebJob;
   isPage: boolean;
   skills?: WebSkill[];
   hasCharts?: boolean;
+  drawn?: WebResult[];
+  /** Lines that stand in full somewhere else on the page. */
+  without?: WebLine[];
 }) {
-  if (job.lines.length === 0) return null;
+  const lines = job.lines.filter((line) => !without.includes(line));
+  if (lines.length === 0) return null;
   return (
     <ul className="wr-lines">
-      {job.lines.map((line) => (
-        <li key={line.id} {...lineOf(line, isPage)}>
-          <p>
-            <Words line={line} skills={skills} />
-          </p>
-          {hasCharts ? <Change line={line} /> : null}
-        </li>
-      ))}
+      {lines.map((line) => {
+        const chart =
+          hasCharts && !drawn.some((result) => result.line === line) ? <Drawn line={line} /> : null;
+        return (
+          <li
+            key={line.id}
+            className={chart && chartOf(line) ? 'has-chart' : undefined}
+            {...lineOf(line, isPage)}
+          >
+            <p>
+              <Words line={line} skills={skills} />
+            </p>
+            {chart}
+          </li>
+        );
+      })}
     </ul>
   );
 }
@@ -269,65 +449,108 @@ export const place = (job: { company: string | null; location: string | null }) 
   [job.company, job.location].filter(Boolean).join(', ');
 
 /** The address of a project or a piece of work, when there is one. */
-export function Seen({ job }: { job: WebJob }) {
+export function Seen({ job, isButton }: { job: WebJob; isButton?: boolean }) {
   return job.link ? (
-    <a className="wr-seen" href={job.link.href} rel="noopener noreferrer nofollow">
-      {job.link.text}
+    <a
+      className={isButton ? 'wr-button wr-visit' : 'wr-seen'}
+      href={job.link.href}
+      rel="noopener noreferrer nofollow"
+    >
+      <span>{job.link.text}</span>
+      {isButton ? <Icon name="out" /> : null}
     </a>
   ) : null;
 }
 
 // --- a result ----------------------------------------------------------------------
 
-/**
- * Before and after, as two bars drawn from the figures the person wrote. Nothing is drawn for a
- * figure that has no "before".
- */
-export function Change({ line }: { line: WebLine }) {
-  const chart = chartOf(line);
-  if (!chart || !line.figure) return null;
-  const [before, after] =
-    chart.kind === 'change'
-      ? [chart.from, chart.to]
-      : chart.kind === 'times'
-        ? [1, chart.by]
-        : [100, chart.kind === 'grew' ? 100 + chart.by : 100 - chart.by];
-  const [from, to] =
-    chart.kind === 'change' ? writtenEnds(line.figure) : (['Before', 'After'] as const);
-  const most = Math.max(before, after);
+/** A figure in large type: "900 → 140 ms". Read out as the person wrote it. */
+export function Figure({ line, className }: { line: WebLine; className?: string }) {
+  const shown = shownOf(line);
+  if (!shown) return null;
+  const { from, main, unit, length } = shown;
+  const size = length <= 6 ? 's' : length <= 11 ? 'm' : length <= 17 ? 'l' : 'xl';
   return (
-    <span className="wr-change" aria-hidden="true">
-      <span>
-        <i className={at(Math.max(1, (before / most) * 100), 'w')} />
-        <small>{from}</small>
-      </span>
-      <span>
-        <i className={at(Math.max(1, (after / most) * 100), 'w')} />
-        <small>{to}</small>
+    <span className={classes('wr-figure', `wr-figure-${size}`, className)}>
+      <span className="wr-said">{line.figure}</span>
+      <span aria-hidden="true">
+        {from ? (
+          <>
+            <s>{from}</s>
+            <i> → </i>
+          </>
+        ) : null}
+        <b>{main}</b>
+        {unit ? <small> {unit}</small> : null}
       </span>
     </span>
   );
 }
-/** "4 lakh to 40 lakh" in its two ends, as they are written. */
-const writtenEnds = (figure: string) => figure.split(/\sto\s/i) as [string, string];
 
-/** A result in the person's own words, and the job it is from. Pressing it goes to that job. */
+/**
+ * What a figure says, drawn to scale: before and after with both values on them, or a whole with
+ * the part that went or came. Nothing is drawn for a figure that has no "before".
+ */
+export function Drawn({ line }: { line: WebLine }) {
+  const chart = chartOf(line);
+  if (!chart || !line.figure) return null;
+  if (chart.kind === 'change') {
+    const most = Math.max(chart.from, chart.to);
+    const ends = line.figure.split(/\sto\s/i);
+    // "4 to 9 days" names its unit once, and each bar says it.
+    const unit = /[\d,.]\s?(\D+)$/.exec(ends[1] ?? '')?.[1]?.trim() ?? '';
+    const first = /\d$/.test(ends[0] ?? '') && unit ? `${ends[0]} ${unit}` : ends[0];
+    return (
+      <span className="wr-drawn wr-pair" aria-hidden="true">
+        {[
+          [chart.from, first],
+          [chart.to, ends[1]],
+        ].map(([value, text], index) => {
+          const share = (Number(value) / most) * 100;
+          return (
+            <span key={index} className={share < 45 ? 'is-short' : undefined}>
+              <i className={at(Math.max(1, share), 'w')} />
+              <small>{text}</small>
+            </span>
+          );
+        })}
+      </span>
+    );
+  }
+  const change = chart.kind === 'times' ? (chart.by - 1) * 100 : chart.by;
+  const isLess = chart.kind === 'fell' || change < 0;
+  const share = isLess ? Math.abs(change) : (change / (100 + change)) * 100;
+  return (
+    <span className={`wr-drawn wr-whole ${isLess ? 'is-less' : 'is-more'}`} aria-hidden="true">
+      <i className={at(100 - share, 'w')} />
+      <i className={at(share, 'w')} />
+    </span>
+  );
+}
+
+/** A result: its figure large, the rest of the line short, and the job it is from. */
 export function Result({
   result: { line, job },
   isPage,
-  hasChart = false,
+  hasChart = true,
+  className,
 }: {
   result: WebResult;
   isPage: boolean;
   hasChart?: boolean;
+  className?: string;
 }) {
+  const shown = shownOf(line);
   return (
-    <Jump to={job.id} isPage={isPage} className="wr-result">
-      {hasChart ? <Change line={line} /> : null}
-      <span>
-        <Words line={line} />
-      </span>
-      <small>{job.company ?? job.title}</small>
+    <Jump
+      to={job.id}
+      isPage={isPage}
+      className={classes('wr-result', chartOf(line) && 'is-drawn', className)}
+    >
+      <Figure line={line} />
+      {hasChart ? <Drawn line={line} /> : null}
+      <span className="wr-result-words">{shown?.words ?? line.text}</span>
+      <small className="wr-result-from">{job.company ?? job.title}</small>
     </Jump>
   );
 }
@@ -345,49 +568,6 @@ export function Lens({ skill, isPage }: { skill: WebSkill; isPage: boolean }) {
     <button type="button" className="wr-skill" data-lens={skill.key}>
       {skill.name}
     </button>
-  );
-}
-
-/** Each skill with the places it was used in; those that no line shows are named once, after them. */
-export function Skills({
-  skills,
-  isPage,
-  hasLines = true,
-}: {
-  skills: NonNullable<WebDoc['skills']>;
-  isPage: boolean;
-  /** The strongest line beside each skill, and not only where it was. */
-  hasLines?: boolean;
-}) {
-  return (
-    <div className="wr-proof">
-      {skills.proven.length > 0 ? (
-        <ul>
-          {skills.proven.map((skill) => {
-            const { line } = skill.proof[0] as WebResult;
-            const where = [...new Set(skill.proof.map(({ job }) => job.company ?? job.title))].join(
-              ', ',
-            );
-            return (
-              <li key={skill.key} data-shows={skill.key}>
-                <Lens skill={skill} isPage={isPage} />
-                {hasLines ? (
-                  <p>
-                    <Words line={line} skills={skills.proven} />
-                  </p>
-                ) : null}
-                <small>{where}</small>
-              </li>
-            );
-          })}
-        </ul>
-      ) : null}
-      {skills.others.length > 0 ? (
-        <p className="wr-others">
-          {skills.proven.length > 0 ? <span>Also</span> : null} {skills.others.join(', ')}
-        </p>
-      ) : null}
-    </div>
   );
 }
 
@@ -409,6 +589,79 @@ export function LensBar({ doc }: { doc: WebDoc }) {
         Clear
       </button>
     </div>
+  );
+}
+
+/** Where a skill was used: every job and project whose own lines name it, once. */
+export const jobsOf = (skill: WebSkill): WebJob[] => [
+  ...new Set(skill.proof.map(({ job }) => job)),
+];
+/** The companies these skills were used at, each once however many jobs were held there. */
+export const placesOf = (skills: WebSkill[]): WebJob[] => [
+  ...new Map(
+    skills.flatMap(jobsOf).map((job) => [(job.company ?? job.title).toLowerCase(), job] as const),
+  ).values(),
+];
+/** The skills that are only on their list, in one line under those that their work shows. */
+export function OtherSkills({ doc }: { doc: WebDoc }) {
+  const others = doc.skills?.others ?? [];
+  if (others.length === 0) return null;
+  return (
+    <p className="wr-others">
+      {(doc.skills?.proven.length ?? 0) > 0 ? <span>Also</span> : null} {others.join(', ')}
+    </p>
+  );
+}
+
+// --- a project ---------------------------------------------------------------------
+
+/** A piece of work of their own: its name large, its best figure drawn, and a button to see it. */
+export function Project({
+  job,
+  isPage,
+  skills,
+  Item,
+  className,
+  without = [],
+}: {
+  job: WebJob;
+  isPage: boolean;
+  skills: WebSkill[];
+  Item: 'h3' | 'h4';
+  className?: string;
+  without?: WebLine[];
+}) {
+  const best = job.lines.find((line) => shownOf(line) !== null && !without.includes(line));
+  const from = place(job);
+  return (
+    <article
+      className={classes('wr-project', best && 'has-number', className)}
+      data-holds=""
+      {...part(job.id, isPage)}
+    >
+      <header>
+        <Item>{job.title}</Item>
+        {from && from !== job.link?.text ? <p>{from}</p> : null}
+        <When job={job} />
+      </header>
+      {best ? (
+        <div className="wr-project-number" {...lineOf(best, isPage)}>
+          <Figure line={best} />
+          <Drawn line={best} />
+          <p>
+            <Words line={best} skills={skills} />
+          </p>
+        </div>
+      ) : null}
+      <JobLines
+        job={job}
+        isPage={isPage}
+        skills={skills}
+        hasCharts={false}
+        without={best ? [...without, best] : without}
+      />
+      <Seen job={job} isButton />
+    </article>
   );
 }
 

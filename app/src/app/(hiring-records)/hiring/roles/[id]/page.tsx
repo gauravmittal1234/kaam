@@ -9,6 +9,8 @@ import {
   requireVerifiedHiringPage,
 } from '@/modules/hiring';
 import { CompanyOnHold, RoleDetailView } from '@/modules/hiring/components';
+import { getAllowance } from '@/modules/plans';
+import { LimitNote, PassLine } from '@/modules/plans/components';
 
 export const metadata: Metadata = { title: 'Role' };
 export const dynamic = 'force-dynamic';
@@ -31,12 +33,14 @@ export default async function HiringRolePage({
   // Only the caller's own company's role is ever loaded. Another company's is the same as none.
   const role = roleId ? await getCompanyRole(actor, roleId) : null;
   if (!role) notFound();
-  const [{ items }, account, { posted }, lookFor] = await Promise.all([
+  const [{ items }, account, { posted }, lookFor, allowance] = await Promise.all([
     listApplicants(actor, { roleId: role.roleId }),
     getHiringAccount(user),
     searchParams,
     getRoleCriteria(actor, role.roleId),
+    getAllowance({ companyId: actor.companyId }, 'scorecard_role'),
   ]);
+  const here = `/hiring/roles/${role.roleId}`;
   return (
     <RoleDetailView
       role={role}
@@ -45,6 +49,12 @@ export default async function HiringRolePage({
       isInReview={!account.company?.isReviewed}
       isJustPosted={posted === '1' && role.total === 0}
       lookFor={lookFor}
+      scorecardLeft={allowance.isAllowed ? <PassLine allowance={allowance} back={here} /> : null}
+      scorecardsUsedUp={
+        allowance.isAllowed ? null : (
+          <LimitNote allowance={allowance} owner={{ companyId: actor.companyId }} back={here} />
+        )
+      }
       shareUrl={`${getConfig().appUrl}/matches/${role.roleId}`}
     />
   );

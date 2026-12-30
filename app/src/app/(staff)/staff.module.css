@@ -980,3 +980,36 @@
     display: none;
   }
 }
+
+/* The guided tour: counts for each side, beside each other. */
+.tours {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr));
+  gap: 24px 48px;
+  padding: 20px 24px 24px;
+}
+.tours h3 {
+  font: var(--t-row);
+}
+.tours h4 {
+  margin-top: 12px;
+  font: var(--t-meta);
+  color: var(--mute);
+}
+.tours p {
+  margin-top: 4px;
+  color: var(--ink2);
+}
+.tours p b {
+  font: 600 20px/28px var(--disp);
+  color: var(--ink);
+}
+.tours p b + b {
+  margin-left: 12px;
+}
+.tours li {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 4px 0;
+}

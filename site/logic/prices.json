@@ -1,0 +1,37 @@
+{
+ "read": "2026-12-29",
+ "seekers": [
+  {
+   "name": "Backdoor",
+   "price": "₹1,999",
+   "for": "30 days",
+   "what": "Finds startups and sends notes to founders.",
+   "page": "Its pricing page",
+   "url": "https://backdoorai.app/pricing"
+  },
+  {
+   "name": "Naukri Pro",
+   "price": "₹1,429",
+   "for": "1 month, on iPhone",
+   "what": "A paid plan for people who use Naukri.",
+   "page": "Its App Store page",
+   "url": "https://apps.apple.com/in/app/naukri-com-job-search/id482877505"
+  },
+  {
+   "name": "Hirist Pro",
+   "price": "₹2,000",
+   "for": "6 months",
+   "what": "A star on your application, and no ads.",
+   "page": "Its questions page",
+   "url": "https://www.hirist.com/faq"
+  },
+  {
+   "name": "iimjobs Pro",
+   "price": "₹2,000",
+   "for": "6 months",
+   "what": "A paid plan for people who use iimjobs.",
+   "page": "Its questions page",
+   "url": "https://www.iimjobs.com/faq"
+  }
+ ]
+}

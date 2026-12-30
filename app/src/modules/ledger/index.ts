@@ -4,6 +4,7 @@ import {
   insertEntry,
   insertTransaction,
   loadPayoutLines,
+  loadRefundsSent,
   loadRefundsToSend,
   loadTotals,
   loadTransactionByKey,
@@ -30,7 +31,9 @@ export type LedgerAccount =
   /** What insiders' payouts cost Rolish. */
   | 'insider_cost'
   /** Owed to one insider. The only account kept per person. */
-  | 'insider_payable';
+  | 'insider_payable'
+  /** Taken off what is owed to insiders, and not yet known to have reached them. */
+  | 'payouts_due';
 
 export interface LedgerEntryInput {
   account: LedgerAccount;
@@ -152,4 +155,11 @@ export async function listPayoutLines(
 /** How many transactions one reference has. With its row locked, this numbers the next one. */
 export async function transactionCount(tx: Sql, reference: string): Promise<number> {
   return countTransactions(tx, reference);
+}
+
+/** The refunds of one reference that the payment service took: what to ask for again if one failed. */
+export async function listRefundsSent(
+  reference: string,
+): Promise<{ transactionId: number; reference: string; amountPaise: number }[]> {
+  return loadRefundsSent(reference);
 }

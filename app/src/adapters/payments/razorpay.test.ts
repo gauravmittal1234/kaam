@@ -138,14 +138,14 @@ describe('what comes back', () => {
     });
     expect(await payments.readNotice(body, sign(body, HOOK))).toEqual({
       reference: 'session:1',
-      isRefundFailure: false,
+      kind: 'payment',
     });
     expect(await payments.readNotice(`${body} `, sign(body, HOOK))).toBeNull();
     expect(await payments.readNotice(body, sign(body, SECRET))).toBeNull();
     expect(await connect({ webhookSecret: undefined }).readNotice(body, sign(body, ''))).toBeNull();
     const failed = body.replace('payment.captured', 'refund.failed');
     expect(await payments.readNotice(failed, sign(failed, HOOK))).toMatchObject({
-      isRefundFailure: true,
+      kind: 'refund_failed',
     });
     expect((await payments.readNotice('[]', sign('[]', HOOK)))?.reference).toBeNull();
   });

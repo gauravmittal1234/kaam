@@ -23,11 +23,14 @@ import {
   type WebDesign,
   type WebLook,
 } from '../web-resume/designs';
+import type { WebArt } from '../web-resume/read';
 import { DesignGallery } from './DesignGallery';
+import { PageArt } from './PageScreen';
 import { PageParts } from './PageParts';
 import { LINES, PublishCard, type PublishDraft } from './PublishCard';
 import { SpecialFields } from './SpecialFields';
 import { useResumeSettings } from './use-settings';
+import { WebPhoto } from './WebPhoto';
 import { WebStage } from './WebStage';
 import styles from './web-editor.module.css';
 
@@ -43,6 +46,7 @@ export function WebPageManager({
   canBeListed,
   toImprove,
   ownEmail,
+  art: initialArt,
 }: {
   source: ResumeSource;
   settings: ResumeSettings;
@@ -58,6 +62,8 @@ export function WebPageManager({
   toImprove: number;
   /** The address they sign in with, offered where the resume has none. */
   ownEmail: string;
+  /** Their photo, on the page or not, and the logos we hold. */
+  art: WebArt;
 }) {
   const toast = useToast();
   const { pending, error, run } = useRun();
@@ -79,6 +85,16 @@ export function WebPageManager({
   const [isAsked, setAsked] = useState(false);
   const reach = useRef<HTMLFieldSetElement>(null);
   const { address, contact, isListed, isUnreachable } = draft;
+  const [photo, setPhoto] = useState(initialArt.photo ?? null);
+  // What stood on the page when it was last saved. Taking the photo away takes it off there too.
+  const [photoBefore, setPhotoBefore] = useState(initial.page.photo ? photo : null);
+  const shownPhoto = settings.page.photo ? photo : null;
+  const art = useMemo<WebArt>(
+    () => ({ photo: shownPhoto, logos: initialArt.logos }),
+    [shownPhoto, initialArt.logos],
+  );
+  const showPhoto = (isOn: boolean) =>
+    change((now) => ({ ...now, page: { ...now.page, photo: isOn } }));
   // Every part the resume has, those kept off the page too, in the order they stand in.
   const parts = useMemo(() => {
     const all = { ...settings, page: { ...settings.page, hidden: [] } };
@@ -114,7 +130,9 @@ export function WebPageManager({
     isListed !== state.isListed ||
     settings.web?.design !== initial.web?.design ||
     settings.web?.palette !== initial.web?.palette ||
-    JSON.stringify(settings.page) !== JSON.stringify(initial.page) ||
+    shownPhoto !== photoBefore ||
+    JSON.stringify({ ...settings.page, photo: 0 }) !==
+      JSON.stringify({ ...initial.page, photo: 0 }) ||
     JSON.stringify(settings.special) !== JSON.stringify(initial.special) ||
     LINES.some(({ key }) => contact[key] !== state.contact[key]);
   const hasNews = !state.isLive || state.hasChanged || isEdited;
@@ -149,111 +167,133 @@ export function WebPageManager({
   useEffect(showLink, []);
 
   return (
-    <Stack>
-      <ResumeHeader
-        current="web"
-        toImprove={toImprove}
-        subtitle="A page of your own, at an address to send."
-        actions={
-          state.isLive && !state.blocked ? (
-            <Badge tone={state.hasChanged ? 'amber' : 'green'}>
-              {state.hasChanged ? 'Out of date' : 'Live'}
-            </Badge>
-          ) : undefined
-        }
-      />
-      {state.blocked ? (
-        <Card>
-          <CardHeader title="Taken down" actions={<Badge tone="red">Not public</Badge>} />
-          <CardBody className={styles.blocked} data-testid="web-blocked">
-            <p>
-              Rolish took this page down. {BLOCK_REASON_LABEL[state.blocked.reason]}. You cannot
-              publish it until we have looked at it again.
-            </p>
-            {reportTo ? (
+    <PageArt value={art}>
+      <Stack>
+        <ResumeHeader
+          current="web"
+          toImprove={toImprove}
+          subtitle="A page of your own, at an address to send."
+          actions={
+            state.isLive && !state.blocked ? (
+              <Badge tone={state.hasChanged ? 'amber' : 'green'}>
+                {state.hasChanged ? 'Out of date' : 'Live'}
+              </Badge>
+            ) : undefined
+          }
+        />
+        {state.blocked ? (
+          <Card>
+            <CardHeader title="Taken down" actions={<Badge tone="red">Not public</Badge>} />
+            <CardBody className={styles.blocked} data-testid="web-blocked">
               <p>
-                If this is a mistake, write to <a href={`mailto:${reportTo}`}>{reportTo}</a>.
+                Rolish took this page down. {BLOCK_REASON_LABEL[state.blocked.reason]}. You cannot
+                publish it until we have looked at it again.
               </p>
-            ) : null}
-          </CardBody>
-        </Card>
-      ) : null}
-      {!state.blocked && state.isLive && state.hasChanged ? (
-        <p className={styles.notice} role="status">
-          Your page has changes that people cannot see yet. Until you update it, they see the copy
-          from {publishedOn}.
-        </p>
-      ) : null}
-      <WebStage
-        document={document}
-        look={look}
-        seenOn={chosen ?? (isSmall ? 'phone' : 'laptop')}
-        onSeenOn={setChosen}
-        onChange={choose}
-        fullHref={whole}
-        onLeave={() => void flush()}
-        words={
-          <>
-            <PageParts
-              parts={parts}
-              page={settings.page}
-              onChange={(page) => change((now) => ({ ...now, page }))}
-            />
-            {look.design === 'cases' ? (
-              <div className={styles.told}>
-                <h3>Tell it as a case</h3>
-                <p>The problem, what you did and what came of it. These stand first on the page.</p>
-                <SpecialFields
-                  need="stories"
-                  special={settings.special}
-                  onChange={(update) => change((now) => ({ ...now, special: update(now.special) }))}
-                />
-              </div>
-            ) : null}
-          </>
-        }
-      />
-      <DesignGallery
-        documents={documents}
-        look={look}
-        onChange={(web, isPressed) => {
-          choose(web);
-          if (isPressed) showStage();
-        }}
-      />
-      {state.blocked ? null : (
-        <PublishCard
+              {reportTo ? (
+                <p>
+                  If this is a mistake, write to <a href={`mailto:${reportTo}`}>{reportTo}</a>.
+                </p>
+              ) : null}
+            </CardBody>
+          </Card>
+        ) : null}
+        {!state.blocked && state.isLive && state.hasChanged ? (
+          <p className={styles.notice} role="status">
+            Your page has changes that people cannot see yet. Until you update it, they see the copy
+            from {publishedOn}.
+          </p>
+        ) : null}
+        <WebStage
           document={document}
           look={look}
-          draft={draft}
-          onDraft={(next) => setDraft((now) => ({ ...now, ...next }))}
-          values={values}
-          ownEmail={ownEmail}
-          onOwnEmail={() =>
-            change((now) => ({ ...now, contact: { ...now.contact, email: ownEmail } }))
+          seenOn={chosen ?? (isSmall ? 'phone' : 'laptop')}
+          onSeenOn={setChosen}
+          onChange={choose}
+          fullHref={whole}
+          onLeave={() => void flush()}
+          photo={
+            <WebPhoto
+              photo={photo}
+              isOn={settings.page.photo}
+              onTurn={showPhoto}
+              onSaved={(url) => {
+                setPhoto(url);
+                showPhoto(true);
+              }}
+              onRemoved={() => {
+                setPhoto(null);
+                setPhotoBefore(null);
+                showPhoto(false);
+              }}
+            />
           }
-          base={base}
-          problem={address ? addressProblem(address) : null}
-          live={
-            state.isLive && state.address
-              ? {
-                  address: state.address,
-                  url: `${base}${state.address}`,
-                  isOld: state.hasChanged,
-                }
-              : null
+          words={
+            <>
+              <PageParts
+                parts={parts}
+                page={settings.page}
+                onChange={(page) => change((now) => ({ ...now, page }))}
+              />
+              {look.design === 'cases' ? (
+                <div className={styles.told}>
+                  <h3>Tell it as a case</h3>
+                  <p>
+                    The problem, what you did and what came of it. These stand first on the page.
+                  </p>
+                  <SpecialFields
+                    need="stories"
+                    special={settings.special}
+                    onChange={(update) =>
+                      change((now) => ({ ...now, special: update(now.special) }))
+                    }
+                  />
+                </div>
+              ) : null}
+            </>
           }
-          canBeListed={canBeListed}
-          isReached={isReached}
-          isAsked={isAsked}
-          reach={reach}
-          error={error ?? saveError}
-          isBusy={pending}
-          hasNews={hasNews}
-          onPublish={publish}
         />
-      )}
-    </Stack>
+        <DesignGallery
+          documents={documents}
+          look={look}
+          onChange={(web, isPressed) => {
+            choose(web);
+            if (isPressed) showStage();
+          }}
+        />
+        {state.blocked ? null : (
+          <PublishCard
+            document={document}
+            look={look}
+            draft={draft}
+            onDraft={(next) => setDraft((now) => ({ ...now, ...next }))}
+            values={values}
+            ownEmail={ownEmail}
+            onOwnEmail={() =>
+              change((now) => ({ ...now, contact: { ...now.contact, email: ownEmail } }))
+            }
+            base={base}
+            problem={address ? addressProblem(address) : null}
+            live={
+              state.isLive && state.address
+                ? {
+                    address: state.address,
+                    url: `${base}${state.address}`,
+                    isOld: state.hasChanged,
+                  }
+                : null
+            }
+            canBeListed={canBeListed}
+            isReached={isReached}
+            isAsked={isAsked}
+            reach={reach}
+            error={error ?? saveError}
+            isBusy={pending}
+            hasNews={hasNews}
+            onPublish={publish}
+          />
+        )}
+      </Stack>
+    </PageArt>
   );
 }
 

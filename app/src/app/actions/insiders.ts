@@ -4,6 +4,7 @@ import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 import { clientAddress } from '@/lib/auth';
 import { errors } from '@/lib/errors';
+import { RequestLimiter } from '@/lib/http/limit';
 import {
   askToMove,
   cancelSession,
@@ -14,10 +15,13 @@ import {
   objectToAbsence,
   payForSession,
   releaseHold,
+  removePayoutDetails,
   reportProblem,
   requestInsiderWorkCode,
   saveAvailability,
   saveInsiderProfile,
+  savePayoutDetails,
+  saveSessionNote,
   sayAbsent,
   setMeetingLink,
   setPaused,
@@ -191,6 +195,38 @@ export async function giveFeedbackAction(
 export async function reportProblemAction(input: unknown): Promise<ActionResult> {
   return asCandidate('insiders.report_failed', async (user) => {
     await reportProblem(user.id, input);
+    refresh();
+    return {};
+  });
+}
+
+export async function saveSessionNoteAction(
+  sessionId: unknown,
+  note: unknown,
+): Promise<ActionResult> {
+  return onSession('insiders.note_failed', sessionId, (userId, id) =>
+    saveSessionNote(userId, id, note),
+  );
+}
+
+// --- being paid ----------------------------------------------------------------------
+
+const detailChanges = new RequestLimiter(10, 60 * 60_000);
+
+export async function savePayoutDetailsAction(input: unknown): Promise<ActionResult> {
+  return asCandidate('insiders.payout_details_failed', async (user) => {
+    if (!detailChanges.allows(String(user.id))) {
+      throw errors.rateLimited('You have changed this many times. Try again in an hour.');
+    }
+    await savePayoutDetails(user.id, input);
+    refresh();
+    return {};
+  });
+}
+
+export async function removePayoutDetailsAction(): Promise<ActionResult> {
+  return asCandidate('insiders.payout_details_failed', async (user) => {
+    await removePayoutDetails(user.id);
     refresh();
     return {};
   });

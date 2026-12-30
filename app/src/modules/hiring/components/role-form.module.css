@@ -293,3 +293,27 @@
     height: 44px;
   }
 }
+.listing {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 12px;
+  align-items: start;
+  padding: 16px;
+  border-radius: var(--r-md);
+  background: var(--sunken);
+  cursor: pointer;
+}
+.listing input {
+  width: 18px;
+  height: 18px;
+  margin: 2px 0 0;
+}
+.listing span {
+  display: grid;
+  gap: 4px;
+  color: var(--ink2);
+}
+.listing strong {
+  color: var(--ink);
+  font-weight: 600;
+}

@@ -25,6 +25,22 @@ export function buildCsp({ nonce, isDev }: { nonce: string; isDev: boolean }): s
   return directives.join('; ');
 }
 
+/**
+ * For the public job pages, which are plain documents with the website's own files: nothing
+ * written into the page may run, not even with a nonce.
+ */
+export const DOCUMENT_CSP = [
+  `default-src 'none'`,
+  `script-src 'self'`,
+  `style-src 'self'`,
+  `img-src 'self' data:`,
+  `font-src 'self'`,
+  `connect-src 'self'`,
+  `base-uri 'self'`,
+  `form-action 'self'`,
+  `frame-ancestors 'none'`,
+].join('; ');
+
 /** Headers that do not change per request. */
 export function securityHeaders({ isDev }: { isDev: boolean }): [string, string][] {
   const headers: [string, string][] = [

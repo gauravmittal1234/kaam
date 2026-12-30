@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
+import { getConfig } from '@/lib/config';
 import { getCompanyLogos } from '@/modules/companies';
 import { getCompanyRole, getHiringAccount, requireVerifiedHiringPage } from '@/modules/hiring';
 import { CompanyOnHold, RoleFormView } from '@/modules/hiring/components';
@@ -28,6 +29,7 @@ export default async function EditRolePage({ params }: { params: Promise<{ id: s
       role={role}
       company={account.company ?? { name: 'Your company', isReviewed: false }}
       logo={logos.get(actor.companyId)}
+      isListingAsked={getConfig().areJobPagesOn}
     />
   );
 }

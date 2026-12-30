@@ -27,6 +27,12 @@ export const tellCheckEnds = (userId: number, day: string): Promise<void> =>
     { userId },
   );
 
+/** About money to an insider. No amount of detail: never the account, not even its last digits. */
+export const tellPayouts = (
+  userId: number,
+  message: { subject: string; text: string },
+): Promise<void> => send(userId, { ...message, path: '/insiders/earnings' }, { userId });
+
 async function send(
   userId: number,
   message: { subject: string; text: string; path: string },

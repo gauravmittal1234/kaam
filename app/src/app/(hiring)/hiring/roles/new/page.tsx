@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { getConfig } from '@/lib/config';
 import { getCompanyLogos } from '@/modules/companies';
 import {
   getCompanyRole,
@@ -7,7 +8,7 @@ import {
   listCompanyRoles,
 } from '@/modules/hiring';
 import { getAllowance } from '@/modules/plans';
-import { LimitNote } from '@/modules/plans/components';
+import { LimitNote, PassLine } from '@/modules/plans/components';
 import { CompanyOnHold, RoleFormView, VerifyFirst } from '@/modules/hiring/components';
 
 export const metadata: Metadata = { title: 'Post a role' };
@@ -37,13 +38,19 @@ export default async function NewRolePage({
     <RoleFormView
       company={account.company ?? { name: 'Your company', isReviewed: false }}
       logo={logos.get(actor.companyId)}
+      isListingAsked={getConfig().areJobPagesOn}
       person={user.id}
       from={from && !from.isEditable ? from : undefined}
       isFirst={!roles.some((role) => role.isEditable)}
+      left={
+        allowance.isAllowed ? <PassLine allowance={allowance} back="/hiring/roles/new" /> : null
+      }
       usedUp={
         allowance.isAllowed ? null : (
           <LimitNote
             allowance={allowance}
+            owner={{ companyId: actor.companyId }}
+            back="/hiring/roles/new"
             also="You can write this one now: your draft waits here in this browser until you can post it."
           />
         )

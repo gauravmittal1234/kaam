@@ -37,19 +37,24 @@ const text = (file: string) => readFileSync(file, 'utf8');
 /** Staff functions take no user. Only the staff desk may call them (checked below). */
 const STAFF = [
   'adjustSession',
+  'fixPayout',
   'findInsiders',
   'getSessionForStaff',
   'liftSuspension',
   'listInsiderReports',
+  'listOwed',
+  'listPayouts',
   'listReportNames',
   'listWaitingSessions',
+  'markPayoutSentByHand',
+  'payInsiderNow',
   'releaseHoldByStaff',
   'resolveInsiderReport',
   'settleSessionByStaff',
   'suspendInsider',
 ];
 /** Reads configuration only. */
-const PURE = ['isBookingOn', 'paymentsMode'];
+const PURE = ['isBookingOn', 'paymentsMode', 'payoutsMode'];
 /** The payment service speaking, not a person: what it may say is in `razorpay-flow.test.ts`. */
 const SERVICE = ['acceptPaymentNotice', 'finishReturn'];
 
@@ -68,8 +73,8 @@ describe('a hiring account at the insider’s own company', () => {
     // The worst case: an insider profile has somehow been written for the hiring account.
     await getPool().query(
       `INSERT INTO insider_profiles (user_id, company_id, first_name, role_title, topics, languages,
-         session_minutes, terms_version, terms_accepted_at)
-       VALUES ($1, $2, 'Priya', 'Head', '{team}', '{en}', '{20}', 'x', now())`,
+         session_minutes, prices_paise, terms_version, terms_accepted_at)
+       VALUES ($1, $2, 'Priya', 'Head', '{team}', '{en}', '{20}', '{60000}', 'x', now())`,
       [h, w.companyId],
     );
   });
@@ -104,6 +109,12 @@ describe('a hiring account at the insider’s own company', () => {
       reportProblem: () => insiders.reportProblem(h, { insiderId: w.insiderId, category: 'other' }),
       requestInsiderWorkCode: () =>
         insiders.requestInsiderWorkCode(h, 'x@tidewater.example', { ip: null, now: NOW }),
+      getEarnings: () => insiders.getEarnings(h, at),
+      getSessionNote: () => insiders.getSessionNote(h, sessionId),
+      getStatement: () => insiders.getStatement(h, '2026-12', at),
+      removePayoutDetails: () => insiders.removePayoutDetails(h),
+      savePayoutDetails: () => insiders.savePayoutDetails(h, {}, at),
+      saveSessionNote: () => insiders.saveSessionNote(h, sessionId, 'x'),
       saveAvailability: () => insiders.saveAvailability(h, EVERY_EVENING, at),
       saveInsiderProfile: () => insiders.saveInsiderProfile(h, PROFILE, at),
       sayAbsent: () => insiders.sayAbsent(h, sessionId, at),
@@ -152,7 +163,9 @@ describe('who can reach the module', () => {
   it('has tables that nothing else names, apart from the test set-up', () => {
     const named = outside
       .filter((file) =>
-        /\binsider_(profiles|sessions|feedback|reports|availability)/.test(text(file)),
+        /\binsider_(profiles|sessions|session_notes|feedback|reports|availability|payouts|payout_details)/.test(
+          text(file),
+        ),
       )
       .map(relative);
     expect(named).toEqual(['test/tables.ts']);

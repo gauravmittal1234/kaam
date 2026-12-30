@@ -3,7 +3,6 @@ import { CompanyMark } from '@/components/ui';
 import type { InsiderCard } from '../browse';
 import {
   formatPaise,
-  kindFor,
   LANGUAGE_LABEL,
   testMark,
   TOPIC_SHORT,
@@ -38,7 +37,7 @@ export function PeopleRows({
         const topics = topic
           ? [topic, ...insider.topics.filter((one) => one !== topic)]
           : insider.topics;
-        const price = kindFor(insider.timesMinutes)?.pricePaise ?? 0;
+        const price = insider.prices[insider.timesMinutes] ?? 0;
         return (
           <li key={insider.insiderId} data-testid="insider-row">
             <div className={styles.who}>

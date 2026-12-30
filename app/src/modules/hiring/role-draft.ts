@@ -30,6 +30,8 @@ export interface RoleFormValues {
   payMaxInr: number | null;
   applyMethod: ApplyMethod;
   applyLink: string | null;
+  /** "Let Google list this job". Not said: ticked, and the form shows it. */
+  mayBeListed?: boolean;
   /** Always said: a form that opens without them would delete them when it is saved. */
   questions: QuestionInput[];
 }
@@ -58,6 +60,7 @@ export function startFrom(initial: RoleFormValues | undefined) {
     rupeesTo: inLakh ? '' : textOf(pay[1]),
     applyMethod: initial?.applyMethod ?? ('kaam' as ApplyMethod),
     applyLink: initial?.applyLink ?? '',
+    mayBeListed: initial?.mayBeListed ?? true,
     // Only what is typed about each: the number it has in the database is not the form's.
     questions: (initial?.questions ?? []).map(
       ({ kind, prompt, options, isRequired }): QuestionInput => ({
@@ -86,8 +89,8 @@ const isQuestion = (value: unknown): value is QuestionInput => {
 /** What was kept in the browser, if it still is a role form. Anything else is left. */
 export function readTypedRole(value: unknown): TypedRole | null {
   if (typeof value !== 'object' || value === null) return null;
-  // A draft from before a role could ask anything has no questions, and is still a draft.
-  const kept: Record<string, unknown> = { questions: [], ...value };
+  // A draft from before a role could ask anything, or be listed, is still a draft.
+  const kept: Record<string, unknown> = { questions: [], mayBeListed: true, ...value };
   const { questions } = kept;
   if (!Array.isArray(questions) || questions.length > MAX_QUESTIONS || !questions.every(isQuestion))
     return null;

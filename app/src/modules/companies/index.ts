@@ -44,6 +44,7 @@ export {
 export {
   COMPANY_LOGO_JOB,
   COMPANY_LOGOS_SWEEP_JOB,
+  companyLogosByName,
   getCompanyLogos,
   loadLogoImage,
   queueCompanyLogo,

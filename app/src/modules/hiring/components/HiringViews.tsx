@@ -35,6 +35,8 @@ export function RoleFormView({
   company,
   logo,
   isFirst = false,
+  isListingAsked = false,
+  left,
   usedUp,
 }: {
   role?: CompanyRoleDetail;
@@ -47,8 +49,12 @@ export function RoleFormView({
   logo?: string | null;
   /** Nobody at the company has posted here yet. */
   isFirst?: boolean;
+  /** Jobs have public pages, so it is asked whether this one may. */
+  isListingAsked?: boolean;
   /** Said above the form when no new role is left this month. The form can still be filled in. */
   usedUp?: ReactNode;
+  /** How many more roles can be posted, where that is counted. */
+  left?: ReactNode;
 }) {
   const posted = role?.posted;
   return (
@@ -78,10 +84,11 @@ export function RoleFormView({
           </span>
         </p>
       ) : null}
-      {usedUp}
+      {usedUp ?? left}
       <RoleForm
         company={company}
         logo={logo}
+        isListingAsked={isListingAsked}
         roleId={role?.roleId}
         draft={person && !role ? { person, name: roleDraftName(from?.roleId) } : undefined}
         initial={
@@ -103,6 +110,7 @@ export function RoleFormView({
                 payMaxInr: role.pay?.max ?? null,
                 applyMethod: posted.applyMethod,
                 applyLink: posted.applyLink,
+                mayBeListed: posted.mayBeListed,
                 questions: posted.questions,
               }
             : from

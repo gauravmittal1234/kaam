@@ -11,6 +11,7 @@ import { createTestUser } from '@/test/users';
 import { lookForLogo, sweepLogos } from './find-logo';
 import {
   COMPANY_LOGO_JOB,
+  companyLogosByName,
   getCompanyLogos,
   holdCompany,
   liftCompanyHold,
@@ -271,5 +272,22 @@ describe('booking looks', () => {
     await getPool().query('DELETE FROM jobs');
     await sweepLogos({ now: T0 });
     expect(await jobs()).toHaveLength(20);
+  });
+});
+
+describe('a logo for a company that is only a name', () => {
+  it('is given when one reviewed company bears the name, and never when two do', async () => {
+    const id = await company();
+    await withIcon();
+    await lookForLogo({ companyId: id }, { now: T0 });
+    const name = (n: string, of = id) =>
+      getPool().query('UPDATE companies SET name = $2 WHERE id = $1', [of, n]);
+    await name('Lantern  Pay');
+    expect(await companyLogosByName(['lantern pay', 'lantern', 'other'])).toEqual({
+      'lantern pay': await logoOf(id),
+    });
+    await name('lantern pay', await company('lantern-pay.example'));
+    expect(await companyLogosByName(['lantern pay'])).toEqual({});
+    expect(await companyLogosByName([])).toEqual({});
   });
 });

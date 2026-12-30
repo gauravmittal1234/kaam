@@ -144,6 +144,9 @@
   margin-top: 16px;
   color: var(--ink2);
 }
+.ask + .ask {
+  margin-top: 0;
+}
 .ask a {
   display: inline-block;
   padding: 12px 0;
@@ -341,7 +344,10 @@
     line-height: 42px;
   }
 }
-/* A phone or a narrow tablet: the brand, the switch and the line stand on the colour. */
+/*
+ * A phone or a narrow tablet: one screen with one thing to do. The line stands on the colour, the
+ * way in below it, and today's jobs in one quiet row. The example is left to larger screens.
+ */
 @media (max-width: 800px) {
   .split {
     grid-template: auto auto minmax(0, 1fr) / minmax(0, 1fr);
@@ -350,87 +356,71 @@
       'main'
       'panel';
   }
-  .split:has([data-step='code']) .brand {
-    padding-bottom: 16px;
-  }
   .brand {
     justify-self: stretch;
-    padding: 16px 20px 0;
+    padding: 20px 24px 0;
     background: var(--ind);
     color: #fff;
     --logo: #fff;
     transition: background-color 500ms var(--ease);
   }
+  .split:has([data-step='code']) .brand {
+    padding-bottom: 20px;
+  }
   .main {
     align-self: start;
     max-width: none;
-    padding: 0 20px 40px;
+    padding: 0 24px 24px;
   }
   .main .whole[data-step='code'] {
     padding-top: 32px;
   }
   .top {
-    position: relative;
-    isolation: isolate;
-    gap: 24px;
-    margin: 0 -20px 4px;
-    padding: 24px 20px 32px;
-    border-radius: 0 0 28px 28px;
+    display: contents;
+  }
+  .say {
+    order: -1;
+    margin: 0 -24px 8px;
+    padding: 40px 24px 36px;
     background: var(--ind);
     color: #fff;
-    overflow: hidden;
     transition: background-color 500ms var(--ease);
   }
-  .top::after {
-    content: '';
-    position: absolute;
-    z-index: -1;
-    right: 0;
-    bottom: 0;
-    width: 132px;
-    aspect-ratio: 1;
-    border-radius: 100% 0 0 0;
-    background: var(--mar);
-    transform: translate(36%, 36%);
-    transition: transform 700ms var(--ease);
-  }
-  .split:has([name='accountKind']:is(:checked, [type='hidden'])[value='hiring']) :is(.brand, .top) {
+  .split:has([name='accountKind']:is(:checked, [type='hidden'])[value='hiring']) :is(.brand, .say) {
     background: var(--ink);
-  }
-  .switch {
-    max-width: none;
-    background: rgb(255 255 255 / 0.18);
-  }
-  .switch::before {
-    background: #fff;
-  }
-  .switch label,
-  .switch label:hover {
-    color: #fff;
-  }
-  .switch label:has(input:checked) {
-    color: var(--ink);
-  }
-  .switch label:has(input:focus-visible) {
-    outline-color: #fff;
-  }
-  .say h1 {
-    font-size: 32px;
-    line-height: 36px;
   }
   .say p {
     margin-top: 12px;
-    padding-right: 24px;
-    font: 400 16px/24px var(--body);
-    color: var(--ind-soft);
+    color: inherit;
+    opacity: 0.86;
+  }
+  .switch {
+    max-width: none;
   }
   .panel {
-    align-content: start;
-    gap: 24px;
-    margin: 0 8px 8px;
-    padding: 24px 12px;
+    display: block;
+    margin: 0;
+    padding: 0 24px 32px;
+    border-radius: 0;
+    background: none !important;
+    color: var(--ink);
   }
-  .panel::after {
-    display: none;
+  .panel::before,
+  .panel::after,
+  .panel figure {
+    display: none !important;
+  }
+  .split .open:not([hidden]) {
+    max-width: none;
+    padding: 20px 0 0;
+    border-top: 1px solid var(--line);
+    border-radius: 0;
+    background: none;
+  }
+  .open p span {
+    color: var(--mute);
+  }
+  .open li {
+    box-shadow: 0 0 0 2px var(--surface);
   }
 }

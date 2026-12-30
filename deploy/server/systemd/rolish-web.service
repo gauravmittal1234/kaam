@@ -12,6 +12,8 @@ Group=rolish
 Environment=NODE_ENV=production ENV_FILES=off NEXT_TELEMETRY_DISABLED=1
 EnvironmentFile=/etc/rolish/rolish.env
 Environment=STORAGE_DIR=/var/lib/rolish/storage
+# The built website: the job pages use its header, footer and letters.
+Environment=SITE_DIR=/srv/rolish/site/live
 Environment=NODE_OPTIONS=--max-old-space-size=700
 WorkingDirectory=/srv/rolish/current/app
 # Only this machine can reach it. Caddy stands in front.

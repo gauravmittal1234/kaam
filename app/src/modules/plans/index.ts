@@ -24,6 +24,8 @@ export {
   buyPass,
   checkPass,
   finishPassReturn,
+  getOpenPurchase,
+  heardOfPayment,
   getPass,
   isOnSale,
   isWaitingForRefund,
@@ -40,7 +42,27 @@ export {
   type RefundAnswer,
   type RefundChoices,
 } from './passes';
+export {
+  acceptFounding,
+  countPlacesLeft,
+  isFoundingOpen,
+  END_REASONS,
+  endFounding,
+  getFoundingOffer,
+  listFounding,
+  loadReplies,
+  setFoundingNaming,
+  type EndReason,
+  type FoundingOffer,
+  type FoundingPlace,
+  type FoundingRow,
+  type Replies,
+} from './founding';
+export { listMade, type Made } from './made';
+export { workAt } from './plans';
+export { fixPassPayment } from './upkeep';
 export { loadPlanLine } from './plan-line';
+export { isRefundSent, loadPlanPage, type PlanPage } from './page';
 export { formatRupees, lastDayOf, planName, testMark, testNote } from './words';
 
 /** Job kind. The handler is registered in ./jobs.ts. */
