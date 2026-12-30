@@ -1,4 +1,4 @@
--- Migration: 20261231_0520_create_ready_applications
+-- Migration: 20261231_1000_create_ready_applications
 -- Author: kaam-build
 -- Database: postgres/primary
 -- Purpose: Jobs made ready to apply for, the answers forms ask for, the job sites a person uses, and what those sites' own emails brought
@@ -105,4 +105,4 @@ CREATE TABLE site_mail_seen (
 );
 
 INSERT INTO schema_migrations (version, applied_at, applied_by)
-VALUES ('20261231_0520_create_ready_applications.sql', now(), 'kaam-build@localhost');
+VALUES ('20261231_1000_create_ready_applications.sql', now(), 'kaam-build@localhost');

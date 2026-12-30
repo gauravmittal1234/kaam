@@ -5,6 +5,7 @@
 export const APPLICATION_TABLES = [
   'form_answers',
   'apply_site_choices',
+  'apply_profile_resumes',
   'apply_tasks',
   'site_mail_seen',
   'site_receipts',

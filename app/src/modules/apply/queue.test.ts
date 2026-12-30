@@ -42,7 +42,14 @@ import {
   RUNNER_SITES,
   type RunnerSite,
 } from './runner-contract';
-import { CHOICES, groupOf, perDayOn, runnerLinkAt, runnerSiteOf } from './runner-sites';
+import {
+  CHOICES,
+  groupOf,
+  perDayOn,
+  RESUME_WORDING,
+  runnerLinkAt,
+  runnerSiteOf,
+} from './runner-sites';
 import { READY_TASK } from './write';
 
 const NOW = new Date('2026-12-30T07:00:00Z');
@@ -74,7 +81,12 @@ async function readyJob(n = 0, user = me, link = naukriUrl(n)): Promise<number> 
 }
 const allow = (user = me, site: RunnerSite = 'naukri') => {
   const group = groupOf(site);
-  return allowSite(user, { group, version: CHOICES[group].version }, NOW);
+  const resume = { mode: 'leave', usual: null, version: RESUME_WORDING.version };
+  return allowSite(
+    user,
+    { group, version: CHOICES[group].version, ...(site === 'naukri' ? { resume } : {}) },
+    NOW,
+  );
 };
 /** One of theirs has gone through there before, so Rolish may press send. */
 const proven = (site: RunnerSite = 'naukri') =>
@@ -98,7 +110,7 @@ async function approvedJob(n = 0): Promise<number> {
   await approve([roleId]);
   return roleId;
 }
-const next = (browser = ONE, now = NOW) => leaseNext(me, browser, SITES, now);
+const next = async (browser = ONE, now = NOW) => (await leaseNext(me, browser, SITES, now)).task;
 const report = (id: number, body: Parameters<typeof reportTask>[3], browser = ONE, now = NOW) =>
   reportTask(me, browser, id, body, now);
 const stateOf = async (now = NOW) => (await listTasks(me, now))[0]?.state;
@@ -796,9 +808,11 @@ describe('the panel’s endpoints', () => {
     expect((await postNext(ask(mine, NEXT, {}))).status).toBe(400);
     expect(await (await postNext(ask(theirs, NEXT, { sites: SITES }))).json()).toEqual({
       task: null,
+      restore: null,
     });
     expect(await (await postNext(ask(mine, NEXT, { sites: ['lever', 'new'] }))).json()).toEqual({
       task: null,
+      restore: null,
     });
 
     const { task } = nextResponseSchema.parse(

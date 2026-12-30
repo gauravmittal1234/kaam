@@ -1,4 +1,4 @@
--- Migration: 20261231_0530_create_apply_tasks
+-- Migration: 20261231_1010_create_apply_tasks
 -- Author: kaam-build
 -- Database: postgres/primary
 -- Purpose: Applications a person approved for Rolish to send, the sites they allowed it on, and answers to forms' own questions
@@ -84,4 +84,4 @@ CREATE TABLE form_answers (
 );
 
 INSERT INTO schema_migrations (version, applied_at, applied_by)
-VALUES ('20261231_0530_create_apply_tasks.sql', now(), 'kaam-build@localhost');
+VALUES ('20261231_1010_create_apply_tasks.sql', now(), 'kaam-build@localhost');

@@ -1,4 +1,5 @@
 import { inSqlTransaction, lockKey, type Sql } from '@/lib/db/tx';
+import { endOldRestore } from './profile-queries';
 import {
   endLease,
   endOldLeases,
@@ -16,6 +17,7 @@ export function withQueue<T>(userId: number, now: Date, work: (tx: Sql) => Promi
   return inSqlTransaction(async (tx) => {
     await lockKey(tx, `apply-queue:${userId}`);
     await endOldLeases(tx, userId, now, MOST_TRIES);
+    await endOldRestore(tx, userId, now, MOST_TRIES);
     return work(tx);
   });
 }

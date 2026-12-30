@@ -4,6 +4,7 @@ import { getMatchForRole, namesSkillUnkept } from '@/modules/matching';
 import { getPitch, listPitches } from '@/modules/pitch';
 import {
   getConfirmedProfile,
+  getFormYears,
   getOwnPay,
   getPreferences,
   type ConfirmedProfile,
@@ -104,7 +105,7 @@ export async function getAnswers(
   if (!profile) {
     return { isReady: false, basics: [], skills: [], why: null, jobs, hasResume: false, hasPay };
   }
-  const years = yearsWorked(profile.experience, now);
+  const { years } = await getFormYears(userId, profile, now);
   const latest = profile.experience[0];
   const basics: [string, string | null | undefined][] = [
     ['Full name', profile.fullName],

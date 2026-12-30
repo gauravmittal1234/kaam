@@ -152,6 +152,23 @@ const portalChoice = (site: PortalSite): Choice => ({
   ],
 });
 
+/**
+ * What they choose for the resume on Naukri, and the words they read. Naukri sends the resume of
+ * their profile, so this is asked when Naukri is switched on.
+ */
+export const RESUME_WORDING = {
+  version: '2026-12-31',
+  why: 'Naukri sends the resume that is on your profile there.',
+  update: {
+    title: 'Update my Naukri resume before each application',
+    text: 'Each company gets the one made for its job. It replaces the resume that recruiters find on your Naukri profile, until your usual one goes back.',
+  },
+  leave: {
+    title: 'Always send the one that is there',
+    text: 'Rolish never touches your profile. Every company gets the same resume.',
+  },
+} as const;
+
 /** What the person allows, and the words they read. */
 export const CHOICES = {
   company: {

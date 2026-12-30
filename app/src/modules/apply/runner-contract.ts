@@ -53,6 +53,8 @@ export const NEEDS = [
   /** The job is applied for on another site. */
   'other_site',
   'changed_page',
+  /** The resume for this job is not on their profile there, or nobody can say that it is. */
+  'resume_not_updated',
   /** The site says stop, warns, or says that a limit is reached. */
   'blocked',
 ] as const;
@@ -60,6 +62,25 @@ export type Need = (typeof NEEDS)[number];
 
 /** How long one browser may keep an application. */
 export const LEASE_MS = 10 * 60_000;
+
+/** What Naukri takes. */
+export const PROFILE_RESUME_MAX_BYTES = 2_000_000;
+/** Sites that send the resume of the person's profile there, and not one that goes with the form. */
+export const PROFILE_RESUME_SITES = ['naukri'] as const;
+
+/** A PDF for the person's own profile on a site. `version` is said back when the page shows it. */
+const profileFileSchema = z.object({
+  name: z.string(),
+  url: z.url(),
+  version: z.string().length(64),
+});
+export type ProfileFile = z.infer<typeof profileFileSchema>;
+/** What the page showed after the upload: the name of the file, and its date in the page's own words. */
+const shownFile = {
+  fileName: z.string().trim().min(1).max(200),
+  shownDate: z.string().trim().min(1).max(100),
+  version: z.string().length(64),
+};
 
 /** The sites that Chrome lets this browser open. Those this version does not know are left out, so an older or newer extension still works. */
 export const nextRequestSchema = z.object({ sites: z.array(z.string().max(40)).max(40) });
@@ -86,9 +107,20 @@ export const nextResponseSchema = z.object({
       mayPress: z.boolean(),
       /** `submitting` was reported before: carry on with what it asks, never press Apply again. */
       resumed: z.boolean(),
+      /** Put this one on their profile there before Apply. Null: do not touch the profile. */
+      profileResume: profileFileSchema.nullable(),
+    })
+    .nullable(),
+  /** Their usual resume goes back on their profile. Never together with a `task`. */
+  restore: z
+    .object({
+      site: z.enum(PROFILE_RESUME_SITES),
+      resume: profileFileSchema,
+      leaseUntil: z.iso.datetime(),
     })
     .nullable(),
 });
+export type RestoreTask = NonNullable<z.infer<typeof nextResponseSchema>['restore']>;
 export type NextTask = NonNullable<z.infer<typeof nextResponseSchema>['task']>;
 
 /** `off`: not chosen, or switched off by the person. `blocked`: the site said stop. */
@@ -118,8 +150,20 @@ export const listResponseSchema = z.object({
       mayPress: z.boolean(),
       /** Why nothing goes there now. Null: nothing stands in the way. */
       stopped: z.enum(STOPS).nullable(),
+      /** The resume on their profile there is replaced before each application. */
+      updatesResume: z.boolean(),
     }),
   ),
+  /**
+   * A job's resume is, or may be, on their profile. `held`: an application there is not over.
+   * `due`: `next` gives it when nothing else goes first. `failed`: the person puts it back.
+   */
+  restore: z
+    .object({
+      site: z.enum(PROFILE_RESUME_SITES),
+      state: z.enum(['held', 'due', 'running', 'failed']),
+    })
+    .nullable(),
 });
 export type RunnerList = z.infer<typeof listResponseSchema>;
 
@@ -133,6 +177,10 @@ export const reportSchema = z.discriminatedUnion('state', [
     questions: z.array(questionSchema).max(30).optional(),
     appliedOn,
   }),
+  /** Before the upload to their profile. Upload only after this was answered with success. */
+  z.object({ state: z.literal('updating_resume') }),
+  /** The page shows the new file. Apply is pressed only after this was answered with success. */
+  z.object({ state: z.literal('resume_ready'), ...shownFile }),
   /** Before the last press. Press only after this was answered with success. */
   z.object({ state: z.literal('submitting'), appliedOn }),
   /** `proof`: the site's own words that it has the application. */
@@ -147,3 +195,14 @@ export const reportSchema = z.discriminatedUnion('state', [
   z.object({ state: z.literal('stopped') }),
 ]);
 export type Report = z.infer<typeof reportSchema>;
+
+/** How putting back the usual resume went. */
+export const restoreReportSchema = z.discriminatedUnion('state', [
+  z.object({ state: z.literal('restored'), ...shownFile }),
+  z.object({
+    state: z.literal('not_restored'),
+    reason: z.enum(['sign_in', 'captcha', 'code', 'changed_page', 'blocked']),
+  }),
+]);
+export type RestoreReport = z.infer<typeof restoreReportSchema>;
+export type RestoreFailure = Extract<RestoreReport, { state: 'not_restored' }>['reason'];

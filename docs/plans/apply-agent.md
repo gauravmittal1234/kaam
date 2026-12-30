@@ -84,7 +84,8 @@ All under the panel's pairing token, JSON, validated on both sides. The server's
 ### `POST /api/panel/apply/next` `{ sites: string[] }`
 
 `sites` are the ones that Chrome lets this browser open. Those switched off in Rolish are left out by
-the server. It leases one approved application for ten minutes and gives `{ task: null }` or `{ task }`:
+the server. It leases one approved application for ten minutes and gives `{ task, restore }`. Either can be null, and
+they never come together. `restore` is under "The resume on Naukri". `task`:
 
 | Field | What it is |
 |---|---|
@@ -94,6 +95,7 @@ the server. It leases one approved application for ten minutes and gives `{ task
 | `answers: { question, answer }[]` | What the person answered to forms before |
 | `leaseUntil` | When the lease ends |
 | `mayPress: boolean` | Whether the runner may do the last press on `site`. When false it fills in the form, leaves it open, and reports `needs_you` with `send`. See the table below |
+| `profileResume: { name, url, version } \| null` | Naukri only. Not null: put this PDF on the person's profile before Apply, as below. Null: **do not touch the profile** |
 | `resumed: boolean` | True: `submitting` was reported for this one before, and the site then asked for something. Carry on with that. **Never press Apply again.** |
 
 | Last press | Sites |
@@ -111,7 +113,7 @@ waits for the person to press send.
 
 ### `POST /api/panel/apply/list` `{}`
 
-Gives `{ waiting: [{ id, site, title, company }], needsYou: [{ id, site, title, company, reason, questions }], sites: [{ site, isOn, perDay, usedToday, mayPress, stopped }] }`,
+Gives `{ waiting: [{ id, site, title, company }], needsYou: [{ id, site, title, company, reason, questions }], sites: [{ site, isOn, perDay, usedToday, mayPress, stopped, updatesResume }], restore }`,
 50 of the first two at most, and every site. `isOn` is the switch in Rolish. `stopped` is null when nothing
 stands in the way, or `off` (not chosen, or switched off by the person), `blocked` (the site said stop),
 `limit` (all for today), `sign_in` or `send` (one there waits for the person).
@@ -119,6 +121,7 @@ stands in the way, or `off` (not chosen, or switched off by the person), `blocke
 ### `POST /api/panel/apply/:id/report`
 
 - `{ state: 'needs_you', reason, questions?: { question, options? }[] }`
+- `{ state: 'updating_resume' }` and `{ state: 'resume_ready', fileName, shownDate, version }`: Naukri only, below
 - `{ state: 'submitting' }`, before the last press. **Press only after a 200.** A 409 means do not press:
   the lease is gone, the person does the last press there, or the site of the form is off or full for today.
 - `{ state: 'applied', proof }`, with the site's own words
@@ -138,6 +141,7 @@ stands in the way, or `off` (not chosen, or switched off by the person), `blocke
 | `by_hand` | No recipe for this site: the person fills it in and sends it |
 | `other_site` | The job is applied for on the company's own site |
 | `changed_page` | The runner did not find its way |
+| `resume_not_updated` | Naukri: the new resume is not on the profile, or the page does not say so. Nothing was pressed |
 | `blocked` | The site says stop, warns, or says that a limit is reached. It is off for this person until they switch it on again in Rolish |
 
 `appliedOn?: site` goes with `needs_you`, `submitting`, `applied` and `sent_by_person` when the portal led
@@ -161,8 +165,58 @@ form by hand, and the page said so.
 
 ### `GET /api/panel/apply/:id/resume`
 
-The PDF. On Naukri it is not used: Naukri sends the resume saved in the person's profile there, and
-Rolish says so before they approve.
+The PDF for a form that takes a file. Naukri's does not: it sends the resume of the person's profile.
+
+### The resume on Naukri
+
+Naukri sends the resume that is on the person's profile. So they choose, once, when they switch
+Naukri on: **"Update my Naukri resume before each application"** or **"Always send the one that is
+there"**. Until somebody has chosen, nothing is replaced. The task says it: `profileResume` is there or null.
+
+With `profileResume`, before the Apply press, in this order:
+
+1. If the job is applied for on another site, leave the profile alone, and go on there.
+2. Report `{ state: 'updating_resume' }`. **Upload only after a 200.** 409: do not touch the profile.
+   Another application may still need the resume that is there.
+3. Get the PDF from `profileResume.url`, with the token. It is under 2 MB. Give it to the page under
+   `profileResume.name`, such as `Asha-Sample-Resume.pdf`.
+4. Wait until the page itself shows the new file. **The name is the same every time, so the name alone
+   proves nothing:** the page must accept this upload, and show a date that fits it.
+5. Report `{ state: 'resume_ready', fileName, shownDate, version }`: the name and the date as the page shows
+   them, word for word, and `profileResume.version`. 409: do not press Apply.
+6. Go to the job, and go on as always. `submitting`, and `needs_you` with `send`, answer 409 without
+   a `resume_ready` in this lease for this application and this file.
+
+If step 3 or 4 does not work, report `needs_you` with `resume_not_updated`. Do not press Apply.
+
+A new lease starts again at step 1, also when the file is there already. A `resumed` task never
+comes with a `profileResume`: its application is half way, and the profile stays as it is.
+
+One Naukri application holds the profile from `updating_resume` until it is over: applied or stopped. While it
+waits for the person, or ended as `unconfirmed` and they have not said how, no other one on Naukri starts.
+
+**`restore`** `{ site: 'naukri', resume: { name, url, version }, leaseUntil }`: put the person's usual resume back.
+`next` gives it when a job's resume is, or may be, on the profile and no Naukri application waits, runs or is half
+way. It also comes after a stop, and after they switched Naukri off, so keep asking `next` with `naukri` in `sites`. It is
+leased like a task, and nothing else is given meanwhile. Doing it twice does no harm. Upload it as in steps 3 and 4,
+press nothing else, and report to:
+
+### `POST /api/panel/apply/restore/report`
+
+- `{ state: 'restored', fileName, shownDate, version }`
+- `{ state: 'not_restored', reason }`, with `sign_in`, `captcha`, `code`, `changed_page` or `blocked`. The person then
+  finds it under "Needs you", with the file to download.
+
+409: this browser does not have it any more. Do not upload.
+
+`GET /api/panel/apply/restore/resume` and `GET /api/panel/apply/:id/profile-resume` are the addresses in `url`. They answer
+only the browser that has the lease.
+
+In the list, `restore` is null or `{ site, state }`: `held` (an application is not over), `due`, `running`, or
+`failed` (it waits for the person).
+
+**To check in the first real run:** whether employers applied to earlier see the new resume after it is replaced.
+We found no word of Naukri on it, only one other guide that says they do not. No screen says anything about it.
 
 ## How it is proved
 
