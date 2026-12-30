@@ -6,7 +6,13 @@ import { cpSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { checkOrigin, renderManifest } from './scripts/manifest.mjs';
 
 const root = new URL('./', import.meta.url);
-const folder = process.argv.includes('--e2e') ? 'dist-panel-e2e' : 'dist-panel';
+const isTest = process.argv.includes('--e2e');
+// The test with the real server has its own folder, so that both can run at the same time.
+const folder = !isTest
+  ? 'dist-panel'
+  : process.argv.includes('--together')
+    ? 'dist-panel-together'
+    : 'dist-panel-e2e';
 const outdir = new URL(`${folder}/`, root);
 const origin = checkOrigin(process.env.ROLISH_ORIGIN ?? 'http://localhost:3100');
 const linkedin = process.env.ROLISH_PANEL_LINKEDIN || 'yes';
@@ -30,7 +36,7 @@ await build({
   define: {
     __ROLISH_ORIGIN__: JSON.stringify(origin),
     __CHUNK_SECONDS__: 'undefined',
-    __CONFIRM_SECONDS__: process.argv.includes('--e2e') ? '6' : 'undefined',
+    __CONFIRM_SECONDS__: isTest ? '6' : 'undefined',
     ...switches,
   },
   logLevel: 'warning',
@@ -76,7 +82,7 @@ if (linkedin === 'no') {
 }
 // A test cannot press Chrome's own icon, which is what allows a page to be read. Its build may
 // read the sites it answers for itself instead. The build people get never has these.
-if (process.argv.includes('--e2e')) {
+if (isTest) {
   const sites = [
     ...['linkedin.com', 'indeed.com', 'naukri.com', 'greenhouse.io', 'lever.co', 'ashbyhq.com'],
     ...['foundit.in', 'shine.com', 'timesjobs.com', 'instahyre.com', 'hirist.tech', 'hirist.com'],

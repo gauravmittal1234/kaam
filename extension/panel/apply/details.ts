@@ -12,7 +12,9 @@ export function clean(text: string, own: readonly string[]): string {
     .replace(/https?:\/\/\S+/gi, '…')
     .replace(/\+?\d[\d\s().-]{3,}\d/g, '…');
   for (const value of own) {
-    for (const word of [value, ...value.split(/[\s,]+/)]) {
+    // A letter of theirs is known by its sentences: its words are everybody's.
+    const words = value.split(/[\s,]+/);
+    for (const word of [value, ...(words.length > 5 ? [] : words)]) {
       if (word.length < 3) continue;
       const literal = word.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
       left = left.replace(
@@ -30,7 +32,9 @@ export function clean(text: string, own: readonly string[]): string {
  */
 export function describeForm(root: HTMLElement, site: string, fields: Record<string, string>) {
   // "Yes" or "30" is no one's. Names, companies and places are.
-  const own = Object.values(fields).filter((value) => /\p{L}{3}/u.test(value));
+  const own = Object.entries(fields)
+    .filter(([key, value]) => key !== 'totalExperience' && /\p{L}{3}/u.test(value))
+    .map(([, value]) => value);
   const say = (text: string) => clean(text, own) || '(no words)';
   const seen = new Set<string>();
   const rows = all<HTMLInputElement>('input,select,textarea,[contenteditable=true]', root)

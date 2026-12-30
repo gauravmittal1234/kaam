@@ -9,6 +9,7 @@ export default tseslint.config(
       'dist-e2e/**',
       'dist-panel/**',
       'dist-panel-e2e/**',
+      'dist-panel-together/**',
       'node_modules/**',
       'test-results/**',
       'playwright-report/**',

@@ -12,6 +12,7 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:e2e": "node build.mjs --e2e && ROLISH_ORIGIN=http://localhost:3988 node build-panel.mjs --e2e && playwright test",
+    "test:e2e:together": "playwright test --config playwright.together.config.ts",
     "mock": "node scripts/mock.mjs"
   },
   "dependencies": {
