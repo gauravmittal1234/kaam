@@ -12,7 +12,7 @@ checked: 2026-12-29
 -->
 ## How these are made
 
-They are written with the help of AI. Facts about law, tax and pay link to where we read them, with the day we checked. Advice with no source beside it is our own view. People in the samples are invented.
+They are written with the help of AI. Facts about law, tax and pay link to where we read them, with the day we checked. Advice with no source beside it is our own view. The people are examples.
 
 Hiring? Start with the [job description format](/guides/job-description-format/) and the [mails to candidates](/guides/mails-to-candidates/).
 
