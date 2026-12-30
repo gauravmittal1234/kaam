@@ -104,13 +104,11 @@
   grid-template-columns: repeat(3, 1fr);
   align-items: end;
   gap: 8px;
-  height: 96px;
-  margin-top: 20px;
+  height: 108px;
+  margin-top: 16px;
 }
 .steps span {
   display: grid;
-  grid-template-columns: 1fr auto;
-  align-items: baseline;
 }
 .steps i {
   grid-column: 1 / -1;

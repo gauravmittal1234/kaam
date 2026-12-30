@@ -82,6 +82,7 @@ export function PublishCard({
       <form
         className={styles.setup}
         aria-labelledby="publish-title"
+        noValidate
         onSubmit={(event) => {
           event.preventDefault();
           onPublish();
