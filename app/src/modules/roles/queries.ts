@@ -943,6 +943,16 @@ export async function loadSharedRolesById(ids: number[]): Promise<MatchableRole[
     ORDER BY r.id`);
 }
 
+/** Title and text of these open jobs, by id. */
+export async function loadPostingTexts(
+  ids: number[],
+): Promise<{ id: number; title: string; text: string }[]> {
+  const { rows } = await getDb().execute<{ id: number; title: string; text: string }>(sql`
+    SELECT id, title, description_text AS text FROM roles
+    WHERE id = ANY(${sql.param(ids)}::int[]) AND closed_at IS NULL ORDER BY id`);
+  return rows;
+}
+
 async function loadForMatching(which: SQL): Promise<MatchableRole[]> {
   const result = await getDb().execute<{
     id: number;
