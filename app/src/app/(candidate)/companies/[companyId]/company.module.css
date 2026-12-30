@@ -102,6 +102,9 @@
   align-self: end;
   gap: 8px;
 }
+.corner {
+  display: contents;
+}
 .hiring {
   grid-column: 2;
   grid-row: 1 / 4;
@@ -507,8 +510,12 @@
   }
 }
 @media (max-width: 640px) {
+  /* White, from edge to edge: who it is, one line about it and one button. */
   .hero {
-    padding: 20px 16px;
+    gap: 12px;
+    margin-top: -16px;
+    padding: 16px;
+    background: var(--surface);
   }
   .id {
     align-items: flex-start;
@@ -517,33 +524,116 @@
   .id h1 {
     font: 600 24px/30px var(--disp);
   }
-  .does p {
-    font: 400 16px/26px var(--body);
+  .facts {
+    flex-wrap: nowrap;
+    white-space: nowrap;
   }
-  .acts > :first-child {
+  .facts > [data-fact] {
+    flex: none;
+    padding-left: 14px;
+  }
+  .facts > [data-fact]::before {
+    left: 4px;
+  }
+  .facts {
+    margin-left: -14px;
+    clip-path: inset(0 -40px -40px 14px);
+  }
+  .facts > .unsaid {
+    padding-left: 14px;
+    white-space: normal;
+  }
+  .does p {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
+    overflow: hidden;
+    font: var(--t-body);
+  }
+  .acts > a {
     flex: 1 0 100%;
     min-height: 48px;
     font-size: 16px;
   }
-  .acts > button {
-    flex: 1;
+  /* Following it, and what else there is, stand in the top bar beside the search. */
+  .corner {
+    position: fixed;
+    top: calc((var(--nav-h) - 44px) / 2);
+    right: 100px;
+    z-index: 30;
+    display: flex;
   }
-  .hiring figure {
+  /* The bell alone, filled when it is on. Its words are read out. */
+  .corner > button:is(button, [aria-pressed='true'][aria-pressed]) {
+    width: 44px;
+    min-height: 44px;
+    padding: 0;
+    overflow: hidden;
+    border-color: transparent;
+    background: none;
+    box-shadow: none;
+    font-size: 0;
+    gap: 0;
+  }
+  .corner > button > svg {
+    width: 20px;
+    height: 20px;
+  }
+  /* Both numbers are said again by the button and over the jobs. */
+  .hiring {
     display: none;
   }
+  .two,
+  .main,
+  .side {
+    gap: 8px;
+  }
+  .main > [data-card],
+  .side > [data-card],
+  .nobody {
+    margin-inline: calc(-1 * var(--gutter));
+    border-inline: 0;
+    border-radius: 0;
+  }
+  .nobody {
+    border-style: solid;
+    border-color: var(--line);
+    background: var(--surface);
+  }
+  .nobody p {
+    font: var(--t-row);
+  }
+  .team summary {
+    min-height: 44px;
+  }
+  /* The row of every list of jobs: the title, one line, then the pay and the fit. No picture, as
+     all of them are of the company at the top. */
   .job {
-    grid-template-columns: minmax(0, 1fr);
-    padding-block: 16px;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 2px 12px;
+    padding-block: 12px;
+  }
+  .job > :is(h4, p) {
+    grid-column: 1 / -1;
+  }
+  .job > p {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font: var(--t-body);
+    color: var(--mute);
   }
   .job > b {
+    grid-row: 3;
     text-align: left;
   }
   .job > div {
-    justify-self: start;
+    grid-row: 3;
+    grid-column: 2;
   }
   .none {
-    display: grid;
-    justify-items: start;
     margin-inline: 16px;
+    padding-block: 12px;
   }
 }

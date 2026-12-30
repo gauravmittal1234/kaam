@@ -14,8 +14,11 @@ import {
   Popover,
   Stack,
   StatusPage,
+  Tucked,
   Fold,
+  Wide,
 } from '@/components/ui';
+import phone from '@/components/ui/phone.module.css';
 import { Fit } from '@/components/job-card';
 import { requirePageUser } from '@/lib/auth';
 import { workNote } from '@/lib/engagement';
@@ -156,10 +159,10 @@ export default async function CompanyPageRoute({ params }: Props) {
             .filter(Boolean)
             .join(' · ')}
           {why ? (
-            <>
+            <Wide>
               <br />
               <small>{why.text}</small>
-            </>
+            </Wide>
           ) : null}
         </p>
         <div>
@@ -174,9 +177,9 @@ export default async function CompanyPageRoute({ params }: Props) {
   return (
     <MatchActionsProvider>
       {isFollowed ? <SawFollowed companyId={company.id} /> : null}
-      <Stack>
+      <Stack className={phone.sections}>
         <BackLink href="/companies" label="Companies" />
-        <header className={styles.hero}>
+        <header className={styles.hero} data-edge>
           <div className={styles.id}>
             <CompanyMark name={company.name} size="xl" logo={logo} />
             <div>
@@ -207,35 +210,69 @@ export default async function CompanyPageRoute({ params }: Props) {
           ) : null}
           <div className={styles.acts}>
             {best ? (
-              <ButtonLink href={`/matches/${best.id}`} variant="primary">
-                {fits.length === 1
-                  ? 'See the job that fits you'
-                  : `See your best of ${fits.length} that fit`}
-              </ButtonLink>
+              <>
+                <ButtonLink
+                  href={`/matches/${best.id}`}
+                  variant="primary"
+                  className={fits.length === 1 ? undefined : phone.wide}
+                >
+                  {fits.length === 1 ? (
+                    <span>
+                      See the job<Wide> that fits you</Wide>
+                    </span>
+                  ) : (
+                    `See your best of ${fits.length} that fit`
+                  )}
+                </ButtonLink>
+                {fits.length === 1 ? null : (
+                  <ButtonLink href="#jobs" variant="primary" className={phone.phone}>
+                    See {fits.length.toLocaleString('en-IN')} jobs
+                  </ButtonLink>
+                )}
+              </>
             ) : canWrite ? (
               <ButtonLink href={`/matches/write?company=${company.id}`} variant="primary">
                 <Icon name="edit" size="sm" />
                 Write to them
               </ButtonLink>
             ) : null}
-            <FollowButton companyId={company.id} name={company.name} isFollowed={isFollowed} />
-            {best && canWrite ? (
-              <ButtonLink href={`/matches/write?company=${company.id}`} variant="ghost">
-                Write without a job
-              </ButtonLink>
-            ) : null}
+            {/* On a phone these two are icons in the top bar. */}
+            <div className={styles.corner}>
+              <FollowButton companyId={company.id} name={company.name} isFollowed={isFollowed} />
+              <Tucked label="More about this company">
+                {best && canWrite ? (
+                  <ButtonLink href={`/matches/write?company=${company.id}`} variant="ghost">
+                    Write without a job
+                  </ButtonLink>
+                ) : null}
+                {company.websiteDomain ? (
+                  <ButtonLink
+                    href={`https://${company.websiteDomain}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    variant="ghost"
+                    className={phone.phone}
+                  >
+                    {company.websiteDomain}
+                    <Icon name="external" size="sm" />
+                    <span className="visually-hidden"> (opens in a new tab)</span>
+                  </ButtonLink>
+                ) : null}
+              </Tucked>
+            </div>
           </div>
           <Hiring page={page} fits={isScored ? fits.length : null} now={now} />
         </header>
 
         <div className={styles.two}>
           <div className={styles.main}>
-            <Card data-testid="open-jobs">
+            <Card id="jobs" data-testid="open-jobs">
               <CardHeader
                 title={
-                  near.length > 0
-                    ? `${many(near.length, 'open job')} in India or remote`
-                    : 'No open job in India or remote'
+                  <>
+                    {near.length > 0 ? many(near.length, 'open job') : 'No open job'}
+                    <Wide> in India or remote</Wide>
+                  </>
                 }
                 actions={
                   near.length > 0 ? (
@@ -243,7 +280,7 @@ export default async function CompanyPageRoute({ params }: Props) {
                       href={`/jobs${toQuery(NO_FILTERS, { company: [String(company.id)] })}`}
                       className={styles.more}
                     >
-                      Search them
+                      Search<Wide> them</Wide>
                     </Link>
                   ) : null
                 }
@@ -251,8 +288,12 @@ export default async function CompanyPageRoute({ params }: Props) {
               {!isScored ? (
                 <div className={styles.none}>
                   <p>
-                    <b>Which of these fit you?</b> Confirm your profile and say what you look for,
-                    and each job here is held against it.
+                    <b>Which of these fit you?</b>
+                    <Wide>
+                      {' '}
+                      Confirm your profile and say what you look for, and each job here is held
+                      against it.
+                    </Wide>
                   </p>
                   <ButtonLink href="/profile" size="sm">
                     Confirm your profile
@@ -265,12 +306,19 @@ export default async function CompanyPageRoute({ params }: Props) {
                       {near.length > 0
                         ? 'None of these is what you asked for.'
                         : 'Nothing is open here now.'}
-                    </b>{' '}
-                    A company can still want you: write to {shownName(company.name)} about work you
-                    would do there, or follow it and hear of its next job.
+                    </b>
+                    <Wide>
+                      {' '}
+                      A company can still want you: write to {shownName(company.name)} about work
+                      you would do there, or follow it and hear of its next job.
+                    </Wide>
                   </p>
                   {canWrite ? (
-                    <ButtonLink href={`/matches/write?company=${company.id}`} size="sm">
+                    <ButtonLink
+                      href={`/matches/write?company=${company.id}`}
+                      size="sm"
+                      className={phone.wide}
+                    >
                       Write to them
                     </ButtonLink>
                   ) : null}
@@ -355,9 +403,11 @@ export default async function CompanyPageRoute({ params }: Props) {
               <div className={styles.nobody}>
                 <p>
                   <b>Know someone here?</b>
-                  {link
-                    ? ` You ${link.kind === 'worked' ? 'worked' : 'studied'} here. Add someone from then.`
-                    : ' Add them, and a note they can pass on is ready.'}
+                  <Wide>
+                    {link
+                      ? ` You ${link.kind === 'worked' ? 'worked' : 'studied'} here. Add someone from then.`
+                      : ' Add them, and a note they can pass on is ready.'}
+                  </Wide>
                 </p>
                 <AddPerson
                   label="Add them"
@@ -393,13 +443,28 @@ function Facts({ company }: { company: CompanyRecord }) {
   return (
     <div className={styles.facts} data-testid="company-facts">
       {known.map(([label, fact]) => (
-        <span key={label} data-fact="">
+        // A phone has one line: what it does, how big it is and its city.
+        <span key={label} data-fact="" className={label === 'Stage' ? phone.wide : undefined}>
           <span className="visually-hidden">{label}: </span>
-          {fact.value}
+          {label === 'Size' ? (
+            <>
+              {facts.sizeBand.value}
+              <Wide> people</Wide>
+            </>
+          ) : label === 'Head office' ? (
+            <CityFirst place={fact.value as string} />
+          ) : (
+            fact.value
+          )}
         </span>
       ))}
       {company.websiteDomain ? (
-        <a href={`https://${company.websiteDomain}`} target="_blank" rel="noopener noreferrer">
+        <a
+          href={`https://${company.websiteDomain}`}
+          target="_blank"
+          rel="noopener noreferrer"
+          className={phone.wide}
+        >
           {company.websiteDomain}
           <Icon name="external" size="sm" />
           <span className="visually-hidden"> (opens in a new tab)</span>
@@ -434,6 +499,19 @@ function Facts({ company }: { company: CompanyRecord }) {
         </dl>
       </Popover>
     </div>
+  );
+}
+
+/** "Bengaluru, India": a phone has room for the city. */
+function CityFirst({ place }: { place: string }) {
+  const at = place.indexOf(',');
+  return at < 1 ? (
+    place
+  ) : (
+    <>
+      {place.slice(0, at)}
+      <Wide>{place.slice(at)}</Wide>
+    </>
   );
 }
 
