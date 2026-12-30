@@ -23,7 +23,6 @@ import { Plans } from './Plans';
 import { Questions } from './Questions';
 import { TestNote } from './YourPlan';
 import choose from './choose.module.css';
-import styles from './plans.module.css';
 
 const DAY_MS = 24 * 60 * 60_000;
 /** A small drawing for each thing that stays free, in the order of ALWAYS_FREE. */
