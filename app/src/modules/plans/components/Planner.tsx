@@ -1,181 +1,109 @@
 'use client';
 
-import { useRouter } from 'next/navigation';
-import { useId, useState, type PointerEvent } from 'react';
-import { Problem, useRun } from '@/components/forms';
-import { leaveFor } from '@/components/forms/leave-for';
-import { Button, Card, Dialog, Icon } from '@/components/ui';
-import type { ActionResult } from '@/app/actions/as-candidate';
-import { indiaDate, writeDay } from '@/lib/india-time';
-import type { Buying } from '../passes';
-import {
-  addsOf,
-  countOf,
-  whatCovers,
-  type Answer,
-  type Audience,
-  type Feature,
-  type Need,
-  type Plan,
-} from '../plans';
+import { useEffect, useId, useRef, useState } from 'react';
+import { ASKS, leastFor, MOST_WEEKS, type Least, type Need, type Part } from '../need';
+import { countOf, type Audience, type Feature } from '../plans';
 import { formatRupees, listOf } from '../words';
-import { PassCard } from './PassCard';
-import choose from './choose.module.css';
-import styles from './plans.module.css';
-
-export type BuyAction = (input: unknown) => Promise<ActionResult<Buying & { path: string }>>;
-
-const DAY_MS = 24 * 60 * 60_000;
-const MOST = { perWeek: 8, weeks: 12 };
-const START = { perWeek: 1, weeks: 4 };
-interface PlannerProps {
-  audience: Audience;
-  plans: Plan[];
-  features: Feature[];
-  isOnSale: boolean;
-  isTest: boolean;
-  taxLine: string | null;
-  refundLine: string;
-  buy: BuyAction;
-  now: Date;
-  /** When the pass they have now ends: another one follows it. */
-  latestEnd: Date | null;
-  /** Passes bought in the last day, by their key: a second one may be a mistake. */
-  boughtToday: string[];
-  /** Where they were working, for the way back. */
-  back: string | null;
-}
+import styles from './planner.module.css';
 
 /**
- * Free and the passes beside each other, then how much of the main thing somebody would need: a
- * column for each week, a mark for each pitch, and its colour says where it comes from. It starts
- * at a need that is free, and the answer is the least that covers it.
+ * How much somebody would need, and the least that covers it, said in one line. It starts at a need
+ * that is free. The website's price page asks and answers the same.
  */
-export function Planner(props: PlannerProps) {
-  const { audience, plans, features, isOnSale } = props;
-  const [need, setNeed] = useState(START);
-  const [buying, setBuying] = useState<Plan | null>(null);
-  const main = features[0];
+export function Planner({ audience, features }: { audience: Audience; features: Feature[] }) {
+  const asked = features.filter((feature) => ASKS[feature.key]);
+  const [need, setNeed] = useState<Need>(() =>
+    Object.fromEntries(asked.map(({ key }) => [key, ASKS[key]?.start ?? 0])),
+  );
+  const [weeks, setWeeks] = useState(4);
+  const least = leastFor(audience, need, weeks);
+  const [main] = least.parts;
   if (!main) return null;
-  const answer = whatCovers(audience, need);
   return (
-    <>
-      <div className={choose.stage} data-testid="plans">
-        <div className={choose.start}>
-          <h1>
-            {audience === 'hiring' ? 'Hire for free.' : 'Start free.'} Pay once when you need more.
-          </h1>
-          <section aria-labelledby="plan-free">
-            <h2 id="plan-free">Free, with no end date</h2>
-            <ul>
-              {features.map((feature) => (
-                <li key={feature.key}>
-                  <b>{feature.freePerMonth}</b>
-                  <span>{feature.freePerMonth === 1 ? feature.one : feature.many}</span>
-                </li>
-              ))}
-            </ul>
-            <p>New each month. A pass comes on top.</p>
-          </section>
-        </div>
-        {plans.map((plan) => (
-          <section
-            key={plan.key}
-            className={choose.pass}
-            aria-labelledby={plan.key}
-            data-testid={plan.key}
-          >
-            <header>
-              <h2 id={plan.key}>{plan.name}</h2>
-              <b className={choose.price}>{formatRupees(plan.pricePaise)}</b>
-              <p>{payingOf(plan)}</p>
-            </header>
-            <ul>
-              {features.map((feature) => (
-                <li key={feature.key}>
-                  <b>+{plan.extras[feature.key] ?? 0}</b>
-                  <span>{feature.many}</span>
-                </li>
-              ))}
-            </ul>
-            {isOnSale ? (
-              <Button block variant="primary" onClick={() => setBuying(plan)}>
-                Choose this one<span className="visually-hidden">: {plan.name}</span>
-              </Button>
-            ) : (
-              <p className={choose.later}>Not on sale yet</p>
-            )}
-            <p className={choose.once}>Use them on any of the {plan.days} days. It never renews.</p>
-          </section>
-        ))}
+    <section className={styles.planner} aria-labelledby="planner" data-testid="planner">
+      <h2 id="planner">
+        {audience === 'hiring' ? 'What does our hiring need?' : 'What does my week need?'}
+      </h2>
+      <div className={styles.answer} role="status" data-testid="planner-answer">
+        <p>{verdictOf(least)}</p>
+        <p>{reasonOf(least)}</p>
       </div>
-
-      <Card className={styles.planner} data-testid="planner">
-        <div className={styles.ask}>
-          <h2>How much do you need?</h2>
-          <Slider
-            label={`${main.label} a week`}
-            value={need.perWeek}
-            most={MOST.perWeek}
-            onChange={(perWeek) => setNeed({ ...need, perWeek })}
+      <div className={styles.bars}>
+        {asked.map(({ key }) => (
+          <Bar
+            key={key}
+            label={ASKS[key]?.label ?? ''}
+            least={0}
+            most={ASKS[key]?.most ?? 1}
+            value={need[key] ?? 0}
+            onChange={(value) => setNeed({ ...need, [key]: value })}
           />
-          <Slider
-            label={audience === 'hiring' ? 'Weeks of hiring' : 'Weeks of searching'}
-            value={need.weeks}
-            most={MOST.weeks}
-            onChange={(weeks) => setNeed({ ...need, weeks })}
-          />
-          <div className={styles.answer} aria-live="polite" data-testid="planner-answer">
-            <p className={styles.verdict}>{verdictOf(answer)}</p>
-            <p>{reasonOf(answer, main)}</p>
-          </div>
-        </div>
-        <Picture answer={answer} main={main} onPick={setNeed} />
-      </Card>
-      {buying ? <BuyDialog {...props} plan={buying} onClose={() => setBuying(null)} /> : null}
-    </>
+        ))}
+        <Bar
+          label="For how many weeks"
+          least={1}
+          most={MOST_WEEKS}
+          value={weeks}
+          onChange={setWeeks}
+        />
+      </div>
+      <Weeks part={main} audience={audience} />
+    </section>
   );
 }
 
-const payingOf = ({ days, pricePaise }: Plan): string =>
-  days > 30
-    ? `Once. About ${formatRupees(Math.round((pricePaise * 30) / days / 100) * 100)} for each 30 days`
-    : 'Once';
-
-function verdictOf({ kind, plan }: Answer): string {
-  if (kind === 'free') return 'Free is enough';
-  return kind === 'plan' ? `The ${plan?.name} covers it` : 'More than one pass holds';
+function verdictOf({ passes, starts, pricePaise, isShort }: Least): string {
+  const [first] = passes;
+  if (isShort) return 'This is more than a pass holds';
+  if (!first) return 'Free is enough';
+  // The hyphen in a name does not break the line.
+  const name = first.name.replace('-', '\u2011');
+  const price = formatRupees(pricePaise);
+  return passes.length > 1
+    ? `Take two ${name}es, ${price}, in weeks ${starts.join(' and ')}`
+    : `Take the ${name}, ${price}, in week ${starts[0]}`;
 }
 
-function reasonOf({ kind, plan, total, free, pass }: Answer, main: Feature): string {
-  const all = countOf(main, total);
-  if (kind === 'free') return `${all}, and each month’s free ones cover them. Buy nothing.`;
-  const covered = `${free} are free and ${pass} come from the pass`;
-  return kind === 'plan'
-    ? `${all}: ${covered}. It costs ${formatRupees(plan?.pricePaise ?? 0)} once, about ₹${Math.round((plan?.pricePaise ?? 0) / 100 / pass)} for each one that is not free.`
-    : `${all}: with the ${plan?.name}, ${covered}. That leaves ${total - free - pass}. You can buy a second pass when the first is used up.`;
+function reasonOf({ passes, parts, isShort }: Least): string {
+  const [first] = passes;
+  if (isShort) {
+    const gone = parts.filter((part) => part.none > 0);
+    return `Even the ${first?.name} leaves you short of ${listOf(gone.map((part) => countOf(part.feature, part.none)))}. Fewer, better ones may do more for you.`;
+  }
+  if (!first) return 'You pay nothing. A pass would add nothing you need here.';
+  return passes.length > 1
+    ? 'That is the first week when something free runs out, and again after the first pass has ended.'
+    : 'That is the first week when something free runs out. It never renews.';
 }
 
-function Slider({
+function Bar({
   label,
-  value,
+  least,
   most,
+  value,
   onChange,
 }: {
   label: string;
-  value: number;
+  least: number;
   most: number;
+  value: number;
   onChange: (value: number) => void;
 }) {
   const id = useId();
+  const input = useRef<HTMLInputElement>(null);
+  // Set from code: the content policy allows no style in the page itself.
+  useEffect(() => {
+    input.current?.style.setProperty('--full', String((value - least) / (most - least)));
+  }, [value, least, most]);
   return (
-    <div className={styles.slider}>
+    <div className={styles.bar}>
       <label htmlFor={id}>{label}</label>
       <output htmlFor={id}>{value}</output>
       <input
+        ref={input}
         id={id}
         type="range"
-        min={1}
+        min={least}
         max={most}
         value={value}
         onChange={(event) => onChange(Number(event.target.value))}
@@ -184,170 +112,48 @@ function Slider({
   );
 }
 
-const STEP = 34;
-const DOT = 26;
+const WIDE = 480;
+const HIGH = 150;
 
-/**
- * Every place there could be one is drawn faintly, so that the shape of the need is seen. Pressing
- * or dragging on it asks for that much; the two sliders do the same for the keyboard.
- */
-function Picture({
-  answer,
-  main,
-  onPick,
-}: {
-  answer: Answer;
-  main: Feature;
-  onPick: (need: Need) => void;
-}) {
-  const { weeks, total, free, pass } = answer;
-  const height = MOST.perWeek * STEP;
-  const kinds = new Set(weeks.flat());
-  const pick = (event: PointerEvent<SVGSVGElement>) => {
-    const box = event.currentTarget.getBoundingClientRect();
-    const scale = (MOST.weeks * STEP) / box.width;
-    const within = (value: number, most: number) => Math.min(most, Math.max(1, value));
-    onPick({
-      weeks: within(Math.ceil(((event.clientX - box.left) * scale) / STEP), MOST.weeks),
-      perWeek: within(
-        MOST.perWeek - Math.floor(((event.clientY - box.top) * scale) / STEP),
-        MOST.perWeek,
-      ),
-    });
-  };
+/** A column for each week and a block for each one, with its colour saying where it comes from. */
+function Weeks({ part, audience }: { part: Part; audience: Audience }) {
+  const { weeks, feature, total, free, pass, none } = part;
+  const column = WIDE / weeks.length;
+  const row = HIGH / Math.max(2, ...weeks.map((week) => week.length));
   return (
-    <figure className={styles.picture}>
+    <figure className={styles.weeks} data-audience={audience}>
       <svg
-        viewBox={`0 0 ${MOST.weeks * STEP} ${height + 22}`}
+        viewBox={`0 0 ${WIDE} ${HIGH + 26}`}
         role="img"
-        aria-label={`${countOf(main, total)} over ${weeks.length} ${weeks.length === 1 ? 'week' : 'weeks'}: ${free} free, ${pass} from a pass, ${total - free - pass} not covered.`}
+        aria-label={`${countOf(feature, total)}: ${free} free, ${pass} from a pass, ${none} not covered.`}
         data-testid="planner-picture"
-        onPointerDown={(event) => {
-          if (event.pointerType === 'mouse') event.currentTarget.setPointerCapture(event.pointerId);
-          pick(event);
-        }}
-        onPointerMove={(event) => {
-          if (event.pointerType === 'mouse' && event.buttons === 1) pick(event);
-        }}
       >
-        {Array.from({ length: MOST.weeks }, (_, week) => (
-          <g key={week}>
-            {Array.from({ length: MOST.perWeek }, (_, row) => (
+        {weeks.map((week, x) => (
+          <g key={x}>
+            {week.map((from, y) => (
               <rect
-                key={row}
-                x={week * STEP + (STEP - DOT) / 2}
-                y={height - (row + 1) * STEP + (STEP - DOT) / 2}
-                width={DOT}
-                height={DOT}
-                rx="7"
-                data-from={weeks[week]?.[row]}
+                key={y}
+                data-from={from}
+                x={x * column + 3}
+                y={HIGH - (y + 1) * row + 2}
+                width={column - 6}
+                height={row - 4}
+                rx="4"
               />
             ))}
-            <text
-              x={week * STEP + STEP / 2}
-              y={height + 16}
-              data-on={week < weeks.length || undefined}
-            >
-              {week + 1}
+            <path d={`M${x * column + 3} ${HIGH + 1}h${column - 6}`} />
+            <text x={(x + 0.5) * column} y={HIGH + 21}>
+              {x + 1}
             </text>
           </g>
         ))}
       </svg>
       <figcaption>
-        <span>Week by week. Press a square to try it.</span>
-        <span data-from="free">Free</span>
-        {kinds.has('pass') ? <span data-from="pass">From the pass</span> : null}
-        {kinds.has('none') ? <span data-from="none">Not covered</span> : null}
+        <span data-from="free">{free} free</span>
+        {pass > 0 ? <span data-from="pass">{pass} from the pass</span> : null}
+        {none > 0 ? <span data-from="none">{none} not covered</span> : null}
+        <span>Weeks. Each block is one {feature.one}.</span>
       </figcaption>
     </figure>
-  );
-}
-
-function BuyDialog({
-  audience,
-  plan,
-  isTest,
-  taxLine,
-  refundLine,
-  buy,
-  now,
-  latestEnd,
-  boughtToday,
-  back,
-  onClose,
-}: PlannerProps & { plan: Plan; onClose: () => void }) {
-  const router = useRouter();
-  const { pending, error, run } = useRun();
-  const [isLeaving, setLeaving] = useState(false);
-  const isStacked = latestEnd !== null && latestEnd > now;
-  // It runs to the end of its last day, as the server counts it.
-  const lastDay = writeDay(
-    indiaDate(
-      new Date(
-        isStacked
-          ? latestEnd.getTime() - 1 + plan.days * DAY_MS
-          : now.getTime() + plan.days * DAY_MS,
-      ),
-    ),
-  );
-  const pay = () =>
-    run(
-      () => buy({ plan: plan.key, pricePaise: plan.pricePaise, back }),
-      ({ checkout, path }) => {
-        if (!checkout) return router.push(`${path}?payment=paid`);
-        setLeaving(true);
-        leaveFor(checkout);
-      },
-    );
-  return (
-    <Dialog
-      isOpen
-      isLocked={pending || isLeaving}
-      onClose={onClose}
-      title="Check it before you pay"
-      size="small"
-      actions={
-        <>
-          <Button variant="primary" busy={pending || isLeaving} onClick={pay}>
-            Pay {formatRupees(plan.pricePaise)}
-            {isTest ? ' (test)' : ''}
-          </Button>
-          <Button variant="ghost" onClick={onClose}>
-            Not now
-          </Button>
-        </>
-      }
-    >
-      <div className={styles.buying}>
-        {boughtToday.includes(plan.key) ? (
-          <p className={styles.twice} role="note">
-            <Icon name="info" size="sm" />A {plan.name} was bought in the last 24 hours. This is a
-            second one, and is paid for as well.
-          </p>
-        ) : null}
-        <PassCard
-          tone="on"
-          label={plan.name}
-          title={formatRupees(plan.pricePaise)}
-          foot={
-            <p>
-              {isStacked
-                ? `${plan.days} days after the pass you have: until the end of ${lastDay}`
-                : `From now until the end of ${lastDay}`}
-            </p>
-          }
-        >
-          <p>{listOf(addsOf(audience, plan.extras))} more, from today</p>
-        </PassCard>
-        <ul>
-          <li>
-            Paid once{taxLine ? `. ${taxLine}` : ', and that is the whole amount'}. It never renews.
-          </li>
-          <li>You pay on Razorpay’s page. We never see your card or UPI details.</li>
-          <li>{refundLine}</li>
-        </ul>
-        <Problem error={error} />
-      </div>
-    </Dialog>
   );
 }
