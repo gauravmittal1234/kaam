@@ -4,7 +4,7 @@ import { useRouter } from 'next/navigation';
 import { useState, useTransition } from 'react';
 import { setStageAction } from '@/app/actions/outreach';
 import { isUnreached, reach } from '@/components/forms';
-import { Button, Dialog, Icon, TipSlot } from '@/components/ui';
+import { Button, Dialog, Icon } from '@/components/ui';
 import { canMoveBack, ENDINGS, settableStages } from '../stage-moves';
 import {
   isEnded as hasEnded,
@@ -68,7 +68,6 @@ export function StageSteps({
   backTo = null,
   openFollowUps,
   kept = 0,
-  hasNext = false,
 }: {
   pitchId: number;
   stages: TrackerStage[];
@@ -86,8 +85,6 @@ export function StageSteps({
   openFollowUps: number;
   /** How many interviews and offers are kept with it: one more, and a move is settled. */
   kept?: number;
-  /** Something on this page waits for the candidate: a tip would only talk over it. */
-  hasNext?: boolean;
 }) {
   const router = useRouter();
   const [isPending, start] = useTransition();
@@ -127,7 +124,6 @@ export function StageSteps({
 
   return (
     <>
-      {settable.length > 0 && !hasNext ? <TipSlot id="application-stage" isInset /> : null}
       <ol className={own.steps} aria-label="Stage" data-busy={isPending || undefined}>
         {stages.map((stage, index) => {
           const isNow = index === at;

@@ -47,16 +47,6 @@ export const TIPS: readonly Tip[] = [
     isUsed: (facts) => facts.hasPitch || facts.sent > 0,
   },
   {
-    id: 'application-stage',
-    who: 'candidate',
-    path: '/tracker/:id',
-    anchor: 'ol[aria-label="Stage"]:has(button)',
-    title: 'Keep this up to date',
-    text: 'After a call or an interview, press the stage you reached.',
-    short: 'Press the stage you reached',
-    isUsed: () => false,
-  },
-  {
     id: 'role-found',
     who: 'hiring',
     path: '/hiring/roles/:id',

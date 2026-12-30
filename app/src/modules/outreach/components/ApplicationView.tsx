@@ -77,14 +77,11 @@ function Stepper({
   stage,
   openFollowUps,
   kept,
-  hasNext,
 }: {
   view: TrackerPitch;
   stage: TrackerStage;
   openFollowUps: number;
   kept: number;
-  /** Something here waits for the candidate. */
-  hasNext: boolean;
 }) {
   const replied =
     view.timeline.findLast((event) => event.kind === 'reply_received')?.occurredAt ??
@@ -114,7 +111,6 @@ function Stepper({
       backTo={view.backTo}
       openFollowUps={openFollowUps}
       kept={kept}
-      hasNext={hasNext}
     />
   );
 }
@@ -377,7 +373,7 @@ function standing(
           next.dueAt ? `due on ${formatDay(next.dueAt)}` : 'planned'
         }. It goes only if you approve it.`
       : !person
-        ? 'It went to a shared inbox, and no follow-up is planned. We tell you when someone answers. Meanwhile, somebody who works there can put in a word.'
+        ? `Sent to a shared inbox${view.sentAt ? ` on ${shortDay.format(view.sentAt)}` : ''}.`
         : view.channelText
           ? `We tell you when someone answers. No follow-up is planned, so if it stays quiet, write to ${person} on LinkedIn.`
           : 'Nothing is needed from you. We tell you when someone answers.',
@@ -779,6 +775,7 @@ export function TrackerDetail({
   aside,
   foot,
   after,
+  last,
   ways,
   logo,
   company,
@@ -812,6 +809,8 @@ export function TrackerDetail({
   foot?: ReactNode;
   /** One thing more, under where it stands. */
   after?: ReactNode;
+  /** At the end of the page: what is not about this application. */
+  last?: ReactNode;
 }) {
   const sent = view.sentAt !== null;
   const openFollowUps = view.followUps.filter((item) => OPEN.includes(item.status)).length;
@@ -927,7 +926,6 @@ export function TrackerDetail({
           stage={stage}
           openFollowUps={openFollowUps}
           kept={interviews + offers}
-          hasNext={step !== null || next.action?.isMain === true}
         />
         <NextMove
           ways={ways}
@@ -990,6 +988,7 @@ export function TrackerDetail({
           <p className={own.nothing}>Nothing has happened yet. It starts when the pitch goes.</p>
         ) : null}
       </Card>
+      {last}
     </Stack>
   );
 }

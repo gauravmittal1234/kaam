@@ -184,14 +184,17 @@ export default async function ApplicationPage({
         ) : null
       }
       after={
-        isNudged ? (
-          <InviteNudge isAnswered={lastReply !== undefined} pitches={giftTerms().pitches} />
-        ) : (
+        isNudged ? null : (
           <OwnVouches
             items={vouches.map((vouch) => ({ ...vouch, kind: kindText(vouch.kind) }))}
             isFindable={isFindable}
           />
         )
+      }
+      last={
+        isNudged ? (
+          <InviteNudge isAnswered={lastReply !== undefined} pitches={giftTerms().pitches} />
+        ) : null
       }
       aside={pay && isAnswered ? <PayCard view={pay} /> : null}
     >
@@ -285,6 +288,7 @@ async function Ways({
           at={linkTo(companyName, places)?.place}
           places={places}
           size="md"
+          variant="ghost"
         />
       ) : null}
     </>
