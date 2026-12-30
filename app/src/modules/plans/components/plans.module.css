@@ -91,6 +91,10 @@
   border-color: var(--ind);
   background: var(--ind);
 }
+.marks[data-kind='gift'] i[data-left] {
+  border-color: var(--mar);
+  background: var(--mar);
+}
 .bar {
   display: block;
   width: 100%;
@@ -105,6 +109,9 @@
 }
 .bar[data-kind='pass'] rect[data-left] {
   fill: var(--ind);
+}
+.bar[data-kind='gift'] rect[data-left] {
+  fill: var(--mar);
 }
 
 /* ---- how much would I need ---- */

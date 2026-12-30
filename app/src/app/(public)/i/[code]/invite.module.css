@@ -55,7 +55,7 @@
 }
 .main h1 {
   margin-top: 24px;
-  font: 600 48px/50px var(--disp);
+  font: 600 36px/40px var(--disp);
   letter-spacing: -0.04em;
   text-wrap: balance;
   overflow-wrap: anywhere;
@@ -173,7 +173,7 @@
   padding: 72px 48px 88px;
 }
 .steps h2 {
-  font: 600 32px/38px var(--disp);
+  font: 600 28px/34px var(--disp);
   letter-spacing: -0.03em;
 }
 .steps ol {

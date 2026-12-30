@@ -4,11 +4,9 @@
   align-items: center;
   justify-content: space-between;
   gap: 16px 32px;
-  margin-top: 16px;
   padding: 24px;
   border-radius: 20px;
-  background: linear-gradient(90deg, var(--mar) 8px, var(--mar-soft) 8px);
-  padding-left: 32px;
+  background: var(--mar-soft);
 }
 .nudge > div:first-child {
   flex: 1 1 320px;

@@ -21,7 +21,7 @@
   background: var(--ind-deep);
 }
 .say h1 {
-  font: 600 44px/46px var(--disp);
+  font: 600 36px/40px var(--disp);
   letter-spacing: -0.04em;
   text-wrap: balance;
 }
@@ -291,7 +291,7 @@
   color: var(--ink);
 }
 .left b {
-  font: 600 48px/52px var(--disp);
+  font: 600 36px/40px var(--disp);
   letter-spacing: -0.04em;
 }
 .side svg {

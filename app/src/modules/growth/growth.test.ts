@@ -13,6 +13,7 @@ import {
   setRoleOpen,
 } from '@/modules/hiring';
 import { setPageEnabled } from '@/modules/outreach';
+import { getFinding } from '@/modules/people';
 import { getAllowance, takeOne } from '@/modules/plans';
 import { NOW, days, openPlans } from '@/modules/plans/testing';
 import { resetPorts } from '@/ports/registry';
@@ -55,6 +56,7 @@ import {
   getTeamVouch,
   listOwnVouches,
   listShownVouches,
+  listVouchesOnApplication,
   takeBackVouch,
   writeVouch,
 } from './vouches';
@@ -457,7 +459,11 @@ describe('the no that helps', () => {
     });
     await pass();
     expect((await getTeamVouch(ravi.actor, applicationId)).canVouch).toBe(true);
-    expect(await getTeamVouch(zed.actor, applicationId)).toEqual({ vouch: null, canVouch: false });
+    expect(await getTeamVouch(zed.actor, applicationId)).toEqual({
+      vouch: null,
+      canVouch: false,
+      from: null,
+    });
     await expect(writeVouch(zed.actor, applicationId, VOUCH)).rejects.toMatchObject({
       code: 'not_found',
     });
@@ -539,6 +545,24 @@ describe('the no that helps', () => {
     });
     await takeBackVouch(world.ravi.actor, world.applicationId);
     expect(await listOwnVouches(world.asha)).toEqual([]);
+  });
+
+  it('stands on the preview and on applications to other teams, never on one’s own', async () => {
+    const { asha, priya, zed, applicationId } = world;
+    await pass();
+    await writeVouch(priya.actor, applicationId, VOUCH);
+    expect((await getFinding(asha)).card).not.toHaveProperty('vouches');
+    const [own] = await listOwnVouches(asha);
+    await decideVouch(asha, own!.id, 'show');
+    expect((await getFinding(asha)).card?.vouches).toMatchObject([{ companyName: null }]);
+    expect(await listVouchesOnApplication(priya.actor, applicationId)).toEqual([]);
+    // As if another company had written it.
+    await markCompanyReviewed(zed.companyId, true);
+    await q('UPDATE vouches SET company_id = $1', [zed.companyId]);
+    expect(await listVouchesOnApplication(priya.actor, applicationId)).toMatchObject([
+      { line: LINE, companyName: null },
+    ]);
+    expect(await listVouchesOnApplication(zed.actor, applicationId)).toEqual([]);
   });
 });
 

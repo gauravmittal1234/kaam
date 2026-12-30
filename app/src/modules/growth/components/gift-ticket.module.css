@@ -20,7 +20,7 @@
   border-left: 2px dashed rgb(18 20 43 / 0.45);
 }
 .ticket b {
-  font: 600 48px/48px var(--disp);
+  font: 600 36px/40px var(--disp);
   letter-spacing: -0.05em;
 }
 .ticket span {

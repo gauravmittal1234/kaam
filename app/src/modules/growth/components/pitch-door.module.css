@@ -25,7 +25,7 @@
   background: var(--ind-deep);
 }
 .say h2 {
-  font: 600 clamp(32px, 4vw, 52px) / 1.05 var(--disp);
+  font: 600 36px/40px var(--disp);
   letter-spacing: -0.035em;
   text-wrap: balance;
   overflow-wrap: anywhere;
