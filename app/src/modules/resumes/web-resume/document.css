@@ -1233,8 +1233,11 @@
 }
 /* On paper the margin is white, and holds the dates as before. */
 @media print {
+  .wr.wr.wr-document {
+    zoom: 0.72;
+  }
   .wr.wr .dc-page {
-    --margin: 200px;
+    --margin: 214px;
   }
   .wr.wr .dc-row {
     display: grid;
@@ -1273,25 +1276,48 @@
     font-size: 28px;
   }
   .wr.wr .dc-part {
-    padding-top: 22px;
+    padding-top: 14px;
   }
   .wr.wr .dc-row + .dc-job:not(:nth-child(2)) {
-    margin-top: 16px;
+    margin-top: 8px;
   }
   .wr.wr .dc-job header :is(h3, h4) {
     font-size: 24px;
     line-height: 30px;
   }
+  .wr.wr .wr-lines.wr-lines > li > p,
+  .wr.wr .wr-project-number.wr-project-number > p {
+    padding-left: 0 !important;
+  }
+  .wr.wr .wr-project-number.wr-project-number {
+    display: block;
+    margin-left: 0 !important;
+  }
+  .wr.wr .dc-job > .dc-margin.dc-margin {
+    padding-top: 6px;
+    font-size: 16px !important;
+    line-height: 22px !important;
+  }
+  .wr.wr .dc-job.dc-job header {
+    padding-top: 6px !important;
+  }
+  .wr.wr .dc-study.dc-study > *,
+  .wr.wr .dc-study.dc-study > .dc-text > * {
+    margin-top: 0 !important;
+    padding-top: 2px !important;
+  }
   .wr.wr .dc-lines {
     gap: 4px;
     margin-top: 4px;
   }
-  .wr.wr .dc-lines > li {
+  .wr.wr .wr-lines.wr-lines > li {
     display: block;
+    margin-left: 0 !important;
+    padding-left: 0 !important;
   }
   .wr.wr .dc-best {
     min-height: 0;
-    padding: 14px 0 0 200px !important;
+    padding: 10px 0 0 var(--margin) !important;
   }
   .wr.wr .dc-best .wr-figure {
     font-size: 44px;
@@ -1312,7 +1338,7 @@
     content: none;
   }
   .wr.wr .dc-projects > .wr-project {
-    padding-left: 200px !important;
+    padding-left: var(--margin) !important;
   }
   .wr.wr .dc-index {
     columns: 1;
@@ -1332,5 +1358,19 @@
   }
   .wr.wr .dc-first .dc-margin::after {
     content: none;
+  }
+  .wr.wr .dc-lines.dc-lines > .dc-told {
+    display: none !important;
+  }
+  .wr.wr .dc-part.dc-opening p {
+    font-size: 17px !important;
+    line-height: 26px !important;
+  }
+  .wr.wr .dc-projects > .wr-project {
+    padding-block: 0 4px !important;
+  }
+  .wr.wr .dc-study .dc-text > *,
+  .wr.wr .dc-text > .wr-list {
+    padding-top: 2px !important;
   }
 }

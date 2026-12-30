@@ -973,9 +973,6 @@
   .br-cells > article {
     padding: 18px 16px 20px;
   }
-  .br-skills > .wr-kinds {
-    padding: 16px;
-  }
   .br-list {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -1070,6 +1067,9 @@
   }
 }
 @media print {
+  .wr.wr .br-heads {
+    display: none !important;
+  }
   .wr.wr .br-story {
     display: block !important;
     padding: 0;
@@ -1095,8 +1095,7 @@
       .wr-lines,
       .wr-list,
       .br-cells > article,
-      .wr-end-in,
-      .br-skills > .wr-kinds
+      .wr-end-in
     ) {
     padding: 6px 0;
   }

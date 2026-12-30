@@ -794,7 +794,7 @@ button.tab:hover b,
 .proof {
   display: grid;
   gap: 18px;
-  margin: -44px 56px 0 calc((100% - 64px) * 5 / 12 + 64px);
+  margin: -62px 56px 0 calc((100% - 64px) * 5 / 12 + 64px);
   padding-bottom: 32px;
   font: 400 21px/32px var(--body);
   text-wrap: pretty;
@@ -881,6 +881,14 @@ button.tab:hover b,
   }
   .shows[data-plain] > p:not(.second) {
     font-size: 32px;
+  }
+}
+@container (max-width: 1000px) {
+  .pieces a {
+    padding-bottom: 0;
+  }
+  .pieces a > span {
+    display: none;
   }
 }
 @container (max-width: 920px) {
@@ -972,12 +980,6 @@ button.tab:hover b,
   }
   .page .pieces {
     gap: 4px;
-  }
-  .pieces a {
-    padding-bottom: 0;
-  }
-  .pieces a > span {
-    display: none;
   }
   .hint {
     justify-content: space-between;
@@ -1241,10 +1243,16 @@ button.tab:hover b,
     margin-top: 20px;
     padding: 0;
   }
+  .gaps ul {
+    padding: 0;
+  }
+  :is(.pair, .row, .gaps li)[data-state='dim'] {
+    opacity: 1;
+  }
   .strip,
   .reach,
   .mark,
-  .pieces,
+  .page .pieces,
   .bar,
   .row summary::after,
   .glimpse,

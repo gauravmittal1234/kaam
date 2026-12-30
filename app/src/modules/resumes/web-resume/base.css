@@ -478,32 +478,6 @@
 .wr-own + .wr-others {
   margin-top: 32px;
 }
-/* Skills by kind, each with where it was used. */
-.wr-kinds {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
-  gap: 40px 48px;
-}
-.wr-kinds li {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0 12px;
-  align-items: baseline;
-}
-.wr-kinds small {
-  color: var(--soft);
-  font-size: 15px;
-}
-.wr-kinds li > span {
-  padding: 6px 0;
-}
-.wr-kinds .is-said ul {
-  display: flex;
-  flex-wrap: wrap;
-}
-.wr-kinds .is-said li:not(:last-child) > span::after {
-  content: ',\00a0';
-}
 .wr-list {
   display: grid;
   gap: 8px;
@@ -796,17 +770,6 @@
   .wr-when > span:not(:last-child)::after {
     content: none;
   }
-  .wr-kinds {
-    gap: 24px;
-  }
-  .wr-kinds ul {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0 20px;
-  }
-  .wr-kinds .is-said ul {
-    gap: 0;
-  }
   .wr-lens {
     bottom: 84px;
   }
@@ -941,48 +904,6 @@
     margin-bottom: 8px !important;
     font-size: 25px !important;
     line-height: 32px !important;
-  }
-  /* Skills are a line for each kind. */
-  .wr.wr .wr-kinds {
-    display: block !important;
-    columns: auto !important;
-  }
-  .wr.wr .wr-kinds > * {
-    display: grid !important;
-    grid-template-columns: 216px minmax(0, 1fr);
-    margin: 0 0 2px !important;
-    padding: 0 !important;
-    border: 0 !important;
-  }
-  .wr.wr .wr-kinds :is(h3, h4) {
-    margin: 0 !important;
-    font-size: 17px !important;
-    font-weight: 400 !important;
-    line-height: 26px !important;
-  }
-  .wr.wr .wr-kinds ul {
-    display: block !important;
-    columns: auto !important;
-    grid-column: 1 / -1;
-  }
-  .wr.wr .wr-kinds :is(h3, h4) + ul {
-    grid-column: 2;
-  }
-  .wr.wr .wr-kinds li {
-    display: inline !important;
-    padding: 0 !important;
-    font-size: 17px !important;
-    line-height: 26px !important;
-  }
-  .wr.wr .wr-kinds > :not(.is-said) li:not(:last-child)::after {
-    content: ', ';
-  }
-  .wr.wr .wr-kinds .wr-skill {
-    display: inline !important;
-    padding: 0 !important;
-  }
-  .wr.wr .wr-kinds small {
-    display: none !important;
   }
   .wr.wr .wr-own,
   .wr.wr .wr-own li {

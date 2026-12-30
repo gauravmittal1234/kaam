@@ -363,7 +363,7 @@
   margin-left: 0.2em;
 }
 /* What a short step has no room for comes out as a card when it is pointed at or reached by key. */
-@container wr (min-width: 761px) {
+@container wr (min-width: 1001px) {
   .cr-step:is(.has-some, .has-none):is(:hover, :focus-visible) {
     z-index: 3;
   }
@@ -883,7 +883,7 @@
   animation: cr-come 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) 0.45s backwards;
 }
 
-@container wr (min-width: 761px) {
+@container wr (min-width: 1001px) {
   .cr-step.is-low > :is(.wr-company, .wr-figure),
   .cr-step.is-short .cr-label small {
     display: none;
@@ -998,12 +998,12 @@
   }
 }
 /* On a phone the years run down the screen, now at the top. A step is as wide as it was high. */
-@container wr (max-width: 760px) {
+@container wr (max-width: 1000px) {
   .cr-sky {
     min-height: 0;
   }
   .cr-who {
-    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-columns: auto minmax(0, 1fr) auto;
     gap: 14px;
     padding: 20px 20px 0;
   }
@@ -1018,9 +1018,6 @@
   .cr-headline {
     font-size: 16px;
     line-height: 22px;
-  }
-  .cr-reach {
-    display: none;
   }
   .cr-say {
     padding: 22px 20px 24px;
@@ -1245,6 +1242,15 @@
   }
   .wr-career .wr-end .wr-contact {
     display: block;
+  }
+}
+/* The two things to do are at the foot of the screen there. */
+@container wr (max-width: 760px) {
+  .cr-who {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+  .cr-reach {
+    display: none;
   }
 }
 @media print {
