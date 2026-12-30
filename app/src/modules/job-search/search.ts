@@ -72,7 +72,8 @@ const bandOf = (years: number | null) =>
 
 /** The choices of each group that this job answers to. */
 const VALUES: Record<ManyKey, (job: CatalogueJob) => readonly string[]> = {
-  city: (job) => job.cities,
+  country: (job) => job.countries,
+  city: (job) => (job.citiesAbroad.length > 0 ? [...job.cities, ...job.citiesAbroad] : job.cities),
   kind: (job) => (job.family ? [job.family] : []),
   work: (job) => (job.engagement ? [job.engagement] : []),
   level: (job) => [String(job.level)],
@@ -83,6 +84,12 @@ const VALUES: Record<ManyKey, (job: CatalogueJob) => readonly string[]> = {
   industry: (job) => (job.industry ? [job.industry] : []),
   skill: (job) => job.skills,
 };
+
+const isPlaceKey = (key: ManyKey) => key === 'city' || key === 'country';
+
+/** The country of a city as the filter writes it: "London, United Kingdom", or "Pune". */
+export const countryOf = (city: string): string =>
+  city.includes(', ') ? city.slice(city.lastIndexOf(', ') + 2) : 'India';
 
 export function searchJobs(
   catalogue: Catalogue,
@@ -104,6 +111,9 @@ export function searchJobs(
   let mentioned = 0;
 
   const isNamedBy = namedBy(filters.q);
+  const wholeCountries = filters.country.filter(
+    (country) => !filters.city.some((city) => countryOf(city) === country),
+  );
   for (const job of catalogue.open) {
     const isNamed = !filters.q || isNamedBy(job);
     const isMentioned = !isNamed && Boolean(inPostings?.has(job.id));
@@ -113,16 +123,23 @@ export function searchJobs(
     const age = job.postedAt === null ? Infinity : now.getTime() - job.postedAt;
     const pay = job.payTopInr ?? 0;
     const failing: Group[] = [];
-    if (!filters.isWorld && !isInScope(job)) failing.push('where');
-    // A city or remote: asked for both, either will do.
-    const isCity = VALUES.city(job).some((city) => filters.city.includes(city));
+    // A city, a country or remote: asked for several, any will do. A country of which cities are
+    // chosen too stands for those cities. A place asked for by name is shown wherever it is.
+    const cities = VALUES.city(job);
+    const isNamedPlace =
+      cities.some((city) => filters.city.includes(city)) ||
+      job.countries.some((country) => wholeCountries.includes(country));
+    const isNear = isNamedPlace || isInScope(job);
     const isPlaced =
-      (filters.city.length === 0 && !filters.isRemote) ||
-      isCity ||
+      (filters.city.length === 0 && filters.country.length === 0 && !filters.isRemote) ||
+      isNamedPlace ||
       (filters.isRemote && job.remote !== null);
+    // What another place would show does not depend on where the search is now.
+    const isOutside = !filters.isWorld && !isNear;
     if (!isPlaced) failing.push('city');
+    else if (isOutside) failing.push('where');
     for (const key of MANY) {
-      if (key === 'city' || filters[key].length === 0) continue;
+      if (isPlaceKey(key) || filters[key].length === 0) continue;
       const has = VALUES[key](job);
       const passes =
         key === 'skill'
@@ -140,14 +157,15 @@ export function searchJobs(
     const isFor = (group: Group) => only === undefined || only === group;
     if (isFor('where')) {
       add('where', 'all');
-      if (isInScope(job)) add('where', 'near');
+      if (isNear) add('where', 'near');
     }
-    if (isFor('city')) {
-      for (const city of job.cities) add('city', city);
+    if (isFor('city') || only === 'where') {
+      for (const city of cities) add('city', city);
+      for (const country of job.countries) add('country', country);
       if (job.remote !== null) add('remote', '1');
     }
     for (const key of MANY) {
-      if (key === 'city') continue;
+      if (isPlaceKey(key)) continue;
       // All skills asked for are needed: a further one is counted among what is shown.
       if (key === 'skill' ? only === undefined : isFor(key)) {
         for (const value of VALUES[key](job)) add(key, value);

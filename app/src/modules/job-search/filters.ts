@@ -38,6 +38,7 @@ export const SORT_LABEL: Record<JobSort, string> = {
 
 /** The groups that take several choices. A job passes when it has any of them; skills: all. */
 export const MANY = [
+  'country',
   'city',
   'kind',
   'work',
@@ -82,6 +83,7 @@ export const NO_FILTERS: JobFilters = {
   saved: null,
   sort: 'best',
   page: 1,
+  country: [],
   city: [],
   kind: [],
   work: [],
@@ -150,6 +152,7 @@ export function readFilters(raw: Record<string, string | string[] | undefined>):
     saved: Number.isInteger(saved) && saved > 0 && saved < 2 ** 31 ? saved : null,
     sort: JOB_SORTS.find((sort) => sort === one('sort')) ?? 'best',
     page: Number.isInteger(page) && page > 0 && page <= 10_000 ? page : 1,
+    country: many('country'),
     city: many('city'),
     kind: known('kind', Object.keys(FAMILY_LABEL)),
     work: known('work', ENGAGEMENTS),
@@ -191,6 +194,7 @@ export function filtersOn(
   const add = (key: string, label: string, without: Partial<JobFilters>) =>
     on.push({ key, label, without });
   const word: Record<ManyKey, (value: string) => string> = {
+    country: (value) => value,
     city: (value) => value,
     kind: (value) => FAMILY_LABEL[value] ?? value,
     work: (value) => ENGAGEMENT_LABEL[value as keyof typeof ENGAGEMENT_LABEL] ?? value,

@@ -3,7 +3,7 @@ import { sqlPool } from '@/lib/db/tx';
 import { getLogger } from '@/lib/logger';
 import { companyIsReviewedSql, companyMayBeWrittenToSql } from '@/modules/companies';
 import { levelOf, roleFamilyOf } from '@/modules/matching';
-import type { IndiaFit, RoleProvider } from '@/modules/roles';
+import { abroadOf, type Abroad, type IndiaFit, type RoleProvider } from '@/modules/roles';
 
 /**
  * Every open job Rolish may show to anybody, small enough to keep in memory: no descriptions.
@@ -38,7 +38,11 @@ export interface CatalogueJob {
   workMode: WorkMode | null;
   /** Indian cities across the postings of this job. */
   cities: string[];
-  /** The places as written, for a job outside India. */
+  /** Cities outside India, each with its country: "London, United Kingdom". */
+  citiesAbroad: string[];
+  /** Every country the job names, India among them. */
+  countries: string[];
+  /** All its places to show, for a job outside India: as written where no city is known. */
   places: string[];
   isInIndia: boolean;
   remote: 'india' | 'unclear' | null;
@@ -276,12 +280,14 @@ interface PlaceRow {
   role_id: number;
   name: string;
   city: string | null;
+  is_india: boolean;
 }
 
 /** One copy of every text and list that many jobs share. */
 function sharer() {
   const texts = new Map<string, string>();
   const lists = new Map<string, string[]>();
+  const abroad = new Map<string, Abroad>();
   const text = <Text extends string | null>(value: Text): Text => {
     if (value === null) return value;
     const known = texts.get(value);
@@ -294,7 +300,12 @@ function sharer() {
     lists.set(key, known);
     return known;
   };
-  return { text, list };
+  const place = (name: string): Abroad => {
+    const known = abroad.get(name) ?? abroadOf(name);
+    abroad.set(name, known);
+    return known;
+  };
+  return { text, list, place };
 }
 
 /** Reads these jobs, or all of them, into `byId`, and their further postings into `under`. */
@@ -340,7 +351,7 @@ async function readJobs(
       groups.get(keeper)?.fits.push(fit);
     }
     const places = await sqlPool().query<PlaceRow>(
-      `SELECT role_id, name, india_city AS city FROM role_locations
+      `SELECT role_id, name, india_city AS city, is_india FROM role_locations
        WHERE role_id = ANY($1::int[]) AND deleted_at IS NULL ORDER BY role_id, position`,
       [[...groups.values()].flatMap((group) => group.ids)],
     );
@@ -377,6 +388,16 @@ function toJob(
       : null;
   const cities = [...new Set(all.flatMap(({ city }) => (city ? [city] : [])))].sort();
   const names = [...new Set(all.map(({ name }) => name))];
+  const isInIndia = fits.includes('india') || fits.includes('remote_india');
+  const abroad = all.flatMap((place) => (place.is_india ? [] : [share.place(place.name)]));
+  const citiesAbroad = [...new Set(abroad.flatMap((place) => place.cities))].sort();
+  const countries = [
+    ...new Set([...(isInIndia ? ['India'] : []), ...abroad.flatMap((place) => place.countries)]),
+  ];
+  const places = names.flatMap((name) => {
+    const { cities: known } = share.place(name);
+    return known.length > 0 ? known : [name];
+  });
   const remote = fits.includes('remote_india')
     ? ('india' as const)
     : fits.includes('remote_unclear')
@@ -402,8 +423,10 @@ function toJob(
     employmentType: share.text(row.employment_type),
     workMode: row.work_mode,
     cities: share.list(cities),
-    places: share.list(names),
-    isInIndia: fits.includes('india') || fits.includes('remote_india'),
+    citiesAbroad: share.list(citiesAbroad),
+    countries: share.list(countries),
+    places: share.list([...new Set(places)]),
+    isInIndia,
     remote,
     postedAt: row.posted_at?.getTime() ?? null,
     firstSeenAt: row.first_seen_at.getTime(),
@@ -422,6 +445,8 @@ function toJob(
         row.company_name,
         ...cities,
         ...names,
+        ...citiesAbroad,
+        ...countries,
         remote ? 'remote' : '',
       ].join(' '),
     ),
