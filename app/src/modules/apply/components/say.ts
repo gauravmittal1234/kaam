@@ -34,7 +34,7 @@ export interface OnNaukri {
 /** Which resume goes on Naukri, as they chose it. */
 export const naukriResume = ({ mode, jobFileName }: OnNaukri, count = 1): string =>
   mode === 'update'
-    ? `${count > 1 ? 'Each job’s' : 'This'} resume goes on your Naukri profile as ${jobFileName}, until your usual one is back.`
+    ? `${count > 1 ? 'Each job’s' : 'This'} resume goes on your Naukri profile as ${jobFileName.replace(/\.pdf$/, '')} with the date and time, until your usual one is back.`
     : 'Naukri sends the resume saved in your Naukri profile, not the one made here.';
 
 export function stateWord(task: { state: TaskState; reason: Need | null }): string {

@@ -274,14 +274,19 @@ export function skillsLacking(text: string, skills: string[]): string[] {
 const wordsOf = (role: Pick<MatchableRole, 'title' | 'descriptionText'>) =>
   `${role.title}\n${role.descriptionText}`.replace(/\bSalesforce Ventures\b/gi, '');
 
-export function readSkills(
-  role: Pick<MatchableRole, 'title' | 'descriptionText'>,
-  skills: string[],
-): SkillReading {
+type Words = Pick<MatchableRole, 'title' | 'descriptionText'>;
+
+/** Which of these skills a posting names. */
+export function skillsFound(role: Words, skills: string[]): string[] {
   const text = wordsOf(role);
   const lower = text.toLowerCase();
+  return skills.filter((skill) => namesSkill(text, lower, skill));
+}
+
+export function readSkills(role: Words, skills: string[]): SkillReading {
+  const text = wordsOf(role);
   return {
-    found: skills.filter((skill) => namesSkill(text, lower, skill)),
+    found: skillsFound(role, skills),
     lacking: skillsLacking(text, skills),
   };
 }

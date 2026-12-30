@@ -140,7 +140,6 @@
   flex-direction: column-reverse;
   max-height: 420px;
   overflow-y: auto;
-  overscroll-behavior: contain;
   border-bottom: 1px solid var(--line);
 }
 /* The idea is the title of the page they wrote. */

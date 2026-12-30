@@ -76,14 +76,25 @@ async function readBounded(
   onText(decoder.decode());
 }
 
+const WALL_BYTES = 100_000;
 const WALL =
-  /captcha|cf-challenge|challenge-platform|just a moment|access denied|are you a (?:human|robot)/i;
+  /captcha|security check|enable javascript and cookies|cf-challenge|challenge-platform|just a moment|access denied|are you a (?:human|robot)/i;
+
+const refusal = (status?: number) =>
+  new JobFeedError('refused', 'The job board shows a page to keep programs out.', status);
 
 /** A page that asks "are you a person?" where data should be. */
 export function assertNotAWall(start: string): void {
-  if (/^\s*<(?:!doctype html|html)/i.test(start) && WALL.test(start)) {
-    throw new JobFeedError('refused', 'The job board shows a page to keep programs out.');
-  }
+  if (/^\s*<(?:!doctype html|html)/i.test(start) && WALL.test(start)) throw refusal();
+}
+
+/** Such a page often comes with 429 or 503: it is a "no", not a "later". */
+async function isWall(response: Response): Promise<boolean> {
+  if (response.headers.get('cf-mitigated') === 'challenge') return true;
+  if (!/html/i.test(response.headers.get('content-type') ?? '')) return false;
+  let start = '';
+  await readBounded(response, WALL_BYTES, (text) => (start += text)).catch(() => undefined);
+  return WALL.test(start);
 }
 
 type Got = { isUnchanged: true } | { isUnchanged: false; stamp: BoardStamp | undefined };
@@ -119,6 +130,9 @@ async function attempt(
     if (status === 404) throw new JobFeedError('not_found', 'The job board was not found.', 404);
     if (options.isStrict && (status === 401 || status === 403)) {
       throw new JobFeedError('refused', says, status);
+    }
+    if (options.isStrict && (status === 429 || status === 503) && (await isWall(response))) {
+      throw refusal(status);
     }
     if (options.isStrict && status === 429) throw new JobFeedError('busy', says, status);
     if (status === 429 || status >= 500) {
@@ -167,6 +181,7 @@ export async function fetchText(url: string, options: FetchFeedOptions = {}): Pr
   return withRetries(options, async () => {
     let text = '';
     await attempt(url, options, '*/*', (piece) => (text += piece));
+    if (options.isStrict) assertNotAWall(text.slice(0, WALL_BYTES));
     return text;
   });
 }

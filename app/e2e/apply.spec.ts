@@ -215,7 +215,9 @@ test('Rolish applies after a yes: it asks what it does not know, and ends as app
   expect(task).toMatchObject({ site: 'naukri', url: link(1), title: TITLE });
   await page.goto(address);
   await expect(page.getByRole('heading', { name: 'Filling in Naukri' })).toBeVisible();
-  expect(task.profileResume.name).toMatch(/^[A-Z][A-Za-z-]+-Resume\.pdf$/);
+  expect(task.profileResume.name).toMatch(
+    /^[A-Z][A-Za-z-]+-Resume-\d{1,2}[A-Z][a-z]{2}-\d{6}\.pdf$/,
+  );
   await runner(`/${task.id}/report`, { state: 'updating_resume' });
   await expect(page.getByRole('heading', { name: 'Updating your Naukri resume' })).toBeVisible({
     timeout: 20_000,
@@ -319,7 +321,10 @@ test('Rolish applies after a yes: it asks what it does not know, and ends as app
   await page.getByRole('button', { name: 'Yes, it is there' }).click();
   await expect(page.getByRole('heading', { name: 'You applied' })).toBeVisible();
   const { restore } = await runner('/next', { sites: ['naukri'] });
-  expect(restore).toMatchObject({ purpose: 'usual', resume: { name: 'My usual resume.pdf' } });
+  expect(restore).toMatchObject({
+    purpose: 'usual',
+    resume: { name: expect.stringMatching(/^My usual resume-\d{1,2}[A-Z][a-z]{2}-\d{6}\.pdf$/) },
+  });
   await runner('/restore/report', { state: 'not_restored', reason: 'changed_page' });
   await page.goto('/ready');
   const card = page.getByTestId('put-it-back');

@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto';
 import { levelOf, roleFamilyOf } from '@/lib/title-kind';
+import { readYears } from '@/modules/matching/years';
 import { LIMITS } from './shared';
 
 /**
@@ -13,6 +14,10 @@ import { LIMITS } from './shared';
  * docs/plans/02-roles-and-matches.md.
  */
 export const MOST_PER_EMPLOYER = 600;
+/** Of those, at least this share for people with a year of work or less, when there are so many, */
+export const FRESHER_SHARE = 0.25;
+/** and at least this share for work outside tech. One job may count for both. */
+export const NON_TECH_SHARE = 0.4;
 /** Older than this, with no sign that it was looked at again, a posting is left out. */
 export const OLDEST_DAYS = 60;
 /** Two texts with this share of words in common are one job. */
@@ -121,8 +126,24 @@ export class Grouper {
 const placesOf = (posting: GiantPosting) =>
   new Map(posting.place ? [[posting.place, { id: posting.id, url: posting.url }]] : []);
 
+const TECH = new Set(['engineering', 'data', 'design', 'product']);
+/** A kind of work we know, and not one of tech. */
+export const isOutsideTech = (job: Pick<GiantPosting, 'title'>): boolean => {
+  const family = roleFamilyOf(job.title);
+  return family !== null && !TECH.has(family);
+};
+
+const FOR_FRESHERS =
+  /\b(freshers?|trainee|intern|internship|apprentice(?:ship)?|graduate|campus|entry[- ]level|junior|jr)\b/i;
+/** Open to somebody with a year of work or less: the years it asks for, or else its title. */
+export function isForNewcomers({ title, text }: Pick<GiantPosting, 'title' | 'text'>): boolean {
+  const asks = readYears({ title, descriptionText: text ?? '' });
+  return asks ? asks.min <= 1 : FOR_FRESHERS.test(title) && levelOf(title) <= 1;
+}
+
 /**
- * At most `most` jobs. Kinds of work take turns, within a kind its places take turns, and within
+ * At most `most` jobs. First the shares kept for newcomers and for work outside tech, then the
+ * rest. Kinds of work take turns, within a kind its places take turns, and within
  * a place the levels do. What Rolish has already comes first, so that a list does not change for
  * nothing.
  */
@@ -162,7 +183,15 @@ export function fairShare(
     }
     return out;
   };
-  return inTurns(ordered, 0).slice(0, most);
+  const taken = new Set([
+    ...inTurns(ordered.filter(isForNewcomers), 0).slice(0, Math.floor(most * FRESHER_SHARE)),
+    ...inTurns(ordered.filter(isOutsideTech), 0).slice(0, Math.floor(most * NON_TECH_SHARE)),
+  ]);
+  for (const job of inTurns(ordered, 0)) {
+    if (taken.size >= most) break;
+    taken.add(job);
+  }
+  return [...taken];
 }
 
 /** The places of a job as a role has them: no more than it can hold. */

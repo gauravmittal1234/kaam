@@ -24,6 +24,8 @@ export interface ProfileResume {
   triedShown: string | null;
   putBackAt: Date | null;
   putBackShown: string | null;
+  /** The moment in the name of the last file that a browser was given. */
+  uploadAt: Date | null;
 }
 export const NOTHING: ProfileResume = {
   mode: null,
@@ -42,6 +44,7 @@ export const NOTHING: ProfileResume = {
   triedShown: null,
   putBackAt: null,
   putBackShown: null,
+  uploadAt: null,
 };
 
 export async function loadProfileResume(db: Sql, userId: number): Promise<ProfileResume> {
@@ -51,7 +54,8 @@ export async function loadProfileResume(db: Sql, userId: number): Promise<Profil
          usual_name AS "usualName", job_since AS "jobSince", task_id AS "taskId",
          leased_by AS "leasedBy", lease_until AS "leaseUntil", restore_version AS "restoreVersion",
          failed_reason AS "failedReason", trial, tried_at AS "triedAt",
-         tried_shown AS "triedShown", put_back_at AS "putBackAt", put_back_shown AS "putBackShown"
+         tried_shown AS "triedShown", put_back_at AS "putBackAt", put_back_shown AS "putBackShown",
+         upload_at AS "uploadAt"
        FROM apply_profile_resumes WHERE user_id = $1 AND site = 'naukri'`,
       [userId],
     ),
@@ -105,6 +109,17 @@ export async function holdProfile(tx: Sql, userId: number, taskId: number, now: 
      WHERE user_id = $1 AND site = 'naukri'`,
     [userId, taskId, now],
   );
+}
+
+/** The moment for the name of the next file. Never the same second twice, whatever the clock says. */
+export async function stampUpload(tx: Sql, userId: number, now: Date): Promise<Date> {
+  const { rows } = await tx.query<{ at: Date }>(
+    `UPDATE apply_profile_resumes
+     SET upload_at = greatest($2::timestamptz, upload_at + interval '1 second'), updated_at = $2
+     WHERE user_id = $1 AND site = 'naukri' RETURNING upload_at AS at`,
+    [userId, now],
+  );
+  return rows[0]!.at;
 }
 
 export async function leaseRestore(

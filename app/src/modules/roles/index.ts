@@ -8,6 +8,7 @@ import {
   loadAddedRoles,
   loadMatchableRoles,
   loadRole,
+  loadPostingTexts,
   loadSharedRolesById,
   loadSyncRuns,
   loadSyncSummary,
@@ -64,6 +65,8 @@ export async function listMatchableRoles(afterId: number, limit: number): Promis
 }
 
 /** These open roles as matching reads them, wherever in the world the work is. */
+export const listPostingTexts = loadPostingTexts;
+
 export async function listSharedRolesById(ids: number[]): Promise<MatchableRole[]> {
   return loadSharedRolesById(ids);
 }

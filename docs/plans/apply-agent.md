@@ -179,9 +179,10 @@ With `profileResume`, before the Apply press, in this order:
 2. Report `{ state: 'updating_resume' }`. **Upload only after a 200.** 409: do not touch the profile.
    Another application may still need the resume that is there.
 3. Get the PDF from `profileResume.url`, with the token. It is under 2 MB. Give it to the page under
-   `profileResume.name`, such as `Asha-Sample-Resume.pdf`.
-4. Wait until the page itself shows the new file. **The name is the same every time, so the name alone
-   proves nothing:** the page must accept this upload, and show a date that fits it.
+   `profileResume.name`, such as `Asha-Sample-Resume-31Dec-154612.pdf`. The end is the clock in India when
+   this lease began. No two uploads have the same name, also not for `restore`.
+4. Wait until the page itself shows the new file. Proof is this very name, whole, with a date
+   that fits. A name that the page cuts off proves nothing alone: then the page must also say that it took the file.
 5. Report `{ state: 'resume_ready', fileName, shownDate, version }`: the name and the date as the page shows
    them, word for word, and `profileResume.version`. 409: do not press Apply.
 6. Go to the job, and go on as always. `submitting`, and `needs_you` with `send`, answer 409 without

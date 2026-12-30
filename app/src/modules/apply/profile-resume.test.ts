@@ -7,6 +7,7 @@ import { POST as postRestore } from '@/app/api/panel/apply/restore/report/route'
 import { GET as getUsual } from '@/app/api/panel/apply/restore/resume/route';
 import { closeDb, getPool } from '@/lib/db';
 import '@/worker/handlers';
+import { uploadName } from './profile-resume';
 import { deleteAccount, requestDeletionCode } from '@/modules/account-deletion';
 import { eraseClosedAccount } from '@/modules/account-deletion/erase';
 import { captureNotices, codeIn, loadUser } from '@/test/hiring';
@@ -207,14 +208,40 @@ describe('their usual file', () => {
     await approve([roleId]);
     await sendOne();
     const { restore } = await nextUp();
-    expect(restore?.resume.name).toBe('Asha resume new.pdf');
+    expect(restore?.resume.name).toMatch(/^Asha resume new-30Dec-\d{6}\.pdf$/);
     expect((await getRestoreFile(me, ONE, NOW)).bytes).toHaveLength(200);
     await expect(getRestoreFile(me, TWO, NOW)).rejects.toMatchObject({ code: 'not_found' });
     expect(await storage.exists(await keyOf())).toBe(true);
   });
 });
 
+const OURS = /^Asha-Sample-Resume-\d{1,2}[A-Z][a-z]{2}-\d{6}\.pdf$/;
+
 describe('the file for the profile', () => {
+  it('has the clock in India in its name', () => {
+    const at = new Date('2026-12-31T20:16:07Z');
+    expect(uploadName('Asha-Sample-Resume.pdf', at)).toBe('Asha-Sample-Resume-1Jan-014607.pdf');
+    expect(uploadName('Asha-Sample-Resume.pdf', null)).toBe('Asha-Sample-Resume.pdf');
+  });
+
+  it('has another name every time, also in the same moment', async () => {
+    await inLine(2);
+    const names: string[] = [];
+    for (let i = 0; i < 2; i += 1) {
+      const task = await next();
+      names.push(task.profileResume!.name);
+      expect((await getTaskProfileResume(me, ONE, task.id, NOW)).name).toBe(names.at(-1));
+      await report(task.id, { state: 'updating_resume' });
+      await report(task.id, ready(task));
+      await report(task.id, { state: 'submitting' });
+      await report(task.id, { state: 'applied', proof });
+    }
+    const { restore } = await nextUp();
+    names.push(restore!.resume.name);
+    expect((await getRestoreFile(me, ONE, NOW)).name).toBe(names.at(-1));
+    expect(new Set(names).size).toBe(3);
+  });
+
   it('is named after the person only, is under 2 MB and names no company', async () => {
     const [roleId] = await inLine(1);
     await getPool().query(
@@ -225,7 +252,7 @@ describe('the file for the profile', () => {
     await stopTask(me, (await listTasks(me, NOW))[0]!.id, NOW);
     await approve([roleId!]);
     const task = await next();
-    expect(task.profileResume!.name).toBe('Asha-Sample-Resume.pdf');
+    expect(task.profileResume!.name).toMatch(OURS);
     expect(task.profileResume!.url).toMatch(/\/api\/panel\/apply\/\d+\/profile-resume$/);
     const file = await getTaskProfileResume(me, ONE, task.id, NOW);
     expect(file.bytes.length).toBeLessThan(PROFILE_RESUME_MAX_BYTES);
@@ -253,11 +280,16 @@ describe('before Apply is pressed', () => {
     await expect(report(task.id, { ...ready(task), fileName: 'Old_CV.pdf' })).rejects.toMatchObject(
       conflict,
     );
-    await report(task.id, { ...ready(task), fileName: 'asha_sample_resume.pdf' });
+    // The name of another upload of the same day.
+    await expect(
+      report(task.id, { ...ready(task), fileName: 'Asha-Sample-Resume-30Dec-000000.pdf' }),
+    ).rejects.toMatchObject(conflict);
+    const shown = task.profileResume!.name.toLowerCase().replaceAll('-', '_');
+    await report(task.id, { ...ready(task), fileName: shown });
     await press();
     await report(task.id, { state: 'applied', proof });
     const { rows } = await getPool().query('SELECT profile_shown AS shown FROM apply_tasks');
-    expect(rows[0].shown).toBe('asha_sample_resume.pdf · Uploaded on Dec 30, 2026');
+    expect(rows[0].shown).toBe(`${shown} · Uploaded on Dec 30, 2026`);
   });
 
   it('holds for the person’s own press too', async () => {
@@ -403,7 +435,10 @@ describe('putting the usual one back', () => {
     });
     const { task, restore } = await nextUp();
     expect(task).toBeNull();
-    expect(restore).toMatchObject({ site: 'naukri', resume: { name: 'Asha-Sample-Resume.pdf' } });
+    expect(restore).toMatchObject({
+      site: 'naukri',
+      resume: { name: expect.stringMatching(OURS) },
+    });
     expect(await nextUp(NOW, TWO)).toEqual({ task: null, restore: null });
     expect((await listForRunner(me, NOW)).restore).toMatchObject({ state: 'running' });
     await expect(reportRestore(me, TWO, restored(restore!), NOW)).rejects.toMatchObject(conflict);
@@ -527,7 +562,10 @@ describe('one update alone, to see that it works', () => {
     });
     const { task, restore } = await nextUp();
     expect(task).toBeNull();
-    expect(restore).toMatchObject({ purpose: 'try', resume: { name: 'Asha-Sample-Resume.pdf' } });
+    expect(restore).toMatchObject({
+      purpose: 'try',
+      resume: { name: expect.stringMatching(OURS) },
+    });
     expect((await getRestoreFile(me, ONE, NOW)).bytes.length).toBeGreaterThan(1000);
     await expect(endTrial(me, NOW)).rejects.toMatchObject(conflict);
     await reportRestore(me, ONE, restored(restore!), NOW);
@@ -535,7 +573,7 @@ describe('one update alone, to see that it works', () => {
     expect(await getNaukriResume(me, NOW)).toMatchObject({
       state: 'job',
       trial: 'there',
-      triedShown: 'Asha-Sample-Resume.pdf · Uploaded on Dec 30, 2026',
+      triedShown: `${restore!.resume.name} · Uploaded on Dec 30, 2026`,
     });
     // It stays until they have looked.
     expect(await nextUp()).toEqual({ task: null, restore: null });

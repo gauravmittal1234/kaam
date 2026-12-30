@@ -2,6 +2,7 @@ import { createHash, randomBytes } from 'node:crypto';
 import { z } from 'zod';
 import { sqlPool, type Sql } from '@/lib/db/tx';
 import { errors } from '@/lib/errors';
+import { indiaClock, indiaDate, writeDay } from '@/lib/india-time';
 import { getLogger } from '@/lib/logger';
 import { readInput } from '@/lib/typed-text';
 import {
@@ -138,6 +139,18 @@ const discard = (key: string) =>
 
 // --- the files ---------------------------------------------------------------------
 
+/**
+ * "Asha-Sample-Resume-31Dec-154612.pdf": the clock in India when a browser was given the file. The
+ * page shows the name and the day, so two on one day can be told apart. It says nothing of a job.
+ */
+export function uploadName(name: string, at: Date | null): string {
+  if (!at) return name;
+  const [, day, month] = writeDay(indiaDate(at)).split(' ');
+  const seconds = String(at.getUTCSeconds()).padStart(2, '0');
+  const time = indiaClock(at).slice(11).replace(':', '') + seconds;
+  return name.replace(/\.pdf$/i, '') + `-${day}${month}-${time}.pdf`;
+}
+
 type VersionedFile = MadeFile & { version: string };
 
 /** The resume of one job as everybody may read it, and the lines that were left out for that. */
@@ -199,7 +212,7 @@ export interface NaukriResumeView {
   usual: 'rolish' | 'file' | null;
   /** The file they uploaded, kept also while the one in Rolish is chosen. */
   fileName: string | null;
-  /** The name that the resume for a job has on the profile. */
+  /** The name that the resume for a job has on the profile, before the moment of its upload. */
   jobFileName: string;
   /**
    * `usual`: as far as we know theirs is there. `job`: one made for a job is, or may be.

@@ -27,6 +27,7 @@ import {
   makeRestoreFile,
   putResumeChoice,
   resumeChoiceSchema,
+  uploadName,
 } from './profile-resume';
 import {
   LEASE_MS,
@@ -523,17 +524,17 @@ async function leaseRestoreFor(
   const file = await (purpose === 'try' ? describeTrial(userId) : describeUsual(userId, profile));
   if (!file) return null;
   const until = new Date(now.getTime() + LEASE_MS);
-  const isLeased = await withQueue(userId, now, async (tx) => {
-    if (!(await isRestoreDue(tx, userId, now))) return false;
+  const at = await withQueue(userId, now, async (tx) => {
+    if (!(await isRestoreDue(tx, userId, now))) return null;
     const isTrial = (await p.loadProfileResume(tx, userId)).trial === 'asked';
-    if (isTrial !== (purpose === 'try')) return false;
+    if (isTrial !== (purpose === 'try')) return null;
     await p.leaseRestore(tx, userId, { by: browserId, until, version: file.version }, now);
-    return true;
+    return p.stampUpload(tx, userId, now);
   });
   const url = `${getConfig().appUrl}/api/panel/apply/restore/resume`;
-  return isLeased
-    ? { site: 'naukri', purpose, resume: { ...file, url }, leaseUntil: until.toISOString() }
-    : null;
+  if (!at) return null;
+  const resume = { ...file, name: uploadName(file.name, at), url };
+  return { site: 'naukri', purpose, resume, leaseUntil: until.toISOString() };
 }
 
 export interface NextUp {
@@ -588,9 +589,13 @@ async function leaseTask(
         await q.endLease(tx, userId, task.id, { state }, now);
         return null;
       }
-      const profileVersion = payload.profileResume?.version ?? null;
+      const file = payload.profileResume;
+      const profileVersion = file?.version ?? null;
       await q.startLease(tx, userId, task.id, { by: browserId, until, profileVersion }, now);
-      return { mayPress: mayPress(task.site, await q.loadChoices(tx, userId)) };
+      const press = mayPress(task.site, await q.loadChoices(tx, userId));
+      if (!file) return { mayPress: press };
+      const name = uploadName(file.name, await p.stampUpload(tx, userId, now));
+      return { mayPress: press, profileResume: { ...file, name } };
     });
     if (leased && payload) return { ...payload, ...leased, leaseUntil: until.toISOString() };
     // Taken by another browser in between: there is nothing more for this one now.
@@ -733,7 +738,8 @@ async function reportProfile(
     if (profile.jobSince === null || profile.taskId !== id) {
       throw errors.conflict('Say first that the resume is being updated.');
     }
-    if (report.version !== task.profileVersion || !isSameName(report.fileName, file.name)) {
+    const name = uploadName(file.name, profile.uploadAt);
+    if (report.version !== task.profileVersion || !isSameName(report.fileName, name)) {
       throw errors.conflict('That is not the resume for this job. Do not press.');
     }
     await q.setProfileReady(tx, userId, id, { at: now, shown: shownText(report) });
@@ -760,7 +766,7 @@ export async function reportRestore(
       const file = await (isTrial ? describeTrial(userId) : describeUsual(userId, profile));
       if (
         report.version !== profile.restoreVersion ||
-        !isSameName(report.fileName, file?.name ?? '')
+        !isSameName(report.fileName, uploadName(file?.name ?? '', profile.uploadAt))
       ) {
         throw errors.conflict('That is not the resume that was given.');
       }
@@ -786,7 +792,7 @@ export async function getRestoreFile(
   if (!file || file.version !== profile.restoreVersion) {
     throw errors.notFound('That file was not found.');
   }
-  return file;
+  return { ...file, name: uploadName(file.name, profile.uploadAt) };
 }
 
 /** What a browser says about the application it has. Anybody else's is not found. */
@@ -914,7 +920,10 @@ export async function getTaskProfileResume(
   id: number,
   now = new Date(),
 ): Promise<MadeFile> {
-  const task = await withQueue(userId, now, (tx) => ownTask(tx, userId, id));
+  const { task, uploadAt } = await withQueue(userId, now, async (tx) => ({
+    task: await ownTask(tx, userId, id),
+    uploadAt: (await p.loadProfileResume(tx, userId)).uploadAt,
+  }));
   const file =
     task.leasedBy === browserId && task.profileVersion !== null
       ? await makeJobFile(userId, task.roleId)
@@ -922,5 +931,5 @@ export async function getTaskProfileResume(
   if (!file || file.version !== task.profileVersion) {
     throw errors.notFound('That application was not found.');
   }
-  return file;
+  return { ...file, name: uploadName(file.name, uploadAt) };
 }

@@ -19,6 +19,7 @@ import {
 } from '@/modules/roles';
 import { explainTopMatches } from './explain';
 import {
+  loadLastScoring,
   loadSavedRoleIds,
   loadUnchanged,
   loadSummary,
@@ -26,7 +27,9 @@ import {
   writeAddedMatch,
   writeMatches,
   type ComputedMatch,
+  type LastScoring,
 } from './queries';
+import { scoringRules } from './rules';
 import { coreTokens, scoreRole, type ScoreInput } from './score';
 import { levelFor } from './years';
 
@@ -49,12 +52,6 @@ export interface RecomputeResult {
 
 const PAGE = 500;
 
-/**
- * What each candidate was last scored by, and when. While it is the same, only jobs that are new
- * or changed since are scored. Kept in memory on purpose: a release starts the worker again,
- * and with other rules everything has to be scored once more.
- */
-const lastScored = new Map<number, { by: string; at: number; allAt: number }>();
 /** Everything is scored again after this long. */
 const SCORED_FOR_MS = 7 * 24 * 60 * 60 * 1000;
 /** A round of reading writes the time it began, and may take this long. */
@@ -89,7 +86,12 @@ async function scorerFor(
     return facts;
   };
   const by = createHash('sha256')
-    .update(JSON.stringify([skills, years, profile.headline, preferences, minimumPayInr]))
+    .update(
+      JSON.stringify([
+        scoringRules(),
+        ...[skills, years, profile.headline, preferences, minimumPayInr],
+      ]),
+    )
     .digest('hex');
   const score = async (role: MatchableRole): Promise<ComputedMatch> => {
     const scored = scoreRole({
@@ -191,21 +193,21 @@ export async function recomputeMatchesForUser(
     const scorer = await scorerFor(userId, now);
     if (!scorer) return null;
     const { score, by } = scorer;
-    const startedAt = Date.now();
+    const startedAt = new Date();
     /** Jobs whose stored score still stands. */
     let same: number[] = [];
-    let next: { by: string; at: number; allAt: number } | null = null;
+    let scoring: LastScoring | null = null;
 
     const matches: ComputedMatch[] = [];
     // The jobs they added themselves come with every recompute, wherever the work is.
     for (const role of await listAddedRoles(userId)) matches.push(await score(role));
     const chosen = await chooseRoleIds(await wishesOf(userId, now), now);
     if (chosen) {
-      const last = lastScored.get(userId);
-      next = { by, at: startedAt, allAt: startedAt };
-      if (last?.by === by && startedAt - last.allAt < SCORED_FOR_MS) {
-        next.allAt = last.allAt;
-        same = await loadUnchanged(userId, chosen, new Date(last.at - OVERLAP_MS));
+      const last = await loadLastScoring(userId);
+      scoring = { by, at: startedAt, allAt: startedAt };
+      if (last?.by === by && startedAt.getTime() - last.allAt.getTime() < SCORED_FOR_MS) {
+        scoring.allAt = last.allAt;
+        same = await loadUnchanged(userId, chosen, new Date(last.at.getTime() - OVERLAP_MS));
       }
       const isSame = new Set(same);
       const others = chosen.filter((id) => !isSame.has(id));
@@ -229,12 +231,10 @@ export async function recomputeMatchesForUser(
     for (const role of await listSharedRolesById(saved)) matches.push(await score(role));
 
     const isFirst = (await loadSummary(userId)) === null;
-    await writeMatches(tx, userId, matches, now, same);
-    return { considered: matches.length + same.length, isFirst, next };
+    await writeMatches(tx, userId, matches, now, same, scoring);
+    return { considered: matches.length + same.length, isFirst };
   });
   if (!done) return { status: 'skipped', considered: 0, isFirst: false };
-  if (done.next) lastScored.set(userId, done.next);
-  else lastScored.delete(userId);
   getLogger().info('matching.recomputed', { userId, considered: done.considered });
   if (options.explain !== false) await explainMatchesForUser(userId, options);
   return { status: 'done', considered: done.considered, isFirst: done.isFirst };

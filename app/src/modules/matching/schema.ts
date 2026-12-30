@@ -47,6 +47,10 @@ export const candidateMatchSummaries = pgTable('candidate_match_summaries', {
   userId: integer('user_id').notNull(),
   computedAt: ts('computed_at').notNull(),
   consideredCount: integer('considered_count').notNull(),
+  /** See `LastScoring`. Null: every job is scored next time. */
+  scoredBy: char('scored_by', { length: 64 }),
+  scoredAt: ts('scored_at'),
+  allScoredAt: ts('all_scored_at'),
   createdAt: ts('created_at').notNull().defaultNow(),
   updatedAt: ts('updated_at').notNull().defaultNow(),
 });
