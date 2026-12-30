@@ -98,7 +98,7 @@ You can answer five questions out loud, or typed, in place of a resume. Nothing 
 
 ## Invites, links to a role and vouches
 
-> Your friend sees that you joined, not what you do. A team sees numbers, not names. A vouch shows only if you say so.
+> Your friend sees your first name, that you joined and when you sent a first pitch, nothing more. A team sees numbers, not names. A vouch shows only if you say so.
 
 **If a friend invites you,** they see your first name, that you joined, and when you sent a first pitch. They do not see the job, the company or anything you write. You are told this before you join, and you can join without the invite. You send the link yourself: we never write to anybody for you about it.
 
