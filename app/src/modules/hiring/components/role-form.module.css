@@ -274,10 +274,18 @@
 }
 @media (max-width: 640px) {
   .sentence {
-    font: 400 18px/50px var(--body);
+    font: 400 20px/56px var(--body);
   }
   .sentence .blank {
-    font: 600 18px/28px var(--body);
+    height: 44px;
+    font: 600 20px/32px var(--body);
+  }
+  .sentence .blank::placeholder {
+    font-size: 16px;
+  }
+  .starters button {
+    min-height: 44px;
+    font-size: 14px;
   }
   .pair {
     grid-template-columns: minmax(0, 1fr);

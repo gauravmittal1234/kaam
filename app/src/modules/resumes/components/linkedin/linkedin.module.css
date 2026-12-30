@@ -633,3 +633,19 @@
     animation: none;
   }
 }
+/* A phone: the parts by name alone, for the marks say what is done. The states are read out. */
+@media (max-width: 640px) {
+  .steps button small {
+    position: absolute;
+    clip-path: inset(50%);
+  }
+  .write {
+    order: 3;
+    flex: 1 0 calc(100vw - 2 * var(--gutter));
+  }
+  .write > button {
+    width: 100%;
+    min-height: 48px;
+    font-size: 16px;
+  }
+}
