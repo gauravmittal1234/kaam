@@ -75,10 +75,12 @@ afterEach(() => resetPorts());
 afterAll(() => closeDb());
 
 describe('the square', () => {
-  it('is the part chosen, 880 wide, with nothing of the phone in it', async () => {
-    const left = await makeWebPhoto(await picture(), WHOLE);
+  it('is the part chosen, 1200 at most and never blown up, with nothing of the phone in it', async () => {
+    const left = await makeWebPhoto(await picture(3000, 1500), WHOLE);
     const about = await sharp(left).metadata();
-    expect(about).toMatchObject({ format: 'jpeg', width: 880, height: 880 });
+    expect(about).toMatchObject({ format: 'jpeg', width: 1200, height: 1200 });
+    const small = await sharp(await makeWebPhoto(await picture(), WHOLE)).metadata();
+    expect(small).toMatchObject({ width: 400, height: 400 });
     expect(about.exif).toBeUndefined();
     expect(Buffer.from(left).includes('Secret Phone')).toBe(false);
     expect(await colourOf(left)).toBe('red');

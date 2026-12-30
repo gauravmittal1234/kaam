@@ -1,20 +1,16 @@
 import type { ComponentType, ReactNode } from 'react';
 import type { ResumeDocument } from '../types';
 import type { WebDesign, WebLook } from './designs';
-import { Brief } from './Brief';
-import { Career } from './Career';
-import { Cases } from './Cases';
-import { Document } from './Document';
-import { FootBar, LensBar, type DesignProps } from './parts';
-import { Profile } from './Profile';
+import { Creative } from './Creative';
+import { Data } from './Data';
+import { FootBar, type DesignProps } from './parts';
+import { Professional } from './Professional';
 import { readDocument, type WebArt } from './read';
 
 const DRAWN: Record<WebDesign, ComponentType<DesignProps>> = {
-  profile: Profile,
-  career: Career,
-  cases: Cases,
-  brief: Brief,
-  document: Document,
+  professional: Professional,
+  creative: Creative,
+  data: Data,
 };
 
 /**
@@ -36,7 +32,7 @@ export function WebResume({
   isPage?: boolean;
   foot?: ReactNode;
   today?: Date;
-  /** Their photo and the logos of their companies, by address. */
+  /** Their pictures and the logos of their companies, by address. */
   art?: WebArt;
 }) {
   const Design = DRAWN[look.design];
@@ -54,7 +50,6 @@ export function WebResume({
         downloadHref={downloadHref}
         foot={foot ? <div className="wr-foot">{foot}</div> : null}
       />
-      <LensBar doc={doc} />
       <FootBar doc={doc} downloadHref={downloadHref} />
     </div>
   );

@@ -2,6 +2,10 @@ import { z } from 'zod';
 import type { ConfirmedProfile } from '@/modules/profile';
 import { DESIGN, renamedLook, WEB_DESIGNS, type WebLook } from './web-resume/designs';
 import { DEFAULT_REVIEW, reviewSettingsSchema } from './review/types';
+import { safeLink } from './link';
+import { showcaseSchema } from './showcase';
+
+export { safeLink } from './link';
 
 /** Shapes, choices and limits of the resume section. Safe to import from client components. */
 
@@ -116,22 +120,6 @@ export const SECTION_LABEL: Record<ResumeSection, string> = {
 
 export const MAX_LINKS = 3;
 const MAX_HIDDEN = 700;
-
-/** A web address as people type it ("linkedin.com/in/asha"), or null when it is not one. */
-export function safeLink(value: string): string | null {
-  const typed = value.trim();
-  if (!typed || typed.length > 200 || /\s/.test(typed)) return null;
-  const text = /^[a-z][a-z0-9+.-]*:/i.test(typed) ? typed : `https://${typed}`;
-  let url: URL;
-  try {
-    url = new URL(text);
-  } catch {
-    return null;
-  }
-  if (url.protocol !== 'https:' && url.protocol !== 'http:') return null;
-  if (url.username || url.password || !/\.[a-z]{2,}$/i.test(url.hostname)) return null;
-  return url.toString();
-}
 
 /** Limits of what is typed on the Resume screen beside the profile. */
 export const MAX_PROJECTS = 6;
@@ -311,6 +299,11 @@ export const resumeSettingsSchema = z.object({
     })
     .default(NO_PAGE_CHOICES)
     .catch(NO_PAGE_CHOICES),
+  /**
+   * What they add to that page beside their resume. Missing until they touch it, and then
+   * `showcaseOf` begins with the stories they told for their resume.
+   */
+  showcase: showcaseSchema.optional().catch(undefined),
   /** What the review aims at, and what the person chose to leave as it is. */
   review: reviewSettingsSchema.default(DEFAULT_REVIEW),
 });
@@ -426,7 +419,9 @@ export const resumeDocumentSchema = z.object({
   contact: z.array(contactItem),
   /** The page on the web only: what the person says they look for, in their own words. */
   note: line.optional(),
-  /** The page on the web only, in the design that tells results as cases: `special.stories`. */
+  /** The page on the web only: what the person added there, `Showcase`. */
+  showcase: showcaseSchema.optional(),
+  /** The page on the web only: `special.stories`, on a page whose owner added nothing there. */
   stories: z.array(z.object({ title: line, problem: line, action: line, result: line })).optional(),
   sections: z.array(section),
 });
