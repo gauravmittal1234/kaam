@@ -4,7 +4,7 @@ import { useRouter } from 'next/navigation';
 import { useState, useTransition, type ReactNode } from 'react';
 import { setWriterChoiceAction, startPitchAction } from '@/app/actions/pitches';
 import { Problem, reach, useRun } from '@/components/forms';
-import { ActionBar, Button, Card, useToast } from '@/components/ui';
+import { ActionBar, Button, Card, useToast, Said, Short, Wide } from '@/components/ui';
 import type { Writer } from '../schema';
 import styles from './own.module.css';
 
@@ -36,13 +36,23 @@ function WriterFields({
     {
       writer: 'rolish',
       name: 'Rolish',
-      text: rolishOff ?? 'You wait a few minutes, then read it.',
+      text: rolishOff ?? (
+        <>
+          <Wide>You wait a</Wide>
+          <Short>A</Short> few minutes<Wide>, then read it.</Wide>
+        </>
+      ),
       note: rolishOff ? null : rolishNote,
     },
     {
       writer: 'own_ai',
       name: 'My own AI',
-      text: 'Claude, ChatGPT, Gemini or another. We give it a brief, it writes, and we check what comes back.',
+      text: (
+        <>
+          Claude, ChatGPT, Gemini or another
+          <Wide>. We give it a brief, it writes, and we check what comes back.</Wide>
+        </>
+      ),
       note: ownNote,
     },
   ] as const;
@@ -103,7 +113,7 @@ export function StartWriting({
   const [writer, setWriter] = useState<Writer>(rolishOff ? 'own_ai' : chosen);
   return (
     <>
-      <Card data-testid={rest['data-testid']}>
+      <Card data-edge data-testid={rest['data-testid']}>
         <div className={styles.choice}>
           <WriterFields
             legend="Who writes it"
@@ -119,7 +129,13 @@ export function StartWriting({
         {children}
       </Card>
       <ActionBar
-        note={`${isWaiting ? 'It waits here until then. ' : ''}Nothing is sent until you have read it.`}
+        note={
+          <>
+            {isWaiting ? <Wide>It waits here until then. </Wide> : null}
+            <Said>Nothing is sent until you have read it.</Said>
+            <Short>You read it before it goes.</Short>
+          </>
+        }
       >
         <Button
           variant="primary"
@@ -132,7 +148,15 @@ export function StartWriting({
             })
           }
         >
-          {writer === 'own_ai' ? 'Get it ready for my AI' : 'Write my pitch'}
+          {writer === 'own_ai' ? (
+            <span>
+              Get it ready<Said> for my AI</Said>
+            </span>
+          ) : (
+            <span>
+              Write<Said> my</Said> pitch
+            </span>
+          )}
         </Button>
       </ActionBar>
     </>

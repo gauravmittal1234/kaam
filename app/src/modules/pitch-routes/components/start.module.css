@@ -96,9 +96,19 @@ div + .to {
   .column {
     --pad: 16px;
   }
+  .others:not([data-known]),
+  .others li:not([data-way='known']) {
+    display: none;
+  }
   .others a {
     display: inline-block;
     padding-block: 10px;
     margin-block: -10px;
+  }
+  /* The job is the first of the white sections, not words on the ground. */
+  .column header {
+    margin: -16px -16px 0;
+    padding: 16px;
+    background: var(--surface);
   }
 }

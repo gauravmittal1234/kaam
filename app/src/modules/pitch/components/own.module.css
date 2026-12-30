@@ -355,8 +355,27 @@
   .writers {
     grid-template-columns: minmax(0, 1fr);
   }
-  .writer {
-    padding: 14px;
+  /* A choice is a list of rows with a tick at the end of the one that counts. */
+  .writers {
+    gap: 0;
+  }
+  .writers legend {
+    margin: 0;
+    padding: 14px 16px 4px;
+    font: var(--t-label);
+    color: var(--mute);
+  }
+  .writers .writer.writer {
+    flex-direction: row-reverse;
+    justify-content: space-between;
+    padding: 14px 16px;
+    border: 0;
+    border-radius: 0;
+    background: none;
+    box-shadow: none;
+  }
+  .writer + .writer {
+    border-top: 1px solid var(--line);
   }
   .writers[data-folded] .writer:not(:has(input:checked)) :is(.writerText, .writerNote) {
     display: none;
@@ -370,7 +389,7 @@
     font: var(--t-body);
   }
   .choice {
-    padding: 16px;
+    padding: 0;
   }
   .main {
     gap: 20px;

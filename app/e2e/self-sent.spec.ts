@@ -3,6 +3,7 @@ import path from 'node:path';
 import { expect, test, type Page } from './test';
 import {
   expectNoSidewaysScroll,
+  isPhone,
   openMore,
   openRole,
   signInAsNew,
@@ -57,7 +58,7 @@ test('a pitch the candidate sent themself is followed, taken back and discarded'
   await expect(status).toHaveText('Needs your review', { timeout: 90_000 });
 
   // Nobody to write to is needed, and nothing is approved.
-  await openMore(page, 'Other ways and more');
+  await openMore(page, 'More');
   const ownWay = page.getByTestId('own-way');
   await ownWay.getByRole('button', { name: 'I sent it myself' }).click();
   const question = page.getByRole('dialog', { name: 'You sent it yourself' });
@@ -87,7 +88,10 @@ test('a pitch the candidate sent themself is followed, taken back and discarded'
   await page.goto('/matches');
   await expect(page.getByTestId('match-row').first()).toBeVisible();
   await expect(onJobs).toHaveCount(0);
-  await expect(page.getByText('Jobs you applied to are in Applications.')).toBeVisible();
+  // A wide screen says so. A phone leaves it to the count on Applications, right under the list.
+  await expect(page.getByText('Jobs you applied to are in Applications.')).toBeVisible({
+    visible: !isPhone(page),
+  });
   await page.goto(`/matches?q=${encodeURIComponent(ROLE)}`);
   await expect(onJobs).toContainText('Pitch sent');
   await settled(page, 'jobs-search-applied');
@@ -102,7 +106,7 @@ test('a pitch the candidate sent themself is followed, taken back and discarded'
   await page.getByRole('button', { name: 'Take it back' }).click();
   await expect(page.getByRole('heading', { name: 'You sent this yourself' })).toHaveCount(0);
   await page.goto(`/pitches/${pitchId}`);
-  await openMore(page, 'Other ways and more');
+  await openMore(page, 'More');
   await page.getByRole('button', { name: 'Discard this pitch' }).click();
   await settled(page, 'pitch-discard');
   await page.getByRole('button', { name: 'Discard it' }).click();
@@ -140,9 +144,14 @@ test('with no address there, the pitch says so before it is written and goes by 
     .filter({ visible: true })
     .click();
   await expect(page).toHaveURL(/\/pitches\/new\?role=\d+$/);
-  await expect(page.getByTestId('start-route')).toHaveText(
+  const route = page.getByTestId('start-route');
+  await expect(route).toContainText(
     'We look for the right address while we write. If there is none, use your pitch on their page.',
   );
+  // What a phone draws of it is one short line.
+  await expect(route.getByText('We look for the address while we write.')).toBeVisible({
+    visible: isPhone(page),
+  });
   await settled(page, 'start-no-address');
   await page.getByRole('button', { name: 'Write my pitch' }).click();
   await expect(page).toHaveURL(/\/pitches\/\d+$/);

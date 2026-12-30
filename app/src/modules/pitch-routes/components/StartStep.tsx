@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
-import { Card, Icon, PageHeader, Stack, type IconName } from '@/components/ui';
+import { Card, Icon, PageHeader, Stack, type IconName, Said, Short, Wide } from '@/components/ui';
+import phone from '@/components/ui/phone.module.css';
 import { shownName } from '@/lib/shown-name';
 import { StartWriting } from '@/modules/pitch/components';
 import type { Writer } from '@/modules/pitch';
@@ -17,7 +18,7 @@ function say(
   route: PitchRoute,
   { companyName }: Role,
   looksForPeople: boolean,
-): { icon: IconName; title: string; state: string; text: ReactNode } | null {
+): { icon: IconName; title: ReactNode; state: string; text: ReactNode } | null {
   // Only where it is so: with the finder off no name is looked for.
   const andLook = looksForPeople
     ? ' While it is written, we also look for a person to name. You choose who gets it.'
@@ -26,9 +27,14 @@ function say(
     case 'rolish':
       return {
         icon: 'check',
-        title: `The hiring team at ${shownName(companyName)}, on Rolish`,
+        title: (
+          <>
+            <Said>The hiring</Said>
+            <Short>Hiring</Short> team <Said>at {shownName(companyName)},</Said> on Rolish
+          </>
+        ),
         state: 'Open today',
-        text: 'They take applications here, so no email address is needed.',
+        text: <Wide>They take applications here, so no email address is needed.</Wide>,
       };
     case 'person':
     case 'inbox': {
@@ -41,7 +47,7 @@ function say(
         text: route.reason ?? (
           <>
             <b>{email}</b>
-            {`. It goes from your own mailbox, once you have read it.${andLook}`}
+            <Wide>{`. It goes from your own mailbox, once you have read it.${andLook}`}</Wide>
           </>
         ),
       };
@@ -137,13 +143,19 @@ export function StartStep({
         </section>
       ) : (
         <p className={styles.quiet} data-testid="start-route">
-          {routeLine(route, role.companyName)}
+          <Said>{routeLine(route, role.companyName)}</Said>
+          <Short>We look for the address while we write.</Short>
         </p>
       )}
       {others.length > 0 ? (
-        <ul className={styles.others} aria-label="Other ways">
+        // A phone keeps the person they know: the rest is offered once it is written.
+        <ul
+          className={styles.others}
+          data-known={knownCount > 0 || undefined}
+          aria-label="Other ways"
+        >
           {others.map((other) => (
-            <li key={other.key}>
+            <li key={other.key} data-way={other.key}>
               <Icon name={other.icon} size="sm" />
               <span>{other.text}</span>
             </li>
@@ -154,7 +166,7 @@ export function StartStep({
   );
   return (
     <div className={styles.column}>
-      <Stack>
+      <Stack className={phone.sections}>
         <PageHeader
           isRecord
           title={`Pitch for ${role.title}`}
@@ -163,7 +175,9 @@ export function StartStep({
         />
         {route.kind === 'closed' ? null : usedUp}
         {route.kind === 'closed' || (usedUp && !canOwn) ? (
-          <Card data-testid="start-step">{where}</Card>
+          <Card data-edge data-testid="start-step">
+            {where}
+          </Card>
         ) : (
           <StartWriting
             data-testid="start-step"

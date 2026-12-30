@@ -384,7 +384,7 @@ export function DocumentPanel({
   kind: DocKind;
   title: string | null;
   body: string;
-  subtitle: string;
+  subtitle: ReactNode;
   /** Sentences in it that are not backed or not checked. */
   toCheck: number;
   versions: VersionLine[];
@@ -634,7 +634,8 @@ export function DocumentPanel({
           <>
             {children}
             <div className={styles.docFoot}>
-              <details className={styles.history}>
+              {/* One version is no history: a phone leaves it out. */}
+              <details className={styles.history} data-only={versions.length < 2 || undefined}>
                 <summary>
                   Version history ({versions.length})
                   <span className="visually-hidden"> of the {label.toLowerCase()}</span>
