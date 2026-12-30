@@ -2,6 +2,7 @@
 
 import { useId, useState } from 'react';
 import { Field, Icon, SelectField, TextAreaField } from '@/components/ui';
+import { shownName } from '@/lib/shown-name';
 import { ANSWER_LIMIT } from '../question-rules';
 import type { RoleQuestion } from '../questions';
 import styles from './answer-fields.module.css';
@@ -47,7 +48,7 @@ export function AnswerFields({
   return (
     <section className={styles.asks} aria-labelledby={id} data-testid="answer-fields">
       <header>
-        <h3 id={id}>{companyName} asks</h3>
+        <h3 id={id}>{shownName(companyName)} asks</h3>
         <p>People read your answers. No answer turns you away by itself.</p>
       </header>
       {questions.map((question) => (

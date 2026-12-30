@@ -14,7 +14,7 @@ import { isPrepOn, listPreps } from '@/modules/prep';
 import { listDueReminders } from '@/modules/reminders';
 import { isStanding, nextSteps, type NextStep } from './steps';
 
-export { isNews, isStanding, type NextStep } from './steps';
+export { isNews, isStanding, quietLine, titleBeside, type NextStep } from './steps';
 
 export async function listNextSteps(
   userId: number,

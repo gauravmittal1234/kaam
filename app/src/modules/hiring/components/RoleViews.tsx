@@ -37,7 +37,6 @@ import styles from './roles.module.css';
 const SOURCE_TEXT = {
   kaam: 'Posted on Rolish',
   feed: 'From your public job board',
-  sample: 'Sample data',
 } as const;
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -640,7 +639,7 @@ export function RoleDetailView({
             <Badge tone={!role.isOpen ? 'neutral' : isHeldBack ? 'amber' : 'green'}>
               {!role.isOpen ? 'Closed' : isHeldBack ? 'Waiting for review' : 'Open'}
             </Badge>
-            {SOURCE_TEXT[role.source]}
+            {role.source === 'sample' ? <Badge>Example</Badge> : SOURCE_TEXT[role.source]}
           </span>
         }
         actions={

@@ -30,6 +30,7 @@ import {
   type ButtonSize,
   type ButtonVariant,
 } from '@/components/ui';
+import { shownName } from '@/lib/shown-name';
 import { withOpening, type Texts } from '@/lib/unsaved';
 import { DIRECT_READING_LABEL, DRAFTING_STEPS } from '../format';
 import { markOpened } from '../read-marks';
@@ -227,7 +228,7 @@ export function PitchProgress({
   const sources = [
     { key: 'profile', icon: 'user', name: 'Your confirmed profile' } as const,
     ...(isDirect ? [] : [{ key: 'post', icon: 'text', name: 'The job post' } as const]),
-    { key: 'site', icon: 'link', name: `${companyName}’s own website` } as const,
+    { key: 'site', icon: 'link', name: `${shownName(companyName)}’s own website` } as const,
   ];
   return (
     <section
@@ -240,7 +241,7 @@ export function PitchProgress({
         {/* The words of the draft are kept only once every claim is checked: until then, whose it is. */}
         <p className={styles.draftFor}>
           {roleTitle}
-          <span>{companyName}</span>
+          <span>{shownName(companyName)}</span>
         </p>
         <div className={styles.draftHead}>
           <i />

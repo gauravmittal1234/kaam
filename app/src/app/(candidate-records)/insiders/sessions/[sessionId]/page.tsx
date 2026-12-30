@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { BackLink, ButtonLink, Card, Icon, Stack } from '@/components/ui';
 import { requirePageUser } from '@/lib/auth';
+import { shownName } from '@/lib/shown-name';
 import {
   getInsider,
   getSession,
@@ -266,7 +267,7 @@ export default async function SessionPage({
                 {session.otherName}
               </h1>
               <p>
-                {session.roleTitle}, {session.companyName}
+                {session.roleTitle}, {shownName(session.companyName)}
               </p>
             </div>
             <StatusBadge session={session} />
@@ -483,7 +484,7 @@ export default async function SessionPage({
                 <li>
                   <Link href={`/companies/${session.companyId}`}>
                     <span>
-                      <b>See {session.companyName}</b>
+                      <b>See {shownName(session.companyName)}</b>
                       Open roles and what Rolish knows, now that you know more
                     </span>
                     <Icon name="next" size="sm" />

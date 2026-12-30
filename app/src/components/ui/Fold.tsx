@@ -9,7 +9,16 @@ import styles from './Fold.module.css';
  * title shows until it is pressed, so the page is a short list of what else there is to know.
  * What is inside is a `Card` whose first part is its `CardHeader`.
  */
-export function Fold({ title, children }: { title: string; children: ReactNode }) {
+export function Fold({
+  title,
+  hint,
+  children,
+}: {
+  title: string;
+  /** The answer in a few words, beside the title while it is folded. */
+  hint?: string;
+  children: ReactNode;
+}) {
   const [isOpen, setOpen] = useState(false);
   const id = useId();
   return (
@@ -19,9 +28,10 @@ export function Fold({ title, children }: { title: string; children: ReactNode }
         className={styles.press}
         aria-expanded={isOpen}
         aria-controls={id}
-        aria-label={`${title}: ${isOpen ? 'close' : 'open'}`}
+        aria-label={`${title}${hint && !isOpen ? `, ${hint}` : ''}: ${isOpen ? 'close' : 'open'}`}
         onClick={() => setOpen(!isOpen)}
       >
+        {hint && !isOpen ? <span>{hint}</span> : null}
         <Icon name="down" />
       </button>
       <div id={id} className={styles.inside}>

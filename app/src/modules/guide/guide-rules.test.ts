@@ -124,6 +124,8 @@ describe('the tips', () => {
       expect(tip.id).toMatch(/^[a-z0-9-]{2,50}$/);
       expect(tip.title.split(' ').length, tip.id).toBeLessThanOrEqual(7);
       expect(tip.text.split(' ').length, tip.id).toBeLessThanOrEqual(18);
+      // One line of a phone, beside its button.
+      expect(tip.short.length, tip.id).toBeLessThanOrEqual(36);
       expect(tip.title + tip.text).not.toMatch(/[—–]|\bCV\b/);
     }
   });

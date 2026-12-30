@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { ButtonLink, PageHeader, Stack, Tucked } from '@/components/ui';
 import { requirePageUser } from '@/lib/auth';
 import { indiaDate } from '@/lib/india-time';
+import { shownName } from '@/lib/shown-name';
 import { getCompanyLogos } from '@/modules/companies';
 import { getFunnelView } from '@/modules/funnel';
 import { NextJob, Plan, SharePicture } from '@/modules/funnel/components';
@@ -11,7 +12,7 @@ import { STEPS, type Step } from '@/modules/funnel/targets';
 import { calendarWeeks, streakOf } from '@/modules/funnel/weeks';
 import { stepActions } from '@/modules/funnel/words';
 import { getMatchReadiness } from '@/modules/matching';
-import { listNextSteps, type NextStep } from '@/modules/next-steps';
+import { listNextSteps, quietLine, type NextStep } from '@/modules/next-steps';
 import { listTracker, stageNames, type TrackerItem } from '@/modules/outreach';
 import { isPitchDraftingOn } from '@/modules/pitch';
 import { canStartToday } from '@/modules/pitch-routes';
@@ -101,12 +102,12 @@ async function DraftFirst({ step, items }: { step: NextStep; items: TrackerItem[
   return (
     <NextJob
       company={name ? { name, logo: logo ?? null } : null}
-      title={step.title}
-      about={step.about}
+      title={shownName(step.title)}
+      about={shownName(quietLine(step))}
       action={
         <ButtonLink href={step.href} variant="primary">
           {step.action}
-          <span className="visually-hidden">: {step.about}</span>
+          <span className="visually-hidden">: {shownName(step.about)}</span>
         </ButtonLink>
       }
     />
@@ -141,7 +142,7 @@ async function BestJob({ userId, now }: { userId: number; now: Date }) {
       title={isOpen ? 'Pitch this one next' : 'Look at this one next'}
       about={
         <>
-          <Link href={`/matches/${best.roleId}`}>{best.title}</Link> · {best.companyName}
+          <Link href={`/matches/${best.roleId}`}>{best.title}</Link> · {shownName(best.companyName)}
         </>
       }
       action={

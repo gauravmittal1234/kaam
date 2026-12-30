@@ -57,7 +57,7 @@ test('a candidate searches every job, keeps the search, follows a company and tr
   await page.getByRole('link', { name: 'Companies', exact: true }).click();
   await expect(page).toHaveURL(/\/companies$/);
   await page.getByRole('searchbox', { name: 'Find a company' }).fill('tidewater');
-  await page.getByRole('link', { name: 'Tidewater Pay (fictional)', exact: true }).click();
+  await page.getByRole('link', { name: 'Tidewater Pay', exact: true }).click();
   await expect(page).toHaveURL(/\/companies\/\d+$/);
   await page.getByRole('button', { name: /^Follow/ }).click();
   await expect(page.getByRole('button', { name: /^Following/ })).toBeVisible();

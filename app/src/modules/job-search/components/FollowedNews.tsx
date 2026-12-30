@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { ButtonLink, Card, CardHeader, CompanyMark, Money } from '@/components/ui';
+import { shownName } from '@/lib/shown-name';
 import type { CatalogueJob } from '../catalogue';
 import { NO_FILTERS, toQuery } from '../filters';
 import styles from './followed-news.module.css';
@@ -37,7 +38,7 @@ export function FollowedNews({
             <CompanyMark name={job.companyName} logo={logos.get(job.companyId)} />
             <div>
               <Link href={`/matches/${job.id}`}>{job.title}</Link>
-              <p>{[job.companyName, ...job.cities.slice(0, 2)].join(' · ')}</p>
+              <p>{[shownName(job.companyName), ...job.cities.slice(0, 2)].join(' · ')}</p>
             </div>
             {job.pay ? (
               <b>

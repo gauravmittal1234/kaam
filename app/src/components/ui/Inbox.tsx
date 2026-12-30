@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import type { HTMLAttributes, ReactNode } from 'react';
+import { shownName } from '@/lib/shown-name';
 import { ButtonLink } from './Button';
 import { Icon } from './Icon';
 import styles from './Inbox.module.css';
@@ -115,8 +116,8 @@ export function InboxRow({
       data-testid={testId}
       href={href}
       picture={mark}
-      title={name}
-      hiddenTitle={about}
+      title={shownName(name)}
+      hiddenTitle={shownName(about)}
       value={
         needsAnswer && unread === 0 ? (
           'To answer'
@@ -127,7 +128,7 @@ export function InboxRow({
       valueTone={needsAnswer && unread === 0 ? 'needs' : 'quiet'}
       detail={
         <>
-          {isAboutShown ? `${about}: ` : ''}
+          {isAboutShown ? `${shownName(about)}: ` : ''}
           {isLastMine ? 'You: ' : ''}
           {last}
         </>
@@ -176,7 +177,7 @@ export function InboxThread({
         <>
           {mark}
           <div className={styles.who}>
-            <h1>{title}</h1>
+            <h1>{shownName(title)}</h1>
             <p>{about}</p>
           </div>
           {badge ? <span className={styles.badge}>{badge}</span> : null}
@@ -185,7 +186,7 @@ export function InboxThread({
               <ButtonLink href={open.href} size="sm" title={open.label}>
                 <Icon name="briefcase" size="sm" />
                 <span className={styles.openWords}>{open.label}</span>
-                <span className="visually-hidden">: {title}</span>
+                <span className="visually-hidden">: {shownName(title)}</span>
               </ButtonLink>
             </span>
           ) : null}

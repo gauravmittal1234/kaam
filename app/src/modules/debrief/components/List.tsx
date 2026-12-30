@@ -6,6 +6,7 @@ import { markPromiseAction } from '@/app/actions/debrief';
 import { Problem, useRun } from '@/components/forms';
 import { ButtonLink, Icon } from '@/components/ui';
 import { writeDay } from '@/lib/india-time';
+import { shownName } from '@/lib/shown-name';
 import type { Debrief, Kept } from '../types';
 import styles from './debrief.module.css';
 
@@ -24,7 +25,7 @@ export function WriteNow({ fresh, isFirst }: { fresh: Fresh[]; isFirst: boolean 
   return (
     <section className={styles.now} data-testid="debrief-start">
       <div>
-        <h2>{next ? `How was ${next.companyName}?` : 'Just out of an interview?'}</h2>
+        <h2>{next ? `How was ${shownName(next.companyName)}?` : 'Just out of an interview?'}</h2>
         <p>
           {next
             ? `${next.roleTitle}, ${next.when}. Write down what they asked while you still know.`
@@ -39,7 +40,7 @@ export function WriteNow({ fresh, isFirst }: { fresh: Fresh[]; isFirst: boolean 
           </ButtonLink>
           {others.slice(0, 2).map((each) => (
             <Link key={each.id} href={`/notetaker/write?interview=${each.id}`}>
-              {each.companyName}, {each.when}
+              {shownName(each.companyName)}, {each.when}
             </Link>
           ))}
           {next ? <Link href="/notetaker/write">Another interview</Link> : null}
@@ -85,7 +86,7 @@ export function DebriefList({ notes }: { notes: Debrief[] }) {
           <li key={note.id} data-testid="debrief-item">
             <div>
               <h3>
-                <Link href={`/notetaker/notes/${note.id}`}>{note.companyName}</Link>
+                <Link href={`/notetaker/notes/${note.id}`}>{shownName(note.companyName)}</Link>
               </h3>
               <p>
                 {note.roleTitle}, {writeDay(note.heldOn)}
@@ -166,7 +167,11 @@ function Tick({ promise, company, today }: { promise: Kept; company: string; tod
         />
         <span>
           <b>{promise.what}</b>
-          <small>{promise.isMine ? `You promised ${company}` : `${company} promised you`}</small>
+          <small>
+            {promise.isMine
+              ? `You promised ${shownName(company)}`
+              : `${shownName(company)} promised you`}
+          </small>
         </span>
       </label>
       {promise.dueOn ? (

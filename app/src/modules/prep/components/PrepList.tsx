@@ -10,6 +10,7 @@ import {
 } from '@/components/ui';
 import { JobCard } from '@/components/job-card';
 import { writeMoment } from '@/lib/india-time';
+import { shownName } from '@/lib/shown-name';
 import type { CompanyLogos } from '@/modules/companies';
 import type { OwnInterview } from '@/modules/interviews';
 import type { PitchSummary } from '@/modules/pitch';
@@ -104,7 +105,7 @@ export function ComingList({
                   {it.roleTitle}
                 </Link>
               </h2>
-              <p>{it.companyName}</p>
+              <p>{shownName(it.companyName)}</p>
               <p>
                 {it.startsAt
                   ? `${writeMoment(it.startsAt)}, India time`
@@ -183,7 +184,7 @@ export function InterviewPicks({
             logo={logos.get(interview.companyId ?? 0) ?? null}
           />
           <span>
-            <b>{interview.companyName}</b>
+            <b>{shownName(interview.companyName)}</b>
             <small>{interview.roleTitle}</small>
             <small>
               {interview.startsAt ? countdown(interview.startsAt, now) : 'Time not fixed yet'}

@@ -92,4 +92,6 @@ export interface TipView {
   use?: string;
   title: string;
   text: string;
+  /** The same in one line of a phone, up to 36 letters. */
+  short: string;
 }

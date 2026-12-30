@@ -7,6 +7,7 @@ import { CompanyMark } from '@/components/ui';
 import { getCurrentUser, homePathFor, sharedJobId, sharedJobPath } from '@/lib/auth';
 import { getCurrentStaff } from '@/lib/auth/staff-request';
 import { getConfig } from '@/lib/config';
+import { shownName } from '@/lib/shown-name';
 import { getCompanyLogos } from '@/modules/companies';
 import { getSharedRole } from '@/modules/hiring';
 import { readOpenJobs } from './open-jobs';
@@ -26,7 +27,7 @@ export async function generateMetadata({ searchParams }: Props): Promise<Metadat
   const job = await sharedRole(sharedJobId((await searchParams).job));
   if (!job) return { title: 'Sign in' };
   const { appName, appUrl } = getConfig();
-  const title = `${job.title} at ${job.companyName}`;
+  const title = `${job.title} at ${shownName(job.companyName)}`;
   const facts = [job.place, job.work, job.pay].filter(Boolean).join(' · ');
   const description = `${facts}. See the job and apply on ${appName}.`;
   const url = `${appUrl}${sharedJobPath(job.roleId)}`;

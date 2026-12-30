@@ -1,4 +1,5 @@
 import { Card, CardHeader, Icon, Popover } from '@/components/ui';
+import { shownName } from '@/lib/shown-name';
 import { PEOPLE_NEEDED, GRACE_DAYS, type AnswerRate } from '../rates';
 import { datesText, daysText, HOW_IT_IS_COUNTED } from '../words';
 import styles from './answers.module.css';
@@ -33,7 +34,7 @@ export function OwnRate({ rate, companyName }: { rate: AnswerRate | null; compan
         title="How often you answer"
         subtitle={
           isShown
-            ? `Candidates see this on every job at ${companyName}.`
+            ? `Candidates see this on every job at ${shownName(companyName)}.`
             : 'Only your team sees this for now.'
         }
       />

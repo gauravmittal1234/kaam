@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { CompanyMark } from '@/components/ui';
 import { writeMoney, type MoneyRange } from '@/lib/rupees';
+import { shownName } from '@/lib/shown-name';
 import styles from './job-card.module.css';
 
 /**
@@ -116,7 +117,7 @@ export function JobCard({
             className={styles.meta}
             data-long={Boolean(companyNote || kind || hasLongDetail || note) || undefined}
           >
-            <span className={styles.name}>{company}</span>
+            <span className={styles.name}>{shownName(company)}</span>
             {companyNote ? <span>{companyNote}</span> : null}
             {place ? <span className={styles.place}>{place}</span> : null}
             {kind ? <span>{kind}</span> : null}

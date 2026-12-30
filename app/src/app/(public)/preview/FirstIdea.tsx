@@ -11,6 +11,7 @@ import {
   Skeleton,
   TextAreaField,
 } from '@/components/ui';
+import { shownName } from '@/lib/shown-name';
 import type { PreviewRole, RoleIdea } from '@/modules/preview';
 import { MAX_RESUME_BYTES, MAX_RESUME_LETTERS, RESUME_TYPES } from '@/modules/preview/choices';
 import styles from './idea.module.css';
@@ -21,7 +22,7 @@ const sizeOf = (bytes: number) =>
   bytes < 1024 * 1024
     ? `${Math.max(1, Math.round(bytes / 1024))} KB`
     : `${(bytes / 1024 / 1024).toFixed(1)} MB`;
-const nameOf = (role: PreviewRole) => `${role.title}, ${role.companyName}`;
+const nameOf = (role: PreviewRole) => `${role.title}, ${shownName(role.companyName)}`;
 
 /**
  * One job's needs beside the visitor's own lines, before any account. The resume goes to
@@ -334,7 +335,7 @@ function Answer({
                 <button type="button" onClick={() => onPick(each.roleId)}>
                   <span>
                     <b>{each.title}</b>
-                    <small>{each.companyName}</small>
+                    <small>{shownName(each.companyName)}</small>
                   </span>
                   <em>{fitOf(each) === 1 ? '1 match' : `${fitOf(each)} matches`}</em>
                   <Icon name="next" size="sm" />

@@ -96,7 +96,7 @@ test('a role is kept while it is written, asked about when its pay is far apart,
   await page.goto(link);
   const job = page.getByTestId('shared-job');
   await expect(job).toContainText(title);
-  await expect(job).toContainText('Tidewater Pay (fictional)');
+  await expect(job).toContainText('Tidewater Pay');
   await expect(job).toContainText('Pune');
   await expect(job).toContainText('₹12 to 18 lakh a year');
   await expect(page).toHaveTitle(new RegExp(`^${title} at Tidewater Pay`));

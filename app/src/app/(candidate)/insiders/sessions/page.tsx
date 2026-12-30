@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { ButtonLink, Card, CardHeader, PageHeader, Stack } from '@/components/ui';
 import { requirePageUser } from '@/lib/auth';
+import { shownName } from '@/lib/shown-name';
 import { getCompanyLogos } from '@/modules/companies';
 import {
   isBookingOn,
@@ -32,7 +33,7 @@ export const dynamic = 'force-dynamic';
 
 const whoOf = (session: SessionView) =>
   session.side === 'candidate'
-    ? `${session.roleTitle}, ${session.companyName}`
+    ? `${session.roleTitle}, ${shownName(session.companyName)}`
     : 'Booked with you as the insider';
 
 /** The next one, as a ticket. */

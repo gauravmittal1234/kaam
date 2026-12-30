@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { answerInvitationAction, reportInvitationAction } from '@/app/actions/people';
 import { ConfirmButton, Problem, useRun } from '@/components/forms';
 import { Button, Dialog, useToast } from '@/components/ui';
+import { shownName } from '@/lib/shown-name';
 import { REPORT_LABEL, REPORT_REASONS, type ReportReason } from '../types';
 import styles from './be-found.module.css';
 
@@ -20,8 +21,8 @@ export function AnswerInvitation({
   return (
     <div className={styles.ask}>
       <p>
-        Yes shows {companyName} your name and opens this conversation. It is not an application. No
-        tells them only that, never who you are.
+        Yes shows {shownName(companyName)} your name and opens this conversation. It is not an
+        application. No tells them only that, never who you are.
       </p>
       <div className={styles.answers}>
         <Button
@@ -31,7 +32,7 @@ export function AnswerInvitation({
           onClick={() =>
             run(
               () => answerInvitationAction(invitationId, 'yes'),
-              () => toast(`${companyName} can see your name now. Write to them here.`),
+              () => toast(`${shownName(companyName)} can see your name now. Write to them here.`),
             )
           }
         >
@@ -40,7 +41,7 @@ export function AnswerInvitation({
         <ConfirmButton
           label="No, thank you"
           title="Say no to this invitation?"
-          question={`${companyName} sees only that the answer was no. They cannot ask you again about this role.`}
+          question={`${shownName(companyName)} sees only that the answer was no. They cannot ask you again about this role.`}
           confirmLabel="Say no"
           variant="outline"
           size="md"
@@ -114,8 +115,8 @@ export function ReportInvitation({
           ))}
         </fieldset>
         <p>
-          A person at Rolish reads the invitation. {companyName} is not told about it, and is hidden
-          from you from now on.
+          A person at Rolish reads the invitation. {shownName(companyName)} is not told about it,
+          and is hidden from you from now on.
         </p>
         <Problem error={error} />
       </Dialog>

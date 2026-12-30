@@ -9,6 +9,7 @@ import {
   Popover,
   type BadgeTone,
 } from '@/components/ui';
+import { shownName } from '@/lib/shown-name';
 import {
   formatClock,
   type GapReason,
@@ -31,7 +32,7 @@ export const PLATFORM: Record<NotesSummary['platform'], string> = {
 
 export const titleOf = (notes: NotesSummary) =>
   notes.companyName
-    ? `${notes.roleTitle}, ${notes.companyName}`
+    ? `${notes.roleTitle}, ${shownName(notes.companyName)}`
     : notes.platform === 'other'
       ? 'A call in your browser'
       : `${PLATFORM[notes.platform]} call`;

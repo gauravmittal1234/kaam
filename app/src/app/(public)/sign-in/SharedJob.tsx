@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { ButtonLink, CompanyMark } from '@/components/ui';
 import { descriptionBlocks } from '@/lib/description-blocks';
+import { shownName } from '@/lib/shown-name';
 import type { SharedRole } from '@/modules/hiring';
 import { postingSections } from '@/modules/matching';
 import styles from './SharedJob.module.css';
@@ -32,7 +33,7 @@ export function SharedJob({
           <CompanyMark name={job.companyName} logo={logo} size="lg" />
           <div>
             <h1>{job.title}</h1>
-            <p>{job.companyName}</p>
+            <p>{shownName(job.companyName)}</p>
           </div>
         </header>
         <p className={styles.pay} data-stated={job.pay !== null || undefined}>

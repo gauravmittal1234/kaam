@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { CompanyMark } from '@/components/ui';
+import { shownName } from '@/lib/shown-name';
 import type { InsiderCard } from '../browse';
 import {
   formatPaise,
@@ -46,7 +47,7 @@ export function PeopleRows({
                 <h3>
                   <Link
                     href={`/insiders/${insider.insiderId}`}
-                    aria-label={`${isBookingOn ? 'See times for' : 'See the profile of'} ${insider.firstName}, ${insider.companyName}`}
+                    aria-label={`${isBookingOn ? 'See times for' : 'See the profile of'} ${insider.firstName}, ${shownName(insider.companyName)}`}
                   >
                     {insider.firstName}
                   </Link>
@@ -58,7 +59,7 @@ export function PeopleRows({
                     logo={logos.get(insider.companyId) ?? null}
                     size="sm"
                   />
-                  {insider.companyName}
+                  {shownName(insider.companyName)}
                 </p>
               </div>
             </div>

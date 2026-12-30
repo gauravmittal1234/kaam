@@ -13,6 +13,7 @@ import {
   Stack,
   TabRow,
 } from '@/components/ui';
+import { shownName } from '@/lib/shown-name';
 import { Room, RoomItem, Rooms } from '@/modules/accounts/components';
 import { formatDay, plural } from '../format';
 import { IN_REVIEW } from '../types';
@@ -84,7 +85,7 @@ export function CompanyFrame({
           <div className={styles.company} data-compact={Name === 'p' || undefined}>
             <CompanyMark name={company.name} size="xl" logo={logo} />
             <div>
-              <Name className={styles.companyName}>{company.name}</Name>
+              <Name className={styles.companyName}>{shownName(company.name)}</Name>
               <p className={styles.standing}>
                 <StandingBadge {...company} />
                 {company.domain ? <span>{company.domain}</span> : null}
@@ -458,7 +459,7 @@ export function HiringAccountView({
               <div>
                 <p>
                   <b>{account.displayName ?? 'Hiring team'}</b>
-                  {company ? <span>{company.name}</span> : null}
+                  {company ? <span>{shownName(company.name)}</span> : null}
                 </p>
                 <p className={styles.bubble}>Hello, could you talk to us on Thursday?</p>
               </div>
@@ -530,7 +531,7 @@ function WhoSeesWhat({ companyName }: { companyName: string }) {
   return (
     <section className={styles.who}>
       <h2>Who sees what</h2>
-      <p>Everybody at {companyName} can do the same. No other company sees any of it.</p>
+      <p>Everybody at {shownName(companyName)} can do the same. No other company sees any of it.</p>
       <Rooms isEven>
         <Room door="shut" title="Only you" text="Not even your own team.">
           <RoomItem icon="star" title="Scores you have not handed in" />
@@ -582,7 +583,7 @@ export function TeamView({
     <CompanyFrame current="/hiring/team" company={company} logo={logo}>
       <PageHeader
         title="Team"
-        subtitle={`Everyone here can post roles and see applications for ${companyName}.`}
+        subtitle={`Everyone here can post roles and see applications for ${shownName(companyName)}.`}
       />
       {isAlone ? invite : null}
       <Card>

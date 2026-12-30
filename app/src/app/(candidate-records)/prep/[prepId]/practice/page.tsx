@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { PageHeader, Stack } from '@/components/ui';
 import { requirePageUser } from '@/lib/auth';
+import { shownName } from '@/lib/shown-name';
 import { getPrep } from '@/modules/prep';
 import { getAllowance } from '@/modules/plans';
 import { LimitNote, PassLine } from '@/modules/plans/components';
@@ -41,7 +42,7 @@ export default async function PrepPracticePage({
       )}
       <Setup
         prepId={prep.id}
-        from={prep.ready ? `${prep.roleTitle} at ${prep.companyName}` : null}
+        from={prep.ready ? `${prep.roleTitle} at ${shownName(prep.companyName)}` : null}
         start={setupFrom(await searchParams)}
         canSpeak={canHearAnswers()}
         left={may.left}

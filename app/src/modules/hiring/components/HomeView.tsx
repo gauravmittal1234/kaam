@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { ButtonLink, Card, Frame, Icon, PageHeader, Stack } from '@/components/ui';
+import { shownName } from '@/lib/shown-name';
 import type { ApplicationDetail } from '../applications';
 import { backgroundOf, backgroundText } from '../background';
 import { APPLICATION_STAGES } from '../constants';
@@ -74,7 +75,7 @@ export function HiringHomeView({
   const isWaiting = company !== null && !company.isReviewed;
   const header = (
     <PageHeader
-      title={company?.name ?? 'Hiring'}
+      title={shownName(company?.name ?? 'Hiring')}
       actions={
         <ButtonLink href="/hiring/roles/new">
           <Icon name="plus" size="sm" />
@@ -90,7 +91,7 @@ export function HiringHomeView({
           <Icon name="shield" />
           <p>
             <b>Check your work email again by {formatDay(recheck.by)}.</b> After that you stop
-            acting for {company.name} until you do.
+            acting for {shownName(company.name)} until you do.
           </p>
           <ButtonLink href="/hiring/verify" size="sm">
             Check it now
@@ -184,7 +185,7 @@ function FirstRole({
   if (guide) {
     return (
       <Stack>
-        <PageHeader title={company?.name ?? 'Hiring'} />
+        <PageHeader title={shownName(company?.name ?? 'Hiring')} />
         {company && !company.isReviewed ? <InReview hasNoRole /> : null}
         <RoleDrafts person={person} isMain />
         {guide}
@@ -193,7 +194,7 @@ function FirstRole({
   }
   return (
     <Frame kind="single">
-      <PageHeader title={company?.name ?? 'Hiring'} />
+      <PageHeader title={shownName(company?.name ?? 'Hiring')} />
       {company && !company.isReviewed ? <InReview hasNoRole /> : null}
       <RoleDrafts person={person} isMain />
       <Card data-testid="home-roles">

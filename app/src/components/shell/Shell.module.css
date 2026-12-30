@@ -332,6 +332,12 @@
   min-width: 0;
 }
 
+/* On a phone the title starts right under the bar. */
+@media (max-width: 640px) {
+  .shell.shell {
+    padding-top: 12px;
+  }
+}
 @media (max-width: 960px) {
   .navIn {
     padding: 0 8px 0 var(--gutter);

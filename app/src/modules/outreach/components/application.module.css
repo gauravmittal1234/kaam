@@ -607,3 +607,12 @@
 .nextTime {
   margin-top: 8px;
 }
+@media (max-width: 640px) {
+  .titles h1 {
+    font: 600 20px/26px var(--disp);
+  }
+  .titles p {
+    margin-top: 2px;
+    font: var(--t-meta);
+  }
+}

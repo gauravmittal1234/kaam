@@ -2,6 +2,7 @@ import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { Fit } from '@/components/job-card';
 import { Badge, CompanyMark, Money } from '@/components/ui';
+import { shownName } from '@/lib/shown-name';
 import type { CompanyLogos } from '@/modules/companies';
 import { workText } from '@/lib/engagement';
 import { fewDetails, formatDay, isOldPosting, postedShort, whereText } from '../format';
@@ -59,7 +60,7 @@ export function ComparedJobs({
                   <Link href={`/matches/${item.roleId}`}>{item.title}</Link>
                 </h2>
                 <p className={styles.quiet}>
-                  {item.companyName}
+                  {shownName(item.companyName)}
                   {item.unreviewedDomain ? ` (${item.unreviewedDomain})` : ''}
                 </p>
                 <dl>
@@ -149,7 +150,7 @@ export function DismissedJobs({ items, logos }: { items: MatchListItem[]; logos:
             <Link href={`/matches/${item.roleId}`}>{item.title}</Link>
           </h2>
           <p>
-            {item.companyName}
+            {shownName(item.companyName)}
             <span>{item.postedAt ? ` · Posted ${formatDay(item.postedAt)}` : ''}</span>
           </p>
           <SaveButton roleId={item.roleId} title={item.title} state={item.state} />

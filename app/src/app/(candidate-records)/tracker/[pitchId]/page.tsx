@@ -3,6 +3,7 @@ import { notFound } from 'next/navigation';
 import { cache } from 'react';
 import { Card, CardHeader, DrawerButton } from '@/components/ui';
 import { requirePageUser } from '@/lib/auth';
+import { shownName } from '@/lib/shown-name';
 import { CompanyLink } from '@/modules/company-pages/components/CompanyLink';
 import { listAssistantDrafts } from '@/modules/assistant';
 import { getCompanyLogos } from '@/modules/companies';
@@ -10,7 +11,7 @@ import { getOwnApplicationForPitch } from '@/modules/hiring';
 import { OwnApplicationCard } from '@/modules/hiring/components';
 import { listOwnInterviews } from '@/modules/interviews';
 import { AddOutsideInterview, OwnInterviewList } from '@/modules/interviews/components';
-import { isNews, listNextSteps, type NextStep } from '@/modules/next-steps';
+import { isNews, listNextSteps, type NextStep, titleBeside } from '@/modules/next-steps';
 import { listNotes } from '@/modules/notetaker';
 import { TrackerNotesCard } from '@/modules/notetaker/components';
 import { listOwnOffers } from '@/modules/offers';
@@ -115,7 +116,7 @@ export default async function ApplicationPage({
       company={<CompanyLink id={view.companyId} name={view.companyName} />}
       mail={await mailState(user.id)}
       assistantDrafts={assistantDrafts}
-      step={found ? stepHere(found, pitchId) : null}
+      step={found ? stepHere(found, pitchId, view.companyName) : null}
       stage={stage}
       interviews={interviews.length}
       offers={offers.length}
@@ -150,7 +151,7 @@ export default async function ApplicationPage({
           <ApplicationReminder
             userId={user.id}
             pitchId={pitchId}
-            about={`${view.roleTitle}, ${view.companyName}`}
+            about={`${view.roleTitle}, ${shownName(view.companyName)}`}
           />
         )
       }
@@ -238,7 +239,7 @@ async function Ways({
     return (
       <>
         <DrawerButton
-          title={`People you know at ${companyName}`}
+          title={`People you know at ${shownName(companyName)}`}
           label={known.total === 1 ? `Write to ${first.firstName}` : 'Write to someone you know'}
           variant="primary"
         >
@@ -267,10 +268,10 @@ async function Ways({
 }
 
 /** The step as this page shows it. When the thing to do is a card on this page, no button. */
-function stepHere(step: NextStep, pitchId: number): ApplicationStep {
+function stepHere(step: NextStep, pitchId: number, companyName: string): ApplicationStep {
   const isHere = step.href === `/tracker/${pitchId}`;
   return {
-    title: step.title,
+    title: shownName(titleBeside(step.title, companyName)),
     when: step.when,
     action: isHere ? undefined : { label: step.action, href: step.href },
   };

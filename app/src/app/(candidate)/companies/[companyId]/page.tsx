@@ -8,6 +8,7 @@ import {
   Card,
   CardHeader,
   CompanyMark,
+  ExampleTag,
   Icon,
   Money,
   Popover,
@@ -18,6 +19,7 @@ import {
 import { Fit } from '@/components/job-card';
 import { requirePageUser } from '@/lib/auth';
 import { workNote } from '@/lib/engagement';
+import { shownName } from '@/lib/shown-name';
 import {
   datesText,
   getShownRate,
@@ -178,7 +180,8 @@ export default async function CompanyPageRoute({ params }: Props) {
           <div className={styles.id}>
             <CompanyMark name={company.name} size="xl" logo={logo} />
             <div>
-              <h1>{company.name}</h1>
+              <h1>{shownName(company.name)}</h1>
+              <ExampleTag of={company.name} />
               <Facts company={company} />
             </div>
           </div>
@@ -263,8 +266,8 @@ export default async function CompanyPageRoute({ params }: Props) {
                         ? 'None of these is what you asked for.'
                         : 'Nothing is open here now.'}
                     </b>{' '}
-                    A company can still want you: write to {company.name} about work you would do
-                    there, or follow it and hear of its next job.
+                    A company can still want you: write to {shownName(company.name)} about work you
+                    would do there, or follow it and hear of its next job.
                   </p>
                   {canWrite ? (
                     <ButtonLink href={`/matches/write?company=${company.id}`} size="sm">
@@ -308,7 +311,7 @@ export default async function CompanyPageRoute({ params }: Props) {
                 add={
                   <AddPerson
                     label="Add"
-                    about={`at ${company.name}`}
+                    about={`at ${shownName(company.name)}`}
                     company={company.name}
                     at={link?.place}
                     places={places}
@@ -358,7 +361,7 @@ export default async function CompanyPageRoute({ params }: Props) {
                 </p>
                 <AddPerson
                   label="Add them"
-                  about={`at ${company.name}`}
+                  about={`at ${shownName(company.name)}`}
                   company={company.name}
                   at={link?.place}
                   places={places}
@@ -652,7 +655,7 @@ function History({
   if (items.length === 0 && meetings.length === 0) return null;
   return (
     <Card data-testid="own-history">
-      <CardHeader title={`You and ${name}`} />
+      <CardHeader title={`You and ${shownName(name)}`} />
       <ol className={styles.history}>
         {items.map((item) => (
           <li key={item.pitchId}>

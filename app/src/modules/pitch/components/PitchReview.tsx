@@ -13,6 +13,7 @@ import {
   Popover,
   Stack,
 } from '@/components/ui';
+import { shownName } from '@/lib/shown-name';
 import {
   addressSourceText,
   claimGroups,
@@ -397,8 +398,8 @@ function Recipients({ pitch: { plan, company }, hasPage }: { pitch: PitchView; h
           <b>{hasPage ? 'Their own application page' : 'Nobody yet'}</b>
           <span>
             {hasPage
-              ? `No address for ${company.name} yet.`
-              : `Choose who gets this at ${company.name}.`}
+              ? `No address for ${shownName(company.name)} yet.`
+              : `Choose who gets this at ${shownName(company.name)}.`}
           </span>
         </span>
       </p>
@@ -468,7 +469,7 @@ function Head({
             {pitch.role.title}
           </h1>
           <p>
-            {pitch.company.name} ·{' '}
+            {shownName(pitch.company.name)} ·{' '}
             {pitch.role.isDirect ? (
               'No posted job'
             ) : (
@@ -703,7 +704,7 @@ function Documents({
             )}
             {hasNotes ? (
               <p className={styles.underSheet} data-testid="page-notes">
-                The page also shows where each fact about {pitch.company.name} was read.{' '}
+                The page also shows where each fact about {shownName(pitch.company.name)} was read.{' '}
                 <a href="#claims">See which</a>
               </p>
             ) : null}
@@ -959,7 +960,7 @@ function PeoplePanel({
             {pitch.sizeTierSource === 'company' && pitch.sizeTier ? (
               <p className={styles.small}>
                 {pitch.company.sizeBand
-                  ? `${pitch.company.name} has ${pitch.company.sizeBand} people`
+                  ? `${shownName(pitch.company.name)} has ${pitch.company.sizeBand} people`
                   : SIZE_TIER_LABELS[pitch.sizeTier]}
                 , from the company facts on file. The size sets this order.
               </p>
@@ -994,7 +995,7 @@ function PeopleYouKnow({
     <div className={styles.nobody} data-testid="known-there">
       <h3>
         You know {known.total.toLocaleString('en-IN')} {known.total === 1 ? 'person' : 'people'} at{' '}
-        {companyName}
+        {shownName(companyName)}
       </h3>
       <ul>
         {shown.map((person) => (
@@ -1090,7 +1091,7 @@ function ProofPanel({
       <div className={styles.counts}>
         <p className={styles.factCount} data-testid="fact-count">
           <Icon name="check" size="sm" />
-          In all three documents: {factsText(pitch.claims, pitch.company.name)}
+          In all three documents: {factsText(pitch.claims, shownName(pitch.company.name))}
         </p>
         {counts.flagged > 0 ? (
           <Badge tone="red">

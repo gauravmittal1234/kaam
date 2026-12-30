@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { Card, Icon, PageHeader, Stack, type IconName } from '@/components/ui';
+import { shownName } from '@/lib/shown-name';
 import { WritePitchButton } from '@/modules/pitch/components';
 import { PITCH_STEPS } from '@/modules/pitch/types';
 import { shortDay, type PitchRoute } from '../types';
@@ -25,7 +26,7 @@ function say(
     case 'rolish':
       return {
         icon: 'check',
-        title: `The hiring team at ${companyName}, on Rolish`,
+        title: `The hiring team at ${shownName(companyName)}, on Rolish`,
         state: 'Open today',
         text: 'They take applications here, so no email address is needed.',
       };
@@ -50,7 +51,7 @@ function say(
         icon: 'search',
         title: 'We look for the right inbox',
         state: 'While we write',
-        text: `We read ${companyName}’s own site for an address. ${
+        text: `We read ${shownName(companyName)}’s own site for an address. ${
           route.applyUrl
             ? 'If there is none, your pitch is ready to use on their application page.'
             : 'If there is none, you can add somebody, or copy your pitch and send it yourself.'

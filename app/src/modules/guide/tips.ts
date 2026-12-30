@@ -14,7 +14,7 @@ import {
  *
  * To add one, add it here. The control needs no change if a selector finds it; else give it
  * `data-tip="the-id"`. Words: say what is not on the screen already. Title up to 5 words, text
- * up to 16, and true for everybody who can see it.
+ * up to 16, and true for everybody who can see it. `short` is all of it on a phone: one line.
  */
 interface TipOf<F extends Facts> extends TipView {
   who: F['kind'];
@@ -32,6 +32,7 @@ export const TIPS: readonly Tip[] = [
     use: '[data-testid="match-row"] a',
     title: 'Best fits come first',
     text: 'The number is how well your profile and wishes match the job, out of 100.',
+    short: 'The number is your fit, out of 100',
     isUsed: (facts) => facts.hasPitch || facts.sent > 0,
   },
   {
@@ -42,6 +43,7 @@ export const TIPS: readonly Tip[] = [
     anchor: ':is([data-tip="job-pitch"], [data-phone-only]) button',
     title: 'Like this job? Write a pitch',
     text: 'We draft an email, a case study and a resume for this job. Nothing is sent.',
+    short: 'We draft it. Nothing is sent',
     isUsed: (facts) => facts.hasPitch || facts.sent > 0,
   },
   {
@@ -51,6 +53,7 @@ export const TIPS: readonly Tip[] = [
     anchor: 'ol[aria-label="Stage"]:has(button)',
     title: 'Keep this up to date',
     text: 'After a call or an interview, press the stage you reached.',
+    short: 'Press the stage you reached',
     isUsed: () => false,
   },
   {
@@ -60,6 +63,7 @@ export const TIPS: readonly Tip[] = [
     anchor: 'main a[href$="/edit"]',
     title: 'You can change it any time',
     text: 'Candidates read it as it is now.',
+    short: 'You can change it any time',
     isUsed: (facts) => facts.applicants > 0,
   },
   {
@@ -70,6 +74,7 @@ export const TIPS: readonly Tip[] = [
     anchor: '[data-testid="applicant-card"]',
     title: 'Move them from their card',
     text: 'You choose the stage, and see what they are told before it happens.',
+    short: 'Move them from their card',
     isUsed: () => false,
   },
   {
@@ -79,6 +84,7 @@ export const TIPS: readonly Tip[] = [
     anchor: '[data-tip="applicant-answer"] :is(a, button)',
     title: 'Answer from here',
     text: 'They are told the stage they reached. Your notes stay with your team.',
+    short: 'They are told only their stage',
     isUsed: (facts) => facts.answered > 0,
   },
   {
@@ -88,6 +94,7 @@ export const TIPS: readonly Tip[] = [
     anchor: '[data-tip="applicant-stage"]',
     title: 'Every stage is in here',
     text: 'Move them on, back or out. You see what they are told first.',
+    short: 'Move them on, back or out here',
     isUsed: () => false,
   },
 ];
@@ -107,7 +114,7 @@ export function tipsFor(
   return TIPS.filter((tip) => {
     if (tip.who !== facts.kind || marks.has(tipMark(tip.id))) return false;
     return isAgain || !(tip.isUsed as (facts: Facts) => boolean)(facts);
-  }).map(({ id, path, query, anchor, use, title, text }) => ({
+  }).map(({ id, path, query, anchor, use, title, text, short }) => ({
     id,
     path,
     ...(query ? { query } : {}),
@@ -115,6 +122,7 @@ export function tipsFor(
     ...(use ? { use } : {}),
     title,
     text,
+    short,
   }));
 }
 

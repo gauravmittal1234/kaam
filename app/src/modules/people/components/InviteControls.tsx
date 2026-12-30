@@ -12,6 +12,7 @@ import {
 } from '@/app/actions/people';
 import { ConfirmButton, Problem, reach, useRun } from '@/components/forms';
 import { Button, Composer, Dialog, Icon, TextAreaField, useToast } from '@/components/ui';
+import { shownName } from '@/lib/shown-name';
 import { INVITES_PER_DAY, MESSAGE_LIMIT, NOTE_LIMIT, NOTE_SHORTEST } from '../types';
 import styles from './people.module.css';
 
@@ -141,9 +142,9 @@ export function InviteButton({
             ))}
           </div>
           <p className={styles.small}>
-            They read your name, {companyName}, the role and this note. If they say yes you see
-            their name and can write to each other. {left} of {INVITES_PER_DAY} invitations left
-            today.
+            They read your name, {shownName(companyName)}, the role and this note. If they say yes
+            you see their name and can write to each other. {left} of {INVITES_PER_DAY} invitations
+            left today.
           </p>
           <Problem error={error} />
         </div>

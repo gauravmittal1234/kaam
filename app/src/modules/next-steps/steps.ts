@@ -85,6 +85,27 @@ const aboutOf = (item: { roleTitle: string; companyName: string }) =>
   [item.roleTitle, item.companyName].filter(Boolean).join(' · ');
 
 /**
+ * A step's title where the company already stands beside it: "Answer the offer", not "Answer the
+ * offer from Lanternfish".
+ */
+export function titleBeside(title: string, companyName: string): string {
+  const end = [' from ', ' with '].map((word) => `${word}${companyName}`);
+  const found = end.find((each) => title.endsWith(each));
+  return found ? title.slice(0, -found.length) : title;
+}
+
+/**
+ * The line under a step's title, with each thing said once: a title that names the company is
+ * not followed by the company again.
+ */
+export function quietLine(step: Pick<NextStep, 'title' | 'about'>): string {
+  const parts = step.about.split(' · ');
+  return parts.length > 1 && step.title.includes(parts.at(-1) as string)
+    ? parts.slice(0, -1).join(' · ')
+    : step.about;
+}
+
+/**
  * What waits for the candidate, most pressing first: a lost mailbox, since nothing goes out
  * and no reply shows without it, an offer to answer, a time to choose,
  * an interview to prepare for, news from a hiring team, a shortlist to prepare for, someone who

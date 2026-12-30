@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { Badge, CompanyMark, Icon, InboxReply, InboxThread } from '@/components/ui';
+import { shownName } from '@/lib/shown-name';
 import type { InvitationMessage, OwnInvitation } from '../invitations';
 import { AnswerInvitation, ReportInvitation } from './AnswerInvitation';
 import { InvitationReply, InvitationSeen } from './InviteControls';
@@ -17,9 +18,11 @@ const BADGE = {
 function closedBecause(item: OwnInvitation): string {
   if (item.isReported) return 'You reported this. A person at Rolish reads it.';
   if (item.isOnHold)
-    return `Rolish is checking ${item.companyName}. Nothing can be answered until then.`;
-  if (item.status === 'declined') return `${item.companyName} knows only that the answer was no.`;
-  if (item.status === 'withdrawn') return `${item.companyName} took this back before you answered.`;
+    return `Rolish is checking ${shownName(item.companyName)}. Nothing can be answered until then.`;
+  if (item.status === 'declined')
+    return `${shownName(item.companyName)} knows only that the answer was no.`;
+  if (item.status === 'withdrawn')
+    return `${shownName(item.companyName)} took this back before you answered.`;
   return 'This role is closed now, so there is nothing to answer.';
 }
 

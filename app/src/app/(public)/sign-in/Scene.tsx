@@ -1,4 +1,5 @@
 import { Avatar, CompanyMark, Icon } from '@/components/ui';
+import { shownName } from '@/lib/shown-name';
 import type { OpenJobs } from './open-jobs';
 import { TypedCompany, TypedName } from './Typed';
 import styles from './Scene.module.css';
@@ -16,7 +17,7 @@ export function CandidateScene({ job }: { job: OpenJobs['one'] }) {
           <CompanyMark name={job?.company ?? 'Product'} logo={job?.logo} />
           <div>
             <b>{job?.title ?? 'Product Manager'}</b>
-            <span>{job ? `${job.company}, ${job.city}` : 'Bengaluru'}</span>
+            <span>{job ? `${shownName(job.company)}, ${job.city}` : 'Bengaluru'}</span>
             <em>
               <Icon name="check" size="sm" />
               Open now

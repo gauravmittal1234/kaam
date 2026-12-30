@@ -12,6 +12,7 @@ import {
 } from '@/components/ui';
 import { requirePageUser } from '@/lib/auth';
 import { indiaDate } from '@/lib/india-time';
+import { shownName } from '@/lib/shown-name';
 import { getCompanyLogos } from '@/modules/companies';
 import { listOwnInterviews, type OwnInterview } from '@/modules/interviews';
 import {
@@ -80,7 +81,7 @@ export default async function OffersPage() {
       : {
           ...mark,
           opens: {
-            title: `Interview with ${item.companyName}`,
+            title: `Interview with ${shownName(item.companyName)}`,
             content: (
               <div className={styles.opened}>
                 <OwnInterviewList

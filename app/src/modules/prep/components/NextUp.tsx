@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { ButtonLink, CompanyMark } from '@/components/ui';
 import { writeMoment } from '@/lib/india-time';
+import { shownName } from '@/lib/shown-name';
 import type { CompanyLogos } from '@/modules/companies';
 import { countdown } from '../countdown';
 import { Item } from './Item';
@@ -48,7 +49,7 @@ export function NextUp({
               <Link href={pack}>{it.roleTitle}</Link>
             </h2>
             <p>
-              {it.companyName}
+              {shownName(it.companyName)}
               {it.startsAt ? `, ${writeMoment(it.startsAt)}` : ''}
             </p>
           </div>

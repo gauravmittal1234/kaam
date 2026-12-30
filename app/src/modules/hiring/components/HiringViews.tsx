@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { ButtonLink, Card, EmptyState, Frame, Icon, PageHeader, Stack } from '@/components/ui';
 import { PAY_PERIODS_FOR, type PostedPayPeriod } from '@/lib/engagement';
+import { shownName } from '@/lib/shown-name';
 import { roleDraftName, valuesFromListed } from '../role-draft';
 import type { CompanyRoleDetail } from '../roles';
 import { IN_REVIEW } from '../types';
@@ -72,7 +73,7 @@ export function RoleFormView({
             : from
               ? 'Filled in from your job board. Check it, add what is missing, then post it.'
               : isFirst
-                ? `Your work email is checked. This is the first role ${company.name} posts here.`
+                ? `Your work email is checked. This is the first role ${shownName(company.name)} posts here.`
                 : 'Candidates it fits see it in their jobs, marked as posted on Rolish.'
         }
       />

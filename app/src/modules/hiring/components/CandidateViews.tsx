@@ -8,6 +8,7 @@ import {
   InboxReply,
   InboxThread,
 } from '@/components/ui';
+import { shownName } from '@/lib/shown-name';
 import { sharedText } from '@/lib/shared-facts';
 import type { OwnApplication, OwnThread } from '../candidate';
 import { formatDayTime, plural, STAGE_TONE } from '../format';
@@ -35,9 +36,10 @@ export function AlsoOnRolishNotice({
     <p className={styles.alsoHere} data-testid="also-on-rolish">
       <Icon name="people" size="sm" />
       <span>
-        People at {companyName} whose work email is checked also see it on Rolish: your name, this
-        email, the case study and the tailored resume{hasVoiceIntro ? ', and your voice intro' : ''}
-        . Nothing else about you unless you tick it, and never your pay.
+        People at {shownName(companyName)} whose work email is checked also see it on Rolish: your
+        name, this email, the case study and the tailored resume
+        {hasVoiceIntro ? ', and your voice intro' : ''}. Nothing else about you unless you tick it,
+        and never your pay.
       </span>
     </p>
   );
@@ -61,7 +63,7 @@ export function OwnApplicationCard({ application }: { application: OwnApplicatio
       <StageSeen application={application} />
       <CardHeader
         title="With the hiring team on Rolish"
-        subtitle={`${application.companyName} has this pitch on Rolish. Updates from them appear here.`}
+        subtitle={`${shownName(application.companyName)} has this pitch on Rolish. Updates from them appear here.`}
         actions={
           application.stage ? (
             <Badge tone={STAGE_TONE[application.stage]}>
@@ -147,7 +149,7 @@ export function OwnThreadView({
       backHref="/messages"
       mark={<CompanyMark name={thread.companyName} logo={logo} />}
       title={thread.roleTitle}
-      about={`${thread.companyName}, hiring team on Rolish`}
+      about={`${shownName(thread.companyName)}, hiring team on Rolish`}
       badge={stage ? <Badge tone={STAGE_TONE[stage]}>{STAGE_LABEL[stage]}</Badge> : undefined}
       open={{ href: `/tracker/${thread.pitchId}`, label: 'Application' }}
       startAtEnd={!isOlder}
@@ -171,8 +173,8 @@ export function OwnThreadView({
             <p className={styles.notice} data-testid="thread-waits">
               <Icon name="info" size="sm" />
               <span>
-                What {thread.companyName} writes to you arrives here. You can write back once they
-                message you, plan an interview or make an offer.
+                What {shownName(thread.companyName)} writes to you arrives here. You can write back
+                once they message you, plan an interview or make an offer.
               </span>
             </p>
           </InboxReply>

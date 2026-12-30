@@ -1,14 +1,16 @@
-/* A tip: one line in the page, above what it is about. Marigold is the brand speaking. */
+/* A tip: one plain line in the page, above what it is about. It has no colour of its own: what
+   the page asks for is louder. */
 .tip {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 10px;
   min-width: 0;
-  padding: 8px 8px 8px 16px;
-  border-radius: var(--r-lg);
-  background: var(--mar-soft);
-  color: var(--ink);
-  font: var(--t-body);
+  min-height: 44px;
+  padding: 4px 4px 4px 16px;
+  border-radius: var(--r-md);
+  background: var(--sunken);
+  color: var(--ink2);
+  font: 400 14px/20px var(--body);
 }
 /* Inside a card, across the whole of it. */
 .tip[data-inset] {
@@ -17,7 +19,9 @@
 }
 .tip > svg {
   flex: none;
-  color: var(--mar-text);
+  width: 18px;
+  height: 18px;
+  color: var(--mute);
 }
 .tip p {
   flex: 1;
@@ -28,30 +32,30 @@
   margin-right: 4px;
   font: var(--t-label);
 }
+.short {
+  display: none;
+}
 .tip button {
   flex: none;
-  min-height: var(--ctl-sm);
+  min-height: 40px;
   padding: 0 12px;
   border-radius: var(--r-sm);
-  font: var(--t-label);
-  color: var(--mar-text);
+  font: 500 14px/20px var(--body);
+  color: var(--ink2);
 }
 .tip button:hover {
-  background: color-mix(in srgb, var(--mar) 30%, transparent);
+  background: var(--line);
+  color: var(--ink);
 }
 @media (max-width: 640px) {
   .tip {
-    align-items: flex-start;
     padding-left: 12px;
   }
-  .tip > svg {
-    margin-top: 12px;
+  .whole {
+    display: none;
   }
-  .tip p {
-    padding-block: 12px;
-  }
-  .tip b {
-    display: block;
+  .short {
+    display: inline;
   }
 }
 @media print {

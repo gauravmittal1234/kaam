@@ -506,6 +506,9 @@
     min-height: 44px;
   }
   /* One line: which jobs, and two icons. The field takes a line of its own once asked for. */
+  .toolbar {
+    margin-block: -8px;
+  }
   .toolbar .bar {
     gap: 8px;
   }

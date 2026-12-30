@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { CompanyMark, Icon, type IconName } from '@/components/ui';
+import { shownName } from '@/lib/shown-name';
 import styles from './today.module.css';
 
 export interface Move {
@@ -20,6 +21,10 @@ export interface Move {
 
 /** More than this is a list to work through on its own page. */
 export const MOVES_SHOWN = 5;
+
+/** The title names the company, so on a phone the day alone is enough under it. */
+const isNamed = ({ title, company, when }: Move) =>
+  when !== null && company !== null && shownName(title).includes(shownName(company.name));
 
 /**
  * What waits for the person, most pressing first, one line and one button each. Nothing is
@@ -45,8 +50,8 @@ export function TodayList({ moves }: { moves: Move[] }) {
             )}
             <div className={styles.line}>
               <div className={styles.words}>
-                <h3>{move.title}</h3>
-                <p>
+                <h3>{shownName(move.title)}</h3>
+                <p data-said={isNamed(move) || undefined}>
                   <span>{move.about}</span>
                   {move.when ? <b>{move.when}</b> : null}
                 </p>

@@ -439,6 +439,12 @@
   margin-right: 10px;
   vertical-align: middle;
 }
+.moreRest {
+  display: none;
+}
+.rest {
+  display: contents;
+}
 /* The first step is one line; the second is the letter. */
 .to {
   --pad: 24px;
@@ -1539,5 +1545,80 @@
     padding: 24px var(--pad) 32px;
     border: 0;
     box-shadow: none;
+  } /* The job in two lines at most, and small names for the two parts: the email is what is read. */
+  .headIn {
+    gap: 12px;
+  }
+  .headText h1 {
+    font: 600 18px/24px var(--disp);
+  }
+  .headText p {
+    font: var(--t-meta);
+  }
+  .stepLine {
+    min-height: 20px;
+  }
+  .stepHead {
+    font: var(--t-label);
+    color: var(--mute);
+  }
+  .stepHead > span {
+    display: none;
+  }
+  .toWho b {
+    font: var(--t-row);
+  }
+  .toWho > :last-child > span {
+    font: var(--t-meta);
+    color: var(--mute);
+  }
+  /* A long name for the other way stands under the line, in line with the words. */
+  .toLine[data-under] {
+    display: grid;
+    gap: 0;
+    padding-block: 12px 4px;
+  }
+  .toLine[data-under] > button {
+    justify-self: start;
+    min-height: 40px;
+    margin-left: 32px;
+    border-color: transparent;
+    background: none;
+    box-shadow: none;
+    color: var(--ind);
+  }
+  /* What can be looked at stands side by side; the seldom ones wait for a press. */
+  .more > div:first-child {
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
+    grid-template-columns: none;
+  }
+  .more > div:first-child > button {
+    justify-content: center;
+    padding-inline: 8px;
+  }
+  .more > div:first-child > button + button {
+    border-left: 1px solid var(--line);
+  }
+  .more > .moreRest {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    border-bottom: 0;
+    color: var(--ink2);
+    font: 500 14px/20px var(--body);
+  }
+  .moreRest svg {
+    transition: transform var(--menu) var(--ease);
+  }
+  .moreRest[aria-expanded='true'] svg {
+    transform: rotate(180deg);
+  }
+  .rest {
+    display: block;
+    border-top: 1px solid var(--line);
+  }
+  .rest:not([data-open]) {
+    display: none;
   }
 }

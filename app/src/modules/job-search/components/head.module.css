@@ -60,12 +60,18 @@
 .places a:focus-visible {
   outline-offset: -2px;
 }
+/* One block on a phone: the title, and the four places right under it. */
 @media (max-width: 640px) {
+  .head {
+    gap: 0;
+    margin-bottom: -4px;
+  }
   .places {
     gap: 0;
     justify-content: space-between;
   }
   .places a {
+    min-height: 44px;
     gap: 6px;
     font-size: 13px;
   }

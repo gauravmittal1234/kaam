@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { ButtonLink } from '@/components/ui';
+import { shownName } from '@/lib/shown-name';
 import type { FunnelView } from '@/modules/funnel';
 import { WEEKLY_GOAL } from '@/modules/funnel/rates';
 import { paceOf, targetFor } from '@/modules/funnel/targets';
@@ -79,7 +80,7 @@ export function candidatePanels({
 }): Panels {
   const target = targetFor(funnel.roleType, funnel.counts);
   const isApproved = draft?.key.startsWith('send-') ?? false;
-  const company = draft?.about.split(' · ').at(-1) ?? 'The company';
+  const company = shownName(draft?.about.split(' · ').at(-1) ?? 'The company');
   return {
     pick: (
       <PathPanel
