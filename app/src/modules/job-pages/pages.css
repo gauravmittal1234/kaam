@@ -1,0 +1,137 @@
+/* The job pages on rolish.in. Colours, letters and buttons come from the website's site.css. */
+.oj h1{font-weight:500;font-size:clamp(34px,3.7vw,54px);line-height:1.08;letter-spacing:-.02em;text-wrap:balance;max-width:17em}
+.oj h2{font-weight:500;font-size:clamp(24px,2.1vw,30px);line-height:1.2;letter-spacing:-.015em}
+.oj h3{font-weight:500;font-size:var(--t);line-height:1.4}
+.oj h4{font-weight:500;font-size:var(--t);line-height:1.4;overflow-wrap:anywhere}
+.oj small{font-size:var(--s);font-weight:400;color:var(--mute)}
+.oj p{text-wrap:pretty}
+.oj-hear{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.oj :is(.oj-main,.oj-how,.oj-about,.oj-report,.oj-found,.oj-small) p a,.oj-said figcaption a,.oj-known a,.oj-bars a,.oj-names a,.oj-rep a{text-decoration:underline;text-decoration-color:var(--line2);text-underline-offset:3px}
+.oj a:not(.btn):hover{color:var(--ind);text-decoration-color:currentColor}
+
+.oj-top{background:var(--wash);padding:clamp(24px,2.8vw,40px) 0 clamp(32px,3.4vw,52px)}
+.oj-top .wrap{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);column-gap:clamp(40px,6vw,96px);align-content:start}
+.oj-top .wrap>*{grid-column:1}.oj-top .crumbs{grid-column:1/-1}
+.oj-title{display:flex;align-items:center;gap:18px}
+.oj-top .lede{margin-top:18px;max-width:34em;color:var(--ink2);font-size:clamp(18px,1.5vw,21px);line-height:1.5}
+.oj-read{margin-top:8px;color:var(--mute);font-size:var(--s);line-height:1.5}
+.oj-go{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;margin-top:26px}
+.oj-top .oj-chart{grid-column:2;grid-row:2/8;margin:0}
+.oj-chart figcaption{margin:0;color:var(--ink2)}.oj-chart h2{font-size:var(--t3);color:var(--ink)}
+.oj-key{white-space:nowrap}.oj-key::before{content:"";display:inline-block;width:12px;height:12px;border-radius:50%;background:var(--ind);margin:0 6px 0 4px;vertical-align:-1px}
+.oj-key.pay::before{background:var(--mar);border-radius:3px}
+
+/* every open job, in the month it opened */
+.oj-when{display:grid;gap:12px;margin-top:20px}
+.oj-when li{display:grid;grid-template-columns:86px minmax(0,1fr) auto;gap:14px;align-items:start;font-size:var(--s);line-height:20px}
+.oj-when b{font-weight:500;font-variant-numeric:tabular-nums;min-width:2ch;text-align:right}
+.oj-dots{display:flex;flex-wrap:wrap;gap:4px;padding-top:4px}
+.oj-dots a{width:12px;height:12px;border-radius:50%;background:#A3A6EC;position:relative}
+.oj-dots a::after{content:"";position:absolute;inset:-2px}
+.oj-dots a.new{background:var(--ind)}.oj-dots a:hover{background:var(--ink)}
+.oj-weeks{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:4px;margin-top:20px}
+.oj-weeks li{display:grid;grid-template-rows:24px 150px 24px;text-align:center;font-size:14px;line-height:20px;min-width:0;position:relative}
+.oj-weeks b{font-weight:500;font-variant-numeric:tabular-nums;color:var(--ink2)}
+.oj-weeks svg{width:100%;height:100%;border-bottom:1px solid var(--line2);overflow:visible}.oj-weeks rect{fill:#A3A6EC}.oj-weeks .new rect{fill:var(--ind)}
+.oj-weeks li:hover rect{fill:var(--ink)}
+.oj-weeks small{font-size:14px;line-height:28px;white-space:nowrap;justify-self:end}
+
+/* search */
+.oj-find{display:grid;grid-template-columns:minmax(0,1.7fr) repeat(3,minmax(0,1fr)) auto;gap:14px;align-items:end}
+.oj-find .field{min-width:0}.oj-find .field label{margin-bottom:6px}
+.oj-find select{appearance:none;background:var(--paper) url(/img/select.svg) right 14px center/14px no-repeat;padding-right:36px;text-overflow:ellipsis}
+.oj-hub .oj-top .wrap,.oj-search .oj-top .wrap,.oj-one .oj-top .wrap,.oj-report .oj-top .wrap{grid-template-columns:minmax(0,1fr)}
+.oj-top .oj-find{margin-top:28px}
+.oj-list .oj-find{grid-template-columns:repeat(3,minmax(0,1fr)) auto;margin:20px 0 8px;padding:20px;border-radius:var(--r);background:var(--ground)}.oj-list .oj-q{grid-column:1/-1}
+
+/* the jobs */
+.oj-main{display:grid;grid-template-columns:minmax(0,1.75fr) minmax(0,1fr);gap:48px clamp(40px,5vw,80px);padding-top:clamp(40px,4.4vw,64px);padding-bottom:var(--air);align-items:start}
+.oj-group{margin-top:36px}.oj-group h3{display:flex;align-items:center;gap:14px;font-size:var(--t3);padding-bottom:12px;border-bottom:1px solid var(--line2)}
+.oj-group h3 small{margin-left:auto;white-space:nowrap}
+.oj-mark{width:40px;height:40px;flex:none;border-radius:10px;object-fit:contain;background:var(--paper);box-shadow:inset 0 0 0 1px var(--line);display:grid;place-items:center;font-weight:500;color:var(--ink2);font-size:18px}
+.oj-title .oj-mark{width:56px;height:56px;border-radius:14px;font-size:24px}
+.oj-job{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 28px;align-items:start;padding:16px 0;scroll-margin:100px;border-radius:4px;transition:background .3s,box-shadow .3s}
+.oj-job+.oj-job,.oj-rest .oj-job{border-top:1px solid var(--line)}
+.oj-job.lit{background:var(--ind-soft);box-shadow:0 0 0 12px var(--ind-soft)}
+.oj-what p{font-size:var(--s);line-height:1.5;color:var(--ink2);margin-top:2px}.oj-what .oj-day{color:var(--mute)}
+.oj-do{display:grid;justify-items:start;gap:2px;font-size:var(--s);line-height:1.5}
+.oj-do a{display:inline-flex;align-items:center;gap:4px;min-height:28px;color:var(--ind)}.oj .oj-do a:hover{text-decoration:underline;text-underline-offset:3px}
+.oj-do .ic{width:16px;height:16px}
+.oj .oj-study{color:var(--ink);display:inline-flex;align-items:center;gap:8px;min-height:28px;font-size:var(--s)}
+/* the yellow page stands for a case study everywhere on the website */
+.oj-study::before{content:"";width:12px;height:15px;border-radius:2px;background:var(--sheet);flex:none}
+.oj-rest summary{display:flex;align-items:center;gap:10px;min-height:48px;border-top:1px solid var(--line);color:var(--ind);font-size:var(--s);cursor:pointer;list-style:none}.oj-rest summary::-webkit-details-marker{display:none}
+.oj-rest summary::after{content:"";width:7px;height:7px;margin-top:-4px;border:solid;border-width:0 2px 2px 0;transform:rotate(45deg)}.oj-rest[open] summary::after{transform:rotate(225deg);margin-top:4px}
+
+/* what they ask for */
+.oj-asks>section,.oj-say{margin-top:32px}.oj-asks p{margin-top:8px;color:var(--ink2);font-size:var(--s);line-height:1.5}
+.oj-bars{display:grid;gap:6px;margin-top:12px}
+.oj-bars>div{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:14px;align-items:center;min-height:28px;font-size:var(--s);line-height:1.35}
+.oj-bars dd{display:flex;align-items:center;gap:10px}.oj-bars b{font-weight:500;font-variant-numeric:tabular-nums;flex:none;min-width:3.2ch;order:2}
+.oj-bar{flex:1;height:16px;min-width:0}.oj-bar rect{fill:var(--ind)}
+.oj-said{margin:14px 0 0}.oj-said blockquote{margin:0;color:var(--ink2)}.oj-say .oj-said{font-size:var(--s);line-height:1.55;margin-top:18px}
+.oj-said figcaption{margin-top:6px}
+.oj-about{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:28px clamp(40px,6vw,96px);padding-top:clamp(32px,3.6vw,52px)}
+.oj-about .oj-said{margin:0}.oj-about blockquote{font-size:var(--t3);line-height:1.45;color:var(--ink)}
+.oj-known{display:grid;gap:12px}.oj-known>div{display:grid;grid-template-columns:minmax(96px,.5fr) minmax(0,1fr);gap:16px}.oj-known dt{color:var(--mute);font-size:var(--s);line-height:1.6}.oj-known dd{overflow-wrap:anywhere;font-size:var(--s);line-height:1.6}.oj-known small{display:block;line-height:1.45;font-size:14px}
+.oj-plain{grid-column:1/-1;background:var(--ground);border-radius:12px;padding:16px 20px;color:var(--ink2);font-size:var(--s);line-height:1.5}
+
+/* the first page */
+.oj-sec{padding-top:clamp(48px,5vw,72px)}.oj-sec .wrap>p{color:var(--ink2);margin-top:8px}.oj .oj-small{font-size:var(--s);color:var(--mute);margin-top:14px}
+.oj-table{margin-top:20px;overflow-x:auto}
+.oj-table table{width:100%;border-collapse:collapse;font-size:var(--s);line-height:1.4;font-variant-numeric:tabular-nums}
+.oj-table :is(th,td){padding:0;border-bottom:1px solid var(--line);text-align:right;font-weight:400;height:44px}.oj-table :is(th,td)>:is(a,span){display:block;padding:11px 14px;border-radius:8px}.oj-table td:nth-child(2),.oj-table tfoot td{padding:11px 14px}
+.oj-table th[scope=row]{text-align:left}.oj-table th[scope=row] a{padding-left:0;color:var(--ink);font-weight:500}.oj-table thead th{color:var(--mute);border-color:var(--line2)}.oj-table thead th:nth-child(-n+2){padding-right:14px}.oj-table thead th:first-child{text-align:left}
+.oj-table td a{color:var(--ind);background:var(--ind-soft);margin:3px 0 3px 6px;padding:8px}.oj .oj-table td a:hover{background:var(--ind);color:#fff}.oj-table td span{color:var(--mute);padding-right:8px}
+.oj-table tfoot :is(th,td){font-weight:500;border:0}.oj-table tfoot td{padding-right:8px}
+.oj-two .wrap{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:48px clamp(40px,5vw,80px);align-items:start}.oj-two .oj-jobs{margin-top:10px}.oj-two .oj-chart{margin:0}
+.oj-rep{margin-top:28px;padding:18px 20px;border-radius:12px;background:var(--ground);font-size:var(--s);line-height:1.5;color:var(--ink2)}.oj-rep a{color:var(--ink);font-weight:500;font-size:var(--t)}
+.oj-cos{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px 24px;margin-top:18px}
+.oj-cos a{display:flex;align-items:center;gap:14px;padding:10px 0}.oj-cos b{display:block;font-weight:500;line-height:1.35}.oj-cos small{display:block;line-height:1.4}
+
+/* under every list */
+.oj-note .wrap{display:flex;justify-content:space-between;align-items:center;gap:24px 64px;padding-block:clamp(28px,3vw,40px);position:relative}
+.oj-note .wrap::before{content:"";position:absolute;inset:0 24px;border-radius:20px;background:var(--mar-soft);z-index:-1}.oj-note .wrap>*{margin-inline:clamp(0px,2.6vw,36px)}
+.oj-note p{color:var(--ink2);margin-top:8px;max-width:44em}.oj-note .btn{white-space:nowrap}.oj-hub .oj-note{margin-top:clamp(48px,5vw,72px)}
+.oj-near{padding-top:clamp(48px,5vw,72px)}.oj-near .wrap{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:36px 40px}
+.oj-near h2{font-size:var(--t);line-height:1.4;padding-bottom:6px}.oj-near li{display:flex;justify-content:space-between;gap:12px;font-size:var(--s);line-height:1.4;padding:6px 0}.oj-near span{color:var(--mute);font-variant-numeric:tabular-nums}
+.oj-how{padding:clamp(44px,4.6vw,68px) 0 var(--air)}.oj-how h2{font-size:var(--t)}.oj-how p{margin-top:6px;color:var(--mute);font-size:var(--s);line-height:1.55;max-width:52em}
+.oj-found{padding-top:28px;max-width:1040px;margin-inline:auto}.oj-found>p{color:var(--ink2)}
+.oj-pages{display:flex;align-items:center;gap:20px;margin-top:28px}
+.oj-words{max-width:680px}
+
+/* the monthly report */
+.oj-report h1{max-width:15em}.oj-more{text-decoration:underline;text-underline-offset:4px;text-decoration-color:var(--line2)}
+.oj-find-s{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.35fr);gap:28px clamp(40px,6vw,96px);padding-block:clamp(44px,4.8vw,72px);align-items:start}
+.oj-find-s+.oj-find-s{border-top:1px solid var(--line)}.oj-find-s h2{font-size:clamp(26px,2.5vw,36px);line-height:1.16}.oj-find-s>div>h2+p{margin-top:14px;color:var(--ink2)}
+.oj-report .oj-bars{margin-top:4px;gap:8px}.oj-report .oj-bars>div{grid-template-columns:minmax(0,1fr) minmax(0,1.6fr)}.oj-report .oj-bar{height:20px}
+.oj-sq{margin:0}.oj-squares{width:100%;height:auto}.oj-squares .no{fill:#DCDEEA}.oj-squares .yes{fill:var(--mar)}
+.oj-names{columns:3;column-gap:32px;font-size:var(--s);line-height:1.4}.oj-names li{display:flex;justify-content:space-between;gap:12px;padding:6px 0;break-inside:avoid}.oj-names span{font-variant-numeric:tabular-nums;color:var(--mute)}
+.oj-method{color:var(--ink2);display:grid;gap:14px}.oj-cite{background:var(--ground);border-radius:12px;padding:16px 20px;overflow-wrap:anywhere;color:var(--ink)}
+.oj-report>.wrap{padding-bottom:var(--air)}
+
+@media (max-width:1100px){.oj-find,.oj-list .oj-find{grid-template-columns:repeat(3,minmax(0,1fr))}.oj-q{grid-column:1/-1}.oj-find .btn{grid-column:1/-1;justify-self:start}.oj-cos,.oj-near .wrap{grid-template-columns:repeat(2,minmax(0,1fr))}.oj-job{grid-template-columns:minmax(0,1fr)}.oj-do{display:flex;flex-wrap:wrap;gap:4px 22px}}
+@media (max-width:900px){
+  .oj-top .wrap,.oj-main,.oj-about,.oj-two .wrap,.oj-find-s{grid-template-columns:minmax(0,1fr)}
+  .oj-top .oj-chart{grid-column:1;grid-row:auto;margin-top:36px}
+  .oj-note .wrap{flex-direction:column;align-items:flex-start}
+  .oj-names{columns:2}
+}
+@media (max-width:640px){
+  .oj-title{align-items:flex-start;flex-direction:column;gap:12px}
+  .oj-go .btn{flex:1 1 auto}
+  .oj-find,.oj-list .oj-find{grid-template-columns:repeat(2,minmax(0,1fr))}.oj-find .field:nth-child(4){grid-column:1/-1}.oj-find .btn{justify-self:stretch}
+  .oj-when li{grid-template-columns:84px minmax(0,1fr) auto;gap:10px}
+  /* the last eight weeks, so that each has room for its number */
+  .oj-weeks li:nth-child(-n+8){display:none}
+  .oj-do a{min-height:44px}.oj-job{padding:14px 0 6px}
+  .oj-cos{column-gap:16px}.oj-cos .oj-mark{width:32px;height:32px;border-radius:8px;font-size:15px}.oj-cos a{gap:10px}
+  .oj-near .wrap{gap:28px 0;grid-template-columns:minmax(0,1fr)}.oj-near li a{padding:4px 0}
+  .oj-note .wrap{padding-inline:0}.oj-note .wrap::before{inset:0;border-radius:0}.oj-note .wrap>*{margin-inline:20px}
+  /* a table of six columns is not for a phone: the kind of work and how many, one press from its cities */
+  .oj-table :is(th,td):nth-child(n+3){display:none}.oj-table td:nth-child(2){color:var(--ink2);padding-right:0}.oj-table thead th:nth-child(2){padding-right:0}
+  .oj-bars>div,.oj-report .oj-bars>div{grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:10px}
+  .oj-find-s{gap:20px}
+}
+@media (prefers-reduced-motion:reduce){.oj-job{transition:none}}
+@media print{.oj-find,.oj-go,.oj-do,.oj-near{display:none}}

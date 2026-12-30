@@ -3,6 +3,7 @@ import { getCompanyLogos } from '@/modules/companies';
 import { openedAt } from '@/modules/company-pages';
 import { getCatalogue, type Catalogue, type CatalogueJob } from '@/modules/job-search';
 import { kindOf } from './kinds';
+import { listPostedIds } from './posted';
 
 /**
  * The jobs the public pages may show, kept in memory between requests. All of it is what
@@ -97,19 +98,23 @@ export function forgetSnapshot(): void {
 }
 
 async function look(now: Date): Promise<Snapshot> {
-  const catalogue = await getCatalogue(now);
-  const { rows: runs } = await sqlPool().query<{ company_id: number; at: Date }>(
-    `SELECT company_id, max(finished_at) AS at FROM role_sync_runs
-     WHERE status = 'succeeded' GROUP BY company_id`,
-  );
+  const [catalogue, { rows: runs }, posted] = await Promise.all([
+    getCatalogue(now),
+    sqlPool().query<{ company_id: number; at: Date }>(
+      `SELECT company_id, max(finished_at) AS at FROM role_sync_runs
+       WHERE status = 'succeeded' GROUP BY company_id`,
+    ),
+    listPostedIds(now),
+  ]);
   // Which boards count as fresh changes with the clock as well as with the data.
   const since = now.getTime() - FRESH_DAYS * DAY;
   const readAt = new Map(runs.map((run) => [run.company_id, run.at.getTime()]));
   const key = [
     catalogue.version,
+    posted.join(','),
     ...[...readAt].map(([id, at]) => `${id}:${at}:${at >= since}`),
   ].join('/');
-  if (held?.key !== key) held = { snapshot: await read(catalogue, readAt, since), key, at: 0 };
+  if (held?.key !== key) held = { snapshot: await read(catalogue, readAt, since, new Set(posted)), key, at: 0 };
   held.at = now.getTime();
   return held.snapshot;
 }
@@ -118,9 +123,11 @@ async function read(
   catalogue: Catalogue,
   readAt: Map<number, number>,
   since: number,
+  posted: Set<number>,
 ): Promise<Snapshot> {
+  // A role posted here is on these pages only while its company lets it be.
   const isFresh = (job: CatalogueJob) =>
-    job.provider === 'kaam' || (readAt.get(job.companyId) ?? 0) >= since;
+    job.provider === 'kaam' ? posted.has(job.id) : (readAt.get(job.companyId) ?? 0) >= since;
   const jobs = catalogue.jobs.filter((job) => isShown(job) && isFresh(job));
   const companyIds = [...new Set(jobs.map((job) => job.companyId))];
   const [{ rows: links }, logos] = await Promise.all([
@@ -168,7 +175,8 @@ async function read(
       slug,
       name,
       isReviewed,
-      logo: logos.get(id) ?? null,
+      // The app's address for it, as one of the website's.
+      logo: logos.get(id)?.replace(/^.*\/(\w+)$/, '/open-jobs/files/logo/$1.webp') ?? null,
       readAt: readAt.get(id) ?? null,
     };
     companies.set(id, company);
@@ -181,7 +189,7 @@ async function read(
     .map((id) => readAt.get(id))
     .filter((at) => at !== undefined);
   return {
-    version: `${catalogue.version}/${readings.length}/${Math.min(...readings)}/${Math.max(...readings)}`,
+    version: `${catalogue.version}/${[...posted].join('.')}/${readings.length}/${Math.min(...readings)}/${Math.max(...readings)}`,
     readFrom: readings.length ? Math.min(...readings) : null,
     readTo: readings.length ? Math.max(...readings) : null,
     open,

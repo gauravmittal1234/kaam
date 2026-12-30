@@ -111,6 +111,7 @@ export const APPLICATION_TABLES = [
   'held_companies',
   'work_email_codes',
   'hiring_alerts',
+  'hiring_reports',
   'hiring_profiles',
   'mail_send_attempts',
   'dev_mailbox_messages',
