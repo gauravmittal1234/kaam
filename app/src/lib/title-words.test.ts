@@ -1,5 +1,33 @@
 import { describe, expect, it } from 'vitest';
+import { levelOf, roleFamilyOf } from './title-kind';
 import { familyByName, isSameWork, otherSearches } from './title-words';
+
+describe('jobs at banks, call centres and warehouses', () => {
+  it.each([
+    ['Personal Banker-Inbound', 'sales'],
+    ['Premier Acquisition Manager - CASA', 'sales'],
+    ['Branch Sales Officer', 'sales'],
+    ['Assistant Branch Manager', 'sales'],
+    ['Gold Loan Officer', 'sales'],
+    ['Teller', 'customer'],
+    ['Contact Centre Associate', 'customer'],
+    ['Collections Officer', 'finance'],
+    ['Credit Manager', 'finance'],
+    ['Warehouse Picker', 'operations'],
+    ['Delivery Partner', 'operations'],
+    ['Production Specialist L1', 'operations'],
+    ['SeniorAdministrator - Linux, Red Hat', 'engineering'],
+    ['Techno Functional Consultant L1', 'engineering'],
+    ['Office Administrator', null],
+    ['Device Driver', null],
+  ])('%s is %s', (title, family) => expect(roleFamilyOf(title)).toBe(family));
+
+  it('finds one by the name of another', () => {
+    expect(isSameWork('Teller', 'Branch Service Officer')).toBe(true);
+    expect(isSameWork('Teller', 'Branch Manager')).toBe(false);
+    expect(levelOf('Campus-Beginner')).toBe(1);
+  });
+});
 
 describe('the many names of one job', () => {
   it.each([

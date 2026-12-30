@@ -23,7 +23,7 @@ const FAMILIES: [string, RegExp][] = [
   ],
   [
     'engineering',
-    /\b(engineer\w*|developer|sde|sdet|swe|mts|member of technical staff|programmer|architect|devops|sre|qa|tester|tech(nical)? lead)\b/,
+    /\b(engineer\w*|developer|sde|sdet|swe|mts|member of technical staff|programmer|architect|devops|sre|qa|tester|tech(nical)? lead|(development|test|automation) lead|(technical|functional) consultant|technical (specialist|manager)|tech specialist|scrum master)\b/,
   ],
   [
     'product',
@@ -42,11 +42,20 @@ const FAMILIES: [string, RegExp][] = [
     'operations',
     /\b(operations|program manager|project manager|chief of staff|strategy|supply chain|logistics|procurement)\b/,
   ],
+  // The people who keep an employer's systems running: IT services firms hire thousands.
+  [
+    'engineering',
+    /\badministrator\b.*\b(linux|windows|network\w*|cloud|azure|aws|gcp|sap|servicenow|kubernetes|database|sql|security|automation|microsoft|vmware|storage|server|desk side)\b|\b(system|network|database|server|cloud|linux|windows|salesforce|security) admin(istrator)?\b/,
+  ],
+  ['operations', /\b((project|delivery|process|track) (lead|manager)|service desk|configurator)\b/],
 ];
 
 /** "SDE3" and "SDE-3" are "sde 3": one spelling for every rule below. */
 export const spacedTitle = (title: string) =>
-  title.toLowerCase().replace(/\b(sde|sdet|swe|mts)[-_]?(?=[1-5iv]+\b)/g, '$1 ');
+  title
+    .toLowerCase()
+    .replace(/\b(senior|lead)(?=(?:administrator|engineer|developer|consultant|analyst)\b)/g, '$1 ')
+    .replace(/\b(sde|sdet|swe|mts)[-_]?(?=[1-5iv]+\b)/g, '$1 ');
 
 export function roleFamilyOf(title: string): string | null {
   // Names used in India come first: an "accounts executive" is not an account executive.
@@ -74,7 +83,10 @@ const LEVELS: [number, RegExp][] = [
   // A graduate engineer trainee or management trainee has a full-time job.
   [0, /\b(intern|internship|apprentice|(summer|industrial) trainee)\b/],
   [3, /\b(senior|sr|architect)\b/],
-  [1, /\b(junior|jr|associate|assistant(?! manager)|entry|trainee|graduate|fresher)\b/],
+  [
+    1,
+    /\b(junior|jr|associate|assistant(?! manager)|entry|trainee|graduate|fresher|campus[- ]beginner)\b/,
+  ],
 ];
 
 /**

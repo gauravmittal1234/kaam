@@ -53,11 +53,14 @@ function readItem(item: string): Item | null {
   return place && html !== null ? { id, title: name.data, url: url.data, place, html } : null;
 }
 
-/** The last part of a place that is two capitals: a postcode or nothing comes after it. */
+/**
+ * The last part of a place that is two capitals, before a postcode or nothing. Some sites write
+ * "India" out; other countries written out are of no use here.
+ */
 export function readPlace(place: string): { country: string | null; city: string | null } {
   const parts = place.split(',').map((part) => part.trim());
-  const at = parts.findLastIndex((part) => /^[A-Z]{2}$/.test(part));
-  const country = parts[at] ?? null;
+  const at = parts.findLastIndex((part) => /^[A-Z]{2}$/.test(part) || /^india$/i.test(part));
+  const country = parts[at]?.toLowerCase() === 'india' ? 'IN' : (parts[at] ?? null);
   // "IND-29" is a state's code.
   const [city = ''] = parts.slice(0, Math.max(0, at)).filter((part) => !/^[A-Z]{2,3}-/.test(part));
   return { country, city: city || null };

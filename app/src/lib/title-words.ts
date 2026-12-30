@@ -57,6 +57,16 @@ const WORK: Work[] = [
       'relationship associate',
       'client relationship manager',
       'virtual relationship manager',
+      'personal banker',
+      'elite banker',
+      'priority banker',
+      'platinum banker',
+      'premier banker',
+      'privilege banker',
+      'banker',
+      'acquisition manager',
+      'premier acquisition manager',
+      'vrm',
     ],
   },
   {
@@ -83,6 +93,15 @@ const WORK: Work[] = [
       'non voice process',
       'chat support executive',
       'chat process',
+      'customer service officer',
+      'customer service advisor',
+      'customer support officer',
+      'contact center associate',
+      'contact centre associate',
+      'contact center executive',
+      'contact centre executive',
+      'voice associate',
+      'customer assistance manager',
     ],
   },
   {
@@ -227,6 +246,8 @@ const WORK: Work[] = [
       'process executive',
       'operations executive',
       'operations associate',
+      'production agent',
+      'production specialist',
       'office executive',
       'office assistant',
       'admin executive',
@@ -266,6 +287,85 @@ const WORK: Work[] = [
     ],
   },
   {
+    family: 'sales',
+    names: [
+      'branch manager',
+      'assistant branch manager',
+      'branch head',
+      'branch sales manager',
+      'branch sales officer',
+      'branch sales executive',
+      'branch relationship manager',
+    ],
+  },
+  {
+    family: 'sales',
+    names: [
+      'loan officer',
+      'home loan officer',
+      'gold loan officer',
+      'gold loan executive',
+      'personal loan executive',
+      'loan sales executive',
+      'loan executive',
+    ],
+  },
+  {
+    family: 'finance',
+    names: [
+      'collection executive',
+      'collections executive',
+      'collection officer',
+      'collections officer',
+      'collection manager',
+      'collections manager',
+      'field collection executive',
+      'recovery officer',
+      'recovery executive',
+    ],
+  },
+  {
+    family: 'finance',
+    names: [
+      'credit manager',
+      'credit officer',
+      'credit executive',
+      'credit underwriter',
+      'credit processing associate',
+    ],
+  },
+  {
+    family: 'customer',
+    names: [
+      'teller',
+      'bank teller',
+      'teller officer',
+      'branch service officer',
+      'branch operations officer',
+      'branch operations executive',
+      'service delivery officer',
+    ],
+  },
+  {
+    family: 'operations',
+    names: [
+      'picker',
+      'packer',
+      'picker packer',
+      'warehouse picker',
+      'warehouse packer',
+      'warehouse operator',
+      'loader',
+      'forklift operator',
+      'inventory executive',
+      'inventory associate',
+    ],
+  },
+  {
+    family: 'operations',
+    names: ['delivery boy', 'delivery partner', 'delivery rider', 'bike rider', 'driver'],
+  },
+  {
     family: 'marketing',
     names: [
       'digital marketing executive',
@@ -303,8 +403,14 @@ const ALONE = new Set([
   'office assistant',
   'department manager',
   'graduate engineer',
+  'driver',
+  'loader',
+  'packer',
+  'picker',
+  'banker',
+  'production specialist',
 ]);
-const LEVEL = / (?:senior|sr|junior|jr|lead|assistant|deputy|trainee|fresher|i{1,3}|\d+)(?= )/g;
+const LEVEL = / (?:senior|sr|junior|jr|lead|assistant|deputy|trainee|fresher|i{1,3}|l?\d+)(?= )/g;
 
 /** Longest first: "store manager" is asked for before the "manager" of another. */
 const NAMES = WORK.flatMap(({ names }, group) =>
@@ -348,4 +454,10 @@ export function otherSearches(typed: string): string[] {
   return NAMES.filter((one) => one.group === asked.group && one !== asked).map((one) =>
     words.replace(found, one.words).trim(),
   );
+}
+
+/** Every name of the job that this title names, itself included. Empty: it is none of the above. */
+export function namesOfWork(title: string): string[] {
+  const group = groupOf(title);
+  return group === null ? [] : (WORK[group]?.names ?? []);
 }

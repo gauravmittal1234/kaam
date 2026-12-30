@@ -66,6 +66,8 @@ describe('the SuccessFactors reader', () => {
     expect(readPlace('IN')).toEqual({ country: 'IN', city: null });
     expect(readPlace('Kochi, IND-32, IN')).toEqual({ country: 'IN', city: 'Kochi' });
     expect(readPlace('Bengaluru, IN')).toEqual({ country: 'IN', city: 'Bengaluru' });
+    expect(readPlace('Rangpo, Sikkim, India')).toEqual({ country: 'IN', city: 'Rangpo' });
+    expect(readPlace('Colombo')).toEqual({ country: null, city: null });
     // Indiana.
     expect(readPlace('Carmel, IN, US, 46032')).toEqual({ country: 'US', city: 'Carmel' });
   });
