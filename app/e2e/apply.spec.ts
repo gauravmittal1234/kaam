@@ -305,3 +305,43 @@ async function connect(page: Page, request: APIRequestContext) {
     return answer.json();
   };
 }
+
+test('where Rolish does not know the form, the person sends it and only says so', async ({
+  page,
+  browser,
+  baseURL,
+  request,
+}) => {
+  test.setTimeout(240_000);
+  await keepInside(page, baseURL as string);
+  seedMatches(await signInAsNew(page, browser, baseURL as string, 'by-hand'));
+  await addJob(page, 'https://www.foundit.in/job/growth-product-manager-pune-30122651', POST);
+  const address = page.url();
+  await page.getByRole('button', { name: 'Get ready' }).click();
+  await page.getByRole('button', { name: 'Open it in my Chrome' }).click();
+  await page.getByRole('alertdialog').getByRole('button', { name: 'Allow', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'In line to be opened' })).toBeVisible();
+
+  const runner = await connect(page, request);
+  const { task } = await runner('/next', { sites: ['foundit'] });
+  expect(task).toMatchObject({ site: 'foundit', mayPress: false });
+  await runner(`/${task.id}/report`, { state: 'needs_you', reason: 'by_hand' });
+  await page.goto(address);
+  const needs = page.getByTestId('needs-you');
+  await expect(needs).toContainText('Did you send it?');
+  await look(page, 'task-by-hand');
+  await needs.getByRole('link', { name: 'Not yet' }).click();
+  await expect(page.getByRole('region', { name: 'Needs you' })).toContainText('Send it');
+  await page.goto(address);
+  await needs.getByRole('button', { name: 'Yes, I sent it' }).click();
+  await expect(page.getByRole('main')).toContainText(
+    'You told us so. We have no confirmation from Foundit.',
+  );
+  await look(page, 'job-told-us');
+  const { sites } = await runner('/list', {});
+  expect(sites.find((one: { site: string }) => one.site === 'foundit')).toMatchObject({
+    isOn: true,
+    usedToday: 1,
+    mayPress: false,
+  });
+});
