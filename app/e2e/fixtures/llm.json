@@ -1159,11 +1159,7 @@
         "text": "No such line."
       }
     ],
-    "skills": [
-      "Pricing",
-      "Kubernetes",
-      "SQL"
-    ],
+    "skills": ["Pricing", "Kubernetes", "SQL"],
     "why": "I cut checkout drop-off from 31% to 22% in two quarters. I would like to do this kind of work here. I won the national product prize in 2019."
   },
   "apply.note": {

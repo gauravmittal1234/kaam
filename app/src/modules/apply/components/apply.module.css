@@ -357,7 +357,7 @@
   padding: 8px var(--pad);
   text-align: left;
 }
-.chosen span,
+.chosen li > :nth-child(2),
 .found span,
 .switches span {
   flex: 1;
