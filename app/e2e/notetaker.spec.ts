@@ -74,7 +74,7 @@ test('an interview is recorded, written up, read, and its thank-you note waits f
   test.setTimeout(300_000);
   const { pitchId, to } = await sendPitch(page, browser, baseURL as string);
 
-  // Nobody can add the recorder yet, and the page says so. Their own notes are open to all.
+  // The page records by itself. The extension is offered only once it is in the store.
   const menuLink = page.getByRole('link', { name: 'Interview notes' });
   await page.goto('/tracker');
   await page.getByRole('button', { name: /Your menu/ }).click();
@@ -82,7 +82,7 @@ test('an interview is recorded, written up, read, and its thank-you note waits f
   await expect(menuLink).toBeVisible();
   await page.goto('/notetaker');
   await expect(page.getByRole('heading', { level: 1, name: 'Interview notes' })).toBeVisible();
-  await expect(page.getByTestId('notes-closed')).toContainText('not open yet');
+  await expect(page.getByRole('link', { name: /Record an interview/ })).toBeVisible();
   await expect(page.locator('main a[href^="/notetaker/connect"]')).toHaveCount(0);
   await shot(page, 'empty');
   await page.goto('/notetaker/connect');
@@ -94,7 +94,9 @@ test('an interview is recorded, written up, read, and its thank-you note waits f
   await page.goto('/tracker');
   await page.getByRole('button', { name: /Your menu/ }).click();
   await menuLink.click();
-  await expect(page.getByText('No interviews recorded yet')).toBeVisible();
+  await expect(
+    page.getByRole('heading', { name: 'Product manager, first interview' }),
+  ).toBeVisible();
 
   const [interview] = await api.listInterviews();
   expect(interview?.roleTitle).toBe(ROLE);
@@ -206,7 +208,9 @@ test('"my voice only", deleting for good, someone else’s notes, and removing a
   await shot(page, 'delete');
   await page.getByRole('button', { name: 'Yes, delete everything' }).click();
   await expect(page).toHaveURL(/\/notetaker$/);
-  await expect(page.getByText('No interviews recorded yet')).toBeVisible();
+  await expect(
+    page.getByRole('heading', { name: 'Product manager, first interview' }),
+  ).toBeVisible();
   expect((await page.goto(`/notetaker/${id}`))?.status()).toBe(404);
 
   // A removed browser can do nothing more.

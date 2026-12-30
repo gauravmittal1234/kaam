@@ -17,7 +17,7 @@ const SHOTS = process.env.E2E_SHOTS;
 const CALL_TITLE = 'Your interview call';
 const LINES: Record<string, string[]> = {
   tab: ['0|2|Why do you want this role?', '3|5|The team is six people. Next we meet on Friday.'],
-  mic: ['2|3|I ran the pricing test at Lantern Labs.'],
+  mic: ['1|3.5|I ran the pricing test at Lantern Labs.'],
 };
 
 let context: BrowserContext;
@@ -78,16 +78,18 @@ async function giveWords(page: Page): Promise<string[]> {
 /** A page of its own that plays a tone, standing in for the call. */
 async function openCall(): Promise<Page> {
   const call = await context.newPage();
-  await call.goto('/sign-in?call');
-  await call.evaluate((title) => {
-    document.title = title;
+  await call.route('**/the-call', (route) =>
+    route.fulfill({ contentType: 'text/html', body: `<title>${CALL_TITLE}</title>` }),
+  );
+  await call.goto('/the-call');
+  await call.evaluate(() => {
     const audio = new AudioContext();
     const tone = audio.createOscillator();
     const volume = audio.createGain();
     volume.gain.value = 0.3;
     tone.connect(volume).connect(audio.destination);
     tone.start();
-  }, CALL_TITLE);
+  });
   return call;
 }
 
@@ -141,7 +143,7 @@ test('a call is recorded from the page, seen on every page, survives a reload an
   await page.reload();
   await expect(page.getByRole('heading', { name: 'A recording broke off' })).toBeVisible();
   await page.getByRole('link', { name: 'Carry on' }).click();
-  await expect(page.getByTestId('broken')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Carry on recording' })).toBeVisible();
   await shot(page, 'broken');
   await page.getByRole('button', { name: 'Carry on recording' }).click();
   await expect(page.getByTestId('live')).toBeVisible();

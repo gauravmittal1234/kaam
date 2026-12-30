@@ -41,6 +41,34 @@ describe('nextSteps', () => {
     );
   });
 
+  it('leads to the recorder from ten minutes before until a quarter of an hour in', () => {
+    const at = (minutes: number, some = {}) =>
+      nextSteps(
+        facts({
+          canRecord: true,
+          interviews: [
+            {
+              ...interview,
+              status: 'booked',
+              startsAt: new Date(NOW.getTime() + minutes * 60_000),
+            },
+          ],
+          ...some,
+        }),
+        NOW,
+      )[0];
+    expect(at(10)).toMatchObject({
+      title: 'Lantern (fictional) in 10 minutes',
+      isUrgent: true,
+      href: '/notetaker/record?interview=2',
+    });
+    expect(at(1)?.title).toBe('Lantern (fictional) in 1 minute');
+    expect(at(-15)?.title).toBe('Your interview with Lantern (fictional) has begun');
+    expect(at(-16)).toBeUndefined();
+    expect(at(11)?.href).not.toContain('/notetaker/record');
+    expect(at(5, { canRecord: false })?.href).not.toContain('/notetaker');
+  });
+
   it('never asks to send what cannot go today', () => {
     const route = { kind: 'inbox', isOpen: true, to: null, opensOn: null, applyUrl: null };
     const titleWith = (some: Record<string, unknown>) =>
