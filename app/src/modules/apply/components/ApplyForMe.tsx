@@ -97,13 +97,27 @@ export function ApplyForMe({
         {missing.map((group) => (
           <ChoicePoints key={group} group={group} isNamed={missing.length > 1} />
         ))}
-        <BeforeSending sites={jobs.map(({ site }) => site)} choices={choices} />
+        <div className={styles.points}>
+          <ul>
+            {linesFor(
+              jobs.map(({ site }) => site),
+              choices,
+            ).map((line) => (
+              <li key={line}>{line}</li>
+            ))}
+          </ul>
+        </div>
         <p className={styles.quiet}>You can turn it off in Job sites whenever you like.</p>
         <Problem error={error} />
       </Dialog>
     </>
   );
 }
+
+const linesFor = (sites: RunnerSite[], choices: SendingChoice[]) =>
+  beforeSending(sites, (site) =>
+    choices.some(({ group, mayPress }) => group === groupOf(site) && mayPress),
+  );
 
 /** What is sent, who presses and when it goes. Read before every yes. */
 export function BeforeSending({
@@ -113,13 +127,12 @@ export function BeforeSending({
   sites: RunnerSite[];
   choices: SendingChoice[];
 }) {
-  const isPressed = (site: RunnerSite) =>
-    choices.some(({ group, mayPress }) => group === groupOf(site) && mayPress);
   return (
     <span className={styles.before} data-testid="before-sending">
-      {beforeSending(sites, isPressed).map((line) => (
+      {linesFor(sites, choices).map((line) => (
         <span key={line}>{line}</span>
       ))}
+      <span>Goes when Chrome is next open on your computer.</span>
     </span>
   );
 }

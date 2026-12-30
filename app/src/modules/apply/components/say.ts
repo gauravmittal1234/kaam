@@ -6,20 +6,18 @@ import { isPortal, nameOf } from '../runner-sites';
 export const MOVING: readonly TaskState[] = ['approved', 'running', 'submitting'];
 export const WAITING: readonly TaskState[] = ['needs_you', 'unconfirmed'];
 
-/** Said before "Apply for me": what is sent, who presses, and when it goes. */
+/** Said before "Apply for me": what is sent, and who presses. */
 export function beforeSending(sites: RunnerSite[], pressedOn: (site: RunnerSite) => boolean) {
   const first = [...new Set(sites)].filter((site) => isPortal(site) && !pressedOn(site));
   return [
     ...(sites.includes('naukri') ? [NAUKRI_RESUME] : []),
     ...(first.length > 0
-      ? [
-          `Your first on ${first.map(nameOf).join(', ')}: Rolish fills in the form, and you press send.`,
-        ]
+      ? [`Your first on ${first.map(nameOf).join(', ')}: Rolish fills it in, you press send.`]
       : []),
-    'It goes when Chrome is next open on your computer.',
   ];
 }
-export const NAUKRI_RESUME = 'Naukri sends the resume saved in your Naukri profile, not this one.';
+export const NAUKRI_RESUME =
+  'Naukri sends the resume saved in your Naukri profile, not the one made here.';
 
 export function stateWord(task: { state: TaskState; reason: Need | null }): string {
   switch (task.state) {

@@ -63,7 +63,7 @@ test('a job is pasted, made ready, opened, marked as applied and seen in Applica
 
   await page.goto('/ready/add');
   await look(page, 'add');
-  // Foundit does not want its pages read, and Rolish does not send there.
+  // Foundit does not want its pages read. This person sends it there themself.
   await addJob(
     page,
     'https://www.foundit.in/job/growth-product-manager-harbourline-30122651',
@@ -78,14 +78,14 @@ test('a job is pasted, made ready, opened, marked as applied and seen in Applica
   );
   // What the AI made up is not in it.
   await expect(page.getByTestId('ready-resume')).not.toContainText('300%');
-  await expect(page.getByRole('button', { name: 'Apply for me' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Apply for me' })).toBeVisible();
   await look(page, 'job-ready');
 
   const file = await page.request.get(`/api${new URL(page.url()).pathname}/pdf`);
   expect(file.headers()['content-type']).toContain('application/pdf');
 
   const opened = page.waitForEvent('popup');
-  await page.getByRole('link', { name: 'Open and apply' }).click();
+  await page.getByRole('link', { name: 'Open it myself' }).click();
   await (await opened).close();
   expect(asked.some((url) => url.startsWith('https://www.foundit.in/job/'))).toBe(true);
   await expect(page.getByRole('group', { name: 'Did you apply?' })).toBeVisible();
@@ -181,7 +181,9 @@ test('Rolish applies after a yes: it asks what it does not know, and ends as app
   const question = page.getByRole('alertdialog', { name: 'Let Rolish apply on Naukri?' });
   await expect(question).toContainText('Naukri could limit or close your account');
   await expect(question).toContainText('never sees your password');
-  await expect(question).toContainText('the resume saved in your Naukri profile, not this one');
+  await expect(question).toContainText(
+    'the resume saved in your Naukri profile, not the one made here',
+  );
   await expect(question).toContainText('you press send');
   await page.waitForTimeout(400);
   await look(page, 'allow');

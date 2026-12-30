@@ -330,6 +330,9 @@
 .points + * {
   margin-top: 16px;
 }
+.points + .points {
+  margin-top: 10px;
+}
 .points ul {
   margin: 0;
   padding-left: 20px;

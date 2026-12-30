@@ -163,6 +163,7 @@ function OverToYou({ task }: { task: TaskView }) {
   const { pending, error, run } = useRun();
   const again = () => run(() => answerTaskAction(task.id, { answers: [] }));
   const isSignIn = task.reason === 'sign_in';
+  const isSend = task.reason === 'send';
   const place = placeName(task.site);
   const says = saysOf(task.reason, place);
   return (
@@ -170,18 +171,20 @@ function OverToYou({ task }: { task: TaskView }) {
       <CardHeader title={says.title} subtitle={says.text} />
       <CardBody className={styles.form}>
         <div className={styles.acts}>
-          <Open
-            task={task}
-            label={isSignIn ? `Open ${place}` : 'Open the job'}
-            isMain={!isSignIn}
-          />
+          {isSend ? null : (
+            <Open
+              task={task}
+              label={isSignIn ? `Open ${place}` : 'Open the job'}
+              isMain={!isSignIn}
+            />
+          )}
           {isSignIn ? (
             <Button variant="primary" busy={pending} onClick={again}>
               I have signed in
             </Button>
           ) : (
             <Button
-              variant="quiet"
+              variant={isSend ? 'primary' : 'quiet'}
               busy={pending}
               onClick={() =>
                 run(
@@ -190,12 +193,12 @@ function OverToYou({ task }: { task: TaskView }) {
                 )
               }
             >
-              I applied
+              {isSend ? 'I pressed send' : 'I applied'}
             </Button>
           )}
           {task.reason !== null && AGAIN.includes(task.reason) ? (
             <Button variant="ghost" disabled={pending} onClick={again}>
-              Let Rolish try again
+              {isSend ? 'Fill it in again' : 'Let Rolish try again'}
             </Button>
           ) : null}
           {task.reason === 'blocked' ? (
@@ -232,7 +235,7 @@ function saysOf(reason: Need | null, place: string): { title: string; text: stri
     case 'send':
       return {
         title: 'Filled in. You press send',
-        text: `It waits in Chrome on your computer. After this first one on ${place}, Rolish sends what you approve.`,
+        text: `The form waits in Chrome on your computer. After this one, Rolish sends what you approve on ${place}.`,
       };
     case 'other_site':
       return {

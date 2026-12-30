@@ -46,7 +46,7 @@ export interface ChoiceView {
 function standing(one: ChoiceView): string {
   if (one.isBlocked) return 'The site said stop';
   if (!one.isOn)
-    return one.group === 'company' ? 'Greenhouse, Lever and Ashby forms' : 'From your own Chrome';
+    return one.group === 'company' ? 'Greenhouse, Lever, Ashby' : 'From your own Chrome';
   if (!one.isInChrome) return 'Let Chrome open it, in the Rolish panel';
   if (!one.mayPress) return 'You press send on the first one';
   return `${one.sentToday} sent today, at most ${one.perDay}${one.group === 'company' ? ' on each' : ''}`;
