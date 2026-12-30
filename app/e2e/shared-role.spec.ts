@@ -170,11 +170,13 @@ test('a role is kept while it is written, asked about when its pay is far apart,
   // A closed role is not hinted at, and neither is a number with none.
   await hiring.goto(`/hiring/roles/${roleId}`);
   if (isPhone(hiring)) {
-    // Thinking again leaves the keyboard on the button of the menu, not at the top of the page.
+    // Thinking again leaves the keyboard where it was, and leaving the menu puts it on its button.
     const more = hiring.getByRole('button', { name: 'Edit or close this role', exact: true });
     await more.click();
     await hiring.getByRole('button', { name: 'Close role' }).click();
     await expect(hiring.getByRole('alertdialog')).toBeVisible();
+    await hiring.keyboard.press('Escape');
+    await expect(hiring.getByRole('button', { name: 'Close role' })).toBeFocused();
     await hiring.keyboard.press('Escape');
     await expect(more).toBeFocused();
   }

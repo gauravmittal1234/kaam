@@ -272,6 +272,12 @@ test('an interview and an offer go from the hiring team to the candidate and bac
   await expect(drawer.getByLabel('Role', { exact: true })).toHaveValue('Group Product Manager');
   await page.keyboard.press('Escape');
   await expect(drawer).toBeHidden();
+  // The menu closed under the form, so on a phone its button takes the keyboard back.
+  if (isPhone(page)) {
+    await expect(
+      page.getByRole('button', { name: 'Add one of your own', exact: true }),
+    ).toBeFocused();
+  }
   await expectNoSidewaysScroll(page);
   await shot(page, 'offers-list');
 
