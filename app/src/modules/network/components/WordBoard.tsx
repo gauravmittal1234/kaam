@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { Card, CompanyMark } from '@/components/ui';
+import { shownName } from '@/lib/shown-name';
 import phone from '@/components/ui/phone.module.css';
 import type { Places } from '../known';
 import type { CompanyLink } from '../links';
@@ -73,7 +74,7 @@ export function WordBoard({
               <li key={seat.roleId} data-testid="word-seat">
                 <CompanyMark name={seat.companyName} logo={seat.logo} />
                 <div>
-                  <strong>{seat.companyName}</strong>
+                  <strong>{shownName(seat.companyName)}</strong>
                   <Link href={`/matches/${seat.roleId}`}>{seat.title}</Link>
                   {seat.link ? (
                     <span className={styles.tie}>
