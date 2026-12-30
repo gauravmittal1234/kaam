@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { ButtonLink, Card, CardHeader, CompanyMark, Money } from '@/components/ui';
+import phone from '@/components/ui/phone.module.css';
 import { shownName } from '@/lib/shown-name';
 import type { CatalogueJob } from '../catalogue';
 import { NO_FILTERS, toQuery } from '../filters';
@@ -18,11 +19,17 @@ export function FollowedNews({
   if (jobs.length === 0) return null;
   const companies = new Set(jobs.map((job) => job.companyId)).size;
   return (
-    <Card data-testid="followed-news">
+    <Card data-edge data-testid="followed-news">
       <CardHeader
-        title={`${jobs.length} new ${jobs.length === 1 ? 'job' : 'jobs'} at ${
-          companies === 1 ? 'a company' : `${companies} companies`
-        } you follow`}
+        title={
+          <>
+            {jobs.length} new {jobs.length === 1 ? 'job' : 'jobs'}
+            <span className={phone.said}>
+              {' '}
+              at {companies === 1 ? 'a company' : `${companies} companies`} you follow
+            </span>
+          </>
+        }
         actions={
           <ButtonLink
             href={`/jobs${toQuery({ ...NO_FILTERS, isFollowed: true, sort: 'newest' })}`}

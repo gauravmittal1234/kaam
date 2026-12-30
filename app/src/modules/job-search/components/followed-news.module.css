@@ -45,6 +45,20 @@
   font-variant-numeric: tabular-nums;
 }
 @media (max-width: 640px) {
+  .jobs li {
+    min-height: 64px;
+    padding-block: 10px;
+  }
+  .jobs :is(a, p) {
+    display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .jobs p {
+    font: var(--t-body);
+    color: var(--mute);
+  }
   .jobs b {
     display: none;
   }

@@ -76,8 +76,8 @@ export function MatchRow({
       kind={workNote(item)}
       detail={
         <>
-          {isNew ? <span className={styles.fresh}>New today</span> : null}
-          {isNew && posted && posted !== 'Today' ? `, posted ${posted}` : null}
+          {isNew ? <b className={styles.fresh}>New today</b> : null}
+          {isNew && posted && posted !== 'Today' ? <span>, posted {posted}</span> : null}
           {isNew
             ? null
             : item.savedFrom
@@ -85,7 +85,7 @@ export function MatchRow({
               : item.isAddedByYou
                 ? 'Added by you'
                 : (posted ?? 'No date given')}
-          {isOld ? ', may be filled' : ''}
+          {isOld ? <span>, may be filled</span> : null}
           {misses.map((reason) => (
             <span key={reason.text} className="visually-hidden">
               . Outside your preferences: {reason.text}

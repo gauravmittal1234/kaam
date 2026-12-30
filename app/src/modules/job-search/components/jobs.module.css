@@ -634,6 +634,10 @@
   /* The search and the filters on one line. */
   .finder {
     position: relative;
+    gap: 8px;
+    margin: -8px calc(-1 * var(--gutter)) 0;
+    padding: 12px 16px;
+    background: var(--surface);
   }
   .finder > .search {
     margin-right: 56px;
@@ -651,8 +655,8 @@
   }
   .phoneFilters {
     position: absolute;
-    top: 0;
-    right: 0;
+    top: 12px;
+    right: 16px;
     display: inline-flex;
     width: 48px;
     min-height: 48px;

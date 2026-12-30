@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { Suspense } from 'react';
 import { ButtonLink, Icon, Popover, Segmented, Stack } from '@/components/ui';
+import phone from '@/components/ui/phone.module.css';
 import { requirePageUser } from '@/lib/auth';
 import { shownName } from '@/lib/shown-name';
 import { getCompanyLogos } from '@/modules/companies';
@@ -114,7 +115,7 @@ export default async function AllJobsPage({
 
   return (
     <MatchActionsProvider>
-      <Stack>
+      <Stack className={phone.sections}>
         <JobsHead current="all" />
         <div className={styles.finder}>
           <SearchBar filters={filters} />
@@ -152,7 +153,7 @@ export default async function AllJobsPage({
           <div className={styles.count} aria-live="polite">
             <h2>{many(found.total, 'job')}</h2>
             {found.total > 0 ? (
-              <p>
+              <p className={phone.wide}>
                 at{' '}
                 {companyCount === 1
                   ? '1 company'

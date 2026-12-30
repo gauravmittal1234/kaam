@@ -195,3 +195,24 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+/* Below this width the button stands in the bar at the foot. */
+@media (max-width: 960px) {
+  .deskActs {
+    display: none;
+  }
+  /* The bar is at the foot of the window, also when the form is shorter than that. */
+  .form:has(> [data-action-bar]) {
+    display: flex;
+    flex-direction: column;
+    min-height: calc(100dvh - var(--nav-h) - var(--foot-h) - 16px);
+    margin-bottom: -48px;
+  }
+  .form > [data-action-bar] {
+    margin-top: auto;
+  }
+}
+@media (max-width: 640px) {
+  .pair[data-idle] {
+    display: none;
+  }
+}

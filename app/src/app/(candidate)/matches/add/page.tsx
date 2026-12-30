@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
-import { ButtonLink, Card, EmptyState, Frame, PageHeader, Stack } from '@/components/ui';
+import { ButtonLink, Card, EmptyState, Frame, PageHeader, Stack, Wide } from '@/components/ui';
+import phone from '@/components/ui/phone.module.css';
 import { requirePageUser } from '@/lib/auth';
 import { getMatchReadiness } from '@/modules/matching';
 import { AddJob, HowItGoes } from '@/modules/reach/components';
@@ -12,25 +13,25 @@ export default async function AddJobPage() {
   const user = await requirePageUser('candidate');
   const { status } = await getMatchReadiness(user.id);
   return (
-    <Stack>
+    <Stack className={phone.sections}>
       <PageHeader
         title="Add a job"
         subtitle="Found one somewhere else? Bring it here to see how it fits and to pitch for it."
         back={{ href: '/matches', label: 'Jobs for you' }}
       />
       {status === 'no_profile' ? (
-        <Card>
+        <Card data-edge>
           <EmptyState
             art="resume"
             title="Your profile isn't confirmed yet"
             tall
             action={<SetUpLink userId={user.id} />}
           >
-            A job is held against a profile you have checked. Add your resume first.
+            <Wide>A job is held against a profile you have checked. Add your resume first.</Wide>
           </EmptyState>
         </Card>
       ) : status === 'no_preferences' ? (
-        <Card>
+        <Card data-edge>
           <EmptyState
             art="welcome"
             title="Say what you are looking for"
@@ -41,21 +42,23 @@ export default async function AddJobPage() {
               </ButtonLink>
             }
           >
-            A job is held against the roles, places and pay you want. Add them first.
+            <Wide>A job is held against the roles, places and pay you want. Add them first.</Wide>
           </EmptyState>
         </Card>
       ) : (
         <Frame
           kind="rail"
           right={
-            <HowItGoes
-              title="What happens"
-              steps={[
-                'We read the post and show you what we found.',
-                'You correct it and add it. Only you see it.',
-                'You see how it fits you, and can start a pitch.',
-              ]}
-            />
+            <div className={phone.wide}>
+              <HowItGoes
+                title="What happens"
+                steps={[
+                  'We read the post and show you what we found.',
+                  'You correct it and add it. Only you see it.',
+                  'You see how it fits you, and can start a pitch.',
+                ]}
+              />
+            </div>
           }
         >
           <AddJob />

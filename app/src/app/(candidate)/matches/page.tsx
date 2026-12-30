@@ -1,7 +1,17 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { Suspense, type ReactNode } from 'react';
-import { ButtonLink, Card, EmptyState, Icon, Popover, Stack, TipSlot } from '@/components/ui';
+import {
+  ButtonLink,
+  Card,
+  EmptyState,
+  Icon,
+  Popover,
+  Stack,
+  TipSlot,
+  Tucked,
+} from '@/components/ui';
+import phone from '@/components/ui/phone.module.css';
 import { requirePageUser } from '@/lib/auth';
 import { ENGAGEMENT_LABEL } from '@/lib/engagement';
 import { getCompanyLogos } from '@/modules/companies';
@@ -29,7 +39,6 @@ import {
   MatchesComputing,
   MatchRow,
   matchStyles,
-  MoreMenu,
   WidenButton,
 } from '@/modules/matching/components';
 import { filtersToQuery, formatDay } from '@/modules/matching/format';
@@ -252,7 +261,7 @@ export default async function MatchesPage({
 
   return (
     <MatchActionsProvider>
-      <Stack>
+      <Stack className={phone.sections}>
         <JobsHead
           current="for-you"
           subtitle={<span className={styles.wantsWide}>{wanted}</span>}
@@ -348,16 +357,22 @@ export default async function MatchesPage({
               </nav>
             ) : null}
             {leaveOut.length > 0 && (filters.view === 'fits' || filters.view === 'outside') ? (
-              <p className={styles.elsewhere}>
+              <p className={`${styles.elsewhere} ${phone.wide}`}>
                 Jobs you applied to are in <Link href="/tracker">Applications</Link>.
               </p>
             ) : null}
-            <div className={styles.wantsPhone}>
-              <h2>You are looking for</h2>
-              {wanted}
-            </div>
+            <Link href="/preferences" className={styles.wantsPhone}>
+              <Icon name="sliders" />
+              <span>
+                <b>Preferences</b>
+                <span>
+                  {firstFew(wants.roleTitles, 1) || 'Any role'} in {firstFew(places, 1) || 'India'}
+                </span>
+              </span>
+              <Icon name="next" size="sm" />
+            </Link>
             <div className={styles.foot}>
-              <p>
+              <p className={phone.wide}>
                 {readiness.lastSyncAt
                   ? `Job boards last read ${formatDay(readiness.lastSyncAt)}.`
                   : 'No company job board has been read yet.'}
@@ -383,13 +398,10 @@ export default async function MatchesPage({
   );
 }
 
-/**
- * Jobs that no board gave us: one they found themselves, or a company that posted none. Two
- * buttons where there is room, and one "+" with both behind it on a phone.
- */
+/** Jobs that no board gave us: one they found themselves, or a company that posted none. */
 function WaysIn() {
-  const ways = (
-    <>
+  return (
+    <Tucked icon="plus" label="Add a job or write to a company">
       <ButtonLink href="/matches/add">
         <Icon name="plus" size="sm" />
         Add a job
@@ -398,17 +410,7 @@ function WaysIn() {
         <Icon name="edit" size="sm" />
         Write to a company
       </ButtonLink>
-    </>
-  );
-  return (
-    <>
-      <div className={styles.waysWide}>{ways}</div>
-      <div className={styles.waysPhone}>
-        <MoreMenu icon="plus" label="Add a job or write to a company">
-          {ways}
-        </MoreMenu>
-      </div>
-    </>
+    </Tucked>
   );
 }
 

@@ -6,13 +6,6 @@
   flex-wrap: wrap;
   gap: 0 12px;
 }
-.waysWide {
-  display: flex;
-  gap: 8px;
-}
-.waysPhone {
-  display: none;
-}
 .elsewhere {
   font: var(--t-meta);
   color: var(--mute);
@@ -507,10 +500,13 @@
   }
   /* One line: which jobs, and two icons. The field takes a line of its own once asked for. */
   .toolbar {
-    margin-block: -8px;
+    margin-inline: calc(-1 * var(--gutter));
+    margin-top: -8px;
+    padding: 4px 8px 4px 16px;
+    background: var(--surface);
   }
   .toolbar .bar {
-    gap: 8px;
+    gap: 0;
   }
   .bar > nav {
     display: none;
@@ -545,10 +541,9 @@
     flex: none;
     pointer-events: none;
   }
-  .waysPhone button[aria-expanded],
   .bar > :is(.finder, .filters) {
     border-color: transparent;
-    background: var(--sunken);
+    background: none;
     box-shadow: none;
   }
   .filters {
@@ -566,12 +561,13 @@
   }
   .setCount {
     position: absolute;
-    top: -6px;
-    right: -6px;
+    top: 0;
+    right: 0;
   }
   .search {
     order: 1;
-    flex: 0 0 100%;
+    flex: 0 0 calc(100% - 8px);
+    margin-bottom: 8px;
   }
   .search:not([data-open]) {
     display: none;
@@ -649,35 +645,50 @@
 }
 
 @media (max-width: 640px) {
-  .waysWide {
-    display: none;
+  .listSide {
+    gap: 8px;
   }
-  .waysPhone {
-    display: block;
-  }
-  /* The menu hangs from its own button, not across the page as the one of a job does. */
-  div.waysPhone > div {
-    position: relative;
-  }
-  div.waysPhone > div > div:last-child {
-    left: auto;
-    right: 0;
-    width: 240px;
-  }
-  div.waysPhone > div > div:last-child a {
-    border-color: transparent;
-    box-shadow: none;
-  }
-  /* What they asked for comes after the jobs it brought. */
+  /* What they asked for comes after the jobs it brought, as a line that opens it. */
   .wantsWide {
     display: none;
   }
   .wantsPhone {
     display: grid;
-    gap: 4px;
-    padding: 16px;
-    border-radius: var(--r-lg);
-    background: var(--sunken);
-    color: var(--ink2);
+    grid-template-columns: 24px minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 12px;
+    min-height: 56px;
+    margin-inline: calc(-1 * var(--gutter));
+    padding: 8px 16px;
+    background: var(--surface);
+    color: var(--mute);
+  }
+  .wantsPhone > span {
+    display: flex;
+    justify-content: space-between;
+    gap: 16px;
+    min-width: 0;
+    font: var(--t-body);
+  }
+  .wantsPhone b {
+    font: var(--t-row);
+    color: var(--ink);
+  }
+  .wantsPhone > span > span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .foot {
+    justify-content: center;
+  }
+  .missed {
+    margin-inline: calc(-1 * var(--gutter));
+    border: 0;
+    border-radius: 0;
+  }
+  .missed details > ol {
+    margin: 0;
+    padding: 0;
   }
 }

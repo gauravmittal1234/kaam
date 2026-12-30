@@ -29,6 +29,11 @@
 .ask > [role='alert'] {
   grid-column: 2 / -1;
 }
+@media (max-width: 640px) {
+  .ask {
+    border-radius: 0;
+  }
+}
 .card {
   scroll-margin-top: calc(var(--nav-h) + 16px);
 }

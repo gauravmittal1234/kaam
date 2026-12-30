@@ -33,10 +33,26 @@ export function MoreMenu({
   const root = useRef<HTMLDivElement>(null);
   const button = useRef<HTMLDivElement>(null);
   const panelId = useId();
+  const panel = useRef<HTMLDivElement>(null);
+
+  // On a phone a sheet from the foot, over everything else on the screen.
+  useEffect(() => {
+    const sheet = panel.current;
+    if (!isOpen || !isIconOnPhone || !sheet?.showPopover) return;
+    if (!window.matchMedia('(max-width: 640px)').matches) return;
+    sheet.showPopover();
+    return () => sheet.hidePopover();
+  }, [isOpen, isIconOnPhone]);
 
   useEffect(() => {
     if (!isOpen) return;
     const onPointer = (event: PointerEvent) => {
+      // The shade behind the sheet of a phone belongs to the sheet itself.
+      const sheet = panel.current;
+      if (event.target === sheet && sheet && event.clientY < sheet.getBoundingClientRect().top) {
+        setIsOpen(false);
+        return;
+      }
       if (!root.current?.contains(event.target as Node) && !isInDialog(event.target)) {
         setIsOpen(false);
       }
@@ -85,7 +101,14 @@ export function MoreMenu({
           )}
         </Button>
       </div>
-      <div id={panelId} className={styles.morePanel} data-more hidden={!isOpen}>
+      <div
+        ref={panel}
+        id={panelId}
+        className={styles.morePanel}
+        data-more
+        popover={isIconOnPhone ? 'manual' : undefined}
+        hidden={!isOpen}
+      >
         {children}
       </div>
     </div>

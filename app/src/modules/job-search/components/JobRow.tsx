@@ -88,7 +88,12 @@ export function JobRow({
       ))}
       status={
         job.mayBeWrittenTo ? (
-          (flag ?? (about ? <span className={styles.about}>{about}</span> : null))
+          (flag ??
+          (about ? (
+            <span className={styles.about} data-quiet>
+              {about}
+            </span>
+          ) : null))
         ) : (
           <Badge tone="amber">Company not reviewed</Badge>
         )
