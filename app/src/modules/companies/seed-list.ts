@@ -36,6 +36,8 @@ interface Entry {
   listed?: string;
   /** Private, and has publicly announced a Series C or a later round. */
   lateStage?: boolean;
+  /** The day its board was read, when not CHECKED_ON. */
+  checkedOn?: string;
 }
 
 function company(entry: Entry): BoardCompanyInput {
@@ -54,12 +56,12 @@ function company(entry: Entry): BoardCompanyInput {
       board: {
         text: `The company's public ${BOARD_NAME[provider]} job board`,
         url: BOARD_URL[provider](token),
-        checkedOn: CHECKED_ON,
+        checkedOn: entry.checkedOn ?? CHECKED_ON,
       },
       has_india_presence: {
         text: 'Its public job board listed open roles located in India',
         url: BOARD_URL[provider](token),
-        checkedOn: CHECKED_ON,
+        checkedOn: entry.checkedOn ?? CHECKED_ON,
       },
       ...(entry.industry ? { industry: { text: CURATED } } : {}),
       ...(entry.hq ? { hq_location: { text: CURATED } } : {}),
@@ -79,8 +81,75 @@ function company(entry: Entry): BoardCompanyInput {
 const SAAS: Industry = 'Software and SaaS';
 const DATA: Industry = 'AI and data';
 const FINTECH: Industry = 'Fintech';
+const CONSUMER: Industry = 'Consumer apps';
+const GAMING: Industry = 'Media and gaming';
+const HARDWARE: Industry = 'Manufacturing and hardware';
+const SERVICES: Industry = 'Consulting and services';
 
-export const COMPANY_SEED_LIST: BoardCompanyInput[] = [
+/** Added after a count of open jobs in India, board by board. Each had five or more. */
+const COUNTED_ON = '2026-12-30';
+const COUNTED: [string, string, BoardProvider, string, Industry?][] = [
+  ['Brillio', 'brillio.com', 'lever', 'brillio-2', SERVICES],
+  ['Point72', 'point72.com', 'greenhouse', 'point72'],
+  ['PubMatic', 'pubmatic.com', 'greenhouse', 'pubmatic', SAAS],
+  ['Sigmoid', 'sigmoid.com', 'greenhouse', 'sigmoid', DATA],
+  ['Anaplan', 'anaplan.com', 'greenhouse', 'anaplan', SAAS],
+  ['WPP', 'wpp.com', 'greenhouse', 'wpp', SERVICES],
+  ['Tekion', 'tekion.com', 'ashby', 'tekion', SAAS],
+  ['Payoneer', 'payoneer.com', 'greenhouse', 'payoneer', FINTECH],
+  ['Addepar', 'addepar.com', 'greenhouse', 'addepar1', FINTECH],
+  ['Zenoti', 'zenoti.com', 'greenhouse', 'zenoti', SAAS],
+  ['Entrata', 'entrata.com', 'lever', 'entrata', SAAS],
+  ['Arcesium', 'arcesium.com', 'greenhouse', 'arcesiumllc', FINTECH],
+  ['HackerRank', 'hackerrank.com', 'greenhouse', 'hackerrank', SAAS],
+  ['Onit', 'onit.com', 'lever', 'onit', SAAS],
+  ['IMC Trading', 'imc.com', 'greenhouse', 'imc'],
+  ['Astera Labs', 'asteralabs.com', 'greenhouse', 'asteralabs', HARDWARE],
+  ['AlphaSense', 'alpha-sense.com', 'greenhouse', 'alphasense', DATA],
+  ['Dun & Bradstreet', 'dnb.com', 'lever', 'dnb', DATA],
+  ['Ema', 'ema.ai', 'ashby', 'ema', DATA],
+  ['Tower Research Capital', 'tower-research.com', 'greenhouse', 'towerresearchcapital'],
+  ['Veeva', 'veeva.com', 'lever', 'veeva', SAAS],
+  ['Truecaller', 'truecaller.com', 'greenhouse', 'truecaller', CONSUMER],
+  ['Bolna', 'bolna.ai', 'ashby', 'bolna', DATA],
+  ['Couchbase', 'couchbase.com', 'greenhouse', 'couchbaseinc', DATA],
+  ['Glance', 'glance.com', 'greenhouse', 'glance', CONSUMER],
+  ['JumpCloud', 'jumpcloud.com', 'lever', 'jumpcloud', SAAS],
+  ['Sumo Logic', 'sumologic.com', 'greenhouse', 'sumologic', SAAS],
+  ['SentinelOne', 'sentinelone.com', 'greenhouse', 'sentinellabs', SAAS],
+  ['Graviton Research Capital', 'gravitontrading.com', 'greenhouse', 'gravitonresearchcapital'],
+  ['Atlys', 'atlys.com', 'ashby', 'atlys', CONSUMER],
+  ['Lyzr', 'lyzr.ai', 'ashby', 'lyzr', DATA],
+  ['JFrog', 'jfrog.com', 'greenhouse', 'jfrog', SAAS],
+  ['Glean', 'glean.com', 'greenhouse', 'gleanwork', DATA],
+  ['CommerceIQ', 'commerceiq.ai', 'greenhouse', 'commerceiq', SAAS],
+  ['Harness', 'harness.io', 'greenhouse', 'harnessinc', SAAS],
+  ['Coupa', 'coupa.com', 'lever', 'coupa', SAAS],
+  ['FloQast', 'floqast.com', 'lever', 'floqast', SAAS],
+  ['Bureau', 'bureau.id', 'ashby', 'bureau', SAAS],
+  ['Toast', 'toasttab.com', 'greenhouse', 'toast', SAAS],
+  ['AQR', 'aqr.com', 'greenhouse', 'aqr'],
+  ['Anthropic', 'anthropic.com', 'greenhouse', 'anthropic', DATA],
+  ['Yext', 'yext.com', 'greenhouse', 'yext', SAAS],
+  ['6sense', '6sense.com', 'greenhouse', '6sense', SAAS],
+  ['WorldQuant', 'worldquant.com', 'greenhouse', 'worldquant'],
+  ['Coinbase', 'coinbase.com', 'greenhouse', 'coinbase', FINTECH],
+  ['Scopely', 'scopely.com', 'greenhouse', 'scopely', GAMING],
+  ['FamApp', 'famapp.in', 'lever', 'fampay', FINTECH],
+  ['Zuora', 'zuora.com', 'greenhouse', 'zuora', SAAS],
+  ['Commvault', 'commvault.com', 'greenhouse', 'commvault', SAAS],
+  ['Cerebras', 'cerebras.ai', 'ashby', 'cerebras', HARDWARE],
+  ['SingleStore', 'singlestore.com', 'greenhouse', 'singlestore', DATA],
+  ['Sophos', 'sophos.com', 'ashby', 'sophos', SAAS],
+  ['Guidepoint', 'guidepoint.com', 'greenhouse', 'guidepoint', SERVICES],
+  ['SigNoz', 'signoz.io', 'ashby', 'signoz', SAAS],
+  ['ZoomInfo', 'zoominfo.com', 'greenhouse', 'zoominfo', DATA],
+  ['SpotDraft', 'spotdraft.com', 'ashby', 'spotdraft', SAAS],
+  ['Samsara', 'samsara.com', 'greenhouse', 'samsara', SAAS],
+  ['Headout', 'headout.com', 'ashby', 'headout', CONSUMER],
+];
+
+const FIRST: Entry[] = [
   // Greenhouse
   {
     name: 'Okta',
@@ -328,4 +397,15 @@ export const COMPANY_SEED_LIST: BoardCompanyInput[] = [
     industry: DATA,
     lateStage: true,
   },
-].map((entry) => company(entry as Entry));
+];
+
+export const COMPANY_SEED_LIST: BoardCompanyInput[] = [
+  ...FIRST,
+  ...COUNTED.map(([name, domain, provider, token, industry]): Entry => ({
+    name,
+    domain,
+    board: [provider, token],
+    ...(industry ? { industry } : {}),
+    checkedOn: COUNTED_ON,
+  })),
+].map(company);

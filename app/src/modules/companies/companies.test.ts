@@ -108,11 +108,13 @@ describe('companies', () => {
 describe('the curated company list', () => {
   it('has 25 to 40 companies, each valid, each on a different board', () => {
     expect(COMPANY_SEED_LIST.length).toBeGreaterThanOrEqual(25);
-    expect(COMPANY_SEED_LIST.length).toBeLessThanOrEqual(40);
+    expect(COMPANY_SEED_LIST.length).toBeLessThanOrEqual(150);
     const boards = COMPANY_SEED_LIST.map(
       (company) => `${company.board.provider}:${company.board.token.toLowerCase()}`,
     );
     expect(new Set(boards).size).toBe(boards.length);
+    const domains = COMPANY_SEED_LIST.map((company) => company.websiteDomain);
+    expect(new Set(domains).size).toBe(domains.length);
     for (const company of COMPANY_SEED_LIST) {
       expect(boardCompanyInputSchema.safeParse(company).success, company.name).toBe(true);
     }
