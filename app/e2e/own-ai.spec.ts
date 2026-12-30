@@ -123,7 +123,11 @@ test('a candidate has their own AI write the pitch by copy and paste, and has on
   await expect(page.getByTestId('email-body')).not.toContainText('team of 40');
   // Who wrote it, and what our check can and cannot tell.
   await expect(page.getByTestId('doc-email')).toContainText('Written by your AI');
-  await expect(page.getByTestId('own-ai-note')).toBeVisible();
+  // It says that the draft came, in the page: nothing lies over the words or the send bar.
+  const news = page.getByTestId('own-ai-note').getByTestId('draft-news');
+  await expect(news).toHaveText('Your draft is in.');
+  await expect(news).toBeInViewport();
+  await expect(page.locator('[role="status"]', { hasText: 'Your draft is in' })).toHaveCount(0);
   await expect(page.getByTestId('send-to')).toBeEnabled();
   await expectNoSidewaysScroll(page);
 

@@ -15,6 +15,7 @@ function WriterFields({
   onChange,
   rolishOff,
   rolishNote,
+  ownNote,
   isBusy,
 }: {
   legend: string;
@@ -24,6 +25,8 @@ function WriterFields({
   rolishOff?: string | null;
   /** Under Rolish, such as how many drafts are left. */
   rolishNote?: ReactNode;
+  /** Under their own AI: whether it uses up what they have. */
+  ownNote: string | null;
   isBusy?: boolean;
 }) {
   const options = [
@@ -37,7 +40,7 @@ function WriterFields({
       writer: 'own_ai',
       name: 'My own AI',
       text: 'Claude, ChatGPT, Gemini or another. We give it a brief, it writes, and we check what comes back.',
-      note: 'Does not use up your drafts here.',
+      note: ownNote,
     },
   ] as const;
   return (
@@ -70,6 +73,7 @@ export function StartWriting({
   chosen,
   rolishOff,
   rolishNote,
+  ownNote,
   children,
 }: {
   roleId: number;
@@ -77,6 +81,7 @@ export function StartWriting({
   chosen: Writer;
   rolishOff: string | null;
   rolishNote?: ReactNode;
+  ownNote: string | null;
   /** Beside the button. */
   children?: ReactNode;
 }) {
@@ -92,6 +97,7 @@ export function StartWriting({
         onChange={setWriter}
         rolishOff={rolishOff}
         rolishNote={rolishNote}
+        ownNote={ownNote}
         isBusy={pending}
       />
       <div className={styles.go}>
@@ -115,7 +121,15 @@ export function StartWriting({
 }
 
 /** The setting: for every new draft, until it is changed. A single job can still differ. */
-export function WriterSetting({ chosen, rolishOff }: { chosen: Writer; rolishOff: string | null }) {
+export function WriterSetting({
+  chosen,
+  rolishOff,
+  ownNote,
+}: {
+  chosen: Writer;
+  rolishOff: string | null;
+  ownNote: string | null;
+}) {
   const { pending, error, run } = useRun();
   const toast = useToast();
   // Shows the choice at once; goes back to what is saved if the server refuses it.
@@ -126,6 +140,7 @@ export function WriterSetting({ chosen, rolishOff }: { chosen: Writer; rolishOff
         legend="Who writes your drafts"
         value={writer}
         rolishOff={rolishOff}
+        ownNote={ownNote}
         isBusy={pending}
         onChange={(next) => {
           setWriter(next);

@@ -45,13 +45,18 @@ Claude Code may introduce itself with a page on claude.ai. Rolish then reads tha
 
 To clean up afterwards: `claude mcp remove rolish`.
 
-## Have it write a pitch
+## Have it write a pitch: ten lines, by copy and paste
 
-1. In Rolish, start a pitch and choose "My own AI". It says "Ready for your AI to write".
-2. Ask the assistant: "Write the pitch that is waiting for you on Rolish."
-3. It reads the brief, saves the draft, and repairs the sentences Rolish refuses. The page moves on by itself to "Needs your review".
-4. Write down how many sentences were refused the first time, and which. The rules are to be tuned on that.
-5. Do the same once by copy and paste, with a free ChatGPT and a free Gemini chat.
+1. In Rolish, open a job you like, press "Start pitch", choose "My own AI", then "Get it ready for my AI".
+2. When it says "Ready for your AI to write", press "Copy the brief".
+3. Open a new chat on claude.ai, paste the brief and send it.
+4. Copy the whole answer, paste it into the box in Rolish and press "Check it and make my draft".
+5. If it lists things to fix, press "Copy what to fix", paste that in the same chat, and bring the new answer back.
+6. Note how many sentences were refused the first time, and which ones were true all the same.
+7. Read the email, the case study and the resume. Note what you would not send.
+8. Do lines 1 to 5 again with another job, in a new chat on chatgpt.com.
+9. Note the same for ChatGPT, and which of the two you would send.
+10. Send both notes to us. Nothing goes to a company unless you press send.
 
 ## Codex
 

@@ -88,11 +88,10 @@ export function OwnWriting(props: OwnWritingProps) {
   const problems = unread.length > 0 ? unread : props.problems;
   const [hasPasted, setPasted] = useState(false);
   const { arrive } = useWorkspace();
-  const toast = useToast();
   usePitchStatus(
     pitchId,
     (polled) => {
-      if (polled.status === 'needs_review') arrive();
+      if (polled.status === 'needs_review') arrive('Your draft is in.');
       return polled.status !== 'drafting' || polled.stage !== 'waiting' || polled.heldAt !== heldAt;
     },
     { everyMs: LOOK_EVERY_MS, since: heldAt ?? 0 },
@@ -107,8 +106,7 @@ export function OwnWriting(props: OwnWritingProps) {
     setUnread(result.isSaved || result.isHeld ? [] : result.problems);
     setPasted(true);
     if (!result.isSaved) return;
-    arrive();
-    toast('Your draft is in. Read it before it goes anywhere.');
+    arrive('Your draft is in.');
   };
   const paste = (
     <form
@@ -272,7 +270,6 @@ function Refused({
     if (takesFocus) title.current?.focus();
   }, [takesFocus, problems]);
   const { pending, error, run } = useRun();
-  const toast = useToast();
   const { arrive } = useWorkspace();
   // About the form of the answer, there is no sentence to leave out.
   const canLeaveOut = problems.every((problem) => problem.sentence !== null);
@@ -318,8 +315,7 @@ function Refused({
                 () => keepTheRestAction(pitchId),
                 ({ isSaved }) => {
                   if (!isSaved) return;
-                  arrive();
-                  toast('Your draft is in, without those sentences.');
+                  arrive('Your draft is in, without those sentences.');
                 },
               )
             }

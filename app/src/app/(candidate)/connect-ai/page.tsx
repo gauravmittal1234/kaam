@@ -11,8 +11,9 @@ import {
 } from '@/modules/assistant';
 import { ActivityCard, ConnectedApps, LevelsCard, SetupCard } from '@/modules/assistant/components';
 import { Card, CardBody } from '@/components/ui';
-import { getWriterChoice, isPitchDraftingOn } from '@/modules/pitch';
+import { getWriterChoice, isPitchDraftingOn, ownAiNote } from '@/modules/pitch';
 import { WriterSetting } from '@/modules/pitch/components';
+import { getAllowance } from '@/modules/plans';
 
 export const metadata: Metadata = { title: 'Connect your AI' };
 export const dynamic = 'force-dynamic';
@@ -20,10 +21,11 @@ export const dynamic = 'force-dynamic';
 /** Connect an AI assistant to Rolish, see what it did, and disconnect it. */
 export default async function ConnectAiPage() {
   const user = await requirePageUser('candidate');
-  const [connections, activity, writer] = await Promise.all([
+  const [connections, activity, writer, allowance] = await Promise.all([
     listConnections(user.id),
     listActivity(user.id),
     getWriterChoice(user.id),
+    getAllowance({ userId: user.id }, 'pitch'),
   ]);
   const setup = (
     <SetupCard
@@ -47,6 +49,7 @@ export default async function ConnectAiPage() {
           <WriterSetting
             chosen={writer}
             rolishOff={isPitchDraftingOn() ? null : 'Switched off right now.'}
+            ownNote={ownAiNote(allowance)}
           />
         </CardBody>
       </Card>

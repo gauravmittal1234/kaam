@@ -740,6 +740,10 @@
   overflow: clip;
 }
 /* Finished while they watched: the letter comes in a paragraph at a time. */
+/* What just happened, first in the note above the draft. */
+.news {
+  outline: none;
+}
 .page[data-arrived] .mail > *,
 .page[data-arrived] .mail .prose > * {
   animation: arrive 480ms var(--ease) backwards;

@@ -77,6 +77,7 @@ import {
   SENDING_ID,
   Steps,
   type SidePanel,
+  ArrivedNews,
 } from './Workspace';
 import { isShownOnPage } from '../shown-sources';
 import styles from './pitch.module.css';
@@ -656,6 +657,7 @@ function Documents({
         <p className={`${styles.notice} ${styles.info}`} role="note" data-testid="own-ai-note">
           <Icon name="info" size="sm" />
           <span>
+            <ArrivedNews />
             Your own AI wrote this. A program looked for the quote behind each fact. It cannot judge
             meaning, and it marks what it was unsure of as not checked. Read it closely.
           </span>

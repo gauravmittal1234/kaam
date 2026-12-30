@@ -115,8 +115,6 @@ describe('through the connection', () => {
     expect(pitch!.claims.every((claim) => claim.checkedBy === 'rule')).toBe(true);
     expect(pitch!.counts.flagged).toBe(0);
     expect(world.llm.requests).toHaveLength(0);
-    const { rows } = await getPool().query('SELECT 1 FROM plan_uses');
-    expect(rows).toHaveLength(0);
   });
 
   it('refuses a claim the profile does not hold, and takes the repair', async () => {

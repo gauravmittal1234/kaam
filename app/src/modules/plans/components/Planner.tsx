@@ -36,6 +36,8 @@ interface PlannerProps {
   isTest: boolean;
   taxLine: string | null;
   refundLine: string;
+  /** What else a pass changes, in one sentence. */
+  passNote: string | null;
   buy: BuyAction;
   now: Date;
   /** When the pass they have now ends: another one follows it. */
@@ -105,7 +107,10 @@ export function Planner(props: PlannerProps) {
             ) : (
               <p className={choose.later}>Not on sale yet</p>
             )}
-            <p className={choose.once}>Use them on any of the {plan.days} days. It never renews.</p>
+            <p className={choose.once}>
+              Use them on any of the {plan.days} days. It never renews.
+              {props.passNote ? ` ${props.passNote}` : ''}
+            </p>
           </section>
         ))}
       </div>

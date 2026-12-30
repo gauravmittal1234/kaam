@@ -37,7 +37,9 @@ interface WorkspaceState {
   files: { kind: DocKind; isOpened: boolean | null }[];
   /** The draft was finished while they watched. */
   hasArrived: boolean;
-  arrive: () => void;
+  /** With what to say about it at the head of the draft, if anything. */
+  arrive: (news?: string) => void;
+  news: string | null;
 }
 
 const WorkspaceContext = createContext<WorkspaceState>({
@@ -53,6 +55,7 @@ const WorkspaceContext = createContext<WorkspaceState>({
   files: [],
   hasArrived: false,
   arrive: () => undefined,
+  news: null,
 });
 
 export const useWorkspace = () => useContext(WorkspaceContext);
@@ -137,7 +140,12 @@ export function PitchWorkspace({
     },
     [setOpen],
   );
-  const arrive = useCallback(() => setHasArrived(true), []);
+  const [news, setNews] = useState<string | null>(null);
+  const arrive = useCallback((text?: string) => {
+    setHasArrived(true);
+    // The page also finds out by itself that the draft is there: what was said first stays.
+    if (text) setNews((said) => said ?? text);
+  }, []);
   const value: WorkspaceState = {
     open,
     setOpen,
@@ -217,6 +225,24 @@ export function MoreAbout({ panels, children }: { panels: SidePanel[]; children?
       ))}
     </div>
   );
+}
+
+/**
+ * First in the note above a draft that came in while they watched. In the page and not over it: on a
+ * phone the notice at the foot would lie on the words that are to be read. The keyboard goes to it,
+ * because what they pressed is gone.
+ */
+export function ArrivedNews() {
+  const { news } = useWorkspace();
+  const place = useRef<HTMLElement>(null);
+  useEffect(() => {
+    if (news) place.current?.focus();
+  }, [news]);
+  return news ? (
+    <b ref={place} tabIndex={-1} className={styles.news} data-testid="draft-news">
+      {news}{' '}
+    </b>
+  ) : null;
 }
 
 /** The three steps, one under the other. */

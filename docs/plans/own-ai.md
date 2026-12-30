@@ -66,10 +66,21 @@ From `modules/plans/plans.ts`, estimates at ₹100 to the dollar: a pitch costs 
 With the person's own AI it costs **₹0** in AI. We still read the company's website, which is free, and
 may look for people to write to, which has its own monthly limit.
 
-**Proposal: free on every plan, and not counted.** There is no AI cost to recover, it helps people who
-cannot pay, and it brings the ones who use AI most. The fair-use limits stay: 10 pitches a day in all,
-40 saves a day, and the call limits of the connection. The rule stands in one place,
-`countsAgainstPlan` in `modules/pitch/own/writer.ts`. The founder decides before plans open.
+Does such a pitch use up one of the person's pitches? It is a setting, `OWN_AI_PITCHES_COUNT`, and the
+founder chooses before plans open:
+
+| Value | Without a pass | With a pass | For and against |
+| --- | --- | --- | --- |
+| `never` | Not counted | Not counted | Helps people who cannot pay. Gives those who use AI most no reason to buy |
+| `without_pass` (now) | Counts as one of the 5 free ones | Not counted | A clear reason to buy, at no AI cost to us. Free people get no more than today |
+| `always` | Counts | Counts | Simplest to explain. The person does the work and gains nothing |
+
+The fair-use limits stay in each case: 10 pitches a day in all, 40 saves a day, and the call limits of the
+connection. A pitch is counted once, whoever writes it in the end. People who joined before plans open
+have no monthly limit, so nothing changes for them. The rule stands in one place, `countsAgainstPlan` in
+`modules/pitch/own/writer.ts`, and the plan pages, the limit note, "Connect your AI" and the first step of
+a pitch all say what the setting says. A pass used only for such pitches still counts as unused, so it can
+be refunded in full within 7 days.
 
 ## What else can be written this way
 

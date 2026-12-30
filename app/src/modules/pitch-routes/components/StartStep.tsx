@@ -76,19 +76,25 @@ export function StartStep({
   chosen,
   looksForPeople,
   left,
+  ownNote,
+  canOwn,
   usedUp,
 }: {
   role: Role;
   route: PitchRoute;
   /** People the candidate knows at the company. */
   knownCount: number;
-  /** Rolish can write it. Their own AI always can. */
+  /** Rolish can write it. */
   canDraft: boolean;
   /** Who writes their drafts, as they set it. */
   chosen: Writer;
   looksForPeople: boolean;
   /** How many more they can start, where that is counted. */
   left?: ReactNode;
+  /** Whether a pitch by their own AI uses one up. */
+  ownNote: string | null;
+  /** Their own AI can write it: it is not counted, or there is one left. */
+  canOwn: boolean;
   /** Shown first when Rolish has written all it may for now. */
   usedUp?: ReactNode;
 }) {
@@ -156,7 +162,7 @@ export function StartStep({
               <p>{text}</p>
             </div>
           </section>
-          {route.kind === 'closed' ? null : (
+          {route.kind === 'closed' || (usedUp && !canOwn) ? null : (
             <div className={styles.go}>
               <StartWriting
                 roleId={role.id}
@@ -169,6 +175,7 @@ export function StartStep({
                     : 'Switched off right now. Nothing is wrong on your side.'
                 }
                 rolishNote={left}
+                ownNote={ownNote}
               >
                 <p>
                   {isWaiting ? 'It waits here until then. ' : ''}Nothing is sent until you have read

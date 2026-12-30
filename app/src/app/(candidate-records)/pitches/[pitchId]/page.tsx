@@ -22,13 +22,12 @@ import {
 } from '@/modules/outreach/components';
 import { getPayView } from '@/modules/pay';
 import { PayCard } from '@/modules/pay/components';
-import { getAllowance } from '@/modules/plans';
 import { listConnections } from '@/modules/assistant';
 import {
   getOwnBrief,
   getOwnProblems,
   getPitch,
-  isPitchDraftingOn,
+  mayRolishTakeOver,
   type PitchView,
   type RecipientView,
 } from '@/modules/pitch';
@@ -73,10 +72,10 @@ async function ownWritingFor(userId: number, pitch: PitchView) {
     throw error;
   });
   if (typeof brief === 'string') return <p role="alert">{brief}</p>;
-  const [held, connections, allowance] = await Promise.all([
+  const [held, connections, canRolish] = await Promise.all([
     getOwnProblems(userId, pitch.id),
     listConnections(userId),
-    getAllowance({ userId }, 'pitch'),
+    mayRolishTakeOver(userId, pitch.id),
   ]);
   const { sources } = brief.brief;
   return (
@@ -90,7 +89,7 @@ async function ownWritingFor(userId: number, pitch: PitchView) {
       heldAt={held?.updatedAt.getTime() ?? null}
       apps={[...new Set(connections.filter((one) => one.canDraft).map((one) => one.name))]}
       isReadOnly={connections.length > 0}
-      canRolish={isPitchDraftingOn() && allowance.isAllowed}
+      canRolish={canRolish}
       hasEarlier={pitch.documents !== null}
     />
   );

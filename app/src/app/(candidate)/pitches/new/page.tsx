@@ -8,6 +8,9 @@ import {
   getWriterChoice,
   isFinderOn,
   isPitchDraftingOn,
+  mayOwnAiStart,
+  ownAiAtLimit,
+  ownAiNote,
 } from '@/modules/pitch';
 import { getAllowance } from '@/modules/plans';
 import { LimitNote, PassLine } from '@/modules/plans/components';
@@ -51,9 +54,16 @@ export default async function NewPitchPage({
       chosen={chosen}
       looksForPeople={isFinderOn()}
       left={<PassLine allowance={allowance} back={here} />}
+      ownNote={ownAiNote(allowance)}
+      canOwn={mayOwnAiStart(allowance)}
       usedUp={
         allowance.isAllowed ? null : (
-          <LimitNote allowance={allowance} owner={{ userId: user.id }} back={here} />
+          <LimitNote
+            allowance={allowance}
+            owner={{ userId: user.id }}
+            back={here}
+            also={ownAiAtLimit(allowance)}
+          />
         )
       }
     />

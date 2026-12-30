@@ -13,7 +13,7 @@ import { enqueue } from '@/lib/jobs/queue';
 import { NOTHING_SHARED, type SharedFacts } from '@/lib/shared-facts';
 import { lockCompanyStanding } from '@/modules/companies';
 import { getMatchOrScore } from '@/modules/matching';
-import { takeOne } from '@/modules/plans';
+import { getAllowance, takeOne, wasCounted } from '@/modules/plans';
 import { getConfirmedProfile, getVoiceIntro } from '@/modules/profile';
 import { getRole } from '@/modules/roles';
 import { storedTopicsSchema } from '@/modules/study';
@@ -52,7 +52,7 @@ import {
   updatePitch,
   type PitchRow,
 } from './queries';
-import { countsAgainstPlan, getWriterChoice } from './own/writer';
+import { countsAgainstPlan, getWriterChoice, ownAiAtLimit } from './own/writer';
 import { dropHeldDraft, loadHeldDraft } from './own/store';
 import { lookBackFrom, mailboxOf, notYet, notYetText } from './limits';
 import {
@@ -127,7 +127,15 @@ export { whatToFixText } from './own/fix';
 export { messageBrief } from './own/message-brief';
 export { runPitchPrepare } from './own/prepare';
 export { MAX_OWN_CHARS, type OwnProblem } from './own/shape';
-export { countsAgainstPlan, getWriterChoice, rolishWritesFor, setWriterChoice } from './own/writer';
+export {
+  countsAgainstPlan,
+  getWriterChoice,
+  mayOwnAiStart,
+  ownAiAtLimit,
+  ownAiNote,
+  rolishWritesFor,
+  setWriterChoice,
+} from './own/writer';
 export { writeCheckedParagraphs, type CheckedParagraphs } from './message';
 export {
   PitchFailure,
@@ -236,13 +244,30 @@ function assertCanWrite(writer: Writer): void {
   }
 }
 
-/** The draft counts against the plan, once for each pitch, unless their own AI writes it. */
+/** What a pitch is called where uses are counted. */
+const planReference = (pitchId: number): string => `pitch:${pitchId}`;
+
+/** Can Rolish write a pitch that waits for the person's own AI, by the plan they have? */
+export async function mayRolishTakeOver(userId: number, pitchId: number): Promise<boolean> {
+  if (!isPitchDraftingOn()) return false;
+  const owner = { userId };
+  return (
+    (await getAllowance(owner, 'pitch')).isAllowed ||
+    (await wasCounted(owner, 'pitch', planReference(pitchId)))
+  );
+}
+
+/** The draft counts against the plan, once for each pitch. By their own AI: `countsAgainstPlan`. */
 async function countDraft(
   tx: DbOrTx,
   { id, userId, writer }: Pick<PitchRow, 'id' | 'userId' | 'writer'>,
   now: Date,
 ): Promise<void> {
-  if (countsAgainstPlan(writer)) await takeOne(tx, { userId }, 'pitch', `pitch:${id}`, { now });
+  await takeOne(tx, { userId }, 'pitch', planReference(id), {
+    now,
+    isCounted: (allowance) => countsAgainstPlan(writer, allowance),
+    also: ownAiAtLimit,
+  });
 }
 
 /** Note the work and return how to hand it to the worker once this is all saved. */
