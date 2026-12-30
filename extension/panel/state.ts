@@ -9,9 +9,15 @@ import {
   type Relation,
   type TodayResponse,
 } from './contract';
+import type { ApplyList } from './apply/api';
+import type { RunnerSite } from './apply/contract';
+import type { Place } from './apply/sites';
+import type { Past, Pause, Restore, Restored, Run } from './apply/state';
 import type { Visit } from './visit';
 
-export type Tab = 'page' | 'today' | 'answers';
+export type Tab = 'page' | 'today' | 'answers' | 'apply';
+/** Where the connection to Rolish is kept, on this computer. */
+export const ACCOUNT_KEY = 'account';
 export interface Account {
   token: string;
   label: string;
@@ -27,6 +33,24 @@ export interface Writing {
 export interface Problem {
   text: string;
   again: (() => void) | null;
+}
+
+/** What the runner is doing, as it wrote it down, and what Rolish has in line. */
+export interface Applying {
+  run: Run | null;
+  /** A resume that goes on their profile now, and how the last one went. */
+  restore: Restore | null;
+  restored: Restored | null;
+  past: Past[];
+  pause: Pause;
+  /** The sites that Chrome lets this browser open. */
+  allowed: RunnerSite[];
+  /** What waits, and which sites are on. Null: Rolish has not said it. */
+  list: ApplyList | null;
+  /** When it said so. What ended here after that is newer. */
+  listAt: number;
+  /** Asked whether these went through, they said not yet. */
+  notYet: number[];
 }
 
 /** Everything the panel shows. It lives in memory only; the account alone is kept. */
@@ -57,6 +81,7 @@ export interface State {
   answers: AnswersResponse | null;
   answersFor: number | null;
   pay: { label: string; value: string }[] | null;
+  apply: Applying;
   /** The name of the action that is running. */
   busy: string | null;
   problem: Problem | null;
@@ -128,6 +153,17 @@ export const newState = (): State => ({
   answers: null,
   answersFor: null,
   pay: null,
+  apply: {
+    run: null,
+    restore: null,
+    restored: null,
+    past: [],
+    pause: null,
+    allowed: [],
+    list: null,
+    listAt: 0,
+    notYet: [],
+  },
   busy: null,
   problem: null,
   copied: null,
@@ -167,4 +203,13 @@ export interface Panel {
   loadAnswers: (roleId: number | null) => void;
   showPay: () => void;
   downloadResume: () => void;
+  /** Chrome asks its own question, for these sites alone. */
+  allowPlace: (place: Pick<Place, 'name' | 'sites'>) => void;
+  askRolish: () => void;
+  /** "Did it go through?" */
+  wentThrough: (job: { id: number; site: RunnerSite; title: string; company: string }) => void;
+  notYet: (id: number) => void;
+  stopApplying: () => void;
+  goOnApplying: () => void;
+  showTab: (tabId: number) => void;
 }

@@ -82,8 +82,9 @@ export class PanelApi {
     return this.post(path, body, jobViewSchema);
   }
 
-  private async send(path: string, body: unknown, needsToken: boolean): Promise<Response> {
-    const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+  /** Without a body it is a GET. */
+  protected async send(path: string, body: unknown, needsToken: boolean): Promise<Response> {
+    const headers: Record<string, string> = body ? { 'Content-Type': 'application/json' } : {};
     if (needsToken) {
       const token = await this.getToken();
       if (!token) throw new PanelApiError('unauthorised', 'Connect this browser to Rolish first.');
@@ -91,9 +92,9 @@ export class PanelApi {
     }
     try {
       return await this.fetchFn(`${this.origin}${path}`, {
-        method: 'POST',
+        method: body ? 'POST' : 'GET',
         headers,
-        body: JSON.stringify(body),
+        ...(body ? { body: JSON.stringify(body) } : {}),
         credentials: 'omit',
         redirect: 'error',
         cache: 'no-store',
@@ -104,14 +105,14 @@ export class PanelApi {
     }
   }
 
-  private async refusal(response: Response): Promise<PanelApiError> {
+  protected async refusal(response: Response): Promise<PanelApiError> {
     const refusal = errorResponseSchema.safeParse(await response.json().catch(() => undefined));
     return refusal.success
       ? new PanelApiError(refusal.data.error.code, refusal.data.error.message)
       : new PanelApiError('bad_response', 'Rolish did not answer properly. Try again.');
   }
 
-  private async post<T>(
+  protected async post<T>(
     path: string,
     body: unknown,
     schema: z.ZodType<T>,

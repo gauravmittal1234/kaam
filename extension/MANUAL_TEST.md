@@ -1,3 +1,38 @@
+# First try on Naukri
+
+**Nobody has done this on the real Naukri yet.** It takes about 20 minutes, in Chrome on your computer. Rolish on app.rolish.in must already have this version.
+
+Naukri could limit or close an account that uses tools like this one. **Only steps 7 and 9 send something to a real employer.** Up to step 6 nobody receives anything, and you can stop at any time.
+
+1. **Load it.** In a terminal, in the `extension` folder, run `npm ci && npm run build:panel:live`. In Chrome open `chrome://extensions`, turn on "Developer mode" at the top right, press "Load unpacked" and choose the folder `extension/dist-panel-live`.
+   _You see:_ a card "Rolish: save and follow jobs". _Sent:_ nothing.
+2. **Connect it.** On app.rolish.in open "Ready to apply" and press "Connect Chrome" to get a code. Press the puzzle icon beside Chrome's address bar, then Rolish, and type the code.
+   _You see:_ your name at the top of the panel. _Sent:_ nothing.
+3. **Keep your own resume.** Sign in to Naukri and download the resume that is on your profile now. In Rolish open "Job sites", then "Naukri". Choose "Update my Naukri resume before each application", then "The file I use on Naukri now", and give it that file. Press "Allow".
+   _You see:_ "On" beside Naukri. _Sent:_ nothing.
+4. **Let Chrome open Naukri.** In the panel open "Apply". Press "Allow in Chrome" beside Naukri and say yes to Chrome.
+   _You see:_ "Ready. You send the first one." _Sent:_ nothing.
+5. **The resume alone.** In Rolish, at Naukri, press "Update my Naukri resume now". Go back to the panel and wait.
+   _You see:_ your Naukri profile opens by itself. A sign at the top says "Rolish is updating your resume here", then "Your resume is updated". Your profile shows a file with your name and today's date. _Sent:_ nothing.
+6. **And back.** In Rolish press "Put my usual one back". Go back to the panel and wait.
+   _You see:_ the profile opens again, and the sign says "Your usual resume is back". Is the file name yours? If not, put your own file there by hand and stop here. _Sent:_ nothing.
+7. **One application, which you send.** In Rolish get one Naukri job ready that you really want. On Naukri it must say "Apply", not "Apply on company site". Press "Apply for me" and go back to the panel. Your profile opens first, then the job. Wait for the sign "Press Apply yourself, Rolish does the rest", and press "Apply". Answer what Naukri still asks.
+   _You see:_ "Applied" in the panel. **_Sent: one real application._**
+8. **Look.** After a minute open your Naukri profile, then your applications there.
+   _You see:_ your usual resume is back, and the job is there once. Which resume does Naukri show for that application: the one for the job, or your usual one? Write it down for us. _Sent:_ nothing.
+9. **A second one, which Rolish sends.** Do step 7 again with another job that you really want. This time do not press "Apply".
+   _You see:_ Rolish presses it once, by itself. Then "Applied". **_Sent: one real application._**
+10. **The end.** Wait until the panel says "Your usual resume is back on Naukri." Look at your profile once more. To stop using it, press "Turn off" at Naukri in Rolish.
+    _You see:_ your usual resume, with today's date. _Sent:_ nothing.
+
+**If it stops,** that is what it should do when a page is not as expected. Do not press "Apply" again before you have looked in your applications on Naukri. Send us:
+
+- the number of the step
+- the text from the button "Copy form details" in the panel, if the button is there. It holds the words of the page, nothing you typed
+- a picture of the Naukri page, and one of the panel
+
+"Stop" is always on the page and in the panel. If Naukri asks for a sign-in, a code or a check, do that yourself on the page. Then open the job in Rolish and let it go on.
+
 # Try the notetaker on a real call
 
 **Nobody has done this yet.** Tests have run the whole path with computer voices in a test browser. They cannot click the toolbar button or join a Meet, Zoom or Teams call. That is what this script is for.
@@ -111,3 +146,82 @@ For Meet, Zoom and Teams: pass or fail for each row, your Chrome version and com
 - Whether the sign covers a button in the call.
 
 When you finish, delete your test recordings from "Interview notes".
+
+# Try applying from the side panel
+
+**Nobody has done this yet on a real site.** It sends real applications. Use only jobs you want, and your own account.
+
+Build it with `npm run build:panel` in the `extension` folder, load `extension/dist-panel` in `chrome://extensions`, and connect it to Rolish. In Rolish, switch the site on under "Job sites", get a job ready and approve it.
+
+## The shortest first try on LinkedIn
+
+Naukri comes first: see the top of this page. LinkedIn forbids tools like this one and can restrict your account: leave this out if that is too much.
+
+1. Sign in to LinkedIn in Chrome. Switch it on under "Job sites" in Rolish, and allow it in the panel.
+2. In Rolish approve one LinkedIn job that has "Easy Apply".
+3. The window is filled in step by step. Read every step. Is the resume the one from Rolish?
+4. When the sign says "Check it, then press send yourself", press "Submit application".
+5. If it stops anywhere: "Copy form details", and send us that text with a picture of the page and one of the panel.
+
+## 1. Before anything is sent
+
+| Step                                                                     | Expect                                                                         |
+| ------------------------------------------------------------------------ | ------------------------------------------------------------------------------ |
+| Open the panel, "Apply", with no site on                                 | "Choose sites in Rolish", and a button that opens them                         |
+| Switch a site on in Rolish, after its rules, and come back to the panel  | One line for that site. The panel has no switch                                |
+| It says "Chrome has not allowed it yet": press "Allow in Chrome"         | Chrome asks about that site only. Say no: nothing starts. Say yes: "Ready"     |
+| Press "Pause everything"                                                 | "Paused. Nothing starts by itself." until you press "Go on"                    |
+| Approve a job on that site, and press "Stop" while the form is filled in | The page says "Stopped". Nothing was sent. Read the form: is everything right? |
+
+## 2. Company career pages: Greenhouse, Lever and Ashby, one job each
+
+| Step                                  | Expect                                                                                         |
+| ------------------------------------- | ---------------------------------------------------------------------------------------------- |
+| Approve a job again and press "Go on" | A tab opens by itself, within five minutes at most                                             |
+| Watch it                              | Name, email, phone, place and resume are yours. A question you never answered is not filled in |
+| If the form asks something new        | It stops. The question is in the panel and in Rolish. Answer it there, and it is tried again   |
+| If a check or a code comes            | The tab comes to the front. Do it yourself. It goes on by itself after that                    |
+| When it is sent                       | The site's own confirmation, "Applied" in the panel, and one email from the company, not two   |
+
+## 3. Naukri
+
+Everything here is assumed from public scripts, so go slowly. Sign in to Naukri yourself in the same Chrome first.
+
+| Step                               | Expect, if we assumed right                                                                                                                               |
+| ---------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| A job with "Apply on company site" | It stops and says that the job is applied for on another site                                                                                             |
+| A job with "Apply", signed out     | It stops and asks you to sign in                                                                                                                          |
+| A job with "Apply", signed in      | The first time you press "Apply" yourself, as the sign says. Later Rolish does, once. Questions with a saved answer are answered in the chat on the right |
+| A question without a saved answer  | It stops, and the chat stays open for you                                                                                                                 |
+| At the end                         | "Applied". Check "My applies" on Naukri: it is there once                                                                                                 |
+
+## 4. LinkedIn and Indeed
+
+Both forbid tools like this one, and can restrict or close your account. Decide for yourself. Everything is assumed from public scripts. Sign in yourself first.
+
+| Step                                            | Expect, if we assumed right                                                                                                           |
+| ----------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| The first job on LinkedIn                       | The window is filled in step by step. At the end: "Check it, then press send yourself". Nothing is sent before you do                 |
+| The resume step                                 | The resume from Rolish is on top and chosen, with the company in its name                                                             |
+| "Follow (company)" in the last step             | The tick is gone                                                                                                                      |
+| The second job on LinkedIn                      | Rolish presses send itself                                                                                                            |
+| A job on Indeed                                 | Each step is filled in. If a button waits for you, the sign says "Read this, then press the button yourself". Sending is always yours |
+| A job that is applied for on the company's page | It goes there. It fills in the form if the page is Greenhouse, Lever or Ashby and "Company career pages" is on                        |
+
+## 5. The other portals
+
+Foundit, Shine, TimesJobs, Instahyre, Hirist, IIMJobs, Cutshort, Apna, Internshala, Wellfound, WorkIndia, Glassdoor: one job each, where you have an account.
+
+| Step                             | Expect                                                                                                              |
+| -------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| A job opens                      | The sign says "Press Apply, Rolish helps you fill in". Nothing is filled in yet                                     |
+| Press "Apply"                    | What Rolish is sure of is filled in. Is each one right? The rest has a dashed line                                  |
+| Search box, job alerts           | Untouched                                                                                                           |
+| Press "Next" and "Send" yourself | Rolish never does                                                                                                   |
+| At the end                       | "Did it go through?" on the page and in the panel. "Yes" makes it "Applied, as you said". "Not yet" changes nothing |
+
+On Instahyre one press on "Apply" may send at once, and the window may offer the next job or all similar ones: close it.
+
+## 6. What to send back
+
+If the panel shows "Copy form details", press it and paste what it copied. It holds the words and buttons of the form, and nothing you typed. For each site: pass or fail for each row, and a picture of the page where it stopped. If it says "The page is not what Rolish knows", the picture is what we need to fix it. If it says "Could not confirm", look on the site first: it may well have gone.
