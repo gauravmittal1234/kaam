@@ -1,10 +1,11 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
-import { useRef, useState, useTransition } from 'react';
+import { useId, useRef, useState, useTransition } from 'react';
 import { createGroupAction, updateGroupAction } from '@/app/actions/groups';
 import { reach } from '@/components/forms';
 import {
+  ActionBar,
   Button,
   Card,
   CardBody,
@@ -14,6 +15,7 @@ import {
   ProgressStrip,
   TextAreaField,
 } from '@/components/ui';
+import phone from '@/components/ui/phone.module.css';
 import {
   GROUP_DESCRIPTION_MAX,
   GROUP_NAME_MAX,
@@ -143,6 +145,7 @@ export function GroupForm({
   you: string;
 }) {
   const router = useRouter();
+  const form = useId();
   const [values, setValues] = useState<Values>(initial);
   const [error, setError] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
@@ -158,44 +161,66 @@ export function GroupForm({
       setSaved(result.ok);
       if (result.ok) router.refresh();
     });
+  const canSave = Boolean(values.name.trim());
   return (
-    <div className={styles.manage}>
-      <Card>
-        <CardHeader title={isParty ? 'Friends group details' : 'Group details'} />
-        <CardBody>
-          <form
-            className={styles.form}
-            onSubmit={(event) => {
-              event.preventDefault();
-              save();
-            }}
-          >
-            <NamePart values={values} set={set} />
-            {isParty ? null : (
-              <>
-                <TopicPart values={values} set={set} />
-                <JoinPart values={values} set={set} />
-              </>
-            )}
-            <div className={styles.row}>
-              <Button type="submit" variant="primary" busy={pending} disabled={!values.name.trim()}>
-                Save changes
-              </Button>
-              <span role="status" className={styles.small}>
-                {saved ? 'Saved.' : ''}
-              </span>
-            </div>
-            <p role="alert" className={styles.formError} hidden={!error}>
-              {error}
-            </p>
-          </form>
-        </CardBody>
-      </Card>
-      <div className={styles.manageSide}>
-        <h2>How it looks</h2>
-        <GroupSketch group={{ ...values, memberCount }} you={you} />
+    <>
+      <div className={styles.manage}>
+        <Card data-edge>
+          <CardHeader title={isParty ? 'Friends group details' : 'Group details'} />
+          <CardBody>
+            <form
+              id={form}
+              className={styles.form}
+              onSubmit={(event) => {
+                event.preventDefault();
+                save();
+              }}
+            >
+              <NamePart values={values} set={set} />
+              {isParty ? null : (
+                <>
+                  <TopicPart values={values} set={set} />
+                  <JoinPart values={values} set={set} />
+                </>
+              )}
+              <div className={`${styles.row} ${phone.wide}`}>
+                <Button type="submit" variant="primary" busy={pending} disabled={!canSave}>
+                  Save changes
+                </Button>
+                <span role="status" className={styles.small}>
+                  {saved ? 'Saved.' : ''}
+                </span>
+              </div>
+              <p role="alert" className={`${styles.formError} ${phone.wide}`} hidden={!error}>
+                {error}
+              </p>
+            </form>
+          </CardBody>
+        </Card>
+        <div className={styles.manageSide}>
+          <h2>How it looks</h2>
+          <GroupSketch group={{ ...values, memberCount }} you={you} />
+        </div>
       </div>
-    </div>
+      <div className={phone.foot}>
+        <ActionBar
+          isPhoneOnly
+          note={
+            error ? (
+              <p role="alert" className={styles.formError}>
+                {error}
+              </p>
+            ) : saved ? (
+              <span role="status">Saved.</span>
+            ) : undefined
+          }
+        >
+          <Button form={form} type="submit" variant="primary" busy={pending} disabled={!canSave}>
+            Save
+          </Button>
+        </ActionBar>
+      </div>
+    </>
   );
 }
 
@@ -252,7 +277,7 @@ export function StartGroup({ you, topic }: { you: string; topic: GroupTopic | nu
         <p role="alert" className={styles.formError} hidden={!error}>
           {error}
         </p>
-        <div className={styles.startFoot}>
+        <div className={styles.startFoot} data-action-bar>
           {step > 1 ? (
             <Button variant="ghost" disabled={pending} onClick={() => goTo(step - 1)}>
               Back

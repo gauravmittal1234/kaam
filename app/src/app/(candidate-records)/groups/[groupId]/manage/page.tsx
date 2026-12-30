@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { BackLink, Card, CardHeader, EmptyState, Stack } from '@/components/ui';
+import phone from '@/components/ui/phone.module.css';
 import { requirePageUser } from '@/lib/auth';
 import { canModerate, getGroup, getGroupProfile, listGroupReports } from '@/modules/groups';
 import {
@@ -33,7 +34,7 @@ export default async function ManageGroupPage({
     getGroupProfile(user.id),
   ]);
   return (
-    <Stack>
+    <Stack className={phone.tall}>
       <BackLink href="/groups" label="Groups" />
       <GroupTop userId={user.id} group={group} current="manage" />
       {reports.length > 0 ? (

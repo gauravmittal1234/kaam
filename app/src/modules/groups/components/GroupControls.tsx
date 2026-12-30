@@ -17,7 +17,17 @@ import {
   transferOwnershipAction,
 } from '@/app/actions/groups';
 import { reach } from '@/components/forms';
-import { Avatar, Badge, Button, Dialog, Field, Icon, SelectField } from '@/components/ui';
+import {
+  ActionBar,
+  Avatar,
+  Badge,
+  Button,
+  Dialog,
+  Field,
+  Icon,
+  SelectField,
+} from '@/components/ui';
+import phone from '@/components/ui/phone.module.css';
 import { DISPLAY_NAME_MAX, INVITE_EXPIRY_DAYS, type MemberRole } from '../constants';
 import { formatDay } from '../format';
 import { MoreMenu, type MenuItem } from './MoreMenu';
@@ -55,32 +65,47 @@ export function JoinButton({
   groupId,
   token,
   inList,
+  atFoot,
   name,
 }: {
   groupId: number;
   token?: string;
+  /** The one button of a phone, in the bar at its foot. */
+  atFoot?: boolean;
   /** One of many: outlined and small. */
   inList?: boolean;
   name?: string;
 }) {
   const { act, error, pending, router } = useAct();
+  const button = (
+    <Button
+      variant={inList ? 'outline' : 'primary'}
+      size={inList ? 'sm' : 'md'}
+      busy={pending}
+      data-testid="join-group"
+      onClick={() =>
+        act(
+          () => (token ? joinWithInviteAction(token) : joinOpenGroupAction(groupId)),
+          () => router.push(`/groups/${groupId}`),
+        )
+      }
+    >
+      {inList || atFoot ? 'Join' : 'Join group'}
+      {name ? <span className="visually-hidden"> {name}</span> : null}
+    </Button>
+  );
+  if (atFoot) {
+    return (
+      <div className={phone.foot}>
+        <ActionBar isPhoneOnly note={error ? <Problem error={error} /> : undefined}>
+          {button}
+        </ActionBar>
+      </div>
+    );
+  }
   return (
     <>
-      <Button
-        variant={inList ? 'outline' : 'primary'}
-        size={inList ? 'sm' : 'md'}
-        busy={pending}
-        data-testid="join-group"
-        onClick={() =>
-          act(
-            () => (token ? joinWithInviteAction(token) : joinOpenGroupAction(groupId)),
-            () => router.push(`/groups/${groupId}`),
-          )
-        }
-      >
-        {inList ? 'Join' : 'Join group'}
-        {name ? <span className="visually-hidden"> {name}</span> : null}
-      </Button>
+      {button}
       <Problem error={error} />
     </>
   );

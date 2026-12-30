@@ -59,6 +59,14 @@ test.describe('Groups: candidates share with each other, and hiring teams cannot
 
     // The owner makes an invite link. It is shown once.
     await page.goto(`${groupPath}/manage`);
+    if (isPhone(page)) {
+      // The one button stands at the foot from the start, whatever is above it.
+      const save = page.getByRole('button', { name: 'Save', exact: true });
+      await expect(save).toBeInViewport({ ratio: 1 });
+      await expectNoSidewaysScroll(page);
+      await save.click();
+      await expect(page.getByText('Saved.').filter({ visible: true })).toHaveCount(1);
+    }
     await page.getByRole('button', { name: 'Invite people' }).click();
     await page.getByTestId('make-invite').click();
     const link = (await page.getByTestId('invite-link').innerText()).trim();
@@ -237,10 +245,19 @@ test.describe('Groups: candidates share with each other, and hiring teams cannot
     // Not a member yet: the group's name, and nothing that is in it.
     await ben.page.goto(groupPath);
     await expect(ben.page.getByText('Join to read and write posts.')).toBeVisible();
+    await expect(ben.page.getByText('Only members can read posts.')).toBeVisible();
+    const join = ben.page.getByTestId('join-group').filter({ visible: true });
+    await expect(join).toHaveCount(1);
+    if (isPhone(ben.page)) {
+      // Nothing that looks as if they were in it, and the one button at the foot.
+      await expect(ben.page.getByText('Joined today').filter({ visible: true })).toHaveCount(0);
+      await expect(join).toBeInViewport({ ratio: 1 });
+      await expectNoSidewaysScroll(ben.page);
+    }
     await ben.page.goto(`${groupPath}/members`);
     await expect(ben.page.getByText('This was not found in your groups')).toBeVisible();
     await ben.page.goto(groupPath);
-    await ben.page.getByTestId('join-group').click();
+    await join.click();
     await expect(ben.page.getByTestId('composer-post')).toBeVisible();
     await ben.page.goto(`${groupPath}/members`);
     await expect(ben.page.getByTestId('group-member').filter({ hasText: 'Asha S.' })).toHaveCount(
