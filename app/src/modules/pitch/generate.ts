@@ -82,7 +82,7 @@ const CHOSEN = [
   'about that topic and no other.',
 ].join(' ');
 
-function prompt(isDirect: boolean, title: string, chosen: StudyTopic | null): string {
+export function writingPrompt(isDirect: boolean, title: string, chosen: StudyTopic | null): string {
   const work = isDirect ? 'for this company' : 'in this role';
   return [
     isDirect
@@ -145,7 +145,7 @@ export async function writeDraft(
     task: 'pitch.write',
     quality: 'quality',
     system: WRITING_RULES,
-    prompt: prompt(isDirect, title, topic) + rulesPrompt(rules),
+    prompt: writingPrompt(isDirect, title, topic) + rulesPrompt(rules),
     data: [
       { label: 'candidate_profile', text: profileSource?.text ?? '' },
       {

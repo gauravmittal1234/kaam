@@ -14,7 +14,6 @@ import {
   savePitchDocumentAction,
   setPitchSizeAction,
   setPitchVoiceIntroAction,
-  startPitchAction,
 } from '@/app/actions/pitches';
 import { reach } from '@/components/forms';
 import { unsavedAt, useUnsaved } from '@/components/forms/unsaved';
@@ -34,7 +33,7 @@ import { withOpening, type Texts } from '@/lib/unsaved';
 import { DIRECT_READING_LABEL, DRAFTING_STEPS } from '../format';
 import { markOpened } from '../read-marks';
 import { SIZE_TIER_LABELS } from '../recipients';
-import { SIZE_TIERS, type DocKind, type PitchStage, type SizeTier } from '../schema';
+import { SIZE_TIERS, type DocKind, type PitchStage, type SizeTier, type Writer } from '../schema';
 import { DOC_LABELS, DOC_LIMITS, type OtherPerson } from '../types';
 import styles from './pitch.module.css';
 import { OpenedMark, useWorkspace } from './Workspace';
@@ -105,28 +104,6 @@ export function StartPitchButton({
   );
 }
 
-/** On the first step, once they have seen who it goes to: write it now. */
-export function WritePitchButton({ roleId }: { roleId: number }) {
-  const router = useRouter();
-  const toast = useToast();
-  const [pending, start] = useTransition();
-  return (
-    <Button
-      variant="primary"
-      busy={pending}
-      onClick={() =>
-        start(async () => {
-          const result = await reach(() => startPitchAction(roleId));
-          if (!result.ok) toast(result.error);
-          else router.replace(`/pitches/${result.pitchId}`);
-        })
-      }
-    >
-      Write my pitch
-    </Button>
-  );
-}
-
 const POLL_MS = 1500;
 const SLOW_AFTER_MS = 6 * 60 * 1000;
 
@@ -134,10 +111,19 @@ interface Polled {
   status: string;
   stage: PitchStage;
   checkStatus: string;
+  /** When the last refused draft of their own AI came in. */
+  heldAt: number | null;
 }
 
-/** Ask the server where the pitch has got to until `done` says to stop, then re-read the screen. */
-function usePitchStatus(pitchId: number, done: (polled: Polled) => boolean): Polled | null {
+/**
+ * Ask the server where the pitch has got to until `done` says to stop, then re-read the screen.
+ * `since` starts the asking again after that, for a page that goes on waiting.
+ */
+export function usePitchStatus(
+  pitchId: number,
+  done: (polled: Polled) => boolean,
+  { everyMs = POLL_MS, since = 0 }: { everyMs?: number; since?: number } = {},
+): Polled | null {
   const router = useRouter();
   const [latest, setLatest] = useState<Polled | null>(null);
   useEffect(() => {
@@ -162,16 +148,16 @@ function usePitchStatus(pitchId: number, done: (polled: Polled) => boolean): Pol
       } catch {
         // A dropped request is fine: ask again.
       }
-      if (!stopped) timer = setTimeout(check, POLL_MS);
+      if (!stopped) timer = setTimeout(check, everyMs);
     };
-    timer = setTimeout(check, POLL_MS);
+    timer = setTimeout(check, everyMs);
     return () => {
       stopped = true;
       clearTimeout(timer);
     };
     // `done` is a fresh function each render; the poll is tied to the pitch alone.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [pitchId, router]);
+  }, [pitchId, router, everyMs, since]);
   return latest;
 }
 
@@ -195,6 +181,7 @@ export function PitchProgress({
   companyName,
   roleTitle,
   isDirect,
+  isForOwnAi,
 }: {
   pitchId: number;
   stage: PitchStage;
@@ -203,11 +190,13 @@ export function PitchProgress({
   roleTitle: string;
   /** There is no job post to read. */
   isDirect: boolean;
+  /** Only the reading is ours: then the person's own AI writes. */
+  isForOwnAi: boolean;
 }) {
   const { arrive } = useWorkspace();
   const latest = usePitchStatus(pitchId, (polled) => {
     if (polled.status === 'needs_review') arrive();
-    return polled.status !== 'drafting';
+    return polled.status !== 'drafting' || polled.stage === 'waiting';
   });
   // Known only in the browser: the page itself is made on the server.
   const [now, setNow] = useState<number | null>(null);
@@ -218,7 +207,7 @@ export function PitchProgress({
     return () => clearInterval(timer);
   }, []);
   const stage = latest?.stage ?? loaded;
-  const steps = DRAFTING_STEPS.map((step) =>
+  const steps = DRAFTING_STEPS.slice(0, isForOwnAi ? 2 : undefined).map((step) =>
     isDirect && step.stage === 'research' ? { ...step, label: DIRECT_READING_LABEL } : step,
   );
   const at = steps.findIndex((step) => step.stage === stage);
@@ -234,7 +223,7 @@ export function PitchProgress({
       className={styles.writing}
       data-stage={stage}
       data-testid="pitch-progress"
-      aria-label="Drafting your pitch"
+      aria-label={isForOwnAi ? 'Getting it ready for your AI' : 'Drafting your pitch'}
     >
       <div className={styles.draft} aria-hidden="true">
         {/* The words of the draft are kept only once every claim is checked: until then, whose it is. */}
@@ -274,14 +263,19 @@ export function PitchProgress({
           <p className={styles.small}>
             {isSlow
               ? 'This is taking longer than usual. It is still running; you can leave this page and come back.'
-              : 'Usually three or four minutes: the case study is a long one. You can leave: the draft will be under Applications.'}
+              : isForOwnAi
+                ? 'Usually under a minute. Then your AI has all it needs to write.'
+                : 'Usually three or four minutes: the case study is a long one. You can leave: the draft will be under Applications.'}
             {/* Read out once a second it would be noise. */}
             {now === null ? null : (
               <span aria-hidden="true"> {clock(Math.floor(waited / 1000))}</span>
             )}
           </p>
         </div>
-        <ul className={styles.sourceCards} aria-label="Written only from">
+        <ul
+          className={styles.sourceCards}
+          aria-label={isForOwnAi ? 'What your AI is given' : 'Written only from'}
+        >
           {sources.map((source) => (
             <li key={source.key} data-source={source.key}>
               <Icon name={source.icon} />
@@ -311,12 +305,21 @@ export function RecheckRunning({ pitchId }: { pitchId: number }) {
   );
 }
 
-export function RetryPitchButton({ pitchId }: { pitchId: number }) {
+/** Try again, with whoever was to write it. Or let the other one do it. */
+export function RetryPitchButton({ pitchId, writer }: { pitchId: number; writer: Writer }) {
   const { pending, error, run } = useRun();
+  const other = writer === 'own_ai' ? 'rolish' : 'own_ai';
   return (
     <>
       <Button variant="primary" busy={pending} onClick={() => run(() => retryPitchAction(pitchId))}>
-        Write it again
+        {writer === 'own_ai' ? 'Try again' : 'Write it again'}
+      </Button>
+      <Button
+        variant="quiet"
+        disabled={pending}
+        onClick={() => run(() => retryPitchAction(pitchId, other))}
+      >
+        {other === 'own_ai' ? 'Use my own AI' : 'Let Rolish write it'}
       </Button>
       <Problem error={error} />
     </>

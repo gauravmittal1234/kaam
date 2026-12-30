@@ -3,6 +3,7 @@ import { notFound, redirect } from 'next/navigation';
 import { cache } from 'react';
 import { requirePageUser } from '@/lib/auth';
 import { getConfig } from '@/lib/config';
+import { isAppError } from '@/lib/errors';
 import { indiaDate } from '@/lib/india-time';
 import { getPageForPitch } from '@/modules/fit';
 import { MakePageButton } from '@/modules/fit/components';
@@ -21,9 +22,17 @@ import {
 } from '@/modules/outreach/components';
 import { getPayView } from '@/modules/pay';
 import { PayCard } from '@/modules/pay/components';
-import { getPitch, type RecipientView } from '@/modules/pitch';
-import { KNOWN_PEOPLE_ID, PitchReview } from '@/modules/pitch/components';
-import { laterText, recipientName } from '@/modules/pitch/format';
+import { listConnections } from '@/modules/assistant';
+import {
+  getOwnBrief,
+  getOwnProblems,
+  getPitch,
+  mayRolishTakeOver,
+  type PitchView,
+  type RecipientView,
+} from '@/modules/pitch';
+import { KNOWN_PEOPLE_ID, OwnWriting, PitchReview } from '@/modules/pitch/components';
+import { isReadyForOwnAi, laterText, recipientName } from '@/modules/pitch/format';
 import { uncheckedText } from '@/modules/pitch/types';
 import { getPitchRoute } from '@/modules/pitch-routes';
 import { nextPitchHref } from '@/app/(candidate)/fresh-matches';
@@ -54,6 +63,37 @@ const sendTo = (recipient: RecipientView) => ({
   email: recipient.email ?? '',
   isUnverified: recipient.emailSource === 'finder' && !recipient.isEmailVerified,
 });
+
+/** The brief to hand to the person's own AI, and what was refused in its last draft. */
+async function ownWritingFor(userId: number, pitch: PitchView) {
+  // Text only, never a thrown page: a company put on hold meanwhile has no brief.
+  const brief = await getOwnBrief(userId, pitch.id).catch((error: unknown) => {
+    if (isAppError(error) && error.code !== 'internal') return error.message;
+    throw error;
+  });
+  if (typeof brief === 'string') return <p role="alert">{brief}</p>;
+  const [held, connections, canRolish] = await Promise.all([
+    getOwnProblems(userId, pitch.id),
+    listConnections(userId),
+    mayRolishTakeOver(userId, pitch.id),
+  ]);
+  const { sources } = brief.brief;
+  return (
+    <OwnWriting
+      pitchId={pitch.id}
+      companyName={pitch.company.name}
+      brief={brief.text}
+      pageCount={sources.filter((source) => source.url !== null).length}
+      hasPost={!pitch.role.isDirect}
+      problems={held?.problems ?? []}
+      heldAt={held?.updatedAt.getTime() ?? null}
+      apps={[...new Set(connections.filter((one) => one.canDraft).map((one) => one.name))]}
+      isReadOnly={connections.length > 0}
+      canRolish={canRolish}
+      hasEarlier={pitch.documents !== null}
+    />
+  );
+}
 
 /** From here on the first email is with the mailbox: the pitch cannot be changed. */
 const SENDING = ['queued', 'sending', 'sent'];
@@ -153,6 +193,7 @@ export default async function PitchPage({ params }: { params: Promise<{ pitchId:
         ) : null
       }
       isSending={isSending}
+      ownWriting={isReadyForOwnAi(pitch) ? await ownWritingFor(user.id, pitch) : null}
       // Before it goes, the page as it will be. Once it has gone, what its sender was told then.
       areSourcesShown={hasGone || isSending ? (outreach?.page?.areSourcesShown ?? false) : true}
       hasFailed={first?.status === 'failed'}

@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import type { BrokenRule } from '@/modules/email-rules/rules';
 import type { ToldStage } from '@/modules/hiring/candidate';
-import type { RecipientType } from '@/modules/pitch/schema';
+import type { RecipientType, Writer } from '@/modules/pitch/schema';
 import type { Applied, SelfSent } from '@/modules/pitch/types';
 import {
   OUTREACH_STAGES,
@@ -321,6 +321,8 @@ export interface TrackerPitch {
   roleTitle: string;
   /** The company has posted no job: `roleTitle` is the work they would do. */
   isDirect: boolean;
+  /** Who writes follow-ups that come due. Left out: Rolish. */
+  writer?: Writer;
   companyId: number;
   companyName: string;
   stage: TrackerStage;

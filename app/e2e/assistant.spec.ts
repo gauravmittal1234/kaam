@@ -24,12 +24,16 @@ const ALL_TOOLS = [
   'compare_posted_pay',
   'list_pitches',
   'get_pitch',
+  'get_writing_brief',
+  'get_draft_problems',
   'get_tracker',
   'list_follow_ups',
   'list_conversations',
   'get_conversation',
   'list_insider_sessions',
   'start_pitch',
+  'save_pitch_draft',
+  'fix_pitch_draft',
   'save_follow_up_draft',
   'save_reply_draft',
   'set_tracker_stage',
@@ -275,7 +279,7 @@ test('connect, use every tool, review what it drafted, and remove it', async ({
     await consent(page).getByRole('button', { name: 'Approve' }).click();
     await older.finish();
     expect((await older.client.listTools()).tools.map((tool) => tool.name)).toEqual(
-      ALL_TOOLS.slice(0, 11),
+      ALL_TOOLS.slice(0, 13),
     );
     expect((await older.use('get_my_profile')).isError).toBe(false);
 

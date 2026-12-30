@@ -39,6 +39,7 @@ import { applicationKey } from '@/modules/outreach/application-choice';
 import { MoveCard, StageTrack } from '@/modules/outreach/components';
 import { formatDay, plural } from '@/modules/outreach/format';
 import { listPitches, SELF_SENT_TEXT, type PitchStatus } from '@/modules/pitch';
+import { isReadyForOwnAi } from '@/modules/pitch/format';
 import { getConfirmedProfile } from '@/modules/profile';
 import { findJobsWithManager } from '@/modules/saved-jobs';
 import { freshMatches, ROLES_SHOWN } from '../fresh-matches';
@@ -101,7 +102,10 @@ export default async function ApplicationsPage({
       tracker.items.filter(isElsewhere).map((item) => item.roleId),
     ),
   ]);
-  const statusOf = new Map(pitches.map((pitch) => [pitch.id, pitch.status]));
+  // One that waits for the person's own AI is not being written: it is a step for them.
+  const statusOf = new Map(
+    pitches.map((pitch) => [pitch.id, isReadyForOwnAi(pitch) ? undefined : pitch.status]),
+  );
   // An application with something waiting comes first, the most pressing before the rest.
   const all = tracker.items
     .map((item) => {

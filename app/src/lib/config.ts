@@ -2,6 +2,7 @@ import { hkdfSync } from 'node:crypto';
 import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { z } from 'zod';
+import { OWN_AI_RULES, type OwnAiRule } from './own-ai-rule';
 
 /**
  * Typed application configuration.
@@ -128,6 +129,9 @@ const schema = z.object({
   // Unset, there are none: no page, no link and no monthly limit. Who joined before this day
   // keeps what they had, so once plans are open it must not be moved later.
   PLANS_OPEN_FROM: z.iso.date().optional(),
+  // Does a pitch written by the person's own AI use up one of theirs, once plans are open?
+  // "without_pass": only for people without a pass.
+  OWN_AI_PITCHES_COUNT: z.enum(OWN_AI_RULES).default('without_pass'),
   FOUNDING_OFFER: z.enum(['yes', 'no']).optional(),
   ROLISH_PANEL_LINKEDIN: z.enum(['yes', 'no']).optional(),
   STORAGE_ADAPTER: z.enum(['local']).default('local'),
@@ -275,6 +279,8 @@ export interface Config {
   arePayoutsLive: boolean;
   /** The first day of plans and passes in India ("2027-02-01"), or null: there are none. */
   plansOpenFrom: string | null;
+  /** When a pitch by the person's own AI is counted. The rule itself: `countsAgainstPlan`. */
+  ownAiPitchesCount: OwnAiRule;
   /** The free six months for the first companies. Off unless FOUNDING_OFFER is exactly yes. */
   isFoundingOffered: boolean;
   /** Whether the side panel that is handed out reads LinkedIn: its set-up page says the same. */
@@ -648,6 +654,7 @@ export function loadConfig(options: LoadConfigOptions = {}): Config {
         : undefined,
     arePayoutsLive: values.PAYOUTS_LIVE === 'yes',
     plansOpenFrom: values.PLANS_OPEN_FROM ?? null,
+    ownAiPitchesCount: values.OWN_AI_PITCHES_COUNT,
     isFoundingOffered: values.FOUNDING_OFFER === 'yes',
     doesPanelReadLinkedIn: values.ROLISH_PANEL_LINKEDIN !== 'no',
     emailFinderCreditsPerMonth: values.EMAIL_FINDER_CREDITS_PER_MONTH,

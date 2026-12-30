@@ -14,9 +14,15 @@ import styles from './choose.module.css';
 export function Plans({
   plans: [short, long],
   features,
+  passNote,
   isOnSale,
   ...buying
-}: BuyingProps & { plans: [Plan, Plan]; features: Feature[]; isOnSale: boolean }) {
+}: BuyingProps & {
+  plans: [Plan, Plan];
+  features: Feature[];
+  /** What else a pass changes, in one sentence. */ passNote: string | null;
+  isOnSale: boolean;
+}) {
   const [shown, setShown] = useState(1);
   const [chosen, setChosen] = useState<Plan | null>(null);
   const [main, ...rest] = features;
@@ -87,6 +93,7 @@ export function Plans({
         holds={`${main.many} in ${short.days} days`}
         note={`${main.freePerMonth} free, and ${added(short)} from the pass`}
         lines={lines(1, short)}
+        also={passNote}
         tone="short"
       >
         {button(short)}
@@ -104,6 +111,7 @@ export function Plans({
         holds={`${main.many} in ${long.days} days`}
         note={`${main.freePerMonth * months} free, and ${added(long)} from the pass`}
         lines={lines(months, long)}
+        also={passNote}
         tone="long"
       >
         {button(long)}
@@ -123,6 +131,7 @@ function PlanCard({
   holds,
   note,
   lines,
+  also,
   tone,
   children,
 }: {
@@ -136,6 +145,7 @@ function PlanCard({
   holds: string;
   note: string;
   lines: { feature: Feature; count: number }[];
+  also?: string | null;
   tone?: 'short' | 'long';
   children: ReactNode;
 }) {
@@ -174,6 +184,7 @@ function PlanCard({
             <b>{count}</b> {countOf(feature, count).replace(/^\S+ /, '')}
           </li>
         ))}
+        {also ? <li>{also}</li> : null}
       </ul>
     </section>
   );

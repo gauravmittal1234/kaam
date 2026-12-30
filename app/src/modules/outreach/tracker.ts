@@ -6,7 +6,7 @@ import {
   listOwnApplications,
   type OwnApplication,
 } from '@/modules/hiring';
-import { listPitches, type PitchSummary } from '@/modules/pitch';
+import { getWriterChoice, listPitches, type PitchSummary } from '@/modules/pitch';
 import type { ApplicationChoice } from './application-choice';
 import { channelMessage } from './page';
 import {
@@ -403,6 +403,7 @@ export async function getTrackerPitch(
           }
         : null,
     channelText: sent && url ? channelMessage(sent, url, pitch.isDirect) : null,
+    writer: await getWriterChoice(userId),
   };
 }
 

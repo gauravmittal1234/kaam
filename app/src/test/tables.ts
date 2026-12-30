@@ -131,6 +131,8 @@ export const APPLICATION_TABLES = [
   'pitch_outreach',
   'do_not_contact_entries',
   'pitch_recipients',
+  'pitch_own_drafts',
+  'writer_choices',
   'pitch_claims',
   'pitch_document_versions',
   'pitch_runs',

@@ -8,6 +8,7 @@ import type { ConversationSummary, TrackerItem } from '@/modules/outreach';
 import { isEnded, RECONNECT_PATH } from '@/modules/outreach/types';
 import type { OwnInvitation } from '@/modules/people';
 import type { PitchSummary } from '@/modules/pitch';
+import { isReadyForOwnAi, READY_FOR_OWN_AI } from '@/modules/pitch/format';
 import { shortDay, type PitchRoute } from '@/modules/pitch-routes/types';
 import type { PrepSummary } from '@/modules/prep';
 import type { Reminder } from '@/modules/reminders';
@@ -56,6 +57,8 @@ export interface Facts {
   /** Hiring teams that found them and ask to talk. */
   invitations?: OwnInvitation[];
   canPrepare: boolean;
+  /** Their own AI writes: a follow-up that comes due waits for them, not for us. */
+  isForOwnAi?: boolean;
   /** Google ended the connection to their Gmail. */
   isGmailLost: boolean;
 }
@@ -389,7 +392,7 @@ export function nextSteps(facts: Facts, now: Date): NextStep[] {
   const pitchStep = (
     item: { pitchId: number; roleTitle: string; companyName: string },
     kind: string,
-    rest: Pick<NextStep, 'icon' | 'title' | 'action' | 'href'>,
+    rest: Pick<NextStep, 'icon' | 'title' | 'action' | 'href'> & Pick<Partial<NextStep>, 'state'>,
   ) =>
     steps.push({
       key: `${kind}-${item.pitchId}`,
@@ -411,6 +414,15 @@ export function nextSteps(facts: Facts, now: Date): NextStep[] {
           : 'Approve your follow-ups',
       action: 'Review',
       href: `/tracker/${item.pitchId}`,
+    });
+  }
+  for (const item of facts.isForOwnAi ? facts.tracked : []) {
+    if (item.draftsToApprove > 0 || !item.nextFollowUpAt || item.nextFollowUpAt > now) continue;
+    pitchStep(item, 'follow-up-due', {
+      icon: 'clock',
+      title: 'A follow-up is due. Have your AI write it',
+      action: 'Get the brief',
+      href: `/tracker/${item.pitchId}#follow-ups`,
     });
   }
   const went = new Set(
@@ -451,6 +463,15 @@ export function nextSteps(facts: Facts, now: Date): NextStep[] {
     pitchStep(pitch, 'review', {
       icon: 'text',
       ...(inTheWay(pitch) ?? { title: 'Review your pitch', action: 'Review' }),
+      href: `/pitches/${pitch.id}`,
+    });
+  }
+  for (const pitch of waiting.filter(isReadyForOwnAi)) {
+    pitchStep(pitch, 'own-ai', {
+      icon: 'copy',
+      title: READY_FOR_OWN_AI,
+      state: 'Ready for your AI',
+      action: 'Open it',
       href: `/pitches/${pitch.id}`,
     });
   }

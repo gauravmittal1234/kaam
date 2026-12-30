@@ -367,8 +367,8 @@ function standing(
     icon: 'clock',
     title: 'Waiting for a reply',
     text: next
-      ? `If nobody answers, a follow-up to ${next.toName ?? next.toEmail} is drafted${
-          next.dueAt ? ` on ${formatDay(next.dueAt)}` : ' when it is due'
+      ? `If nobody answers, a follow-up to ${next.toName ?? next.toEmail} is ${
+          next.dueAt ? `due on ${formatDay(next.dueAt)}` : 'planned'
         }. It goes only if you approve it.`
       : !person
         ? 'It went to a shared inbox, and no follow-up is planned. We tell you when someone answers. Meanwhile, somebody who works there can put in a word.'
@@ -589,8 +589,11 @@ function FollowUps({
               </ActionButton>
             ) : null}
             <Popover isIconOnly label="How follow-ups work">
-              Drafted when due. Each goes only after you approve it and press Send. A reply cancels
-              the ones still waiting.
+              {view.writer === 'own_ai'
+                ? 'Your own AI writes them, from a brief we give you.'
+                : 'Drafted when due.'}{' '}
+              Each goes only after you approve it and press Send. A reply cancels the ones still
+              waiting.
             </Popover>
           </>
         }
@@ -621,6 +624,7 @@ function FollowUps({
             mail={mail}
             assistant={assistantDrafts[message.id]}
             areRepliesUnseen={view.areRepliesUnseen}
+            isForOwnAi={view.writer === 'own_ai'}
           />
         ))}
       </ul>

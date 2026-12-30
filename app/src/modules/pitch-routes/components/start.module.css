@@ -106,16 +106,8 @@
   text-decoration: underline;
 }
 .go {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 12px 20px;
-  padding: 0 var(--pad) 28px calc(var(--pad) + 64px);
-}
-.go p {
-  flex: 1 1 260px;
-  font: var(--t-meta);
-  color: var(--mute);
+  padding: 24px var(--pad) 28px;
+  border-top: 1px solid var(--line);
 }
 @media (max-width: 640px) {
   .start {
@@ -141,10 +133,7 @@
     height: 40px;
   }
   .go {
-    padding: 0 var(--pad) 20px;
-  }
-  .go button {
-    width: 100%;
+    padding-block: 20px;
   }
   .others a {
     display: inline-block;

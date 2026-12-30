@@ -18,7 +18,7 @@ import { hasAiBudgetFor } from '@/modules/ai-spend';
 import { getCompany } from '@/modules/companies';
 import { listOwnInterviews } from '@/modules/interviews';
 import { getMatchOrScore } from '@/modules/matching';
-import { getPitchIdsForRoles } from '@/modules/pitch';
+import { getPitchIdsForRoles, profileSourceText } from '@/modules/pitch';
 import { takeOne } from '@/modules/plans';
 import { getConfirmedProfile } from '@/modules/profile';
 import { getRole } from '@/modules/roles';
@@ -54,6 +54,8 @@ import {
   type PrepSummary,
   type PrepView,
 } from './types';
+
+import { ownBriefText } from './write';
 
 export { PREPS_PER_DAY, type PrepListItem, type PrepSummary, type PrepView } from './types';
 
@@ -271,6 +273,30 @@ export async function startPrep(
       tx,
     );
     return { prepId, created: true };
+  });
+}
+
+/**
+ * The same preparation as a text for the candidate's own AI. No AI of ours is called, nothing is
+ * looked up and nothing is kept, so it takes none of what a plan holds.
+ */
+export async function getOwnPrepBrief(
+  userId: number,
+  input: unknown,
+  { now = new Date() }: { now?: Date } = {},
+): Promise<string> {
+  const target = await targetFor(userId, input);
+  const profile = await getConfirmedProfile(userId);
+  if (!profile) {
+    throw errors.validation('Confirm your profile first. The brief is made from it.');
+  }
+  return ownBriefText({
+    cv: profileSourceText(profile),
+    job: target.jobText,
+    companyName: target.companyName,
+    roleTitle: target.roleTitle,
+    aboutInterview: target.aboutInterview,
+    now,
   });
 }
 

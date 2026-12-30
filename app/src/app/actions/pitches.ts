@@ -7,7 +7,11 @@ import {
   addRecipient,
   chooseOtherPerson,
   FOUND_TYPES,
+  keepEarlierDraft,
+  keepTheRest,
+  letRolishWrite,
   listOtherPeople,
+  pasteOwnDraft,
   putRecipientFirst,
   removeRecipient,
   requestRecheck,
@@ -17,8 +21,13 @@ import {
   saveDocument,
   setSizeTier,
   setVoiceIntroIncluded,
+  setWriterChoice,
   startPitch,
+  WRITERS,
   type OtherPerson,
+  type OwnProblem,
+  type SaveResult,
+  type Writer,
 } from '@/modules/pitch';
 import { asCandidate, type ActionResult } from './as-candidate';
 
@@ -36,6 +45,14 @@ function pitchIdOf(value: unknown): number {
   return id.data;
 }
 
+/** Left out, the person's own setting decides. */
+function writerOf(value: unknown): { writer?: Writer } {
+  if (value === undefined) return {};
+  const writer = z.enum(WRITERS).safeParse(value);
+  if (!writer.success) throw errors.validation('Choose Rolish or your own AI.');
+  return { writer: writer.data };
+}
+
 function refresh(pitchId: number): void {
   revalidatePath(`/pitches/${pitchId}`);
   revalidatePath('/pitches');
@@ -44,21 +61,22 @@ function refresh(pitchId: number): void {
 /** Start a pitch for a role in the caller's matches, or find the one they already have. */
 export async function startPitchAction(
   roleId: unknown,
+  writer?: unknown,
 ): Promise<ActionResult<{ pitchId: number; created: boolean }>> {
   return asCandidate('pitch.start_failed', async (user) => {
     const id = idSchema.safeParse(roleId);
     if (!id.success) throw errors.notFound('That role is not in your matches.');
-    const result = await startPitch(user.id, id.data);
+    const result = await startPitch(user.id, id.data, writerOf(writer));
     revalidatePath('/pitches');
     revalidatePath('/matches');
     return result;
   });
 }
 
-export async function retryPitchAction(pitchId: unknown): Promise<ActionResult> {
+export async function retryPitchAction(pitchId: unknown, writer?: unknown): Promise<ActionResult> {
   return asCandidate('pitch.retry_failed', async (user) => {
     const id = pitchIdOf(pitchId);
-    await retryPitch(user.id, id);
+    await retryPitch(user.id, id, writerOf(writer));
     refresh(id);
     return {};
   });
@@ -72,6 +90,67 @@ export async function rewriteAboutTopicAction(
   return asCandidate('pitch.rewrite_failed', async (user) => {
     const id = pitchIdOf(pitchId);
     await rewriteAboutTopic(user.id, id, title);
+    refresh(id);
+    return {};
+  });
+}
+
+/** Who writes the caller's drafts from now on: Rolish, or their own AI. */
+export async function setWriterChoiceAction(writer: unknown): Promise<ActionResult> {
+  return asCandidate('pitch.set_writer_failed', async (user) => {
+    await setWriterChoice(user.id, writer);
+    revalidatePath('/connect-ai');
+    return {};
+  });
+}
+
+interface OwnDraftAnswer {
+  isSaved: boolean;
+  /** Refused, but kept: single sentences can be put right. */
+  isHeld: boolean;
+  problems: OwnProblem[];
+}
+const answerOf = (result: SaveResult): OwnDraftAnswer =>
+  result.isSaved
+    ? { isSaved: true, isHeld: false, problems: [] }
+    : { isSaved: false, isHeld: result.isHeld, problems: result.problems };
+
+/** What the caller's own AI wrote, pasted by them. Untrusted text: read and checked by rule. */
+export async function pasteOwnDraftAction(
+  pitchId: unknown,
+  text: unknown,
+): Promise<ActionResult<OwnDraftAnswer>> {
+  return asCandidate('pitch.paste_failed', async (user) => {
+    const id = pitchIdOf(pitchId);
+    const result = await pasteOwnDraft(user.id, id, text);
+    refresh(id);
+    return answerOf(result);
+  });
+}
+
+/** Keep the refused draft without the sentences that were refused. */
+export async function keepTheRestAction(pitchId: unknown): Promise<ActionResult<OwnDraftAnswer>> {
+  return asCandidate('pitch.keep_rest_failed', async (user) => {
+    const id = pitchIdOf(pitchId);
+    const result = await keepTheRest(user.id, id);
+    refresh(id);
+    return answerOf(result);
+  });
+}
+
+export async function letRolishWriteAction(pitchId: unknown): Promise<ActionResult> {
+  return asCandidate('pitch.let_rolish_write_failed', async (user) => {
+    const id = pitchIdOf(pitchId);
+    await letRolishWrite(user.id, id);
+    refresh(id);
+    return {};
+  });
+}
+
+export async function keepEarlierDraftAction(pitchId: unknown): Promise<ActionResult> {
+  return asCandidate('pitch.keep_earlier_failed', async (user) => {
+    const id = pitchIdOf(pitchId);
+    await keepEarlierDraft(user.id, id);
     refresh(id);
     return {};
   });

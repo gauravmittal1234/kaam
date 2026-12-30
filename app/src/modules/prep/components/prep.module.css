@@ -377,6 +377,22 @@
 .go > span {
   color: var(--mute);
 }
+.ownAi {
+  display: grid;
+  gap: 4px;
+  padding-top: 20px;
+  border-top: 1px solid var(--line);
+}
+.ownAi h3 {
+  font: var(--t-row);
+}
+.ownAi p {
+  max-width: 65ch;
+  color: var(--ink2);
+}
+.ownAi > div {
+  margin-top: 8px;
+}
 /* One thing is wanted, so it has the panel to itself. */
 .unfinished {
   display: grid;
