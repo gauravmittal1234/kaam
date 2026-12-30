@@ -156,6 +156,9 @@ function Tour({
   const isLed = useRef(false);
   const job = useRef<Promise<number | null>>(Promise.resolve(tour.jobId));
 
+  /** What the server knows. After a reload there is nothing new to tell it. */
+  const known = useRef(tour.stop);
+
   const here = useRef(pathname);
   useEffect(() => {
     here.current = pathname;
@@ -167,6 +170,7 @@ function Tour({
     [home, stops],
   );
   const start = useCallback(() => {
+    known.current = stops[0]!.id;
     job.current = reach(startTourAction).then((result) =>
       result.ok ? (result.jobId ?? null) : null,
     );
@@ -174,7 +178,7 @@ function Tour({
     setTo(0);
     setMode('on');
     onUnderWay(true);
-  }, [onUnderWay]);
+  }, [onUnderWay, stops]);
 
   // "Take the tour", from the menu or from How it works: the address asks for it.
   const isAsked = query.get(TOUR_PARAM) === '1';
@@ -226,7 +230,10 @@ function Tour({
           });
           const id = isLast(to) ? LAST : stops[to as number]!.id;
           if (!isLast(to)) onSeen(stops[to as number]!.tips);
-          void job.current.then(() => reach(() => tourStopAction(id)));
+          if (known.current !== id) {
+            known.current = id;
+            void job.current.then(() => reach(() => tourStopAction(id)));
+          }
           const after = hrefOf(typeof to === 'number' ? to + 1 : 0, await job.current);
           if (!isLast(to)) router.prefetch(after);
           return;

@@ -20,7 +20,8 @@
 }
 /* The page stays free to use, and only the card is there. */
 .layer[data-quiet] {
-  z-index: 40;
+  /* Under the bars, so that a menu opened from them lies over it. */
+  z-index: 29;
   pointer-events: none;
 }
 .layer[data-quiet] .card {
