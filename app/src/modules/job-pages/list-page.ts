@@ -24,8 +24,6 @@ import { hasSomebodyHere } from './people';
 
 /** The page of a kind of work, a city, the two together, or a company. */
 
-  /^[A-Z]{2}|^DevOps/.test(name) ? name : name[0]!.toLowerCase() + name.slice(1);
-
 export function headingOf(page: ListPage): string {
   if (page.type === 'company') return `Jobs at ${page.company.name} in India`;
   if (page.type === 'city') return `Jobs in ${page.city.name}`;
@@ -277,10 +275,12 @@ export function method(snapshot: Snapshot, isPosted: boolean): Html {
     <div class="wrap">
       <h2>Where this comes from</h2>
       <p>
-        We read the public job boards of ${count(snapshot.companies.size)} companies that hire in
-        India, last ${readOn(snapshot)}. We chose the companies, so this is not every job in the
-        country. A job is listed until its company takes it down. The experience and the skills are
-        read from each posting by fixed rules, which can miss what a posting says in an unusual
+        We read the public job boards of
+        ${count(new Set(snapshot.open.filter((job) => !job.isPostedHere).map((job) => job.companyId)).size)}
+        companies that hire in India, last ${readOn(snapshot)}. We chose the companies, so this is
+        not every job in the country. A job is listed until its company takes it down. The
+        experience and the skills are read from each posting by fixed rules, which can miss what a
+        posting says in an unusual
         way.${isPosted && ' A few jobs were posted on Rolish by the company itself.'} See a mistake?
         Write to <a href="mailto:support@rolish.in">support@rolish.in</a>.
       </p>

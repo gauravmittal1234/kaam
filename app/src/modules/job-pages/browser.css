@@ -356,12 +356,20 @@
   color: var(--ink);
   display: inline-flex;
   align-items: center;
-  gap: 8px;
+
   min-height: 28px;
   font-size: var(--s);
 }
+.oj .oj-do .oj-study {
+  gap: 0;
+}
+/* flex drops the space between the words */
+.oj-study span {
+  margin-left: 0.26em;
+}
 /* the yellow page stands for a case study everywhere on the website */
 .oj-study::before {
+  margin-right: 8px;
   content: '';
   width: 12px;
   height: 15px;
@@ -397,7 +405,7 @@
   margin-top: 4px;
 }
 
-.oj-jobs .oj-do a {
+.oj .oj-jobs .oj-do a:not(:hover) {
   text-decoration: none;
 }
 
@@ -507,6 +515,24 @@
   color: var(--ink2);
   font-size: var(--s);
   line-height: 1.5;
+}
+
+.oj-about .oj-said:not(:has(+ .oj-known)) {
+  grid-column: 1/-1;
+  max-width: 50em;
+}
+/* one job: its own words first, what holds in short beside them */
+.oj-one .oj-words {
+  order: 0;
+}
+.oj-one aside {
+  order: 1;
+}
+.oj-one aside h2 {
+  margin-bottom: 18px;
+}
+.oj-one .oj-plain {
+  margin-top: 24px;
 }
 
 /* the first page */
@@ -842,6 +868,9 @@
   }
 }
 @media (max-width: 900px) {
+  .oj-one aside {
+    order: -1;
+  }
   .oj-top .wrap,
   .oj-main,
   .oj-about,
@@ -898,7 +927,7 @@
   .oj-do .oj-study {
     min-height: 44px;
   }
-  .oj-do .oj-study span {
+  .oj .oj-do .oj-study span {
     display: none;
   }
   .oj-job {

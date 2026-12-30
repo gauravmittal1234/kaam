@@ -61,7 +61,8 @@ export function reportFactsOf(snapshot: Snapshot, now: Date): ReportFacts | null
         count,
         openedIn30Days: own.filter((job) => isNew(job.openedAt)).length,
         skills: countBy(own.flatMap((job) => job.skills))
-          .filter((skill) => skill.count >= 3)
+          // One company's standing line about itself is not what the work asks for.
+          .filter((skill) => skill.count >= Math.max(3, count * 0.2))
           .slice(0, 3)
           .map((skill) => skill.name),
       };

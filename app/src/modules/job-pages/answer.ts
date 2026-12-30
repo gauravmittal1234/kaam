@@ -242,6 +242,9 @@ async function report(request: Request, segment: string, pages: Pages): Promise<
 
 // --- files ----------------------------------------------------------------------------------
 
+const pictures = new Map<string, Uint8Array>();
+const MOST_PICTURES = 100;
+
 async function file(segments: string[], now: Date): Promise<Response> {
   const nothing = () => answer('Not found', 'text/plain; charset=utf-8', ALWAYS_ASKED, 404);
   const [name = '', ...rest] = segments;
@@ -268,9 +271,16 @@ async function file(segments: string[], now: Date): Promise<Response> {
       .filter(Boolean),
     now,
   );
-  return picture
-    ? answer(await sharePicture(picture), 'image/png', 'public, max-age=3600')
-    : nothing();
+  if (!picture) return nothing();
+  // Drawing one takes a tenth of a second; the same words are the same picture.
+  const key = JSON.stringify(picture);
+  let bytes = pictures.get(key);
+  if (!bytes) {
+    bytes = await sharePicture(picture);
+    if (pictures.size >= MOST_PICTURES) pictures.clear();
+    pictures.set(key, bytes);
+  }
+  return answer(bytes, 'image/png', 'public, max-age=3600');
 }
 
 async function pictureOf(segments: string[], now: Date): Promise<Picture | null> {

@@ -92,8 +92,8 @@ export function reportPage(
         <div class="oj-title"><h1>${title}</h1></div>
         <p class="lede">
           ${many(facts.jobs, 'open job')} in India at ${count(facts.companies.length)} companies,
-          counted from their own public job boards on ${counted}. ${count(facts.openedIn30Days)} of
-          them opened in the 30 days before.
+          counted on ${counted} from what their own public job boards say.
+          ${count(facts.openedIn30Days)} of them opened in the 30 days before.
         </p>
         <p class="oj-go">
           <a class="btn line" href="${path}.csv" download>All numbers (CSV)</a
@@ -140,11 +140,11 @@ export function reportPage(
       <section class="oj-find-s">
         <div>
           <h2>What each kind of work asks for</h2>
-          <p>The three skills named most in its postings.</p>
+          <p>Skills that at least one posting in five names, the first three.</p>
         </div>
         <dl class="oj-known">
           ${facts.kinds
-            .filter((row) => row.skills.length === 3 && row.count >= 20)
+            .filter((row) => row.skills.length > 0 && row.count >= 20)
             .slice(0, 10)
             .map(
               (row) =>
@@ -160,7 +160,7 @@ export function reportPage(
         html`<figure class="oj-sq">
           ${squares(facts)}
           <figcaption>
-            <span class="oj-key pay">States pay</span> One square is one open job.
+            One square is one open job. <span class="oj-key pay">States pay</span>
           </figcaption>
         </figure>`,
         html`That is ${share(facts.payStated, facts.jobs)}. A posting counts when it gives an
