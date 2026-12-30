@@ -157,6 +157,11 @@ export function FitPageView({
   const answered = others.filter(({ ask }) => ask.answer !== 'gap');
   const musts = answered.filter(({ ask }) => ask.isMust);
   const nice = answered.filter(({ ask }) => !ask.isMust);
+  const mustTitle = musts.every(({ ask }) => ask.answer === 'partly')
+    ? 'Answered in part'
+    : pairs.length > 0
+      ? 'Also asked for, and answered'
+      : 'Answered';
   const gaps = others.filter(({ ask }) => ask.answer === 'gap');
   const shown = page.places.flatMap((place, index) => {
     const count = answers.places[index]?.length ?? 0;
@@ -257,7 +262,7 @@ export function FitPageView({
             <div className={`${styles.inner} ${styles.rest}`}>
               {musts.length > 0 ? (
                 <>
-                  <h2>{pairs.length > 0 ? 'Also asked for, and answered' : 'Answered'}</h2>
+                  <h2>{mustTitle}</h2>
                   <ul>{musts.map(row)}</ul>
                 </>
               ) : null}
