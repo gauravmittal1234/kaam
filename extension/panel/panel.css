@@ -135,6 +135,10 @@ button {
   stroke-linejoin: round;
 }
 
+[hidden] {
+  display: none !important;
+}
+
 /* --- the head: whose Rolish, and the three places -------------------------------------------- */
 #top {
   position: relative;
@@ -591,7 +595,22 @@ section > * + * {
 .fit [data-kind='outside'] .icon {
   color: var(--mar-text);
 }
+summary::-webkit-details-marker {
+  display: none;
+}
+summary .icon {
+  width: 16px;
+  height: 16px;
+  transition: transform 180ms var(--ease);
+}
+[open] > summary .icon {
+  transform: rotate(180deg);
+}
 summary {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  list-style: none;
   width: fit-content;
   color: var(--ind);
   font-weight: 600;
@@ -730,6 +749,9 @@ details ul {
 .keep small {
   display: block;
 }
+.keep small {
+  font-weight: 400;
+}
 input[type='checkbox'] {
   width: 20px;
   height: 20px;
@@ -773,9 +795,23 @@ legend {
   background: var(--surface);
   color: var(--ink);
 }
-.field select {
-  padding-right: 28px;
+.pick {
+  position: relative;
+  display: block;
+}
+.pick select {
+  appearance: none;
+  padding-right: 36px;
   text-overflow: ellipsis;
+}
+.pick .icon {
+  position: absolute;
+  top: 11px;
+  right: 10px;
+  width: 18px;
+  height: 18px;
+  color: var(--mute);
+  pointer-events: none;
 }
 .field textarea {
   display: block;
@@ -791,6 +827,9 @@ legend {
 }
 [data-missing] .hint {
   color: var(--mar-text);
+}
+legend {
+  padding: 0;
 }
 .chips legend {
   margin-bottom: 6px;

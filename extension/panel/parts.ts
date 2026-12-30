@@ -107,7 +107,12 @@ export function choice<T extends string>(
   });
   for (const [name, text] of options) select.append(h('option', { value: name }, text));
   select.value = value;
-  return h('div', { class: 'field' }, h('label', { for: `f-${key}` }, label), select);
+  return h(
+    'div',
+    { class: 'field' },
+    h('label', { for: `f-${key}` }, label),
+    h('span', { class: 'pick' }, select, icon('down')),
+  );
 }
 
 /** A few short choices side by side. */

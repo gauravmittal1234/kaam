@@ -135,6 +135,8 @@ export const newState = (): State => ({
 export interface Panel {
   state: State;
   set: (change: Partial<State>) => void;
+  /** Change something, then bring the part with this id into sight. */
+  show: (change: Partial<State>, id: string) => void;
   go: (path: string) => void;
   openLink: (address: string) => void;
   copy: (key: string, text: string) => void;

@@ -161,7 +161,7 @@ export function wordsBox(panel: Panel, writing: Writing) {
       key: `words-${key}`,
       pressed: kind === key,
     });
-  return section(
+  const box = section(
     `Write to ${first}`,
     button('Close', () => panel.set({ writing: null }), { look: 'quiet', key: 'close-words' }),
     h('div', { class: 'seg' }, tab('note', 'With a request'), tab('message', 'As a message')),
@@ -191,4 +191,6 @@ export function wordsBox(panel: Panel, writing: Writing) {
       : null,
     h('p', { class: 'hint' }, 'You paste it and send it yourself.'),
   );
+  box.id = 'words';
+  return box;
 }

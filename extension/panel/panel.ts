@@ -180,6 +180,13 @@ const change = (name: string, work: () => Promise<JobView>, done: string, after?
     say(done);
   });
 
+/** Bring something that has just opened into sight, and start in its first field. */
+function reveal(id: string): void {
+  const part = document.getElementById(id);
+  part?.scrollIntoView({ block: 'nearest' });
+  part?.querySelector<HTMLElement>('input[type=text],textarea')?.focus({ preventScroll: true });
+}
+
 function write(writing: Omit<Writing, 'words' | 'kind'>): void {
   state.writing = { ...writing, kind: 'note', words: null };
   void run('page', 'words', async (isCurrent) => {
@@ -189,7 +196,7 @@ function write(writing: Omit<Writing, 'words' | 'kind'>): void {
       roleId: writing.roleId,
     });
     if (isCurrent() && state.writing) state.writing = { ...state.writing, words };
-  });
+  }).then(() => reveal('words'));
 }
 
 // --- the panel, as the screens see it ---------------------------------------------------------
@@ -199,6 +206,11 @@ const panel: Panel = {
   set: (part) => {
     Object.assign(state, part);
     render();
+  },
+  show: (part, id) => {
+    Object.assign(state, part);
+    render();
+    reveal(id);
   },
   go,
   openLink: (address) => void chrome.tabs.create({ url: address }),
@@ -440,6 +452,8 @@ function moveTab(event: Event): void {
 
 function drawTop(): void {
   const { account, tab } = state;
+  // Connecting shows the logo once, large, on its own page.
+  top.hidden = !account;
   top.replaceChildren(
     h(
       'div',
@@ -459,7 +473,7 @@ function drawTop(): void {
                 render();
               },
             },
-            account.label,
+            account.label.charAt(0).toUpperCase() + account.label.slice(1),
             icon('down'),
           )
         : null,

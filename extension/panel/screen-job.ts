@@ -236,7 +236,7 @@ function fit(panel: Panel) {
       ? h(
           'details',
           {},
-          h('summary', { id: 'd-reasons' }, `${plural(rest.length, 'more reason')}`),
+          h('summary', { id: 'd-reasons' }, plural(rest.length, 'more reason'), icon('down')),
           h('ul', {}, ...rest.map(line)),
         )
       : null,
@@ -336,11 +336,11 @@ const pageWords = (panel: Panel, draft: JobDraft) =>
       icon: 'edit',
       key: 'edit',
     }),
-    h('p', { class: 'clip' }, draft.description),
+    h('p', { class: 'clip' }, draft.description.replace(/\n{2,}/g, '\n')),
   );
 
 function people(panel: Panel) {
-  const { view, open, newPerson, busy, writing } = panel.state;
+  const { view, open, newPerson, writing } = panel.state;
   const job = view?.job;
   if (!job) return null;
   const put = (change: object) => Object.assign(newPerson, change);
@@ -348,7 +348,7 @@ function people(panel: Panel) {
     'People on this job',
     open === 'person'
       ? null
-      : button('Add', () => panel.set({ open: 'person' }), {
+      : button('Add', () => panel.show({ open: 'person' }, 'add-form'), {
           look: 'quiet',
           icon: 'plus',
           key: 'add-person',
@@ -397,6 +397,7 @@ function people(panel: Panel) {
       ? h(
           'form',
           {
+            id: 'add-form',
             class: 'form',
             onsubmit: (event) => {
               event.preventDefault();
@@ -429,19 +430,6 @@ function people(panel: Panel) {
             onInput: (note) => put({ note }),
           }),
           reminder(newPerson.remindOn, (remindOn) => put({ remindOn })),
-          h(
-            'div',
-            { class: 'pair' },
-            h(
-              'button',
-              { type: 'submit', class: 'btn line', id: 'b-put-person', disabled: busy !== null },
-              h('span', {}, 'Add to this job'),
-            ),
-            button('Cancel', () => panel.set({ open: null }), {
-              look: 'quiet',
-              key: 'cancel-person',
-            }),
-          ),
         )
       : null,
   );
@@ -540,6 +528,27 @@ export function jobBar(panel: Panel): Child[] {
       ),
     ];
   }
+  if (open === 'person') {
+    return [
+      h(
+        'button',
+        {
+          type: 'submit',
+          form: 'add-form',
+          class: 'btn main',
+          id: 'b-put-person',
+          disabled: busy !== null,
+          'aria-busy': busy === 'put' ? 'true' : undefined,
+        },
+        h('span', {}, 'Add to this job'),
+      ),
+      h(
+        'div',
+        { class: 'also' },
+        button('Cancel', () => panel.set({ open: null }), { look: 'quiet', key: 'cancel-person' }),
+      ),
+    ];
+  }
   const applied = job?.applied
     ? null
     : button('I applied', () => panel.set({ open: 'applied' }), {
@@ -562,18 +571,18 @@ export function jobBar(panel: Panel): Child[] {
         busy: busy === 'save',
         disabled: busy !== null && busy !== 'look',
       }),
-      job
-        ? h(
-            'div',
-            { class: 'also' },
-            applied,
-            button('Not for me', () => panel.setJobState('dismissed'), {
+      h(
+        'div',
+        { class: 'also' },
+        applied,
+        job
+          ? button('Not for me', () => panel.setJobState('dismissed'), {
               look: 'quiet',
               icon: 'x',
               key: 'dismiss',
-            }),
-          )
-        : null,
+            })
+          : null,
+      ),
     ];
   }
   const { pitch, roleId } = job;
