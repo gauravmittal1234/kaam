@@ -1172,3 +1172,11 @@ maestro -p web test --headless --screen-size 1440x900 -e APP=http://localhost:31
 - The reviewer looked again and found 12 more points, all built: one number for what needs an answer, one button for a company and for an insider, a role posted one field at a time over five parts, a Decline that starts with what the person will read, and a check that no screen of a candidate is wider than a phone.
 - "Needs you" in Applications now also holds what waits for an answer or has news, on the desktop too.
 - No migration.
+
+## 30 December 2026: released
+
+- Version `0f36b48a` is on the server: everything built on 29 and 30 December, with 38 migrations. A backup was made first.
+- GitHub's rehearsal of the server stopped the first try: the package lacked `site/plans.py`. Every check passed on the second.
+- `ROLISH_POLICIES=private` is set on the server, so https://rolish.in/privacy.html is public. The server's own copy of `deploy/server/bin/prepare` is still that of 27 December and does not set it by itself; run `setup.sh` again before job pages are switched on, which also need the new web service and `rolish` command.
+- Off, as before: payments, plans, job pages, invite requests, Gmail sending.
+- Checked from outside: 246 addresses of the website answer. Not checked: a signed-in screen on the live app, since codes go only to the invited mailboxes.

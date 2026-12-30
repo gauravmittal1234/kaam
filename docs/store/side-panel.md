@@ -93,7 +93,7 @@ Ten minutes, in Chrome on a computer, signed in to Naukri, LinkedIn and Indeed a
 
 **Certify all three:** not sold; not used for anything but the single purpose; not used for lending. The [Limited Use](https://developer.chrome.com/docs/webstore/program-policies/limited-use) statement is in the privacy page.
 
-**Privacy policy address:** https://rolish.in/privacy
+**Privacy policy address:** https://rolish.in/privacy.html
 
 ## For the reviewer
 
