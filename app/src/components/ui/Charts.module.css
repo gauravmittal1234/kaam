@@ -8,7 +8,7 @@
 }
 :is(.bars, .ring, .strip, .spark)[data-tone='marigold'] {
   --chart: var(--mar);
-  --chart-soft: var(--mar-soft);
+  --chart-soft: var(--ask-soft);
 }
 :is(.bars, .ring, .strip, .spark)[data-tone='green'] {
   --chart: var(--green);

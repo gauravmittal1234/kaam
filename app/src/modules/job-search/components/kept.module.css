@@ -35,8 +35,8 @@
 .open > b {
   padding: 0 8px;
   border-radius: var(--r-full);
-  background: var(--mar);
-  color: var(--ink);
+  background: var(--ask);
+  color: #fff;
   font: 600 12px/20px var(--body);
   font-variant-numeric: tabular-nums;
 }
@@ -93,8 +93,8 @@
   font-variant-numeric: tabular-nums;
 }
 .kept li b {
-  background: var(--mar);
-  color: var(--ink);
+  background: var(--ask);
+  color: #fff;
 }
 .kept li small {
   color: var(--mute);

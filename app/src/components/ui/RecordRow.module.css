@@ -34,7 +34,8 @@
 }
 .row[data-current],
 .row[data-current]:hover {
-  background: var(--ind-soft);
+  background: var(--chosen);
+  box-shadow: inset 3px 0 0 var(--ind);
 }
 .picture {
   flex: none;
@@ -114,9 +115,9 @@ a.title:focus-visible::after {
 }
 .value[data-tone='needs'] {
   font-weight: 600;
-  color: var(--mar-text);
+  color: var(--ask-text);
 }
-/* A marigold point beside the words, so that it is found without reading. */
+/* A point beside the words, so that it is found without reading. */
 .value[data-tone='needs']::before {
   content: '';
   display: inline-block;
@@ -124,7 +125,7 @@ a.title:focus-visible::after {
   height: 8px;
   margin-right: 6px;
   border-radius: 50%;
-  background: var(--mar);
+  background: var(--ask);
 }
 .count {
   flex: none;
@@ -132,8 +133,8 @@ a.title:focus-visible::after {
   min-width: 20px;
   padding: 0 6px;
   border-radius: var(--r-full);
-  background: var(--mar);
-  color: var(--ink);
+  background: var(--ask);
+  color: #fff;
   font: 700 12px/20px var(--body);
   text-align: center;
 }

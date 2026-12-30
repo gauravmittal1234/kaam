@@ -37,7 +37,7 @@
   font: var(--t-meta);
 }
 .limit > p {
-  color: var(--mar-text);
+  color: var(--ask-text);
   font-weight: 500;
 }
 .limit > span {

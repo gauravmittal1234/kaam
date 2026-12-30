@@ -6,12 +6,11 @@ import {
   BoardCard,
   ButtonLink,
   Card,
+  ChoiceChips,
   CompanyMark,
   EmptyState,
-  PageHeader,
-  Segmented,
-  Tucked,
   Stack,
+  Tucked,
   Wide,
 } from '@/components/ui';
 import phone from '@/components/ui/phone.module.css';
@@ -19,14 +18,16 @@ import { requirePageUser } from '@/lib/auth';
 import { writeDay } from '@/lib/india-time';
 import { shownName } from '@/lib/shown-name';
 import { getCompanyLogos, type CompanyLogos } from '@/modules/companies';
-import { getFunnelView } from '@/modules/funnel';
-import { FunnelCard } from '@/modules/funnel/components';
+import { getFunnelView, type FunnelView } from '@/modules/funnel';
+import { FunnelGlance } from '@/modules/funnel/components';
 import { getMatchReadiness } from '@/modules/matching';
 import { JobsRail, MatchActionsProvider, MatchRow } from '@/modules/matching/components';
 import { listOwnInterviews } from '@/modules/interviews';
+import { AddOutsideInterview } from '@/modules/interviews/components';
 import { listNextSteps, titleBeside } from '@/modules/next-steps';
 import { StateWords } from '@/modules/next-steps/components';
 import { listOwnOffers } from '@/modules/offers';
+import { AddOutsideOffer } from '@/modules/offers/components';
 import {
   FUNNEL_LINE,
   listCurrentApplications,
@@ -46,6 +47,7 @@ import { listPitches, SELF_SENT_TEXT, type PitchStatus } from '@/modules/pitch';
 import { isReadyForOwnAi } from '@/modules/pitch/format';
 import { getConfirmedProfile } from '@/modules/profile';
 import { findJobsWithManager } from '@/modules/saved-jobs';
+import { ApplicationsHead, WeekGoal } from '../ApplicationsHead';
 import { freshMatches, ROLES_SHOWN } from '../fresh-matches';
 import styles from './tracker.module.css';
 import { waitingOn, type Waiting } from './waiting';
@@ -87,13 +89,14 @@ export default async function ApplicationsPage({
       ? (rawStage as TrackerStage)
       : null;
   const companyId = rawCompany && /^[1-9]\d{0,9}$/.test(rawCompany) ? Number(rawCompany) : null;
-  const [tracker, steps, pitches, interviews, offers, current] = await Promise.all([
+  const [tracker, steps, pitches, interviews, offers, current, funnel] = await Promise.all([
     listTracker(user.id, { companyId }),
     listNextSteps(user.id),
     listPitches(user.id),
     listOwnInterviews(user.id),
     listOwnOffers(user.id),
     listCurrentApplications(user.id),
+    getFunnelView(user.id, { now }),
   ]);
   const of = <T extends { pitchId: number | null }>(list: T[], pitchId: number) =>
     list.filter((each) => each.pitchId === pitchId);
@@ -170,18 +173,13 @@ export default async function ApplicationsPage({
 
   return (
     <Stack className={phone.sections}>
-      <PageHeader
-        title="Applications"
+      <ApplicationsHead
+        current={isBoard ? 'board' : 'list'}
+        aside={<WeekGoal sent={funnel.weeks.at(-1)?.count ?? 0} goal={funnel.weeklyGoal} />}
         actions={
-          <Tucked label="More about applications">
-            <ButtonLink href="/offers">Interviews and offers</ButtonLink>
-            <ButtonLink href="/progress">Weekly goal</ButtonLink>
-            <ButtonLink
-              href={isBoard ? '/tracker' : '/tracker?view=board'}
-              className={styles.onPhone}
-            >
-              {isBoard ? 'See them as a list' : 'See them as a board'}
-            </ButtonLink>
+          <Tucked icon="plus" word="Add" label="Add an interview or an offer">
+            <AddOutsideInterview applications={current} />
+            <AddOutsideOffer applications={current} />
           </Tucked>
         }
       />
@@ -207,41 +205,36 @@ export default async function ApplicationsPage({
         </Card>
       ) : (
         <>
-          <div className={styles.bar}>
-            <Segmented
-              label="How to show them"
-              current={isBoard ? 'board' : 'list'}
+          {isBoard ? null : (
+            <ChoiceChips
+              className={styles.stages}
+              label="Stage"
+              data-testid="funnel"
+              data-few={(stage === null && all.length + added.length < MANY) || undefined}
+              current={stage ?? 'all'}
               options={[
-                { value: 'list', label: 'List', href: '/tracker' },
-                { value: 'board', label: 'Board', href: '/tracker?view=board' },
+                {
+                  value: 'all',
+                  label: 'All',
+                  href: '/tracker',
+                  count: all.length + added.length,
+                },
+                ...shownStages.map((item) => ({
+                  value: item,
+                  label: nameOf(item),
+                  href: `/tracker?stage=${item}`,
+                  count: countAt(item),
+                  testId: `funnel-${item}`,
+                })),
               ]}
             />
-            {isBoard ? null : (
-              <nav
-                className={styles.stages}
-                aria-label="Stage"
-                data-testid="funnel"
-                data-few={(stage === null && all.length + added.length < MANY) || undefined}
-              >
-                <Link href="/tracker" aria-current={stage === null ? 'page' : undefined}>
-                  All <b>{(all.length + added.length).toLocaleString('en-IN')}</b>
-                </Link>
-                {shownStages.map((item) => (
-                  <Link
-                    key={item}
-                    href={`/tracker?stage=${item}`}
-                    aria-current={stage === item ? 'page' : undefined}
-                    data-testid={`funnel-${item}`}
-                  >
-                    {nameOf(item)} <b>{countAt(item).toLocaleString('en-IN')}</b>
-                  </Link>
-                ))}
-              </nav>
-            )}
-          </div>
+          )}
           {company ? (
             <p className={styles.only}>
-              Only {shownName(company.name)}. <Link href="/tracker">Show every company</Link>
+              Only {shownName(company.name)}
+              <ButtonLink href="/tracker" size="sm" variant="quiet">
+                Show every company
+              </ButtonLink>
             </p>
           ) : null}
           {isBoard ? (
@@ -293,28 +286,28 @@ export default async function ApplicationsPage({
         </>
       )}
       {tracker.total < FEW && !isBoard && !stage && !company ? (
-        <WhatNext userId={user.id} now={now} isNew={tracker.total === 0} />
+        <WhatNext userId={user.id} now={now} funnel={funnel} />
       ) : null}
     </Stack>
   );
 }
 
-async function WhatNext({ userId, now, isNew }: { userId: number; now: Date; isNew: boolean }) {
-  const [funnel, readiness] = await Promise.all([
-    getFunnelView(userId, { now }),
-    getMatchReadiness(userId),
-  ]);
+async function WhatNext({
+  userId,
+  now,
+  funnel,
+}: {
+  userId: number;
+  now: Date;
+  funnel: FunnelView;
+}) {
+  const readiness = await getMatchReadiness(userId);
   const matches = readiness.status === 'ready' ? await freshMatches(userId, now) : null;
   const fresh = matches?.fresh.slice(0, ROLES_SHOWN) ?? [];
   const logos = await getCompanyLogos(fresh.map((item) => item.companyId));
   return (
     <>
-      {isNew ? null : (
-        // A phone has the goal on Home and behind the dots up here.
-        <div className={phone.wide}>
-          <FunnelCard view={funnel} />
-        </div>
-      )}
+      <FunnelGlance view={funnel} isWide />
       {fresh.length > 0 ? (
         <MatchActionsProvider>
           <JobsRail
@@ -485,7 +478,10 @@ function Stages({
       />
       {others.length > 0 ? (
         <p className={styles.only}>
-          {others.join(' and ')}: <Link href="/tracker">see them in the list</Link>
+          {others.join(' and ')}
+          <ButtonLink href="/tracker" size="sm" variant="quiet">
+            See them in the list
+          </ButtonLink>
         </p>
       ) : null}
     </>
@@ -628,19 +624,26 @@ function Row({
           </strong>
         )}
         {isOpenElsewhere ? (
-          <Link
+          <ButtonLink
+            size="sm"
+            variant="quiet"
             href={`/pitches/new?role=${item.roleId}`}
             className={`${styles.also} ${styles.onPhone}`}
           >
             Write a case study
             <span className="visually-hidden">: {item.roleTitle}</span>
-          </Link>
+          </ButtonLink>
         ) : null}
         {isOpenElsewhere && !hasManager ? (
-          <Link href={`/matches/${item.roleId}#known-people`} className={styles.also}>
+          <ButtonLink
+            size="sm"
+            variant="quiet"
+            href={`/matches/${item.roleId}#known-people`}
+            className={styles.also}
+          >
             Add the hiring manager
             <span className="visually-hidden">: {item.roleTitle}</span>
-          </Link>
+          </ButtonLink>
         ) : text && stage !== 'drafted' ? (
           <p>{text}</p>
         ) : null}

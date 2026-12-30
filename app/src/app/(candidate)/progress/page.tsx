@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { ButtonLink, PageHeader, Stack, Tucked } from '@/components/ui';
+import { ButtonLink, Stack, Tucked } from '@/components/ui';
 import { requirePageUser } from '@/lib/auth';
 import { indiaDate } from '@/lib/india-time';
 import { shownName } from '@/lib/shown-name';
@@ -18,9 +18,10 @@ import { isPitchDraftingOn } from '@/modules/pitch';
 import { canStartToday } from '@/modules/pitch-routes';
 import { StartPitchButton } from '@/modules/pitch/components';
 import { isPrepOn } from '@/modules/prep';
+import { ApplicationsHead } from '../ApplicationsHead';
 import { freshMatches } from '../fresh-matches';
 
-export const metadata: Metadata = { title: 'Weekly goal' };
+export const metadata: Metadata = { title: 'Your funnel' };
 export const dynamic = 'force-dynamic';
 
 const LISTED = 4;
@@ -55,11 +56,10 @@ export default async function ProgressPage() {
   const days = view.applications.map((item) => item.day);
   return (
     <Stack>
-      <PageHeader
-        back={{ href: '/tracker', label: 'Applications' }}
-        title="Weekly goal"
+      <ApplicationsHead
+        current="funnel"
         actions={
-          <Tucked label="More about your weekly goal">
+          <Tucked label="More about your funnel">
             <SharePicture
               counts={view.counts}
               streak={streakOf(days, now)}

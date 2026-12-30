@@ -2,7 +2,7 @@
 .link {
   position: relative;
   z-index: 1;
-  color: var(--ind);
+  color: var(--ink);
   transition: text-decoration-color var(--fast);
   font-weight: 600;
 }

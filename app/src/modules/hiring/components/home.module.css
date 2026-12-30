@@ -15,7 +15,7 @@
 }
 .strip[data-needs] {
   border-color: transparent;
-  background: var(--mar-soft);
+  background: var(--ask-soft);
 }
 .strip > svg {
   flex: none;
@@ -35,11 +35,10 @@
   grid-template-columns: minmax(0, 1fr);
   gap: 16px;
 }
-/* Marigold along the top: this one needs you. */
 .read {
-  border: 1px solid var(--line);
-  border-top: 4px solid var(--mar);
-  border-radius: var(--r-lg);
+  border: 1px solid var(--edge);
+  border-radius: var(--r-xl);
+  box-shadow: var(--shadow-card);
   background: var(--surface);
   overflow: clip;
 }
@@ -114,15 +113,15 @@
   margin: 0;
   padding: 20px;
   border-radius: var(--r-lg);
-  background: var(--ink);
-  color: var(--surface);
+  background: var(--ind-soft);
+  color: var(--ink);
   display: grid;
   gap: 8px;
 }
 .figure strong {
   font: 600 32px/40px var(--disp);
   letter-spacing: -0.02em;
-  color: var(--mar);
+  color: var(--ind-press);
   overflow-wrap: anywhere;
 }
 .figure blockquote {
@@ -134,7 +133,7 @@
   align-items: center;
   gap: 6px;
   font: var(--t-meta);
-  opacity: 0.8;
+  color: var(--ink2);
 }
 .idea {
   max-width: 22em;
@@ -321,7 +320,7 @@
   fill: var(--ind-band);
 }
 .pipeline [data-stage='new'] rect {
-  fill: var(--mar-soft);
+  fill: var(--ask-soft);
 }
 .pipeline :is([data-stage='offer'], [data-stage='hired']) rect {
   fill: var(--green-soft);

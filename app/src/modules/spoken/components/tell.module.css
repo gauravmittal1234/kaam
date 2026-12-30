@@ -30,8 +30,8 @@
   color: #fff;
 }
 .badge[data-trouble] {
-  background: var(--mar-soft);
-  color: var(--mar-text);
+  background: var(--ask-soft);
+  color: var(--ask-text);
 }
 
 /* ---- before the first question ---- */
@@ -477,9 +477,9 @@
   box-shadow: 0 0 0 1px var(--line);
 }
 .more[data-waiting] {
-  background: var(--mar-soft);
+  background: var(--ask-soft);
   box-shadow: none;
-  color: var(--mar-text);
+  color: var(--ask-text);
 }
 .more > svg {
   color: var(--ind);

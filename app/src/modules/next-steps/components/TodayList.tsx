@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useState, type ReactNode } from 'react';
-import { CompanyMark, Icon, type IconName } from '@/components/ui';
+import { ButtonLink, CompanyMark, Icon, type IconName } from '@/components/ui';
 import { shownName } from '@/lib/shown-name';
 import { MOVES_ON_PHONE, MOVES_SHOWN } from '../shown';
 import styles from './today.module.css';
@@ -55,7 +55,11 @@ export function TodayList({
     >
       <header>
         <h2 id="next-title">Next for you</h2>
-        {more > 0 ? <Link href="/tracker">{more.toLocaleString('en-IN')} more</Link> : null}
+        {more > 0 ? (
+          <ButtonLink href="/tracker" size="sm" variant="tonal">
+            {more.toLocaleString('en-IN')} more
+          </ButtonLink>
+        ) : null}
       </header>
       <ol>
         {moves.slice(0, MOVES_SHOWN).map((move, place) => (

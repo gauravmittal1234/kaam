@@ -1,0 +1,26 @@
+/* The week's goal at the end of the deck: a figure that is pressed, not a button with a word. */
+@media (min-width: 961px) {
+  .goal {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 36px;
+    padding: 0 14px 0 4px;
+    border-radius: var(--r-full);
+    color: var(--ink2);
+    font: 500 13px/20px var(--body);
+    transition: background-color var(--fast);
+  }
+  .goal:hover {
+    background: var(--tint);
+    text-decoration: none;
+  }
+  .goal b {
+    color: var(--ink);
+    font-weight: 600;
+  }
+  .goal svg {
+    width: 32px;
+    height: 32px;
+  }
+}

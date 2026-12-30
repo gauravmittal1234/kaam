@@ -32,11 +32,11 @@
 }
 .notice[data-tone='needs'],
 .needs {
-  background: var(--mar-soft);
+  background: var(--ask-soft);
 }
 .notice[data-tone='needs'] > svg,
 .needs > svg {
-  color: var(--mar-text);
+  color: var(--ask-text);
 }
 .info {
   background: var(--ind-soft);

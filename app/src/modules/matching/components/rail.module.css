@@ -63,17 +63,15 @@
 }
 /* One under the other, in a card of their own. */
 .rail[data-list] {
-  border: 1px solid var(--line);
-  border-radius: var(--r-lg);
+  border: 1px solid var(--edge);
+  border-radius: var(--r-xl);
+  box-shadow: var(--shadow-card);
   background: var(--surface);
   overflow: hidden;
 }
 .rail[data-list] header {
   margin: 0;
   padding: 12px var(--pad);
-}
-.rail[data-list] header > a {
-  margin-right: -12px;
 }
 .rail[data-list] > ol {
   display: block;

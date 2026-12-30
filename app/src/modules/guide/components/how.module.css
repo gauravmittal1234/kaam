@@ -26,7 +26,7 @@
   background: var(--sunken);
 }
 .parts > li:nth-child(3) .picture {
-  background: var(--mar-soft);
+  background: var(--ask-soft);
 }
 .words {
   padding: 24px;
@@ -38,9 +38,9 @@
   height: 28px;
   margin-bottom: 12px;
   border-radius: var(--r-full);
-  background: var(--mar);
+  background: var(--ask);
   font: var(--t-label);
-  color: var(--ink);
+  color: #fff;
 }
 .words h2 {
   font: 600 20px/28px var(--disp);
@@ -200,7 +200,7 @@
 .again {
   padding: 20px;
   border-radius: var(--r-lg);
-  background: var(--mar-soft);
+  background: var(--ask-soft);
 }
 .again p {
   margin: 4px 0 16px;

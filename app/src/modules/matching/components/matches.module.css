@@ -62,12 +62,12 @@
   color: var(--green);
 }
 .reasons li[data-kind='outside'] svg {
-  color: var(--mar-text);
+  color: var(--ask-text);
 }
 /* A gap is something to know, not a mistake: amber, and a dash. */
 .reasons li[data-kind='gap'] svg {
-  color: var(--mar-text);
-  background: var(--mar-soft);
+  color: var(--ask-text);
+  background: var(--ask-soft);
   border-radius: 50%;
   stroke-width: 2.5;
 }

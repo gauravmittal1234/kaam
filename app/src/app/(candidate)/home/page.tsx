@@ -4,12 +4,12 @@ import { JobCardSkeleton } from '@/components/job-card';
 import { ButtonLink, Card, EmptyState, Stack } from '@/components/ui';
 import phone from '@/components/ui/phone.module.css';
 import { requirePageUser } from '@/lib/auth';
-import { indiaClock, indiaDate, writeMoment } from '@/lib/india-time';
+import { indiaDate, writeMoment } from '@/lib/india-time';
 import { shortRupees } from '@/lib/rupees';
 import { shownName } from '@/lib/shown-name';
 import { getCompanyLogos } from '@/modules/companies';
 import { getFunnelView } from '@/modules/funnel';
-import { HomeStrip } from '@/modules/funnel/components';
+import { FunnelGlance } from '@/modules/funnel/components';
 import { getCandidateGuide, isFinished } from '@/modules/guide';
 import { InThree, PathFinished, PathLine, PathView } from '@/modules/guide/components';
 import { listOwnInterviews, type OwnInterview } from '@/modules/interviews';
@@ -48,11 +48,6 @@ export const dynamic = 'force-dynamic';
 const MOVES_WANTED = 3;
 const JOBS_ON_HOME = 4;
 
-const greeting = (now: Date) => {
-  const hour = Number(indiaClock(now).slice(11, 13));
-  return hour < 12 ? 'Good morning' : hour < 17 ? 'Good afternoon' : 'Good evening';
-};
-
 export default async function CandidateHomePage() {
   const user = await requirePageUser('candidate');
   const [profile, preferences] = await Promise.all([
@@ -66,6 +61,7 @@ export default async function CandidateHomePage() {
     return guide ? (
       <Stack className={phone.sections}>
         <PathView path={guide.path} panels={setUpPanels(guide.facts)} canHide={false} />
+        <FunnelGlance view={await getFunnelView(user.id)} isWide />
         <div className={styles.inThree}>
           <InThree />
         </div>
@@ -156,13 +152,27 @@ export default async function CandidateHomePage() {
     .slice(0, MOVES_SHOWN)
     .some((move) => next !== undefined && move.key === `interview-${next.id}`);
   const isNew = tracker.items.length === 0 && steps.length === 0;
+  const isAlone = guide !== null && isPathOpen;
+  const glance = (
+    <FunnelGlance
+      view={funnel}
+      isWide={isAlone}
+      next={
+        next && !isNextListed
+          ? {
+              when: writeMoment(next.startsAt as Date),
+              company: next.companyName,
+              href: next.pitchId ? `/tracker/${next.pitchId}` : '/offers',
+            }
+          : null
+      }
+    />
+  );
 
   return (
     <Stack className={phone.sections}>
-      {/* On a phone the first thing on Home is what to do; the bar over it says whose Home it is. */}
-      <h1 className={`${styles.hello} ${phone.said}`}>
-        {greeting(now)}, {profile.fullName.split(' ')[0]}
-      </h1>
+      {/* The menu says where they are. The page opens with what to do. */}
+      <h1 className="visually-hidden">Home</h1>
       {guide && isPathOpen ? (
         <PathView
           path={guide.path}
@@ -185,27 +195,17 @@ export default async function CandidateHomePage() {
           {guide && isFinished(guide.path) ? (
             <PathFinished>From now on, what waits for you shows up here first.</PathFinished>
           ) : null}
-          <div className={styles.top} data-alone={!isWeekShown || undefined}>
+          <div className={styles.top}>
             <TodayList moves={moves} waiting={countSteps(steps).applications} />
-            {isWeekShown ? <WeekAhead today={today} marks={marks} /> : null}
+            {glance}
           </div>
+          {isWeekShown ? <WeekAhead today={today} marks={marks} /> : null}
           {guide && !isFinished(guide.path) ? (
             <PathLine path={guide.path} next={linkOfStep(guide.path)} />
           ) : null}
         </>
       )}
-      <HomeStrip
-        view={funnel}
-        next={
-          next && !isNextListed
-            ? {
-                when: writeMoment(next.startsAt as Date),
-                company: next.companyName,
-                href: next.pitchId ? `/tracker/${next.pitchId}` : '/offers',
-              }
-            : null
-        }
-      />
+      {isAlone ? glance : null}
       <FollowedNews jobs={followed} logos={logos} />
       <MatchActionsProvider>
         {readiness.status === 'ready' && readiness.isUpdating ? <JobsUpdating /> : null}
@@ -235,7 +235,7 @@ export default async function CandidateHomePage() {
             }
             label="Your best matches"
             link={
-              <ButtonLink href="/matches" variant="ghost">
+              <ButtonLink href="/matches" size="sm" variant="tonal">
                 See all
               </ButtonLink>
             }

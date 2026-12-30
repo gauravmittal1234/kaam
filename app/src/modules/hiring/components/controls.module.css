@@ -150,14 +150,15 @@
   gap: 2px;
   min-height: 32px;
   margin: -6px -6px -6px auto;
-  padding: 0 6px;
-  border-radius: var(--r-sm);
-  color: var(--ind);
+  padding: 0 6px 0 12px;
+  border-radius: var(--r-full);
+  background: var(--ind-soft);
+  color: var(--ind-press);
   font: var(--t-meta);
   font-weight: 600;
 }
 .moveIcon:hover {
-  background: var(--ind-soft);
+  background: var(--ind-band);
 }
 @media (max-width: 960px) {
   .moveIcon {

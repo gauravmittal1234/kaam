@@ -37,8 +37,8 @@
   margin: 0 var(--pad) 12px;
   padding: 10px 12px;
   border-radius: var(--r-md);
-  background: var(--mar-soft);
-  color: var(--mar-text);
+  background: var(--ask-soft);
+  color: var(--ask-text);
   font: var(--t-meta);
 }
 .head {
@@ -128,8 +128,8 @@ span.clock {
 }
 .tools mark,
 .head ~ p mark {
-  background: var(--mar-soft);
-  color: var(--mar-text);
+  background: var(--ask-soft);
+  color: var(--ask-text);
 }
 
 /* ---- after the call ---- */
@@ -169,8 +169,8 @@ span.clock {
 .due b {
   padding: 2px 8px;
   border-radius: var(--r-full);
-  background: var(--mar-soft);
-  color: var(--mar-text);
+  background: var(--ask-soft);
+  color: var(--ask-text);
   font: var(--t-small);
 }
 .own {
@@ -276,8 +276,8 @@ span.clock {
   color: var(--ind);
 }
 .hits mark {
-  background: var(--mar-soft);
-  color: var(--mar-text);
+  background: var(--ask-soft);
+  color: var(--ask-text);
 }
 .ways {
   display: grid;

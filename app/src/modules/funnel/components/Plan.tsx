@@ -12,6 +12,7 @@ import { ROLE_TYPE_LABEL, ROLE_TYPES, WEEKLY_GOAL, type RoleType } from '../rate
 import type { Reached } from '../reached';
 import {
   currentStep,
+  headline,
   paceLabels,
   paceOf,
   projected,
@@ -31,6 +32,7 @@ import { StreakCalendar } from './StreakCalendar';
 
 const AHEAD_MONTHS = 3;
 const SAVE_AFTER_MS = 500;
+const FUNNEL_TITLE = 'From sent to an offer';
 
 const LIST_TITLE: Record<Step, string> = {
   applied: 'Newest applications',
@@ -68,8 +70,8 @@ export interface PlanProps {
 }
 
 /**
- * This week first: what is sent, what is left and the one job to do it with. Where the pace
- * leads is an average over months and says nothing about today, so it waits behind a press.
+ * The funnel first, and always in the open: how far their applications got, against what one offer
+ * usually takes. Then this week: what is sent, what is left and the one job to do it with.
  */
 export function Plan(props: PlanProps) {
   const { counts, actions, lists, unlinked } = props;
@@ -126,14 +128,75 @@ export function Plan(props: PlanProps) {
     const last = item.steps.at(-1) as Step;
     return (last === 'replied' && props.stageNames[item.pitchId]) || STEP_LABEL[last];
   };
+  const isStarted = counts.applied > 0;
   const outside = unlinked.interviews + unlinked.offers;
   const list = lists[step];
   return (
     <>
+      <Card className={styles.forecast} data-edge data-testid="funnel-forecast">
+        <header>
+          <div>
+            <h2>{FUNNEL_TITLE}</h2>
+            <p className={styles.pace} data-testid="funnel-pace">
+              {isStarted ? `${pace.interviews}, and ${pace.offer}` : headline(counts, target)}
+            </p>
+          </div>
+          {quicker ? (
+            <p className={styles.quicker} data-testid="funnel-quicker">
+              <Icon name="send" size="sm" />
+              <span>
+                Send {more - weekly} more a week:{' '}
+                {quicker.interviews === pace.interviews
+                  ? quicker.offer
+                  : `${quicker.interviews.toLowerCase()}, and ${quicker.offer}`}
+              </span>
+            </p>
+          ) : null}
+        </header>
+        <Funnel
+          counts={counts}
+          target={target}
+          ahead={ahead}
+          actions={actions}
+          outside={unlinked}
+          step={step}
+          onStep={setStep}
+          handles={{
+            labels: paceLabels(weekly, counts, target),
+            onDrag: (by) => changeWeekly((value) => value + by),
+          }}
+        />
+        <div className={styles.under}>
+          <FunnelKey target={target} ahead={`In ${AHEAD_MONTHS} months at your pace`} />
+          <SelectField
+            label="Role type"
+            name="roleType"
+            className={styles.role}
+            value={roleType}
+            hint={
+              props.isRoleTypeKnown || roleType !== props.roleType
+                ? undefined
+                : 'We could not tell this from the roles you want. Choose the nearest one.'
+            }
+            onChange={(event) => {
+              const next = event.target.value as RoleType;
+              setRoleType(next);
+              setNote(null);
+              void save({ roleType: next });
+            }}
+          >
+            {ROLE_TYPES.map((type) => (
+              <option key={type} value={type}>
+                {ROLE_TYPE_LABEL[type]}
+              </option>
+            ))}
+          </SelectField>
+        </div>
+      </Card>
       <Card className={styles.hero} data-edge>
         <div className={styles.head}>
           <div className={styles.say}>
-            <p className={`${styles.week} ${phone.wide}`}>This week</p>
+            <p className={`${styles.week} ${phone.wide}`}>Your weekly goal</p>
             <h2 data-testid="funnel-headline">{weekHeadline(sentThisWeek, weekly)}</h2>
           </div>
           <div>
@@ -149,72 +212,6 @@ export function Plan(props: PlanProps) {
           </div>
         </div>
         {props.next}
-      </Card>
-      <Card data-edge>
-        <details className={styles.forecast} data-testid="funnel-forecast">
-          <summary>
-            <span>
-              <b>Where this pace leads</b>
-              <span className={phone.wide}> Interviews and an offer, going by averages</span>
-            </span>
-            <Icon name="down" size="sm" />
-          </summary>
-          <div className={styles.inside}>
-            <p className={styles.pace} data-testid="funnel-pace">
-              {pace.interviews}, and {pace.offer}
-            </p>
-            {quicker ? (
-              <p className={styles.quicker} data-testid="funnel-quicker">
-                <Icon name="send" size="sm" />
-                <span>
-                  Send {more - weekly} more a week:{' '}
-                  {quicker.interviews === pace.interviews
-                    ? quicker.offer
-                    : `${quicker.interviews.toLowerCase()}, and ${quicker.offer}`}
-                </span>
-              </p>
-            ) : null}
-            <Funnel
-              counts={counts}
-              target={target}
-              ahead={ahead}
-              actions={actions}
-              outside={unlinked}
-              step={step}
-              onStep={setStep}
-              handles={{
-                labels: paceLabels(weekly, counts, target),
-                onDrag: (by) => changeWeekly((value) => value + by),
-              }}
-            />
-            <div className={styles.under}>
-              <FunnelKey target={target} ahead={`In ${AHEAD_MONTHS} months at your pace`} />
-              <SelectField
-                label="Role type"
-                name="roleType"
-                className={styles.role}
-                value={roleType}
-                hint={
-                  props.isRoleTypeKnown || roleType !== props.roleType
-                    ? undefined
-                    : 'We could not tell this from the roles you want. Choose the nearest one.'
-                }
-                onChange={(event) => {
-                  const next = event.target.value as RoleType;
-                  setRoleType(next);
-                  setNote(null);
-                  void save({ roleType: next });
-                }}
-              >
-                {ROLE_TYPES.map((type) => (
-                  <option key={type} value={type}>
-                    {ROLE_TYPE_LABEL[type]}
-                  </option>
-                ))}
-              </SelectField>
-            </div>
-          </div>
-        </details>
       </Card>
       <div className={styles.two}>
         <Card className={styles.calendar} data-edge>

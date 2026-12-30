@@ -63,7 +63,7 @@
   display: none;
 }
 .cut {
-  color: var(--mar-text);
+  color: var(--ask-text);
 }
 .error {
   color: var(--red);

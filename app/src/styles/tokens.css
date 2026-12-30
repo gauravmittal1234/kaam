@@ -29,10 +29,16 @@
   --ind-soft: #ecedfc;
   --ind-band: #c9cbf5;
 
-  /* marigold: the brand, or "this needs you". Nothing else. Never as text. */
+  /* marigold: the brand, and the one button that sells. Nothing else. Never as text. */
   --mar: #ffb020;
   --mar-soft: #fff1d6;
   --mar-text: #6b4400;
+
+  /* status. Calm by default: words on a pale chip. What waits for the person has their own colour of
+     doing, indigo, and a dot, so that it reads without colour. Marigold is no status. */
+  --ask: var(--ind);
+  --ask-soft: #ecedfc;
+  --ask-text: var(--ind-press);
 
   /** The band across the top of a person's own card. */
   --cover:
@@ -87,6 +93,8 @@
   --r-sm: 6px;
   --r-md: 8px;
   --r-lg: 12px;
+  /** A sheet of content on the ground. */
+  --r-xl: 16px;
   --r-full: 999px;
   /** Round is pressed; a corner is typed in, chosen from or read. */
   --r-btn: var(--r-full);

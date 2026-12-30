@@ -5,7 +5,7 @@
   gap: 16px;
   padding: 14px 20px;
   border-radius: var(--r-lg);
-  background: var(--mar-soft);
+  background: var(--ask-soft);
 }
 .example p {
   flex: 1;

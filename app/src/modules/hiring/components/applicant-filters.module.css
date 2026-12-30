@@ -27,38 +27,43 @@
   padding-left: 36px;
   background-color: var(--surface);
 }
-.facts {
-  flex: 0 1 auto;
-  display: flex;
+.more {
+  flex: none;
+}
+.asFilters {
+  display: inline-flex;
+  align-items: center;
   gap: 8px;
 }
-/* The choice says what it is about: its name is only heard. */
-.facts label {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
+.asFilters svg {
+  color: var(--ind);
 }
-.facts > div {
-  width: 168px;
-}
-.facts > :last-child {
-  width: 192px;
-}
-.facts select {
-  text-overflow: ellipsis;
-}
-.facts select[data-on] {
-  border-color: var(--ind);
-  background-color: var(--ind-soft);
-  color: var(--ind-press);
-  font-weight: 600;
-}
-.more {
+.asSearch {
   display: none;
-  flex: none;
+}
+@media (min-width: 961px) {
+  .search {
+    flex: 0 0 216px;
+  }
+  .search input {
+    min-height: 34px;
+    padding-block: 6px;
+    border-color: var(--edge);
+  }
+  .more {
+    min-height: 34px;
+  }
+  /* The count stands in the same line, before the search. */
+  .filters {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+  }
+  .found {
+    order: -1;
+    flex-wrap: nowrap;
+    white-space: nowrap;
+  }
 }
 .more b {
   min-width: 20px;
@@ -83,32 +88,16 @@
 .found b {
   color: var(--ink);
 }
-.found button {
-  padding: 4px 0;
-  font-weight: 600;
-  color: var(--ind);
-}
 .found[data-busy] {
   opacity: 0.6;
+}
+.note {
+  font: var(--t-meta);
+  color: var(--mute);
 }
 .sheet {
   display: grid;
   gap: 20px;
-}
-@media (max-width: 1100px) {
-  .facts {
-    display: none;
-  }
-  .more {
-    display: inline-flex;
-  }
-}
-@media (max-width: 640px) {
-  .found button {
-    min-height: 44px;
-    display: inline-flex;
-    align-items: center;
-  }
 }
 /* A phone: one button in the row with the role and the stage. All of this opens from it. */
 @media (max-width: 640px) {
@@ -117,6 +106,12 @@
     display: contents;
   }
   .filters > .bar > :not(.more) {
+    display: none;
+  }
+  .asSearch {
+    display: inline-flex;
+  }
+  .asFilters {
     display: none;
   }
   .filters .more {

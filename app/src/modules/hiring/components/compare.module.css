@@ -168,8 +168,8 @@
   margin-top: 8px;
   padding: 2px 8px;
   border-radius: var(--r-full);
-  background: var(--mar-soft);
-  color: var(--mar-text);
+  background: var(--ask-soft);
+  color: var(--ask-text);
   font: var(--t-small);
 }
 /* No room for columns: each question once, and under it what each of them says. */

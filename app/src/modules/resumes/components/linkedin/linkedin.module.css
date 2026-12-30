@@ -196,7 +196,7 @@
 }
 @keyframes change {
   from {
-    background: var(--mar-soft);
+    background: var(--ask-soft);
   }
 }
 .quiet {
@@ -233,7 +233,7 @@
   gap: 8px;
   margin: 8px 0;
   font: var(--t-small);
-  color: var(--mar-text);
+  color: var(--ask-text);
   white-space: nowrap;
 }
 .cut::after {
@@ -347,7 +347,7 @@
   display: block;
   margin-top: 8px;
   font: var(--t-meta);
-  color: var(--mar-text);
+  color: var(--ask-text);
 }
 .options .reasons {
   margin-top: 10px;
@@ -386,7 +386,7 @@
 }
 .count[data-near] {
   font-weight: 600;
-  color: var(--mar-text);
+  color: var(--ask-text);
 }
 .use {
   display: flex;

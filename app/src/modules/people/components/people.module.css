@@ -293,7 +293,7 @@
   color: var(--ink);
 }
 .steps [data-is='now'] {
-  border-color: var(--mar);
+  border-color: var(--ask);
   font-weight: 600;
   color: var(--ink);
 }

@@ -251,7 +251,7 @@
   gap: 12px;
   padding: 16px 20px;
   border-radius: var(--r-lg);
-  background: var(--mar-soft);
+  background: var(--ask-soft);
 }
 .own a {
   font: var(--t-row);

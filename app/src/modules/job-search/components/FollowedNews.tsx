@@ -33,7 +33,8 @@ export function FollowedNews({
         actions={
           <ButtonLink
             href={`/jobs${toQuery({ ...NO_FILTERS, isFollowed: true, sort: 'newest' })}`}
-            variant="ghost"
+            size="sm"
+            variant="tonal"
           >
             See all
           </ButtonLink>

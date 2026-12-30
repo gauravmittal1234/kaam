@@ -42,8 +42,8 @@
 .off {
   padding: 4px 12px;
   border-radius: var(--r-full);
-  background: var(--mar-soft);
-  color: var(--mar-text);
+  background: var(--ask-soft);
+  color: var(--ask-text);
   font: var(--t-label);
 }
 .card h2 {
@@ -115,8 +115,8 @@
   font: var(--t-row);
 }
 .card[data-next] .off {
-  background: var(--mar);
-  color: var(--ink);
+  background: var(--ask);
+  color: #fff;
   font: 600 20px/28px var(--disp);
   padding: 8px 20px;
 }

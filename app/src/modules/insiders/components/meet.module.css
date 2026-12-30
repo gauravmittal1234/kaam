@@ -489,7 +489,7 @@
   margin: 0;
   padding: 0;
   border-radius: 16px;
-  background: var(--mar-soft);
+  background: var(--ask-soft);
   overflow: hidden;
 }
 .waits li {

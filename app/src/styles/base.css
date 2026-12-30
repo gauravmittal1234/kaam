@@ -196,7 +196,7 @@ kbd {
   line-height: 16px;
 }
 .why {
-  color: var(--mar-text);
+  color: var(--ask-text);
   font-weight: 500;
 }
 .visually-hidden {

@@ -5,7 +5,6 @@ import {
   CardHeader,
   EmptyState,
   Icon,
-  PageHeader,
   Popover,
   Stack,
   Tucked,
@@ -33,6 +32,7 @@ import {
 } from '@/modules/offers/components';
 import { listCurrentApplications } from '@/modules/outreach';
 import { isPrepOn } from '@/modules/prep';
+import { ApplicationsHead } from '../ApplicationsHead';
 import { marksOf } from './marks';
 import styles from './offers.module.css';
 
@@ -100,20 +100,19 @@ export default async function OffersPage() {
   });
   return (
     <Stack>
-      <PageHeader
-        back={{ href: '/tracker', label: 'Applications' }}
-        title="Interviews and offers"
+      <ApplicationsHead
+        current="dates"
+        aside={
+          <Popover isIconOnly label="About what you add">
+            Add what was arranged by email or phone, to keep it all in one place. Only you see it.
+            All times are India time.
+          </Popover>
+        }
         actions={
-          <>
-            <Tucked label="Add one of your own" icon="plus">
-              <AddOutsideInterview applications={applications} />
-              <AddOutsideOffer applications={applications} />
-            </Tucked>
-            <Popover isIconOnly label="About what you add">
-              Add what was arranged by email or phone, to keep it all in one place. Only you see it.
-              All times are India time.
-            </Popover>
-          </>
+          <Tucked label="Add an interview or an offer" word="Add" icon="plus">
+            <AddOutsideInterview applications={applications} />
+            <AddOutsideOffer applications={applications} />
+          </Tucked>
         }
       />
       <MonthStrip today={today} marks={marks} />

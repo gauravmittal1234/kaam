@@ -20,8 +20,8 @@
   display: block;
   padding: 12px 16px;
   border-radius: var(--r-lg);
-  background: var(--mar-soft);
-  color: var(--mar-text);
+  background: var(--ask-soft);
+  color: var(--ask-text);
 }
 .unheard svg {
   margin-right: 8px;

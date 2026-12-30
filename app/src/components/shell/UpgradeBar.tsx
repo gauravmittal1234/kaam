@@ -55,6 +55,7 @@ export function UpgradeButton({ href }: { href: string }) {
   if (usePathname() === href) return null;
   return (
     <Link href={href} className={styles.upgrade} data-testid="upgrade">
+      <Icon name="spark" size="sm" />
       Upgrade
     </Link>
   );

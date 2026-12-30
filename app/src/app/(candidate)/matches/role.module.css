@@ -211,11 +211,11 @@
 }
 /* Met in part: neither the tick nor the green of what is met. */
 .pairs li[data-part] > div:last-child {
-  background: var(--mar-soft);
+  background: var(--ask-soft);
 }
 .pairs li[data-part] > i {
-  background: var(--mar);
-  color: var(--ink);
+  background: var(--ask);
+  color: #fff;
 }
 .pairs span {
   font: var(--t-small);
@@ -229,7 +229,7 @@
   color: var(--green);
 }
 .pairs li[data-part] > div:last-child span {
-  color: var(--mar-text);
+  color: var(--ask-text);
 }
 .pairs p {
   margin-top: 2px;
@@ -381,9 +381,14 @@
   min-height: 48px;
   border-top: 1px solid var(--line);
   font: var(--t-label);
-  color: var(--ind);
+  color: var(--ink);
+  transition: background-color var(--fast);
+}
+.phoneFold > button:hover {
+  background: var(--tint);
 }
 .phoneFold > button svg {
+  color: var(--ind);
   transition: transform var(--menu);
 }
 .phoneFold[data-open] > button svg {

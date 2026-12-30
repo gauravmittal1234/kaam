@@ -17,7 +17,7 @@
   text-wrap: balance;
 }
 .pace {
-  font: var(--t-read);
+  font: var(--t-body);
   color: var(--ink2);
   text-wrap: balance;
 }
@@ -129,44 +129,32 @@
   width: 220px;
 }
 
-/* ---- where the pace leads, behind a press ---- */
-.forecast summary {
+/* ---- the funnel ---- */
+.forecast {
+  padding: 20px var(--pad) var(--pad);
+}
+.forecast header {
   display: flex;
   align-items: center;
-  gap: 8px;
-  min-height: 56px;
-  padding: 8px var(--pad);
-  list-style: none;
-  font: var(--t-meta);
-  color: var(--mute);
-  cursor: pointer;
+  justify-content: space-between;
+  gap: 12px 24px;
+  margin-bottom: 12px;
 }
-.forecast summary::-webkit-details-marker {
-  display: none;
+.forecast h2 {
+  font: var(--t-section);
 }
-.forecast summary:focus-visible {
-  outline-offset: -2px;
-  border-radius: var(--r-lg);
-}
-.forecast summary b {
-  display: block;
-  font: var(--t-row);
-  color: var(--ink);
-}
-.forecast summary svg {
+.forecast header .quicker {
   flex: none;
-  margin-left: auto;
-  transition: transform var(--menu);
+  margin: 0;
+  border-radius: var(--r-full);
 }
-.forecast[open] summary svg {
-  transform: rotate(180deg);
-}
-.inside {
-  padding: 8px var(--pad) 12px;
-}
-@media (prefers-reduced-motion: reduce) {
-  .forecast summary svg {
-    transition: none;
+@media (max-width: 960px) {
+  .forecast header {
+    flex-wrap: wrap;
+  }
+  .forecast header .quicker {
+    flex: 0 1 auto;
+    border-radius: var(--r-md);
   }
 }
 

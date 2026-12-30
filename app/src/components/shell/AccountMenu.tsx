@@ -122,10 +122,10 @@ export function AccountMenu({ user, groups = [], tabs = [], signOut }: AccountMe
       >
         <Avatar name={name} size="sm" />
         <span className={styles.menuWord}>
-          Me <Icon name="down" size="sm" />
+          <Icon name="down" size="sm" />
         </span>
         <span className="visually-hidden">
-          Your menu{place ? `, you are in ${place.label}` : ''}
+          Me. Your menu{place ? `, you are in ${place.label}` : ''}
         </span>
       </button>
       <div id="account-menu" className={styles.panel} hidden={!isOpen}>
@@ -137,8 +137,8 @@ export function AccountMenu({ user, groups = [], tabs = [], signOut }: AccountMe
           >
             {person}
             <span className={own.go}>
+              <Icon name="user" size="sm" />
               {user.page.label}
-              <Icon name="next" size="sm" />
             </span>
           </Link>
         ) : (

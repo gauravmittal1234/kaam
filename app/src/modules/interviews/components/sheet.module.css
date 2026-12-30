@@ -41,8 +41,8 @@
   gap: 8px;
   padding: 12px 14px;
   border-radius: var(--r-md);
-  background: var(--mar-soft);
-  color: var(--mar-text);
+  background: var(--ask-soft);
+  color: var(--ask-text);
   font: var(--t-meta);
 }
 .chips {

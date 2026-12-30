@@ -236,7 +236,7 @@
   color: var(--ink);
 }
 .outside {
-  background: var(--mar-soft);
+  background: var(--ask-soft);
 }
 .outside p {
   display: flex;

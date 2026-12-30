@@ -17,11 +17,12 @@
   flex: 1;
   min-height: 0;
   display: grid;
-  grid-template-columns: 372px minmax(0, 1fr);
+  grid-template-columns: 400px minmax(0, 1fr);
   grid-template-rows: minmax(0, 1fr);
-  border: 1px solid var(--line);
-  border-radius: 16px;
+  border: 1px solid var(--edge);
+  border-radius: var(--r-xl);
   background: var(--surface);
+  box-shadow: var(--shadow-card);
   overflow: hidden;
 }
 .side,
@@ -94,6 +95,7 @@
 /* The title and the filters scroll away, and the parts then have the whole window. */
 @media (min-width: 961px) {
   .split:has(> .toolbar) {
+    gap: 12px;
     height: auto;
   }
   .split:has(> .toolbar) > .panes {
@@ -132,6 +134,7 @@
     border: 0;
     border-top: 1px solid var(--line);
     border-radius: 0;
+    box-shadow: none;
     overflow: visible;
   }
   .split:not(:has(.toolbar)) .panes {

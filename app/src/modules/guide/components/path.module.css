@@ -99,7 +99,7 @@
   color: var(--green);
 }
 .note[data-icon='clock'] {
-  color: var(--mar-text);
+  color: var(--ask-text);
 }
 .actions {
   display: flex;
@@ -180,7 +180,7 @@
 }
 .steps [aria-current] > ::before,
 .steps [aria-current] > *::before {
-  background: var(--mar);
+  background: var(--ask);
 }
 .steps [data-state='done'] > * {
   color: var(--green);
@@ -199,9 +199,9 @@
   border-color: var(--line2);
 }
 .steps [aria-current] .mark {
-  border-color: var(--mar);
-  background: var(--mar);
-  color: var(--ink);
+  border-color: var(--ask);
+  background: var(--ask);
+  color: #fff;
 }
 .steps [data-state='done'] .mark {
   border-color: var(--green);
@@ -293,7 +293,7 @@
   width: 6px;
   height: 6px;
   border-radius: var(--r-full);
-  background: var(--mar);
+  background: var(--ask);
   opacity: 0;
   animation: spark 900ms var(--ease) 260ms;
 }

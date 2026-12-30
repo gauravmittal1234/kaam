@@ -1,22 +1,12 @@
-import Link from 'next/link';
 import type { ReactNode } from 'react';
-import {
-  ButtonLink,
-  DeckHead,
-  Icon,
-  PageHeader,
-  TabRow,
-  Tucked,
-  type IconName,
-} from '@/components/ui';
-import styles from './head.module.css';
+import { ButtonLink, Icon, PageDeck, Tucked, type DeckPlace } from '@/components/ui';
 
 const PLACES = [
   { value: 'for-you', href: '/matches', label: 'For you', icon: 'star' },
   { value: 'all', href: '/jobs', label: 'All jobs', icon: 'search' },
   { value: 'companies', href: '/companies', label: 'Companies', icon: 'people' },
   { value: 'market', href: '/market', label: 'Your market', icon: 'rupee' },
-] as const satisfies { value: string; href: string; label: string; icon: IconName }[];
+] as const satisfies readonly DeckPlace[];
 export type JobsPlace = (typeof PLACES)[number]['value'];
 
 /** Jobs that no board gave us: one they found themselves, or a company that posted none. */
@@ -46,20 +36,13 @@ export function JobsHead({
   actions?: ReactNode;
 }) {
   return (
-    <DeckHead className={styles.head}>
-      <PageHeader title="Jobs" subtitle={subtitle} actions={actions} />
-      <TabRow label="Jobs" current={current} className={styles.places}>
-        {PLACES.map((place) => (
-          <Link
-            key={place.value}
-            href={place.href}
-            aria-current={place.value === current ? 'page' : undefined}
-          >
-            <Icon name={place.icon} size="sm" />
-            {place.label}
-          </Link>
-        ))}
-      </TabRow>
-    </DeckHead>
+    <PageDeck
+      title="Jobs"
+      label="Jobs"
+      places={PLACES}
+      current={current}
+      subtitle={subtitle}
+      actions={actions}
+    />
   );
 }

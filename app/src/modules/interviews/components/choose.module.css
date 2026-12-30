@@ -86,8 +86,8 @@
   margin-top: 4px;
   padding: 2px 6px;
   border-radius: var(--r-sm);
-  background: var(--mar-soft);
-  color: var(--mar-text);
+  background: var(--ask-soft);
+  color: var(--ask-text);
   font: var(--t-small);
   overflow-wrap: anywhere;
 }

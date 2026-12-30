@@ -380,9 +380,9 @@
   min-width: 20px;
   padding: 2px 6px;
   border-radius: var(--r-full);
-  background: var(--mar);
+  background: var(--ask);
   font: var(--t-tiny);
-  color: var(--ink);
+  color: #fff;
   text-align: center;
 }
 /* ---- beside the posts ---- */

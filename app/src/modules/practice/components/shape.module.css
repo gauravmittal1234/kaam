@@ -33,7 +33,7 @@
   font: var(--t-label);
 }
 .words[data-is='Not yet'] {
-  color: var(--mar-text);
+  color: var(--ask-text);
 }
 .words[data-is='Every time'] {
   color: var(--green);

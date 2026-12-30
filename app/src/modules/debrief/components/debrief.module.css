@@ -139,8 +139,8 @@
   color: var(--green);
 }
 .asked label[data-went='badly']:has(:checked) {
-  background: var(--mar-soft);
-  color: var(--mar-text);
+  background: var(--ask-soft);
+  color: var(--ask-text);
 }
 .cross {
   display: grid;
@@ -293,8 +293,8 @@
   color: var(--green);
 }
 .read li > b[data-went='badly'] {
-  background: var(--mar-soft);
-  color: var(--mar-text);
+  background: var(--ask-soft);
+  color: var(--ask-text);
 }
 /* Practise it stands on a line of its own, under the question. */
 .read li:has(.practise)::after {
@@ -487,8 +487,8 @@
   margin-right: 4px;
   padding: 2px 8px;
   border-radius: var(--r-full);
-  background: var(--mar-soft);
-  color: var(--mar-text);
+  background: var(--ask-soft);
+  color: var(--ask-text);
   font: var(--t-small);
 }
 .due {
@@ -535,8 +535,8 @@
 .due time[data-state='late'] {
   padding: 2px 8px;
   border-radius: var(--r-full);
-  background: var(--mar-soft);
-  color: var(--mar-text);
+  background: var(--ask-soft);
+  color: var(--ask-text);
 }
 .due [data-done] b {
   color: var(--mute);
@@ -674,8 +674,8 @@
   color: var(--green);
 }
 .sample li [data-went='badly'] {
-  background: var(--mar-soft);
-  color: var(--mar-text);
+  background: var(--ask-soft);
+  color: var(--ask-text);
 }
 .sample small {
   flex-basis: 100%;

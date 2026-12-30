@@ -152,7 +152,7 @@
   color: var(--ink);
 }
 .clock[data-long] {
-  color: var(--mar-text);
+  color: var(--ask-text);
 }
 .asked {
   align-self: center;

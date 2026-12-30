@@ -17,6 +17,7 @@ export {
   barClass,
   BarPart,
   ChipLink,
+  ChoiceChips,
   DeckHead,
   DeckRow,
   Sideways,
@@ -66,3 +67,4 @@ export { StatusPage, type StatusPageProps } from './StatusPage';
 export { shortWhen } from './when';
 export { TipProvider, TipSlot, type OpenTip } from './TipSlot';
 export { SuggestField, type SuggestFieldProps } from './SuggestField';
+export { PageDeck, type DeckPlace } from './PageDeck';

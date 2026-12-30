@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { useEffect, useId, useRef, type ReactNode } from 'react';
 import { Icon, type IconName } from './Icon';
-import { useMoreAtEdges } from './TabRow';
+import { useCurrentInView, useMoreAtEdges } from './TabRow';
 import { nextSlim, type Slim } from './slim';
 import styles from './Deck.module.css';
 
@@ -175,5 +175,60 @@ export function ChipLink({
       {count === undefined ? null : <b>{count.toLocaleString('en-IN')}</b>}
       {isOn ? <Icon name="x" size="sm" /> : null}
     </Link>
+  );
+}
+
+export interface Choice {
+  value: string;
+  label: string;
+  href: string;
+  count?: number;
+  testId?: string;
+}
+
+/** Which part of the list is shown, one of several, on the ground over it: the stages. */
+export function ChoiceChips({
+  label,
+  options,
+  current,
+  className,
+  ...rest
+}: {
+  label: string;
+  options: Choice[];
+  current: string;
+  className?: string;
+  'data-testid'?: string;
+  /** A short list on a phone is read whole. */
+  'data-few'?: boolean;
+}) {
+  const line = useRef<HTMLElement>(null);
+  useCurrentInView(line, current);
+  useMoreAtEdges(line);
+  return (
+    <nav
+      ref={line}
+      aria-label={label}
+      className={join(styles.sideways, styles.choices, className)}
+      {...rest}
+    >
+      {options.map((option) => (
+        <Link
+          key={option.value}
+          href={option.href}
+          scroll={false}
+          aria-current={option.value === current ? 'page' : undefined}
+          data-testid={option.testId}
+        >
+          {option.label}
+          {option.count === undefined ? null : (
+            <>
+              {' '}
+              <b>{option.count.toLocaleString('en-IN')}</b>
+            </>
+          )}
+        </Link>
+      ))}
+    </nav>
   );
 }

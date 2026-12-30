@@ -94,8 +94,8 @@
   padding: 0 4px;
   border: 1px solid var(--surface);
   border-radius: 999px;
-  background: var(--mar);
-  color: var(--ink);
+  background: var(--ind);
+  color: #fff;
   font: var(--t-tiny);
   text-align: center;
 }
@@ -146,23 +146,48 @@
   height: 100%;
   display: flex;
   align-items: center;
-  padding-left: 12px;
-  border-left: 1px solid var(--line);
+}
+/* The page behind goes soft while the menu is open, and a press on it closes the menu. */
+.nav:has(.panel:not([hidden]))::after {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: 100% 0 auto;
+  height: 100vh;
+  background: rgba(32, 35, 100, 0.12);
+  backdrop-filter: blur(4px);
+  animation: soften var(--enter) var(--ease);
+}
+@keyframes soften {
+  from {
+    opacity: 0;
+  }
 }
 .menuButton {
   display: flex;
   align-items: center;
-  gap: 6px;
-  min-height: 44px;
-  padding: 0 6px;
-  border-radius: var(--r-md);
+  gap: 4px;
+  min-height: 40px;
+  padding: 0 8px 0 4px;
+  border: 1px solid var(--line2);
+  border-radius: var(--r-full);
+  background: var(--surface);
   color: var(--ink2);
-  font: var(--t-small);
+  transition:
+    background-color var(--fast),
+    border-color var(--fast),
+    box-shadow var(--fast);
 }
-.menuButton:hover,
-.menuButton[aria-expanded='true'] {
-  background: var(--sunken);
+.menuButton:hover {
+  border-color: var(--ind);
+  background: var(--chosen);
   color: var(--ink);
+}
+.menuButton[aria-expanded='true'] {
+  border-color: var(--ind);
+  background: var(--ind-soft);
+  color: var(--ind-press);
+  box-shadow: 0 0 0 3px var(--ind-soft);
 }
 /* They are on a page that is in this menu and under no tab: the same line as under a tab. */
 .menuButton[data-current] {
@@ -172,7 +197,7 @@
 .menuButton[data-current]::after {
   content: '';
   position: absolute;
-  inset: auto 0 0 12px;
+  inset: auto 0 0;
   height: 3px;
   border-radius: 3px 3px 0 0;
   background: var(--ink);
@@ -190,24 +215,38 @@
 }
 .panel {
   position: absolute;
-  top: calc(100% - 4px);
+  top: calc(100% + 8px);
   right: 0;
-  width: 320px;
+  width: 336px;
   max-height: calc(100vh - var(--nav-h) - 24px);
   overflow-y: auto;
   background: var(--surface);
-  border: 1px solid var(--line);
-  border-radius: var(--r-lg);
-  box-shadow: var(--shadow-pop);
-  animation: drop var(--menu) var(--ease);
+  border-radius: var(--r-xl);
+  box-shadow: var(--shadow-over);
+  /* It grows out of the button, and goes back into it a little quicker. */
+  transform-origin: calc(100% - 28px) 0;
+  transition:
+    opacity var(--menu) var(--ease),
+    transform var(--menu) var(--ease),
+    display var(--menu) allow-discrete;
 }
 .panel[hidden] {
   display: none;
+  opacity: 0;
+  transform: translateY(-8px) scale(0.96);
+  transition-duration: var(--fast);
 }
-@keyframes drop {
-  from {
+@starting-style {
+  .panel:not([hidden]) {
     opacity: 0;
-    transform: translateY(-6px);
+    transform: translateY(-8px) scale(0.96);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .panel,
+  .panel[hidden] {
+    transform: none;
+    transition: none;
   }
 }
 .person {
@@ -429,6 +468,8 @@
   }
   .menuButton {
     min-width: 44px;
+    min-height: 44px;
+    border-color: transparent;
     justify-content: center;
   }
   .menuButton[data-current]::after {
@@ -440,6 +481,9 @@
       0 0 0 4px var(--ind);
   }
   /* The menu comes from the foot, over the bar there, with the way out always in sight. */
+  .panel[hidden] {
+    transform: none;
+  }
   .panel {
     position: fixed;
     inset: auto 0 0;
@@ -448,7 +492,11 @@
     max-height: calc(100dvh - 40px);
     border: 0;
     border-radius: 20px 20px 0 0;
+    transition: none;
     animation: rise var(--enter) var(--ease);
+  }
+  .nav:has(.panel:not([hidden]))::after {
+    content: none;
   }
   .menu:has(> .panel:not([hidden]))::before {
     content: '';

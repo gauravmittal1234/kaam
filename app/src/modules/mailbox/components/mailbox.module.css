@@ -89,7 +89,7 @@
   width: 100%;
   padding: 16px;
   border-radius: var(--r-md);
-  background: var(--mar-soft);
+  background: var(--ask-soft);
   color: var(--ink);
 }
 .boxes > p {

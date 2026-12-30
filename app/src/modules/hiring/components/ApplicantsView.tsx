@@ -5,19 +5,19 @@ import {
   Board,
   BoardCard,
   ButtonLink,
+  ChoiceChips,
   DotLine,
   DrawerButton,
   EmptyState,
   Icon,
+  PageDeck,
   PageHeader,
   RecordList,
   RecordRow,
-  Segmented,
   SplitList,
   SplitPane,
   SplitView,
   Stack,
-  Tabs,
   TipSlot,
   shortWhen,
   Tucked,
@@ -115,10 +115,31 @@ export function ApplicantsView({
     <>
       {top}
       <div className={styles.bar}>
-        <PageHeader
+        <PageDeck
           title="Applicants"
+          label="Show as"
+          current={place.view}
+          places={[
+            {
+              value: 'list',
+              label: 'List',
+              icon: 'list',
+              href: applicantsHref({ ...place, view: 'list' }),
+            },
+            {
+              value: 'board',
+              label: 'Board',
+              icon: 'board',
+              href: applicantsHref({ ...place, view: 'board' }),
+            },
+          ]}
           actions={
             <Tucked label="More about applicants">
+              {interviews ? (
+                <DrawerButton size="sm" title="Interviews" label="Interviews">
+                  {interviews}
+                </DrawerButton>
+              ) : null}
               <CompareButton
                 people={list.items.map((item) => ({
                   applicationId: item.applicationId,
@@ -128,30 +149,6 @@ export function ApplicantsView({
                   idea: item.idea,
                 }))}
               />
-              {interviews ? (
-                <DrawerButton size="sm" title="Interviews" label="Interviews">
-                  {interviews}
-                </DrawerButton>
-              ) : null}
-              <div className={styles.views}>
-                <Segmented
-                  isBlock
-                  label="Show as"
-                  current={place.view}
-                  options={[
-                    {
-                      value: 'list',
-                      label: 'List',
-                      href: applicantsHref({ ...place, view: 'list' }),
-                    },
-                    {
-                      value: 'board',
-                      label: 'Board',
-                      href: applicantsHref({ ...place, view: 'board' }),
-                    },
-                  ]}
-                />
-              </div>
             </Tucked>
           }
         />
@@ -169,7 +166,16 @@ export function ApplicantsView({
             />
           ) : null}
         </div>
-        {place.view === 'list' ? <StageTabs list={list} place={place} /> : null}
+        {place.view === 'list' ? (
+          // On a phone `StageFilter` stands in for these.
+          <ChoiceChips
+            className={styles.stages}
+            label="Stage"
+            data-testid="stage-tabs"
+            current={place.stage ?? 'all'}
+            options={stageOptions(list, place)}
+          />
+        ) : null}
         {list.everyone >= NARROW_FROM ||
         (list.everyone > 1 && list.choices.answers.length > 0) ||
         isCut ||
@@ -261,20 +267,6 @@ function stageOptions(list: ApplicantList, place: ApplicantsPlace) {
       count: list.counts[item],
     })),
   ];
-}
-
-/** On a phone `StageFilter` stands in for these: six names do not fit in a row there. */
-function StageTabs({ list, place }: { list: ApplicantList; place: ApplicantsPlace }) {
-  return (
-    <div className={styles.stages}>
-      <Tabs
-        label="Stage"
-        data-testid="stage-tabs"
-        current={place.stage ?? 'all'}
-        options={stageOptions(list, place)}
-      />
-    </div>
-  );
 }
 
 function ApplicantRows({
@@ -371,7 +363,7 @@ function ApplicantRows({
   };
   if (place.narrowing.sort !== 'waiting') {
     return (
-      <div data-testid="applicants-list">
+      <div className={styles.rows} data-testid="applicants-list">
         <RecordList label="Everyone who applied">{list.items.map(row)}</RecordList>
       </div>
     );
@@ -379,7 +371,7 @@ function ApplicantRows({
   const waiting = list.items.filter((item) => item.needs.length > 0);
   const others = list.items.filter((item) => item.needs.length === 0);
   return (
-    <div data-testid="applicants-list">
+    <div className={styles.rows} data-testid="applicants-list">
       {waiting.length > 0 ? (
         <RecordList title="Waiting for you">{waiting.map(row)}</RecordList>
       ) : null}
@@ -492,9 +484,10 @@ function ApplicantPane({
               {sharedTextInFull(application.shared).join(' · ')}
             </p>
           </div>
-          <ButtonLink href={full} size="sm" variant="ghost">
+          <ButtonLink href={full} size="sm">
             <span className={styles.wide}>Full application</span>
             <span className={styles.phone}>Open</span>
+            <Icon name="next" size="sm" />
           </ButtonLink>
         </>
       }

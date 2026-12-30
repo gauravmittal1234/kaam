@@ -193,7 +193,7 @@
 }
 /* Checked from the top, again and again: a light goes over the lines. */
 .writing[data-stage='checking'] .draftLines i::after {
-  background: var(--mar);
+  background: var(--ask);
   animation: look 3.2s var(--ease) infinite;
 }
 .draftLines i:nth-child(2)::after {
@@ -506,7 +506,7 @@
 }
 .toHint svg {
   flex: none;
-  color: var(--mar-text);
+  color: var(--ask-text);
 }
 .toLine ~ div {
   border-top: 1px solid var(--line);
@@ -615,7 +615,7 @@
   width: 9px;
   height: 9px;
   border-radius: 50%;
-  background: var(--mar);
+  background: var(--ask);
 }
 .sheet {
   --pad: 20px;
@@ -720,8 +720,8 @@
   min-width: 20px;
   padding: 0 6px;
   border-radius: var(--r-full);
-  background: var(--mar-soft);
-  color: var(--mar-text);
+  background: var(--ask-soft);
+  color: var(--ask-text);
   font: var(--t-small);
   line-height: 20px;
   text-align: center;
@@ -949,7 +949,7 @@
   text-underline-offset: 4px;
 }
 .notChecked {
-  text-decoration: underline dashed 1px var(--mar-text);
+  text-decoration: underline dashed 1px var(--ask-text);
   text-underline-offset: 4px;
 }
 .marks {
@@ -986,8 +986,8 @@
   text-indent: 0;
   vertical-align: 1px;
   white-space: nowrap;
-  background: var(--mar-soft);
-  color: var(--mar-text);
+  background: var(--ask-soft);
+  color: var(--ask-text);
 }
 .tag.bad {
   background: var(--red-soft);
@@ -1407,7 +1407,7 @@
   padding-left: 18px;
 }
 .barWarning {
-  color: var(--mar-text);
+  color: var(--ask-text);
   font-weight: 600;
 }
 .approve {

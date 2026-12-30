@@ -211,7 +211,7 @@
   padding: 16px var(--pad);
   border: 1px solid var(--line);
   border-radius: var(--r-lg);
-  background: var(--mar-soft);
+  background: var(--ask-soft);
 }
 .why h2 {
   font: var(--t-row);
@@ -589,7 +589,7 @@
   color: var(--ind);
 }
 .flagged {
-  color: var(--mar-text);
+  color: var(--ask-text);
   font-weight: 600;
 }
 .record {

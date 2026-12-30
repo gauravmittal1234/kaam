@@ -30,6 +30,6 @@
   color: var(--ind);
 }
 .warn {
-  color: var(--mar-text);
+  color: var(--ask-text);
   font-weight: 600;
 }

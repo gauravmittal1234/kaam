@@ -1,16 +1,8 @@
-.hello {
-  font: var(--t-page);
-  letter-spacing: -0.02em;
-  overflow-wrap: anywhere;
-}
-/* What to do, and the days it has to fit in. */
+/* What to do, and how the search is going. */
 .top {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 340px;
-  gap: 16px 24px;
-}
-.top[data-alone] {
-  grid-template-columns: minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr) 420px;
+  gap: 16px;
 }
 
 @media (max-width: 960px) {

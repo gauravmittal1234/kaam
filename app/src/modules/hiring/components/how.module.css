@@ -32,9 +32,9 @@
   width: 32px;
   height: 32px;
   border-radius: 50%;
-  background: var(--mar);
+  background: var(--ask);
   font: var(--t-row);
-  color: var(--ink);
+  color: #fff;
 }
 .words h2 {
   font: 600 24px/32px var(--disp);
@@ -67,7 +67,7 @@
   background: var(--ind-soft);
 }
 .picture[data-step='5'] {
-  background: var(--mar-soft);
+  background: var(--ask-soft);
 }
 .paper {
   display: grid;

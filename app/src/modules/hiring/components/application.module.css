@@ -132,7 +132,7 @@
   width: 8px;
   height: 8px;
   border-radius: 50%;
-  background: var(--mar);
+  background: var(--ask);
 }
 /* A long conversation scrolls in its own place, from the newest message up. */
 .thread {

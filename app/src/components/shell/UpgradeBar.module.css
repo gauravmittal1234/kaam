@@ -51,16 +51,30 @@
   flex: none;
   display: inline-flex;
   align-items: center;
-  min-height: 36px;
-  padding: 0 14px;
+  gap: 6px;
+  min-height: 40px;
+  padding: 0 16px 0 12px;
   border-radius: var(--r-full);
-  background: var(--ind-soft);
-  color: var(--ind-press);
+  /* The one thing on a page that is filled with marigold. */
+  background: var(--mar);
+  color: var(--ink);
   font: var(--t-label);
-  transition: background-color var(--fast);
+  transition:
+    box-shadow var(--menu) var(--ease),
+    transform var(--fast) var(--ease);
+}
+.upgrade svg {
+  transition: transform var(--move) var(--spring);
 }
 .upgrade:hover {
-  background: var(--ind-band);
+  box-shadow: 0 4px 14px rgba(255, 176, 32, 0.5);
+  text-decoration: none;
+}
+.upgrade:hover svg {
+  transform: rotate(90deg);
+}
+.upgrade:active {
+  transform: scale(0.97);
 }
 
 @media (max-width: 960px) {
@@ -89,6 +103,13 @@
   }
 }
 @media (max-width: 640px) {
+  /* As wide as `--upgrade-w` says. */
+  .upgrade {
+    padding: 0 14px;
+  }
+  .upgrade svg {
+    display: none;
+  }
   .bar[data-upgrade-bar='over'] {
     display: none;
   }

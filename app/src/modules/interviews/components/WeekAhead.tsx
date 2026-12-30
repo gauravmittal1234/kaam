@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { Icon } from '@/components/ui';
+import { ButtonLink, Icon } from '@/components/ui';
 import { writeDay } from '@/lib/india-time';
 import { dayParts, daysFrom } from '../week';
 import type { DayMark } from './MonthStrip';
@@ -32,7 +32,7 @@ function onDay(marks: DayMark[], day: string): DayMark[] {
   return lines.sort((a, b) => RANK[a.kind] - RANK[b.kind]);
 }
 
-/** The next seven days, one line each, with what is on them. */
+/** The next seven days beside each other, with what is on them. On a phone, a line for each. */
 export function WeekAhead({ today, marks }: { today: string; marks: DayMark[] }) {
   const days = daysFrom(today, 7);
   const isQuiet = !marks.some((mark) => days.includes(mark.day));
@@ -40,7 +40,9 @@ export function WeekAhead({ today, marks }: { today: string; marks: DayMark[] })
     <section className={styles.week} data-edge aria-labelledby="week-title" data-testid="home-week">
       <header>
         <h2 id="week-title">Your week</h2>
-        <Link href="/offers">Calendar</Link>
+        <ButtonLink href="/offers" size="sm" variant="tonal">
+          Calendar
+        </ButtonLink>
       </header>
       <ol>
         {days.map((day) => {

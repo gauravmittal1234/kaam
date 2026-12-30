@@ -1,55 +1,14 @@
 /* The applications: as a list, or as the stages side by side. */
 
-.bar {
-  display: flex;
-  align-items: center;
-  gap: 16px;
-  min-width: 0;
-}
-.bar > :first-child {
-  flex: none;
-}
-.stages {
-  display: flex;
-  gap: 4px;
-  min-width: 0;
-  overflow-x: auto;
-  scrollbar-width: none;
-}
-.stages a {
-  flex: none;
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  min-height: 40px;
-  padding: 0 12px;
-  border-radius: var(--r-full);
-  color: var(--ink2);
-  font: 500 14px/20px var(--body);
-  transition: background-color var(--fast);
-}
-.stages a:hover {
-  background: var(--sunken);
-}
-.stages a[aria-current] {
-  background: var(--ind-soft);
-  color: var(--ind-press);
-  font-weight: 600;
-}
-.stages b {
-  font-weight: 500;
-  font-variant-numeric: tabular-nums;
-}
 .onPhone {
   display: none;
 }
 .only {
+  display: flex;
+  align-items: center;
+  gap: 8px;
   font: var(--t-meta);
   color: var(--mute);
-}
-.only a {
-  color: var(--ind);
-  font-weight: 600;
 }
 
 /* ---- the list, by what is asked of the candidate ---- */
@@ -73,15 +32,16 @@
   width: 10px;
   height: 10px;
   border-radius: 50%;
-  background: var(--mar);
+  background: var(--ask);
 }
 .group ul {
   list-style: none;
   margin: 0;
   padding: 0;
-  border: 1px solid var(--line);
-  border-radius: var(--r-lg);
+  border-radius: var(--r-xl);
   background: var(--surface);
+  border: 1px solid var(--edge);
+  box-shadow: var(--shadow-card);
   overflow: hidden;
 }
 .row {
@@ -90,7 +50,7 @@
   grid-template-columns: auto minmax(0, 1fr) 300px 176px;
   gap: 4px 20px;
   align-items: center;
-  padding: 20px var(--pad);
+  padding: 14px var(--pad);
   border-top: 1px solid var(--line);
   transition: background-color var(--fast);
 }
@@ -147,11 +107,7 @@
 .also {
   position: relative;
   z-index: 1;
-  color: var(--ind-press);
-  font: var(--t-label);
-}
-.also:hover {
-  text-decoration: underline;
+  margin-top: 2px;
 }
 /* The steps under the word, as four short bars. Their names are still read out. */
 .meter {
@@ -201,14 +157,14 @@
 .foot[data-yours] {
   padding: 8px 10px;
   border-radius: var(--r-md);
-  background: var(--mar-soft);
+  background: var(--ask-soft);
   color: var(--ink);
 }
 .foot[data-yours] span {
   font-weight: 600;
 }
 .foot[data-yours] small {
-  color: var(--mar-text);
+  color: var(--ask-text);
 }
 
 @media (max-width: 960px) {
@@ -226,23 +182,15 @@
   }
 }
 @media (max-width: 640px) {
-  .also {
-    padding: 6px 0;
-  }
   .onPhone {
     display: inline-flex;
   }
-  /* The list is what a phone is for; the board is behind "More". */
-  .bar > :first-child {
-    display: none;
-  }
-  .bar:not(:has(.stages)),
-  .bar:has([data-few]) {
+  .stages[data-few] {
     display: none;
   }
   .stages {
     margin-inline: calc(-1 * var(--gutter));
-    padding-inline: var(--gutter);
+    padding: 1px var(--gutter);
   }
   /* A group is a white section from edge to edge, its name on the first line of it. */
   .group {
@@ -255,6 +203,7 @@
   }
   .group > ul {
     border-width: 0;
+    box-shadow: none;
     border-radius: 0;
   }
   /* A row: its mark, the job, and one quiet line with the company and where it stands. The whole
@@ -329,7 +278,20 @@
     overflow: hidden;
     text-overflow: ellipsis;
     font: var(--t-body);
-    color: var(--mar-text);
+    color: var(--ask-text);
+  }
+  /* No room for a pill beside the company: its words alone. */
+  .status > span {
+    display: block;
+    flex: 0 1 auto;
+    min-width: 0;
+    padding: 0;
+    background: none;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .status > span::before {
+    content: none;
   }
   .meter,
   .also.also,

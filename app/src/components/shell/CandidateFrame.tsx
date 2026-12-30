@@ -61,6 +61,13 @@ export async function CandidateFrame({ children }: { children: ReactNode }) {
         menu={[
           [
             {
+              href: '/progress',
+              label: 'Your funnel',
+              icon: 'funnel',
+              note: 'Your progress',
+              words: 'progress weekly goal pitches a week',
+            },
+            {
               href: '/network',
               label: 'Network',
               icon: 'link',

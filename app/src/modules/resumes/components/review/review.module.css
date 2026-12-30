@@ -8,7 +8,7 @@
   min-height: 56px;
   padding: 8px 16px 8px 12px;
   border-radius: var(--r-lg);
-  background: var(--mar-soft);
+  background: var(--ask-soft);
   transition: box-shadow var(--fast);
 }
 .entry:hover {
@@ -174,8 +174,8 @@
 }
 .paper [data-mark] {
   border-radius: 2px;
-  background: var(--mar-soft);
-  box-shadow: 0 0 0 1px var(--mar-soft);
+  background: var(--ask-soft);
+  box-shadow: 0 0 0 1px var(--ask-soft);
   cursor: pointer;
   transition:
     background-color var(--menu),
@@ -236,9 +236,9 @@
 .group {
   padding: 2px 10px;
   border-radius: var(--r-full);
-  background: var(--mar-soft);
+  background: var(--ask-soft);
   font: var(--t-small);
-  color: var(--mar-text);
+  color: var(--ask-text);
 }
 .steps {
   display: flex;
@@ -271,7 +271,7 @@
 }
 .where svg {
   flex: none;
-  color: var(--mar-text);
+  color: var(--ask-text);
 }
 .quote {
   padding-left: 14px;
@@ -290,9 +290,9 @@
 }
 .quote mark {
   border-radius: 2px;
-  background: var(--mar-soft);
-  box-shadow: 0 0 0 2px var(--mar-soft);
-  color: var(--mar-text);
+  background: var(--ask-soft);
+  box-shadow: 0 0 0 2px var(--ask-soft);
+  color: var(--ask-text);
   font-weight: 600;
 }
 .build,

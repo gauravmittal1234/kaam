@@ -454,7 +454,7 @@
 .sheetNote {
   display: flex;
   gap: 8px;
-  color: var(--mar-text);
+  color: var(--ask-text);
 }
 .sheetNote svg {
   flex: none;
@@ -560,7 +560,7 @@
   animation: draw 900ms var(--ease) both;
 }
 .plane {
-  fill: var(--mar);
+  fill: var(--ask);
   animation: fly 900ms var(--ease) both;
 }
 @keyframes draw {
@@ -603,7 +603,7 @@
   border-top: 2px dashed var(--line2);
 }
 .story li[data-look='done']::before {
-  border-top: 2px solid var(--mar);
+  border-top: 2px solid var(--ask);
 }
 .story i {
   position: relative;
@@ -618,11 +618,11 @@
   font-style: normal;
 }
 .story li[data-look='done'] i {
-  background: var(--mar);
-  color: var(--ink);
+  background: var(--ask);
+  color: #fff;
 }
 .story li[data-look='yours'] i {
-  box-shadow: 0 0 0 3px var(--mar);
+  box-shadow: 0 0 0 3px var(--ask);
 }
 .story b {
   font: var(--t-label);

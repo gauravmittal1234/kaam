@@ -22,7 +22,7 @@
   gap: 16px;
   padding: 20px 24px;
   border-radius: 16px;
-  background: var(--mar-soft);
+  background: var(--ask-soft);
   color: var(--ink2);
   text-decoration: none;
   transition: transform var(--menu) var(--ease);
@@ -32,7 +32,7 @@
 }
 .after svg {
   flex: none;
-  color: var(--mar-text);
+  color: var(--ask-text);
 }
 .after b {
   display: block;

@@ -169,9 +169,10 @@
   font-variant-numeric: tabular-nums;
 }
 .chip:has(input:checked) {
-  background: var(--ink);
-  border-color: var(--ink);
-  color: #fff;
+  border-color: var(--ind);
+  background: var(--ind-soft);
+  box-shadow: inset 0 0 0 0.5px var(--ind);
+  color: var(--ind-press);
 }
 .chip:has(input:checked) b {
   color: inherit;

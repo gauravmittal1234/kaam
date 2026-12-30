@@ -215,9 +215,10 @@
   font-variant-numeric: tabular-nums;
 }
 .groups button[aria-pressed='true'] {
-  border-color: var(--ink);
-  background: var(--ink);
-  color: #fff;
+  border-color: var(--ind);
+  background: var(--ind-soft);
+  box-shadow: inset 0 0 0 0.5px var(--ind);
+  color: var(--ind-press);
 }
 .groups button[aria-pressed='true'] b {
   color: inherit;

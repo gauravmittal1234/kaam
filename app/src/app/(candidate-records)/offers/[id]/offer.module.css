@@ -54,7 +54,7 @@
   background: var(--ink2);
 }
 .panel :is(a, button):focus-visible {
-  outline-color: var(--mar);
+  outline-color: var(--ask);
 }
 .total {
   text-align: right;
@@ -79,8 +79,8 @@
 .answer > p {
   padding: 4px 12px;
   border-radius: var(--r-full);
-  background: var(--mar);
-  color: var(--ink);
+  background: var(--ask);
+  color: #fff;
   font: var(--t-label);
 }
 .answer > div {

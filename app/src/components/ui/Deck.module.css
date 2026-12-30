@@ -189,6 +189,56 @@
   background: var(--ind-band);
 }
 
+/* ---- which part of the list: one of several ---- */
+.choices {
+  /* Room for the ring, which would be cut off at the edge. */
+  margin: -2px;
+  padding: 2px;
+}
+.choices a {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 34px;
+  padding: 0 14px;
+  border-radius: var(--r-full);
+  background: var(--surface);
+  box-shadow: 0 0 0 1px var(--edge);
+  color: var(--ink2);
+  font: 500 13px/20px var(--body);
+  transition:
+    background-color var(--fast),
+    box-shadow var(--fast);
+}
+.choices a:hover {
+  box-shadow: 0 0 0 1px var(--ind);
+  color: var(--ink);
+  text-decoration: none;
+}
+/* The one that is on: an edge and weight, so that it never looks like the button to press. */
+.choices a[aria-current] {
+  box-shadow: 0 0 0 1.5px var(--ind);
+  color: var(--ind-press);
+  font-weight: 600;
+}
+.choices b {
+  color: var(--mute);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+.choices a[aria-current] b {
+  color: inherit;
+}
+.choices a:focus-visible {
+  outline-offset: -2px;
+}
+@media (max-width: 960px) {
+  .choices a {
+    min-height: 40px;
+  }
+}
+
 @media (min-width: 961px) {
   /* White from edge to edge of the window, behind what stands in the page's column. */
   .head,
@@ -209,6 +259,9 @@
   .head {
     margin-top: -24px;
   }
+  .head:not(:has(+ .row))::before {
+    box-shadow: 0 1px 0 var(--edge);
+  }
   /* The distance the parts of a page keep is not kept inside the band. */
   .row {
     position: sticky;
@@ -218,7 +271,7 @@
     align-items: center;
     gap: 8px;
     margin-top: -16px;
-    padding: 8px 0 10px;
+    padding: 6px 0 8px;
   }
   .row::before {
     box-shadow: 0 1px 0 var(--edge);
@@ -238,7 +291,7 @@
       visibility 0s var(--enter);
   }
   :global(body):has([data-slim='shown']) {
-    --slim-h: 62px;
+    --slim-h: 58px;
   }
 
   /* One box to type in and choose from. */

@@ -195,8 +195,8 @@
 .summary h3 b {
   padding: 2px 8px;
   border-radius: var(--r-full);
-  background: var(--mar-soft);
-  color: var(--mar-text);
+  background: var(--ask-soft);
+  color: var(--ask-text);
   font: var(--t-small);
 }
 .summary details {

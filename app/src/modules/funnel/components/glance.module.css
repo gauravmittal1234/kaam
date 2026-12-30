@@ -1,0 +1,155 @@
+/* The funnel, small: a drawing with its four figures, and the week under it. */
+.glance {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  border-radius: var(--r-xl);
+  background: var(--surface);
+  border: 1px solid var(--edge);
+  box-shadow: var(--shadow-card);
+  overflow: hidden;
+}
+.glance header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 56px;
+  padding: 8px 16px 8px var(--pad);
+}
+.glance h2 {
+  font: var(--t-section);
+}
+.open {
+  padding-right: 8px;
+  gap: 2px;
+}
+/* The whole card opens it; the interview on it opens itself. */
+.open::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+.glance:has(.open:hover) .fill {
+  fill: var(--ind-press);
+}
+.drawing {
+  padding: 0 var(--pad);
+}
+.drawing svg {
+  display: block;
+  width: 100%;
+  height: 88px;
+}
+.outline {
+  fill: var(--ind-soft);
+  stroke: var(--ind-band);
+  stroke-width: 1px;
+  vector-effect: non-scaling-stroke;
+}
+.fill {
+  fill: var(--ind);
+  transition: fill var(--fast);
+}
+.drawing ol {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 0;
+}
+.drawing li {
+  font: var(--t-meta);
+  color: var(--mute);
+}
+.drawing li b {
+  display: block;
+  font: 600 20px/24px var(--disp);
+  font-variant-numeric: tabular-nums;
+}
+.drawing li[data-has] b {
+  color: var(--ink);
+}
+.week {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: auto;
+  padding: 14px var(--pad) 16px;
+}
+.week svg {
+  flex: none;
+}
+.week p {
+  min-width: 0;
+  font: var(--t-meta);
+  color: var(--ink2);
+}
+.week b {
+  display: block;
+  font: var(--t-label);
+  color: var(--ink);
+}
+.next {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 52px;
+  padding: 8px 20px;
+  border-top: 1px solid var(--line);
+  font: var(--t-meta);
+  color: var(--ink2);
+}
+.next:hover {
+  background: var(--tint);
+  text-decoration: none;
+}
+.next > span {
+  flex: 1;
+}
+.next b {
+  display: block;
+  font: var(--t-label);
+  color: var(--ink);
+}
+.next > svg:first-child {
+  color: var(--ind);
+}
+@media (min-width: 961px) {
+  .glance[data-wide] {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 340px;
+    column-gap: 24px;
+  }
+  .glance[data-wide] header {
+    grid-column: 1 / -1;
+  }
+  .glance[data-wide] .drawing {
+    padding-bottom: 20px;
+  }
+  .glance[data-wide] .week {
+    margin: 0;
+    padding: 0 24px 40px 0;
+  }
+  .glance[data-wide] .next {
+    grid-column: 1 / -1;
+  }
+}
+@media (max-width: 640px) {
+  .glance {
+    border-width: 0;
+    border-radius: 0;
+    box-shadow: none;
+  }
+  .glance header,
+  .drawing,
+  .week,
+  .next {
+    padding-inline: 16px;
+  }
+  .drawing svg {
+    height: 64px;
+  }
+}

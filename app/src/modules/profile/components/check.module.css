@@ -92,7 +92,7 @@
 }
 
 .sheet p[data-on='near'] span {
-  background-image: linear-gradient(var(--mar-soft), var(--mar-soft));
+  background-image: linear-gradient(var(--ask-soft), var(--ask-soft));
 }
 
 /* ---- one doubtful line at a time ---- */
@@ -111,14 +111,14 @@
   margin: 0 -8px;
   padding: 8px 12px;
   border-radius: var(--r-md);
-  background: var(--mar-soft);
+  background: var(--ask-soft);
   color: var(--ink);
   font: var(--t-label);
 }
 .asked svg {
   flex: none;
   margin-top: 1px;
-  color: var(--mar-text);
+  color: var(--ask-text);
 }
 .stepTop {
   display: flex;

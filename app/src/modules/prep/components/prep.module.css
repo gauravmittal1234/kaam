@@ -1014,7 +1014,7 @@
 }
 .knobs label span {
   margin-left: 8px;
-  color: var(--mar-text);
+  color: var(--ask-text);
 }
 .knobs div > span {
   display: flex;

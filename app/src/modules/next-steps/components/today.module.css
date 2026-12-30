@@ -1,9 +1,12 @@
 /* What to do today: one card, a line for each. */
 .today {
+  display: flex;
+  flex-direction: column;
   min-width: 0;
-  border: 1px solid var(--line);
-  border-radius: var(--r-lg);
+  border-radius: var(--r-xl);
   background: var(--surface);
+  border: 1px solid var(--edge);
+  box-shadow: var(--shadow-card);
   overflow: hidden;
 }
 .today header {
@@ -15,13 +18,6 @@
 }
 .today h2 {
   font: var(--t-section);
-}
-.today header a {
-  display: inline-flex;
-  align-items: center;
-  min-height: 40px;
-  font: var(--t-label);
-  color: var(--ind);
 }
 .today ol {
   list-style: none;
@@ -75,10 +71,39 @@
   color: var(--ink2);
 }
 .today [data-urgent] .words b {
-  color: var(--mar-text);
+  color: var(--ask-text);
 }
 .all {
   display: none;
+}
+/* The first is the one to do now: larger, and with the room the others leave. */
+@media (min-width: 961px) {
+  .today ol {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+  }
+  .today li:first-child {
+    flex: 1;
+    grid-template-columns: 56px minmax(0, 1fr);
+    gap: 16px;
+    min-height: 104px;
+    border-top: 0;
+    background: var(--tint);
+  }
+  .today li:first-child > :first-child {
+    width: 56px;
+    height: 56px;
+    font-size: 24px;
+  }
+  .today li:first-child h3 {
+    font: 600 20px/26px var(--disp);
+    letter-spacing: -0.01em;
+  }
+  .today li:first-child .words p {
+    margin-top: 4px;
+    font: var(--t-body);
+  }
 }
 /* On a phone every one is a row and the whole row is the press: its mark, what it is on one line,
    and one quiet line with the day first, since that is what changes. */

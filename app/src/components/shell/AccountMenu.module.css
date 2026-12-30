@@ -3,7 +3,7 @@
   color: var(--ink);
 }
 .person.person:hover {
-  background: var(--tint);
+  background: none;
   text-decoration: none;
 }
 .person.person:focus-visible {
@@ -16,9 +16,17 @@
   flex: none;
   display: inline-flex;
   align-items: center;
-  gap: 4px;
-  font: var(--t-label);
-  color: var(--ind);
+  gap: 6px;
+  min-height: 34px;
+  padding: 0 14px 0 10px;
+  border-radius: var(--r-full);
+  background: var(--ind-soft);
+  font: 600 13px/20px var(--body);
+  color: var(--ind-press);
+  transition: background-color var(--fast);
+}
+.person.person:hover .go {
+  background: var(--ind-band);
 }
 .signOut {
   position: sticky;

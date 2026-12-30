@@ -601,12 +601,12 @@
   gap: 8px 12px;
   padding: 12px 12px 12px 20px;
   border-radius: var(--r-lg);
-  background: var(--mar-soft);
+  background: var(--ask-soft);
   color: var(--ink);
 }
 .notYet > svg {
   flex: none;
-  color: var(--mar-text);
+  color: var(--ask-text);
 }
 .notYet p {
   flex: 1 1 280px;
@@ -704,7 +704,7 @@
     var(--ind-press);
 }
 .call i + i {
-  background: radial-gradient(circle at 50% 42%, var(--mar-soft) 0 10px, transparent 11px)
+  background: radial-gradient(circle at 50% 42%, var(--ask-soft) 0 10px, transparent 11px)
     var(--ink2);
 }
 .call p {

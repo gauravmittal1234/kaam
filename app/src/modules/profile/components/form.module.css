@@ -116,8 +116,8 @@ div > .quotes:not(:first-child) {
   margin-top: 8px;
   padding: 8px 12px;
   border-radius: var(--r-md);
-  background: var(--mar-soft);
-  color: var(--mar-text);
+  background: var(--ask-soft);
+  color: var(--ask-text);
   font: var(--t-meta);
 }
 .unsure > span {
@@ -155,8 +155,8 @@ div > .quotes:not(:first-child) {
   font: 500 13px/20px var(--body);
 }
 .tag[data-unsure] {
-  background: var(--mar-soft);
-  color: var(--mar-text);
+  background: var(--ask-soft);
+  color: var(--ask-text);
 }
 .tag > span {
   padding: 4px 0;

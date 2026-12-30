@@ -36,8 +36,8 @@
 .short {
   padding: 24px;
   border-radius: var(--r-md);
-  background: var(--ink);
-  color: #fff;
+  background: var(--ind-soft);
+  color: var(--ink);
 }
 .short dl {
   display: grid;
@@ -46,7 +46,7 @@
 .short dt {
   margin-bottom: 6px;
   font: var(--t-label);
-  color: var(--mar);
+  color: var(--ind-press);
 }
 .short dd,
 .short > p {
@@ -276,7 +276,7 @@
   padding: 20px;
   border: 0;
   border-radius: var(--r-md);
-  background: var(--mar-soft);
+  background: var(--ask-soft);
 }
 .options > li[data-picked] + li {
   border-top: 0;
@@ -567,7 +567,7 @@
   padding: 16px;
   border: 0;
   border-radius: var(--r-md);
-  background: var(--mar-soft);
+  background: var(--ask-soft);
 }
 .measures tbody tr[data-main] + tr {
   border-top: 0;

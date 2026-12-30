@@ -173,8 +173,8 @@
   width: min(100%, 480px);
   padding: 16px;
   border-radius: 14px;
-  background: var(--mar);
-  color: var(--ink);
+  background: var(--ask);
+  color: #fff;
 }
 .eventCard > svg {
   flex: none;

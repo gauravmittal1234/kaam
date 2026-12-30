@@ -108,8 +108,8 @@
   height: 28px;
   padding: 0 9px;
   border-radius: var(--r-full);
-  background: var(--mar);
-  color: var(--ink);
+  background: var(--ask);
+  color: #fff;
   font: 600 13px/18px var(--body);
 }
 .people {
@@ -138,7 +138,7 @@
   fill-opacity: 0.45;
 }
 .stageBar [data-stage='new'] {
-  fill: var(--mar);
+  fill: var(--ask);
 }
 .stageBar [data-stage='offer'],
 .stageBar [data-stage='hired'] {
@@ -400,8 +400,8 @@
   display: grid;
   place-items: center;
   border-radius: 50%;
-  background: var(--mar-soft);
-  color: var(--mar-text);
+  background: var(--ask-soft);
+  color: var(--ask-text);
 }
 .live {
   display: flex;
@@ -486,7 +486,7 @@
   fill-opacity: 0.45;
 }
 .everyone [data-stage='new'] {
-  fill: var(--mar);
+  fill: var(--ask);
 }
 .everyone [data-stage='offer'],
 .everyone [data-stage='hired'] {

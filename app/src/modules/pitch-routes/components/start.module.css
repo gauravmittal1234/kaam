@@ -46,7 +46,7 @@ div + .to {
 }
 .to .state {
   font: var(--t-label);
-  color: var(--mar-text);
+  color: var(--ask-text);
 }
 .to .state[data-open] {
   color: var(--green);

@@ -19,7 +19,7 @@ const SORT_LABEL = {
 
 /**
  * Finding somebody among many: a search over what they sent, the few facts that can be compared,
- * and the order. On a phone the facts and the order are behind one button.
+ * and the order. The facts and the order are behind one button; on a phone the search is too.
  */
 export function ApplicantFilters({
   place,
@@ -120,14 +120,19 @@ export function ApplicantFilters({
     <div data-testid="applicant-filters" className={styles.filters}>
       <div className={styles.bar}>
         <Search words={chosen.words} onSearch={(words) => go({ words })} />
-        <div className={styles.facts}>{facts}</div>
         <Button
           className={styles.more}
           aria-haspopup="dialog"
           aria-label="Search and filters"
           onClick={() => setOpen(true)}
         >
-          <Icon name="search" />
+          <span className={styles.asSearch}>
+            <Icon name="search" />
+          </span>
+          <span className={styles.asFilters}>
+            <Icon name="sliders" size="sm" />
+            Filters
+          </span>
           {setCount > 0 ? <b>{setCount}</b> : null}
         </Button>
       </div>
@@ -136,11 +141,10 @@ export function ApplicantFilters({
           <>
             <span>
               <b>{shown}</b> of {everyone} people
-              {isLeftOut ? '. City and notice period find only people who shared them.' : ''}
             </span>
-            <button type="button" onClick={() => go({ ...NOT_NARROWED, sort })}>
+            <Button size="sm" variant="quiet" onClick={() => go({ ...NOT_NARROWED, sort })}>
               Clear
-            </button>
+            </Button>
           </>
         ) : null}
       </p>
@@ -166,6 +170,9 @@ export function ApplicantFilters({
         <div className={styles.sheet}>
           <Search words={chosen.words} onSearch={(words) => go({ words })} />
           {facts}
+          {isLeftOut ? (
+            <p className={styles.note}>City and notice period find only people who shared them.</p>
+          ) : null}
         </div>
       </Drawer>
     </div>

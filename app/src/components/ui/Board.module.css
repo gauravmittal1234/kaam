@@ -54,7 +54,7 @@
   width: 8px;
   height: 8px;
   border-radius: 50%;
-  background: var(--mar);
+  background: var(--ask);
 }
 .column ul {
   list-style: none;
