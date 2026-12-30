@@ -37,7 +37,11 @@ export function Tucked({
     const onDialogClose = (event: Event) => {
       if (!wasPressed.current || !(event.target instanceof HTMLDialogElement)) return;
       wasPressed.current = false;
-      if (document.activeElement === document.body) root.current?.querySelector('button')?.focus();
+      // Nobody else took it: it is on nothing, or still in the dialog that is fading out.
+      const now = document.activeElement;
+      if (now === document.body || event.target.contains(now)) {
+        root.current?.querySelector('button')?.focus();
+      }
     };
     document.addEventListener('close', onDialogClose, true);
     return () => document.removeEventListener('close', onDialogClose, true);

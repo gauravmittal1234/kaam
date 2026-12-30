@@ -176,6 +176,7 @@ test('a role is kept while it is written, asked about when its pay is far apart,
     await hiring.getByRole('button', { name: 'Close role' }).click();
     await expect(hiring.getByRole('alertdialog')).toBeVisible();
     await hiring.keyboard.press('Escape');
+    await expect(hiring.getByRole('alertdialog')).toBeHidden();
     await expect(hiring.getByRole('button', { name: 'Close role' })).toBeFocused();
     await hiring.keyboard.press('Escape');
     await expect(more).toBeFocused();
