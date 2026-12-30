@@ -397,6 +397,7 @@ const LARGE: [
   token: string,
   industry?: Industry,
 ][] = [
+  ['Amazon', 'amazon.com', 'amazon', 'www.amazon.jobs'],
   ['Asian Paints', 'asianpaints.com', 'successfactors', 'careers.asianpaints.com'],
   ['Cipla', 'cipla.com', 'successfactors', 'careers.cipla.com'],
   ['HCLTech', 'hcltech.com', 'successfactors', 'careers.hcltech.com', SERVICES],

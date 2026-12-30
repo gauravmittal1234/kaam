@@ -36,6 +36,12 @@ export const JOB_BOARDS = {
     },
     isOptional: true,
   },
+  /** One employer: the token is always the site's host. */
+  amazon: {
+    name: 'Amazon Jobs',
+    address: () => 'https://www.amazon.jobs/',
+    isOptional: true,
+  },
 } satisfies Record<string, BoardSystem>;
 
 export type JobBoard = keyof typeof JOB_BOARDS;

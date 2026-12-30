@@ -113,7 +113,10 @@ describe('the curated company list', () => {
   it('leaves the large employers alone until their kind of site is named', async () => {
     await addMissingCuratedCompanies();
     expect(await listBoardCompanies()).toHaveLength(COMPANY_SEED_LIST.length);
-    vi.stubEnv('JOB_SOURCES', 'successfactors,oracle');
+    vi.stubEnv(
+      'JOB_SOURCES',
+      [...new Set(LARGE_EMPLOYERS.map((one) => one.board.provider))].join(),
+    );
     resetConfig();
     expect(await addMissingCuratedCompanies()).toBe(LARGE_EMPLOYERS.length);
     expect(await listBoardCompanies()).toHaveLength(EVERY.length);

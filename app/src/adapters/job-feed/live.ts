@@ -7,6 +7,7 @@ import {
   type JobFeedSource,
   type ListRolesOptions,
 } from '@/ports/job-feed';
+import { readAmazon } from './amazon';
 import { readAshbyBoard } from './ashby';
 import { readGreenhouseBoard } from './greenhouse';
 import { realSleep, type FetchFeedOptions } from './http';
@@ -44,6 +45,7 @@ const READERS: Record<JobFeedProvider, Reader> = {
   smartrecruiters: readSmartRecruitersBoard,
   successfactors: readSuccessFactorsSite,
   oracle: readOracleSite,
+  amazon: readAmazon,
 };
 
 /**
