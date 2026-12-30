@@ -39,7 +39,6 @@
   max-height: calc(100dvh - var(--nav-h) - var(--sp-8));
   padding-bottom: var(--sp-6);
   overflow-y: auto;
-  overscroll-behavior: contain;
 }
 .part {
   width: 100%;

@@ -627,13 +627,13 @@
   background: #fff;
   transition: transform var(--menu) var(--ease);
 }
-.switch input:checked + i {
+.switch input:checked ~ i {
   background: var(--ind);
 }
-.switch input:checked + i::after {
+.switch input:checked ~ i::after {
   transform: translateX(24px);
 }
-.switch input:focus-visible + i {
+.switch input:focus-visible ~ i {
   outline: 2px solid var(--ind);
   outline-offset: 2px;
 }

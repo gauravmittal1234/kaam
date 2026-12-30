@@ -69,6 +69,7 @@ import { getRole } from '@/modules/roles';
 import { getJobSources, listPeopleOnJob, savedFromText } from '@/modules/saved-jobs';
 import { JobPeople } from '@/modules/saved-jobs/components';
 import { PhoneFold } from './PhoneFold';
+import { SlimHead } from './SlimHead';
 import { WhoAnswers } from './WhoAnswers';
 import { WordIn } from './WordIn';
 import own from './role.module.css';
@@ -694,6 +695,13 @@ export async function RoleDetail({
   if (inPane) {
     return (
       <div className={own.pane}>
+        <SlimHead>
+          <CompanyMark name={role.companyName} size="sm" logo={logo} />
+          <p>
+            {role.title} <span>{shownName(role.companyName)}</span>
+          </p>
+          {pitchButton}
+        </SlimHead>
         {hero}
         <div className={own.paneBody}>
           {knownLink}

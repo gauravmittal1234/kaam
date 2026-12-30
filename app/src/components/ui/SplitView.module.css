@@ -65,8 +65,8 @@
   display: flex;
   align-items: center;
   gap: 12px;
-  min-height: 76px;
-  padding: 14px 24px;
+  min-height: 60px;
+  padding: 8px 24px;
   border-bottom: 1px solid var(--line);
 }
 .scroll {
@@ -90,6 +90,17 @@
 }
 .aside {
   display: none;
+}
+/* The title and the filters scroll away, and the parts then have the whole window. */
+@media (min-width: 961px) {
+  .split:has(> .toolbar) {
+    height: auto;
+  }
+  .split:has(> .toolbar) > .panes {
+    flex: none;
+    height: calc(100dvh - var(--nav-h) - 40px);
+    min-height: 420px;
+  }
 }
 @media (min-width: 1200px) {
   .panes[data-aside] {

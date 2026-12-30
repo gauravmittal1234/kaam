@@ -57,6 +57,7 @@ export {
   namesSkillUnkept,
   postedPayVerdict,
   readSkills,
+  skillsFound,
   roleFamilyOf,
   scoreRole,
   type ScoreInput,

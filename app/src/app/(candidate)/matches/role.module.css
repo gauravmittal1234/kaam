@@ -95,11 +95,47 @@
   gap: 8px;
 }
 
-/* ---- in the pane: one sheet, and its head stays ---- */
-.hero[data-pane] {
+/* ---- in the pane: one sheet that scrolls, and one row that stays ---- */
+.slimAt {
   position: sticky;
   top: 0;
   z-index: 5;
+  height: 0;
+}
+.slim {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  height: 56px;
+  padding: 0 var(--pad);
+  border-bottom: 1px solid var(--line);
+  background: var(--surface);
+  animation: slim var(--menu) var(--ease);
+}
+@keyframes slim {
+  from {
+    opacity: 0;
+  }
+}
+.slim > p {
+  flex: 1;
+  min-width: 0;
+  font: var(--t-row);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.slim > p span {
+  margin-left: 6px;
+  font: var(--t-body);
+  color: var(--ink2);
+}
+@media (prefers-reduced-motion: reduce) {
+  .slim {
+    animation: none;
+  }
+}
+.hero[data-pane] {
   gap: 10px;
   padding: 18px var(--pad) 14px;
   border: 0;
@@ -113,7 +149,7 @@
 .hero[data-pane] .amount > p:not([data-none]) {
   font: 600 20px/28px var(--disp);
 }
-.pane > :not(.hero, .hero + .paneBody) {
+.pane > :not(.slimAt, .hero, .hero + .paneBody) {
   border: 0;
   border-top: 1px solid var(--line);
   border-radius: 0;

@@ -12,10 +12,10 @@ import { FAMILY_LABEL } from '@/modules/job-search/filters';
 import {
   commonSkillsIn,
   namesOf,
-  readSkills,
   readYears,
   requestMatchRecompute,
   roleFamilyOf,
+  skillsFound,
 } from '@/modules/matching';
 import {
   getConfirmedProfile,
@@ -25,7 +25,7 @@ import {
   saveProfile,
   type OwnPay,
 } from '@/modules/profile';
-import { indiaCityOf, listSharedRolesById } from '@/modules/roles';
+import { indiaCityOf, listPostingTexts } from '@/modules/roles';
 import { isChanged, type Asked } from './address';
 import { withAsked } from './asked';
 import {
@@ -136,11 +136,23 @@ function commonTitles(jobs: CatalogueJob[]): string[] {
   return [...counts.values()].sort((a, b) => b.count - a.count).map((each) => each.title);
 }
 
-export async function getMarket(
+/** One at a time: with a hundred thousand jobs each takes a few seconds and some memory. */
+let last: Promise<unknown> = Promise.resolve();
+
+export function getMarket(
   userId: number,
   asked: Asked,
   { now = new Date() }: { now?: Date } = {},
 ): Promise<Market> {
+  const mine = last.then(() => workOut(userId, asked, now));
+  last = mine.catch(() => undefined);
+  return mine;
+}
+
+/** Lets other pages be answered between two long walks over the jobs. */
+const breathe = () => new Promise<void>((resolve) => setImmediate(resolve));
+
+async function workOut(userId: number, asked: Asked, now: Date): Promise<Market> {
   const [profile, own, ownPay, catalogue] = await Promise.all([
     getConfirmedProfile(userId),
     getPreferences(userId),
@@ -179,25 +191,41 @@ export async function getMarket(
     minimumPayInr: isExample ? null : ownPay.minimumPayInr,
   };
 
-  const postings = await read(
-    near,
-    [...new Set([...preferences.roleTitles, ...base.roleTitles])],
-    wishes.skills,
-  );
-  const scored = postings.map((posting) => ({ posting, ...score(posting, wishes) }));
+  const wanted = named(near, [...new Set([...preferences.roleTitles, ...base.roleTitles])]);
+  const shownCities = [
+    ...new Set([...preferences.locations, ...countCities(wanted)].filter((c) => cityCounts.has(c))),
+  ].slice(0, CITIES - 1);
+  // Pay and place are told without the text. It is read only where a score is shown.
+  const isShown = mayBeIn({
+    locations: [...preferences.locations, ...base.locations, ...shownCities],
+    isOpenToRemote: true,
+  });
+  const postings = await read(wanted.filter(isShown), wishes.skills);
+  const scoredIn = async (places: Wishes['preferences']) => {
+    await breathe();
+    const isThere = mayBeIn(places);
+    return postings
+      .filter((posting) => isThere(posting.job))
+      .map((posting) => ({
+        posting,
+        ...score(posting, { ...wishes, preferences: places }),
+      }));
+  };
+  const scored = await scoredIn(preferences);
   const fits = scored.filter((each) => !each.isOutsidePreferences);
   // Like theirs in everything but pay: what a job pays must not decide which pay is counted.
   const like = scored.filter((each) => !each.isOutsideWithoutPay);
   const strongOf = (list: { score: number }[]) => list.filter((one) => one.score >= STRONG).length;
 
-  const payOf = (wanted: Wishes['preferences'], isWide: boolean) =>
+  const paid = wanted.filter((job) => job.payTopInr !== null).map((job) => unread(job));
+  const payOf = (places: Wishes['preferences'], isWide: boolean) =>
     paySpread(
-      postings
+      paid
+        .filter(({ job }) => isAtLevel(job, places.roleTitles, isWide))
         .filter(
-          (posting) => !score(posting, { ...wishes, preferences: wanted }).isOutsideWithoutPay,
+          (posting) => !score(posting, { ...wishes, preferences: places }).isOutsideWithoutPay,
         )
-        .map((posting) => posting.job)
-        .filter((job) => isAtLevel(job, wanted.roleTitles, isWide)),
+        .map((posting) => posting.job),
     );
   const pay = payOf(preferences, asked.isWide);
   const widenings: Widening[] = [];
@@ -240,34 +268,25 @@ export async function getMarket(
     .sort((a, b) => b.opens - a.opens || b.raises - a.raises || b.asked - a.asked)
     .slice(0, GAINS);
 
-  const cityMarkets: CityMarket[] = [
-    ...new Set(
-      [...preferences.locations, ...countCities(postings)].filter((city) => cityCounts.has(city)),
-    ),
-  ]
-    .slice(0, CITIES - 1)
-    .map((city): string | null => city)
-    .concat(null)
-    .map((city) => {
-      const there = {
-        ...preferences,
-        locations: city ? [city] : [],
-        isOpenToRemote: city === null,
-      };
-      const fit = postings
-        .map((posting) => score(posting, { ...wishes, preferences: there }))
-        .filter((each) => !each.isOutsidePreferences);
-      const found = payOf(there, asked.isWide);
-      return {
-        city,
-        fits: fit.length,
-        strong: strongOf(fit),
-        medianPay: found.isEnough ? found.spread.median : null,
-        payPostings: found.isEnough ? found.spread.points.length : found.postings,
-        isChosen: city ? preferences.locations.includes(city) : preferences.isOpenToRemote,
-      };
-    })
-    .sort((a, b) => b.fits - a.fits);
+  const cityMarkets: CityMarket[] = [];
+  for (const city of [...shownCities, null]) {
+    const there = {
+      ...preferences,
+      locations: city ? [city] : [],
+      isOpenToRemote: city === null,
+    };
+    const fit = (await scoredIn(there)).filter((each) => !each.isOutsidePreferences);
+    const found = payOf(there, asked.isWide);
+    cityMarkets.push({
+      city,
+      fits: fit.length,
+      strong: strongOf(fit),
+      medianPay: found.isEnough ? found.spread.median : null,
+      payPostings: found.isEnough ? found.spread.points.length : found.postings,
+      isChosen: city ? preferences.locations.includes(city) : preferences.isOpenToRemote,
+    });
+  }
+  cityMarkets.sort((a, b) => b.fits - a.fits);
 
   const hiring = new Map<number, HiringCompany>();
   for (const { posting, score: points } of fits) {
@@ -306,9 +325,7 @@ export async function getMarket(
     strong: strongOf(fits),
     ownFits:
       hasOtherWishes && !isExample
-        ? postings.filter(
-            (posting) => !score(posting, { ...wishes, preferences: base }).isOutsidePreferences,
-          ).length
+        ? (await scoredIn(base)).filter((each) => !each.isOutsidePreferences).length
         : null,
     yearsSplit:
       years === null
@@ -334,50 +351,79 @@ export async function getMarket(
   };
 }
 
-function countCities(postings: Posting[]): string[] {
+function countCities(jobs: CatalogueJob[]): string[] {
   const counts = new Map<string, number>();
-  for (const { job } of postings)
+  for (const job of jobs)
     for (const city of job.cities) counts.set(city, (counts.get(city) ?? 0) + 1);
-  return [...counts].sort((a, b) => b[1] - a[1]).map(([city]) => city);
+  return [...counts].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).map(([city]) => city);
 }
 
 /**
- * The open jobs whose title could pass for one of these, with the words of their postings read
- * once: any other is outside by the first rule of matching, whatever else it offers.
+ * The open jobs whose title could pass for one of these: any other is outside by the first rule
+ * of matching, whatever else it offers.
  */
-async function read(near: CatalogueJob[], titles: string[], skills: string[]): Promise<Posting[]> {
+function named(near: CatalogueJob[], titles: string[]): CatalogueJob[] {
   const families = new Set(titles.flatMap((title) => roleFamilyOf(title) ?? []));
   const words = titles
     .flatMap((title) => title.toLowerCase().split(/[^a-z0-9+#&]+/))
     .filter((word) => word.length > 1);
-  const wanted = new Map(
-    near
-      .filter((job) =>
-        job.family && families.size > 0
-          ? families.has(job.family) ||
-            titles.some((title) => !roleFamilyOf(title) && shares(job, words))
-          : shares(job, words),
-      )
-      .map((job) => [job.id, job]),
+  return near.filter((job) =>
+    job.family && families.size > 0
+      ? families.has(job.family) ||
+        titles.some((title) => !roleFamilyOf(title) && shares(job, words))
+      : shares(job, words),
   );
+}
+
+/** False for a job that matching would call outside these places, and only for such a job. */
+function mayBeIn({
+  locations,
+  isOpenToRemote,
+}: Pick<Wishes['preferences'], 'locations' | 'isOpenToRemote'>): (job: CatalogueJob) => boolean {
+  const places = new Set(locations.map((place) => (indiaCityOf(place) ?? place).toLowerCase()));
+  return (job) =>
+    (job.remote !== null && isOpenToRemote) ||
+    (job.cities.length === 0
+      ? job.isInIndia && job.remote !== 'india'
+      : job.cities.some((city) => places.has(city.toLowerCase())));
+}
+
+/** A job as matching reads it, from the list of all jobs: without what only its text says. */
+const unread = (job: CatalogueJob): Posting => ({
+  job,
+  role: {
+    ...{ id: job.id, companyId: job.companyId, title: job.title, department: job.department },
+    ...{ employmentType: job.employmentType, engagement: job.engagement },
+    contractMonths: job.contractMonths,
+    descriptionText: '',
+    contentHash: '',
+    postedAt: null,
+    pay: job.pay as Posting['role']['pay'],
+    indiaCities: job.cities,
+    isInIndia: job.isInIndia,
+    isRemoteIndia: job.remote === 'india',
+    isRemoteUnclear: job.remote === 'unclear',
+  },
+  asks: job.yearsMin === null ? null : { min: job.yearsMin, max: job.yearsMax },
+  reading: { found: [], lacking: [] },
+});
+
+/** With the words of their postings read once, in parts, and let go again. */
+async function read(jobs: CatalogueJob[], skills: string[]): Promise<Posting[]> {
+  const byId = new Map(jobs.map((job) => [job.id, job]));
+  const ids = [...byId.keys()].sort((a, b) => a - b);
   const have = new Set(skills.flatMap(namesOf));
-  const ids = [...wanted.keys()].sort((a, b) => a - b);
   const postings: Posting[] = [];
-  // In parts: the texts of ten thousand jobs do not fit beside each other.
   for (let at = 0; at < ids.length; at += PART) {
-    for (const role of await listSharedRolesById(ids.slice(at, at + PART))) {
-      const job = wanted.get(role.id);
-      if (!job) continue;
-      postings.push({
-        job,
-        // Read below, and not needed after that.
-        role: { ...role, descriptionText: '' },
-        asks: readYears(role),
-        reading: {
-          found: readSkills(role, skills).found,
-          lacking: job.skills.filter((skill) => !have.has(skill.toLowerCase())),
-        },
-      });
+    for (const { id, title, text } of await listPostingTexts(ids.slice(at, at + PART))) {
+      const posting = unread(byId.get(id)!);
+      const words = { title, descriptionText: text };
+      if (!posting.job.isRead) posting.asks = readYears(words);
+      posting.reading = {
+        found: skillsFound(words, skills),
+        lacking: posting.job.skills.filter((skill) => !have.has(skill.toLowerCase())),
+      };
+      postings.push(posting);
     }
   }
   return postings;

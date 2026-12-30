@@ -164,6 +164,56 @@ describe('companies', () => {
     );
   });
 
+  it('a stopped job board is tried again when a person says so, and only then', async () => {
+    const add = async (name: string, provider: string, token: string, board = token) => {
+      const { rows } = await getPool().query<{ id: number }>(
+        `INSERT INTO companies (name, board_provider, board_token) VALUES ($1, $2, $3) RETURNING id`,
+        [name, provider, token],
+      );
+      await getPool().query(
+        `INSERT INTO board_stops (company_id, board, reason) VALUES ($1, $2, 'It answered 403.')`,
+        [rows[0]!.id, `${provider}/${board}`],
+      );
+      return rows[0]!.id;
+    };
+    const lantern = await add('Lantern Labs (fictional)', 'lever', 'lantern');
+    const tide = await add('Tidewater (fictional)', 'oracle', 'tide.fa.em2.oraclecloud.com_CX_1');
+    await add('Moved (fictional)', 'lever', 'moved', 'its-old-board');
+    const syncs = async () =>
+      (await getPool().query("SELECT kind, payload FROM jobs WHERE kind LIKE 'roles.sync%'")).rows;
+    const { default: Companies } = await import('./staff/companies/page');
+    const page = async () =>
+      renderToStaticMarkup(
+        createElement(
+          ToastProvider,
+          null,
+          (await Companies({
+            params: Promise.resolve({}),
+            searchParams: Promise.resolve({ show: 'boards' }),
+          })) as ReactNode,
+        ),
+      );
+    const before = await page();
+    expect(before).toContain('It answered 403.');
+    expect(before).toContain('Oracle Recruiting');
+    expect(before).not.toContain('Moved (fictional)');
+    expect(await syncs()).toEqual([]);
+
+    const again = actions.tryBoardAgainAction;
+    expect((await act(again, { companyId: lantern })).ok).toMatch(/read again now/);
+    expect(await syncs()).toMatchObject([{ payload: { companyId: lantern } }]);
+    expect(await lastAction()).toMatchObject({
+      action: 'company.try_board_again',
+      subjectId: lantern,
+      outcome: 'done',
+    });
+    // Its kind of board is off: nothing is asked of it.
+    expect((await act(again, { companyId: tide })).ok).toMatch(/switched on/);
+    expect(await syncs()).toHaveLength(1);
+    expect((await act(again, { companyId: lantern })).error).toMatch(/not stopped/);
+    expect(await page()).toContain('No job board is stopped.');
+  });
+
   it('any company is taken back by a hold, also one Rolish added itself, and lifted again', async () => {
     const { rows } = await getPool().query(
       `INSERT INTO companies (name) VALUES ('Curated (fictional)') RETURNING id`,

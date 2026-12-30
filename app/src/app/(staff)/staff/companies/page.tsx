@@ -3,7 +3,8 @@ import { Badge, CompanyMark, Card, PageHeader, Stack, Tabs } from '@/components/
 import { requireStaff } from '@/lib/auth/staff-request';
 import { findCompaniesByName, getCompanyLogos, listCompaniesOnHold } from '@/modules/companies';
 import { listCompaniesToReview, listDoubtfulDomains } from '@/modules/hiring';
-import { approveCompanyAction, resolveHeldAction } from '../../actions';
+import { listStoppedBoards } from '@/modules/stopped-boards';
+import { approveCompanyAction, resolveHeldAction, tryBoardAgainAction } from '../../actions';
 import { DecisionForm } from '../../DecisionForm';
 import { formatAge, formatWhen } from '../../format';
 import { DeclineForm, HOLD_REASON_LABEL, LiftHoldForm } from '../../holds';
@@ -11,7 +12,7 @@ import { Cell, NoneWaiting, Search, Table } from '../../parts';
 import { StandingBadge } from '../../StandingBadge';
 import styles from '../../staff.module.css';
 
-const VIEWS = ['review', 'names', 'hold', 'domains'] as const;
+const VIEWS = ['review', 'names', 'hold', 'domains', 'boards'] as const;
 type View = (typeof VIEWS)[number];
 
 /** What each list is, for the one line over it. */
@@ -19,6 +20,7 @@ const ABOUT: Record<View, string> = {
   review: 'Approve one when the name and the email domain belong to the same real company.',
   names: 'Someone asked to add a company whose name is already here, from another email domain.',
   hold: 'Its team sees no applicants, and nothing is sent to it.',
+  boards: 'These career sites refused our reader. Try one again only if they agreed.',
   domains: 'Today’s rule would refuse these stored domains. Nothing is changed here.',
 };
 
@@ -27,10 +29,11 @@ export default async function StaffCompaniesPage({ searchParams }: PageProps<'/s
   const query = await searchParams;
   const text = typeof query.name === 'string' ? query.name.trim().slice(0, 120) : '';
   const view = VIEWS.find((item) => item === query.show) ?? 'review';
-  const [{ companies, held }, doubtful, onHold, found] = await Promise.all([
+  const [{ companies, held }, doubtful, onHold, stopped, found] = await Promise.all([
     listCompaniesToReview(),
     listDoubtfulDomains(),
     listCompaniesOnHold(),
+    listStoppedBoards(),
     findCompaniesByName(text),
   ]);
   const now = new Date();
@@ -86,6 +89,9 @@ export default async function StaffCompaniesPage({ searchParams }: PageProps<'/s
               tab('hold', 'On hold or declined', onHold.length),
               ...(doubtful.length > 0 || view === 'domains'
                 ? [tab('domains', 'Domains to look at', doubtful.length)]
+                : []),
+              ...(stopped.length > 0 || view === 'boards'
+                ? [tab('boards', 'Stopped job boards', stopped.length)]
                 : []),
             ]}
           />
@@ -285,6 +291,48 @@ export default async function StaffCompaniesPage({ searchParams }: PageProps<'/s
                   <Cell>The domain is {item.problem}</Cell>
                   <Cell>
                     <Badge tone="amber">Look at it</Badge>
+                  </Cell>
+                </tr>
+              ))}
+            </Table>
+          </Card>
+        )
+      ) : null}
+
+      {!text && view === 'boards' ? (
+        stopped.length === 0 ? (
+          <NoneWaiting>No job board is stopped.</NoneWaiting>
+        ) : (
+          <Card>
+            <Table label="Stopped job boards" columns={['Company', 'Reason', 'Since', '']}>
+              {stopped.map((board) => (
+                <tr key={board.companyId} data-testid="board-stopped">
+                  <Cell kind="main">
+                    <span>
+                      <Link href={`/staff/companies/${board.companyId}`} prefetch={false}>
+                        {board.name}
+                      </Link>
+                      <small>
+                        <a
+                          href={board.address}
+                          target="_blank"
+                          rel="noreferrer noopener"
+                          className={styles.out}
+                        >
+                          {board.system}
+                        </a>
+                      </small>
+                    </span>
+                  </Cell>
+                  <Cell>{board.reason}</Cell>
+                  <Cell label="Since">{formatWhen(board.since)}</Cell>
+                  <Cell kind="actions">
+                    <DecisionForm
+                      action={tryBoardAgainAction}
+                      values={{ companyId: board.companyId }}
+                      submit="Try again"
+                      about={`${board.name}, ${board.system}`}
+                    />
                   </Cell>
                 </tr>
               ))}

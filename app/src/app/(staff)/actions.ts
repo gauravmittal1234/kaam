@@ -45,6 +45,7 @@ import {
 } from '@/modules/plans';
 import { settleInvitationReport } from '@/modules/people';
 import { allowPublicPage, BLOCK_REASONS, blockPublicPage } from '@/modules/public-pages';
+import { tryBoardAgain } from '@/modules/stopped-boards';
 import {
   deleteWaitlistByEmail,
   deleteWaitlistEntry,
@@ -89,6 +90,24 @@ export async function approveCompanyAction(
         ? `Company ${companyId} is approved.`
         : `Company ${companyId} already counts as reviewed. Nothing was changed.`;
     },
+  });
+}
+
+/** A person's decision each time: nothing asks a board again by itself. */
+export async function tryBoardAgainAction(
+  _previous: StaffFormState,
+  formData: FormData,
+): Promise<StaffFormState> {
+  return runDecision(company, formData, {
+    entry: ({ companyId }) => ({
+      action: 'company.try_board_again',
+      subjectType: 'company',
+      subjectId: companyId,
+    }),
+    work: async ({ companyId }) =>
+      (await tryBoardAgain(companyId)) === 'queued'
+        ? 'Its jobs are read again now. If it refuses, it is back here.'
+        : 'It is read again once its kind of board is switched on.',
   });
 }
 

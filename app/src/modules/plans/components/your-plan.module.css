@@ -50,7 +50,7 @@
   display: grid;
   grid-template-rows: auto 1fr auto;
   padding: 24px;
-  border-radius: 20px;
+  border-radius: 16px;
 }
 .month h2 {
   font: var(--t-section);
@@ -87,13 +87,13 @@
   fill: var(--sunken);
 }
 .bar rect[data-kind='free'] {
-  fill: var(--ink);
+  fill: var(--ind);
 }
 .bar rect[data-kind='pass'] {
   fill: var(--ind);
 }
 .bar rect[data-kind='gift'] {
-  fill: var(--mar);
+  fill: var(--ind-band);
 }
 .left {
   text-align: right;
@@ -121,13 +121,13 @@
   height: 10px;
   margin: 0 4px 0 0;
   border-radius: 3px;
-  background: var(--ink);
+  background: var(--ind);
 }
 .again i[data-kind='pass'] {
   background: var(--ind);
 }
 .again i[data-kind='gift'] {
-  background: var(--mar);
+  background: var(--ind-band);
 }
 
 /* ---- made this month, receipts ---- */
@@ -141,7 +141,7 @@
   min-width: 0;
   padding: 24px;
   border: 1px solid var(--line);
-  border-radius: 20px;
+  border-radius: 16px;
   background: var(--surface);
 }
 .made > h2,
