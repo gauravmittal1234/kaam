@@ -1,0 +1,70 @@
+import { z } from 'zod';
+import { PanelApi } from '../api';
+import { NEEDS, nextResponseSchema, RUNNER_SITES, type Report, type RunnerSite } from './contract';
+
+const BASE = '/api/panel/apply';
+const MAX_RESUME = 10 * 1024 * 1024;
+
+/**
+ * What waits, for the panel's list. Not in the first contract: a server without it answers 404
+ * and the panel says less.
+ */
+const row = z.object({
+  id: z.number().int().positive(),
+  site: z.enum(RUNNER_SITES),
+  title: z.string(),
+  company: z.string(),
+});
+export const listResponseSchema = z.object({
+  waiting: z.array(row).max(50),
+  needsYou: z
+    .array(
+      row.extend({
+        reason: z.enum(NEEDS),
+        questions: z
+          .array(z.object({ question: z.string(), options: z.array(z.string()).optional() }))
+          .default([]),
+      }),
+    )
+    .max(50),
+});
+export type ApplyList = z.infer<typeof listResponseSchema>;
+
+/** The runner's part of talking to Rolish. A request that hangs is a request that failed. */
+export class ApplyApi extends PanelApi {
+  constructor(
+    private readonly rolish: string,
+    getToken: () => Promise<string | null>,
+    fetchFn: typeof fetch = (input, init) =>
+      fetch(input, { ...init, signal: AbortSignal.timeout(20_000) }),
+  ) {
+    super(rolish, getToken, fetchFn);
+  }
+
+  next = async (sites: RunnerSite[]) =>
+    (await this.post(`${BASE}/next`, { sites }, nextResponseSchema)).task;
+  /** Resolves only when Rolish has said that it has it. */
+  report = async (id: number, report: Report): Promise<void> => {
+    await this.post(`${BASE}/${id}/report`, report, z.object({}));
+  };
+  list = () => this.post(`${BASE}/list`, {}, listResponseSchema);
+
+  /** The PDF, from Rolish alone, whatever address the task carries. */
+  async pdf(address: string): Promise<string> {
+    const url = new URL(address, this.rolish);
+    if (url.origin !== this.rolish || !url.pathname.startsWith(`${BASE}/`)) {
+      throw new Error('The resume is not at Rolish.');
+    }
+    const response = await this.send(`${url.pathname}${url.search}`, null, true);
+    if (!response.ok) throw await this.refusal(response);
+    const bytes = new Uint8Array(await response.arrayBuffer());
+    if (bytes.length > MAX_RESUME || String.fromCharCode(...bytes.subarray(0, 5)) !== '%PDF-') {
+      throw new Error('The resume is not a PDF.');
+    }
+    let text = '';
+    for (let at = 0; at < bytes.length; at += 8192) {
+      text += String.fromCharCode(...bytes.subarray(at, at + 8192));
+    }
+    return btoa(text);
+  }
+}
