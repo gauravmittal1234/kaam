@@ -58,8 +58,10 @@ export async function requestCode(
 export async function expectNoSidewaysScroll(page: Page): Promise<void> {
   await expect(page.getByText('Loading…', { exact: true })).toHaveCount(0);
   // What sticks out is named, so that a failure says where to look.
-  const { overflow, out } = await page.evaluate(() => {
-    const { scrollWidth, clientWidth } = document.documentElement;
+  // Against the width of the screen: a phone makes its page wider when something does not fit.
+  const { overflow, out } = await page.evaluate((screen) => {
+    const { scrollWidth, clientWidth: inner } = document.documentElement;
+    const clientWidth = Math.min(inner, screen ?? inner);
     if (scrollWidth <= clientWidth) return { overflow: 0, out: [] };
     return {
       overflow: scrollWidth - clientWidth,
@@ -68,7 +70,7 @@ export async function expectNoSidewaysScroll(page: Page): Promise<void> {
         .map((node) => `${node.tagName} ${node.className} "${node.textContent?.slice(0, 40)}"`)
         .slice(0, 8),
     };
-  });
+  }, page.viewportSize()?.width);
   expect(overflow, `sticks out: ${out.join(' | ')}`).toBeLessThanOrEqual(0);
 }
 

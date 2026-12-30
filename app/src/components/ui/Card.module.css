@@ -81,4 +81,8 @@
   .actions:has([data-icon-only]) {
     margin: -10px -10px -10px 0;
   }
+  /* A pencil: its row is moved out already. Moved twice, it would leave the screen. */
+  .actions > [data-variant='ghost'][data-icon-only]:last-child {
+    margin: 0;
+  }
 }
