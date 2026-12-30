@@ -66,6 +66,11 @@ describe('matching with many jobs', () => {
       const { considered } = await recomputeMatchesForUser(asha, { explain: false });
       return { considered, scored: scored() };
     };
+    const settle = async () => {
+      await query("UPDATE roles SET updated_at = now() - interval '1 day'");
+      await query("UPDATE role_locations SET updated_at = now() - interval '1 day'");
+    };
+    await settle();
     expect(await run()).toEqual({ considered: 2, scored: 2 });
     expect(await current()).toEqual(['Relationship Manager 1', 'Relationship Manager 2']);
     expect(await run()).toEqual({ considered: 2, scored: 0 });
@@ -73,6 +78,19 @@ describe('matching with many jobs', () => {
 
     await query("UPDATE roles SET updated_at = now() WHERE external_id = 'n1'");
     expect(await run()).toEqual({ considered: 2, scored: 1 });
+
+    await query(
+      "UPDATE role_locations SET updated_at = now() WHERE role_id = (SELECT id FROM roles WHERE external_id = 'n2')",
+    );
+    expect((await run()).scored).toBe(2);
+
+    // Other rules than the last time, or a week since every job was scored.
+    await query('UPDATE candidate_match_summaries SET scored_by = $1', ['0'.repeat(64)]);
+    expect((await run()).scored).toBe(2);
+    await settle();
+    expect((await run()).scored).toBe(0);
+    await query("UPDATE candidate_match_summaries SET all_scored_at = now() - interval '8 days'");
+    expect((await run()).scored).toBe(2);
 
     // Something else about the person: everything is scored again.
     await savePreferences(asha, { ...WISHES, locations: ['Surat'] });
