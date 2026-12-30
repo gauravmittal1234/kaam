@@ -141,7 +141,7 @@ function TurnLine({
       data-speaker={turn.speaker}
       data-mark={turn.mark ?? undefined}
     >
-      <span className={styles.time}>{formatClock(turn.atMs)}</span>
+      <span className={`${styles.time} ${own.clock}`}>{formatClock(turn.atMs)}</span>
       <div>
         <div className={own.head}>
           <span className={styles.speaker}>
@@ -252,7 +252,7 @@ export function Words({
           />
         </label>
         {hasOthers ? (
-          <Popover label={othersName ?? 'Name them'} title="Who did you talk to?">
+          <Popover icon="edit" label={othersName ?? 'Name them'} title="Who did you talk to?">
             <form
               className={own.name}
               onSubmit={(event: FormEvent) => {

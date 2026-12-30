@@ -55,7 +55,7 @@ export function SearchNotes({ children }: { children: React.ReactNode }) {
         <input
           type="search"
           value={words}
-          placeholder="Search all interviews: a question, a name, a number"
+          placeholder="Search all interviews"
           onChange={(event) => setWords(event.target.value)}
         />
       </label>
