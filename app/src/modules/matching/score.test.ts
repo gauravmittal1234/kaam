@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import type { MatchableRole } from '@/modules/roles';
 import { levelOf, roleFamilyOf, scoreRole, type ScoreInput, readSkills } from './score';
-import { scoreCeiling, SCORE_WITH_GAP } from './types';
+import { topReasons } from './queries';
+import { SCORE_WHEN_FAR, SCORE_WITH_GAP, scoreCeiling } from './types';
 
 const role = (overrides: Partial<MatchableRole> = {}): MatchableRole => ({
   id: 100,
@@ -64,6 +65,9 @@ describe('roleFamilyOf', () => {
     ['Legal Counsel, Product', 'legal'],
     ['Technical Program Manager', 'operations'],
     ['Chef', null],
+    ['SDE3', 'engineering'],
+    ['SDE-2', 'engineering'],
+    ['Member of Technical Staff', 'engineering'],
   ])('%s → %s', (title, family) => {
     expect(roleFamilyOf(title)).toBe(family);
   });
@@ -82,6 +86,41 @@ describe('levelOf', () => {
     ['Director of Product', 5],
     ['Head of Design', 5],
     ['VP, Engineering', 6],
+    ['SDE 1', 1],
+    ['SDE-1, Payments', 1],
+    ['Software Engineer I', 1],
+    ['SDE', 2],
+    ['SDE2', 2],
+    ['SDE II', 2],
+    ['Software Engineer II', 2],
+    ['Data Analyst 2', 2],
+    ['SDE 3', 3],
+    ['SDE-3', 3],
+    ['SDE3', 3],
+    ['SDE-III', 3],
+    ['SWE III - Backend', 3],
+    ['Software Engineer III, Cloud', 3],
+    ['Software Development Engineer (III)', 3],
+    ['Software Development Engineer in Test III', 3],
+    ['Software Engineer, Payments III', 3],
+    ['Analyst III', 3],
+    ['Data Scientist IV', 4],
+    ['SDE 4', 4],
+    // A level in words comes before a number.
+    ['Senior Software Engineer II', 3],
+    ['Lead SDE 2', 4],
+    // "Staff" here is everybody.
+    ['Member of Technical Staff', 2],
+    ['Senior Member of Technical Staff', 3],
+    ['Member of Technical Staff III', 3],
+    // Numbers that are not levels.
+    ['Software Engineer - 3 years', 2],
+    ['Java Developer 3-5 years', 2],
+    ['Software Engineer 1 to 3 years', 2],
+    ['Data Analyst (3 openings)', 2],
+    ['Software Engineer, 5+ yrs', 2],
+    ['Java 8 Developer', 2],
+    ['Software Engineer 2026', 2],
   ])('%s → %i', (title, level) => {
     expect(levelOf(title)).toBe(level);
   });
@@ -418,5 +457,143 @@ describe('scoreRole', () => {
     const low = scoreRole(input({ role: role({ descriptionText: 'Own checkout. Kubernetes.' }) }));
     expect(texts(low, 'gap').length).toBeGreaterThan(0);
     expect(low.score).toBeLessThan(SCORE_WITH_GAP);
+  });
+});
+
+describe('years of work', () => {
+  const at = (years: number | null, descriptionText: string, title = 'Product Manager') =>
+    scoreRole({
+      ...input({
+        role: role({ title, descriptionText }),
+        preferences: prefs({ roleTitles: [title] }),
+      }),
+      profile: { skills: ['SQL'], years },
+    });
+  const about = (result: ReturnType<typeof scoreRole>) =>
+    result.reasons
+      .filter((reason) => reason.dimension === 'seniority')
+      .map(({ kind, text }) => `${kind}: ${text}`);
+
+  it.each<[number, string, string]>([
+    [6, 'SQL. 5+ years of experience.', 'fit: Asks for 5 years. You have 6.'],
+    [4, 'SQL. 5+ years of experience.', 'gap: Asks for 5 years. You have 4.'],
+    [0, 'SQL. 5+ years of experience.', 'gap: Asks for 5 years. You have less than a year.'],
+    [4, 'SQL. 3-5 years of experience.', 'fit: Asks for 3 to 5 years. You have 4.'],
+    [12, 'SQL. 3-5 years of experience.', 'gap: Asks for 3 to 5 years. You have 12.'],
+    [0, 'SQL. Freshers welcome.', 'fit: Open to freshers. You have less than a year.'],
+    [2, 'SQL. Freshers welcome.', 'fit: Open to freshers. You have 2 years.'],
+    [1, 'SQL. Minimum 1 year of experience.', 'fit: Asks for 1 year. You have 1.'],
+  ])('%i years for "%s"', (years, text, reason) =>
+    expect(about(at(years, text))).toEqual([reason]),
+  );
+
+  it('one year short is a small gap, two are never a strong fit, and more is less', () => {
+    const scores = [5, 4, 3, 2, 1, 0].map(
+      (years) => at(years, 'SQL. 5+ years of experience.').score,
+    );
+    expect(scores[0]).toBe(100);
+    expect(scores[1]).toBeGreaterThanOrEqual(80);
+    expect(scores[2]).toBeLessThan(80);
+    for (let index = 1; index < scores.length; index += 1)
+      expect(scores[index]).toBeLessThan(scores[index - 1]!);
+  });
+
+  it('far too many years cost less than too few', () => {
+    const over = at(9, 'SQL. 1-3 years of experience.').score;
+    expect(over).toBeLessThan(80);
+    expect(over).toBeGreaterThan(at(1, 'SQL. 7-9 years of experience.').score);
+    // Nothing says where "2+ years" ends.
+    expect(at(8, 'SQL. 2+ years of experience.').score).toBe(100);
+  });
+
+  it('says what is not known, and then goes by the title', () => {
+    expect(about(at(4, 'SQL.'))).toEqual([
+      'fit: Mid level, the same as a role you asked for.',
+      'note: The posting does not say how many years.',
+    ]);
+    expect(about(at(null, 'SQL. 5+ years of experience.'))).toEqual([
+      'fit: Mid level, the same as a role you asked for.',
+      'note: Asks for 5 years. Your profile does not say how many you have.',
+    ]);
+    expect(at(null, 'SQL. 5+ years of experience.').score).toBe(at(null, 'SQL.').score);
+  });
+
+  it('a level far over somebody new to work is no strong fit, even when they asked for it', () => {
+    const senior = at(0, 'SQL.', 'Senior Product Manager');
+    expect(senior.score).toBeLessThan(80);
+    expect(about(senior)[0]).toBe('gap: Senior level, usual for more years than you have.');
+    // Somebody with work behind them, who asked for it by name, is taken at their word.
+    expect(at(4, 'SQL.', 'Lead Product Manager').score).toBe(100);
+  });
+
+  it('uses what was read before instead of the text', () => {
+    const base = input({ profile: { skills: ['SQL'], years: 2 } });
+    const read = { ...base, asks: { min: 9, max: null } };
+    expect(about(scoreRole(read))).toEqual(['gap: Asks for 9 years. You have 2.']);
+    expect(about(scoreRole({ ...base, asks: null }))[1]).toMatch(/does not say how many years/);
+  });
+
+  it('puts years that are not theirs before a tool they have not listed', () => {
+    const { reasons } = at(0, 'SQL and Kafka. 5+ years of experience.');
+    expect(topReasons(reasons, false).map((reason) => reason.text)).toEqual([
+      'Mentions 1 of your skills: SQL.',
+      'Asks for 5 years. You have less than a year.',
+    ]);
+    expect(scoreCeiling(reasons)).toBe(SCORE_WHEN_FAR);
+  });
+
+  it('nothing makes up for the years: every other wish met is still under strong', () => {
+    const all = scoreRole({
+      profile: { skills: ['SQL'], years: 3 },
+      preferences: prefs({
+        industries: ['Fintech'],
+        fundingStages: ['Series A'],
+        companySizes: ['51-200'],
+        engagements: ['full_time'],
+      }),
+      minimumPayInr: 100_000,
+      company: { industry: 'Fintech', fundingStage: 'Series A', sizeBand: '51-200' },
+      role: role({
+        title: 'Senior Product Manager',
+        descriptionText: 'SQL. 5+ years of experience.',
+        pay: { min: 1_000_000, max: 9_000_000, currency: 'INR', interval: 'year' },
+      }),
+    });
+    expect(all.score).toBeLessThan(80);
+    expect(all.scoreWithoutPay).toBeLessThan(80);
+  });
+});
+
+describe('four people and the same jobs', () => {
+  const JOBS: [string, string][] = [
+    ['Software Engineer', 'Freshers welcome. 2026 batch. Java and SQL.'],
+    ['Software Engineer', '0-1 years of experience in Java and SQL.'],
+    ['Software Engineer II', '2-4 years of experience. Java and SQL.'],
+    ['Software Engineer', '5+ years of experience in Java and SQL.'],
+    ['SDE 3', '6-9 years of experience. Java and SQL.'],
+    ['Software Engineer', '8+ years of experience. Java and SQL.'],
+    ['Staff Software Engineer', '12+ years of experience. Java and SQL.'],
+    ['Software Engineer', 'Java and SQL. Own your services.'],
+    ['Senior Software Engineer', 'Java and SQL. Own your services.'],
+  ];
+  it.each<[number, string, string]>([
+    // Strong (S) or not (.), in the order of the jobs above.
+    [0, 'Software Engineer', 'SS.....S.'],
+    [2, 'Software Engineer', 'SSS....SS'],
+    [6, 'Senior Software Engineer', '..SSS..SS'],
+    [12, 'Staff Software Engineer', '...SSSSSS'],
+  ])('%i years, looking for %s', (years, wanted, strong) => {
+    const marks = JOBS.map(([title, descriptionText]) =>
+      scoreRole({
+        ...input({
+          role: role({ title, descriptionText }),
+          preferences: prefs({ roleTitles: [wanted] }),
+        }),
+        profile: { skills: ['Java', 'SQL'], years },
+      }).score >= 80
+        ? 'S'
+        : '.',
+    );
+    expect(marks.join('')).toBe(strong);
   });
 });

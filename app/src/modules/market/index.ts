@@ -5,6 +5,7 @@
  * their own screen, and goes nowhere else.
  */
 import { errors } from '@/lib/errors';
+import { experienceYears } from '@/lib/work-years';
 import { skillsAsked, type Week } from '@/modules/company-pages';
 import { getCatalogue, plainTitle, type CatalogueJob } from '@/modules/job-search';
 import { FAMILY_LABEL } from '@/modules/job-search/filters';
@@ -12,6 +13,7 @@ import {
   commonSkillsIn,
   namesOf,
   readSkills,
+  readYears,
   requestMatchRecompute,
   roleFamilyOf,
 } from '@/modules/matching';
@@ -172,6 +174,7 @@ export async function getMarket(
   const wishes: Wishes = {
     preferences,
     skills: isExample ? exampleSkills : profile.skills.map((skill) => skill.name),
+    years: asked.years ?? (isExample ? EXAMPLE_YEARS : experienceYears(profile, now)),
     minimumPayInr: isExample ? null : ownPay.minimumPayInr,
   };
 
@@ -364,6 +367,7 @@ async function read(near: CatalogueJob[], titles: string[], skills: string[]): P
       {
         job,
         role,
+        asks: readYears(role),
         reading: {
           found: readSkills(role, skills).found,
           lacking: job.skills.filter((skill) => !have.has(skill.toLowerCase())),
