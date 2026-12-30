@@ -24,7 +24,7 @@ Rolish opens to everybody on the free plan (decision 922). It is in the order it
 
 3. One person's name, title and contact for complaints, shown publicly (decision 727). It need not be the founder. Then `GRIEVANCE_OFFICER_NAME` and `GRIEVANCE_OFFICER_EMAIL`. Until then the website shows support@rolish.in only, and somebody must read that mailbox.
 4. Paid plans for Resend and Supabase. Resend's free plan sends 100 emails a day, 3,000 a month: after that **nobody gets a sign-in code** until the next day. Supabase's has no backups of its own and may pause. Also the daily limit on AI, $5 for everybody together (`AI_DOLLARS_PER_DAY`): about 14 pitches a day at $0.35 each.
-5. Gmail for everybody: a second Google project, then Google's review for reading mail, with a yearly security check by an outside company that costs money. Without it only listed testers can connect Gmail, and each connection ends after 7 days: the present one about 3 January 2027.
+5. More Gmail testers, until Google's review: each needs adding twice, in the Google console under Audience and in `GMAIL_TESTERS` on the server (at most 100). Then Gmail for everybody: a second Google project, then Google's review for reading mail, with a yearly security check by an outside company that costs money. Without it only listed testers can connect Gmail, and each connection ends after 7 days: the present one about 3 January 2027.
 
 **Before real money**
 
@@ -37,7 +37,7 @@ Rolish opens to everybody on the free plan (decision 922). It is in the order it
 9. Google Search Console: look in a day or two whether the sitemap was read. Do not delete its record at GoDaddy.
 10. The Chrome Web Store account is declared **non-trader**. Change it to trader before an extension is listed; that shows a legal name, phone and address publicly.
 11. Press **Disconnect** once at the end of the Gmail test, and say yes to one test alert email from the server.
-12. Switches that are off, for you to open: `CHECK_ENABLED` ("Is this job real?"), `PREVIEW_ENABLED` (open jobs without an account), `PREVIEW_RESUME_ENABLED`, `JOB_PAGES_ENABLED` (open jobs, companies and the monthly hiring report at rolish.in/open-jobs, for search engines: steps in `docs/SERVER.md`), and `INVITE_REQUESTS_ENABLED` ("Ask for an invite" on the website, which keeps people's email addresses).
+12. Switches that are off, for you to open (`CHECK_ENABLED` was opened on 30 December): `PREVIEW_ENABLED` (open jobs without an account), `PREVIEW_RESUME_ENABLED`, `JOB_PAGES_ENABLED` (open jobs, companies and the monthly hiring report at rolish.in/open-jobs, for search engines: steps in `docs/SERVER.md`), and `INVITE_REQUESTS_ENABLED` ("Ask for an invite" on the website, which keeps people's email addresses).
 13. The list of recently funded startups needs a look every week, about 45 minutes (`docs/RAISED_LIST.md`). After 14 days the page says it is old.
 14. The free AWS plan ends about 27 June 2027. Upgrade before that or the server closes.
 15. An accountant's look at the in-hand salary calculator, before many people trust it.
