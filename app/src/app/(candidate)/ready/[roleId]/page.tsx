@@ -16,13 +16,16 @@ import {
   drawReady,
   getApplyLink,
   getJobToApply,
+  getNaukriResume,
   getReady,
   getReadyList,
   getRunsLeft,
+  getYearsToAsk,
   isBareText,
   listAskedOf,
   listChoices,
   listFormAnswers,
+  listLeftOut,
   listTasks,
   type TaskView,
 } from '@/modules/apply';
@@ -31,10 +34,12 @@ import {
   AnswersCard,
   Changes,
   DidYouApply,
+  LeftOut,
   Live,
   PrepareJob,
   SendJob,
   TaskPanel,
+  WhichYears,
   WordsForJob,
 } from '@/modules/apply/components';
 import { getAppliedForRoles } from '@/modules/pitch';
@@ -143,6 +148,8 @@ export default async function ReadyJobPage({ params }: PageProps<'/ready/[roleId
   const isLocked = task !== null && ['approved', 'running', 'submitting'].includes(task.state);
   const drawn = await drawReady(user.id, roleId);
   const site = list.rows.find((row) => row.roleId === roleId)?.sendsOn ?? null;
+  const [naukri, years] = await Promise.all([getNaukriResume(user.id), getYearsToAsk(user.id)]);
+  const isOnNaukri = (task?.site ?? site) === 'naukri' && naukri.mode === 'update';
   return (
     <Stack>
       <Live every={!isLocked ? null : task.state === 'approved' ? 10_000 : 3000} />
@@ -151,6 +158,8 @@ export default async function ReadyJobPage({ params }: PageProps<'/ready/[roleId
         <TaskPanel key={`${task.id}${task.state}`} task={task} hasBrowser={browsers.length > 0} />
       ) : ready.isOpened ? (
         <DidYouApply roleId={roleId} />
+      ) : years ? (
+        <WhichYears {...years} />
       ) : null}
       <Frame kind="rail" right={<AnswersCard answers={answers} />}>
         <Card data-edge>
@@ -173,6 +182,9 @@ export default async function ReadyJobPage({ params }: PageProps<'/ready/[roleId
             }
           />
           <Changes changes={ready.changes} />
+          {isOnNaukri ? (
+            <LeftOut roleId={roleId} lines={await listLeftOut(user.id, roleId)} />
+          ) : null}
           {drawn ? (
             <div className={styles.sheet} data-testid="ready-resume">
               <Sheet {...drawn} />
@@ -192,6 +204,7 @@ export default async function ReadyJobPage({ params }: PageProps<'/ready/[roleId
           roleId={roleId}
           job={site ? { roleId, version: ready.version, site } : null}
           choices={choices}
+          naukri={naukri}
           link={link}
         />
       )}

@@ -155,7 +155,11 @@ const choiceSchema = z.object({
 });
 
 /** "Apply for me here", with the day and the words they read. */
-export async function allowSite(userId: number, input: unknown, now = new Date()): Promise<void> {
+export async function allowSite(
+  userId: number,
+  input: unknown,
+  now = new Date(),
+): Promise<{ group: ChoiceGroup }> {
   const { group, version, resume } = readInput(choiceSchema, input);
   const choice = CHOICES[group];
   if (version !== choice.version) {
@@ -168,6 +172,7 @@ export async function allowSite(userId: number, input: unknown, now = new Date()
     if (group === 'naukri' && resume) await putResumeChoice(tx, userId, resume, now);
     for (const site of choice.sites) await q.putChoice(tx, userId, site, choice.version, now);
   });
+  return { group };
 }
 
 /** Off again. What stands in line for it is taken out. */
