@@ -324,7 +324,12 @@ export default async function StaffCompaniesPage({ searchParams }: PageProps<'/s
                       </small>
                     </span>
                   </Cell>
-                  <Cell>{board.reason}</Cell>
+                  <Cell>
+                    <span>
+                      {board.reason}
+                      {board.stopsFamily ? <small>No {board.system} board is read.</small> : null}
+                    </span>
+                  </Cell>
                   <Cell label="Since">{formatWhen(board.since)}</Cell>
                   <Cell kind="actions">
                     <DecisionForm

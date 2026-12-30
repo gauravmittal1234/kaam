@@ -4,6 +4,8 @@ interface BoardSystem {
   address: (token: string) => string;
   /** Read only when JOB_SOURCES names it, and only what its robots.txt allows. */
   isOptional?: boolean;
+  /** Each employer has its own host, and so its own robots.txt. */
+  hasOwnHosts?: boolean;
 }
 
 /**
@@ -26,6 +28,7 @@ export const JOB_BOARDS = {
     name: 'SuccessFactors',
     address: (token) => `https://${token}/`,
     isOptional: true,
+    hasOwnHosts: true,
   },
   /** The token is the host, an underscore and the site's number. */
   oracle: {
@@ -55,6 +58,8 @@ export const JOB_BOARD_IDS = Object.keys(JOB_BOARDS) as [JobBoard, ...JobBoard[]
 
 export const isOptionalBoard = (board: JobBoard): boolean =>
   (JOB_BOARDS[board] as BoardSystem).isOptional === true;
+export const hasOwnHosts = (board: JobBoard): boolean =>
+  (JOB_BOARDS[board] as BoardSystem).hasOwnHosts === true;
 /** Where a person can see a company's board. */
 export const boardAddress = (board: JobBoard, token: string): string =>
   JOB_BOARDS[board].address(token);
