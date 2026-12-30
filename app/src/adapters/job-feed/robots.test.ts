@@ -92,6 +92,31 @@ describe('a host that does not want us', () => {
     await expect(wall.read()).rejects.toMatchObject({ kind: 'refused' });
   });
 
+  it('has said no, not "later", when "slow down" comes with a check for people', async () => {
+    const check = (headers: Record<string, string>, body: string, status = 429) =>
+      new Response(body, { status, headers });
+    const html = { 'content-type': 'text/html; charset=utf-8' };
+    const page =
+      '<html><body>Security Check. Enable JavaScript and cookies to continue</body></html>';
+    for (const wall of [
+      () => check(html, page),
+      () => check(html, page, 503),
+      () => check({ 'cf-mitigated': 'challenge' }, ''),
+    ]) {
+      const list = host(answer(404), wall);
+      await expect(list.read()).rejects.toMatchObject({ kind: 'refused' });
+      expect(list.asked).toHaveLength(2);
+      const rules = host(wall, answer(200, EMPTY));
+      await expect(rules.read()).rejects.toMatchObject({ kind: 'refused' });
+      expect(rules.asked).toHaveLength(1);
+    }
+    // Shown in place of the rules, it is not a file without rules.
+    const instead = host(() => check(html, page, 200), answer(200, EMPTY));
+    await expect(instead.read()).rejects.toMatchObject({ kind: 'refused' });
+    const plain = host(answer(404), () => check(html, '<html>Too many requests</html>'));
+    await expect(plain.read()).rejects.toMatchObject({ kind: 'busy' });
+  });
+
   it('is not asked again for an hour after "slow down", and never at once', async () => {
     const { asked, read, later } = host(answer(404), answer(429));
     await expect(read()).rejects.toMatchObject({ kind: 'busy' });
