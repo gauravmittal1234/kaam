@@ -1,0 +1,309 @@
+/* The guided tour: one layer over the page, one light in it, one card beside the light. */
+.layer {
+  /* As the browser's own dialog, but as large as the window and without a ground. */
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font: var(--t-body);
+  overflow: clip;
+}
+.layer::backdrop {
+  background: none;
+}
+/* The page stays free to use, and only the card is there. */
+.layer[data-quiet] {
+  /* Under the bars, so that a menu opened from them lies over it. */
+  z-index: 29;
+  pointer-events: none;
+}
+.layer[data-quiet] .card {
+  pointer-events: auto;
+}
+
+/* The dimming is the shadow of the light, so the lit thing itself stays sharp and untouched. */
+.light {
+  position: absolute;
+  left: var(--light-x, 50vw);
+  top: var(--light-y, 50vh);
+  width: var(--light-w, 0);
+  height: var(--light-h, 0);
+  border-radius: 14px;
+  box-shadow:
+    0 0 0 200vmax rgba(18, 20, 43, 0.62),
+    0 0 0 0 var(--mar);
+  animation: dim var(--enter) var(--ease);
+}
+.layer[data-lit] .light {
+  cursor: pointer;
+  box-shadow:
+    0 0 0 3px var(--mar),
+    0 0 0 200vmax rgba(18, 20, 43, 0.62);
+}
+.layer[data-glide] .light {
+  transition:
+    left 480ms var(--ease),
+    top 480ms var(--ease),
+    width 480ms var(--ease),
+    height 480ms var(--ease);
+}
+@keyframes dim {
+  from {
+    opacity: 0;
+  }
+}
+
+/* ---- the card ---- */
+.place {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 400px;
+  transform: translate(var(--card-x, 0), var(--card-y, 0));
+}
+.place:has([data-welcome]) {
+  width: 480px;
+}
+.layer[data-glide] .place {
+  transition: transform 480ms var(--ease);
+}
+.card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  max-height: calc(100dvh - 32px);
+  border-radius: 16px;
+  background: var(--surface);
+  box-shadow: var(--shadow-over);
+  overflow: clip;
+  animation: rise var(--move) var(--ease);
+}
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+}
+.in {
+  display: grid;
+  gap: 16px;
+  min-height: 0;
+  padding: 20px 20px 4px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.words {
+  min-width: 0;
+}
+.words h2 {
+  padding-right: 32px;
+  font: 600 18px/24px var(--disp);
+  letter-spacing: -0.01em;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+.words p {
+  margin-top: 6px;
+  font: 400 14px/21px var(--body);
+  color: var(--ink2);
+  text-wrap: pretty;
+  overflow-wrap: anywhere;
+}
+.close {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: var(--r-full);
+  color: var(--mute);
+  transition: background-color var(--fast);
+}
+.close:hover {
+  background: var(--sunken);
+  color: var(--ink);
+}
+.foot {
+  flex: none;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 16px 20px 20px;
+}
+.spacer {
+  flex: 1;
+}
+.progress {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font: var(--t-meta);
+  font-variant-numeric: tabular-nums;
+  color: var(--mute);
+  white-space: nowrap;
+}
+.progress > span {
+  display: flex;
+  gap: 4px;
+}
+.progress i {
+  width: 6px;
+  height: 6px;
+  border-radius: 3px;
+  background: var(--line2);
+  transition: background-color var(--menu);
+}
+.progress i[data-done] {
+  background: var(--ind);
+}
+
+/* ---- the first card ---- */
+.card[data-welcome] .in {
+  padding: 24px 28px 4px;
+}
+.card[data-welcome] h2 {
+  padding: 0;
+  font: 600 28px/34px var(--disp);
+  letter-spacing: -0.025em;
+}
+.card[data-welcome] .words p {
+  margin-top: 8px;
+  font: var(--t-read);
+}
+.card[data-welcome] .foot {
+  padding: 20px 28px 28px;
+}
+.length {
+  margin-left: auto;
+  font: var(--t-meta);
+  color: var(--mute);
+}
+
+/* ---- small and quiet, in the corner ---- */
+.layer[data-quiet] .place {
+  inset: auto 24px 24px auto;
+  width: 380px;
+  transform: none;
+}
+.layer[data-quiet] .card {
+  box-shadow:
+    0 0 0 1px var(--line),
+    0 16px 48px rgba(18, 20, 43, 0.2);
+}
+.layer[data-quiet] .card .in {
+  padding: 20px 20px 0;
+}
+.layer[data-quiet] .card h2 {
+  font: 600 18px/24px var(--disp);
+  letter-spacing: -0.01em;
+}
+.layer[data-quiet] .card .words p {
+  margin-top: 4px;
+  font: 400 14px/20px var(--body);
+}
+.layer[data-quiet] .card .foot {
+  padding: 16px 20px 20px;
+}
+
+/* ---- docked at the foot: a phone, or a window made small by zoom ---- */
+.layer[data-docked] .place {
+  inset: auto 8px calc(var(--tour-foot, 0px) + 8px);
+  width: auto;
+  max-width: 520px;
+  margin-inline: auto;
+  transform: none;
+}
+.layer[data-docked] .card {
+  max-height: calc(68dvh - var(--tour-foot, 0px));
+}
+.layer[data-docked][data-glide] .place {
+  transition: bottom 480ms var(--ease);
+}
+.layer[data-docked] .in {
+  padding: 16px 16px 0;
+}
+/* A small screen shows one thing at a time: the real one, or the picture of it. */
+.layer[data-docked] [data-picture='beside'],
+.layer[data-docked] .progress > span {
+  display: none;
+}
+.layer[data-docked] .foot {
+  padding: 12px 16px 16px;
+}
+.layer[data-docked] .card[data-welcome] {
+  max-height: calc(100dvh - var(--tour-foot, 0px) - 24px);
+}
+.layer[data-docked] .card[data-welcome] .in {
+  padding: 20px 20px 0;
+}
+.layer[data-docked] .card[data-welcome] h2 {
+  font: 600 24px/30px var(--disp);
+}
+.layer[data-docked] .card[data-welcome] .foot {
+  padding: 16px 20px 20px;
+}
+@media (max-width: 760px) {
+  .layer[data-quiet] .place {
+    inset: auto 8px calc(56px + env(safe-area-inset-bottom) + 8px);
+    width: auto;
+    max-width: 520px;
+    margin-inline: auto;
+  }
+  .layer[data-quiet] .card .in {
+    padding: 16px 16px 0;
+  }
+  .layer[data-quiet] .card .foot {
+    padding: 12px 16px 12px;
+  }
+  .length {
+    flex-basis: 100%;
+    margin-left: 0;
+  }
+  /* One line and its two answers. The page itself says what Rolish does. */
+  .layer[data-quiet] .card[data-welcome] .words p {
+    display: none;
+  }
+  .layer[data-quiet] .length {
+    position: absolute;
+    top: 19px;
+    right: 16px;
+  }
+  /* The end of the page can still be scrolled clear of the card. */
+  :global(body):has(.layer[data-quiet]) :global(#main) {
+    padding-bottom: 140px;
+  }
+  /* Somebody is typing: the card is out of the way of the field and the keyboard. */
+  :global(body):has(#main :is(input, textarea, select):focus) .layer[data-quiet] {
+    display: none;
+  }
+}
+/* With little height the words and the buttons come first. */
+@media (max-height: 640px) {
+  .layer [data-picture] {
+    display: none;
+  }
+}
+@media (forced-colors: active) {
+  .layer[data-lit] .light {
+    outline: 3px solid Highlight;
+  }
+  .card {
+    border: 1px solid CanvasText;
+  }
+}
+@media print {
+  .layer {
+    display: none;
+  }
+}

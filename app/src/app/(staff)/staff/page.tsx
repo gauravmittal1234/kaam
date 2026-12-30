@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { Badge, ButtonLink, Icon, PageHeader, Popover, Stack } from '@/components/ui';
 import { requireStaff } from '@/lib/auth/staff-request';
 import { listDailySpend, summariseSpend } from '@/modules/ai-spend';
+import { getTourCounts, type TourCount } from '@/modules/guide';
 import { listStaffActions } from '@/modules/staff';
 import { getConfig } from '@/lib/config';
 import { ActionLog } from '../ActionLog';
@@ -17,11 +18,12 @@ const dollars = (amount: number) => `$${amount.toFixed(2)}`;
 export default async function StaffHomePage() {
   await requireStaff();
   const now = new Date();
-  const [queues, recent, spend, days] = await Promise.all([
+  const [queues, recent, spend, days, tours] = await Promise.all([
     loadQueueSummaries(now),
     listStaffActions({ limit: 8 }),
     summariseSpend(now),
     listDailySpend(now),
+    getTourCounts(),
   ]);
   const limit = getConfig().aiDollarsPerDay;
   // The ones past their time first, then the longest.
@@ -125,7 +127,45 @@ export default async function StaffHomePage() {
           </div>
         </Part>
       </div>
+      <Part
+        title="The guided tour"
+        data-testid="tour-counts"
+        help="People counted once each, however often they take it. Somebody who closed it and finished it later counts as finished."
+      >
+        <div className={styles.tours}>
+          {tours.map((tour) => (
+            <TourSide key={tour.side} tour={tour} />
+          ))}
+        </div>
+      </Part>
     </Stack>
+  );
+}
+
+function TourSide({ tour }: { tour: TourCount }) {
+  return (
+    <section aria-label={tour.side === 'candidate' ? 'Candidates' : 'Hiring teams'}>
+      <h3>{tour.side === 'candidate' ? 'Candidates' : 'Hiring teams'}</h3>
+      <p>
+        <b>{tour.started.toLocaleString('en-IN')}</b> started{' '}
+        <b>{tour.finished.toLocaleString('en-IN')}</b> finished
+      </p>
+      {tour.closedAt.length > 0 ? (
+        <>
+          <h4>Closed at</h4>
+          <ul>
+            {tour.closedAt.map(({ title, people }) => (
+              <li key={title}>
+                <span>{title}</span>
+                <span>{people.toLocaleString('en-IN')}</span>
+              </li>
+            ))}
+          </ul>
+        </>
+      ) : (
+        <p>Nobody has closed it early.</p>
+      )}
+    </section>
   );
 }
 
