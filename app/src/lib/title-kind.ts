@@ -56,7 +56,7 @@ const FAMILIES: [string, RegExp][] = [
  * only a title no other rule knows becomes health care.
  */
 const HEALTH =
-  /\b(nurs(e|es|ing)|phlebo\w*|pharmacists?|pharmacy|lab(oratory)? (technician|technologist|assistant)|patholog\w*|radiograph\w*|radiolog\w*|sonograph\w*|optometrists?|physiotherap\w*|dentists?|dental|physicians?|doctors?|medical (officer|coder|coding|billing|biller|transcription\w*|records)|(ward|patient|home care|nursing) attendant|ward boy|care ?giver|patient care|paramedics?|dieti[ct]ian|anm|gnm|dmlt)\b/;
+  /\b(nurs(e|es|ing)|phlebo\w*|pharmacists?|pharmacy|lab(oratory)? (technician|technologist|assistant)|patholog\w*|radiograph\w*|radiolog\w*|sonograph\w*|optometrists?|physiotherap\w*|dentists?|dental|physicians?|doctors?|revenue cycle|rcm specialist|prior authori[sz]ation|provider enrol+ment|(associate|professional|expert|deputy),? (coding|rcm)|health (officer|worker)|medical (officer|coder|coding|billing|biller|transcription\w*|records)|(ward|patient|home care|nursing) attendant|ward boy|care ?giver|patient care|paramedics?|dieti[ct]ian|anm|gnm|dmlt)\b/;
 
 /** "SDE3" and "SDE-3" are "sde 3": one spelling for every rule below. */
 export const spacedTitle = (title: string) =>

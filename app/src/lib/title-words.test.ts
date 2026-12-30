@@ -40,6 +40,11 @@ describe('health care', () => {
     ['Medical Billing Executive', 'health'],
     ['Medical Coder (Fresher)', 'health'],
     ['Physiotherapist', 'health'],
+    ['Associate, Prior Authorization', 'health'],
+    ['Professional, Coding - Denials', 'health'],
+    ['Community Health Officer', 'health'],
+    ['RCM Bihar', null],
+    ['Coding Teacher', null],
     // What another rule knows stays as it was.
     ['Pharma Sales Leader - Raipur', 'sales'],
     ['Hospital Operations Manager', 'operations'],

@@ -31,6 +31,22 @@ const read = (body: unknown, options: Parameters<typeof readKekaBoard>[1] = {}) 
   });
 
 describe('the Keka reader', () => {
+  it('takes being led to a page named 403 for a no, and not for a broken list', async () => {
+    const led = (address: string) =>
+      Object.defineProperties(new Response('<html>Not here</html>'), {
+        redirected: { value: true },
+        url: { value: address },
+      });
+    const asked = (address: string) =>
+      read([], { isStrict: true, retries: 0, fetch: async () => led(address) });
+    await expect(asked('https://firm.keka.com/careers/Content/403.html')).rejects.toMatchObject({
+      kind: 'refused',
+    });
+    await expect(asked('https://firm.keka.com/careers/')).rejects.toMatchObject({
+      kind: 'invalid_response',
+    });
+  });
+
   it('reads a job with its words, its pay and its page, in one request and not in a hurry', async () => {
     const asked: string[] = [];
     const pauses: number[] = [];
