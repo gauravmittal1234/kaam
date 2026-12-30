@@ -493,9 +493,9 @@ LEAF = '<svg class="leaf" viewBox="0 0 40 50" aria-hidden="true"><path class="le
 
 # What anyone can use on this site today, with no account: address, and the words of its link.
 FREE = [('/resume-templates/', 'No resume yet', 'Start from a ready template', 'Thirty types of work', 'Word and PDF, no login'),
+        (f'{API}/check', 'Got a message about a job', 'See if it is real', 'A fee to join', 'A warning sign, and why'),
         ('/tools/resume-checker/', 'Resume is ready', 'Find the numbers it leaves out', None, None), ('/tools/interview-questions/', 'Interview coming up', 'See what they are likely to ask', None, None),
-        ('/tools/follow-up-email/', 'No reply since the interview', 'Write the follow-up', None, None), ('/tools/in-hand-salary-calculator/', 'Got an offer', 'See the pay that reaches your bank', None, None),
-        ('/tools/before-you-resign/', 'About to resign', 'Get your dates and dues right', None, None)]
+        ('/tools/follow-up-email/', 'No reply since the interview', 'Write the follow-up', None, None), ('/tools/in-hand-salary-calculator/', 'Got an offer', 'See the pay that reaches your bank', None, None)]
 def free_links():
     """By where the reader is today, which they know, and not by the name of a tool, which they do not. Each card shows a piece of what comes out."""
     def one(to, when, what, label, piece):

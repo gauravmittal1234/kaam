@@ -9,6 +9,7 @@ import { TourHost } from '@/modules/guide/components';
 import { countSteps, listNextSteps } from '@/modules/next-steps';
 import { arePlansOn, getUpgrade } from '@/modules/plans';
 import { Shell } from './Shell';
+import { isCheckOn } from '@/modules/check';
 import { HELP_WORDS } from './find-places';
 import { TopBar } from './TopBar';
 import { UpgradeBar } from './UpgradeBar';
@@ -81,6 +82,17 @@ export async function CandidateFrame({ children }: { children: ReactNode }) {
               icon: 'text',
               note: 'What they asked, what you promised',
             },
+            ...(isCheckOn()
+              ? [
+                  {
+                    href: '/check',
+                    label: 'Is this job real?',
+                    icon: 'search' as const,
+                    note: 'Check a message or a link',
+                    words: 'fake scam fraud check',
+                  },
+                ]
+              : []),
           ],
           [
             {

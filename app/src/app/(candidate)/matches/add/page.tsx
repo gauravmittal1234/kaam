@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { ButtonLink, Card, EmptyState, Frame, PageHeader, Stack, Wide } from '@/components/ui';
 import phone from '@/components/ui/phone.module.css';
 import { requirePageUser } from '@/lib/auth';
+import { isCheckOn } from '@/modules/check';
 import { getMatchReadiness } from '@/modules/matching';
 import { AddJob, HowItGoes } from '@/modules/reach/components';
 import { SetUpLink } from '../../SetUpLink';
@@ -58,6 +59,11 @@ export default async function AddJobPage() {
                   'You see how it fits you, and can start a pitch.',
                 ]}
               />
+              {isCheckOn() ? (
+                <ButtonLink href="/check" variant="outline">
+                  Not sure it is real? Check it first
+                </ButtonLink>
+              ) : null}
             </div>
           }
         >
