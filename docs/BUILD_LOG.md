@@ -1196,3 +1196,10 @@ maestro -p web test --headless --screen-size 1440x900 -e APP=http://localhost:31
 - A pitch can be sent from the person's own email program, because Gmail sending stays off until Google approves the app.
 - On the server, at the opening: `INVITED_EMAILS=everyone` and `PLANS_OPEN_FROM`. The second must never be moved later.
 - `demo/web-resumes/source` holds the three web resume themes as trials. No AI pictures for sample resumes from now on (the founder's word).
+
+## 31 December 2026: more jobs, one scrolling page, fuller web resumes
+
+- **Released (`ede29da3`):** Jobs, Applicants and Find people scroll as one page with one slim row that stays; the plan pages in the calm look; the Prepare switch is drawn as it is set. Large employers' own careers sites are read (decisions 949 to 955).
+- On the server, `JOB_SOURCES=successfactors`, then `successfactors,oracle`. Before: 40 employers, about 7,100 open jobs. After the first morning round and SuccessFactors: 102 employers, 14,928 open jobs, 3,814 in India or remote. Four SuccessFactors employers gave 1,581 of those. Memory stayed above 850 MB, and no board stopped us.
+- **Web resumes:** older jobs in a short list, one question for a resume with no figure, a warning before a page with only a name (decisions 977 to 982). An independent reader gave pages with content 8.5 to 9 and said they may go live.
+- Side panel: package, pictures and texts for the store are ready. The founder sends them in; no tool here can open the store's developer page.

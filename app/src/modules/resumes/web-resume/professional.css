@@ -92,6 +92,11 @@
   width: min(1200px, 100% - 80px);
   margin-inline: auto;
 }
+@container wr (min-width: 941px) {
+  .pr .wr-plain {
+    width: min(1200px, 100% - 80px);
+  }
+}
 .pr :is(h1, h2, h3, h4) {
   font-weight: 400;
   line-height: 1.14;
@@ -307,6 +312,19 @@
 .pr-opens small {
   color: var(--soft);
   font-variant-numeric: tabular-nums;
+}
+/* On a phone the study is among the facts, and here it is not. */
+.pr-brief .is-on-phone {
+  display: none;
+}
+/* In line with the names above it */
+.pr-opens .is-more > * {
+  grid-column: 2;
+  justify-self: start;
+  font-weight: 500;
+}
+.pr-opens .is-more > :hover {
+  color: var(--acc);
 }
 .pr-opens b {
   font: 500 19px/1.35 var(--head);
@@ -729,6 +747,12 @@
   }
   .pr-opens ul {
     margin-top: 24px;
+  }
+  .pr-brief .is-on-phone {
+    display: grid;
+  }
+  .pr-opens .is-study {
+    display: none;
   }
   /* The same rows follow under Experience. */
   .pr-opens.is-said ul {

@@ -83,6 +83,21 @@ test('on a phone the best figure stands between the role and the facts', async (
   await page.context().close();
 });
 
+test('on a phone Data says the figure before the facts, and the steps begin on the first screen', async ({
+  browser,
+}) => {
+  const page = await opened(browser, 'data', 390);
+  const topOf = async (name: string) => (await page.locator(name).first().boundingBox())!.y;
+  expect(await topOf('.da-top')).toBeGreaterThan(await topOf('.da-role'));
+  expect(await topOf('.da-three')).toBeGreaterThan(await topOf('.da-top'));
+  const steps = await page
+    .locator('.da-step')
+    .evaluateAll((all) => Math.min(...all.map((step) => step.getBoundingClientRect().top)));
+  const bar = await page.locator('.wr-dock').boundingBox();
+  expect(steps).toBeLessThan(bar!.y);
+  await page.context().close();
+});
+
 test('a closed job says its best line and opens at a press', async ({ browser }) => {
   const page = await opened(browser, 'creative', 1440);
   const job = page.locator('.cr-job', { hasText: 'Bluebasket' });

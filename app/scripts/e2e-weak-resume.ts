@@ -8,10 +8,11 @@ import { SEED_PROFILE } from './seed-data';
  * For the browser tests only: give one signed-in test person the sample profile with lines
  * that need work, for the resume review.
  *
- *   tsx scripts/e2e-weak-resume.ts <email of the test person>
+ *   tsx scripts/e2e-weak-resume.ts <email of the test person> [no-figures | only-name]
  *
  * Refuses to run against any database whose name does not end in `_test`.
  */
+const NO_FIGURES = ['Built the refunds page', 'Worked with the support team'];
 const WEAK_LINES = [
   'Improved conversion by rebuilding the signup form',
   'Responsible for managing the refunds roadmap',
@@ -35,12 +36,31 @@ async function main(): Promise<void> {
       .limit(1);
     if (!user) throw new Error('No such test candidate.');
     const { profile } = SEED_PROFILE;
+    if (process.argv[3] === 'only-name') {
+      await saveProfile(
+        user.id,
+        {
+          ...profile,
+          headline: null,
+          summary: null,
+          experience: [],
+          education: [],
+          skills: [],
+        },
+        {},
+      );
+      return;
+    }
     await saveProfile(
       user.id,
       {
         ...profile,
         experience: profile.experience?.map((job, index) =>
-          index === 0 ? { ...job, highlights: WEAK_LINES.map((text) => ({ text })) } : job,
+          process.argv[3] === 'no-figures'
+            ? { ...job, highlights: NO_FIGURES.map((text) => ({ text })) }
+            : index === 0
+              ? { ...job, highlights: WEAK_LINES.map((text) => ({ text })) }
+              : job,
         ),
       },
       {},

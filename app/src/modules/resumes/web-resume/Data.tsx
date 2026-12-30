@@ -10,14 +10,17 @@ import {
   Highlight,
   JobLines,
   Jump,
-  leadOf,
+  leadsOf,
   Lines,
   listAt,
   Logo,
   mainContact,
   part,
+  pathOf,
+  PlainFoot,
   place,
   Reach,
+  saidOf,
   Seen,
   Stories,
   StoryFace,
@@ -25,6 +28,7 @@ import {
   summaryOf,
   Video,
   Ways,
+  Words,
   type DesignProps,
 } from './parts';
 import {
@@ -44,6 +48,14 @@ const MOST_STEPS = 5;
 const ENOUGH_DRAWN = 2;
 /** With fewer lines of work they are all read at a glance, and there is nothing to search. */
 const ENOUGH_LINES = 10;
+/** With so few jobs a step has room for what was done there. */
+const FEW_STEPS = 2;
+const LINES_IN_STEP = 2;
+/** With no more lines than this in each of so few jobs, the steps hold all of the work. */
+const ALL_IN_STEP = 3;
+const MOST_PLACES = 4;
+/** So many skills are read among the first facts, and need no part of their own. */
+const FEW_SKILLS = 6;
 
 type Dated = WebJob & { start: number; end: number };
 const isDated = (job: WebJob): job is Dated => job.start !== null && job.end !== null;
@@ -111,11 +123,16 @@ function Climb({
   jobs,
   counts,
   top,
+  isWhole,
+  isPage,
   Item,
 }: {
   jobs: Dated[];
   counts: WebCount[];
   top: WebLine | null;
+  /** Every line stands in its step, and the jobs are told nowhere else. */
+  isWhole: boolean;
+  isPage: boolean;
   Item: 'h3' | 'h4';
 }) {
   const steps = [...jobs].sort((a, b) => a.start - b.start);
@@ -124,17 +141,45 @@ function Climb({
     <div className={`da-climb is-${steps.length}`}>
       {steps.map((job, index) => {
         const height = 24 + (76 * (index + 1)) / steps.length;
-        const facts = factsOf(job, counts, index, top);
+        const step = `da-step is-${index + 1 + MOST_STEPS - steps.length} ${at(height, 'h')} ${at(((job.end - job.start) / longest) * 100, 'w')}`;
+        if (isWhole)
+          return (
+            <article key={job.id} className={step} {...(isPage ? { id: job.id } : {})}>
+              <Item>{job.title}</Item>
+              {place(job) ? (
+                <p className="da-company">
+                  <Logo job={job} />
+                  {place(job)}
+                </p>
+              ) : null}
+              <JobLines job={job} isPage={isPage} />
+              <small>{[job.dates, job.length].filter(Boolean).join(', ')}</small>
+            </article>
+          );
+        const lines =
+          steps.length <= FEW_STEPS
+            ? job.lines.filter((line) => line !== top).slice(0, LINES_IN_STEP)
+            : [];
+        const facts = lines.length > 0 ? [] : factsOf(job, counts, index, top);
         return (
           <button
             key={job.id}
             type="button"
             data-job={job.id}
             aria-pressed="false"
-            className={`da-step is-${index + 1 + MOST_STEPS - steps.length} ${at(height, 'h')} ${at(((job.end - job.start) / longest) * 100, 'w')}`}
+            className={step}
           >
             <Item>{job.title}</Item>
             {job.company ? <span className="da-company">{job.company}</span> : null}
+            {lines.length > 0 ? (
+              <span className="da-did">
+                {lines.map((line) => (
+                  <span key={line.id}>
+                    <Words line={line} />
+                  </span>
+                ))}
+              </span>
+            ) : null}
             {facts.length > 0 ? (
               <span className="da-facts">
                 {facts.map(({ text, name }) => (
@@ -197,6 +242,18 @@ function Dots({ count }: { count: WebCount }) {
   );
 }
 
+/** The figure of a line above it, large. The line itself says it to who listens. */
+function Large({ line }: { line: WebLine }) {
+  const shown = shownOf(line);
+  if (!shown) return null;
+  return (
+    <p className="da-large" aria-hidden="true">
+      {shown.from ? line.figure : shown.main}
+      {!shown.from && shown.unit ? <small> {shown.unit}</small> : null}
+    </p>
+  );
+}
+
 const linesIn = (jobs: WebJob[]) => jobs.reduce((sum, job) => sum + job.lines.length, 0);
 
 /**
@@ -208,46 +265,64 @@ export function Data({ doc, level, isPage, downloadHref, foot }: DesignProps) {
   const { Name, Title, Item } = headings(level);
   const main = mainContact(doc);
   const summary = summaryOf(doc);
-  const lead = [leadOf(doc), ...summary.lead].filter((text) => text !== null);
   const jobs = doc.jobs?.items ?? [];
   const projects = doc.projects?.items ?? [];
-  const all = [...jobs, ...projects];
   const dated = jobs.filter(isDated);
   const { from, to } = spanOf(dated);
-  const hasCareer = dated.length > 1 && dated.length === jobs.length && to > from;
+  const isShort =
+    jobs.length <= FEW_STEPS && jobs.every((job) => job.lines.length <= ALL_IN_STEP && !job.link);
+  const hasCareer =
+    jobs.length > 0 && dated.length === jobs.length && to > from && (jobs.length > 1 || isShort);
+  const isWhole = hasCareer && isShort;
+  // The work that is told line by line further down.
+  const all = isWhole ? projects : [...jobs, ...projects];
   const changes = doc.changes.length >= ENOUGH_DRAWN ? doc.changes : [];
   const counts = doc.counts.length >= ENOUGH_DRAWN ? doc.counts : [];
   const skills = doc.skills?.proven ?? [];
   const usedIn = (key: string) => dated.filter((job) => job.shows.includes(key));
-  const isDrawn = hasCareer && skills.length > 2;
+  const isDrawn = hasCareer && !isWhole && skills.length > 2;
   const groups = groupsOf(summary.order);
   const [work] = doc.order.filter((name) => name === 'jobs' || name === 'projects');
   const isLong = linesIn(all) >= ENOUGH_LINES;
-  const facts: [string, string][] =
-    doc.good.length > 0
-      ? doc.good.map(({ what, proof }) => [what, proof])
-      : // The city stands under the name.
-        briefOf(doc, { hasCity: false });
+  // Before a first job their study has its own part, and what they know stands with the first facts.
+  const isFirstJob = jobs.length === 0;
+  const names = [...skills.map((skill) => skill.name), ...(doc.skills?.others ?? [])];
+  const hasGood = doc.good.length > 0;
+  const facts: [string, string][] = hasGood
+    ? doc.good.map(({ what, proof }) => [what, proof])
+    : // The city stands under the name.
+      briefOf(doc, { hasCity: false }).filter(([title]) => !isFirstJob || title !== 'Education');
+  const isNamed = isFirstJob && !hasGood && names.length > 0;
+  if (isNamed) facts.unshift(['Skills', names.slice(0, FEW_SKILLS).join(', ')]);
   // Their best figure stands large beside the name, and with a photo only when nothing is drawn.
   const isBare = !hasCareer && changes.length === 0 && counts.length === 0;
   const top = (isBare || !doc.photo) && doc.top && highlightOf(doc.top) ? doc.top : null;
-  const isCards = jobs.length === 0 && projects.length > 1;
+  const isCards = isFirstJob && projects.length > 1;
+  // Side by side, the project with the figure is the large one and holds it. On a phone the cards
+  // are further down, and it stands under the name.
+  const large = isCards ? top : null;
+  const best = top ? (
+    <Highlight result={top} className={`da-top${large ? ' is-on-phone' : ''}`} />
+  ) : null;
+  const said = doc.photo || (top && !large) ? null : saidOf(doc, !hasGood);
+  const past = doc.photo || (top && !large) ? [] : pathOf(doc, MOST_PLACES);
+  const hasWords = said !== null || past.length > 0;
+  const lead = leadsOf(doc, said, !hasGood);
+  const workTitle = isFirstJob || isWhole ? (doc.projects?.title ?? '') : 'All work';
   const nav: [string, string][] = [
     ...(hasCareer ? [['career', 'Career'] as [string, string]] : []),
     ...(changes.length > 0 ? [['results', 'Results'] as [string, string]] : []),
     ...(doc.stories.length > 0 ? [['stories', 'Stories'] as [string, string]] : []),
-    ...(work ? [['work', 'All work'] as [string, string]] : []),
+    ...(work && all.length > 0 ? [['work', workTitle] as [string, string]] : []),
     ...(main ? [['contact', 'Contact'] as [string, string]] : []),
   ];
 
-  const hasNumbers = [...jobs, ...(doc.projects?.items ?? [])].some((job) =>
-    job.lines.some((line) => line.figure),
-  );
+  const hasNumbers = all.some((job) => job.lines.some((line) => line.figure));
   const allWork = (
     <section key="work" className="da-sec" {...part('work', isPage)}>
       <div className="da-in">
         <div className="da-tools">
-          <Title>{jobs.length === 0 ? doc.projects?.title : 'All work'}</Title>
+          <Title>{workTitle}</Title>
           {isLong ? (
             <div className="wr-live">
               <input
@@ -279,14 +354,17 @@ export function Data({ doc, level, isPage, downloadHref, foot }: DesignProps) {
             </button>
           </p>
         ) : null}
-        <div className={`da-all${isCards ? ' is-cards' : ''}`}>
+        <div
+          className={`da-all${isCards ? ' is-cards' : ''}${large ? ` has-large is-${Math.min(projects.length, 4)}` : ''}`}
+        >
           {all.map((job) => (
             <article
               key={job.id}
-              className="da-job"
+              className={`da-job${job === large?.job ? ' is-large' : ''}`}
               data-group={job.id}
               {...(isPage ? { id: job.id } : {})}
             >
+              {large && job === large.job ? <Large line={large.line} /> : null}
               <div>
                 <Item>{job.title}</Item>
                 <p>
@@ -340,18 +418,19 @@ export function Data({ doc, level, isPage, downloadHref, foot }: DesignProps) {
       </div>
     );
     if (name === 'opening' && doc.opening) {
+      if (said?.from === 'opening' && doc.opening.rest.length === 0) return null;
       return one(
         doc.opening.title,
         <div>
-          {doc.opening.whole.map((text, index) => (
+          {(said?.from === 'opening' ? doc.opening.rest : doc.opening.whole).map((text, index) => (
             <p key={index}>{text}</p>
           ))}
         </div>,
       );
     }
     if (name === 'skills' && doc.skills) {
-      const names = [...skills.map((skill) => skill.name), ...doc.skills.others];
-      return names.length > 0 ? one(doc.skills.title, <p>{names.join(', ')}</p>) : null;
+      const isSeen = isNamed && names.length <= FEW_SKILLS;
+      return names.length > 0 && !isSeen ? one(doc.skills.title, <p>{names.join(', ')}</p>) : null;
     }
     if (name === 'studies' && doc.studies)
       return one(
@@ -393,7 +472,7 @@ export function Data({ doc, level, isPage, downloadHref, foot }: DesignProps) {
         </div>
       </header>
       <div
-        className={`da-in da-who${doc.photo ? ' has-photo' : top ? ' has-top' : ''}`}
+        className={`da-in da-who${doc.photo ? ' has-photo' : top && !large ? ' has-top' : hasWords ? ' has-words' : ''}`}
         {...part('top', isPage)}
       >
         <div>
@@ -414,9 +493,9 @@ export function Data({ doc, level, isPage, downloadHref, foot }: DesignProps) {
             <Reach doc={doc} />
             <Download href={downloadHref} />
           </div>
-          {top && doc.photo ? <Highlight result={top} className="da-top" /> : null}
+          {doc.photo || large ? best : null}
           {facts.length > 0 ? (
-            <dl className="da-three">
+            <dl className={`da-three${hasGood ? '' : ' is-rows'}`}>
               {facts.map(([title, text]) => (
                 <div key={title}>
                   <dt>{title}</dt>
@@ -429,25 +508,56 @@ export function Data({ doc, level, isPage, downloadHref, foot }: DesignProps) {
         {doc.photo ? (
           // eslint-disable-next-line @next/next/no-img-element -- the page is one plain document
           <img src={doc.photo} alt={doc.name} width={1200} height={1200} />
-        ) : top ? (
-          <Highlight result={top} className="da-top" />
+        ) : top && !large ? (
+          best
+        ) : hasWords ? (
+          <div className="da-beside">
+            {said ? (
+              <p className={`da-say${said.text.length > 90 ? ' is-long' : ''}`}>{said.text}</p>
+            ) : null}
+            {past.length > 0 ? (
+              <ul>
+                {past.map((row, index) => (
+                  <li key={index}>
+                    <b>{row.name}</b>
+                    <span>{row.when}</span>
+                  </li>
+                ))}
+              </ul>
+            ) : null}
+          </div>
         ) : null}
       </div>
       {hasCareer ? (
         <section className="da-sec" {...part('career', isPage)}>
           <div className="da-in">
             <Title>
-              {doc.counted && !doc.isWorkedSaid ? `${doc.counted} of work, ` : 'The work, '}
-              {dated.length <= MOST_STEPS ? 'step by step' : 'year by year'}
+              {doc.counted && !doc.isWorkedSaid ? `${doc.counted} of work` : 'The work'}
+              {dated.length === 1
+                ? null
+                : dated.length <= MOST_STEPS
+                  ? ', step by step'
+                  : ', year by year'}
             </Title>
             {dated.length <= MOST_STEPS ? (
               <>
-                <p className="da-sub">
-                  Wider means longer. <span className="da-on-wide">Higher means later.</span>
-                  <span className="da-on-phone">Latest first.</span>
-                  <span className="wr-live"> Press a step to read that job.</span>
-                </p>
-                <Climb jobs={dated} counts={doc.counts} top={top?.line ?? null} Item={Item} />
+                {dated.length > 1 ? (
+                  <p className="da-sub">
+                    Wider means longer. <span className="da-on-wide">Higher means later.</span>
+                    <span className="da-on-phone">Latest first.</span>
+                    {isWhole ? null : (
+                      <span className="wr-live"> Press a step to read that job.</span>
+                    )}
+                  </p>
+                ) : null}
+                <Climb
+                  jobs={dated}
+                  counts={doc.counts}
+                  top={top?.line ?? null}
+                  isWhole={isWhole}
+                  isPage={isPage}
+                  Item={Item}
+                />
               </>
             ) : (
               <>
@@ -533,7 +643,8 @@ export function Data({ doc, level, isPage, downloadHref, foot }: DesignProps) {
       ) : null}
       {split.map((group) => {
         const [name] = group;
-        if (name === 'jobs' || name === 'projects') return name === work ? allWork : null;
+        if (name === 'jobs' || name === 'projects')
+          return name === work && all.length > 0 ? allWork : null;
         if (name === 'skills' && isDrawn) return skillChart;
         const inside = group.map(block).filter(Boolean);
         return inside.length > 0 ? (
@@ -543,18 +654,18 @@ export function Data({ doc, level, isPage, downloadHref, foot }: DesignProps) {
         ) : null;
       })}
       <Stories doc={doc} isPage={isPage} level={level} />
-      <footer className="da-end" {...part('contact', isPage)}>
-        <div className="da-in">
-          {main ? (
-            <>
-              <Title>{doc.firstName ? `Talk to ${doc.firstName}` : 'Get in touch'}</Title>
-              <Ways doc={doc} />
-            </>
-          ) : null}
-          <Download href={downloadHref} />
-          {foot}
-        </div>
-      </footer>
+      {main ? (
+        <footer className="da-end" {...part('contact', isPage)}>
+          <div className="da-in">
+            <Title>{doc.firstName ? `Talk to ${doc.firstName}` : 'Get in touch'}</Title>
+            <Ways doc={doc} />
+            <Download href={downloadHref} />
+            {foot}
+          </div>
+        </footer>
+      ) : (
+        <PlainFoot>{foot}</PlainFoot>
+      )}
     </div>
   );
 }

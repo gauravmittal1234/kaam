@@ -29,7 +29,8 @@ import {
   suggestAddress,
   takeDownWebPage,
 } from './index';
-import { DEFAULT_SETTINGS, NO_CONTACT } from './types';
+import { ONLY_A_NAME } from './public-copy';
+import { DEFAULT_SETTINGS, NO_CONTACT, PAGE_PARTS } from './types';
 import { MAX_ADDRESSES } from './web-page';
 
 let storage: MemoryStorage;
@@ -124,6 +125,28 @@ describe('a person’s own settings', () => {
 });
 
 describe('publishing', () => {
+  it('asks before a page with nothing but a name goes up', async () => {
+    const { headline: _, summary: _s, ...name } = PITCH_PROFILE;
+    await saveProfile(
+      ben,
+      { ...name, headline: null, summary: null, experience: [], education: [], skills: [] },
+      {},
+    );
+    const ask = form({ address: 'ben-sample' });
+    await expect(publishWebPage(ben, ask)).rejects.toThrow(ONLY_A_NAME);
+    expect(await getPublicResume('ben-sample')).toBeNull();
+    await publishWebPage(ben, { ...ask, isBare: true });
+    expect((await getPublicResume('ben-sample'))?.document.sections).toEqual([]);
+    expect((await getPublicResumeFile('ben-sample'))?.bytes.length).toBeGreaterThan(500);
+    // "Publish anyway" says nothing about a page whose every part is hidden.
+    const settings = await getResumeSettings(asha);
+    const hidden = [...PAGE_PARTS];
+    await saveResumeSettings(asha, { ...settings, page: { ...settings.page, hidden } });
+    await expect(publishWebPage(asha, form({ isBare: true }))).rejects.toThrow(
+      /nothing to publish/,
+    );
+  });
+
   it('makes nothing public until it is asked to', async () => {
     expect(await getWebPage(asha)).toMatchObject({ address: null, isLive: false });
     expect(await getPublicResume('asha-sample')).toBeNull();
