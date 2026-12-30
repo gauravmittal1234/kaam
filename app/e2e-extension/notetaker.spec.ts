@@ -211,7 +211,8 @@ test('"my voice only" sends one side, and removing the browser cuts it off', asy
   await popup.getByRole('button', { name: 'Stop' }).click();
   await expect(popup.getByRole('heading', { name: 'Done' })).toBeVisible({ timeout: 30_000 });
   await openNotes(app);
-  await expect(app.getByText('Your microphone only')).toBeVisible();
+  // The fact stands on the closed row on a phone, and in the open one on a computer.
+  await expect(app.getByText('Your microphone only').filter({ visible: true })).toHaveCount(1);
 
   await app.goto('/notetaker/connect');
   await app.getByTestId('browser-row').getByRole('button', { name: 'Remove' }).click();
