@@ -1,4 +1,4 @@
-import { and, eq, isNull, sql } from 'drizzle-orm';
+import { and, eq, isNull } from 'drizzle-orm';
 import { recordAudit } from '@/lib/audit';
 import { getConfig } from '@/lib/config';
 import { getDb } from '@/lib/db';
@@ -79,19 +79,4 @@ export async function isAccountOpen(userId: number): Promise<boolean> {
     .where(and(eq(users.id, userId), isNull(users.deletedAt)))
     .limit(1);
   return row !== undefined;
-}
-
-/**
- * Addresses still kept from closed accounts that start with the same letters, to compare one new
- * account with: an account that was deleted and made again is not a new person to thank a friend
- * for. The caller learns nothing else, and must keep and show none of them.
- */
-export async function listClosedAddresses(nameWithoutDots: string): Promise<string[]> {
-  const rows = await getDb()
-    .select({ email: closedAccounts.email })
-    .from(closedAccounts)
-    .where(
-      sql`replace(split_part(split_part(${closedAccounts.email}, '@', 1), '+', 1), '.', '') = ${nameWithoutDots}`,
-    );
-  return rows.flatMap((row) => (row.email ? [row.email] : []));
 }

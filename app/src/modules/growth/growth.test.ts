@@ -355,7 +355,7 @@ describe('a friend brings a friend', () => {
     expect(await giftsOf(asha)).toEqual({ limit: 22, left: 22 });
   });
 
-  it('notes nobody who was here before, is the inviter, or left and came back', async () => {
+  it('notes nobody who is here already or is the inviter', async () => {
     openPlans();
     expect(await recordFriendJoined(asha, code)).toBe(false);
     await q(`UPDATE users SET email = 'asha.sample@gmail.com' WHERE id = $1`, [asha]);
@@ -367,14 +367,6 @@ describe('a friend brings a friend', () => {
     expect(await recordFriendJoined(twin, code)).toBe(false);
     // Somebody known already signs in again with an invite in hand.
     await settleCameBy(await loadUser(old), { friend: code }, false);
-
-    const notices = captureNotices();
-    const gone = await person('gone', 'gone@example.test');
-    const leaving = await loadUser(gone);
-    await requestDeletionCode(leaving);
-    await deleteAccount(leaving, codeIn(notices.at(-1)));
-    const back = await person('back', 'gone@example.test');
-    expect(await recordFriendJoined(back, code)).toBe(false);
     expect(await q('SELECT 1 FROM friend_joins')).toEqual([]);
   });
 

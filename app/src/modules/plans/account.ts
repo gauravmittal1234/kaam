@@ -2,8 +2,9 @@ import { sqlPool } from '@/lib/db/tx';
 import { registerEraseStep } from '@/modules/account-deletion';
 
 /**
- * What a candidate used of their month, and what they were given, goes with the account. The purchases stay: money moved, and
- * the row holds a plan, dates and amounts and no words about the person.
+ * What a candidate used of their month, and what they were given, goes with the account. The
+ * purchases stay: money moved, and the row holds a plan, dates and amounts and no words about
+ * the person.
  */
 registerEraseStep('plans', async ({ userId }) => {
   await sqlPool().query('DELETE FROM plan_uses WHERE user_id = $1', [userId]);

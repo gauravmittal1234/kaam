@@ -3,7 +3,6 @@ import { getConfig } from '@/lib/config';
 import { getDb } from '@/lib/db';
 import { first, inSqlTransaction, sqlPool } from '@/lib/db/tx';
 import { getLogger } from '@/lib/logger';
-import { listClosedAddresses } from '@/modules/account-deletion';
 import { looksAutomated } from '@/modules/outreach/page';
 import { arePlansOn, getAllowance, giveGift } from '@/modules/plans';
 import { GIFT_PITCHES, REWARDED_FRIENDS_A_YEAR } from './limits';
@@ -90,7 +89,8 @@ export async function countInviteVisit(
 
 /**
  * A new candidate signed in with an invite in hand. Nothing is noted, and nobody is told, when it
- * is the inviter's own inbox under another spelling, or one that has an account already.
+ * is the inviter's own inbox under another spelling, or one that has an account already. The
+ * addresses of closed accounts are kept sealed for the law only, so they are not looked at here.
  */
 export async function recordFriendJoined(
   friendId: number,
@@ -115,7 +115,7 @@ export async function recordFriendJoined(
     );
     const isNew = isSomebodyNew(friend.email, {
       inviter: inviter.email,
-      others: [...alike.rows.map((row) => row.email), ...(await listClosedAddresses(nameOnly))],
+      others: alike.rows.map((row) => row.email),
     });
     if (!isNew) return false;
     const { rowCount } = await tx.query(

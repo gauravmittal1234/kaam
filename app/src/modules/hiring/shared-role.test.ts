@@ -59,6 +59,7 @@ describe('a role behind a shared link', () => {
       description: 'A made-up role with enough words to be accepted here.',
       skills: [],
       experience: null,
+      isOnRolish: true,
     });
   });
 
