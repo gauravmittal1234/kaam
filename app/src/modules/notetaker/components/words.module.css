@@ -311,6 +311,9 @@ span.clock {
   font: var(--t-meta);
   color: var(--mute);
 }
+.ways .phone {
+  display: none;
+}
 .ways > a:first-child {
   background: var(--ind-deep);
   color: var(--surface);
@@ -332,6 +335,12 @@ span.clock {
 @media (max-width: 640px) {
   .ways {
     grid-template-columns: minmax(0, 1fr);
+  }
+  .ways .wide {
+    display: none;
+  }
+  .ways .phone {
+    display: block;
   }
   .ways > a {
     grid-template-columns: 32px minmax(0, 1fr);

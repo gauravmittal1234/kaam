@@ -52,7 +52,11 @@ export default async function NotetakerPage() {
       </Stack>
     );
   }
-  const [items, coming] = await Promise.all([listNotes(user.id), comingInterviews(user.id)]);
+  const [items, written, coming] = await Promise.all([
+    listNotes(user.id),
+    listDebriefs(user.id),
+    comingInterviews(user.id),
+  ]);
   const [nearest] = coming;
   const logos = await getCompanyLogos(
     nearest ? [(nearest.kind === 'prep' ? nearest.prep : nearest.interview).companyId] : [],
@@ -88,7 +92,7 @@ export default async function NotetakerPage() {
             <NotesList items={items} label="Your recordings" />
           </Card>
         </SearchNotes>
-      ) : isOn ? (
+      ) : isOn && written.length === 0 ? (
         <SampleNote />
       ) : null}
       <OwnNotes userId={user.id} isOpen />
@@ -105,7 +109,11 @@ function Ways({ hasExtension }: { hasExtension: boolean }) {
         <Link href="/notetaker/record">
           <Icon name="mic" />
           <b>Record an interview</b>
-          <span>A video call, a phone call or in person. Nothing to install.</span>
+          <span className={words.wide}>
+            A video call, a phone call or in person. Nothing to install.
+          </span>
+          {/* A phone cannot record its own calls. */}
+          <span className={words.phone}>In person, or a phone call on speaker.</span>
         </Link>
         <Link href="/notetaker/record?how=memo">
           <Icon name="chat" />

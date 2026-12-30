@@ -6,6 +6,7 @@ import { deleteDebriefAction, draftThanksAction, saveDebriefAction } from '@/app
 import { startPracticeAction } from '@/app/actions/practice';
 import { ConfirmButton, Problem, useRun } from '@/components/forms';
 import { Button, Field, Icon, TextAreaField } from '@/components/ui';
+import { writeDay } from '@/lib/india-time';
 import { useKeptDraft } from '@/lib/kept-draft';
 import { thankYouFrom } from '../thank-you';
 import { LIMITS, WENT, WENT_LABEL, type Debrief, type Went } from '../types';
@@ -112,9 +113,15 @@ export function Editor({
 }) {
   const router = useRouter();
   const { pending, error, run } = useRun();
-  const [opened] = useState(() => formOf(note, start));
-  const [form, setForm] = useState(opened);
-  const [isSaved, setSaved] = useState(false);
+  /** As it is kept on the server. A note not saved yet: as it opened. */
+  const [saved, setSaved] = useState(() => formOf(note, start));
+  const [form, setForm] = useState(saved);
+  /** A note that is there is read. It is a form only once they ask to change it. */
+  const [isEditing, setEditing] = useState(note === null);
+  const [isJustSaved, setJustSaved] = useState(false);
+  const place = useRef<HTMLDivElement>(null);
+  const goTo = (selector: string) =>
+    requestAnimationFrame(() => place.current?.querySelector<HTMLElement>(selector)?.focus());
   const nextKey = useRef(1000);
   const list = useRef<HTMLOListElement>(null);
   const kept = useKeptDraft<Form>({
@@ -123,13 +130,19 @@ export function Editor({
       : `debrief-new-${fromNotesId ? `from-${fromNotesId}` : (interviewId ?? 'other')}`,
     person,
     value: form,
-    start: opened,
+    start: saved,
     read: (value) => (isForm(value) ? value : null),
-    restore: setForm,
+    restore: (found) => {
+      setForm(found);
+      setEditing(true);
+    },
   });
-  const change = (part: Partial<Form>) => {
-    setSaved(false);
-    setForm((now) => ({ ...now, ...part }));
+  const change = (part: Partial<Form>) => setForm((now) => ({ ...now, ...part }));
+  const stop = () => {
+    setForm(saved);
+    kept.clear();
+    setEditing(false);
+    goTo('[data-edit]');
   };
   const setAsked = (key: number, part: Partial<AskedRow>) =>
     change({
@@ -157,252 +170,278 @@ export function Editor({
     });
 
   return (
-    <div className={styles.write} data-testid="debrief">
-      <form
-        className={styles.form}
-        onSubmit={(event) => {
-          event.preventDefault();
-          run(
-            () =>
-              saveDebriefAction(note?.id ?? null, {
-                interviewId: note ? null : interviewId,
-                companyName: form.companyName,
-                roleTitle: form.roleTitle,
-                heldOn: form.heldOn,
-                met: form.met,
-                wentWell: form.wentWell,
-                wouldChange: form.wouldChange,
-                learned: form.learned,
-                liked: form.liked,
-                questions: form.questions.map(({ text, went }) => ({ text, went })),
-                promises: form.promises.map(({ id, isMine, what, dueOn }) => ({
-                  id,
-                  isMine,
-                  what,
-                  dueOn: dueOn || null,
-                })),
-              }),
-            ({ id }) => {
-              kept.clear();
-              setSaved(true);
-              if (!note) router.push(`/notetaker/notes/${id}`);
-            },
-          );
-        }}
-      >
-        <Part title="The interview">
-          <div className={styles.facts}>
-            <Field
-              name="companyName"
-              label="Company"
-              required
-              maxLength={LIMITS.name}
-              value={form.companyName}
-              onChange={(event) => change({ companyName: event.target.value })}
-            />
-            <Field
-              name="roleTitle"
-              label="Role"
-              required
-              maxLength={LIMITS.roleTitle}
-              value={form.roleTitle}
-              onChange={(event) => change({ roleTitle: event.target.value })}
-            />
-            <Field
-              name="heldOn"
-              label="Day"
-              type="date"
-              required
-              value={form.heldOn}
-              onChange={(event) => change({ heldOn: event.target.value })}
-            />
-            <Field
-              name="met"
-              label="Who you spoke with"
-              maxLength={LIMITS.name}
-              value={form.met}
-              onChange={(event) => change({ met: event.target.value })}
-            />
-          </div>
-        </Part>
+    <div ref={place} className={styles.write} data-testid="debrief">
+      {!isEditing ? (
+        <Reading
+          form={saved}
+          isJustSaved={isJustSaved}
+          onEdit={() => {
+            setJustSaved(false);
+            setEditing(true);
+            goTo('form');
+          }}
+        />
+      ) : (
+        <form
+          className={styles.form}
+          tabIndex={-1}
+          aria-label="Your notes"
+          onSubmit={(event) => {
+            event.preventDefault();
+            run(
+              () =>
+                saveDebriefAction(note?.id ?? null, {
+                  interviewId: note ? null : interviewId,
+                  companyName: form.companyName,
+                  roleTitle: form.roleTitle,
+                  heldOn: form.heldOn,
+                  met: form.met,
+                  wentWell: form.wentWell,
+                  wouldChange: form.wouldChange,
+                  learned: form.learned,
+                  liked: form.liked,
+                  questions: form.questions.map(({ text, went }) => ({ text, went })),
+                  promises: form.promises.map(({ id, isMine, what, dueOn }) => ({
+                    id,
+                    isMine,
+                    what,
+                    dueOn: dueOn || null,
+                  })),
+                }),
+              ({ id }) => {
+                kept.clear();
+                if (!note) return router.push(`/notetaker/notes/${id}`);
+                setSaved(form);
+                setJustSaved(true);
+                setEditing(false);
+                // The title over it and the list of notes say the same.
+                router.refresh();
+                window.scrollTo({ top: 0 });
+                goTo('[data-edit]');
+              },
+            );
+          }}
+        >
+          <Part title="The interview">
+            <div className={styles.facts}>
+              <Field
+                name="companyName"
+                label="Company"
+                required
+                maxLength={LIMITS.name}
+                value={form.companyName}
+                onChange={(event) => change({ companyName: event.target.value })}
+              />
+              <Field
+                name="roleTitle"
+                label="Role"
+                required
+                maxLength={LIMITS.roleTitle}
+                value={form.roleTitle}
+                onChange={(event) => change({ roleTitle: event.target.value })}
+              />
+              <Field
+                name="heldOn"
+                label="Day"
+                type="date"
+                required
+                value={form.heldOn}
+                onChange={(event) => change({ heldOn: event.target.value })}
+              />
+              <Field
+                name="met"
+                label="Who you spoke with"
+                maxLength={LIMITS.name}
+                value={form.met}
+                onChange={(event) => change({ met: event.target.value })}
+              />
+            </div>
+          </Part>
 
-        <Part title="What did they ask?" about="In your own words, before it fades.">
-          <ol className={styles.asked} ref={list}>
-            {form.questions.map((each, index) => (
-              <li key={each.key} data-went={each.text.trim() ? each.went : undefined}>
-                <textarea
-                  rows={1}
-                  aria-label={`Question ${index + 1}`}
-                  placeholder="They asked"
-                  maxLength={LIMITS.question}
-                  value={each.text}
-                  onChange={(event) => setAsked(each.key, { text: event.target.value })}
-                  onKeyDown={(event) => {
-                    if (event.key !== 'Enter') return;
-                    event.preventDefault();
-                    addQuestion();
-                  }}
-                />
-                <fieldset>
-                  <legend className="visually-hidden">How question {index + 1} went</legend>
-                  {WENT.map((went) => (
-                    <label key={went} data-went={went}>
-                      <input
-                        type="radio"
-                        name={`went-${each.key}`}
-                        checked={each.went === went}
-                        onChange={() => setAsked(each.key, { went })}
-                      />
-                      {WENT_LABEL[went]}
-                    </label>
-                  ))}
-                </fieldset>
-                {note && each.went === 'badly' && each.text.trim().length >= 5 ? (
-                  <PractiseThis question={each.text.trim()} />
-                ) : null}
-                <button
-                  type="button"
-                  className={styles.cross}
-                  aria-label={`Remove question ${index + 1}`}
-                  onClick={() =>
-                    change({ questions: form.questions.filter(({ key }) => key !== each.key) })
-                  }
-                >
-                  <Icon name="x" size="sm" />
-                </button>
-              </li>
-            ))}
-          </ol>
-          <Button
-            variant="ghost"
-            size="sm"
-            disabled={form.questions.length >= LIMITS.questions}
-            onClick={addQuestion}
-          >
-            <Icon name="plus" size="sm" />
-            Another question
-          </Button>
-        </Part>
-
-        <Part title="How did it go?">
-          <div className={styles.pair}>
-            <TextAreaField
-              name="wentWell"
-              label="What went well"
-              rows={4}
-              maxLength={LIMITS.text}
-              value={form.wentWell}
-              onChange={(event) => change({ wentWell: event.target.value })}
-            />
-            <TextAreaField
-              name="wouldChange"
-              label="What you would do differently"
-              rows={4}
-              maxLength={LIMITS.text}
-              value={form.wouldChange}
-              onChange={(event) => change({ wouldChange: event.target.value })}
-            />
-          </div>
-          <TextAreaField
-            name="learned"
-            label="What you learned about the job, the team or the pay"
-            rows={3}
-            maxLength={LIMITS.text}
-            value={form.learned}
-            onChange={(event) => change({ learned: event.target.value })}
-          />
-        </Part>
-
-        <Part title="What was promised?" about="With a day, it comes back to you on that morning.">
-          {form.promises.length > 0 ? (
-            <ul className={styles.promises}>
-              {form.promises.map((each, index) => (
-                <li key={each.key}>
-                  <b data-mine={each.isMine || undefined}>{each.isMine ? 'You' : 'They'}</b>
-                  <input
-                    type="text"
-                    aria-label={`Promise ${index + 1}`}
-                    placeholder={
-                      each.isMine ? 'Send the case study' : 'Tell me about the next round'
-                    }
-                    maxLength={LIMITS.promise}
-                    value={each.what}
-                    onChange={(event) => setPromise(each.key, { what: event.target.value })}
+          <Part title="What did they ask?" about="In your own words, before it fades.">
+            <ol className={styles.asked} ref={list}>
+              {form.questions.map((each, index) => (
+                <li key={each.key} data-went={each.text.trim() ? each.went : undefined}>
+                  <textarea
+                    rows={1}
+                    aria-label={`Question ${index + 1}`}
+                    placeholder="They asked"
+                    maxLength={LIMITS.question}
+                    value={each.text}
+                    onChange={(event) => setAsked(each.key, { text: event.target.value })}
+                    onKeyDown={(event) => {
+                      if (event.key !== 'Enter') return;
+                      event.preventDefault();
+                      addQuestion();
+                    }}
                   />
-                  <input
-                    type="date"
-                    aria-label={`Day for promise ${index + 1}`}
-                    value={each.dueOn}
-                    onChange={(event) => setPromise(each.key, { dueOn: event.target.value })}
-                  />
+                  <fieldset>
+                    <legend className="visually-hidden">How question {index + 1} went</legend>
+                    {WENT.map((went) => (
+                      <label key={went} data-went={went}>
+                        <input
+                          type="radio"
+                          name={`went-${each.key}`}
+                          checked={each.went === went}
+                          onChange={() => setAsked(each.key, { went })}
+                        />
+                        {WENT_LABEL[went]}
+                      </label>
+                    ))}
+                  </fieldset>
+                  {note && each.went === 'badly' && each.text.trim().length >= 5 ? (
+                    <PractiseThis question={each.text.trim()} />
+                  ) : null}
                   <button
                     type="button"
                     className={styles.cross}
-                    aria-label={`Remove promise ${index + 1}`}
+                    aria-label={`Remove question ${index + 1}`}
                     onClick={() =>
-                      change({ promises: form.promises.filter(({ key }) => key !== each.key) })
+                      change({ questions: form.questions.filter(({ key }) => key !== each.key) })
                     }
                   >
                     <Icon name="x" size="sm" />
                   </button>
                 </li>
               ))}
-            </ul>
-          ) : null}
-          <div className={styles.adds}>
+            </ol>
             <Button
+              variant="ghost"
               size="sm"
-              disabled={form.promises.length >= LIMITS.promises}
-              onClick={() => addPromise(true)}
-            >
-              <Icon name="plus" size="sm" />I promised
-            </Button>
-            <Button
-              size="sm"
-              disabled={form.promises.length >= LIMITS.promises}
-              onClick={() => addPromise(false)}
+              disabled={form.questions.length >= LIMITS.questions}
+              onClick={addQuestion}
             >
               <Icon name="plus" size="sm" />
-              They promised
+              Another question
             </Button>
-          </div>
-        </Part>
+          </Part>
 
-        <div className={styles.save}>
-          <Problem error={error} />
-          <Button type="submit" variant="primary" busy={pending}>
-            Save my notes
-          </Button>
-          <span role="status">
-            {isSaved ? 'Saved' : kept.isKept ? 'Not saved yet. Kept in this browser.' : null}
-          </span>
-          {note ? (
-            <span className={styles.end}>
-              <ConfirmButton
-                label="Delete"
-                title="Delete these notes?"
-                question="The questions, your words and the promises go for good."
-                confirmLabel="Delete them"
-                isDestructive
-                variant="ghost"
-                action={async () => {
-                  const result = await deleteDebriefAction(note.id);
-                  if (result.ok) {
-                    kept.clear();
-                    router.push('/notetaker');
-                  }
-                  return result;
-                }}
+          <Part title="How did it go?">
+            <div className={styles.pair}>
+              <TextAreaField
+                name="wentWell"
+                label="What went well"
+                rows={4}
+                maxLength={LIMITS.text}
+                value={form.wentWell}
+                onChange={(event) => change({ wentWell: event.target.value })}
               />
-            </span>
-          ) : null}
-        </div>
-      </form>
+              <TextAreaField
+                name="wouldChange"
+                label="What you would do differently"
+                rows={4}
+                maxLength={LIMITS.text}
+                value={form.wouldChange}
+                onChange={(event) => change({ wouldChange: event.target.value })}
+              />
+            </div>
+            <TextAreaField
+              name="learned"
+              label="What you learned about the job, the team or the pay"
+              rows={3}
+              maxLength={LIMITS.text}
+              value={form.learned}
+              onChange={(event) => change({ learned: event.target.value })}
+            />
+          </Part>
+
+          <Part
+            title="What was promised?"
+            about="With a day, it comes back to you on that morning."
+          >
+            {form.promises.length > 0 ? (
+              <ul className={styles.promises}>
+                {form.promises.map((each, index) => (
+                  <li key={each.key}>
+                    <b data-mine={each.isMine || undefined}>{each.isMine ? 'You' : 'They'}</b>
+                    <input
+                      type="text"
+                      aria-label={`Promise ${index + 1}`}
+                      placeholder={
+                        each.isMine ? 'Send the case study' : 'Tell me about the next round'
+                      }
+                      maxLength={LIMITS.promise}
+                      value={each.what}
+                      onChange={(event) => setPromise(each.key, { what: event.target.value })}
+                    />
+                    <input
+                      type="date"
+                      aria-label={`Day for promise ${index + 1}`}
+                      value={each.dueOn}
+                      onChange={(event) => setPromise(each.key, { dueOn: event.target.value })}
+                    />
+                    <button
+                      type="button"
+                      className={styles.cross}
+                      aria-label={`Remove promise ${index + 1}`}
+                      onClick={() =>
+                        change({ promises: form.promises.filter(({ key }) => key !== each.key) })
+                      }
+                    >
+                      <Icon name="x" size="sm" />
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            ) : null}
+            <div className={styles.adds}>
+              <Button
+                size="sm"
+                disabled={form.promises.length >= LIMITS.promises}
+                onClick={() => addPromise(true)}
+              >
+                <Icon name="plus" size="sm" />I promised
+              </Button>
+              <Button
+                size="sm"
+                disabled={form.promises.length >= LIMITS.promises}
+                onClick={() => addPromise(false)}
+              >
+                <Icon name="plus" size="sm" />
+                They promised
+              </Button>
+            </div>
+          </Part>
+
+          <div className={styles.save}>
+            <Problem error={error} />
+            <Button type="submit" variant="primary" busy={pending}>
+              Save my notes
+            </Button>
+            {note ? (
+              <Button variant="ghost" disabled={pending} onClick={stop}>
+                Cancel
+              </Button>
+            ) : null}
+            <span role="status">{kept.isKept ? 'Not saved yet. Kept in this browser.' : null}</span>
+            {note ? (
+              <span className={styles.end}>
+                <ConfirmButton
+                  label="Delete"
+                  title="Delete these notes?"
+                  question="The questions, your words and the promises go for good."
+                  confirmLabel="Delete them"
+                  isDestructive
+                  variant="ghost"
+                  action={async () => {
+                    const result = await deleteDebriefAction(note.id);
+                    if (result.ok) {
+                      kept.clear();
+                      router.push('/notetaker');
+                    }
+                    return result;
+                  }}
+                />
+              </span>
+            ) : null}
+          </div>
+        </form>
+      )}
       <Thanks
         id={note?.id ?? null}
         canReply={canReply}
         liked={form.liked}
-        onLiked={(liked) => change({ liked })}
+        onLiked={isEditing ? (liked) => change({ liked }) : null}
         mail={thankYouFrom({
           roleTitle: form.roleTitle,
           met: form.met,
@@ -411,6 +450,80 @@ export function Editor({
           from,
         })}
       />
+    </div>
+  );
+}
+
+/** The notes as they were written, to read before the next round. Empty parts are left out. */
+function Reading({
+  form,
+  isJustSaved,
+  onEdit,
+}: {
+  form: Form;
+  isJustSaved: boolean;
+  onEdit: () => void;
+}) {
+  const asked = form.questions.filter(({ text }) => text.trim());
+  const promises = form.promises.filter(({ what }) => what.trim());
+  const said = [
+    ['What went well', form.wentWell],
+    ['What you would do differently', form.wouldChange],
+    ['What you learned about the job, the team or the pay', form.learned],
+  ].filter(([, text]) => text?.trim());
+  const isEmpty = asked.length === 0 && promises.length === 0 && said.length === 0;
+  return (
+    <div className={styles.read} data-testid="debrief-read">
+      <header>
+        <p>{form.met.trim() ? `You spoke with ${form.met.trim()}` : 'Only you see these notes'}</p>
+        <span role="status">{isJustSaved ? 'Saved' : null}</span>
+        <Button data-edit="" onClick={onEdit}>
+          <Icon name="edit" size="sm" />
+          Edit
+        </Button>
+      </header>
+      {isEmpty ? (
+        <section>
+          <p>Nothing is written down yet. Press Edit and start with what they asked.</p>
+        </section>
+      ) : null}
+      {asked.length > 0 ? (
+        <section>
+          <h2>What they asked</h2>
+          <ol>
+            {asked.map(({ key, text, went }) => (
+              <li key={key}>
+                <p>{text}</p>
+                <b data-went={went}>{WENT_LABEL[went]}</b>
+                {went === 'badly' && text.trim().length >= 5 ? (
+                  <PractiseThis question={text.trim()} />
+                ) : null}
+              </li>
+            ))}
+          </ol>
+        </section>
+      ) : null}
+      {said.map(([title, text]) => (
+        <section key={title}>
+          <h2>{title}</h2>
+          <p>{text}</p>
+        </section>
+      ))}
+      {promises.length > 0 ? (
+        <section>
+          <h2>What was promised</h2>
+          <ul>
+            {promises.map(({ key, isMine, what, dueOn }) => (
+              <li key={key}>
+                <p>
+                  <strong>{isMine ? 'You' : 'They'}:</strong> {what}
+                </p>
+                {dueOn ? <time dateTime={dueOn}>{writeDay(dueOn)}</time> : null}
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
     </div>
   );
 }
@@ -466,7 +579,8 @@ function Thanks({
   id: number | null;
   mail: string;
   liked: string;
-  onLiked: (liked: string) => void;
+  /** Null while the notes are read: what they liked is in the mail already. */
+  onLiked: ((liked: string) => void) | null;
   canReply: boolean;
 }) {
   const router = useRouter();
@@ -478,14 +592,16 @@ function Thanks({
     <aside className={styles.thanks}>
       <h2>Your thank-you mail</h2>
       <p>Best within a day. It writes itself from your notes.</p>
-      <Field
-        name="liked"
-        label="Something they told you that you liked"
-        placeholder="how the team tests with real merchants"
-        maxLength={LIMITS.liked}
-        value={liked}
-        onChange={(event) => onLiked(event.target.value)}
-      />
+      {onLiked ? (
+        <Field
+          name="liked"
+          label="Something they told you that you liked"
+          placeholder="how the team tests with real merchants"
+          maxLength={LIMITS.liked}
+          value={liked}
+          onChange={(event) => onLiked(event.target.value)}
+        />
+      ) : null}
       <div className={styles.paper}>
         <textarea
           aria-label="Thank-you mail"
