@@ -303,3 +303,10 @@
     clip-path: inset(50%);
   }
 }
+@media (max-width: 640px) {
+  .person p {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}

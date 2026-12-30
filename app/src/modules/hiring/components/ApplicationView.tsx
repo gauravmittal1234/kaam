@@ -231,7 +231,11 @@ export function ApplicationView({
                 <span key="source" className={styles.wide}>
                   {SOURCE_TEXT[application.source]}
                 </span>,
-                <time key="day" dateTime={application.receivedAt.toISOString()}>
+                <time
+                  key="day"
+                  className={phone.wide}
+                  dateTime={application.receivedAt.toISOString()}
+                >
                   {formatDayTime(application.receivedAt)}
                 </time>,
                 application.roleIsOpen ? null : 'This role is closed',

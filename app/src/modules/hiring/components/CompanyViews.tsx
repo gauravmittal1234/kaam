@@ -80,10 +80,10 @@ export function CompanyFrame({
   const Name = current === '/hiring/verify' ? 'h1' : 'p';
   return (
     <div className={styles.frame} data-testid={rest['data-testid']}>
-      {/* On a phone the top bar names the place, and the card under it is only the company. */}
-      {company && Name === 'h1' ? (
+      {/* On a phone the top bar names the place. */}
+      {company ? (
         <div className={phone.phone}>
-          <PageHeader title="Company" />
+          <PageHeader title={PAGES.find(({ href }) => href === current)?.label ?? 'Company'} />
         </div>
       ) : null}
       {company ? (

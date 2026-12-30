@@ -801,3 +801,13 @@
     box-shadow: none;
   }
 }
+
+/* The company is on its own page: on the others the parts come first. */
+@media (max-width: 640px) {
+  .company[data-compact] {
+    display: none;
+  }
+  .cover:has([data-compact]) .pages {
+    border-top: 0;
+  }
+}

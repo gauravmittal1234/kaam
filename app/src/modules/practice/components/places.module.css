@@ -224,3 +224,13 @@
     padding-inline: 16px;
   }
 }
+
+/* From edge to edge on a phone. */
+@media (max-width: 640px) {
+  .history,
+  .bank {
+    margin-inline: calc(var(--gutter) * -1);
+    border-inline: 0;
+    border-radius: 0;
+  }
+}

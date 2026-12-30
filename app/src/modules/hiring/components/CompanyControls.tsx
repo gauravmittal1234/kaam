@@ -24,6 +24,7 @@ import {
 } from '@/components/ui';
 import { shownName } from '@/lib/shown-name';
 import type { HiringAccount } from '../verify';
+import phone from '@/components/ui/phone.module.css';
 import styles from './settings.module.css';
 
 function Problem({ error }: { error: string | null }) {
@@ -195,7 +196,12 @@ export function VerifyForm({
             <Icon name="check" />
           </span>
           <p>
-            Your work email is checked: you signed in with a code sent to <b>{known.email}</b>.
+            <span className={phone.wide}>
+              Your work email is checked: you signed in with a code sent to <b>{known.email}</b>.
+            </span>
+            <span className={phone.phone}>
+              <b>{known.email}</b> is checked.
+            </span>
           </p>
         </div>
         {who}
@@ -211,7 +217,15 @@ export function VerifyForm({
             autoComplete="organization"
             maxLength={200}
             required
-            hint={`Nobody from ${known.domain} is here yet, so you add the company. Rolish checks every new one before candidates can apply. You can post roles meanwhile.`}
+            hint={
+              <>
+                <span className={phone.wide}>
+                  Nobody from {known.domain} is here yet, so you add the company.{' '}
+                </span>
+                Rolish checks every new one before candidates can apply.
+                <span className={phone.wide}> You can post roles meanwhile.</span>
+              </>
+            }
           />
         )}
         <Problem error={error} />

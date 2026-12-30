@@ -502,7 +502,10 @@ function ApplicantPane({
         <div className={styles.answer}>
           <TipSlot id="applicant-answer" />
           <div className={styles.foot}>
-            <p className={styles.next} data-yours={move.isYours || undefined}>
+            <p
+              className={`${styles.next} ${move.action ? phone.wide : ''}`}
+              data-yours={move.isYours || undefined}
+            >
               {move.text}
               {move.action && 'stage' in move.action ? (
                 <span className={phone.wide}>{toldBy(move.action.label, move.action.stage)}</span>

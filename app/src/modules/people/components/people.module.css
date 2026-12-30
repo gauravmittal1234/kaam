@@ -333,3 +333,11 @@
 .bar > header {
   flex: 1;
 }
+@media (max-width: 640px) {
+  .bar > header [data-page-actions] {
+    flex: 1 0 100%;
+  }
+  .bar > header [data-page-actions] > nav {
+    flex: 1;
+  }
+}

@@ -895,3 +895,13 @@
   color: var(--ind);
   font-weight: 600;
 }
+
+/* From edge to edge on a phone. */
+@media (max-width: 640px) {
+  .steps,
+  .cannot {
+    margin-inline: calc(var(--gutter) * -1);
+    border-inline: 0;
+    border-radius: 0;
+  }
+}

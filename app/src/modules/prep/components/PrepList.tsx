@@ -133,7 +133,7 @@ export function ComingList({
 /** Jobs they have a pitch for, sent or not, and have prepared nothing for: the likeliest next interviews. */
 export function PitchedJobs({ pitches, logos }: { pitches: PitchSummary[]; logos?: CompanyLogos }) {
   return (
-    <Card data-testid="prep-pitched">
+    <Card data-edge data-testid="prep-pitched">
       <CardHeader
         title="Jobs you are going for"
         subtitle={<span className={phone.wide}>Be ready before they call.</span>}

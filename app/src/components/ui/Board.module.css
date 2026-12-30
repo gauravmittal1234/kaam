@@ -236,3 +236,44 @@
     border-radius: 0 0 var(--r-lg) var(--r-lg);
   }
 }
+
+/* A list on a phone: the rows every list has. Who, one line, and at the edge the day or what now. */
+@media (max-width: 640px) {
+  .board[data-list] {
+    gap: 8px;
+    margin-inline: calc(var(--gutter) * -1);
+  }
+  .board[data-list] .column {
+    border-inline: 0;
+    border-radius: 0;
+  }
+  .board[data-list] .card,
+  .board[data-list] .card:last-child {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 2px 12px;
+    padding: 12px 16px;
+    border-radius: 0;
+  }
+  .board[data-list] .who {
+    display: contents;
+  }
+  .board[data-list] .who > :first-child {
+    grid-row: 1 / 3;
+  }
+  .board[data-list] .who h3 {
+    grid-column: 2;
+    font: 600 16px/24px var(--body);
+  }
+  .board[data-list] .foot {
+    grid-column: 3;
+    grid-row: 1;
+  }
+  .board[data-list] .detail {
+    grid-column: 2 / 4;
+    grid-row: 2;
+    -webkit-line-clamp: 1;
+    font: 400 14px/20px var(--body);
+    color: var(--mute);
+  }
+}
