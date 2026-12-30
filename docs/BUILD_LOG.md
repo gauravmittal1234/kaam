@@ -1151,3 +1151,15 @@ maestro -p web test --headless --screen-size 1440x900 -e APP=http://localhost:31
 - New shared parts: `Tucked` (what else a page offers, behind one button on a phone), `Fold` (a card that shows its title until pressed), the way back in the top bar.
 - Not done: larger blanks in "Post a role" and a calmer LinkedIn page on a phone.
 - Second round on the phone: names without "(fictional)", quiet tips, compact heads, and new first screens for one applicant, the market and a pitch (decisions 900 to 904).
+
+## 30 December 2026: the night's work, joined
+
+- **Prices** (approved by the founder): job seekers ₹999 for 30 days and ₹2,499 for 90; companies ₹2,999 and ₹7,499. A new pricing page, plan pages in the app, passes, refunds and receipts. Payments stay in test mode, and `PLANS_OPEN_FROM` is empty, so nobody meets a limit yet.
+- **Web resumes** were designed again, and can be made for one job. **A guided tour** for both sides.
+- **Bringing others**: invites, a link and a picture for a role, vouches, and free pitches for a friend who joins (decisions 890 to 896).
+- **Insiders**: payouts, notes, moving a session, with a stand-in for the payout service (870 to 880).
+- **Interview notes**: recording from the page with nothing to install (820 to 834). **Own AI** writes a pitch (840 to 849). **Job pages** for search engines, switched off (850 to 861).
+- **Phone screens**, round two (900 to 912). The phone rules once numbered 830 to 837 are now 905 to 912, because another branch had used the same numbers.
+- 38 new migrations, `20261230_0300` to `20261230_0493`. They belong together.
+- Browser tests now wait until a page has all its parts (`app/e2e/test.ts`). Before, a test could count a part twice while it was still on its way; nobody could see that.
+- Not tried: a real call, a real phone, a real assistant, Naukri and LinkedIn as they are today, Safari and Firefox.

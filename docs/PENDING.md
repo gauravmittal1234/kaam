@@ -8,32 +8,40 @@ Nothing here stops the private testing. It is in the order it matters.
 
 **Look at first**
 
-1. Sign in at https://app.rolish.in and say what looks wrong. New since the last look: the web resumes, a page for one job, the case study, thirty resume types, the ten features in `docs/plans/29-dec-night.md`, the logo and the website.
-2. The prices, the passes and the refund rule (decisions 719 to 723, `docs/research/17-pricing.md`). They are built and closed. Say yes, or change them.
-3. Two real people who may be quoted on the website, each with written permission. Nothing is made up in their place.
+1. Sign in at https://app.rolish.in and say what looks wrong. New since the last look: the web resumes, the account pages, every phone screen, the guided tour, the plan pages, the invite and share pages, the interview recorder, writing with your own AI, and the pricing page on rolish.in.
+2. Two real people who may be quoted on the website, each with written permission. Nothing is made up in their place.
+
+**Choices that are yours (what is set until you say otherwise)**
+
+- Insider sessions: ₹400 to ₹1,000 for 20 minutes and ₹1,000 to ₹2,500 for 45, with 70% to the insider (decision 876).
+- Pitches written by a person's own AI use up a free pitch, and nothing while a pass is on (decision 843, `OWN_AI_PITCHES_COUNT`).
+- The side panel reads a LinkedIn page only when its icon is pressed. LinkedIn's terms do not like any tool that reads its pages, so a person's account could be warned. `ROLISH_PANEL_LINKEDIN=no` leaves LinkedIn out.
+- Interview notes: how many are free each month. Two are advised; one costs about $0.34 to $0.47.
+- The public job pages (`JOB_PAGES_ENABLED`) are off. Advised: on, after the job boards were read again.
+- The offer for the first 100 companies is off (`FOUNDING_OFFER`), as you asked.
 
 **Before anybody can sign up**
 
-4. One person's name, title and contact for complaints, shown publicly (decision 727). It need not be the founder. Then `GRIEVANCE_OFFICER_NAME` and `GRIEVANCE_OFFICER_EMAIL`. Until then the website shows support@rolish.in only, and somebody must read that mailbox.
-5. Paid plans for Supabase (backups, no pausing) and Resend (more than 100 emails a day).
-6. Gmail for everybody: a second Google project, then Google's review for reading mail, with a yearly security check by an outside company that costs money. Without it only listed testers can connect Gmail, and each connection ends after 7 days: the present one about 3 January 2027.
+3. One person's name, title and contact for complaints, shown publicly (decision 727). It need not be the founder. Then `GRIEVANCE_OFFICER_NAME` and `GRIEVANCE_OFFICER_EMAIL`. Until then the website shows support@rolish.in only, and somebody must read that mailbox.
+4. Paid plans for Supabase (backups, no pausing) and Resend (more than 100 emails a day).
+5. Gmail for everybody: a second Google project, then Google's review for reading mail, with a yearly security check by an outside company that costs money. Without it only listed testers can connect Gmail, and each connection ends after 7 days: the present one about 3 January 2027.
 
 **Before real money**
 
-7. A registered business: Razorpay's live mode, and a company name on receipts, need it (decision 728).
-8. Razorpay in Live Mode: keys limited to the server's address (13.205.97.227), a second webhook, and some money in the balance for refunds (`docs/PAYMENTS.md`). The test keys and test webhook are on the server; payments are off.
+6. A registered business: Razorpay's live mode, and a company name on receipts, need it (decision 728).
+7. Razorpay in Live Mode: keys limited to the server's address (13.205.97.227), a second webhook, and some money in the balance for refunds (`docs/PAYMENTS.md`). The test keys and test webhook are on the server; payments are off.
 
 **Small, any time**
 
-9. When this version is live: make the repository private again, after setting a small spending limit (Settings, Billing and plans). One release costs about $0.60 over the free allowance.
-10. Google Search Console: look in a day or two whether the sitemap was read. Do not delete its record at GoDaddy.
-11. The Chrome Web Store account is declared **non-trader**. Change it to trader before an extension is listed; that shows a legal name, phone and address publicly.
-12. Press **Disconnect** once at the end of the Gmail test, and say yes to one test alert email from the server.
-13. Switches that are off, for you to open: `CHECK_ENABLED` ("Is this job real?"), `PREVIEW_ENABLED` (open jobs without an account), `PREVIEW_RESUME_ENABLED`, `JOB_PAGES_ENABLED` (open jobs, companies and the monthly hiring report at rolish.in/open-jobs, for search engines: steps in `docs/SERVER.md`), and `INVITE_REQUESTS_ENABLED` ("Ask for an invite" on the website, which keeps people's email addresses).
-14. The list of recently funded startups needs a look every week, about 45 minutes (`docs/RAISED_LIST.md`). After 14 days the page says it is old.
-15. The free AWS plan ends about 27 June 2027. Upgrade before that or the server closes.
-16. An accountant's look at the in-hand salary calculator, before many people trust it.
-17. Say if you want something else than: a candidate may write to a company only they named, before anybody has reviewed it (decision 552); one new pitch a week from each candidate to a careers inbox, at most 10 a day from everybody; companies of 201 to 1,000 people, or of unknown size, use the order for 50 to 500; the Backdoor comparison page does not say that we studied Backdoor.
+8. When this version is live: make the repository private again, after setting a small spending limit (Settings, Billing and plans). One release costs about $0.60 over the free allowance.
+9. Google Search Console: look in a day or two whether the sitemap was read. Do not delete its record at GoDaddy.
+10. The Chrome Web Store account is declared **non-trader**. Change it to trader before an extension is listed; that shows a legal name, phone and address publicly.
+11. Press **Disconnect** once at the end of the Gmail test, and say yes to one test alert email from the server.
+12. Switches that are off, for you to open: `CHECK_ENABLED` ("Is this job real?"), `PREVIEW_ENABLED` (open jobs without an account), `PREVIEW_RESUME_ENABLED`, `JOB_PAGES_ENABLED` (open jobs, companies and the monthly hiring report at rolish.in/open-jobs, for search engines: steps in `docs/SERVER.md`), and `INVITE_REQUESTS_ENABLED` ("Ask for an invite" on the website, which keeps people's email addresses).
+13. The list of recently funded startups needs a look every week, about 45 minutes (`docs/RAISED_LIST.md`). After 14 days the page says it is old.
+14. The free AWS plan ends about 27 June 2027. Upgrade before that or the server closes.
+15. An accountant's look at the in-hand salary calculator, before many people trust it.
+16. Say if you want something else than: a candidate may write to a company only they named, before anybody has reviewed it (decision 552); one new pitch a week from each candidate to a careers inbox, at most 10 a day from everybody; companies of 201 to 1,000 people, or of unknown size, use the order for 50 to 500; the Backdoor comparison page does not say that we studied Backdoor.
 
 **Set aside by you**
 
