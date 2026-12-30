@@ -101,6 +101,21 @@ export const PAGES = {
        <div id="job-details"><h2>About the job</h2>${long('Brindlecart is hiring for its supply team.')}</div></div>`,
     ),
   },
+  // Its newer page, with no names on its parts and no h1. The list stands beside the job.
+  linkedinNew: {
+    url: 'https://www.linkedin.com/jobs/search-results/?currentJobId=4098765432&keywords=head%20of%20product',
+    html: page(
+      '(6) head of product Jobs | LinkedIn',
+      `<main><div class="_a1"><div><a href="/jobs/view/4098765432/"><p>Head of Product, Lending</p></a><p>Brindlecart</p><p>Greater Delhi Area</p><p>Viewed</p></div>
+        <div><a href="/jobs/view/4011111111/"><p>Product Lead</p></a><p>Zepto</p><p>Gurugram (On-site)</p><p>3 weeks ago · <span>Easy Apply</span></p></div></div>
+       <div class="_b2"><div class="_c3"><div><a href="/company/brindlecart/life"><img alt=""></a><a href="/company/brindlecart/life">Brindlecart</a><button>More</button></div>
+        <div><p><a href="/jobs/view/4098765432/">Head of Product, Lending</a><svg><title>Verified job</title></svg></p></div>
+        <p><span>Greater Delhi Area</span> · <span>2 months ago</span> · <span>Over 100 people clicked apply</span></p><p>Responses managed off LinkedIn</p>
+        <div><button><span>Remote</span></button><button><span>Full-time</span></button></div><a href="https://jobs.example/1">Apply</a></div>
+        <div><h2>People you can reach out to</h2><p>Meera and others in your network</p></div>
+        <div><h2>About the job</h2><p>${long('Brindlecart is hiring a leader for its lending team. 8+ years of experience.')}</p></div></div></main>`,
+    ),
+  },
   post: {
     url: 'https://www.linkedin.com/feed/update/urn:li:activity:7100000000000000001/?utm_source=share',
     html: page(

@@ -19,7 +19,9 @@ test.beforeAll(async () => {
 
 async function open(page: Page, name: keyof typeof PAGES) {
   const { url, html } = PAGES[name];
-  await page.route('**/*', (route) => route.fulfill({ contentType: 'text/html', body: html }));
+  await page.route('**/*', (route) =>
+    route.fulfill({ contentType: 'text/html; charset=utf-8', body: html }),
+  );
   await page.goto(url);
 }
 const read = (page: Page) => page.evaluate(`${script}; rolishPage.read()`) as Promise<PageReading>;
@@ -90,6 +92,18 @@ test('LinkedIn: the open job and who hires for it, not the list beside it', asyn
     title: 'Head of Product',
     company: 'Brindlecart',
     profileUrl: 'https://www.linkedin.com/in/meera-sample',
+  });
+});
+
+test('LinkedIn, the newer page: read by the order of its parts', async ({ page }) => {
+  await open(page, 'linkedinNew');
+  expect((await read(page)).job).toMatchObject({
+    title: 'Head of Product, Lending',
+    company: 'Brindlecart',
+    places: 'Greater Delhi Area',
+    workMode: 'remote',
+    jobType: 'full_time',
+    link: 'https://www.linkedin.com/jobs/view/4098765432/',
   });
 });
 

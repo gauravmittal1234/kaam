@@ -103,7 +103,7 @@ const SITES: [string, Spots][] = [
     'linkedin.com',
     {
       title:
-        '.job-details-jobs-unified-top-card__job-title | .jobs-unified-top-card__job-title | .top-card-layout__title | main h1',
+        '.job-details-jobs-unified-top-card__job-title | .jobs-unified-top-card__job-title | .top-card-layout__title',
       company:
         '.job-details-jobs-unified-top-card__company-name | .jobs-unified-top-card__company-name | .topcard__org-name-link | main a[href*="/company/"]',
       places:
@@ -267,6 +267,64 @@ function structured(): { draft: ReturnType<typeof readPosting> } | 'list' | null
   return { draft: readPosting(posting) };
 }
 
+/** "Greater Delhi Area · 2 months ago · Over 100 people clicked apply": the line under the title. */
+const UNDER_TITLE =
+  /^([^·]{2,120}?)\s*·\s*(?:reposted\s+)?(?:\d+|an?)\s+(?:second|minute|hour|day|week|month|year)s?\s+ago\b/i;
+const CHIP = /^(remote|hybrid|on-?site|full-time|part-time|contract|internship|temporary)$/i;
+interface JobHead {
+  title: string;
+  company: string;
+  places: string;
+  chips: string;
+}
+/**
+ * LinkedIn's newer job page has no names on its parts, and they change. So the top of the job is
+ * read by its order, as a person does: the company, the title, and the line with place and day.
+ * The cards in the list have no such line.
+ */
+function linkedInHead(): JobHead | null {
+  const words = (element: Element) => tidy(element.textContent ?? '', 300);
+  const line = [...document.querySelectorAll('p,div,span')].find(
+    (element) =>
+      (element.textContent?.length ?? 0) < 300 &&
+      UNDER_TITLE.test(words(element)) &&
+      isShown(element) &&
+      ![...element.children].some((child) => UNDER_TITLE.test(words(child))),
+  );
+  if (!line) return null;
+  const places = UNDER_TITLE.exec(words(line))?.[1] ?? '';
+  const companyOf = (part: Element) =>
+    [...part.querySelectorAll('a[href*="/company/"]')].map(words).find(Boolean) ?? '';
+  let part: Element | null = line.parentElement;
+  for (let step = 0; part && step < 8 && !companyOf(part); step += 1) part = part.parentElement;
+  if (!part) return null;
+  const company = companyOf(part);
+  const lines = textOf(part, 4000)
+    .split('\n')
+    .map((item) => tidy(item.replace(/^•\s*/, ''), 300))
+    .filter(Boolean);
+  const at = lines.findIndex((item) => UNDER_TITLE.test(item));
+  const above = (lines[at - 1] ?? '').replace(/\s*(with verification|,?\s*verified( job)?)$/i, '');
+  const title = above === company ? '' : tidy(above, 200);
+  // "Remote" and "Full-time" stand under it, sometimes as buttons.
+  let chips = '';
+  for (let step = 0, box: Element | null = part; box && step < 4 && !chips; step += 1) {
+    chips = [...box.querySelectorAll('*')]
+      .filter((item) => item.childElementCount === 0 && CHIP.test(words(item)))
+      .slice(0, 4)
+      .map(words)
+      .join(' ');
+    box = box.parentElement;
+  }
+  return { title, company, places, chips };
+}
+
+/** "Head of Product | Tide | LinkedIn", when the page is named after the job that is open. */
+function titleOfTab(company: string): string {
+  const [title = '', by = ''] = document.title.replace(/^\(\d+\+?\)\s*/, '').split(/\s+\|\s+/);
+  return company && by.toLowerCase() === company.toLowerCase() ? tidy(title, 200) : '';
+}
+
 function jobPage(url: URL): JobDraft | 'list' | null {
   const spots = SITES.find(([end]) => isOn(url, end))?.[1] ?? {};
   const data = structured();
@@ -276,7 +334,12 @@ function jobPage(url: URL): JobDraft | 'list' | null {
   const root =
     document.querySelector('.jobs-search__job-details,.job-view-layout,[class*="jd-container"]') ??
     document;
-  const heading = pick(root, spots.title, 200) || pick(document, 'main h1 | h1', 200);
+  const top = isOn(url, 'linkedin.com') ? linkedInHead() : null;
+  const heading =
+    pick(root, spots.title, 200) ||
+    top?.title ||
+    titleOfTab(top?.company || pick(root, spots.company, 120)) ||
+    pick(document, 'main h1 | h1', 200);
   const isTitled = isOn(url, 'iimjobs.com') || isOn(url, 'hirist.tech') || isOn(url, 'hirist.com');
   const split = isTitled ? splitBoardTitle(stated?.title || heading) : null;
   const chosen = selected();
@@ -304,6 +367,7 @@ function jobPage(url: URL): JobDraft | 'list' | null {
     title: split?.title || stated?.title || heading,
     company:
       stated?.company ||
+      top?.company ||
       pick(root, spots.company, 120) ||
       split?.company ||
       besideLabel(root, LABEL.company, 120) ||
@@ -311,14 +375,20 @@ function jobPage(url: URL): JobDraft | 'list' | null {
       (isBoard(url) ? '' : tidy((siteTitle ?? '').replace(/\s*(careers|jobs)\s*$/i, ''), 120)),
     places: (
       stated?.places ||
+      top?.places ||
       pick(root, spots.places, 200) ||
       besideLabel(root, LABEL.places, 200)
     ).slice(0, 400),
     workMode:
       stated && stated.workMode !== 'unstated'
         ? stated.workMode
-        : modeIn(`${heading} ${stated?.places ?? pick(root, spots.places, 200)}`),
-    jobType: stated && stated.jobType !== 'unstated' ? stated.jobType : typeIn(heading),
+        : modeIn(
+            `${heading} ${stated?.places ?? pick(root, spots.places, 200)} ${top?.chips ?? ''}`,
+          ),
+    jobType:
+      stated && stated.jobType !== 'unstated'
+        ? stated.jobType
+        : typeIn(`${heading} ${top?.chips ?? ''}`),
     pay: pay || payInText(description.slice(0, 6000)),
     experience: experience || experienceIn(description.slice(0, 6000)),
     description,
