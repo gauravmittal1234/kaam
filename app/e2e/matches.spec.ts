@@ -53,21 +53,20 @@ const CHECKOUT = RANKED[0] as string;
 /** The four lists: side by side with room, a menu on a phone. */
 async function showView(page: Page, name: 'Fits' | 'Outside') {
   if (isPhone(page)) {
-    await page
-      .getByLabel('Which matches to show')
-      .selectOption({ value: name === 'Fits' ? 'fits' : 'outside' });
+    await viewMenu(page).selectOption({ value: name === 'Fits' ? 'fits' : 'outside' });
     return;
   }
   await viewLinks(page)
     .getByRole('link', { name: new RegExp(`^${name}`) })
     .click();
 }
+const viewMenu = (page: Page) => page.getByRole('combobox', { name: 'Which matches to show' });
 const viewLinks = (page: Page) => page.getByRole('navigation', { name: 'Which matches to show' });
 
 async function expectInView(page: Page, name: 'Saved' | 'Not for me', count: number) {
   await expect(
     isPhone(page)
-      ? page.getByLabel('Which matches to show').locator('option', { hasText: name })
+      ? viewMenu(page).locator('option', { hasText: name })
       : viewLinks(page).getByRole('link', { name: new RegExp(`^${name}`) }),
   ).toContainText(String(count));
 }
@@ -152,9 +151,7 @@ test('a candidate sees ranked matches with reasons, filters, saves, dismisses wi
   await expect(titles(page)).toHaveText([RANKED[2], RANKED[4]] as string[]);
   // The count on the tab is of the list as it is now.
   if (isPhone(page)) {
-    await expect(page.getByLabel('Which matches to show').locator('option:checked')).toHaveText(
-      'Fits you (2)',
-    );
+    await expect(viewMenu(page).locator('option:checked')).toHaveText('Fits you (2)');
   } else {
     await expect(viewLinks(page).locator('a[aria-current]')).toHaveText(/^Fits\s*2$/);
   }
@@ -188,7 +185,7 @@ test('a candidate sees ranked matches with reasons, filters, saves, dismisses wi
   await page.getByRole('button', { name: /^Search jobs/ }).click();
   const box = page.getByRole('combobox', { name: /^Search jobs/ });
   await box.fill('quillstack');
-  const options = page.getByRole('option');
+  const options = page.getByRole('listbox', { name: 'Results' }).getByRole('option');
   // The two that fit come before the one that does not.
   const found = options.filter({ hasText: 'Quillstack (fictional)' });
   await expect(found).toHaveCount(3);
@@ -417,7 +414,7 @@ test('with nothing that fits, the jobs that come close are there with one press 
   await page.getByRole('button', { name: /^Save/ }).click();
   // Saving goes on to the jobs. They change by themselves, with no reload.
   await expect(page).toHaveURL(/\/matches/);
-  await expect(page.getByText(/ in Kochi/).first()).toBeVisible();
+  await expect(page.getByText(/ in Kochi/).filter({ visible: true })).toBeVisible();
   await expect(page.getByTestId('close-jobs').getByTestId('match-row')).toHaveCount(3, {
     timeout: 20_000,
   });
