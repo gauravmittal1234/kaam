@@ -1,7 +1,7 @@
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test } from '@playwright/test';
 import { expectNoSidewaysScroll, openRole, signInAsNew } from './helpers';
 import { closeSheet, openPanel, sendPitchNow } from './pitch-panels';
 
@@ -48,16 +48,6 @@ function answerTo(brief: string, extra = ''): string {
   return `Here is the pitch:\n\n\`\`\`json\n${JSON.stringify({ ...draft, evidence, companyFacts: [] }, null, 2)}\n\`\`\`\nGood luck!`;
 }
 
-const shot = async (page: Page, name: string) => {
-  if (!process.env.SHOTS) return;
-  if (page.viewportSize()!.width < 600) await page.setViewportSize({ width: 390, height: 844 });
-  await page.waitForTimeout(500);
-  await page.screenshot({
-    path: `${process.env.SHOTS}/${name}-${page.viewportSize()!.width}.png`,
-    fullPage: true,
-  });
-};
-
 test('a candidate has their own AI write the pitch by copy and paste, and has one claim put right', async ({
   page,
   browser,
@@ -74,7 +64,6 @@ test('a candidate has their own AI write the pitch by copy and paste, and has on
   await setting.getByRole('radio', { name: /^My own AI/ }).check();
   await expect(page.getByText('Your own AI writes from now on.')).toBeVisible();
   await expectNoSidewaysScroll(page);
-  await shot(page, '1-connect');
 
   await page.goto('/matches');
   await openRole(page, ROLE);
@@ -85,7 +74,6 @@ test('a candidate has their own AI write the pitch by copy and paste, and has on
     .click();
   await expect(page.getByRole('radio', { name: /^My own AI/ })).toBeChecked();
   await expectNoSidewaysScroll(page);
-  await shot(page, '2-start');
   await page.getByRole('button', { name: 'Get it ready for my AI' }).click();
 
   // Read and ready, with the brief to copy.
@@ -94,15 +82,11 @@ test('a candidate has their own AI write the pitch by copy and paste, and has on
     timeout: 90_000,
   });
   await expectNoSidewaysScroll(page);
-  await shot(page, '3-waiting');
   const pitchUrl = page.url();
   const brief = (await page.getByTestId('brief-text').textContent()) as string;
-  if (process.env.SHOTS)
-    (await import('node:fs')).writeFileSync(`${process.env.SHOTS}/brief.txt`, brief);
   expect(brief).not.toMatch(/Asha|42,00,000|careers@/);
   await own.getByText('Ask a connected app').click();
   await expect(own).toContainText('No app is connected yet');
-  await shot(page, '4-ask');
   await own.getByText('Copy and paste').click();
 
   // It is a step for them, and not something Rolish is busy with.
@@ -110,7 +94,6 @@ test('a candidate has their own AI write the pitch by copy and paste, and has on
   const listed = page.getByTestId('tracker-row').filter({ hasText: ROLE });
   await expect(listed).toContainText('Ready for your AI');
   await expect(listed).not.toContainText(/Being written|minute or two/);
-  await shot(page, '5-tracker');
   await page.goto(pitchUrl);
 
   // Something that is no draft at all: said plainly, and nothing is lost.
@@ -119,7 +102,6 @@ test('a candidate has their own AI write the pitch by copy and paste, and has on
   await own.getByRole('button', { name: 'Check it and make my draft' }).click();
   await expect(own.getByRole('alert')).toContainText('We could not find a pitch in that');
   await expect(box).toHaveValue('Sorry, I cannot help with that.');
-  await shot(page, '6-unread');
 
   // A claim that the profile does not hold is refused, with the reason and the nearest line.
   await box.fill(answerTo(brief, LIE));
@@ -130,7 +112,6 @@ test('a candidate has their own AI write the pitch by copy and paste, and has on
   await expect(refused).toContainText('Nearest line in your profile');
   await expect(own.getByTestId('copy-fixes')).toBeVisible();
   await expectNoSidewaysScroll(page);
-  await shot(page, '7-refused');
   // Nothing of it is in the pitch, and it is still here after a reload.
   await page.reload();
   await expect(refused).toContainText(LIE);
@@ -145,7 +126,6 @@ test('a candidate has their own AI write the pitch by copy and paste, and has on
   await expect(page.getByTestId('own-ai-note')).toBeVisible();
   await expect(page.getByTestId('send-to')).toBeEnabled();
   await expectNoSidewaysScroll(page);
-  await shot(page, '8-review');
 
   // Sent by the person, to somebody they name. The follow-up is for their own AI too.
   await openPanel(page, 'People');
@@ -173,7 +153,6 @@ test('a candidate has their own AI write the pitch by copy and paste, and has on
   await expect(followUp).toContainText('Your own AI writes it');
   await expect(followUp.getByTestId('copy-message-brief')).toBeVisible();
   await expectNoSidewaysScroll(page);
-  await shot(page, '10-follow-up');
   await followUp.getByLabel('Paste what it wrote').fill('Hi,\n\nIs the checkout idea of use?');
   await followUp.getByRole('button', { name: 'Make it my draft' }).click();
   await expect(followUp).toHaveAttribute('data-status', 'needs_approval');
@@ -184,5 +163,4 @@ test('a candidate has their own AI write the pitch by copy and paste, and has on
   await page.goto('/prep/new');
   await expect(page.getByTestId('copy-prep-brief')).toBeVisible();
   await expectNoSidewaysScroll(page);
-  await shot(page, '9-prep');
 });
