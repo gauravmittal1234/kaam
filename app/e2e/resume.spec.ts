@@ -243,6 +243,9 @@ test('a story with a picture is written beside the page, and people can open it'
   runScript('scripts/e2e-seed-matches.ts', email);
   await page.goto('/resume/web', { waitUntil: 'networkidle' });
   const web = page.getByTestId('web-preview');
+  // Their summary says other years than their dates: the page keeps theirs, and only they are told.
+  await expect(page.getByTestId('years-note')).toContainText(/^You wrote 6 years\. .*\d+ years/);
+  await expect(web).not.toContainText('Your job dates');
   await page
     .locator('label', { has: page.getByRole('radio', { name: 'Creative', exact: true }) })
     .click();

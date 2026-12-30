@@ -142,14 +142,20 @@ export interface WebDoc {
   note: string | null;
   /** The job they are in, when their dates say so. */
   now: WebJob | null;
-  /** "10 years", counted from the months of their jobs. Null when a job does not say when. */
+  /** "7+ years" as they wrote it, or else as `counted`. */
   worked: string | null;
+  /** They wrote their years themselves, in the headline or the summary. */
+  isWorkedSaid: boolean;
+  /** "10 years", counted from the months of their jobs. Null when a job does not say when. */
+  counted: string | null;
   contact: ContactItem[];
   order: WebPart[];
   /** The summary: all of it, and its first sentence apart from what follows. */
   opening: { title: string; whole: string[]; first: string; rest: string[] } | null;
   /** The strongest lines of all work, best first. Empty when there is too little to choose from. */
   best: WebResult[];
+  /** The strongest line of all with a figure, however few lines there are. */
+  top: WebResult | null;
   changes: WebChange[];
   counts: WebCount[];
   jobs: { title: string; items: WebJob[] } | null;
@@ -280,10 +286,13 @@ export function readDocument(
     note: document.note ? document.note.replace(/^\s*looking for:?\s+(?=\S)/i, '') : null,
     now: null,
     worked: null,
+    isWorkedSaid: false,
+    counted: null,
     contact: document.contact,
     order: [],
     opening: null,
     best: [],
+    top: null,
     changes: [],
     counts: [],
     jobs: null,
@@ -409,7 +418,10 @@ export function readDocument(
   const jobs = doc.jobs?.items ?? [];
   const all = [...jobs, ...(doc.projects?.items ?? [])];
   doc.now = jobs.find((job) => job.isNow) ?? null;
-  doc.worked = workedIn(jobs);
+  doc.counted = workedIn(jobs);
+  const stated = statedYears([doc.headline, ...(doc.opening?.whole ?? [])]);
+  doc.worked = stated ?? doc.counted;
+  doc.isWorkedSaid = stated !== null;
   if (doc.skills) {
     for (const { key, name } of skills) {
       const proof = all.flatMap((job) =>
@@ -438,6 +450,7 @@ export function readDocument(
       }));
   }
   if (all.reduce((sum, job) => sum + job.lines.length, 0) >= ENOUGH_LINES) doc.best = bestOf(all);
+  doc.top = doc.best[0] ?? strongest(all)[0] ?? null;
   doc.changes = changesOf(all);
   doc.counts = countsOf(all);
   const said = doc.opening?.first ?? '';
@@ -475,6 +488,111 @@ function bestOf(jobs: WebJob[]): WebResult[] {
   );
   return [...first, ...more].slice(0, MOST_RESULTS);
 }
+
+/** What anybody could write: an objective, or an opener from a sample resume. */
+const STOCK =
+  /\b(?:looking (?:for|to|forward)|seek(?:s|ing)?|in search of|to (?:obtain|secure|pursue|attain) (?:a|an|the|my)|(?:career )?objective|(?:challenging|suitable|responsible|rewarding) (?:\p{L}+ )?(?:role|position|career|job|opportunity|work environment)|(?:result|goal|detail)s?[- ](?:driven|oriented|focused)|self[- ](?:motivated|starter|driven)|hard[- ]?working|highly motivated|team player|go[- ]getter|quick learner|dynamic (?:\p{L}+ )?(?:professional|individual|leader)|seasoned (?:\p{L}+ )?(?:professional|leader)|passionate (?:\p{L}+ )?(?:professional|individual)|proven track record|reputed (?:organi[sz]ation|company)|(?:use|utili[sz]e|apply|enhance) my (?:\p{L}+ )?(?:skills|knowledge|abilities))\b/iu;
+export const isStock = (text: string) => STOCK.test(text);
+
+/**
+ * The sentence a design may set large: the first of the summary, unless it is a stock one. In its
+ * place comes a line of their work, word for word: the strongest that is not `shown` already.
+ */
+export function largeLineOf(
+  doc: Pick<WebDoc, 'opening' | 'headline' | 'now' | 'jobs' | 'projects'>,
+  most: number,
+  shown: WebLine | null = null,
+): { text: string; from: 'opening' | 'headline' | 'work' } | null {
+  const fits = (text: string) => text.length <= most;
+  const first = doc.opening?.first;
+  if (first && fits(first) && !isStock(first)) return { text: first, from: 'opening' };
+  const headline =
+    doc.now && doc.headline && !isStock(doc.headline)
+      ? ({ text: doc.headline, from: 'headline' } as const)
+      : null;
+  // A long first sentence is read as text, and their headline is the large line.
+  if (!first || !isStock(first)) return headline;
+  const all = [...(doc.jobs?.items ?? []), ...(doc.projects?.items ?? [])];
+  // A few words, such as a job title, are no sentence.
+  const LEAST = 24;
+  const isGood = (line: WebLine) => line !== shown && fits(line.text) && line.text.length >= LEAST;
+  const work = (line: WebLine | undefined) =>
+    line ? ({ text: line.text, from: 'work' } as const) : null;
+  return (
+    work(strongest(all).find(({ line }) => isGood(line))?.line) ??
+    // No line has a figure: what they say of themselves is worth more than any one of them.
+    (headline && headline.text.length >= LEAST ? headline : null) ??
+    work(all.flatMap((job) => job.lines).find(isGood))
+  );
+}
+
+const NUMBER_WORDS =
+  'one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen'.split(
+    ' ',
+  );
+const STATED = new RegExp(
+  `(?<![\\p{L}\\d.,-])((?:(?:over|more than|nearly|almost|around)\\s)?(?:\\d{1,2}(?:\\.\\d)?|${NUMBER_WORDS.join('|')})\\s?\\+?\\s?(?:years|year|yrs|yr))['’]?\\s(?=(?:of|in|as|across|with|building|leading|managing|working|running|selling|teaching)\\b|(?:\\p{L}+\\s){0,2}experience\\b)`,
+  'giu',
+);
+/** Their years of work as they wrote them: "7+ years". A span of something else is not taken. */
+export function statedYears(texts: readonly (string | null)[]): string | null {
+  for (const text of texts) {
+    for (const match of (text ?? '').matchAll(STATED)) {
+      const before = (text ?? '').slice(0, match.index);
+      if (/\b(?:last|past|next|first|every|within|in|after|the)\s$/i.test(before)) continue;
+      return (match[1] ?? '').toLowerCase();
+    }
+  }
+  return null;
+}
+const yearsIn = (text: string): number => {
+  const digits = /\d+(?:\.\d)?/.exec(text)?.[0];
+  if (digits) return Number(digits);
+  return NUMBER_WORDS.findIndex((word) => new RegExp(`\\b${word}\\b`, 'i').test(text)) + 1;
+};
+/** For the editor: their own number and the one their dates give, when these are not the same. */
+export function yearsApart(
+  doc: Pick<WebDoc, 'worked' | 'isWorkedSaid' | 'counted'>,
+): { said: string; counted: string } | null {
+  if (!doc.isWorkedSaid || !doc.worked || !doc.counted) return null;
+  const counted = /month/.test(doc.counted) ? 0 : yearsIn(doc.counted);
+  return Math.floor(yearsIn(doc.worked)) === counted
+    ? null
+    : { said: doc.worked, counted: doc.counted };
+}
+
+/** What a project is, so that a sentence can say "the" before its name. */
+const THING =
+  /\s(?:app|board|site|website|tool|portal|system|game|bot|tracker|platform|dashboard|page|map|library|store)$/;
+/** One figure to stand large by itself, and under it what it is, in their words. */
+export function highlightOf({ line, job }: WebResult): {
+  was: string | null;
+  figure: string;
+  unit: string | null;
+  label: string;
+  by: string | null;
+} | null {
+  const shown = shownOf(line);
+  if (!shown) return null;
+  const by = job.company ?? job.title;
+  const used = /\bused by \d[\d,]*\+? (\p{L}+)\b/iu.exec(line.text)?.[1];
+  if (used && !shown.from && job.id.startsWith('project')) {
+    const name =
+      THING.test(job.title) && !/^the\s/i.test(job.title) ? `the ${job.title}` : job.title;
+    return { was: null, figure: shown.main, unit: null, label: `${used} use ${name}`, by: null };
+  }
+  const isNamed = !shown.from || /[a-z%×]$/i.test(shown.from) || !shown.unit;
+  return {
+    was: isNamed ? shown.from : `${shown.from} ${shown.unit}`,
+    figure: shown.main,
+    unit: shown.unit,
+    label: measureOf(line) ?? line.text,
+    by,
+  };
+}
+/** The line that says most about one job: with a figure if there is one, or else the first. */
+export const bestLineOf = (job: WebJob): WebLine | null =>
+  strongest([job])[0]?.line ?? job.lines[0] ?? null;
 
 const HOURS: Record<string, number> = {
   second: 1 / 3600,

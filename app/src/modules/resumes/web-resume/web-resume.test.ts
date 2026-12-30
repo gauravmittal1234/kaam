@@ -28,6 +28,12 @@ import {
   countsOf,
   cutFigure,
   finderOf,
+  bestLineOf,
+  highlightOf,
+  isStock,
+  largeLineOf,
+  statedYears,
+  yearsApart,
   halvesOf,
   readDocument,
   shownOf,
@@ -559,4 +565,174 @@ it('a preview is not an address anybody could be sent to', () => {
   const page = previewResumeHtml(FULL, lookOf('data'), { nonce: null });
   expect(page).not.toContain('canonical');
   expect(page).toContain('/api/resume/pdf');
+});
+
+describe('what a reader asked for after the first three', () => {
+  const NOW = new Date('2026-12-29');
+  const jobAt = (
+    title: string,
+    dates: string,
+    points: string[],
+    company: string | null = 'Sample',
+  ) => ({
+    title,
+    company,
+    location: null,
+    dates,
+    points,
+  });
+  const resume = (
+    jobs: ReturnType<typeof jobAt>[],
+    summary?: string,
+    title = 'Experience',
+    more: Partial<ResumeDocument> = {},
+  ) =>
+    bare({
+      sections: [
+        ...(summary ? [{ kind: 'summary' as const, title: 'Summary', paragraphs: [summary] }] : []),
+        { kind: 'experience' as const, title, jobs },
+      ],
+      ...more,
+    });
+  const THIN = resume(
+    [
+      jobAt('HR Executive', 'Aug 2023 to present', [
+        'Handle end to end recruitment for shops',
+        'Maintain attendance records of 340 employees',
+        'Run the induction programme',
+      ]),
+      jobAt('HR Intern', 'Jan 2023 to Jul 2023', ['Screened resumes'], 'Other'),
+    ],
+    'HR executive looking for a challenging role where I can use my skills.',
+  );
+  const FRESHER = resume(
+    [
+      jobAt('Mess menu app', '2025', ['Shows the hostel menu, used by 180 students'], null),
+      jobAt('Bus timings board', '2024', ['A screen at the college gate'], null),
+    ],
+    'I like building small tools that people use.',
+    'Projects',
+    { contact: [{ kind: 'city', text: 'Nagpur', href: null }] },
+  );
+  const inside = (page: string, name: string) =>
+    new RegExp(`class="${name}[^"]*"[^>]*>([^]*?)</p>`).exec(page)?.[1]?.replace(/<[^>]+>/g, '');
+
+  it.each([
+    'HR executive looking for a challenging role in a growth oriented organisation.',
+    'Seeking a position in a reputed company',
+    'To obtain a responsible job where I can apply my knowledge',
+    'Results-driven product leader with 7+ years of experience',
+    'Result oriented and hard working professional',
+  ])('knows "%s" for a stock opener', (text) => expect(isStock(text)).toBe(true));
+  it.each([
+    'I like building small tools that people around me use every day.',
+    'Product manager in payments. Finds the step people give up on.',
+    'Helps small shops to get paid the same day',
+  ])('and "%s" for their own words', (text) => expect(isStock(text)).toBe(false));
+
+  it('sets a line of their work large in place of an objective, word for word', () => {
+    const doc = readDocument(THIN, NOW);
+    expect(largeLineOf(doc, 200)).toEqual({
+      text: 'Maintain attendance records of 340 employees',
+      from: 'work',
+    });
+    // The one that is a figure on the first screen already is not said twice.
+    expect(largeLineOf(doc, 200, doc.top!.line)?.text).toBe(
+      'Handle end to end recruitment for shops',
+    );
+    const page = html(THIN, lookOf('creative'));
+    expect(inside(page, 'cr-said')).toBe('Handle end to end recruitment for shops');
+    expect(/class="cr-more"[^]*?<\/div>/.exec(page)?.[0]).toContain('looking for a challenging');
+    expect(inside(html(THIN, lookOf('professional')), 'pr-quote')).toBe(
+      'Maintain attendance records of 340 employees',
+    );
+    // Without one figure, their own headline says more than any one line.
+    const flat = resume(
+      [jobAt('Manager', '2020 to present', ['Worked with the design team on the main screens'])],
+      'Results-driven manager.',
+      'Experience',
+      { headline: 'Manager of shops, stock and the people in them' },
+    );
+    expect(largeLineOf(readDocument(flat, NOW), 200)?.from).toBe('headline');
+    // A bare job title says nothing that is not under the name already.
+    const titled = readDocument({ ...flat, headline: 'Manager' }, NOW);
+    expect(largeLineOf(titled, 200)?.text).toBe('Worked with the design team on the main screens');
+    expect(largeLineOf(readDocument(bare(), NOW), 200)).toBeNull();
+  });
+
+  it('fills the first screen of Creative without a photo, and leaves it alone with one', () => {
+    const page = html(THIN, lookOf('creative'));
+    const first = /class="cr-first"[^]*?<\/ul>/.exec(page)?.[0] ?? '';
+    expect(wordsOf(first)).toMatch(/340 employees .*Sample 2023 to now Other 2023/);
+    expect(html(THIN, lookOf('creative'), { photo: '/p' })).not.toContain('class="cr-first"');
+    expect(wordsOf(html(FRESHER, lookOf('creative')))).toContain('Mess menu app 2025');
+    expect(html(bare(), lookOf('creative'))).not.toContain('class="cr-first"');
+  });
+
+  it.each([
+    [['Product manager with 7+ years of experience in payments'], '7+ years'],
+    [[null, 'Over 8 years in retail.'], 'over 8 years'],
+    [['Eight years in payments'], 'eight years'],
+    [['Grew sales in the last 3 years in Pune'], null],
+    [['Built a 5 year plan'], null],
+    [['Manager'], null],
+  ])('reads the years in %j as %s', (texts, years) => expect(statedYears(texts)).toBe(years));
+
+  it('says their own years, and tells the editor when the dates give others', () => {
+    const jobs = [
+      jobAt('Lead', 'Jan 2020 to Dec 2024', ['Led']),
+      jobAt('Analyst', 'Jan 2015 to Dec 2019', ['Did'], 'Other'),
+    ];
+    const said = resume(jobs, 'Manager with 7+ years of experience in shops.');
+    expect(yearsApart(readDocument(said, NOW))).toEqual({ said: '7+ years', counted: '10 years' });
+    const page = wordsOf(html(said, lookOf('data')));
+    expect(page).toContain('Experience 7+ years');
+    expect(page).toContain('The work, step by step');
+    expect(page).not.toContain('10 years');
+    const same = resume(jobs, 'Manager with 10 years of experience in shops.');
+    expect(yearsApart(readDocument(same, NOW))).toBeNull();
+    const none = resume(jobs);
+    expect(yearsApart(readDocument(none, NOW))).toBeNull();
+    expect(wordsOf(html(none, lookOf('data')))).toContain('10 years of work, step by step');
+  });
+
+  it('folds an older job to its best line, and every line is in the page', () => {
+    const points = ['Wrote the notes', 'Cut the wait from 9 days to 2 days', 'Ran the desk'];
+    const page = html(
+      resume([
+        jobAt('Lead', '2022 to 2024', points),
+        jobAt('Clerk', '2020 to 2022', points, 'Other'),
+        jobAt('Intern', '2019', ['One', 'Two'], 'Third'),
+      ]),
+      lookOf('professional'),
+    );
+    expect(page.match(/is-older/g)?.filter(Boolean).length).toBeGreaterThan(0);
+    expect(page.match(/data-more=""/g)).toHaveLength(1);
+    expect(page).toContain('Show all 3 points');
+    expect(/class="is-best"[^>]*>([^]*?)<\/li>/.exec(page)?.[1]).toContain('9 days to 2 days');
+    expect(bestLineOf(readDocument(THIN, NOW).jobs!.items[1]!)?.text).toBe('Screened resumes');
+  });
+
+  it('lifts the best figure where nothing can be drawn, and says the city once', () => {
+    const doc = readDocument(FRESHER, NOW);
+    expect(highlightOf(doc.top!)).toMatchObject({
+      figure: '180',
+      label: 'students use the Mess menu app',
+    });
+    const page = html(FRESHER, lookOf('data'));
+    expect(page).toContain('class="da-top"');
+    expect(page).toContain('da-all is-cards');
+    expect(wordsOf(page)).not.toContain('Based in');
+    // A career that is drawn needs no figure beside the name.
+    expect(html(THIN, lookOf('data'))).not.toContain('class="da-top"');
+    expect(html(THIN, lookOf('data'))).toContain('da-climb is-2');
+  });
+
+  it('gives a letter that hangs down its room', () => {
+    const named = (name: string) =>
+      /<h1[^>]*>/.exec(html({ ...THIN, name }, lookOf('creative')))?.[0];
+    expect(named('Priya Nair')).toContain('has-low');
+    expect(named('Rahul Joshi')).toContain('has-j');
+    expect(named('Rohan Kulkarni')).toBe('<h1>');
+  });
 });

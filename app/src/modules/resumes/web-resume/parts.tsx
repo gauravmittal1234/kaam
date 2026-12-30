@@ -1,13 +1,16 @@
 import type { ReactNode } from 'react';
 import type { ContactItem } from '../types';
 import {
+  bestLineOf,
   chartOf,
+  highlightOf,
   shownOf,
   type WebDoc,
   type WebJob,
   type WebLine,
   type WebList,
   type WebPart,
+  type WebResult,
   type WebStory,
 } from './read';
 
@@ -277,13 +280,23 @@ export function Words({ line }: { line: WebLine }) {
   );
 }
 
-export function JobLines({ job, isPage }: { job: WebJob; isPage: boolean }) {
+export function JobLines({
+  job,
+  isPage,
+  best,
+}: {
+  job: WebJob;
+  isPage: boolean;
+  /** The one that stays when the others are folded. */
+  best?: WebLine | null;
+}) {
   if (job.lines.length === 0) return null;
   return (
     <ul className="wr-lines">
       {job.lines.map((line) => (
         <li
           key={line.id}
+          className={line === best ? 'is-best' : undefined}
           {...(isPage ? { id: line.id } : {})}
           data-line=""
           data-shows={line.shows.join(' ') || undefined}
@@ -639,7 +652,7 @@ export const listAt = (doc: WebDoc, name: WebPart): WebList | null =>
 /** What stands in the first lines beside the name. Only what is there. */
 export function briefOf(
   doc: WebDoc,
-  { hasPast = false, hasNote = true }: { hasPast?: boolean; hasNote?: boolean } = {},
+  { hasPast = false, hasCity = true }: { hasPast?: boolean; hasCity?: boolean } = {},
 ): [title: string, text: string][] {
   const past = [
     ...new Set(
@@ -654,8 +667,8 @@ export function briefOf(
     ['Experience', doc.worked],
     ['Previously', hasPast ? past.join(', ') : null],
     ['Education', study ? [study.title, study.place].filter(Boolean).join(', ') : null],
-    ['Based in', city],
-    ['Looking for', hasNote ? doc.note : null],
+    ['Based in', hasCity ? city : null],
+    ['Looking for', doc.note],
   ];
   return rows.flatMap(([title, text]) => (text ? [[title, text]] : []));
 }
@@ -666,3 +679,48 @@ export const leadOf = (doc: WebDoc): string | null =>
   (doc.now && doc.headline && doc.headline.toLowerCase() !== doc.now.title.toLowerCase()
     ? doc.headline
     : null);
+
+/** Where they were and when, the latest first. Before a first job: their projects, then study. */
+export function pathOf(doc: WebDoc, most: number) {
+  const jobs = doc.jobs?.items ?? [];
+  const rows: { when: string | null; name: string; under: string | null }[] =
+    jobs.length > 0
+      ? jobs.map((job) => ({
+          when: yearsOf(job),
+          name: job.company ?? job.title,
+          under: job.company ? job.title : null,
+        }))
+      : [
+          ...(doc.projects?.items ?? []).map((job) => ({
+            when: job.dates,
+            name: job.title,
+            // What came of it says more than nothing.
+            under: job.company ?? bestLineOf(job)?.text ?? null,
+          })),
+          ...(doc.studies?.items ?? []).map((study) => ({
+            when: study.dates,
+            name: study.title,
+            under: study.place,
+          })),
+        ];
+  return rows.slice(0, most);
+}
+
+/** One figure alone, large, with what it is under it. */
+export function Highlight({ result, className }: { result: WebResult; className: string }) {
+  const one = highlightOf(result);
+  if (!one) return null;
+  return (
+    <div className={className}>
+      <p>
+        {one.was ? <s>{one.was}</s> : null}
+        <b>
+          {one.figure}
+          {one.unit ? <small> {one.unit}</small> : null}
+        </b>
+      </p>
+      <p>{one.label}</p>
+      {one.by ? <p>{one.by}</p> : null}
+    </div>
+  );
+}

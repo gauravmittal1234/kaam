@@ -13,6 +13,10 @@
   color: var(--mute);
   font: var(--t-meta);
 }
+.years {
+  composes: small;
+  margin-top: 16px;
+}
 
 /* A screen: the page at its real width, made smaller. */
 .screen {

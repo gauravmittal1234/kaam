@@ -156,6 +156,8 @@ export function enhance(root, { scroller = null, story: first = null, read: kept
     const run = (isAsked) => {
       const { job, skill, numbers, words } = chosen;
       const isOn = Boolean(job || skill || numbers || words);
+      // What was asked for is never behind a fold.
+      scope.classList.toggle('is-chosen', isOn);
       let count = 0;
       for (const group of groups) {
         const inside = lines.filter((line) => group.contains(line));
@@ -216,6 +218,16 @@ export function enhance(root, { scroller = null, story: first = null, read: kept
       run(false);
     });
     run(false);
+  }
+
+  // The other lines of an older job, on a phone.
+  for (const button of all('[data-more]')) {
+    const more = button.textContent;
+    on(button, 'click', () => {
+      const isOpen = button.closest('[data-group]').classList.toggle('is-unfolded');
+      button.setAttribute('aria-expanded', String(isOpen));
+      button.textContent = isOpen ? button.dataset.less : more;
+    });
   }
 
   // On paper everything is open, and no story lies over the page.

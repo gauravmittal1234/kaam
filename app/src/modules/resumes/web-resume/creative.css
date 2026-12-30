@@ -124,13 +124,23 @@
   /* Room for a letter that hangs below the line. */
   padding-bottom: 0.14em !important;
   padding: 0 48px 0 calc(var(--edge-in) - 4px);
-  font-size: clamp(76px, min(20cqw, var(--wr-screen) * 0.33), 320px);
+  font-size: clamp(76px, min(15cqw, var(--wr-screen) * 0.26), 260px);
   line-height: 0.88;
   letter-spacing: -0.035em;
   text-wrap: wrap;
 }
 .cr-hero > :is(h1, h2) span {
   display: block;
+}
+/* The tail of a y must clear the dot of an i under it. */
+.cr-hero.cr-hero > .has-low {
+  line-height: 1.12;
+}
+.cr-hero > .has-j span {
+  padding-left: 0.1em;
+}
+.cr-hero.cr-hero > .has-j {
+  padding-bottom: 0.26em !important;
 }
 .wr-name-xl .cr-hero > :is(h1, h2) span {
   display: inline;
@@ -143,7 +153,7 @@
 }
 .wr-name-xl .cr-hero > :is(h1, h2) {
   font-size: clamp(44px, 6cqw, 92px);
-  line-height: 0.96;
+  line-height: 1.04;
 }
 .cr-hero.has-photo > :is(h1, h2) {
   max-width: 50%;
@@ -168,6 +178,92 @@
   padding: 0 48px 44px var(--edge-in);
   font-size: 21px;
   line-height: 1.4;
+}
+.cr-hero:not(.has-photo) {
+  height: auto;
+  min-height: clamp(620px, var(--wr-screen), 980px);
+  max-height: none;
+}
+/* Without a photo: the name on the left, and beside it what they did and where. */
+.cr-hero.has-first {
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  grid-template-columns: minmax(0, 64fr) minmax(0, 36fr);
+}
+.has-first .cr-foot {
+  display: contents;
+}
+.has-first nav {
+  grid-column: 1 / -1;
+}
+.cr-hero.has-first > :is(h1, h2) {
+  align-self: center;
+  margin: 0;
+  padding-right: 24px;
+}
+.has-first .cr-first {
+  grid-row: 2 / 4;
+  grid-column: 2;
+  align-self: end;
+  padding: 0 var(--edge-in) 48px 0;
+}
+.wr-name-m .cr-hero.has-first > :is(h1, h2) {
+  font-size: clamp(64px, 10cqw, 150px);
+}
+.wr-name-l .cr-hero.has-first > :is(h1, h2) {
+  font-size: clamp(48px, 6.6cqw, 104px);
+}
+.wr-name-xl .cr-hero.has-first > :is(h1, h2) {
+  font-size: clamp(40px, 5cqw, 78px);
+}
+.cr-first p {
+  max-width: 24em;
+  text-wrap: pretty;
+}
+.cr-top {
+  margin-bottom: 30px;
+}
+.cr-top p:first-child {
+  font: 400 clamp(64px, 7cqw, 104px) / 0.95 var(--head);
+  letter-spacing: -0.035em;
+}
+.cr-top :is(s, b) {
+  display: block;
+  font-weight: 400;
+}
+.cr-top s {
+  margin-bottom: 6px;
+  color: var(--quiet);
+  font-size: 0.42em;
+  letter-spacing: -0.02em;
+}
+.cr-top small {
+  font-size: 0.4em;
+  letter-spacing: -0.01em;
+}
+.cr-top p:nth-child(2) {
+  margin-top: 12px;
+  font-weight: 600;
+}
+.cr-top p:nth-child(3) {
+  color: var(--soft);
+}
+.cr-first li {
+  display: flex;
+  gap: 24px;
+  justify-content: space-between;
+  padding: 11px 0;
+  border-top: 1px solid var(--edge);
+}
+.cr-first li:last-child {
+  padding-bottom: 0;
+}
+.cr-first li b {
+  font-weight: 500;
+}
+.cr-first li span {
+  flex: none;
+  color: var(--soft);
 }
 .cr-hero.has-photo .cr-under {
   max-width: 50%;
@@ -474,10 +570,37 @@
 .cr-job summary,
 .cr-job.is-bare {
   display: grid;
-  grid-template-columns: 200px minmax(0, 1fr) minmax(0, auto);
-  gap: 32px;
+  grid-template-columns: 200px minmax(0, 1fr) minmax(0, auto) 20px;
+  gap: 0 32px;
   align-items: baseline;
   padding: 26px 0;
+}
+/* A plus, and a minus when it is open */
+.cr-job summary::after {
+  content: '';
+  grid-row: 1;
+  grid-column: 4;
+  align-self: center;
+  width: 20px;
+  height: 20px;
+  background:
+    linear-gradient(currentcolor, currentcolor) 50% 50% / 20px 1.5px no-repeat,
+    linear-gradient(currentcolor, currentcolor) 50% 50% / 1.5px 20px no-repeat;
+}
+.cr-job[open] summary::after {
+  background: linear-gradient(currentcolor, currentcolor) 50% 50% / 20px 1.5px no-repeat;
+}
+.cr-job summary:hover::after {
+  color: var(--acc);
+}
+.cr-best {
+  grid-column: 2 / 4;
+  max-width: 66ch;
+  margin-top: 10px;
+  color: var(--soft);
+}
+.cr-job[open] .cr-best {
+  display: none;
 }
 .cr-job :is(h3, h4) {
   display: flex;
@@ -628,6 +751,25 @@
   .cr-hero nav {
     display: none;
   }
+  .cr-hero:not(.has-photo) {
+    min-height: 0;
+  }
+  .cr-hero.has-first {
+    display: block;
+  }
+  .has-first .cr-first {
+    padding: 0 20px 44px;
+  }
+  .cr-top {
+    margin: 0;
+  }
+  /* The same rows follow under Career. */
+  .cr-first ul {
+    display: none;
+  }
+  .cr-hero > .has-j span {
+    padding-left: 0.1em;
+  }
   .cr-hero.cr-hero > :is(h1, h2) {
     max-width: 100%;
     margin: 0;
@@ -635,7 +777,7 @@
     font-size: min(24cqw, 108px);
   }
   .cr-hero:not(.has-photo) > :is(h1, h2) {
-    padding-top: 96px;
+    padding-top: 64px;
   }
   .wr-name-m .cr-hero.cr-hero > :is(h1, h2) {
     font-size: min(19cqw, 92px);
@@ -724,9 +866,23 @@
   }
   .cr-job summary,
   .cr-job.is-bare {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 6px;
+    grid-template-columns: minmax(0, 1fr) 20px;
+    gap: 6px 20px;
     padding: 20px 0;
+  }
+  .cr-job summary > * {
+    grid-column: 1;
+  }
+  .cr-job summary::after {
+    grid-column: 2;
+  }
+  /* The dates in full stand right under. */
+  .cr-job[open]:has(.cr-facts) .cr-years {
+    display: none;
+  }
+  .cr-best {
+    order: 4;
+    margin-top: 4px;
   }
   .cr-years {
     order: 3;

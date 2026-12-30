@@ -211,6 +211,17 @@
 .pr-brief dd {
   font-weight: 500;
 }
+/* Few facts: they follow the buttons, and nothing is held open for more. */
+.pr-first.is-few {
+  min-height: 0;
+}
+.is-few .pr-brief {
+  margin-top: 40px;
+  padding-top: 0;
+}
+.pr-more {
+  display: none;
+}
 .pr-photo {
   position: relative;
   grid-column: 3 / 5;
@@ -248,6 +259,15 @@
 }
 .pr-glance > ul:first-child {
   margin-top: 0;
+}
+/* Only the list: its rows share the height, and none of it stands empty. */
+.pr-glance.is-list ul {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+}
+.pr-glance.is-list li {
+  flex: 1;
 }
 .pr-glance li {
   display: grid;
@@ -644,6 +664,11 @@
   .pr-glance ul {
     margin-top: 0;
   }
+  /* The same rows follow under Experience. */
+  .pr-glance.is-said ul,
+  .pr-glance.is-said.is-list {
+    display: none;
+  }
   .pr-glance li {
     grid-template-columns: minmax(0, 1fr);
     gap: 0;
@@ -675,6 +700,25 @@
     grid-template-columns: minmax(0, 1fr);
     margin-top: 28px;
   }
+  .pr-results li:nth-child(n + 4) {
+    display: none;
+  }
+  .wr.is-live .pr-more {
+    display: block;
+    min-height: 44px;
+    color: var(--acc);
+    font-weight: 600;
+  }
+  .wr.is-live .is-chosen .pr-more {
+    display: none;
+  }
+  .wr.is-live
+    .pr-work:not(.is-chosen)
+    .pr-job.is-older:not(.is-unfolded, :has(:target), :target)
+    .wr-lines
+    li:not(.is-best) {
+    display: none;
+  }
   .pr .pr-results li > :first-child {
     font-size: 22px;
   }
@@ -697,6 +741,26 @@
   }
   .pr-cases .pr-case .wr-move.wr-move {
     font-size: 48px;
+  }
+  /* After the first, a small picture and what came of it: the whole is one press away. */
+  .pr-cases .pr-case.pr-case:not(:first-child):has(img) {
+    display: grid;
+    grid-template-columns: 112px minmax(0, 1fr);
+    gap: 18px;
+  }
+  .pr-cases .pr-case.pr-case:not(:first-child):has(img) .wr-face {
+    height: 112px;
+    margin: 0;
+    aspect-ratio: auto;
+  }
+  .pr-case:not(:first-child):has(img) .pr-case-words > span:has(+ em) {
+    display: none;
+  }
+  .pr-case:not(:first-child):has(img) b {
+    font-size: 22px;
+  }
+  .pr-cases .pr-case:not(:first-child):has(img) + .pr-case:has(img) {
+    margin-top: -16px;
   }
   .pr-job {
     grid-template-columns: minmax(0, 1fr);
@@ -735,7 +799,24 @@
     justify-self: stretch;
   }
 }
+@container wr (max-width: 350px) {
+  .pr-skills {
+    columns: 1;
+  }
+}
 @media print {
+  .wr.wr.wr .pr-work .pr-job .wr-lines li:not([hidden]),
+  .wr.wr .pr-results li:nth-child(n) {
+    display: list-item !important;
+  }
+  /* No pictures on paper, so the words have the whole width. */
+  .wr.wr .pr-cases .pr-case.pr-case.pr-case:not(:first-child) {
+    display: block !important;
+    margin-top: 0 !important;
+  }
+  .wr.wr .pr-cases .pr-case-words > span {
+    display: block !important;
+  }
   .wr.wr .pr-case small {
     display: none;
   }

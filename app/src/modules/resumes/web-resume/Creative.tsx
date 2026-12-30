@@ -5,6 +5,7 @@ import {
   Download,
   groupsOf,
   headings,
+  Highlight,
   JobLines,
   Jump,
   Lines,
@@ -12,6 +13,7 @@ import {
   Logo,
   mainContact,
   part,
+  pathOf,
   Reach,
   Seen,
   Stories,
@@ -22,7 +24,16 @@ import {
   yearsOf,
   type DesignProps,
 } from './parts';
-import { introOf, measureOf, shownOf, type WebJob, type WebPart } from './read';
+import {
+  bestLineOf,
+  highlightOf,
+  introOf,
+  largeLineOf,
+  measureOf,
+  shownOf,
+  type WebJob,
+  type WebPart,
+} from './read';
 
 /** How the stories stand on the page: wide, then two of unequal size, then wide the other way. */
 const PLACES: Record<number, string[]> = {
@@ -33,6 +44,15 @@ const PLACES: Record<number, string[]> = {
   5: ['wide', 'left', 'right', 'left', 'right'],
   6: ['wide', 'left', 'right', 'turned', 'left', 'right'],
 };
+/** Large letters stand close, so one that hangs into the next line needs more room. */
+const classesOf = (first: string, others: string[]) =>
+  [
+    /[gjpqyJQ,;]/.test(first) && others.length > 0 ? 'has-low' : '',
+    // This one also swings out to the left.
+    /^J/.test(others[0] ?? '') || (others.length === 0 && /^J/.test(first)) ? 'has-j' : '',
+  ]
+    .filter(Boolean)
+    .join(' ') || undefined;
 /** With so few lines nothing is folded. */
 const FEW_LINES = 8;
 /** Longer than this, a sentence is read as text and not in the largest letters. */
@@ -51,19 +71,23 @@ export function Creative({ doc, level, isPage, downloadHref, foot }: DesignProps
   const under = [doc.now?.company, cityOf(doc)].filter(Boolean).join(', ');
 
   const opening = doc.opening;
-  const first = opening && opening.first.length <= LONGEST_SAID ? opening.first : null;
-  const said = doc.intro ?? first ?? (doc.now ? doc.headline : null);
+  // Without a photo the first screen has room for their best figure and where they were.
+  const top = !doc.photo && doc.top && highlightOf(doc.top) ? doc.top : null;
+  const past = doc.photo ? [] : pathOf(doc, 3);
+  const said = doc.intro ?? largeLineOf(doc, LONGEST_SAID, top?.line)?.text ?? null;
   // Whatever of the summary is not the large sentence follows it as text.
   const more = opening ? (said === opening.first ? opening.rest : opening.whole) : [];
 
   const places = PLACES[doc.stories.length] ?? [];
   const figures =
     doc.stories.length === 0 && doc.best.length >= 3
-      ? doc.best.slice(0, 4).flatMap((result) => {
-          const shown = shownOf(result.line);
+      ? doc.best.flatMap((result) => {
+          const shown = result === top || result.line.text === said ? null : shownOf(result.line);
           return shown ? [{ ...result, shown }] : [];
         })
       : [];
+  // They stand two by two.
+  figures.splice(figures.length >= 4 ? 4 : figures.length >= 2 ? 2 : 0);
   const hasHow = doc.how.length > 0 || doc.video !== null;
   const [career] = doc.order.filter((name) => name === 'jobs' || name === 'projects');
   const nav: [string, string][] = [
@@ -78,6 +102,7 @@ export function Creative({ doc, level, isPage, downloadHref, foot }: DesignProps
       <div className="cr-in">
         <Title>{name === 'jobs' ? 'Career' : doc.projects?.title}</Title>
         {jobs.map((job, index) => {
+          const best = bestLineOf(job);
           const head = (
             <>
               <span className="cr-years">{yearsOf(job) ?? job.dates}</span>
@@ -100,7 +125,10 @@ export function Creative({ doc, level, isPage, downloadHref, foot }: DesignProps
               open={isShort || index === 0}
               {...(isPage ? { id: job.id } : {})}
             >
-              <summary>{head}</summary>
+              <summary>
+                {head}
+                {best ? <span className="cr-best">{best.text}</span> : null}
+              </summary>
               <div>
                 {facts ? <p className="cr-facts">{facts}</p> : null}
                 <JobLines job={job} isPage={isPage} />
@@ -164,7 +192,10 @@ export function Creative({ doc, level, isPage, downloadHref, foot }: DesignProps
 
   return (
     <div className="cr">
-      <header className={`cr-hero${doc.photo ? ' has-photo' : ''}`} {...part('top', isPage)}>
+      <header
+        className={`cr-hero${doc.photo ? ' has-photo' : top || past.length > 0 ? ' has-first' : ''}`}
+        {...part('top', isPage)}
+      >
         {doc.photo ? (
           // eslint-disable-next-line @next/next/no-img-element -- the page is one plain document
           <img className="cr-photo" src={doc.photo} alt={doc.name} width={1200} height={1200} />
@@ -176,7 +207,7 @@ export function Creative({ doc, level, isPage, downloadHref, foot }: DesignProps
             </Jump>
           ))}
         </nav>
-        <Name>
+        <Name className={classesOf(firstWord, others)}>
           {firstWord}
           {others.length > 0 ? (
             <>
@@ -185,16 +216,31 @@ export function Creative({ doc, level, isPage, downloadHref, foot }: DesignProps
             </>
           ) : null}
         </Name>
-        <div className="cr-under">
-          <p>
-            <b>{doc.now?.title ?? doc.headline}</b>
-            {under ? <span>{under}</span> : null}
-          </p>
-          {doc.note ? <p className="cr-note">Looking for: {doc.note}</p> : null}
-          <div className="cr-do">
-            <Reach doc={doc} />
-            <Download href={downloadHref} />
+        <div className="cr-foot">
+          <div className="cr-under">
+            <p>
+              <b>{doc.now?.title ?? doc.headline}</b>
+              {under ? <span>{under}</span> : null}
+            </p>
+            {doc.note ? <p className="cr-note">Looking for: {doc.note}</p> : null}
+            <div className="cr-do">
+              <Reach doc={doc} />
+              <Download href={downloadHref} />
+            </div>
           </div>
+          {top || past.length > 0 ? (
+            <div className="cr-first">
+              {top ? <Highlight result={top} className="cr-top" /> : null}
+              <ul>
+                {past.map((row, index) => (
+                  <li key={index}>
+                    <b>{row.name}</b>
+                    <span>{row.when}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ) : null}
         </div>
       </header>
       {said || more.length > 0 || doc.good.length > 0 ? (
