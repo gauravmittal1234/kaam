@@ -6,7 +6,7 @@ import { requirePageUser } from '@/lib/auth';
 import { getCompanyLogos } from '@/modules/companies';
 import { listOwnInterviews } from '@/modules/interviews';
 import { getAllowance } from '@/modules/plans';
-import { LeftLine, LimitNote } from '@/modules/plans/components';
+import { LimitNote, PassLine } from '@/modules/plans/components';
 import { findPrepIdForInterview, isPrepOn } from '@/modules/prep';
 import { InterviewPicks, StartPrepForm, WhatYouGet } from '@/modules/prep/components';
 
@@ -54,12 +54,14 @@ export default async function NewPrepPage({
         {isUsedUp && isPrepOn() ? (
           <LimitNote
             allowance={allowance}
+            owner={{ userId: user.id }}
+            back="/prep/new"
             also="Your own AI can still help: copy the brief below."
           />
         ) : null}
         <Card>
           <CardBody>
-            {interview ? null : <LeftLine allowance={allowance} />}
+            {interview ? null : <PassLine allowance={allowance} back="/prep/new" />}
             {isPrepOn() ? null : (
               <p className={styles.notice} role="status">
                 Interview preparation is switched off right now.

@@ -19,7 +19,7 @@ test('while the switch is off no page offers an invite, and the page about testi
   for (const settings of [{}, { INVITE_REQUESTS_ENABLED: '' }, { INVITE_REQUESTS_ENABLED: '0' }]) {
     const read = build(settings);
     for (const name of PAGES) assert.doesNotMatch(read(name), /\/invite|Ask for an invite/, name);
-    assert.match(read('start.html'), /new people are not taken yet/);
+    assert.match(read('start.html'), /The free tools are open to everyone/);
     assert.match(read('hiring.html'), new RegExp(`href="${APP}/sign-in\\?as=hiring"`));
   }
 });
@@ -28,7 +28,7 @@ test('with it on every page leads to the form in the app, hiring to its own side
   for (const name of PAGES) {
     assert.match(read(name), new RegExp(`href="${APP}/invite[?"]`), name);
     assert.match(read(name), new RegExp(`href="${APP}/sign-in"`), `${name}: the invited still find the way in`);
-    assert.doesNotMatch(read(name), /not taken yet|<form[^>]+action=/, name);
+    assert.doesNotMatch(read(name), /There is no list to join|<form[^>]+action=/, name);
   }
   assert.match(read('hiring.html'), new RegExp(`href="${APP}/invite\\?as=hiring"`));
 });

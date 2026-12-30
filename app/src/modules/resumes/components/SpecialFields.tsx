@@ -375,7 +375,7 @@ export function PhotoField({
     <div className={styles.fields}>
       <p className={styles.small}>
         Employers in the Gulf and parts of Europe expect one. Elsewhere leave it out: it can count
-        against you. It is on your own files only, never on your web resume.
+        against you. It is on your own files only. Your web resume has a photo of its own.
       </p>
       {photo ? (
         // eslint-disable-next-line @next/next/no-img-element -- the person's own, from our route

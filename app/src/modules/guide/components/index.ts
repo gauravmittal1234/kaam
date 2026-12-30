@@ -5,7 +5,8 @@ export { PathLine } from './PathLine';
 export { PathPanel, PathSteps } from './PathParts';
 export { PathView } from './PathView';
 export { SkipTeamButton } from './GuideControls';
-export { TipHost } from './TipHost';
+export { TourHost } from './TourHost';
+export { TryPublic } from './TryPublic';
 export {
   ExampleJobs,
   LooksPicture,

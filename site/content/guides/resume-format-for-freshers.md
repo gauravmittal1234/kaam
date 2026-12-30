@@ -92,6 +92,6 @@ Then send it with a [short mail to HR](/guides/mail-to-hr-for-job/).
 
 ## Sources
 
-The order and the samples are our own advice. The people, colleges and companies in them are invented. Written with the help of AI and checked against these sources.
+The order and the samples are our own advice. The people in them are examples. Written with the help of AI and checked against these sources.
 
 @sources

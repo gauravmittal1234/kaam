@@ -4,7 +4,7 @@ title: Free Resume Templates for India: Word and PDF | Rolish
 description: Thirty types of resume, chosen by your story: first job, comeback, sales, site work, government, Gulf. Word or PDF, with no login or watermark.
 h1: Resume templates you can download free
 name: Resume templates
-intro: Thirty types, each filled in for an invented person. Take the Word file and type over it. No login, no email, no watermark. Not sure? Take Classic.
+intro: Thirty types, each filled in with an example. Take the Word file and type over it. No login, no email, no watermark. Not sure? Take Classic.
 card: Thirty types, in Word and PDF
 order: 100
 published: 2026-12-29
@@ -49,7 +49,7 @@ That is a simple test. It does not show how the software of any one company will
 
 A template gives you the order. It cannot give you the facts. If a line of yours says what you did but not how much, the [resume checker](/tools/resume-checker/) asks you for the number.
 
-The thirty are the types inside Rolish, made with the same code. The people, companies and colleges in them are invented. The advice on who each one suits is our own view. We wrote this page with the help of AI.
+The thirty are the types inside Rolish, made with the same code. The people in them are examples. The advice on who each one suits is our own view. We wrote this page with the help of AI.
 
 ## Sources
 

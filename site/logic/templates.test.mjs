@@ -110,7 +110,7 @@ test('every PDF is whole, on one page or two', () => {
 test('a reader gets every line back from every PDF, in order', { skip: spawnSync('pdftotext', ['-v']).error !== undefined && 'no pdftotext here' }, () => {
   for (const [file, p, id] of files) whole(execFileSync('pdftotext', [at(`../content/files/${file}.pdf`), '-'], { encoding: 'utf8', timeout: 10_000 }), p, `${file}.pdf`, id);
 });
-test('the people are invented, and the words are plain', () => {
+test('the people are examples, and the words are plain', () => {
   for (const p of Object.values(people)) {
     assert.match(p.name, / Sample$/); assert.match(p.email, /@example\.com$/); assert.equal(p.phone, '98XXX XXXXX');
     for (const w of [...p.jobs.map((j) => j.company), ...p.education.map((e) => e.place)]) assert.match(w, /\b(Sample|Example)\b/);

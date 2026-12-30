@@ -44,12 +44,13 @@ export default async function FitPage({ params }: { params: Promise<{ token: str
     viewerUserId: viewer?.id ?? null,
   });
   const { appName, grievanceOfficer } = getConfig();
-  const { page, hasFile, casePath } = found;
+  const { page, hasFile, casePath, logos } = found;
   return (
     <main id="main" className={styles.sheet}>
       <FitPageView
         page={page}
         casePath={casePath}
+        logos={logos}
         filePath={hasFile ? `/for/${token}/resume.pdf` : null}
       />
       <footer className={styles.foot}>

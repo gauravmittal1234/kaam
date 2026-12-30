@@ -10,7 +10,7 @@ import {
   isPitchDraftingOn,
 } from '@/modules/pitch';
 import { getAllowance } from '@/modules/plans';
-import { LeftLine, LimitNote } from '@/modules/plans/components';
+import { LimitNote, PassLine } from '@/modules/plans/components';
 import { getPitchRoute } from '@/modules/pitch-routes';
 import { StartStep } from '@/modules/pitch-routes/components';
 import { getRole } from '@/modules/roles';
@@ -41,6 +41,7 @@ export default async function NewPitchPage({
     getAllowance({ userId: user.id }, 'pitch'),
     getWriterChoice(user.id),
   ]);
+  const here = `/pitches/new?role=${roleId}`;
   return (
     <StartStep
       role={{ id: role.id, title: role.title, companyName: role.companyName }}
@@ -49,10 +50,10 @@ export default async function NewPitchPage({
       canDraft={isPitchDraftingOn()}
       chosen={chosen}
       looksForPeople={isFinderOn()}
-      left={<LeftLine allowance={allowance} />}
+      left={<PassLine allowance={allowance} back={here} />}
       usedUp={
         allowance.isAllowed ? null : (
-          <LimitNote allowance={allowance} also="Your own AI can still write this one." />
+          <LimitNote allowance={allowance} owner={{ userId: user.id }} back={here} />
         )
       }
     />

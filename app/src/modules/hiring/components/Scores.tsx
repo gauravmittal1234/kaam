@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { Avatar, Icon } from '@/components/ui';
 import { SCORE_LABEL, SCORES, spreadOf, spreadText } from '../scorecard-rules';
 import type { Criterion, Scorecard, ScorecardDesk } from '../scorecards';
@@ -51,11 +52,14 @@ export function ScoresPart({
   roleId,
   candidateName,
   desk,
+  left,
 }: {
   applicationId: number;
   roleId: number;
   candidateName: string;
   desk: ScorecardDesk;
+  /** How many more roles can have one, where that is counted. */
+  left?: ReactNode;
 }) {
   const { criteria, own, othersIn } = desk;
   if (criteria.length === 0) {
@@ -68,6 +72,7 @@ export function ScoresPart({
           <li>Then you see where you agree, and where to talk.</li>
         </ol>
         <CriteriaButton roleId={roleId} criteria={[]} />
+        {left}
       </div>
     );
   }

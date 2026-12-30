@@ -1,0 +1,130 @@
+/* The pass, on the ground of the brand: a half round and a quarter round, as in the logo. */
+.card {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  min-height: 288px;
+  padding: 24px;
+  border-radius: 20px;
+  background: var(--ind);
+  color: #fff;
+  overflow: hidden;
+}
+.card::before,
+.card::after {
+  content: '';
+  position: absolute;
+  z-index: -1;
+}
+.card::before {
+  top: -40px;
+  left: -48px;
+  width: 72%;
+  height: 112px;
+  border-radius: 0 999px 999px 0;
+  background: var(--ind-deep);
+}
+.card::after {
+  right: 0;
+  bottom: 0;
+  width: 112px;
+  aspect-ratio: 1;
+  border-radius: 100% 0 0;
+  background: var(--mar);
+}
+.card[data-tone='free'] {
+  background: var(--ink);
+}
+.card[data-tone='free']::before {
+  background: #23264a;
+}
+.card[data-tone='free']::after {
+  background: var(--ind);
+}
+.card[data-tone='done'] {
+  background: var(--ink2);
+}
+.card[data-tone='done']::before {
+  background: var(--ink);
+}
+.card[data-tone='done']::after {
+  background: var(--mute);
+}
+.top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  min-height: 24px;
+}
+.label {
+  font: var(--t-label);
+  color: var(--ind-band);
+}
+.words {
+  display: grid;
+  gap: 6px;
+  margin-top: auto;
+}
+.words :is(h1, h2) {
+  font: 600 32px/40px var(--disp);
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+.words p {
+  max-width: 28ch;
+  font: var(--t-read);
+  font-size: 16px;
+  line-height: 24px;
+}
+/* Clear of the quarter round. */
+.foot {
+  padding-right: 104px;
+}
+.foot p {
+  color: var(--ind-band);
+}
+.days {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+}
+.days svg {
+  display: block;
+  width: 100%;
+  height: 20px;
+}
+.days rect {
+  fill: #fff;
+}
+.days rect[data-gone] {
+  fill: #fff;
+  opacity: 0.28;
+}
+.days figcaption {
+  display: flex;
+  gap: 6px;
+  font: var(--t-body);
+}
+.days figcaption span {
+  color: var(--ind-band);
+}
+@media (max-width: 640px) {
+  .card {
+    gap: 36px;
+    min-height: 248px;
+    padding: 20px;
+  }
+  .card::after {
+    width: 88px;
+  }
+  .foot {
+    padding-right: 84px;
+  }
+  .words :is(h1, h2) {
+    font-size: 28px;
+    line-height: 36px;
+  }
+}
