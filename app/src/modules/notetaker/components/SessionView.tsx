@@ -45,6 +45,7 @@ export function SessionView({ notes, facts }: { notes: NotesView; facts: AfterCa
   return (
     <Stack>
       <PageHeader
+        isRecord
         back={{ href: '/notetaker', label: 'Interview notes' }}
         title={titleOf(notes)}
         subtitle={[

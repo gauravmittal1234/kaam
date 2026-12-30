@@ -156,6 +156,7 @@ export function StartStep({
     <div className={styles.column}>
       <Stack>
         <PageHeader
+          isRecord
           title={`Pitch for ${role.title}`}
           subtitle={role.companyName}
           back={{ href: `/matches/${role.id}`, label: 'The job' }}
