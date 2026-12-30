@@ -1,7 +1,7 @@
 import { execFileSync } from 'node:child_process';
 import path from 'node:path';
 import { expect, test, type Page } from '@playwright/test';
-import { expectNoSidewaysScroll, signInAsNew, startPitchHere } from './helpers';
+import { expectNoSidewaysScroll, signInAsNew, startPitchHere, openMore } from './helpers';
 
 const APP_DIR = path.resolve(__dirname, '..');
 const JOB = 'Senior Product Manager, Checkout';
@@ -168,6 +168,7 @@ test('your search in one picture: made here, without a name until it is ticked',
   script('e2e-seed-matches', email);
   script('e2e-seed-funnel', email, '12', '4', '2', '0');
   await page.reload();
+  await openMore(page, 'More about your plan');
   await page.getByRole('button', { name: 'Make a picture' }).click();
   const picture = page.getByTestId('search-picture');
   await expect(picture).toHaveAttribute('aria-label', /^My job search, .*Sent 12, Heard back 4/);

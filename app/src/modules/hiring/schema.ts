@@ -108,6 +108,8 @@ export const postedRoles = pgTable('posted_roles', {
   experienceMaxYears: smallint('experience_max_years'),
   applyMethod: varchar('apply_method', { length: 10 }).$type<ApplyMethod>().notNull(),
   applyLink: varchar('apply_link', { length: 1000 }),
+  /** The company lets search engines list it: it then has a public page while it is open. */
+  mayBeListed: boolean('may_be_listed').notNull().default(false),
   createdAt: createdAt(),
   updatedAt: updatedAt(),
 });

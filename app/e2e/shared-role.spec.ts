@@ -110,6 +110,8 @@ test('a role is kept while it is written, asked about when its pay is far apart,
   const email = fictionalEmail('shared');
   await page.getByLabel('Email').fill(email);
   await page.getByRole('button', { name: 'Send code' }).click();
+  // The code is in the mailbox once the page asks for it, not before.
+  await expect(page.getByLabel('Code')).toBeVisible();
   await page.getByLabel('Code').fill(await readSignInCode(browser, base, email));
   await page.getByRole('button', { name: 'Sign in' }).click();
   await expect(page).toHaveURL(new RegExp(`${link}$`));
@@ -146,7 +148,7 @@ test('a role is kept while it is written, asked about when its pay is far apart,
     await stranger.goto(`/matches/${id}`);
     await expect(stranger).toHaveURL(new RegExp(`/sign-in\\?job=${id}$`));
     await expect(stranger).toHaveTitle(/^Sign in/);
-    await expect(stranger.getByRole('heading', { name: 'Sign in or join' })).toBeVisible();
+    await expect(stranger.getByRole('button', { name: 'Send code' })).toBeVisible();
     await expect(stranger.getByTestId('shared-job')).toHaveCount(0);
   }
   await stranger.context().close();

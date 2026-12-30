@@ -1485,20 +1485,35 @@
   .toWho > :last-child {
     display: grid;
   }
+  /* They are the next two lines of the same card. */
   .toRead {
-    flex: 1 0 100%;
-    flex-wrap: nowrap;
-  }
-  .toRead button {
-    flex: 1 1 auto;
-    min-width: 0;
-    min-height: 44px;
-    justify-content: center;
-    padding: 0 10px;
-    white-space: nowrap;
-  }
-  .toRead button > svg {
     display: none;
+  }
+  /* What else there is, as a list with a press for each. */
+  .more,
+  .more > div:first-child {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+  }
+  .more {
+    border: 1px solid var(--line);
+    border-radius: var(--r-lg);
+    background: var(--surface);
+    overflow: hidden;
+  }
+  .more button,
+  .more a {
+    justify-content: flex-start;
+    width: 100%;
+    min-height: 52px;
+    padding-inline: 16px;
+    border: 0;
+    border-radius: 0;
+    border-bottom: 1px solid var(--line);
+    background: none;
+    box-shadow: none;
+    font-size: 16px;
   }
   /* What is in the way needs its whole width. */
   .bar:is(:has([data-more]), :has(.barWarning)) {

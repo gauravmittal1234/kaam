@@ -1,9 +1,10 @@
 'use client';
 
-import { memo, useEffect, useRef, type HTMLAttributes } from 'react';
+import { createContext, memo, useContext, useEffect, useRef, type HTMLAttributes } from 'react';
 import type { ResumeDocument } from '../types';
 import type { WebLook } from '../web-resume/designs';
 import { enhance } from '../web-resume/enhance.js';
+import type { WebArt } from '../web-resume/read';
 import { WebResume } from '../web-resume/WebResume';
 import '../web-resume/brief.css';
 import '../web-resume/career.css';
@@ -13,6 +14,9 @@ import '../web-resume/profile.css';
 import '../web-resume/base.css';
 import { tour } from './tour';
 import styles from './web-editor.module.css';
+
+/** Their photo and the logos of their companies: the same on every screen of the editor. */
+export const PageArt = createContext<WebArt>({});
 
 /**
  * A screen with the page on it, made smaller to fit. The page itself is as wide as on a real
@@ -36,6 +40,7 @@ export function PageScreen({
 } & Pick<HTMLAttributes<HTMLDivElement>, 'role' | 'aria-label' | 'tabIndex'> & {
     'data-testid'?: string;
   }) {
+  const art = useContext(PageArt);
   const screen = useRef<HTMLDivElement>(null);
   const page = useRef<HTMLDivElement>(null);
   const played = useRef(onPlayed);
@@ -64,7 +69,7 @@ export function PageScreen({
   }, [look.design]);
 
   // The page's own script runs, as it does for a visitor. It holds on to the parts it was started with, so new words or a new look start anew.
-  const drawn = `${look.design}.${look.palette}.${on}.${JSON.stringify(document)}`;
+  const drawn = `${look.design}.${look.palette}.${on}.${JSON.stringify(document)}.${art.photo ?? ''}`;
   useEffect(() => {
     const root = page.current?.firstElementChild;
     if (!root) return;
@@ -78,13 +83,23 @@ export function PageScreen({
   return (
     <div ref={screen} className={styles.screen} data-on={on}>
       <div ref={page} className={styles.page} {...region}>
-        <Page key={drawn} document={document} look={look} />
+        <Page key={drawn} document={document} look={look} art={art} />
       </div>
     </div>
   );
 }
 
 /** Several of these stand side by side: each is drawn again only when what it shows changes. */
-const Page = memo(function Page({ document, look }: { document: ResumeDocument; look: WebLook }) {
-  return <WebResume document={document} look={look} foot={<span>Made with Rolish</span>} />;
+const Page = memo(function Page({
+  document,
+  look,
+  art,
+}: {
+  document: ResumeDocument;
+  look: WebLook;
+  art: WebArt;
+}) {
+  return (
+    <WebResume document={document} look={look} art={art} foot={<span>Made with Rolish</span>} />
+  );
 });

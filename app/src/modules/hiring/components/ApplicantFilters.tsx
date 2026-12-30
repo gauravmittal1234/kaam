@@ -121,9 +121,13 @@ export function ApplicantFilters({
       <div className={styles.bar}>
         <Search words={chosen.words} onSearch={(words) => go({ words })} />
         <div className={styles.facts}>{facts}</div>
-        <Button className={styles.more} aria-haspopup="dialog" onClick={() => setOpen(true)}>
-          <Icon name="sliders" size="sm" />
-          Filters
+        <Button
+          className={styles.more}
+          aria-haspopup="dialog"
+          aria-label="Search and filters"
+          onClick={() => setOpen(true)}
+        >
+          <Icon name="search" />
           {setCount > 0 ? <b>{setCount}</b> : null}
         </Button>
       </div>
@@ -141,7 +145,7 @@ export function ApplicantFilters({
         ) : null}
       </p>
       <Drawer
-        title="Filters and order"
+        title="Search and filters"
         isOpen={isOpen}
         onClose={() => setOpen(false)}
         actions={
@@ -159,7 +163,10 @@ export function ApplicantFilters({
           </>
         }
       >
-        <div className={styles.sheet}>{facts}</div>
+        <div className={styles.sheet}>
+          <Search words={chosen.words} onSearch={(words) => go({ words })} />
+          {facts}
+        </div>
       </Drawer>
     </div>
   );

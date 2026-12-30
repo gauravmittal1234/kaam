@@ -58,6 +58,29 @@ export async function getCompanyLogos(
   return new Map(rows.map(({ id, hash }) => [id, `/api/logos/${hash}`]));
 }
 
+/**
+ * For companies that are only a name, as in a resume. A logo is given when exactly one company
+ * bears the name, whatever the size of its letters: with two, nobody can say whose it is. The keys
+ * are the names as given, which are to be in small letters.
+ */
+export async function companyLogosByName(names: string[]): Promise<Record<string, string>> {
+  const wanted = [...new Set(names)].filter(Boolean).slice(0, 60);
+  if (wanted.length === 0) return {};
+  const name = sql<string>`lower(regexp_replace(btrim(${companies.name}), '\\s+', ' ', 'g'))`;
+  const rows = await getDb()
+    .select({ id: companies.id, name })
+    .from(companies)
+    .where(and(isNull(companies.deletedAt), COMPANY_IS_REVIEWED, inArray(name, wanted)));
+  const logos = await getCompanyLogos(rows.map((row) => row.id));
+  const isAlone = (key: string) => rows.filter((row) => row.name === key).length === 1;
+  return Object.fromEntries(
+    rows.flatMap((row) => {
+      const logo = logos.get(row.id);
+      return logo && isAlone(row.name) ? [[row.name, logo]] : [];
+    }),
+  );
+}
+
 /** The picture with this hash (WebP), while some company that has it may show it. */
 export async function loadLogoImage(hash: string): Promise<Uint8Array | null> {
   if (!/^[0-9a-f]{64}$/.test(hash)) return null;

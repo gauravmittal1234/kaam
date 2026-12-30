@@ -9,7 +9,12 @@ import { LengthFields, readDetails, TalkFields, TermFields, WhoFields } from './
 import { PersonCard } from './Parts';
 import { useRun } from './use-run';
 
-const STEPS = ['Who you are', 'What you talk about', 'How long', 'What you agree to'] as const;
+const STEPS = [
+  'Who you are',
+  'What you talk about',
+  'Length and price',
+  'What you agree to',
+] as const;
 const LAST = STEPS.length;
 /** The example: an evening of two long calls, every week. */
 const LONG = SESSION_KINDS[1];
@@ -75,7 +80,9 @@ export function BecomeInsider() {
                 week
               </span>
             </p>
-            <p>Planned payouts, at times you choose. Set up now, before booking opens.</p>
+            <p>
+              At the usual prices. You pick yours, and the times. Set up now, before booking opens.
+            </p>
             <Button variant="primary" onClick={() => goTo(1)}>
               Start
             </Button>

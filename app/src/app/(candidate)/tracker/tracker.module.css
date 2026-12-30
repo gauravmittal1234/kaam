@@ -40,6 +40,9 @@
   font-weight: 500;
   font-variant-numeric: tabular-nums;
 }
+.onPhone {
+  display: none;
+}
 .only {
   font: var(--t-meta);
   color: var(--mute);
@@ -223,14 +226,19 @@
   }
 }
 @media (max-width: 640px) {
-  .bar {
-    flex-direction: column;
-    align-items: stretch;
-    gap: 8px;
+  .onPhone {
+    display: inline-flex;
+  }
+  /* The list is what a phone is for; the board is behind "More". */
+  .bar > :first-child {
+    display: none;
+  }
+  .bar:not(:has(.stages)) {
+    display: none;
   }
   .stages {
-    margin-inline: -12px;
-    padding-inline: 12px;
+    margin-inline: calc(-1 * var(--gutter));
+    padding-inline: var(--gutter);
   }
   .row {
     grid-template-columns: auto minmax(0, 1fr);
@@ -238,18 +246,25 @@
     padding: 16px;
     align-items: start;
   }
+  .what p:first-of-type {
+    font: var(--t-body);
+  }
   .status {
     grid-column: 2;
     grid-row: auto;
-    margin-top: 4px;
+    margin-top: 6px;
   }
   .meter {
-    width: 100%;
+    display: none;
   }
-  .action {
-    grid-column: 1 / -1;
-    grid-row: auto;
-    justify-self: stretch;
-    margin-top: 8px;
+  /* The whole row is the press, and it opens on what is asked. When it went is said there too. */
+  .action,
+  .status[data-yours] > strong:not(:only-child),
+  .sent {
+    display: none;
+  }
+  .status[data-yours] p:first-of-type {
+    font: var(--t-label);
+    color: var(--mar-text);
   }
 }

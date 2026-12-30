@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
-import { Icon, PageHeader, Stack } from '@/components/ui';
+import { ButtonLink, Icon, PageHeader, Stack } from '@/components/ui';
 import { ShowPathAgain, ShowTipsAgain } from './GuideControls';
+import { tourHref } from '../tour/stops';
 import styles from './how.module.css';
 import { TryCandidate } from './TryCandidate';
 import { TryHiring } from './TryHiring';
@@ -184,8 +185,12 @@ export function HowItWorks({
         </section>
         <aside className={styles.again}>
           <h2>Want a hand as you go?</h2>
-          <p>Tips show one at a time, beside the button they are about.</p>
+          <p>
+            The tour goes through the app with you. Tips show one at a time, beside the button they
+            are about.
+          </p>
           <div className={styles.buttons}>
+            <ButtonLink href={tourHref(who)}>Take the tour</ButtonLink>
             <ShowTipsAgain />
             {isPathHidden ? <ShowPathAgain home={isCandidate ? '/home' : '/hiring'} /> : null}
           </div>

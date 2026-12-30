@@ -19,7 +19,7 @@ export type WebRole = (typeof WEB_ROLES)[number];
 export interface WebPalette {
   id: string;
   label: string;
-  /** Ground, main colour, second colour: what its swatch shows. The page's own are in its CSS. */
+  /** Paper, field and ink or accent: what its swatch shows. The page's own are in its CSS. */
   swatch: readonly [string, string, string];
 }
 
@@ -39,35 +39,35 @@ const palette = (id: string, label: string, ...swatch: [string, string, string])
 export const DESIGN: Record<WebDesign, DesignInfo> = {
   profile: {
     label: 'Profile',
-    note: 'For most people. Your name stays in sight while your work scrolls past.',
+    note: 'For most people. You first, in one large line, then your results and your work.',
     roles: ['product', 'tech', 'business', 'marketing', 'design', 'leadership', 'first_job'],
     palettes: [
-      palette('ink', 'Ink', '#ffffff', '#14161a', '#2f5fe0'),
-      palette('pine', 'Pine', '#ffffff', '#12211c', '#0e7a55'),
-      palette('clay', 'Clay', '#ffffff', '#241a16', '#b8431f'),
-      palette('night', 'Night', '#101216', '#f1f2f4', '#8fb1ff'),
+      palette('ink', 'Ink', '#ffffff', '#c9d7ee', '#2348c8'),
+      palette('pine', 'Pine', '#ffffff', '#0e3b2c', '#c7f06a'),
+      palette('clay', 'Clay', '#fffaf7', '#f3a683', '#2b120a'),
+      palette('night', 'Night', '#0e1118', '#161d2e', '#a9c1ff'),
     ],
   },
   career: {
     label: 'Career map',
-    note: 'For a career of three jobs or more. Your years on one line, and each opens.',
+    note: 'For a career of three jobs or more. Your years drawn to scale, and each job opens.',
     roles: ['leadership', 'tech', 'business', 'product'],
     palettes: [
-      palette('harbour', 'Harbour', '#ffffff', '#0f1d2b', '#0b6a8f'),
-      palette('violet', 'Violet', '#ffffff', '#1b1730', '#5b45d6'),
-      palette('moss', 'Moss', '#ffffff', '#1a2116', '#4a7020'),
-      palette('graphite', 'Graphite', '#ffffff', '#17181a', '#3d4147'),
+      palette('harbour', 'Harbour', '#ffffff', '#0a2536', '#8ee4ef'),
+      palette('violet', 'Violet', '#ebe6fb', '#ad9aec', '#35189c'),
+      palette('moss', 'Moss', '#e9f0cf', '#9dbb55', '#1f3a0c'),
+      palette('graphite', 'Graphite', '#121316', '#383b43', '#ffbd5c'),
     ],
   },
   cases: {
     label: 'Case by case',
-    note: 'For people with results to show. Each one opens into how you did it.',
+    note: 'For people with results to show. Each one is a chapter with one huge figure.',
     roles: ['product', 'marketing', 'design', 'business'],
     palettes: [
-      palette('signal', 'Signal', '#ffffff', '#15130f', '#d23c14'),
-      palette('cobalt', 'Cobalt', '#ffffff', '#10142a', '#2440d8'),
-      palette('leaf', 'Leaf', '#ffffff', '#111c16', '#12784a'),
-      palette('plum', 'Plum', '#ffffff', '#21131f', '#8a2a72'),
+      palette('signal', 'Signal', '#ffffff', '#ff5b37', '#1d0f0a'),
+      palette('cobalt', 'Cobalt', '#e3e9ff', '#2140e8', '#0a1030'),
+      palette('leaf', 'Leaf', '#d8f3e1', '#0c4130', '#7fe6ac'),
+      palette('plum', 'Plum', '#fde8f2', '#f8c6dd', '#3b0b2e'),
     ],
   },
   brief: {
@@ -75,21 +75,21 @@ export const DESIGN: Record<WebDesign, DesignInfo> = {
     note: 'For busy readers. One screen says it all, and unfolds to the full story.',
     roles: ['leadership', 'first_job', 'marketing', 'tech'],
     palettes: [
-      palette('sky', 'Sky', '#f3f7fb', '#10202e', '#1766b5'),
-      palette('sage', 'Sage', '#f3f7f3', '#14211a', '#28704a'),
-      palette('rose', 'Rose', '#fbf5f5', '#2a1619', '#b02f4c'),
-      palette('slate', 'Slate', '#f4f5f7', '#16191f', '#4a5468'),
+      palette('sky', 'Sky', '#ffffff', '#a9cff2', '#0b3f78'),
+      palette('sage', 'Sage', '#f9fcf4', '#c4d6b4', '#1d4a2c'),
+      palette('rose', 'Rose', '#fff7f8', '#a11d45', '#360a19'),
+      palette('slate', 'Slate', '#090b0f', '#2a2f39', '#7ce8cf'),
     ],
   },
   document: {
     label: 'Document',
-    note: 'For people who like it quiet. A resume set like a good book.',
+    note: 'For people who like it quiet. A resume typeset like a fine book.',
     roles: ['business', 'design', 'first_job', 'leadership'],
     palettes: [
-      palette('ink', 'Ink', '#ffffff', '#1a1a1a', '#1a1a1a'),
-      palette('navy', 'Navy', '#ffffff', '#17191f', '#1c3f77'),
-      palette('green', 'Green', '#ffffff', '#171c1a', '#14573f'),
-      palette('wine', 'Wine', '#ffffff', '#1e1719', '#7a2340'),
+      palette('ink', 'Ink', '#ffffff', '#e5e6ea', '#15171c'),
+      palette('navy', 'Navy', '#e6eef9', '#a6bcdf', '#0f2a5e'),
+      palette('green', 'Green', '#12352a', '#1e4437', '#f1d27a'),
+      palette('wine', 'Wine', '#fbebe8', '#e0a9ab', '#6d1027'),
     ],
   },
 };

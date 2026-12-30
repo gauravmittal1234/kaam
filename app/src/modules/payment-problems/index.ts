@@ -1,4 +1,4 @@
-import { first, inSqlTransaction, sqlPool } from '@/lib/db/tx';
+import { first, inSqlTransaction, sqlPool, type Sql } from '@/lib/db/tx';
 import { errors } from '@/lib/errors';
 import { listRefundsToSend, postRefundSent } from '@/modules/ledger';
 import type { StaffQueue } from '@/modules/staff';
@@ -14,7 +14,7 @@ export type PaymentProblemKind =
   | 'paid_no_pass'
   /** Money that is owed back did not go. */
   | 'refund_failed'
-  /** Money Rolish pays out did not go. Nothing writes this yet: see docs/PAYMENTS.md. */
+  /** Money Rolish pays an insider did not go. */
   | 'payout_failed';
 export type SettledHow = 'by_itself' | 'tried_again' | 'sent_by_hand' | 'nothing_owed';
 
@@ -112,13 +112,22 @@ export async function retryProblem(
 }
 
 /**
- * A person saw to it outside Rolish. A refund they sent by hand is written down as sent, or the
- * next run would send it a second time.
+ * A person saw to it outside Rolish. A refund or a payout they sent by hand is written down as
+ * sent, or it would go a second time.
  */
 export async function settleByHand(
   id: number,
   how: Extract<SettledHow, 'sent_by_hand' | 'nothing_owed'>,
-  { by, now = new Date() }: { by: string; now?: Date },
+  {
+    by,
+    markPayout,
+    now = new Date(),
+  }: {
+    by: string;
+    /** Writes a payout down as sent. It belongs to the module that made it. */
+    markPayout?: (tx: Sql, reference: string, now: Date) => Promise<void>;
+    now?: Date;
+  },
 ): Promise<void> {
   const problem = await getOpenProblem(id);
   if (!problem) throw errors.conflict('This is settled already.');
@@ -134,6 +143,10 @@ export async function settleByHand(
     await inSqlTransaction(async (tx) => {
       for (const refund of waiting) await postRefundSent(tx, refund, now);
     });
+  }
+  if (kind === 'payout_failed' && how === 'sent_by_hand') {
+    if (!markPayout) throw errors.conflict('This payout cannot be written down from here.');
+    await inSqlTransaction((tx) => markPayout(tx, reference, now));
   }
   await settleProblem(kind, reference, how, by, now);
 }

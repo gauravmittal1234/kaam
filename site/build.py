@@ -23,6 +23,8 @@ action is to sign in. Set these for a place other than a developer's machine:
                          turns "Invited? Sign in" into "Ask for an invite" on every page. The button
                          leads to /invite in the app, which needs the same setting. The site itself
                          still has no form. Without it no page offers a list that is not there.
+  JOB_PAGES_ENABLED=1    links to the pages about open jobs, which the app draws at /open-jobs and which
+                         need the same setting there. See docs/JOB_PAGES.md.
   ROLISH_PRICES_OPEN=0   takes the prices and the counts of app/src/modules/plans/plans.ts off the price
                          page and the pages that compare. They show without a setting.
   ROLISH_FOUNDING_OFFER=1
@@ -262,7 +264,22 @@ I = {
 def ic(n, c=''): return f'<svg class="ic {c}" viewBox="0 0 24 24" aria-hidden="true">{I[n]}</svg>'
 def day(iso): d = datetime.date.fromisoformat(iso); return f'{d.day} {d:%B %Y}'
 
-NAV = [('/', 'Job seekers'), ('/hiring.html', 'Hiring teams'), ('/trust.html', 'How it works'), ('/pricing.html', 'Pricing')]
+# ------------------------------------------------------------------ job pages: everything about them is here
+# The app draws them at /open-jobs (docs/JOB_PAGES.md) between the header and the footer of shell.html, which is
+# written at the end of this file. No link leads there while they are off.
+HAS_JOBS = os.environ.get('JOB_PAGES_ENABLED') == '1'
+JOB_NAV = [('/open-jobs', 'Open jobs')] if HAS_JOBS else []
+JOB_FOOT = '<a href="/open-jobs">Open jobs in India</a><a href="/open-jobs/report">Monthly hiring report</a>' if HAS_JOBS else ''
+JOB_LINE = '<a href="/open-jobs">See the jobs open in India today</a>, read from companies’ own job boards.<br>' if HAS_JOBS else ''
+JOB_HOME = '<div class="wrap jobs-l"><p class="quiet"><a href="/open-jobs">See the jobs open in India today</a>, by kind of work, city and company, read from the companies’ own job boards. No account needed.</p></div>' if HAS_JOBS else ''
+def job_shell():
+    page('/open-jobs/shell.html', '%TITLE%', '%DESC%', '<!--BODY-->')
+    with open(os.path.join(OUT, 'open-jobs/shell.html'), encoding='utf-8') as f: words = f.read()
+    words = re.sub(r'\n?<meta (?:property="og:|name="twitter:|name="robots")[^>]*>', '', words)
+    words = words.replace('</head>', '<!--HEAD--></head>', 1).replace('<a href="/open-jobs">Open jobs</a>', '<a href="/open-jobs" aria-current="true">Open jobs</a>')
+    write('open-jobs/shell.html', words.replace('Built in India.</span></p>', 'Built in India.</span><span>Jobs come from the companies’ own public postings.</span></p>'))
+
+NAV = [('/', 'Job seekers'), ('/hiring.html', 'Hiring teams'), *JOB_NAV, ('/trust.html', 'How it works'), ('/pricing.html', 'Pricing')]
 POLICY_PAGES = [('privacy', 'Privacy'), ('terms', 'Terms'), ('refunds', 'Refunds'), ('grievance', 'Complaints')]
 PUBLISHED = POLICY_PAGES if IS_FINAL else POLICY_PAGES[:1] if IS_PRIVACY_ONLY else []
 SIGN_IN = f'{API}/sign-in'
@@ -384,7 +401,7 @@ def page(address, title, desc, body, changed='', trail=(), schema=(), head='', s
   <div class="wrap">
     <div class="foot-g">
       <div class="foot-b"><a class="brand" href="/"><img src="/img/logo-white.svg" alt="Rolish home" width="120" height="26"></a><p class="big-only">Helps people in India apply for jobs with an idea, not just a resume.</p></div>
-      <div><h2>Rolish</h2><a href="/">Job seekers</a><a href="/hiring.html">Hiring teams</a><a href="/insiders.html">Insiders</a><a href="/pricing.html">Pricing</a></div>
+      <div><h2>Rolish</h2><a href="/">Job seekers</a><a href="/hiring.html">Hiring teams</a><a href="/insiders.html">Insiders</a><a href="/pricing.html">Pricing</a>{JOB_FOOT}</div>
       {resources}<div><h2>Trust</h2><a href="/trust.html">How it works</a><a href="/trust.html#data">Your data</a><a href="/start.html">{'Private testing' if IS_PRIVATE else 'Early access'}</a>{more}<a href="mailto:{esc(SUPPORT)}">{esc(SUPPORT)}</a></div>
     </div>
     <p class="legal"><span>© 2026 Rolish. Built in India.</span></p>
@@ -395,7 +412,7 @@ def page(address, title, desc, body, changed='', trail=(), schema=(), head='', s
 ''')
 
 # ------------------------------------------------------------------ layouts for content pages
-QUIET = '<p class="quiet">Rolish helps people in India apply for jobs with an idea, not just a resume. It is in private testing. <a href="/">See how it works</a><br>Found a wrong fact, or a question we did not answer? Write to ' + MAIL + '</p>'
+QUIET = '<p class="quiet">' + JOB_LINE + 'Rolish helps people in India apply for jobs with an idea, not just a resume. It is in private testing. <a href="/">See how it works</a><br>Found a wrong fact, or a question we did not answer? Write to ' + MAIL + '</p>'
 def with_contents(body):
     """Gives each h2 an address, and makes the list that stands beside the words."""
     heads = []
@@ -651,7 +668,7 @@ def home():
       'pr_q': PRACTICE[0]['q'], 'pr_len': PRACTICE[0]['say'], 'pr_needs': ''.join(f'<li><label><input type="checkbox" class="js-only"><span>{n}</span></label></li>' for n in PRACTICE[0]['needs']), 'also': rows(ALSO),
       'wave': wave(), 'switches': switches(), 'papers': looks('paper'), 'webs': looks('web'), 'rack': rack(), 'faq': questions(FAQ), **pay_now()}, sample)
     tool = part_tool('/tools/resume-checker/')
-    return words.replace('id="check"', f'id="check" data-tool="{tool}"') + ends()
+    return words.replace('id="check"', f'id="check" data-tool="{tool}"') + JOB_HOME + ends()
 def part_tool(address):
     """A tool of site/content used on another page: the address of its own script."""
     with open(CONTENT[address]['script'], encoding='utf-8') as f: words = marks.script(f.read())
@@ -983,9 +1000,11 @@ for name, label in POLICY_PAGES:
     if (name, label) in PUBLISHED or (IS_LOCAL and not IS_PRIVACY_ONLY): policy(name, label)
     else: remove(name + '.html')
 
+if HAS_JOBS: job_shell()
+else: remove('open-jobs/shell.html')
 # ------------------------------------------------------------------ search engines, and links that lead nowhere
 if SITE:
-    write('robots.txt', f'User-agent: *\nAllow: /\n\nSitemap: {SITE}/sitemap.xml\n')
+    write('robots.txt', f'User-agent: *\nAllow: /\n' + ('Disallow: /open-jobs/search\n' if HAS_JOBS else '') + f'\nSitemap: {SITE}/sitemap.xml\n' + (f'Sitemap: {SITE}/open-jobs/sitemap.xml\n' if HAS_JOBS else ''))
     write('sitemap.xml', '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
           + ''.join(f'  <url><loc>{esc(SITE + a)}</loc><lastmod>{d}</lastmod></url>\n' for a, d in LISTED.items()) + '</urlset>\n')
 else:
@@ -993,6 +1012,7 @@ else:
 for name in WRITTEN:
     with open(os.path.join(OUT, name), encoding='utf-8') as f: words = f.read()
     for link in set(re.findall(r'(?:href|src)="(/[^"]*|#[^"]+)"', words)):
+        if HAS_JOBS and link.startswith('/open-jobs'): continue  # drawn by the app
         to, _, part = link.partition('#'); to = to.partition('?')[0] or '/' + name
         file = os.path.join(OUT, to.lstrip('/') + ('index.html' if to.endswith('/') else ''))
         if not os.path.isfile(file): sys.exit(f'The site is not right. {name} links to {link}, and there is no such page.')

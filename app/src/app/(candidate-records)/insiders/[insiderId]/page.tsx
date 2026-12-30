@@ -102,6 +102,7 @@ export default async function InsiderPage({
             <BookingForm
               insiderId={insider.insiderId}
               slots={insider.slots}
+              prices={insider.prices}
               mode={mode}
               asked={asked}
             />
@@ -111,7 +112,7 @@ export default async function InsiderPage({
                 {kinds.map((kind) => (
                   <div key={kind.minutes}>
                     <dt>{kind.minutes} minutes, planned</dt>
-                    <dd>{formatPaise(kind.pricePaise)}</dd>
+                    <dd>{formatPaise(insider.prices[kind.minutes] ?? 0)}</dd>
                   </div>
                 ))}
               </dl>

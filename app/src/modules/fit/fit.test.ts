@@ -183,7 +183,9 @@ describe('the public page', () => {
     ]) {
       expect(said).not.toContain(secret);
     }
-    expect(Object.keys(found).sort()).toEqual(['casePath', 'hasFile', 'page']);
+    expect(Object.keys(found).sort()).toEqual(['casePath', 'hasFile', 'logos', 'page']);
+    // Only names already on the page have a logo beside them.
+    expect(found.logos).toEqual({});
     expect(Object.keys(found.page).sort()).toEqual(
       'asks companyName contact headline isShort name places roleTitle'.split(' '),
     );

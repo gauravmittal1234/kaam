@@ -24,7 +24,10 @@ import {
 } from '@/modules/hiring';
 import {
   adjustSession,
+  fixPayout,
   liftSuspension,
+  markPayoutSentByHand,
+  payInsiderNow,
   releaseHoldByStaff,
   resolveInsiderReport,
   settleSessionByStaff,
@@ -576,6 +579,23 @@ export async function allowPageAction(
   });
 }
 
+// --- paying insiders -----------------------------------------------------------------
+
+export async function payInsiderAction(
+  _previous: StaffFormState,
+  formData: FormData,
+): Promise<StaffFormState> {
+  return runDecision(z.object({ userId: id }), formData, {
+    needsConfirmation: true,
+    entry: ({ userId }) => ({
+      action: 'insider_payout.send',
+      subjectType: 'user',
+      subjectId: userId,
+    }),
+    work: ({ userId }, by) => payInsiderNow(userId, { by }),
+  });
+}
+
 // --- passes ------------------------------------------------------------------------
 
 const paise = z
@@ -594,7 +614,8 @@ export async function retryPaymentAction(
       subjectType: 'payment_problem',
       subjectId: problemId,
     }),
-    work: ({ problemId }, by) => retryProblem(problemId, { by, fixers: { pass: fixPassPayment } }),
+    work: ({ problemId }, by) =>
+      retryProblem(problemId, { by, fixers: { pass: fixPassPayment, payout: fixPayout } }),
   });
 }
 
@@ -618,7 +639,7 @@ export async function settlePaymentAction(
         detail: { how },
       }),
       work: async ({ problemId, how }, by) => {
-        await settleByHand(problemId, how, { by });
+        await settleByHand(problemId, how, { by, markPayout: markPayoutSentByHand });
         return 'It is off the list.';
       },
     },

@@ -9,6 +9,7 @@ import { toDocx } from './layout/to-docx';
 import { toText } from './layout/to-text';
 import { layoutPdf } from './pdf';
 import { makePhoto, readPhoto, savePhoto } from './photo';
+import { makeWebPhoto, type Crop } from './web-photo';
 import { loadSettings, loadSignInEmail, storeSettings } from './queries';
 import type { AimJob } from './review/types';
 import {
@@ -97,6 +98,15 @@ export async function saveResumePhoto(userId: number, picture: Uint8Array): Prom
 }
 export async function removeResumePhoto(userId: number): Promise<void> {
   await savePhoto(userId, null, toStore(await getResumeSettings(userId)));
+}
+
+/** The square for the page on the web. It is shown there once the person turns it on and publishes. */
+export async function saveWebPhoto(userId: number, picture: Uint8Array, crop: Crop): Promise<void> {
+  const settings = toStore(await getResumeSettings(userId));
+  await savePhoto(userId, await makeWebPhoto(picture, crop), settings, 'webPhotoKey');
+}
+export async function removeWebPhoto(userId: number): Promise<void> {
+  await savePhoto(userId, null, toStore(await getResumeSettings(userId)), 'webPhotoKey');
 }
 
 /** What the resume is made from, or null while there is no confirmed profile. */

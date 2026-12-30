@@ -1,0 +1,395 @@
+/* An insider's money: what is in the balance, how each payment is shared, and the statement. */
+
+/* ---- the balance, on the ground of the logo ---- */
+.field {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+  align-items: end;
+  gap: 32px;
+  padding: 36px 32px 32px;
+  border-radius: 28px;
+  background: var(--ind);
+  color: #fff;
+  overflow: hidden;
+}
+.field::before,
+.field::after {
+  content: '';
+  position: absolute;
+  z-index: -1;
+}
+.field::before {
+  inset: 0 44% 0 0;
+  border-radius: 0 999px 999px 0;
+  background: var(--ind-deep);
+}
+.field::after {
+  right: 0;
+  bottom: 0;
+  width: 220px;
+  aspect-ratio: 1;
+  border-radius: 100% 0 0;
+  background: var(--mar);
+}
+.sum h1 {
+  font: 600 24px/32px var(--disp);
+  letter-spacing: -0.015em;
+}
+.sum > b {
+  display: block;
+  margin-top: 40px;
+  font: 600 44px/56px var(--disp);
+  letter-spacing: -0.04em;
+  font-variant-numeric: tabular-nums;
+}
+.sum > p {
+  max-width: 40ch;
+  font: var(--t-read);
+  font-size: 16px;
+  line-height: 24px;
+}
+.sum > small {
+  display: block;
+  margin-top: 8px;
+  font: var(--t-meta);
+  color: var(--ind-band);
+}
+.where {
+  display: grid;
+  gap: 14px;
+  padding: 20px;
+  border-radius: 20px;
+  background: var(--surface);
+  color: var(--ink);
+}
+.where h2 {
+  font: var(--t-row);
+}
+.where > div:last-child {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.to {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.to > svg {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  padding: 11px;
+  border-radius: 14px;
+  background: var(--ink);
+  color: #ffcb4d;
+}
+.to b {
+  display: block;
+  font: 600 18px/24px var(--disp);
+  overflow-wrap: anywhere;
+}
+.to span {
+  color: var(--ink2);
+}
+
+/* ---- the form ---- */
+.form {
+  display: grid;
+  gap: 16px;
+}
+.kinds {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+  margin: 0;
+  padding: 4px;
+  border: 0;
+  border-radius: 14px;
+  background: var(--sunken);
+}
+.kinds label {
+  position: relative;
+}
+.kinds input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.kinds span {
+  display: grid;
+  place-items: center;
+  min-height: 44px;
+  border-radius: 10px;
+  font: var(--t-label);
+}
+.kinds input:checked + span {
+  background: var(--surface);
+  box-shadow: 0 0 0 1px var(--line2);
+}
+.kinds input:focus-visible + span {
+  outline: 2px solid var(--ind);
+  outline-offset: 2px;
+}
+.form > p {
+  color: var(--ink2);
+}
+.wrong {
+  color: var(--red);
+}
+
+/* ---- how a payment is shared ---- */
+.share {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr);
+  align-items: center;
+  gap: 24px 48px;
+  padding: 32px;
+  border-radius: 28px;
+  background: var(--ink);
+  color: #fff;
+}
+.share h2 {
+  font: 600 28px/36px var(--disp);
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+.share h2 + p {
+  margin-top: 8px;
+  color: var(--ind-band);
+}
+.share svg {
+  display: block;
+  width: 100%;
+  height: 56px;
+}
+.share rect[data-to='you'] {
+  fill: var(--mar);
+}
+.share rect[data-to='rolish'] {
+  fill: #b9bcf8;
+}
+.share rect[data-to='back'] {
+  fill: #fff;
+}
+.share dl {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 28px;
+  margin: 14px 0 0;
+}
+.share dt {
+  color: var(--ind-band);
+}
+.share dt::before {
+  content: '';
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  margin-right: 8px;
+  border-radius: 3px;
+  background: var(--mar);
+}
+.share [data-to='rolish'] dt::before {
+  background: #b9bcf8;
+}
+.share [data-to='back'] dt::before {
+  background: #fff;
+}
+.share dd {
+  margin: 0;
+  font: 600 20px/28px var(--disp);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---- the statement ---- */
+.statement {
+  padding: 28px 32px;
+  border: 1px solid var(--line);
+  border-radius: 28px;
+  background: var(--surface);
+}
+.statement > header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.statement h2 {
+  font: 600 24px/32px var(--disp);
+  letter-spacing: -0.015em;
+}
+.months {
+  display: flex;
+  gap: 8px;
+  margin-top: 12px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.months a {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  min-height: 36px;
+  padding: 0 14px;
+  border: 1px solid var(--line2);
+  border-radius: var(--r-full);
+  font: var(--t-label);
+  color: var(--ink);
+}
+.months a[aria-current] {
+  border-color: var(--ink);
+  background: var(--ink);
+  color: #fff;
+}
+.lines {
+  list-style: none;
+  margin: 16px 0 0;
+  padding: 0;
+}
+.lines li {
+  display: grid;
+  grid-template-columns: 92px minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: 4px 20px;
+  padding: 14px 0;
+  border-top: 1px solid var(--line);
+}
+.lines time {
+  color: var(--mute);
+}
+.lines .when {
+  display: none;
+}
+.lines b {
+  display: block;
+  font: var(--t-row);
+}
+.lines p {
+  color: var(--ink2);
+}
+.lines a {
+  color: var(--ink);
+}
+.lines a:hover {
+  color: var(--ind);
+  text-decoration: underline;
+}
+.lines data {
+  font: 600 18px/24px var(--disp);
+  font-variant-numeric: tabular-nums;
+}
+.lines [data-end] {
+  border-top-color: var(--ink);
+}
+.lines [data-plain] b {
+  font: var(--t-body);
+}
+.lines data[data-up] {
+  color: var(--green);
+}
+.empty {
+  margin-top: 12px;
+  color: var(--ink2);
+}
+.note {
+  margin-top: 16px;
+  font: var(--t-meta);
+  color: var(--mute);
+}
+
+@media (max-width: 860px) {
+  .field {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 24px;
+    padding: 20px 12px 12px;
+    border-radius: 24px;
+  }
+  .field::before {
+    display: none;
+  }
+  .sum {
+    position: relative;
+  }
+  .sum::before {
+    content: '';
+    position: absolute;
+    z-index: -1;
+    inset: -20px 4px -12px -12px;
+    border-radius: 0 999px 999px 0;
+    background: var(--ind-deep);
+  }
+  .field::after {
+    width: 160px;
+  }
+  .sum {
+    padding: 0 44px 0 8px;
+  }
+  .sum h1 {
+    font-size: 20px;
+    line-height: 28px;
+  }
+  .sum > b {
+    margin-top: 12px;
+  }
+  .where {
+    padding: 16px;
+  }
+  .share {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+    padding: 20px 16px;
+    border-radius: 24px;
+  }
+  .share h2 {
+    font-size: 20px;
+    line-height: 28px;
+  }
+  .share svg {
+    height: 40px;
+  }
+  .statement {
+    padding: 20px 16px;
+    border-radius: 24px;
+  }
+  .statement h2 {
+    font-size: 20px;
+    line-height: 28px;
+  }
+  .lines li {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .lines li {
+    padding: 11px 0;
+  }
+  .lines time {
+    display: none;
+  }
+  .lines .when {
+    display: inline;
+  }
+}
+/* On paper only the statement is left. */
+@media print {
+  :global(body:has([data-testid='statement'])) :global(nav),
+  :global(body:has([data-testid='statement'])) :global(header):not(.statement header),
+  .field,
+  .share {
+    display: none;
+  }
+  .statement {
+    border: 0;
+    padding: 0;
+  }
+  .statement button,
+  .months {
+    display: none;
+  }
+}

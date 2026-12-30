@@ -3,7 +3,7 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { chromium, expect, type BrowserContext, type Page } from '@playwright/test';
-import { fictionalEmail, readSignInCode, requestCode } from '../e2e/helpers';
+import { closeTour, fictionalEmail, readSignInCode, requestCode } from '../e2e/helpers';
 
 const APP_DIR = path.resolve(__dirname, '..');
 const EXTENSION = path.resolve(APP_DIR, '../extension');
@@ -65,6 +65,7 @@ export async function startPanel(baseURL: string, pages: SitePage[]): Promise<Pa
   await browser.close();
   await app.getByRole('button', { name: 'Sign in' }).click();
   await expect(app).toHaveURL(/\/home$/);
+  await closeTour(app);
   const panel = await context.newPage();
   await panel.goto(`chrome-extension://${new URL((await worker()).url()).host}/panel.html`);
   const site = await context.newPage();

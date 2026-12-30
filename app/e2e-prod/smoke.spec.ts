@@ -375,3 +375,26 @@ test('a production server refuses to start with development adapters, or without
   }
   expect(exitCode).toBe(1);
 });
+
+test('the guided tour finds its place under the production policy', async ({ page }) => {
+  const problems = await watchForProblems(page);
+  const email = fictionalEmail('prod.tour');
+  await page.goto('/sign-in');
+  await page.getByLabel('Email').fill(email);
+  await page.getByRole('button', { name: 'Send code' }).click();
+  await page.getByLabel('Code').fill(await readCodeFromRelay(email));
+  await page.getByRole('button', { name: 'Sign in' }).click();
+  await expect(page).toHaveURL(/\/home$/);
+  const tour = page.getByTestId('tour');
+  await tour.getByRole('button', { name: 'Show me around' }).click();
+  await expect(tour).toHaveAttribute('data-stop', 'jobs');
+  const tab = (await page.locator('nav[aria-label="Main"] a[href="/matches"]').boundingBox())!;
+  const light = tour.locator('div[class*="light"]');
+  await expect
+    .poll(async () => Math.round((await light.boundingBox())!.x))
+    .toBe(Math.round(tab.x - 8));
+  await tour.getByRole('button', { name: 'Next' }).click();
+  await expect(tour).toHaveAttribute('data-stop', 'why');
+  await page.waitForLoadState('networkidle');
+  expect(problems).toEqual([]);
+});

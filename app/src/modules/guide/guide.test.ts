@@ -12,6 +12,7 @@ import { captureNotices, codeIn, loadUser } from '@/test/hiring';
 import { sendPitch, setUpOutreachWorld } from '@/test/outreach';
 import { createTestUser } from '@/test/users';
 import {
+  beginTour,
   candidateFactsOf,
   closeTip,
   finishPath,
@@ -140,11 +141,14 @@ it('erases what they said about the guide with the account', async () => {
   const stays = await createTestUser('stays');
   await closeTip(userId, 'job-pitch');
   await closeTip(stays, 'job-pitch');
+  for (const id of [userId, stays]) await beginTour({ id, kind: 'candidate' });
   const user = await loadUser(userId);
   const notices = captureNotices();
   await requestDeletionCode(user, { now: new Date() });
   await deleteAccount(user, codeIn(notices.at(-1)), { now: new Date() });
   await eraseClosedAccount(userId);
   const { rows } = await getPool().query('SELECT user_id FROM guide_marks');
-  expect(rows).toEqual([{ user_id: stays }]);
+  expect(new Set(rows.map((row) => row.user_id))).toEqual(new Set([stays]));
+  const tours = await getPool().query('SELECT user_id FROM guide_tours');
+  expect(tours.rows).toEqual([{ user_id: stays }]);
 });

@@ -37,7 +37,7 @@ test('Account gives a person a copy of their own data, and says what is not in i
 }) => {
   const email = await signInAsNew(page, browser, baseURL!, 'keeps');
   await page.goto('/account');
-  await expect(page.getByRole('heading', { name: 'What Rolish holds about you' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Who can see what' })).toBeVisible();
   await expectNoSidewaysScroll(page);
   const [file] = await Promise.all([
     page.waitForEvent('download'),

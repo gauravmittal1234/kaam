@@ -46,6 +46,8 @@ const MAY_IMPORT = [
   'app/(candidate-records)/pitches/[pitchId]/page.tsx',
   // An application that went to a shared inbox: who they know there, to write to next.
   'app/(candidate-records)/tracker/[pitchId]/page.tsx',
+  // What Rolish holds about you: a count of the caller's own connections, on their own account.
+  'app/(candidate)/account/holds.ts',
   'app/actions/network.ts',
   'app/api/network/',
   // The side panel beside LinkedIn: the candidate's own browser, connected by the candidate.

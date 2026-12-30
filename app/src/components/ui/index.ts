@@ -43,6 +43,8 @@ export { DocumentView, type RailItem } from './DocumentView';
 export { StepView } from './StepView';
 export { ActionBar } from './ActionBar';
 export { Segmented } from './Segmented';
+export { Fold } from './Fold';
+export { Tucked } from './Tucked';
 export { Bars, ProgressRing, ProgressStrip, RangeBar, Sparkline, type ChartTone } from './Charts';
 export { Enter, SuccessMark, useReorder } from './Motion';
 export { StatusPage, type StatusPageProps } from './StatusPage';

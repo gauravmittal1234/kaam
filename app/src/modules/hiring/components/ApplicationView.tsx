@@ -213,8 +213,12 @@ export function ApplicationView({
             <DotLine
               className={styles.quiet}
               items={[
-                `Applied for ${application.roleTitle}`,
-                SOURCE_TEXT[application.source],
+                <span key="role" className={styles.wide}>
+                  Applied for {application.roleTitle}
+                </span>,
+                <span key="source" className={styles.wide}>
+                  {SOURCE_TEXT[application.source]}
+                </span>,
                 <time key="day" dateTime={application.receivedAt.toISOString()}>
                   {formatDayTime(application.receivedAt)}
                 </time>,
@@ -235,6 +239,7 @@ export function ApplicationView({
           </Badge>
           <p data-testid="next-move" data-yours={move.isYours || undefined}>
             {move.text}
+            {words ? <span className={styles.toldPhone}>{words}</span> : null}
           </p>
           <StageMover applicationId={applicationId} candidateName={candidateName} current={stage} />
         </div>
@@ -281,7 +286,7 @@ export function ApplicationView({
           <Backed application={application} />
         </div>
       </div>
-      <ActionBar isPhoneOnly note={words} data-testid="action-bar">
+      <ActionBar isPhoneOnly data-testid="action-bar">
         {decide}
       </ActionBar>
     </Stack>

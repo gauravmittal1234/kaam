@@ -9,6 +9,7 @@ import {
   readSignInCode,
   requestCode,
   signInAsNew,
+  openMore,
 } from './helpers';
 
 function runScript(...args: string[]): void {
@@ -118,6 +119,7 @@ test('a resume is set up, downloaded, and put on the web and taken down', async 
   // The three files, under the person's name, with what is on screen. A change made just
   // before the press is in them.
   await page.getByLabel('Phone').fill('+91 98765 43210');
+  await openMore(page, 'Other kinds of file');
   const text = await downloaded(page, page.getByRole('button', { name: 'Plain text' }));
   expect(text.name).toBe('Asha Sample - Resume.txt');
   expect(text.bytes.toString()).toContain('+91 98765 43210');
@@ -125,6 +127,7 @@ test('a resume is set up, downloaded, and put on the web and taken down', async 
   const pdf = await downloaded(page, page.getByRole('button', { name: 'Download PDF' }));
   expect(pdf.name).toBe('Asha Sample - Resume.pdf');
   expect(pdf.bytes.subarray(0, 5).toString()).toBe('%PDF-');
+  await openMore(page, 'Other kinds of file');
   const word = await downloaded(page, page.getByRole('button', { name: 'Word' }));
   expect(word.name).toBe('Asha Sample - Resume.docx');
   expect(listZip(word.bytes)?.map((file) => file.name)).toContain('word/document.xml');
@@ -186,7 +189,7 @@ test('a resume is set up, downloaded, and put on the web and taken down', async 
   await expect(outside.getByRole('heading', { name: 'Education' })).toHaveCount(0);
   expect(await visitor.cookies()).toEqual([]);
   await expectNoSidewaysScroll(outside);
-  const file = await downloaded(outside, outside.getByRole('link', { name: 'Download PDF' }));
+  const file = await downloaded(outside, outside.getByRole('link', { name: /PDF$/ }).first());
   expect(file.name).toBe('Asha Sample - Resume.pdf');
 
   // A later change waits until the page is updated.

@@ -12,6 +12,7 @@ import {
   Popover,
   Stack,
   type IconName,
+  Tucked,
 } from '@/components/ui';
 import { writeDay } from '@/lib/india-time';
 import { SELF_SENT_TEXT } from '@/modules/pitch/types';
@@ -861,41 +862,45 @@ export function TrackerDetail({
             </p>
           </div>
           <div className={own.actions}>
-            {inDrawer.length > 0 ? (
-              <DrawerButton
-                title={drawerName}
-                label={
-                  <>
-                    <Icon
-                      name={
-                        inDrawer[0] === 'pay'
-                          ? 'rupee'
-                          : inDrawer[0] === 'files'
-                            ? 'file'
-                            : 'people'
-                      }
-                      size="sm"
-                    />
-                    {drawerName}
-                  </>
-                }
-              >
-                <div className={own.parts}>
-                  {sent && view.first ? <People view={view} first={view.first} /> : null}
-                  {sent || (view.selfSent && view.hasPitch) ? <Files view={view} /> : null}
-                  {aside}
-                </div>
-              </DrawerButton>
-            ) : null}
-            {sent ? (
-              <ButtonLink href={`/messages/${view.pitchId}`}>
-                <Icon name="chat" size="sm" />
-                Messages
-                {/* A number here reads as something new. */}
-                {view.needsAnswer ? <span className="visually-hidden">, one to answer</span> : null}
-              </ButtonLink>
-            ) : null}
-            {add}
+            <Tucked label="More about this application">
+              {inDrawer.length > 0 ? (
+                <DrawerButton
+                  title={drawerName}
+                  label={
+                    <>
+                      <Icon
+                        name={
+                          inDrawer[0] === 'pay'
+                            ? 'rupee'
+                            : inDrawer[0] === 'files'
+                              ? 'file'
+                              : 'people'
+                        }
+                        size="sm"
+                      />
+                      {drawerName}
+                    </>
+                  }
+                >
+                  <div className={own.parts}>
+                    {sent && view.first ? <People view={view} first={view.first} /> : null}
+                    {sent || (view.selfSent && view.hasPitch) ? <Files view={view} /> : null}
+                    {aside}
+                  </div>
+                </DrawerButton>
+              ) : null}
+              {sent ? (
+                <ButtonLink href={`/messages/${view.pitchId}`}>
+                  <Icon name="chat" size="sm" />
+                  Messages
+                  {/* A number here reads as something new. */}
+                  {view.needsAnswer ? (
+                    <span className="visually-hidden">, one to answer</span>
+                  ) : null}
+                </ButtonLink>
+              ) : null}
+              {add}
+            </Tucked>
           </div>
         </div>
       </div>

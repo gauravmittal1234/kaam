@@ -1,3 +1,5 @@
+import { execFileSync } from 'node:child_process';
+import path from 'node:path';
 import { expect, type Browser, type Page } from '@playwright/test';
 import { Pool } from 'pg';
 
@@ -61,7 +63,21 @@ export async function expectNoSidewaysScroll(page: Page): Promise<void> {
   expect(overflow).toBeLessThanOrEqual(0);
 }
 
-/** Sign in as a brand-new fictional person and wait for their home screen. */
+/**
+ * The guided tour is offered to everybody new. Tests about something else answer "Not now", as a
+ * person would, and go on once the server knows.
+ */
+export async function closeTour(page: Page): Promise<void> {
+  const tour = page.getByTestId('tour');
+  const notNow = tour.getByRole('button', { name: 'Not now' });
+  await expect(notNow).toBeVisible();
+  const kept = page.waitForResponse((response) => response.request().method() === 'POST');
+  await notNow.click();
+  await kept;
+  await expect(tour).toHaveCount(0);
+}
+
+/** Sign in as a brand-new fictional person, close the tour and wait for their home screen. */
 export async function signInAsNew(
   page: Page,
   browser: Browser,
@@ -74,7 +90,24 @@ export async function signInAsNew(
   await page.getByLabel('Code').fill(await readSignInCode(browser, baseURL, email));
   await page.getByRole('button', { name: 'Sign in' }).click();
   await expect(page).toHaveURL(kind === 'candidate' ? /\/home$/ : /\/hiring$/);
+  await closeTour(page);
   return email;
+}
+
+/** Give a signed-in test person the sample profile, preferences and matches. */
+export function seedMatches(email: string): void {
+  execFileSync('npx', ['tsx', 'scripts/e2e-seed-matches.ts', email], {
+    cwd: path.resolve(__dirname, '..'),
+    env: {
+      ...process.env,
+      DATABASE_URL: process.env.TEST_DATABASE_URL ?? 'postgres://localhost/kaam_test',
+      LLM_ADAPTER: 'fake',
+      FAKE_LLM_FIXTURES: './e2e/fixtures/llm.json',
+      LOG_LEVEL: 'error',
+    },
+    stdio: 'pipe',
+    timeout: 60_000,
+  });
 }
 
 /** The number of a company, by its name, in the test database only. */
@@ -105,6 +138,14 @@ export async function closePostedRoles(): Promise<void> {
   } finally {
     await pool.end();
   }
+}
+
+/** Where what else a page offers is behind one button. */
+export const isPhone = (page: Page): boolean => (page.viewportSize()?.width ?? 0) <= 640;
+
+/** On a phone, open the button that holds what else the page offers. Elsewhere it is in view. */
+export async function openMore(page: Page, name: string): Promise<void> {
+  if (isPhone(page)) await page.getByRole('button', { name, exact: true }).click();
 }
 
 /**

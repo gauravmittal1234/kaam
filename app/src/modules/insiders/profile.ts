@@ -23,6 +23,7 @@ import {
   ABOUT_MAX,
   INSIDER_TERMS,
   INSIDER_TERMS_VERSION,
+  kindFor,
   LANGUAGES,
   MAX_CHANGES,
   MAX_WEEKLY_WINDOWS,
@@ -31,6 +32,7 @@ import {
   TOPICS,
   type InsiderTerm,
   type Language,
+  type Prices,
   type SessionMinutes,
   type Topic,
 } from './constants';
@@ -41,6 +43,7 @@ import {
   loadCompanyRow,
   loadHours,
   loadProfileOf,
+  pricesOf,
   replaceHours,
   saveProfileRow,
   setPausedRow,
@@ -84,6 +87,8 @@ const profileSchema = z.object({
     SESSION_KINDS.map((kind) => kind.minutes),
     'Pick at least one session length.',
   ),
+  /** By length. A length without one gets the usual price. */
+  prices: z.record(z.string(), z.number()).default({}),
   terms: z.partialRecord(
     z.enum(Object.keys(INSIDER_TERMS) as [InsiderTerm, ...InsiderTerm[]]),
     z.boolean(),
@@ -98,14 +103,26 @@ export async function saveInsiderProfile(
   { now = new Date() }: At = {},
 ): Promise<void> {
   await assertCandidate(userId);
-  const { terms, ...values } = parseInput(profileSchema, input);
+  const { terms, prices, ...values } = parseInput(profileSchema, input);
   const isAgreed = Object.keys(INSIDER_TERMS).every((term) => terms[term as InsiderTerm] === true);
   if (!isAgreed) {
     throw errors.validation('Read and tick each statement. All of them are needed.');
   }
+  const pricesPaise = values.sessionMinutes.map((minutes) => {
+    const kind = kindFor(minutes);
+    const price = prices[minutes] ?? kind?.pricePaise;
+    if (!price || !kind?.prices.some((one) => one === price)) {
+      throw errors.validation('Pick one of the prices shown for each length.');
+    }
+    return price;
+  });
   await inSqlTransaction(async (tx) => {
     await lockKey(tx, lockInsider(userId));
-    await saveProfileRow(tx, { userId, ...values, termsVersion: INSIDER_TERMS_VERSION }, now);
+    await saveProfileRow(
+      tx,
+      { userId, ...values, pricesPaise, termsVersion: INSIDER_TERMS_VERSION },
+      now,
+    );
   });
   await recordAudit({
     actorUserId: userId,
@@ -288,6 +305,7 @@ export interface OwnInsider {
   topics: Topic[];
   languages: Language[];
   sessionMinutes: SessionMinutes[];
+  prices: Prices;
   hasCurrentTerms: boolean;
   companyName: string | null;
   /** When the check of the work email runs out. Null when there is none that counts. */
@@ -333,6 +351,7 @@ export async function getOwnInsider(
     topics: own.topics,
     languages: own.languages,
     sessionMinutes: own.sessionMinutes,
+    prices: pricesOf(own),
     hasCurrentTerms: own.termsVersion === INSIDER_TERMS_VERSION,
     companyName: own.companyName,
     checkEndsAt: isChecked ? checkEndOf(checkedAt) : null,

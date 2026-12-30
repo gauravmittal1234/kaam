@@ -1,5 +1,11 @@
 import { closeDb, getPool } from '@/lib/db';
-import { askToMove, sayAbsent, settleSessionByStaff } from '@/modules/insiders';
+import {
+  askToMove,
+  listOwed,
+  payInsiderNow,
+  sayAbsent,
+  settleSessionByStaff,
+} from '@/modules/insiders';
 import { seed } from './seed-data';
 
 /**
@@ -11,6 +17,8 @@ import { seed } from './seed-data';
  *   tsx scripts/e2e-insiders.ts asks-to-move <session id>      what its insider would press
  *   tsx scripts/e2e-insiders.ts says-absent <session id>
  *   tsx scripts/e2e-insiders.ts took-place <session id>        what staff decide
+ *   tsx scripts/e2e-insiders.ts pay-out                        payout details are a day old,
+ *                                                              and staff send what is owed
  *
  * Refuses to run against any database whose name does not end in `_test`.
  */
@@ -39,8 +47,17 @@ async function main(): Promise<void> {
       await settleSessionByStaff(Number(id), 'completed', { by: 'Browser test' });
       return;
     }
+    if (command === 'pay-out') {
+      await getPool().query(
+        `UPDATE insider_payout_details SET changed_at = changed_at - interval '2 days', updated_at = now()`,
+      );
+      for (const { userId, block } of await listOwed()) {
+        if (block === 'ready') await payInsiderNow(userId, { by: 'Browser test' });
+      }
+      return;
+    }
     if (command !== 'start')
-      throw new Error('Pass people, start, asks-to-move, says-absent or took-place.');
+      throw new Error('Pass people, start, asks-to-move, says-absent, took-place or pay-out.');
     const { rowCount } = await getPool().query(
       `UPDATE insider_sessions
        SET starts_at = now() + make_interval(mins => $2::int),

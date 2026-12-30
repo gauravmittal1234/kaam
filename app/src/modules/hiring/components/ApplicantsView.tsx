@@ -20,6 +20,7 @@ import {
   Tabs,
   TipSlot,
   shortWhen,
+  Tucked,
 } from '@/components/ui';
 import { sharedText, sharedTextInFull } from '@/lib/shared-facts';
 import type { ApplicationDetail } from '../applications';
@@ -105,10 +106,10 @@ export function ApplicantsView({
     );
   }
   const toolbar = (
-    <>
-      <div className={styles.bar}>
-        <h1>Applicants</h1>
-        <div className={styles.tools}>
+    <div className={styles.bar}>
+      <h1>Applicants</h1>
+      <div className={styles.tools}>
+        <div className={styles.choose}>
           {list.roles.length > 1 || place.roleId !== null ? (
             <RoleFilter roles={list.roles} place={place} />
           ) : null}
@@ -121,6 +122,8 @@ export function ApplicantsView({
               }))}
             />
           ) : null}
+        </div>
+        <Tucked label="More about applicants">
           <CompareButton
             people={list.items.map((item) => ({
               applicationId: item.applicationId,
@@ -150,7 +153,7 @@ export function ApplicantsView({
               ]}
             />
           </div>
-        </div>
+        </Tucked>
       </div>
       {place.view === 'list' ? <StageTabs list={list} place={place} /> : null}
       {list.everyone >= NARROW_FROM ||
@@ -164,7 +167,7 @@ export function ApplicantsView({
           everyone={list.everyone}
         />
       ) : null}
-    </>
+    </div>
   );
   if (place.view === 'board') {
     return (

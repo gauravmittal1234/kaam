@@ -58,6 +58,9 @@
   gap: 8px;
   max-width: 400px;
 }
+.toldPhone {
+  display: none;
+}
 .told {
   font: var(--t-meta);
   color: var(--mute);
@@ -319,6 +322,16 @@
   }
   .all {
     padding: 14px var(--pad);
+  }
+  /* The bar at the top names the role. */
+  .quiet :has(> .wide) {
+    display: none;
+  }
+  .toldPhone {
+    display: block;
+    margin-top: 4px;
+    font: var(--t-meta);
+    color: var(--mute);
   }
   .who > :first-child {
     width: 44px;

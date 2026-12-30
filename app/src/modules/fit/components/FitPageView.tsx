@@ -3,23 +3,38 @@
 import {
   useCallback,
   useEffect,
-  useLayoutEffect,
   useMemo,
   useRef,
   useState,
   useSyncExternalStore,
   type KeyboardEvent,
-  type MouseEvent,
 } from 'react';
-import { answeredBy, countLine, strongest, workSoFar } from '../build';
+import {
+  asked,
+  CompanyMark,
+  Drawn,
+  Figure,
+  Icon,
+  iconOf,
+  mainContact,
+  Person,
+  Reach,
+  waysOf,
+} from '@/modules/resumes/web-resume/parts';
+import {
+  capital,
+  companyKey,
+  cutFigure,
+  nameOf as readName,
+  shownOf,
+} from '@/modules/resumes/web-resume/read';
+import { answeredBy, countLine, largest, moreWork, workSoFar } from '../build';
 import type { Answer, FitAsk, FitPage, FitPlace } from '../types';
 import styles from './fit-page.module.css';
 
 /** What is chosen: a thing asked for, or a place in the person's history. Never both. */
 export type Pick = { ask: number } | { place: number } | null;
 
-const useIsoEffect = typeof window === 'undefined' ? useEffect : useLayoutEffect;
-const SHOWN_FOR_MS = 1800;
 const never = () => () => {};
 /** False on the server and without script, where everything has to stand on its own. */
 const useIsReady = () =>
@@ -29,20 +44,21 @@ const useIsReady = () =>
     () => false,
   );
 
-const isBare = (ask: FitAsk) => ask.answer === 'gap' && !ask.note;
-const firstOf = (name: string) => name.trim().split(/\s+/)[0] ?? name;
 const nameOf = (place: FitPlace) =>
   place.kind === 'job' || place.kind === 'study' ? (place.org ?? place.title) : place.title;
 const underOf = (place: FitPlace) =>
   place.kind === 'project' ? (place.dates ?? 'Project') : (place.dates ?? null);
+const lineOf = (text: string) => ({ id: '', text, figure: cutFigure(text), shows: [] });
 
 /**
- * One job's requirements beside the work that answers them. The two halves share a rail: choose a
- * requirement and it runs up to the place in the person's history where that was done; choose a
- * place and it runs down to everything it answers. Every word stands without it, in print too.
+ * One job's requirements, each beside the work that answers it. The three that say most stand large
+ * with their numbers drawn, the others are a row each that opens, and what is not there yet is said
+ * at the end. Choosing a place in the person's history leaves lit what was shown there. Every word
+ * can be read without the script, and on paper.
  */
 export function FitPageView({
   page,
+  logos = {},
   casePath = null,
   filePath = null,
   picked: chosen,
@@ -50,6 +66,8 @@ export function FitPageView({
   isPreview,
 }: {
   page: FitPage;
+  /** By the name of the company, as `companyKey` writes it. */
+  logos?: Readonly<Record<string, string>>;
   casePath?: string | null;
   filePath?: string | null;
   /** The editor holds what is chosen itself. */
@@ -58,6 +76,7 @@ export function FitPageView({
   isPreview?: boolean;
 }) {
   const [own, setOwn] = useState<Pick>(null);
+  const [opened, setOpened] = useState<ReadonlySet<number>>(new Set());
   const [under, setUnder] = useState<Pick>(null);
   const isReady = useIsReady();
   const picked = chosen === undefined ? own : chosen;
@@ -76,33 +95,6 @@ export function FitPageView({
   }, [lit, page]);
 
   const section = useRef<HTMLElement>(null);
-  useThread(section, litAsks, litPlaces, page);
-
-  // Once, as it comes into view, the place that answers most shows what the rail is for.
-  const most = answers.places.reduce(
-    (best, asks, index) => (asks.length > (answers.places[best]?.length ?? 0) ? index : best),
-    0,
-  );
-  const hasMost = (answers.places[most]?.length ?? 0) > 1;
-  useEffect(() => {
-    const rows = section.current?.querySelector('[data-rows]');
-    if (!rows || isPreview || !hasMost || smooth() === 'auto') return;
-    let timer: ReturnType<typeof setTimeout>;
-    const watch = new IntersectionObserver(
-      ([entry]) => {
-        if (!entry?.isIntersecting) return;
-        watch.disconnect();
-        setUnder({ place: most });
-        timer = setTimeout(() => setUnder(null), SHOWN_FOR_MS);
-      },
-      { rootMargin: '0px 0px -25% 0px' },
-    );
-    watch.observe(rows);
-    return () => {
-      watch.disconnect();
-      clearTimeout(timer);
-    };
-  }, [isPreview, hasMost, most]);
 
   // In the editor, what is opened beside the page is brought into view on it.
   const chosenAsk = isPreview && picked && 'ask' in picked ? picked.ask : null;
@@ -132,214 +124,467 @@ export function FitPageView({
       event.pointerType === 'mouse' && setUnder(next),
     onPointerLeave: () => setUnder(null),
   });
-  /** In the history a line leads back to what it answers. */
-  const goToAsk = (index: number) => (event: MouseEvent) => {
-    event.preventDefault();
-    pick({ ask: index });
-    section.current
-      ?.querySelector(`[data-ask="${index}"]`)
-      ?.scrollIntoView({ block: 'center', behavior: smooth() });
+  /** A row that is chosen is open, and closing it lets go of it. */
+  const isOpen = (index: number) => opened.has(index) || (picked !== null && litAsks.has(index));
+  const setOpen = (index: number, isOpen: boolean) =>
+    setOpened((all) => {
+      const next = new Set(all);
+      if (isOpen) next.add(index);
+      else next.delete(index);
+      return next;
+    });
+  const press = (index: number) => {
+    const isPicked = picked !== null && 'ask' in picked && picked.ask === index;
+    if (isPicked || (picked === null && opened.has(index))) {
+      setOpen(index, false);
+      if (isPicked) pick(null);
+    } else {
+      setOpen(index, true);
+      toggle({ ask: index });
+    }
   };
+  // On paper everything is open.
+  useEffect(() => {
+    const open = () => setOpened(new Set(page.asks.keys()));
+    window.addEventListener('beforeprint', open);
+    return () => window.removeEventListener('beforeprint', open);
+  }, [page]);
 
-  const numbered = page.asks.map((ask, index) => ({ ask, index }));
-  // What is missing and has nothing said about it is told once, briefly, after the answers.
-  const partOf = (isMust: boolean) => {
-    const own = numbered.filter(({ ask }) => ask.isMust === isMust);
-    return [...own.filter(({ ask }) => !isBare(ask)), ...own.filter(({ ask }) => isBare(ask))];
-  };
-  const musts = partOf(true);
-  const nice = partOf(false);
+  const pairs = useMemo(() => largest(page), [page]);
+  const others = page.asks
+    .map((ask, index) => ({ ask, index }))
+    .filter(({ index }) => !pairs.some(({ ask }) => ask === index));
+  const answered = others.filter(({ ask }) => ask.answer !== 'gap');
+  const musts = answered.filter(({ ask }) => ask.isMust);
+  const nice = answered.filter(({ ask }) => !ask.isMust);
+  const mustTitle = musts.every(({ ask }) => ask.answer === 'partly')
+    ? 'Answered in part'
+    : pairs.length > 0
+      ? 'Also asked for, and answered'
+      : 'Answered';
+  const gaps = others.filter(({ ask }) => ask.answer === 'gap');
   const shown = page.places.flatMap((place, index) => {
     const count = answers.places[index]?.length ?? 0;
     return place.kind === 'job' || count > 0 ? [{ place, index, count }] : [];
   });
+  const stateOf = (index: number) =>
+    lit === null ? undefined : litAsks.has(index) ? 'lit' : picked ? 'dim' : undefined;
   const row = ({ ask, index }: { ask: FitAsk; index: number }) => (
     <Row
       key={index}
       ask={ask}
+      page={page}
       index={index}
-      isReady={isReady}
-      isPicked={picked !== null && 'ask' in picked && picked.ask === index}
-      state={lit === null ? undefined : litAsks.has(index) ? 'lit' : picked ? 'dim' : undefined}
-      place={lit && 'place' in lit ? lit.place : null}
-      onPick={() => toggle({ ask: index })}
-      over={over({ ask: index })}
+      state={stateOf(index)}
+      isOpen={isOpen(index)}
+      onPress={() => press(index)}
+      onOpen={() => setOpen(index, true)}
     />
   );
+
+  // Where nothing is answered the page opens with what they did, and does not say it again.
+  const sofar = answers.places.some((asks) => asks.length > 0) ? [] : workSoFar(page);
+  const said = sofar.map(({ text }) => text);
 
   return (
     <div className={styles.frame} data-preview={isPreview || undefined}>
       <article className={styles.page} data-testid="fit-page">
-        <Hero page={page} casePath={casePath} filePath={filePath} />
+        <Hero page={page} proofs={sofar} casePath={casePath} filePath={filePath} />
 
-        <section
-          ref={section}
-          className={styles.answers}
-          aria-label="What you ask for and what shows it"
-          onKeyDown={onKey}
-        >
+        <section ref={section} aria-label="What you ask for and what shows it" onKeyDown={onKey}>
           <div className={styles.strip} data-strip>
-            <div className={styles.asking}>
-              <h2>What you ask for</h2>
-              <p className={styles.hint} role="status">
-                {picked ? (
-                  <>
-                    <span>{sayPicked(page, picked, answers.places)}</span>
-                    <button type="button" onClick={() => pick(null)}>
-                      Show all
-                    </button>
-                  </>
-                ) : (
-                  <span>
-                    {!answers.places.some((asks) => asks.length > 0)
-                      ? 'Beside the work so far.'
-                      : isReady
-                        ? 'Choose a job to see what it answers.'
-                        : 'Where the proof comes from.'}
-                  </span>
-                )}
-              </p>
+            <div className={styles.inner}>
+              <div className={styles.asking}>
+                <h2>What you ask for</h2>
+                <p className={styles.hint} role="status">
+                  {picked ? (
+                    <>
+                      <span>{sayPicked(page, picked, answers.places)}</span>
+                      <button type="button" onClick={() => pick(null)}>
+                        Show all
+                      </button>
+                    </>
+                  ) : (
+                    <span>
+                      {!answers.places.some((asks) => asks.length > 0)
+                        ? 'Beside the work so far.'
+                        : isReady
+                          ? 'Choose a job to see what it answers.'
+                          : 'Where the proof comes from.'}
+                    </span>
+                  )}
+                </p>
+              </div>
+              <ul className={styles.places} aria-label="Where it was done">
+                {shown.map(({ place, index, count }) => (
+                  <li
+                    key={index}
+                    data-place={index}
+                    data-state={litPlaces.has(index) ? 'lit' : picked ? 'dim' : undefined}
+                    {...(count > 0 ? over({ place: index }) : {})}
+                  >
+                    <PlaceTab
+                      place={place}
+                      logos={logos}
+                      first={answers.places[index]?.[0] ?? 0}
+                      marks={(answers.places[index] ?? []).flatMap(
+                        (ask) => page.asks[ask]?.answer ?? [],
+                      )}
+                      isReady={isReady}
+                      isPressed={picked !== null && 'place' in picked && picked.place === index}
+                      onPick={() => toggle({ place: index })}
+                    />
+                  </li>
+                ))}
+              </ul>
             </div>
-            <ul className={styles.places} aria-label="Where it was done">
-              {shown.map(({ place, index, count }) => (
-                <li
-                  key={index}
-                  data-place={index}
-                  data-state={litPlaces.has(index) ? 'lit' : picked ? 'dim' : undefined}
-                  {...(count > 0 ? over({ place: index }) : {})}
-                >
-                  <PlaceTab
-                    place={place}
-                    index={index}
-                    marks={(answers.places[index] ?? []).flatMap(
-                      (ask) => page.asks[ask]?.answer ?? [],
-                    )}
-                    isReady={isReady}
-                    isPressed={picked !== null && 'place' in picked && picked.place === index}
-                    onPick={() => toggle({ place: index })}
-                  />
-                </li>
+          </div>
+
+          {pairs.length > 0 ? (
+            <ul className={styles.pairs}>
+              {pairs.map(({ ask, proof }) => (
+                <Pair
+                  key={ask}
+                  page={page}
+                  logos={logos}
+                  index={ask}
+                  lead={proof}
+                  isReady={isReady}
+                  isPicked={picked !== null && 'ask' in picked && picked.ask === ask}
+                  state={stateOf(ask)}
+                  onPick={() => toggle({ ask })}
+                />
               ))}
             </ul>
-            <i className={styles.arm} data-arm aria-hidden="true" />
-          </div>
+          ) : null}
 
-          <div className={styles.rows} data-rows>
-            <i className={styles.stem} data-stem aria-hidden="true" />
-            {musts.length > 0 ? <ul>{musts.map(row)}</ul> : null}
-            {nice.length > 0 ? (
-              <>
-                <h2 className={styles.head}>{musts.length > 0 ? 'Nice to have' : null}</h2>
-                <ul>{nice.map(row)}</ul>
-              </>
-            ) : null}
-          </div>
+          {answered.length > 0 ? (
+            <div className={`${styles.inner} ${styles.rest}`}>
+              {musts.length > 0 ? (
+                <>
+                  <h2>{mustTitle}</h2>
+                  <ul>{musts.map(row)}</ul>
+                </>
+              ) : null}
+              {nice.length > 0 ? (
+                <>
+                  <h2>Nice to have</h2>
+                  <ul>{nice.map(row)}</ul>
+                </>
+              ) : null}
+            </div>
+          ) : null}
+
+          {gaps.length > 0 ? (
+            <div className={`${styles.inner} ${styles.gaps}`}>
+              <h2>Not there yet</h2>
+              <ul>
+                {gaps.map(({ ask, index }) => (
+                  <li
+                    key={index}
+                    id={`ask-${index + 1}`}
+                    data-ask={index}
+                    data-state={stateOf(index)}
+                    data-answer="gap"
+                    data-testid="fit-row"
+                  >
+                    <h3>{ask.text}</h3>
+                    {ask.note ? <p>{ask.note}</p> : null}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ) : null}
         </section>
 
-        <History page={page} answers={answers} lit={picked ? litAsks : null} onAsk={goToAsk} />
+        <More page={page} logos={logos} said={said} />
+        <Ending page={page} casePath={casePath} filePath={filePath} isReady={isReady} />
+        {isPreview ? null : (
+          <div className={styles.bar}>
+            <Reach doc={reachOf(page)} className={styles.write} />
+            {filePath ? (
+              <a className={styles.quiet} href={filePath}>
+                <Icon name="file" />
+                PDF
+              </a>
+            ) : null}
+          </div>
+        )}
       </article>
     </div>
   );
 }
 
+const reachOf = ({ name, contact }: FitPage) => ({ contact, firstName: readName(name).firstName });
+
+/** Who, for what, and how much of what is asked they answer: one piece of the bar for each thing. */
 function Hero({
   page,
+  proofs,
   casePath,
   filePath,
 }: {
   page: FitPage;
+  proofs: { text: string; where: string | null }[];
   casePath: string | null;
   filePath: string | null;
 }) {
-  const answers = strongest(page);
-  const proofs = answers.length > 0 ? answers : workSoFar(page);
-  const email = page.contact.find(({ kind }) => kind === 'email');
-  const others = page.contact.filter((item) => item !== email);
+  const { initials, size } = readName(page.name);
   return (
     <header className={styles.hero}>
-      <h1>
-        <strong>{page.name}</strong> for {page.roleTitle} at {page.companyName}
-      </h1>
-      <div className={styles.lead}>
-        <p className={styles.count} data-testid="fit-count">
-          {/* The second sentence, what is missing, has a line of its own. */}
-          {countLine(page)
-            .split(/(?<=\.) /)
-            .map((sentence) => (
-              <span key={sentence}>{sentence} </span>
-            ))}
-        </p>
-        <div className={styles.reach}>
-          {email ? (
-            <a className={styles.write} href={email.href ?? undefined}>
-              Write to {firstOf(page.name)}
-            </a>
-          ) : null}
-          <ul>
-            {email ? <li className={styles.address}>{email.text}</li> : null}
-            {others.map(({ text, href }) => (
-              <li key={text}>
-                {href ? (
-                  <a href={href} rel="noopener noreferrer nofollow">
-                    {text}
-                  </a>
-                ) : (
-                  text
-                )}
-              </li>
-            ))}
-            {page.contact.some(({ kind }) => kind !== 'city') ? null : (
-              <li>Reply to the message this link came in.</li>
-            )}
-            {casePath ? (
-              <li>
-                <a href={casePath}>Read the case study</a>
-              </li>
-            ) : null}
-            {filePath ? (
-              <li>
-                <a href={filePath}>Download the resume, PDF</a>
-              </li>
-            ) : null}
-          </ul>
+      <div className={styles.inner}>
+        <div className={styles.who}>
+          <Person doc={{ name: page.name, initials, photo: null }} className={styles.mark} />
+          <h1 data-size={size}>
+            <strong>{page.name}</strong>{' '}
+            <span>
+              for {page.roleTitle} at {page.companyName}
+            </span>
+          </h1>
         </div>
-      </div>
-      <div className={styles.best}>
-        {answers.length === 0 && proofs.length > 0 ? <h2>Work so far</h2> : null}
-        {proofs.map(({ text, where }) => (
-          <figure key={text}>
-            <blockquote>{text}</blockquote>
-            {where ? <figcaption>{where}</figcaption> : null}
-          </figure>
-        ))}
+        {proofs.length > 0 ? (
+          <div className={styles.best}>
+            <h2>Work so far</h2>
+            {proofs.map((proof) => (
+              <Proof key={proof.text} {...proof} />
+            ))}
+          </div>
+        ) : null}
+        <div className={styles.lead}>
+          <div className={styles.score}>
+            <p className={styles.count} data-testid="fit-count">
+              {/* The second sentence, what is missing, has a line of its own. */}
+              {countLine(page)
+                .split(/(?<=\.) /)
+                .map((sentence) => (
+                  <span key={sentence}>{sentence} </span>
+                ))}
+            </p>
+            <ol className={styles.pieces} aria-label="What you ask for, in order">
+              {page.asks.map(({ text, answer }, index) => (
+                <li key={index} data-mark={answer}>
+                  <a href={`#ask-${index + 1}`}>
+                    <span>
+                      {capital(text)}
+                      <span className="visually-hidden">, {KIND_WORD[answer].toLowerCase()}</span>
+                    </span>
+                  </a>
+                </li>
+              ))}
+            </ol>
+          </div>
+          <div className={styles.reach}>
+            <Reach doc={reachOf(page)} className={styles.write} />
+            {filePath ? (
+              <a className={styles.quiet} href={filePath}>
+                <Icon name="file" />
+                Resume PDF
+              </a>
+            ) : null}
+            {casePath ? (
+              <a className={styles.quiet} href={casePath}>
+                Case study
+              </a>
+            ) : null}
+          </div>
+        </div>
       </div>
     </header>
   );
 }
 
+/** One thing they did: its figure large where it has one, and the line in their words. */
+function Proof({ text, where }: { text: string; where: string | null }) {
+  const line = lineOf(text);
+  const shown = shownOf(line);
+  return (
+    <figure data-plain={shown ? undefined : true}>
+      <Figure line={line} />
+      <blockquote>{shown?.words ?? text}</blockquote>
+      {where ? <figcaption>{where}</figcaption> : null}
+    </figure>
+  );
+}
+
+/** Every way to reach them, written out, where the page ends. */
+function Ending({
+  page,
+  casePath,
+  filePath,
+  isReady,
+}: {
+  page: FitPage;
+  casePath: string | null;
+  filePath: string | null;
+  isReady: boolean;
+}) {
+  const doc = reachOf(page);
+  const main = mainContact(doc);
+  const [isCopied, setCopied] = useState(false);
+  const copy = (text: string) =>
+    navigator.clipboard.writeText(text).then(
+      () => setCopied(true),
+      () => setCopied(false),
+    );
+  return (
+    <section className={styles.end} aria-label="Get in touch">
+      <div className={styles.inner}>
+        <h2>
+          {main ? (
+            <a href={main.href ?? undefined} rel="noopener noreferrer nofollow">
+              {asked(doc, main)}
+              <Icon name="out" />
+            </a>
+          ) : (
+            'Reply to the message this link came in.'
+          )}
+        </h2>
+        <ul>
+          {[...waysOf(doc)]
+            .sort((a, b) => Number(b === main) - Number(a === main))
+            .map((item) => (
+              <li key={item.text}>
+                <Icon name={iconOf(item)} />
+                {item.href ? (
+                  <a href={item.href} rel="noopener noreferrer nofollow">
+                    {item.text}
+                  </a>
+                ) : (
+                  item.text
+                )}
+                {item.kind === 'email' && isReady ? (
+                  <button type="button" onClick={() => void copy(item.text)}>
+                    <span role="status">{isCopied ? 'Copied' : 'Copy'}</span>
+                  </button>
+                ) : null}
+              </li>
+            ))}
+          {casePath ? (
+            <li>
+              <Icon name="link" />
+              <a href={casePath}>Read the case study</a>
+            </li>
+          ) : null}
+          {filePath ? (
+            <li>
+              <Icon name="file" />
+              <a href={filePath}>Download the resume, PDF</a>
+            </li>
+          ) : null}
+        </ul>
+      </div>
+    </section>
+  );
+}
+
+/** The company's mark beside its name. Only where there is a company. */
+function Mark({ place, logos }: { place: FitPlace; logos: Readonly<Record<string, string>> }) {
+  if (place.kind !== 'job') return null;
+  const logo = (place.org && logos[companyKey(place.org)]) || null;
+  return <CompanyMark job={{ company: place.org, title: place.title, logo }} />;
+}
+
 const KIND_WORD = { proven: 'Shown', partly: 'In part', gap: 'Not yet' } as const;
 
-function Row({
-  ask,
+/** What is asked, large, and the one line that shows it as large beside it. */
+function Pair({
+  page,
+  logos,
   index,
+  lead,
   isReady,
   isPicked,
   state,
-  place: from,
   onPick,
-  over,
 }: {
-  ask: FitAsk;
+  page: FitPage;
+  logos: Readonly<Record<string, string>>;
   index: number;
+  /** Which of its proofs is the large one. */
+  lead: number;
   isReady: boolean;
   isPicked: boolean;
   state: 'lit' | 'dim' | undefined;
-  /** A place is chosen: of several proofs, only those from there light up. */
-  place: number | null;
   onPick: () => void;
-  over: object;
 }) {
-  const hasProof = ask.proofs.length > 0;
+  const ask = page.asks[index]!;
+  const proof = ask.proofs[lead]!;
+  const place = page.places[proof.place];
+  const line = lineOf(proof.text);
+  const shown = shownOf(line);
+  return (
+    <li
+      id={`ask-${index + 1}`}
+      className={styles.pair}
+      data-ask={index}
+      data-state={state}
+      data-answer={ask.answer}
+      data-testid="fit-row"
+    >
+      <div>
+        <h3>
+          {isReady ? (
+            <button type="button" aria-pressed={isPicked} onClick={onPick}>
+              {ask.text}
+            </button>
+          ) : (
+            ask.text
+          )}
+        </h3>
+        {place ? (
+          <div className={styles.from}>
+            <Mark place={place} logos={logos} />
+            <p>
+              <b>{place.title}</b>
+              {[place.org, place.dates].filter(Boolean).join(', ')}
+            </p>
+          </div>
+        ) : null}
+      </div>
+      <div className={styles.shows} data-plain={shown ? undefined : true}>
+        <span className="visually-hidden">{KIND_WORD.proven}: </span>
+        <Figure line={line} />
+        <Drawn line={line} />
+        <p>{shown?.words ?? proof.text}</p>
+        {ask.proofs
+          .filter((_, at) => at !== lead)
+          .map(({ text, where, place: at, line: own }) => (
+            <p key={`${at}-${own}`} className={styles.second}>
+              {text}
+              {where && own !== null ? <small>{where}</small> : null}
+            </p>
+          ))}
+        {ask.note ? <p className={styles.second}>{ask.note}</p> : null}
+      </div>
+    </li>
+  );
+}
+
+/** An answer in one row: what is asked, its number or where it was done, and the rest on a press. */
+function Row({
+  ask,
+  page,
+  index,
+  state,
+  isOpen,
+  onPress,
+  onOpen,
+}: {
+  ask: FitAsk;
+  page: FitPage;
+  index: number;
+  state: 'lit' | 'dim' | undefined;
+  isOpen: boolean;
+  onPress: () => void;
+  /** The browser opened it by itself, to show a word that was looked for. */
+  onOpen: () => void;
+}) {
+  const figure = ask.proofs.map(({ text }) => lineOf(text)).find((line) => shownOf(line) !== null);
+  const names = [
+    ...new Set(
+      ask.proofs.flatMap(({ place }) => (page.places[place] ? [nameOf(page.places[place])] : [])),
+    ),
+  ];
   return (
     <li
       id={`ask-${index + 1}`}
@@ -347,54 +592,58 @@ function Row({
       data-ask={index}
       data-state={state}
       data-answer={ask.answer}
-      data-bare={isBare(ask) || undefined}
       data-testid="fit-row"
-      {...(hasProof ? over : {})}
     >
-      <h3>
-        {isReady && hasProof ? (
-          <button type="button" aria-pressed={isPicked} onClick={onPick}>
-            {ask.text}
-          </button>
-        ) : (
-          ask.text
-        )}
-      </h3>
-      <i className={styles.dot} data-dot aria-hidden="true" />
-      <div className={styles.proof}>
-        {ask.answer === 'proven' ? (
-          <span className="visually-hidden">{KIND_WORD.proven}: </span>
-        ) : (
-          <p className={styles.kind}>{KIND_WORD[ask.answer]}</p>
-        )}
-        {ask.proofs.map(({ text, where, place, line }) => (
-          <p key={`${place}-${line}`}>
-            <span
-              className={styles.words}
-              data-other={(from !== null && place !== from) || undefined}
-            >
-              {text}
+      <details
+        open={isOpen}
+        onToggle={({ currentTarget }) => {
+          if (currentTarget.open && !isOpen) onOpen();
+        }}
+      >
+        <summary
+          onClick={(event) => {
+            event.preventDefault();
+            onPress();
+          }}
+        >
+          <h3>{ask.text}</h3>
+          <span className={styles.glimpse}>
+            {figure ? <Figure line={figure} /> : null}
+            <span>
+              {ask.answer === 'partly' ? 'In part' : null}
+              {ask.answer === 'partly' && names.length > 0 ? ', ' : null}
+              {names.join(', ')}
             </span>
-            {where ? <small>{where}</small> : null}
-          </p>
-        ))}
-        {ask.note ? <p className={hasProof ? styles.note : undefined}>{ask.note}</p> : null}
-      </div>
+          </span>
+        </summary>
+        <div className={styles.proof}>
+          {ask.proofs.map(({ text, where, place, line }) => (
+            <p key={`${place}-${line}`}>
+              {text}
+              {where ? <small>{where}</small> : null}
+            </p>
+          ))}
+          {ask.note ? <p>{ask.note}</p> : null}
+        </div>
+      </details>
     </li>
   );
 }
 
 function PlaceTab({
   place,
-  index,
+  logos,
+  first,
   marks,
   isReady,
   isPressed,
   onPick,
 }: {
   place: FitPlace;
-  index: number;
-  /** One for each thing it answers, the same mark as on the rail. */
+  logos: Readonly<Record<string, string>>;
+  /** The first thing it answers. Without the script its name leads there. */
+  first: number;
+  /** One for each thing it answers. */
   marks: Answer[];
   isReady: boolean;
   isPressed: boolean;
@@ -403,13 +652,14 @@ function PlaceTab({
   const under = underOf(place);
   const words = (
     <>
+      <Mark place={place} logos={logos} />
       <b>{nameOf(place)}</b>
       {under ? <span>{under}</span> : null}
       {marks.length > 0 ? (
         <small>
           <span className="visually-hidden">Answers {marks.length}</span>
           {marks.map((answer, at) => (
-            <i key={at} className={styles.dot} data-mark={answer} aria-hidden="true" />
+            <i key={at} data-mark={answer} aria-hidden="true" />
           ))}
         </small>
       ) : null}
@@ -418,7 +668,7 @@ function PlaceTab({
   if (marks.length === 0) return <div className={styles.tab}>{words}</div>;
   if (!isReady) {
     return (
-      <a className={styles.tab} href={`#place-${index + 1}`}>
+      <a className={styles.tab} href={`#ask-${first + 1}`}>
         {words}
       </a>
     );
@@ -430,44 +680,30 @@ function PlaceTab({
   );
 }
 
-/** Everything they did, compact. A line that answers something says what. */
-function History({
+/** The work that answers nothing in the posting and is worth reading. No line stands here twice. */
+function More({
   page,
-  answers,
-  lit,
-  onAsk,
+  logos,
+  said,
 }: {
   page: FitPage;
-  answers: ReturnType<typeof answeredBy>;
-  lit: Set<number> | null;
-  onAsk: (index: number) => (event: MouseEvent) => void;
+  logos: Readonly<Record<string, string>>;
+  said: string[];
 }) {
-  const asksOf = (all: number[]) =>
-    all.map((ask, at) => (
-      <span key={ask}>
-        {at > 0 ? ' and ' : null}
-        <a href={`#ask-${ask + 1}`} onClick={onAsk(ask)}>
-          “{page.asks[ask]?.text}”
-        </a>
-      </span>
-    ));
+  const more = moreWork(page, said);
+  if (more.length === 0) return null;
   return (
-    <section className={styles.history} aria-label="The whole history">
-      <h2>All of the work</h2>
-      {page.places.map((place, index) => {
-        const whole = page.asks.flatMap((ask, at) =>
-          ask.proofs.some((proof) => proof.place === index && proof.line === null) ? [at] : [],
-        );
-        const isQuiet = place.kind === 'skills' || place.kind === 'more';
-        // A degree is one line: where and when stand opposite it, not under an empty space.
-        const isShort = place.lines.length === 0;
-        const when = [place.org, place.dates].filter(Boolean).join(', ');
-        return (
-          <section key={index} id={`place-${index + 1}`} className={styles.place}>
-            <header>
+    <section className={`${styles.inner} ${styles.more}`} aria-labelledby="fit-more">
+      <h2 id="fit-more">More of the work</h2>
+      {more.map(({ place, index, lines }) => (
+        <section key={index} className={styles.place}>
+          <header>
+            <Mark place={place} logos={logos} />
+            <div>
               <h3>{place.title}</h3>
-              {place.org && !isShort ? <p>{place.org}</p> : null}
-              {place.dates && !isShort ? <p>{place.dates}</p> : null}
+              {lines.length > 0 && (place.org || place.dates) ? (
+                <p>{[place.org, place.dates].filter(Boolean).join(', ')}</p>
+              ) : null}
               {place.link ? (
                 <p>
                   <a href={place.link.href} rel="noopener noreferrer nofollow">
@@ -475,35 +711,21 @@ function History({
                   </a>
                 </p>
               ) : null}
-              {whole.length > 0 ? <p className={styles.back}>Answers {asksOf(whole)}</p> : null}
-            </header>
-            <div className={styles.did}>
-              {isShort && when ? <p>{when}</p> : null}
-              {place.kind === 'skills' ? (
-                <p className={styles.skills}>{place.lines.join(', ')}</p>
-              ) : place.lines.length > 0 ? (
-                <ul>
-                  {place.lines.map((text, line) => {
-                    const own = answers.lines[index]?.[line] ?? [];
-                    return (
-                      <li
-                        key={line}
-                        data-proof={own.length > 0 || undefined}
-                        data-state={own.some((ask) => lit?.has(ask)) ? 'lit' : undefined}
-                      >
-                        <span className={styles.words}>{text}</span>
-                        {own.length > 0 && !isQuiet ? (
-                          <span className={styles.back}>Answers {asksOf(own)}</span>
-                        ) : null}
-                      </li>
-                    );
-                  })}
-                </ul>
-              ) : null}
             </div>
-          </section>
-        );
-      })}
+          </header>
+          {place.kind === 'skills' ? (
+            <p>{lines.join(', ')}</p>
+          ) : lines.length > 0 ? (
+            <ul>
+              {lines.map((text) => (
+                <li key={text}>{text}</li>
+              ))}
+            </ul>
+          ) : (
+            <p>{[place.org, place.dates].filter(Boolean).join(', ')}</p>
+          )}
+        </section>
+      ))}
     </section>
   );
 }
@@ -549,56 +771,4 @@ function bringPlace(section: HTMLElement | null, place: number | undefined) {
     left: tab.offsetLeft - row.offsetLeft - (row.clientWidth - tab.offsetWidth) / 2,
     behavior: smooth(),
   });
-}
-
-/**
- * The line between the two halves: along the foot of the strip from the place to the rail, then
- * down the rail to the last thing it reaches. Sizes are set here, as the page allows no `style`.
- */
-function useThread(
-  section: React.RefObject<HTMLElement | null>,
-  asks: Set<number>,
-  places: Set<number>,
-  page: FitPage,
-) {
-  useIsoEffect(() => {
-    const root = section.current;
-    const stem = root?.querySelector<HTMLElement>('[data-stem]');
-    const arm = root?.querySelector<HTMLElement>('[data-arm]');
-    const strip = root?.querySelector<HTMLElement>('[data-strip]');
-    const row = strip?.querySelector<HTMLElement>('ul');
-    if (!root || !stem || !arm || !strip || !row) return;
-    const draw = () => {
-      const dot = [...asks]
-        .flatMap(
-          (ask) =>
-            root.querySelector(`[data-ask="${ask}"] [data-dot]`)?.getBoundingClientRect() ?? [],
-        )
-        .sort((a, b) => b.top - a.top)[0];
-      const top = stem.parentElement!.getBoundingClientRect().top;
-      stem.style.height = dot ? `${dot.top + dot.height / 2 - top}px` : '0px';
-      const box = strip.getBoundingClientRect();
-      const rail = stem.getBoundingClientRect().left - box.left + 1;
-      const shown = row.getBoundingClientRect();
-      const ends = [...places].flatMap((index) => {
-        const tab = strip.querySelector(`[data-place="${index}"]`)?.getBoundingClientRect();
-        if (!tab) return [];
-        // One that is swiped out of sight is pointed at, not past.
-        const middle = Math.min(Math.max(tab.left + 16, shown.left), shown.right);
-        return [middle - box.left];
-      });
-      const from = Math.min(rail, ...ends);
-      const to = Math.max(rail, ...ends);
-      arm.style.left = `${from - 1}px`;
-      arm.style.width = ends.length > 0 && dot ? `${to - from + 2}px` : '0px';
-    };
-    draw();
-    const watch = new ResizeObserver(draw);
-    watch.observe(root);
-    row.addEventListener('scroll', draw, { passive: true });
-    return () => {
-      watch.disconnect();
-      row.removeEventListener('scroll', draw);
-    };
-  }, [section, asks, places, page]);
 }

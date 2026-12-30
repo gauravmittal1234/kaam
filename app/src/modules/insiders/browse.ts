@@ -10,6 +10,7 @@ import {
   type Language,
   type SessionMinutes,
   type Topic,
+  type Prices,
 } from './constants';
 import {
   loadBusy,
@@ -18,6 +19,7 @@ import {
   loadListedProfiles,
   type HoursRow,
   type ProfileRow,
+  pricesOf,
 } from './queries';
 import { indiaDateOf, slotStarts, type Busy } from './schedule';
 
@@ -37,6 +39,7 @@ export interface InsiderCard {
   topics: Topic[];
   languages: Language[];
   sessionMinutes: SessionMinutes[];
+  prices: Prices;
   /** The first time anyone could book, for the shortest session they offer. */
   nextFree: Date | null;
   /** The first free time on each of the next few days, for the same session. */
@@ -105,6 +108,7 @@ function toCard(
     topics: profile.topics,
     languages: profile.languages,
     sessionMinutes: profile.sessionMinutes,
+    prices: pricesOf(profile),
     nextFree: slots[0] ?? null,
     times: firstOfDays(slots),
     timesMinutes,

@@ -44,7 +44,7 @@ export async function blockPublicPage(
   options: { reason: BlockReason; by: string },
 ): Promise<void> {
   const reason = reasonSchema.parse(options.reason);
-  const fileKey = await getDb().transaction(async (tx) => {
+  const files = await getDb().transaction(async (tx) => {
     const page = await lockPage(tx, pageId);
     if (!page) throw errors.notFound(NOT_FOUND);
     if (page.blockedAt) throw errors.conflict('That page is already down.');
@@ -58,9 +58,10 @@ export async function blockPublicPage(
       },
       tx,
     );
-    return page.fileKey;
+    return [page.fileKey, page.photoKey];
   });
-  if (fileKey) {
+  for (const fileKey of files) {
+    if (!fileKey) continue;
     await getPorts()
       .storage.remove(fileKey)
       .catch((error: unknown) => getLogger().warn('resume_page.file_not_removed', { err: error }));
