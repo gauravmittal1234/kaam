@@ -33,7 +33,7 @@ import {
   type NotYet,
 } from '@/modules/pitch';
 import { isAccountOpen } from '@/modules/account-deletion';
-import { getMailbox } from '@/modules/mailbox';
+import { getMailbox, mayConnectGmail } from '@/modules/mailbox';
 import { getConfirmedProfile } from '@/modules/profile';
 import { pitchAttachments, type ContactItem } from '@/modules/resumes';
 import {
@@ -131,7 +131,9 @@ export async function mailState(userId: number): Promise<MailStatus> {
   if (adapter === 'off') return { state: 'off', address: null };
   if (adapter !== 'gmail') return { state: 'ready', address: null };
   const mailbox = await getMailbox(userId);
-  if (!mailbox) return { state: 'not_connected', address: null };
+  if (!mailbox) {
+    return { state: (await mayConnectGmail(userId)) ? 'not_connected' : 'off', address: null };
+  }
   return {
     state: mailbox.status === 'connected' ? 'ready' : 'needs_reconnect',
     address: mailbox.address,
@@ -144,7 +146,10 @@ export async function assertMailReady(userId: number): Promise<number | null> {
   if (adapter === 'off') throw errors.conflict(SEND_MESSAGES.off);
   if (adapter !== 'gmail') return null;
   const mailbox = await getMailbox(userId);
-  if (!mailbox) throw errors.conflict(SEND_MESSAGES.notConnected);
+  if (!mailbox) {
+    const isOffered = await mayConnectGmail(userId);
+    throw errors.conflict(isOffered ? SEND_MESSAGES.notConnected : SEND_MESSAGES.off);
+  }
   if (mailbox.status !== 'connected') throw errors.conflict(SEND_MESSAGES.needsReconnect);
   return mailbox.id;
 }

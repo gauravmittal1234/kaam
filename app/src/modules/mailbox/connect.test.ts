@@ -1,12 +1,14 @@
 import { afterAll, afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { createSession } from '@/lib/auth/sessions';
+import { resetConfig } from '@/lib/config';
 import { closeDb, getPool } from '@/lib/db';
 import { resetDatabase } from '@/test/db';
 import { READ_SCOPE, SEND_SCOPE, type FakeGoogle } from '@/test/fake-google';
 import { connectMailbox, useFakeGoogle } from '@/test/google';
 import { createTestUser } from '@/test/users';
+import { mailState } from '@/modules/outreach';
 import { NOTE_TEXT } from './notes';
-import { finishConnect, getMailbox, safeReturnPath, startConnect } from './index';
+import { finishConnect, getMailbox, mayConnectGmail, safeReturnPath, startConnect } from './index';
 
 const ASHA = 'asha.fictional@gmail.example';
 const OTHER = 'asha.other@gmail.example';
@@ -34,6 +36,36 @@ const finish = (
   query: Record<string, string>,
   who: { userId?: number; sessionToken?: string; now?: Date } = {},
 ) => finishConnect({ userId: asha, sessionToken: session, browserToken, query, ...who });
+
+describe('who may connect', () => {
+  const only = (addresses: string) => {
+    process.env.GMAIL_TESTERS = addresses;
+    resetConfig();
+  };
+  afterEach(() => {
+    delete process.env.GMAIL_TESTERS;
+    resetConfig();
+  });
+
+  it('offers it to the listed people only; the others send from their own email', async () => {
+    const [asked] = (await getPool().query('SELECT email FROM users WHERE id = $1', [asha])).rows;
+    only(asked.email.toUpperCase());
+    expect(await mayConnectGmail(asha)).toBe(true);
+    expect(await mayConnectGmail(ravi)).toBe(false);
+    expect((await mailState(asha)).state).toBe('not_connected');
+    expect((await mailState(ravi)).state).toBe('off');
+    const token = (await createSession(ravi)).token;
+    await expect(
+      startConnect({ userId: ravi, sessionToken: token, returnTo: '/preferences' }),
+    ).rejects.toThrow('not open to you yet');
+  });
+
+  it('leaves a mailbox that is connected as it is', async () => {
+    await connectMailbox(google, asha, ASHA);
+    only('somebody.else@example.test');
+    expect(await mailState(asha)).toEqual({ state: 'ready', address: ASHA });
+  });
+});
 
 describe('connecting a mailbox', () => {
   it('connects, remembers the address, and goes back to where it was started', async () => {
