@@ -5,8 +5,9 @@
  * counted or sent.
  *
  * `scroller`: the box the page scrolls in. Null when it is the window.
+ * `story`: one to lie open from the start, in the editor. `read` keeps how far it was scrolled.
  */
-export function enhance(root, { scroller = null } = {}) {
+export function enhance(root, { scroller = null, story: first = null, read: kept = {} } = {}) {
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const stop = new AbortController();
   const on = (target, type, act, more) =>
@@ -88,7 +89,8 @@ export function enhance(root, { scroller = null } = {}) {
     opener?.focus({ preventScroll: true });
     opener = null;
   };
-  const read = (name) => {
+  /** `isQuiet`: it does not take the keyboard from whoever is typing. */
+  const read = (name, isQuiet = false) => {
     const story = told.find((each) => each.dataset.told === name);
     if (!story) return false;
     close(true);
@@ -107,7 +109,7 @@ export function enhance(root, { scroller = null } = {}) {
       history.replaceState(null, '', `#${name}`);
     }
     story.scrollTop = 0;
-    story.querySelector('[data-close]').focus({ preventScroll: true });
+    if (!isQuiet) story.querySelector('[data-close]').focus({ preventScroll: true });
     return true;
   };
   on(root, 'click', (event) => {
@@ -130,6 +132,13 @@ export function enhance(root, { scroller = null } = {}) {
     });
   }
   const follow = () => location.hash.length > 1 && read(location.hash.slice(1));
+  if (first && read(first, true)) {
+    open.classList.add('is-still');
+    if (kept.name === first) open.scrollTop = kept.top;
+    on(open, 'scroll', (event) =>
+      Object.assign(kept, { name: first, top: event.target.scrollTop }),
+    );
+  }
   if (!scroller) {
     follow();
     on(window, 'hashchange', follow);

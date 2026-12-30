@@ -5,6 +5,7 @@ import { closeDb, getPool } from '@/lib/db';
 import { errors } from '@/lib/errors';
 import { writeZip } from '@/lib/zip';
 import { publishWebPage, saveResumeSettings, takeDownWebPage } from '@/modules/resumes';
+import { newStory, NO_SHOWCASE } from '@/modules/resumes/showcase';
 import { DEFAULT_SETTINGS, NO_CONTACT } from '@/modules/resumes/types';
 import { resetPorts } from '@/ports/registry';
 import { draftedPitch, setUpPitchWorld, type PitchWorld } from '@/test/pitch';
@@ -28,6 +29,10 @@ const { GET: getPagePdf } = await import('@/app/(public)/r/[address]/resume.pdf/
 
 const { POST: postPhoto, GET: getPhoto, DELETE: dropPhoto } = await import('./photo/web/route');
 const { GET: getPagePhoto } = await import('@/app/(public)/r/[address]/photo/route');
+
+const { POST: postPicture } = await import('./pictures/route');
+const { GET: getPicture, DELETE: dropPicture } = await import('./pictures/[picture]/route');
+const { GET: getPagePicture } = await import('@/app/(public)/r/[address]/pictures/[picture]/route');
 
 const ORIGIN = 'http://localhost:3100';
 const request = (path: string) => new Request(`${ORIGIN}${path}`, { headers: { 'x-nonce': 'n0' } });
@@ -268,5 +273,83 @@ describe('the photo on a web resume', () => {
     });
     expect((await dropPhoto(gone)).status).toBe(204);
     expect((await onPage()).status).toBe(404);
+  });
+});
+
+describe('the pictures in a story', () => {
+  const post = async (origin = ORIGIN) => {
+    const body = new FormData();
+    const image = await sharp({
+      create: { width: 900, height: 600, channels: 3, background: '#224466' },
+    })
+      .png()
+      .toBuffer();
+    body.set('picture', new File([new Uint8Array(image)], 'shop.png', { type: 'image/png' }));
+    return postPicture(
+      new Request(`${ORIGIN}/api/resume/pictures`, {
+        method: 'POST',
+        body,
+        headers: { host: 'localhost:3100', origin },
+      }),
+    );
+  };
+  const mine = (picture: string) =>
+    getPicture(request(`/api/resume/pictures/${picture}`), {
+      params: Promise.resolve({ picture }),
+    });
+  const drop = (picture: string, origin = ORIGIN) =>
+    dropPicture(
+      new Request(`${ORIGIN}/api/resume/pictures/${picture}`, {
+        method: 'DELETE',
+        headers: { host: 'localhost:3100', origin },
+      }),
+      { params: Promise.resolve({ picture }) },
+    );
+  const onPage = (picture: string) =>
+    getPagePicture(request(`/r/asha-sample/pictures/${picture}`), {
+      params: Promise.resolve({ address: 'asha-sample', picture }),
+    });
+
+  it('are their owner’s alone until published, and gone when removed', async () => {
+    expect((await post('https://elsewhere.example')).status).toBe(403);
+    const saved = await post();
+    expect(saved.status).toBe(201);
+    const { id } = (await saved.json()) as { id: string };
+    expect((await mine(id)).headers.get('content-type')).toBe('image/jpeg');
+    signedIn = { id: ben, kind: 'candidate' };
+    expect((await mine(id)).status).toBe(404);
+    signedIn = { id: world.asha, kind: 'candidate' };
+    await saveResumeSettings(world.asha, {
+      ...DEFAULT_SETTINGS,
+      showcase: {
+        ...NO_SHOWCASE,
+        stories: [
+          {
+            ...newStory('a1'),
+            title: 'The slow desk',
+            did: 'Moved it',
+            pictures: [{ id, isTall: false, caption: '' }],
+          },
+        ],
+      },
+    });
+    expect((await onPage(id)).status).toBe(404);
+    await publishWebPage(world.asha, {
+      address: 'asha-sample',
+      contact: NO_CONTACT,
+      isUnreachable: true,
+      isListed: false,
+    });
+    const seen = await onPage(id);
+    expect(seen.status).toBe(200);
+    expect(seen.headers.get('content-type')).toBe('image/jpeg');
+    for (const odd of ['../admin', 'x', '0'.repeat(32)]) {
+      expect((await onPage(odd)).status).toBe(404);
+      expect((await mine(odd)).status).toBe(404);
+    }
+    expect((await drop(id, 'https://elsewhere.example')).status).toBe(403);
+    expect((await drop(id)).status).toBe(204);
+    expect((await onPage(id)).status).toBe(404);
+    expect((await mine(id)).status).toBe(404);
   });
 });

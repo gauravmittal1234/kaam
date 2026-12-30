@@ -13,6 +13,7 @@ import { layoutOf, thisMonth } from './layout';
 import { layoutPdf } from './pdf';
 import { canBeReached, NOBODY_CAN_REACH, publicDocument, publicSettings } from './public-copy';
 import { companyLogosByName } from '@/modules/companies';
+import { copyForPage, removeFiles } from './pictures';
 import {
   countAddresses,
   DOWN,
@@ -20,6 +21,7 @@ import {
   findAddress,
   loadOwnPage,
   loadPhotoKey,
+  loadPictureKeys,
   loadPublicPage,
   lockPerson,
   updatePage,
@@ -38,6 +40,7 @@ import {
   type ResumeSource,
   type WebPageState,
 } from './types';
+import { OWN_PICTURES, pictureArt, pictureIdSchema, picturesIn } from './showcase';
 import { photoId } from './web-photo';
 import { companyKey, readDocument, type WebArt } from './web-resume/read';
 import { formerLooks, lookFromAccent, type WebLook } from './web-resume/designs';
@@ -227,8 +230,10 @@ export async function publishWebPage(userId: number, input: unknown): Promise<{ 
     ? `resume-pages/${userId}/${randomBytes(8).toString('hex')}-${photoId(chosenPhoto)}.jpg`
     : null;
   if (picture && photoKey) await storage.put(photoKey, picture, { contentType: 'image/jpeg' });
+  let copies: Awaited<ReturnType<typeof copyForPage>> = [];
   let replaced: (string | null)[];
   try {
+    copies = await copyForPage(userId, picturesIn(copy.page.showcase));
     replaced = await getDb().transaction(async (tx) => {
       await lockPerson(tx, userId);
       // An account that closes meanwhile is erased by a worker that will not come back for this.
@@ -247,6 +252,8 @@ export async function publishWebPage(userId: number, input: unknown): Promise<{ 
       }
       // Taken away or changed while this was being made: the page goes up without it.
       const isSame = (await loadPhotoKey(userId, 'webPhotoKey', tx)) === chosenPhoto;
+      const kept = await loadPictureKeys(userId, tx);
+      const pictures = copies.filter(({ from }) => kept.includes(from));
       if (isNewAddress) await useAddress(tx, page.id, address, known);
       await updatePage(tx, page.id, {
         publishedAt: new Date(),
@@ -254,6 +261,7 @@ export async function publishWebPage(userId: number, input: unknown): Promise<{ 
         contentHash: copy.hash,
         fileKey,
         photoKey: isSame ? photoKey : null,
+        pictureKeys: pictures.map(({ key }) => key),
         showsEmail: contact.email,
         showsPhone: contact.phone,
         showsCity: contact.city,
@@ -270,11 +278,18 @@ export async function publishWebPage(userId: number, input: unknown): Promise<{ 
         },
         tx,
       );
-      return [page.fileKey, page.photoKey, isSame ? null : photoKey];
+      return [
+        page.fileKey,
+        page.photoKey,
+        ...page.pictureKeys,
+        isSame ? null : photoKey,
+        ...copies.filter((one) => !pictures.includes(one)).map(({ key }) => key),
+      ];
     });
   } catch (error) {
     await removeFile(fileKey);
     await removeFile(photoKey);
+    await removeFiles(copies.map(({ key }) => key));
     throw isTaken(error) ? errors.conflict(TAKEN) : error;
   }
   for (const key of replaced) await removeFile(key);
@@ -297,7 +312,7 @@ export async function takeDownWebPage(userId: number): Promise<void> {
       },
       tx,
     );
-    return [own.page.fileKey, own.page.photoKey];
+    return [own.page.fileKey, own.page.photoKey, ...own.page.pictureKeys];
   });
   for (const key of files) await removeFile(key);
 }
@@ -318,10 +333,20 @@ const logosOf = (document: ResumeDocument) =>
     ),
   );
 
+const idsOf = (keys: readonly string[]) => keys.flatMap((key) => photoId(key) ?? []);
+
 /** What the owner's own screens draw their page with. The photo is given whether it is on or not. */
 export async function getWebArt(userId: number, document: ResumeDocument): Promise<WebArt> {
-  const [key, logos] = await Promise.all([loadPhotoKey(userId, 'webPhotoKey'), logosOf(document)]);
-  return { photo: key ? `/api/resume/photo/web?v=${photoId(key)}` : null, logos };
+  const [key, pictures, logos] = await Promise.all([
+    loadPhotoKey(userId, 'webPhotoKey'),
+    loadPictureKeys(userId),
+    logosOf(document),
+  ]);
+  return {
+    photo: key ? `/api/resume/photo/web?v=${photoId(key)}` : null,
+    logos,
+    pictures: pictureArt(idsOf(pictures), OWN_PICTURES),
+  };
 }
 
 /** What anybody sees at an address. Null for every reason there may be nothing: they look alike. */
@@ -342,6 +367,7 @@ export async function getPublicResume(address: string): Promise<PublicResume | n
     art: {
       photo: page.photoKey ? `/r/${address}/photo?v=${photoId(page.photoKey)}` : null,
       logos: await logosOf(document),
+      pictures: pictureArt(idsOf(page.pictureKeys), `/r/${address}/pictures/`),
     },
   };
 }
@@ -363,4 +389,15 @@ export async function getPublicResumePhoto(address: string): Promise<Uint8Array 
   if (addressProblem(address) !== null) return null;
   const page = await loadPublicPage(address);
   return page?.photoKey ? await getPorts().storage.get(page.photoKey) : null;
+}
+
+/** One picture in a story on a public page. */
+export async function getPublicResumePicture(
+  address: string,
+  id: string,
+): Promise<Uint8Array | null> {
+  if (addressProblem(address) !== null || !pictureIdSchema.safeParse(id).success) return null;
+  const page = await loadPublicPage(address);
+  const key = page?.pictureKeys.find((each) => photoId(each) === id);
+  return key ? await getPorts().storage.get(key) : null;
 }

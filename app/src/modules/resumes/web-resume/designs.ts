@@ -51,7 +51,7 @@ export const DESIGN: Record<WebDesign, DesignInfo> = {
   creative: {
     label: 'Creative',
     note: 'Your name large, one line about you, and your work told as stories with pictures.',
-    roles: ['design', 'marketing', 'product'],
+    roles: ['design', 'marketing', 'product', 'first_job'],
     palettes: [
       palette('olive', 'Olive', '#ffffff', '#f0f0ea', '#33382a'),
       palette('clay', 'Clay', '#ffffff', '#f5efe9', '#4a2c20'),

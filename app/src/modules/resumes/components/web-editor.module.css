@@ -268,20 +268,6 @@
   margin-bottom: 4px;
   font: var(--t-label);
 }
-.told {
-  display: grid;
-  gap: 8px;
-  margin-top: 20px;
-  padding-top: 20px;
-  border-top: 1px solid var(--line);
-}
-.told h3 {
-  font: var(--t-label);
-}
-.told > p {
-  color: var(--mute);
-  font: var(--t-meta);
-}
 .parts {
   margin: 0 0 8px;
   padding: 0;
@@ -411,68 +397,22 @@
   min-width: 0;
   margin-top: 16px;
 }
-.galleryHead {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 12px 24px;
-}
-.galleryHead h2 {
+.gallery h2 {
   font: 600 20px/28px var(--disp);
   letter-spacing: -0.01em;
 }
-.turns button {
-  flex: none;
-  min-width: 40px;
-  min-height: 40px;
-  padding: 0 14px;
-  border-radius: var(--r-full);
-  color: var(--ink2);
-  font: var(--t-label);
-  cursor: pointer;
-}
-.turns button:hover {
-  background: var(--sunken);
-}
-.turns {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  margin-left: auto;
-}
-.turns button[aria-label] {
-  display: grid;
-  place-items: center;
-  padding: 0;
-  background: var(--surface);
-  box-shadow: inset 0 0 0 1px var(--line2);
-}
 .cards {
   position: relative;
-  display: flex;
-  gap: 24px;
-  /* Room for what lifts, and for the edge around the one in use. */
-  margin: -12px calc(-1 * var(--gutter)) -16px;
-  padding: 12px var(--gutter) 16px;
-  overflow-x: auto;
-  scroll-padding: 0 var(--gutter);
-  scroll-snap-type: x proximity;
-  scrollbar-width: none;
-}
-.gallery[data-open] .cards {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 380px), 1fr));
-  gap: 32px 24px;
-  overflow: visible;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 24px;
 }
 .card {
   position: relative;
   display: grid;
-  flex: 0 0 408px;
   gap: 12px;
   align-content: start;
   min-width: 0;
-  scroll-snap-align: start;
   cursor: pointer;
 }
 .mini {
@@ -822,8 +762,20 @@
   .palettes {
     grid-template-columns: repeat(4, minmax(0, 1fr));
   }
-  .turns {
-    display: none;
+  /* A row to push along. */
+  .cards {
+    display: flex;
+    /* Room for the edge around the one in use. */
+    margin: -12px calc(-1 * var(--gutter)) -16px;
+    padding: 12px var(--gutter) 16px;
+    overflow-x: auto;
+    scroll-padding: 0 var(--gutter);
+    scroll-snap-type: x proximity;
+    scrollbar-width: none;
+  }
+  .card {
+    flex: 0 0 min(408px, 78%);
+    scroll-snap-align: start;
   }
   /* The way to publish stays in reach while there is something to publish. */
   .send:not([data-idle]) {
@@ -871,9 +823,6 @@
   }
   .cards {
     gap: 16px;
-  }
-  .card {
-    flex-basis: 288px;
   }
   .screen[data-on='card'] {
     --page: 390px;

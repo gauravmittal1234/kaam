@@ -1,6 +1,7 @@
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
+import sharp from 'sharp';
 import { expect, test, type Locator, type Page } from './test';
 import { listZip, writeZip } from '../src/lib/zip';
 import {
@@ -161,11 +162,11 @@ test('a resume is set up, downloaded, and put on the web and taken down', async 
   await expect(web).toContainText('Asha Sample');
   await expectNoSidewaysScroll(page);
   // Another design is one press, and it is the one that goes on the web.
-  await page.getByText('Career map', { exact: true }).click();
-  await expect(page.getByRole('radio', { name: 'Career map', exact: true })).toBeChecked();
-  await expect(web.locator('.wr-career')).toBeVisible();
+  await page.getByText('Data', { exact: true }).click();
+  await expect(page.getByRole('radio', { name: 'Data', exact: true })).toBeChecked();
+  await expect(web.locator('.wr-data')).toBeVisible();
   // What they look for, and a part that is moved and one that is left off.
-  await page.getByRole('button', { name: 'Words', exact: true }).click();
+  await page.getByRole('button', { name: 'Parts', exact: true }).click();
   await page.getByLabel('Looking for').fill('Product roles in Pune, from March');
   await expect(web).toContainText('Product roles in Pune, from March');
   await page.getByRole('button', { name: 'Move Skills up' }).click();
@@ -194,7 +195,7 @@ test('a resume is set up, downloaded, and put on the web and taken down', async 
   expect(await outside.locator('script').count()).toBe(1);
   // Its own script ran, under the same rules as every other page.
   await expect(outside.locator('.wr.is-live')).toBeVisible();
-  await expect(outside.locator('.wr-career')).toBeVisible();
+  await expect(outside.locator('.wr-data')).toBeVisible();
   await expect(outside.locator('body')).toContainText('Product roles in Pune, from March');
   await expect(outside.getByRole('heading', { name: 'Education' })).toHaveCount(0);
   expect(await visitor.cookies()).toEqual([]);
@@ -228,6 +229,91 @@ test('a resume is set up, downloaded, and put on the web and taken down', async 
   expect((await outside.goto('/r/nobody-has-this'))?.status()).toBe(404);
   expect(await outside.locator('body').innerText()).toBe(words);
   await visitor.close();
+});
+
+test('a story with a picture is written beside the page, and people can open it', async ({
+  page,
+  browser,
+  baseURL,
+}) => {
+  test.setTimeout(120_000);
+  const email = await signInAsNew(page, browser, baseURL!, 'resume-story');
+  runScript('scripts/e2e-seed-matches.ts', email);
+  await page.goto('/resume/web', { waitUntil: 'networkidle' });
+  const web = page.getByTestId('web-preview');
+  await page.getByText('Creative', { exact: true }).click();
+  await expect(web.locator('.wr-creative')).toBeVisible();
+  await page.getByRole('button', { name: 'Your work', exact: true }).click();
+  await page.getByLabel('You in one line').fill('I make paying simple.');
+  await expect(web).toContainText('I make paying simple.');
+
+  // One story at a time, and the page shows the one being written.
+  await page.getByRole('button', { name: 'Add a story' }).click();
+  await expect(page.getByLabel('Name of the story')).toBeFocused();
+  await page.getByLabel('Name of the story').fill('Paid the same day');
+  await page.getByLabel('What you did').fill('I sat with forty shopkeepers.');
+  await expect(web.getByRole('dialog')).toContainText('I sat with forty shopkeepers.');
+  // Writing goes on: the open page does not take the keyboard.
+  await expect(page.getByLabel('What you did')).toBeFocused();
+  await page.getByTestId('story-picture-file').setInputFiles({
+    name: 'shop.png',
+    mimeType: 'image/png',
+    buffer: await sharp({
+      create: { width: 1600, height: 1000, channels: 3, background: '#88a090' },
+    })
+      .png()
+      .toBuffer(),
+  });
+  await page.getByLabel('What picture 1 shows').fill('A shop at noon');
+  await expect(web.getByRole('dialog')).toContainText('A shop at noon');
+  await expectNoSidewaysScroll(page);
+  await page.getByRole('button', { name: 'Done', exact: true }).click();
+  await expect(web.getByRole('dialog')).toHaveCount(0);
+  await page.getByRole('button', { name: 'Add a story' }).click();
+  await page.getByLabel('Name of the story').fill('Fewer forms');
+  await page.getByLabel('In one line').fill('Nine papers became two.');
+  await page.getByRole('button', { name: 'All stories' }).click();
+  await page.getByRole('button', { name: 'Move Fewer forms up' }).click();
+  await expect(page.getByRole('status').filter({ hasText: 'number 1 of 2' })).toHaveCount(1);
+  await page.getByLabel('Video').fill('https://example.test/film');
+  await expect(page.getByText('Use a YouTube or Vimeo link.')).toBeVisible();
+  await page.getByLabel('Video').fill('');
+
+  const address = `asha-t${Date.now()}`;
+  await page.getByLabel('Address').fill(address);
+  await page.getByRole('checkbox', { name: 'Nobody can contact me from this page' }).check();
+  await page.getByRole('button', { name: 'Publish' }).click();
+  await expect(page.getByTestId('web-link')).toBeVisible();
+
+  const visitor = await browser.newContext({ baseURL, viewport: page.viewportSize() });
+  const outside = await visitor.newPage();
+  const problems: string[] = [];
+  outside.on('console', (message) => message.type() === 'error' && problems.push(message.text()));
+  await outside.goto(`/r/${address}`);
+  const card = outside.getByRole('link', { name: /Paid the same day/ }).first();
+  await card.focus();
+  await outside.keyboard.press('Enter');
+  const story = outside.getByRole('dialog');
+  await expect(story).toContainText('I sat with forty shopkeepers.');
+  await expect(outside).toHaveURL(/#story-/);
+  const shop = story.getByRole('img', { name: 'A shop at noon' });
+  await expect
+    .poll(() => shop.evaluate((image: HTMLImageElement) => image.naturalWidth))
+    .toBeGreaterThan(1000);
+  await expectNoSidewaysScroll(outside);
+  await story.getByRole('button', { name: 'Next story' }).click();
+  await expect(outside.getByRole('dialog')).toContainText('Nine papers became two.');
+  await outside.keyboard.press('Escape');
+  await expect(outside.getByRole('dialog')).toHaveCount(0);
+  expect(problems).toEqual([]);
+  await visitor.close();
+
+  // Without a script every story is there to read.
+  const plain = await browser.newContext({ baseURL, javaScriptEnabled: false });
+  const still = await plain.newPage();
+  await still.goto(`/r/${address}`);
+  await expect(still.getByText('I sat with forty shopkeepers.').first()).toBeVisible();
+  await plain.close();
 });
 
 test('staff take a page down, and its owner is told and cannot put it back', async ({

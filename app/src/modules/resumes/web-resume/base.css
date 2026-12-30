@@ -342,6 +342,9 @@
   z-index: 20;
   height: var(--wr-screen);
 }
+.wr.is-live .wr-story.is-still {
+  animation: none;
+}
 @keyframes wr-rise {
   from {
     opacity: 0;

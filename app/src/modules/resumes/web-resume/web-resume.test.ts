@@ -9,6 +9,7 @@ import {
   resumeSettingsSchema,
   type ResumeDocument,
 } from '../types';
+import { showcaseSchema } from '../showcase';
 import {
   DESIGN,
   designsFor,
@@ -21,8 +22,10 @@ import {
 } from './designs';
 import { webFont } from './fonts';
 import {
+  changesOf,
   chartOf,
   companyKey,
+  countsOf,
   cutFigure,
   finderOf,
   halvesOf,
@@ -132,6 +135,30 @@ const EXTREMES: Record<string, ResumeDocument> = {
   }),
 };
 
+const PICTURE = '0123456789abcdef0123456789abcdef';
+const SHOWCASE = showcaseSchema.parse({
+  intro: 'I make paying simple.',
+  stories: [
+    {
+      id: 'a1',
+      title: 'Paid the same day',
+      line: 'Shops waited four days.',
+      problem: 'Shopkeepers sent every paper twice.',
+      did: 'I sat with shopkeepers.',
+      before: '4 days',
+      after: '6 hours',
+      measure: 'to a first payment',
+      changed: 'They sell on day one.',
+      next: 'Start with the paperwork.',
+      pictures: [{ id: PICTURE, caption: 'A shop at noon' }],
+      links: [{ text: 'The launch plan', href: 'https://files.example.test/plan.pdf' }],
+    },
+  ],
+  good: [{ what: 'Interviews', proof: 'Forty shops in a month' }],
+  how: [{ question: 'What do you do first?', answer: 'I go and watch.' }],
+  video: 'https://www.youtube.com/watch?v=abc123',
+});
+
 const html = (document: ResumeDocument, look: ReturnType<typeof lookOf>, art: WebArt = {}) =>
   publicResumeHtml(
     { document, look, isListed: false, art },
@@ -145,8 +172,11 @@ const wordsOf = (page: string) =>
     .replace(/&amp;/g, '&')
     .replace(/&#x27;/g, "'")
     .replace(/\s+/g, ' ');
+/** A design may call these by a name of its own: "All work", "Career". */
+const RENAMED = ['Summary', 'Experience', 'Projects', 'Skills'];
 /** Every piece of text in a document, whole. */
 function textsOf(value: unknown, key = ''): string[] {
+  if (typeof value === 'string' && key === 'title' && RENAMED.includes(value)) return [];
   if (typeof value === 'string') return ['kind', 'href', 'dates'].includes(key) ? [] : [value];
   if (Array.isArray(value)) return value.flatMap((item) => textsOf(item, key));
   if (value && typeof value === 'object')
@@ -221,7 +251,7 @@ describe.each(WEB_DESIGNS)('the design "%s"', (design) => {
     expect(html({ ...FULL, contact: [] }, look)).not.toContain('asha.sample@example.test');
   });
 
-  it('shows a photo and a logo only when it is given one, and initials without', () => {
+  it('shows a photo and a logo only when it is given one', () => {
     expect(html(FULL, look)).not.toContain('<img');
     const [job] = readDocument(FULL).jobs!.items;
     const logos = { [companyKey(job!.company!)]: '/api/logos/abc' };
@@ -229,6 +259,54 @@ describe.each(WEB_DESIGNS)('the design "%s"', (design) => {
     expect(page).toContain('src="/r/asha/photo?v=1"');
     expect(page).toContain('content="https://example.test/r/asha/photo?v=1"');
     expect(page).toContain('src="/api/logos/abc"');
+  });
+
+  it('tells each story on a card and in full, with its pictures, links and result', () => {
+    const page = html({ ...FULL, showcase: SHOWCASE }, look, { pictures: { [PICTURE]: '/p/1' } });
+    const seen = wordsOf(page);
+    for (const text of [
+      'I make paying simple.',
+      'Paid the same day',
+      'Shops waited four days.',
+      'I sat with shopkeepers.',
+      'They sell on day one.',
+      'Start with the paperwork.',
+      'A shop at noon',
+      'The launch plan',
+      'Interviews',
+      'Forty shops in a month',
+      'What do you do first?',
+      'I go and watch.',
+    ])
+      expect(seen).toContain(text);
+    expect(page).toContain('src="/p/1"');
+    expect(page).toContain('href="https://files.example.test/plan.pdf"');
+    expect(page).toContain('href="https://www.youtube.com/watch?v=abc123"');
+    expect(page).not.toContain('<iframe');
+    // Without the script a story is open in the page, and its card leads to it.
+    expect(page).toMatch(/<dialog[^>]*\sopen=""/);
+    expect(page).toContain('href="#story-a1"');
+    expect(page).toContain('id="story-a1"');
+    expect(page.match(/<h1/g)).toHaveLength(1);
+    expect(page.replace(/<script[^]*?<\/script>/, '')).not.toMatch(/\sstyle="|\son[a-z]+="/i);
+  });
+
+  it('tells the stories of a resume from before, in their own words', () => {
+    const stories = [
+      { title: 'The slow desk', problem: 'A long queue', action: 'Moved it', result: 'No queue' },
+    ];
+    const seen = wordsOf(html({ ...FULL, stories }, look));
+    for (const text of Object.values(stories[0]!)) expect(seen).toContain(text);
+  });
+
+  it('has no empty place where nothing was added', () => {
+    const page = html(FULL, look);
+    expect(page).not.toMatch(/<dialog|<\w+[^>]* data-story|class="wr-video/);
+    expect(wordsOf(page)).not.toMatch(/how i work|how asha works|good at|case stud|stories/i);
+  });
+
+  it('draws no picture it was not given a place for', () => {
+    expect(html({ ...FULL, showcase: SHOWCASE }, look)).not.toContain('<img');
   });
 
   it.each(Object.entries(EXTREMES))('holds up with %s', (_, document) => {
@@ -266,27 +344,38 @@ describe('what was stored before there were designs', () => {
   });
 
   it('takes no palette from another design', () => {
-    const web = { design: 'brief', palette: 'garden' };
+    const web = { design: 'data', palette: 'garden' };
     expect(resumeSettingsSchema.parse({ ...DEFAULT_SETTINGS, web }).web).toBeNull();
-    expect(lookOf('brief', 'garden')).toEqual({ design: 'brief', palette: 'sky' });
-    expect(lookOf('nothing')).toEqual({ design: 'document', palette: 'ink' });
+    expect(lookOf('data', 'garden')).toEqual({ design: 'data', palette: 'pine' });
+    expect(lookOf('nothing')).toEqual({ design: 'professional', palette: 'navy' });
   });
 
   it.each([
-    ['tiles', 'night', 'brief', 'slate'],
-    ['editor', 'daylight', 'profile', 'ink'],
-    ['metro', 'red', 'career', 'violet'],
-    ['letterhead', 'wine', 'document', 'wine'],
-    ['feature', 'plum', 'cases', 'plum'],
-    ['launch', 'sea', 'cases', 'leaf'],
-    ['index', 'field', 'brief', 'sage'],
-    ['timeline', 'coast', 'career', 'harbour'],
-    ['studio', 'night', 'profile', 'night'],
-    ['docs', 'moss', 'profile', 'pine'],
-    ['bento', 'peach', 'brief', 'rose'],
-    ['quiet', 'slate', 'document', 'navy'],
-    ['kite', 'basant', 'profile', 'clay'],
-    ['numbers', 'press', 'cases', 'signal'],
+    // The five of 30 December.
+    ['profile', 'ink', 'professional', 'navy'],
+    ['career', 'violet', 'data', 'plum'],
+    ['cases', 'leaf', 'creative', 'olive'],
+    ['brief', 'sky', 'data', 'blue'],
+    ['document', 'wine', 'professional', 'wine'],
+    // Those before them.
+    ['tiles', 'night', 'data', 'pine'],
+    ['editor', 'daylight', 'professional', 'navy'],
+    ['metro', 'red', 'data', 'plum'],
+    ['letterhead', 'wine', 'professional', 'wine'],
+    ['feature', 'plum', 'creative', 'clay'],
+    ['launch', 'sea', 'creative', 'olive'],
+    ['index', 'field', 'data', 'pine'],
+    ['timeline', 'coast', 'data', 'blue'],
+    ['studio', 'night', 'professional', 'ink'],
+    ['docs', 'moss', 'professional', 'green'],
+    ['bento', 'peach', 'data', 'plum'],
+    ['quiet', 'slate', 'professional', 'navy'],
+    ['kite', 'basant', 'professional', 'wine'],
+    ['numbers', 'press', 'creative', 'clay'],
+    ['poster', 'jade', 'professional', 'green'],
+    ['frontpage', 'white', 'creative', 'dusk'],
+    ['grid', 'blue', 'data', 'blue'],
+    ['print', 'indigo', 'professional', 'navy'],
   ])('reads the replaced look %s, %s as %s, %s', (design, palette, now, colour) => {
     const today = { design: now, palette: colour };
     const web = { design, palette };
@@ -296,8 +385,8 @@ describe('what was stored before there were designs', () => {
   });
 
   it('keeps the colour of a page that never had a design', () => {
-    expect(lookFromAccent('wine')).toEqual({ design: 'document', palette: 'wine' });
-    expect(lookFromAccent('plum')).toEqual({ design: 'document', palette: 'ink' });
+    expect(lookFromAccent('wine')).toEqual({ design: 'professional', palette: 'wine' });
+    expect(lookFromAccent('plum')).toEqual({ design: 'professional', palette: 'ink' });
   });
 });
 
@@ -409,6 +498,50 @@ describe('a figure in large type', () => {
   });
 });
 
+describe('what Data draws', () => {
+  const jobsOf = (...points: string[]) =>
+    readDocument(
+      {
+        ...bare(),
+        sections: [
+          {
+            kind: 'experience',
+            title: 'Experience',
+            jobs: [
+              { title: 'Lead', company: 'Sample', location: null, dates: '2020 to 2024', points },
+            ],
+          },
+        ],
+      },
+      new Date('2026-12-29'),
+    ).jobs!.items;
+
+  it('names a change in the words of its own line', () => {
+    const changes = changesOf(
+      jobsOf('Reduced the average time to sell a vehicle from 34 days to 21 days'),
+    );
+    expect(changes).toHaveLength(1);
+    expect(changes[0]).toMatchObject({ name: 'Average time to sell a vehicle' });
+  });
+  it('draws no change where the line gives none', () => {
+    expect(
+      changesOf(jobsOf('Trained 40 store managers', 'Wrote the plan', 'Joined in 2019')),
+    ).toEqual([]);
+  });
+  it('counts only what stands in a line, each thing once and at its largest', () => {
+    const counts = countsOf(
+      jobsOf(
+        'Opened 14 stores',
+        'Helped 12 stores move',
+        'Led 9 engineers',
+        'Top 10 sellers',
+        'Served 14,000 shops',
+      ),
+    );
+    expect(counts.map((one) => `${one.text} ${one.what}`)).toEqual(['14 stores', '9 engineers']);
+  });
+});
+
 describe('the letters', () => {
   it('are kept by the browser for good, and nothing else can be read', async () => {
     const ask = (file: string) =>
@@ -423,7 +556,7 @@ describe('the letters', () => {
 });
 
 it('a preview is not an address anybody could be sent to', () => {
-  const page = previewResumeHtml(FULL, lookOf('brief'), { nonce: null });
+  const page = previewResumeHtml(FULL, lookOf('data'), { nonce: null });
   expect(page).not.toContain('canonical');
   expect(page).toContain('/api/resume/pdf');
 });

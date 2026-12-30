@@ -19,6 +19,10 @@ export function WebStage({
   fullHref,
   onLeave,
   words,
+  work,
+  isWork,
+  onWork,
+  story,
   photo,
 }: {
   document: ResumeDocument;
@@ -31,11 +35,19 @@ export function WebStage({
   onLeave: () => void;
   /** The note, and the parts in their order. */
   words: ReactNode;
+  /** What they add in their own words. */
+  work: ReactNode;
+  /** Whether that is what is being changed. */
+  isWork: boolean;
+  onWork: (isOn: boolean) => void;
+  /** The story being written: the page shows it open. */
+  story: string | null;
   photo: ReactNode;
 }) {
   const table = useRef<HTMLElement>(null);
   const [isPlaying, setIsPlaying] = useState(false);
-  const [side, setSide] = useState<'look' | 'words'>('look');
+  const [other, setOther] = useState<'look' | 'words'>('look');
+  const side = isWork ? 'work' : other;
   const info = DESIGN[look.design];
   const colour = info.palettes.find((palette) => palette.id === look.palette)?.swatch;
   // Colours of the person's own page, so they are no tokens. Set here: the page allows no `style`.
@@ -59,6 +71,7 @@ export function WebStage({
             on={seenOn}
             isPlaying={isPlaying}
             onPlayed={() => setIsPlaying(false)}
+            story={side === 'work' ? story : null}
             role="region"
             aria-label="Preview of your page"
             tabIndex={0}
@@ -107,13 +120,19 @@ export function WebStage({
           isBlock
           options={[
             { value: 'look', label: 'Look' },
-            { value: 'words', label: 'Words' },
+            { value: 'work', label: 'Your work' },
+            { value: 'words', label: 'Parts' },
           ]}
           current={side}
-          onChange={setSide}
+          onChange={(next) => {
+            onWork(next === 'work');
+            if (next !== 'work') setOther(next);
+          }}
         />
         {side === 'words' ? (
           words
+        ) : side === 'work' ? (
+          work
         ) : (
           <div className={styles.about}>
             <p className={`${styles.small} ${phone.wide}`}>

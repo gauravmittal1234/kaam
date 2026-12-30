@@ -1,0 +1,183 @@
+/* What a person adds to their web resume, in the panel beside the page. */
+.fields {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 20px;
+  scroll-margin-top: calc(var(--nav-h) + 72px);
+}
+.fields section {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+  justify-items: start;
+}
+.fields section > * {
+  max-width: 100%;
+}
+.fields section > :not(button, h3, p) {
+  width: 100%;
+}
+.fields > section + section {
+  padding-top: 20px;
+  border-top: 1px solid var(--line);
+}
+.fields h3,
+.result legend {
+  padding: 0;
+  font: var(--t-label);
+}
+
+/* The stories, in their order */
+.stories {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.stories li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 36px 36px;
+  align-items: center;
+  border-bottom: 1px solid var(--line);
+  background: var(--surface);
+}
+.stories button {
+  display: grid;
+  place-items: center;
+  min-height: 44px;
+  border-radius: var(--r-md);
+  color: var(--ink2);
+  cursor: pointer;
+}
+.stories button:hover:not(:disabled) {
+  background: var(--sunken);
+}
+.stories button:disabled {
+  color: var(--line2);
+  cursor: default;
+}
+.stories button:nth-of-type(2) svg {
+  transform: rotate(180deg);
+}
+.stories .open {
+  grid-template-columns: 56px minmax(0, 1fr);
+  gap: 12px;
+  justify-items: start;
+  width: 100%;
+  min-height: 64px;
+  color: var(--ink);
+  text-align: left;
+}
+.open b {
+  display: -webkit-box;
+  overflow: hidden;
+  font: var(--t-label);
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+.open small {
+  color: var(--mute);
+  font: var(--t-meta);
+}
+.thumb {
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 42px;
+  overflow: hidden;
+  border-radius: var(--r-sm);
+  background: var(--sunken);
+  color: var(--mute);
+}
+.thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* Two answers that belong together */
+.pair {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+  padding-bottom: 14px;
+}
+.remove {
+  position: absolute;
+  top: -10px;
+  right: -8px;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: var(--r-full);
+  color: var(--mute);
+  cursor: pointer;
+}
+.remove:hover {
+  background: var(--sunken);
+  color: var(--ink);
+}
+
+/* One story */
+.head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: -4px 0 -8px -12px;
+}
+.result {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.result legend {
+  margin-bottom: 8px;
+}
+.result > :last-child {
+  grid-column: 1 / -1;
+}
+.pictures {
+  display: grid;
+  gap: 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.pictures li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+}
+.pictures img {
+  width: 100%;
+  height: 150px;
+  border-radius: var(--r-md);
+  background: var(--sunken);
+  object-fit: cover;
+}
+.pictures li > div:last-child {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.last {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+}
+.wrong {
+  color: var(--red);
+  font: var(--t-meta);
+}
+@media (min-width: 641px) and (max-width: 860px) {
+  .pictures {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

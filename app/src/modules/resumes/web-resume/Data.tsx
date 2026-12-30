@@ -214,7 +214,7 @@ export function Data({ doc, level, isPage, downloadHref, foot }: DesignProps) {
     ...(main ? [['contact', 'Contact'] as [string, string]] : []),
   ];
 
-  const hasNumbers = [...jobs, ...(doc.projects?.jobs ?? [])].some((job) =>
+  const hasNumbers = [...jobs, ...(doc.projects?.items ?? [])].some((job) =>
     job.lines.some((line) => line.figure),
   );
   const allWork = (

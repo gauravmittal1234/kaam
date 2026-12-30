@@ -8,7 +8,8 @@ import {
   type ResumeSettings,
   type ResumeSource,
 } from './types';
-import { lookOf } from './web-resume/designs';
+import { NO_SHOWCASE } from './showcase';
+import { lookOf, WEB_DESIGNS } from './web-resume/designs';
 
 const SOURCE: ResumeSource = {
   fullName: 'Asha Sample',
@@ -92,24 +93,24 @@ describe('what they look for', () => {
   });
 });
 
-describe('stories told as cases', () => {
+describe('stories they told before there was a place for them', () => {
   const story = { title: 'The slow desk', problem: 'A long queue', action: 'Moved it', result: '' };
-  const told = (design: 'cases' | 'profile') =>
-    publicDocument(
-      SOURCE,
-      {
-        ...SETTINGS,
-        special: {
-          ...SETTINGS.special,
-          stories: [story, { title: 'Only a name', problem: '', action: '', result: '' }],
-        },
-        web: lookOf(design),
-      },
-      NO_CONTACT,
-    ).stories;
-
-  it('go on the page only in the design that tells them, and only when there is something to tell', () => {
-    expect(told('cases')).toEqual([story]);
-    expect(told('profile')).toBeUndefined();
+  const settings = {
+    ...SETTINGS,
+    special: {
+      ...SETTINGS.special,
+      stories: [story, { title: 'Only a name', problem: '', action: '', result: '' }],
+    },
+  };
+  it('are on the page in every design, in their own words, when there is something to tell', () => {
+    for (const design of WEB_DESIGNS) {
+      const page = publicDocument(SOURCE, { ...settings, web: lookOf(design) }, NO_CONTACT);
+      expect(page.stories).toEqual([story]);
+    }
+  });
+  it('give way to what they write in the new place, even when that is nothing', () => {
+    const page = publicDocument(SOURCE, { ...settings, showcase: NO_SHOWCASE }, NO_CONTACT);
+    expect(page).not.toHaveProperty('stories');
+    expect(page).not.toHaveProperty('showcase');
   });
 });

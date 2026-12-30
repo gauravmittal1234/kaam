@@ -27,6 +27,7 @@ export function PageScreen({
   on,
   isPlaying = false,
   onPlayed,
+  story = null,
   ...region
 }: {
   document: ResumeDocument;
@@ -35,12 +36,16 @@ export function PageScreen({
   /** The page is scrolled through from top to end, once. */
   isPlaying?: boolean;
   onPlayed?: () => void;
+  /** The story that lies open over the page, while its owner writes it. */
+  story?: string | null;
 } & Pick<HTMLAttributes<HTMLDivElement>, 'role' | 'aria-label' | 'tabIndex'> & {
     'data-testid'?: string;
   }) {
   const art = useContext(PageArt);
   const screen = useRef<HTMLDivElement>(null);
   const page = useRef<HTMLDivElement>(null);
+  // How far the open story was read: with new words in it, it is drawn anew.
+  const read = useRef<{ name?: string; top?: number }>({});
   const played = useRef(onPlayed);
   useEffect(() => {
     played.current = onPlayed;
@@ -67,12 +72,12 @@ export function PageScreen({
   }, [look.design]);
 
   // The page's own script runs, as it does for a visitor. It holds on to the parts it was started with, so new words or a new look start anew.
-  const drawn = `${look.design}.${look.palette}.${on}.${JSON.stringify(document)}.${art.photo ?? ''}`;
+  const drawn = `${look.design}.${look.palette}.${on}.${JSON.stringify(document)}.${art.photo ?? ''}.${Object.keys(art.pictures ?? {}).join()}`;
   useEffect(() => {
     const root = page.current?.firstElementChild;
     if (!root) return;
-    return enhance(root, { scroller: page.current });
-  }, [drawn]);
+    return enhance(root, { scroller: page.current, story, read: read.current });
+  }, [drawn, story]);
   useEffect(() => {
     if (!isPlaying || !page.current) return;
     return tour(page.current, () => played.current?.());
