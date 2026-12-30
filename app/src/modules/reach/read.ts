@@ -1,3 +1,4 @@
+import { JOB_BOARDS } from '@/lib/job-boards';
 import { z } from 'zod';
 import { errors, isAppError } from '@/lib/errors';
 import { getLogger } from '@/lib/logger';
@@ -97,12 +98,6 @@ function linkToKeep(text: string): string {
 
 // --- job boards ----------------------------------------------------------------------------
 
-const BOARD_NAME: Record<JobFeedProvider, string> = {
-  greenhouse: 'Greenhouse',
-  lever: 'Lever',
-  ashby: 'Ashby',
-};
-
 function draftOf(
   role: FeedRole,
   company: { name: string; websiteDomain: string | null },
@@ -148,7 +143,7 @@ async function readBoard(
     if (!(error instanceof JobFeedError)) throw error;
     return needText(
       link.url,
-      `${BOARD_NAME[provider]} did not show us this job. Open it, copy its text and paste it here.`,
+      `${JOB_BOARDS[provider].name} did not show us this job. Open it, copy its text and paste it here.`,
     );
   }
   const company = await findBoardCompany({ provider, token });

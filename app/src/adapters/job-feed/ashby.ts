@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import type { FeedResult } from '@/ports/job-feed';
-import { fetchFeedJson, type FetchFeedOptions } from './http';
+import { fetchFeed, UNCHANGED, type FetchFeedOptions } from './http';
 import { htmlToText } from './html-to-text';
 import {
   LIMITS,
@@ -81,13 +81,14 @@ export async function readAshbyBoard(
   options: FetchFeedOptions = {},
 ): Promise<FeedResult> {
   const token = assertBoardToken(boardToken);
-  const body = await fetchFeedJson(
+  const answer = await fetchFeed(
     `https://api.ashbyhq.com/posting-api/job-board/${token}?includeCompensation=true`,
     options,
   );
-  const parsed = envelope.safeParse(body);
+  if (answer.isUnchanged) return UNCHANGED;
+  const parsed = envelope.safeParse(answer.body);
   if (!parsed.success) throw invalid('Ashby');
-  return collect(parsed.data.jobs, posting, (job) => {
+  const read = collect(parsed.data.jobs, posting, (job) => {
     if (job.isListed === false) return null;
     const salary = (job.compensation?.summaryComponents ?? []).find(
       (part) => part.compensationType === 'Salary',
@@ -119,4 +120,5 @@ export async function readAshbyBoard(
         : null,
     };
   });
+  return { ...read, stamp: answer.stamp };
 }

@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { getDb } from '@/lib/db';
 import { errors } from '@/lib/errors';
 import { getLogger } from '@/lib/logger';
+import { quoted, signsIn } from '@/lib/posting-signs';
 import { isPlainHttpsLink } from '@/lib/web-link';
 import { getCompany } from '@/modules/companies';
 import { JobFeedError, type FeedRole } from '@/ports/job-feed';
@@ -11,14 +12,44 @@ import { detectEngagement, type StatedEngagement } from './engagement';
 import { detectIndiaFit } from './location';
 import {
   applyPostings,
+  applyUnchanged,
   finishSyncRun,
+  loadBoardStamp,
+  loadListHashes,
   lockCompanyRoles,
+  saveBoardStamp,
+  saveRefusedPostings,
   startSyncRun,
   type PreparedRole,
+  type RefusedPosting,
 } from './queries';
 import type { SyncResult } from './types';
 
 /** Reading one company's public job board into the roles table. */
+
+/**
+ * Raise it when a posting is read, placed or refused differently, here or in an adapter: a board
+ * that says "unchanged" is then read in full once more.
+ */
+export const READING_RULES = 1;
+
+/** Postings that ask for money or papers are not shown to anybody. */
+function refuseScams(roles: FeedRole[]): { kept: FeedRole[]; refused: RefusedPosting[] } {
+  const refused: RefusedPosting[] = [];
+  const kept = roles.filter((role) => {
+    const [sign] = signsIn(role.descriptionText);
+    if (!sign) return true;
+    refused.push({
+      externalId: role.externalId,
+      title: role.title,
+      reason: sign.kind,
+      quote: quoted(sign.line),
+      listHash: role.listHash ?? null,
+    });
+    return false;
+  });
+  return { kept, refused };
+}
 
 /** What a candidate would read. Dates the board touches on every edit are left out. */
 function contentHash(role: FeedRole, stated: StatedEngagement): string {
@@ -124,6 +155,7 @@ export async function syncCompanyRoles(
   const company = await getCompany(companyId);
   if (!company?.board) throw errors.notFound('That company has no public job board.');
   const { provider, token } = company.board;
+  const board = `${provider}/${token}`;
   const log = getLogger().child({ companyId, provider });
   const runId = await startSyncRun(companyId, now);
   const failed = async (error: string): Promise<SyncResult> => {
@@ -139,6 +171,7 @@ export async function syncCompanyRoles(
       closed: 0,
       reopened: 0,
       changed: false,
+      hasMore: false,
       error,
     };
   };
@@ -147,7 +180,11 @@ export async function syncCompanyRoles(
   try {
     fetched = await getPorts().jobFeed.listRoles(
       { provider, boardToken: token },
-      { signal: options.signal },
+      {
+        signal: options.signal,
+        stamp: await loadBoardStamp(companyId, board, READING_RULES, now),
+        known: await loadListHashes(companyId, provider),
+      },
     );
   } catch (error) {
     if (error instanceof JobFeedError) return failed(error.message);
@@ -156,27 +193,54 @@ export async function syncCompanyRoles(
   }
 
   try {
-    const kept = storable(fetched.roles);
-    const postings = kept.roles.map(prepareRole);
-    const skipped = fetched.skipped + kept.skipped;
+    const { roles: readable, ...odd } = storable(fetched.roles);
+    const { kept, refused } = refuseScams(readable);
+    const postings = kept.map(prepareRole);
+    const skipped = fetched.skipped + odd.skipped;
+    const unchangedIds = fetched.unchangedIds ?? [];
+    // A read that kept nothing and could not read some is a feed that changed shape, not a
+    // board that emptied: nothing is counted as missing.
+    const isOdd = readable.length + unchangedIds.length === 0 && skipped > 0;
+    const isWhole = !isOdd && !fetched.isIncomplete;
     const counts = await getDb().transaction(async (tx) => {
       await lockCompanyRoles(tx, companyId);
-      const applied = await applyPostings(tx, {
-        companyId,
-        provider,
-        postings,
-        now,
-        // A read that kept nothing and could not read some is a feed that changed
-        // shape, not a board that emptied: nothing is counted as missing.
-        closeMissing: !(postings.length === 0 && skipped > 0),
-        stillOnBoard: [...(fetched.skippedIds ?? []), ...kept.skippedIds],
-      });
+      const applied = fetched.isUnchanged
+        ? await applyUnchanged(tx, { companyId, provider, now })
+        : await applyPostings(tx, {
+            companyId,
+            provider,
+            postings,
+            now,
+            closeMissing: isWhole,
+            stillOnBoard: [
+              ...(fetched.skippedIds ?? []),
+              ...(fetched.pendingIds ?? []),
+              ...odd.skippedIds,
+            ],
+            unchanged: unchangedIds,
+            refused: refused.map((posting) => posting.externalId),
+          });
+      if (!fetched.isUnchanged) {
+        await saveRefusedPostings(tx, {
+          companyId,
+          provider,
+          refused,
+          readIds: readable.map((role) => role.externalId),
+          now,
+        });
+        await saveBoardStamp(tx, companyId, {
+          board,
+          rules: READING_RULES,
+          stamp: isWhole ? (fetched.stamp ?? null) : null,
+          now,
+        });
+      }
       await finishSyncRun(
         runId,
         {
           status: 'succeeded',
           finishedAt: options.now ?? new Date(),
-          fetchedCount: postings.length,
+          fetchedCount: postings.length + unchangedIds.length,
           skippedCount: skipped,
           newCount: applied.created,
           updatedCount: applied.updated,
@@ -190,17 +254,20 @@ export async function syncCompanyRoles(
     const changed = counts.created + counts.updated + counts.closed + counts.reopened > 0;
     log.info('roles.synced', {
       runId,
-      fetched: postings.length,
+      fetched: postings.length + unchangedIds.length,
       skipped,
+      refused: refused.length,
+      isUnchanged: fetched.isUnchanged === true,
       ...counts,
     });
     return {
       status: 'succeeded',
       runId,
-      fetched: postings.length,
+      fetched: postings.length + unchangedIds.length,
       skipped,
       ...counts,
       changed,
+      hasMore: !fetched.isCutShort && (fetched.pendingIds?.length ?? 0) > 0,
       error: null,
     };
   } catch (error) {

@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { hostname } from 'node:os';
 import { closeDb } from '@/lib/db';
 import { registeredHandlers, runWorker } from '@/lib/jobs/worker';
+import { JOB_BOARD_IDS } from '@/lib/job-boards';
 import { getLogger } from '@/lib/logger';
 import { checkStartup } from '@/lib/startup';
 import { getConfig } from '@/lib/config';
@@ -24,6 +25,13 @@ import { PLANS_UPKEEP_JOB } from '@/modules/plans';
 import { PREP_RESEARCH_JOB, PREP_WRITE_JOB } from '@/modules/prep';
 import { DEBRIEF_REMIND_JOB } from '@/modules/debrief';
 import { REMINDERS_JOB } from '@/modules/reminders';
+import {
+  ROLES_CHANGED_JOB,
+  ROUND_DONE_JOB,
+  SCHEDULE_SYNC_JOB,
+  SYNC_COMPANY_JOB,
+  syncJobFor,
+} from '@/modules/roles';
 import { ensureSyncScheduled } from '@/modules/roles/jobs';
 import { SPOKEN_UPKEEP_JOB, SPOKEN_WRITE_JOB, UPKEEP_EVERY_MS } from '@/modules/spoken';
 import { STAFF_ALERTS_JOB } from '@/modules/staff';
@@ -254,6 +262,11 @@ async function main(): Promise<void> {
       kind === PREP_RESEARCH_JOB || kind === PREP_WRITE_JOB || kind === SPOKEN_WRITE_JOB;
     // Waits for other people's websites, so a slow one must not hold up emails either.
     const isLogo = ([kind]: [string, unknown]) => kind === COMPANY_LOGO_JOB;
+    // Job boards: a lane for each system, so one board at a time is read there and a slow one
+    // holds up neither the others nor emails. Starting and ending a round is quick.
+    const rounds = [SCHEDULE_SYNC_JOB, ROUND_DONE_JOB, ROLES_CHANGED_JOB, SYNC_COMPANY_JOB];
+    const isRound = ([kind]: [string, unknown]) => rounds.includes(kind);
+    const isBoard = ([kind]: [string, unknown]) => kind.startsWith(`${SYNC_COMPANY_JOB}.`);
     const lane = (name: string, handlers: typeof all) =>
       runWorker({
         workerId: `${workerId}:${name}`,
@@ -264,9 +277,18 @@ async function main(): Promise<void> {
     await Promise.all([
       lane(
         'main',
-        all.filter((entry) => !isLong(entry) && !isLogo(entry)),
+        all.filter(
+          (entry) => !isLong(entry) && !isLogo(entry) && !isRound(entry) && !isBoard(entry),
+        ),
       ),
       lane('logos', all.filter(isLogo)),
+      lane('rounds', all.filter(isRound)),
+      ...JOB_BOARD_IDS.map((board) =>
+        lane(
+          `board-${board}`,
+          all.filter(([kind]) => kind === syncJobFor(board)),
+        ),
+      ),
       // Each mostly waits for the AI, so a few people can be served at once.
       ...['prep-1', 'prep-2', 'prep-3'].map((name) => lane(name, all.filter(isLong))),
     ]);

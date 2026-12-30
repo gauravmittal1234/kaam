@@ -1,3 +1,4 @@
+import { boardAddress, JOB_BOARDS } from '@/lib/job-boards';
 import type { BoardCompanyInput, BoardProvider } from './types';
 
 /**
@@ -12,17 +13,6 @@ import type { BoardCompanyInput, BoardProvider } from './types';
 
 const CHECKED_ON = '2026-12-26';
 const CURATED = 'Public knowledge, added when the list was curated; not re-checked.';
-
-const BOARD_URL: Record<BoardProvider, (token: string) => string> = {
-  greenhouse: (token) => `https://boards.greenhouse.io/${token}`,
-  lever: (token) => `https://jobs.lever.co/${token}`,
-  ashby: (token) => `https://jobs.ashbyhq.com/${token}`,
-};
-const BOARD_NAME: Record<BoardProvider, string> = {
-  greenhouse: 'Greenhouse',
-  lever: 'Lever',
-  ashby: 'Ashby',
-};
 
 type Industry = NonNullable<BoardCompanyInput['industry']>;
 
@@ -54,13 +44,13 @@ function company(entry: Entry): BoardCompanyInput {
     board: { provider, token },
     sources: {
       board: {
-        text: `The company's public ${BOARD_NAME[provider]} job board`,
-        url: BOARD_URL[provider](token),
+        text: `The company's public ${JOB_BOARDS[provider].name} job board`,
+        url: boardAddress(provider, token),
         checkedOn: entry.checkedOn ?? CHECKED_ON,
       },
       has_india_presence: {
         text: 'Its public job board listed open roles located in India',
-        url: BOARD_URL[provider](token),
+        url: boardAddress(provider, token),
         checkedOn: entry.checkedOn ?? CHECKED_ON,
       },
       ...(entry.industry ? { industry: { text: CURATED } } : {}),
@@ -85,6 +75,7 @@ const CONSUMER: Industry = 'Consumer apps';
 const GAMING: Industry = 'Media and gaming';
 const HARDWARE: Industry = 'Manufacturing and hardware';
 const SERVICES: Industry = 'Consulting and services';
+const RETAIL: Industry = 'E-commerce and retail';
 
 /** Added after a count of open jobs in India, board by board. Each had five or more. */
 const COUNTED_ON = '2026-12-30';
@@ -398,6 +389,45 @@ const FIRST: Entry[] = [
     lateStage: true,
   },
 ];
+
+/** On SmartRecruiters, read only when SMARTRECRUITERS_ENABLED=1. The largest have hundreds of jobs. */
+const ON_SMARTRECRUITERS: [name: string, domain: string, token: string, industry?: Industry][] = [
+  ['Accor', 'accor.com', 'accorhotel'],
+  ['AECOM', 'aecom.com', 'aecom2', SERVICES],
+  ['Arista Networks', 'arista.com', 'aristanetworks', HARDWARE],
+  ['Blend360', 'blend360.com', 'blend360', DATA],
+  ['Bosch', 'bosch.com', 'boschgroup', HARDWARE],
+  ['Continental', 'continental.com', 'continental', HARDWARE],
+  ['Endava', 'endava.com', 'endava', SERVICES],
+  ['Eurofins', 'eurofins.com', 'eurofins'],
+  ['Experian', 'experian.com', 'experian'],
+  ['Freshworks', 'freshworks.com', 'freshworks', SAAS],
+  ['Grab', 'grab.com', 'grab', CONSUMER],
+  ['H&M', 'hmgroup.com', 'hmgroup', RETAIL],
+  ['ixigo', 'ixigo.com', 'ixigo', CONSUMER],
+  ['LinkedIn', 'linkedin.com', 'linkedin3'],
+  ['Nagarro', 'nagarro.com', 'nagarro1', SERVICES],
+  ['NielsenIQ', 'nielseniq.com', 'nielseniq', DATA],
+  ['Sutherland', 'sutherlandglobal.com', 'sutherland', SERVICES],
+  ['Swiggy', 'swiggy.com', 'swiggy', CONSUMER],
+  ['Turner & Townsend', 'turnerandtownsend.com', 'turnertownsend', SERVICES],
+  ['Version 1', 'version1.com', 'version1', SERVICES],
+  ['Wabtec', 'wabteccorp.com', 'wabtec', HARDWARE],
+  ['Western Digital', 'westerndigital.com', 'westerndigital', HARDWARE],
+  ['Wise', 'wise.com', 'wise', FINTECH],
+  ['WNS', 'wns.com', 'wnsglobalservices144', SERVICES],
+];
+
+export const SMARTRECRUITERS_SEED_LIST: BoardCompanyInput[] = ON_SMARTRECRUITERS.map(
+  ([name, domain, token, industry]) =>
+    company({
+      name,
+      domain,
+      board: ['smartrecruiters', token],
+      ...(industry ? { industry } : {}),
+      checkedOn: '2026-12-31',
+    }),
+);
 
 export const COMPANY_SEED_LIST: BoardCompanyInput[] = [
   ...FIRST,

@@ -1,4 +1,4 @@
-import { JobFeedError } from '@/ports/job-feed';
+import { JobFeedError, type BoardStamp, type FeedResult } from '@/ports/job-feed';
 
 export { JobFeedError };
 
@@ -19,9 +19,27 @@ export interface FetchFeedOptions {
   retries?: number;
   maxBytes?: number;
   signal?: AbortSignal;
+  /** Ask only for what changed since the answer that carried this. */
+  stamp?: BoardStamp | null;
 }
 
-const realSleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
+export const UNCHANGED: FeedResult = { roles: [], skipped: 0, isUnchanged: true };
+export type FeedAnswer =
+  { isUnchanged: true } | { isUnchanged: false; body: unknown; stamp: BoardStamp | undefined };
+
+/** Longer than any seen, and what the table can hold. */
+const MAX_STAMP = 500;
+const stampPart = (value: string | null): string | null =>
+  value && value.length <= MAX_STAMP && /^[\u0020-\u007e]+$/.test(value) ? value : null;
+function stampOf(headers: Headers): BoardStamp | undefined {
+  const stamp = {
+    etag: stampPart(headers.get('etag')),
+    lastModified: stampPart(headers.get('last-modified')),
+  };
+  return stamp.etag || stamp.lastModified ? stamp : undefined;
+}
+
+export const realSleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 
 class Retryable extends Error {
   constructor(readonly failure: JobFeedError) {
@@ -53,20 +71,28 @@ async function readBounded(response: Response, maxBytes: number): Promise<string
   return text + decoder.decode();
 }
 
-async function attempt(url: string, options: FetchFeedOptions): Promise<unknown> {
+async function attempt(url: string, options: FetchFeedOptions): Promise<FeedAnswer> {
   const timeoutMs = options.timeoutMs ?? DEFAULT_FEED_TIMEOUT_MS;
   const maxBytes = options.maxBytes ?? DEFAULT_FEED_MAX_BYTES;
   const timeout = AbortSignal.timeout(timeoutMs);
   const signal = options.signal ? AbortSignal.any([timeout, options.signal]) : timeout;
   let response: Response;
   let body: string;
+  const { etag, lastModified } = options.stamp ?? {};
   try {
     response = await (options.fetch ?? globalThis.fetch)(url, {
       method: 'GET',
-      headers: { 'User-Agent': FEED_USER_AGENT, Accept: 'application/json' },
+      headers: {
+        'User-Agent': FEED_USER_AGENT,
+        Accept: 'application/json',
+        ...(etag ? { 'If-None-Match': etag } : {}),
+        // A server that has both goes by the first.
+        ...(lastModified ? { 'If-Modified-Since': lastModified } : {}),
+      },
       redirect: 'follow',
       signal,
     });
+    if (response.status === 304 && (etag || lastModified)) return { isUnchanged: true };
     if (response.status === 404) {
       throw new JobFeedError('not_found', 'The job board was not found.', 404);
     }
@@ -104,7 +130,11 @@ async function attempt(url: string, options: FetchFeedOptions): Promise<unknown>
     throw new Retryable(new JobFeedError('unavailable', 'The job board could not be reached.'));
   }
   try {
-    return JSON.parse(body) as unknown;
+    return {
+      isUnchanged: false,
+      body: JSON.parse(body) as unknown,
+      stamp: stampOf(response.headers),
+    };
   } catch {
     throw new JobFeedError('invalid_response', 'The job board did not answer with JSON.');
   }
@@ -112,6 +142,12 @@ async function attempt(url: string, options: FetchFeedOptions): Promise<unknown>
 
 /** GET a public feed as JSON: time limit, bounded retries, size limit. */
 export async function fetchFeedJson(url: string, options: FetchFeedOptions = {}): Promise<unknown> {
+  const answer = await fetchFeed(url, { ...options, stamp: null });
+  return answer.isUnchanged ? null : answer.body;
+}
+
+/** The same, for a board that may answer "nothing changed since `stamp`". */
+export async function fetchFeed(url: string, options: FetchFeedOptions = {}): Promise<FeedAnswer> {
   const retries = options.retries ?? DEFAULT_FEED_RETRIES;
   const sleep = options.sleep ?? realSleep;
   for (let tries = 0; ; tries += 1) {

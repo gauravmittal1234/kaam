@@ -1,15 +1,17 @@
-import { afterAll, beforeEach, describe, expect, it } from 'vitest';
+import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { resetConfig } from '@/lib/config';
 import { closeDb, getPool } from '@/lib/db';
 import { resetDatabase } from '@/test/db';
 import {
   addCheckedWebsite,
+  addMissingCuratedCompanies,
   getCompany,
   saveOwnFacts,
   listBoardCompanies,
   upsertBoardCompany,
   upsertSampleCompany,
 } from './index';
-import { COMPANY_SEED_LIST } from './seed-list';
+import { COMPANY_SEED_LIST, SMARTRECRUITERS_SEED_LIST } from './seed-list';
 import { boardCompanyInputSchema } from './types';
 
 beforeEach(() => resetDatabase());
@@ -106,24 +108,39 @@ describe('companies', () => {
 });
 
 describe('the curated company list', () => {
+  const EVERY = [...COMPANY_SEED_LIST, ...SMARTRECRUITERS_SEED_LIST];
+
+  it('leaves SmartRecruiters alone until it is switched on', async () => {
+    await addMissingCuratedCompanies();
+    expect(await listBoardCompanies()).toHaveLength(COMPANY_SEED_LIST.length);
+    vi.stubEnv('SMARTRECRUITERS_ENABLED', '1');
+    resetConfig();
+    expect(await addMissingCuratedCompanies()).toBe(SMARTRECRUITERS_SEED_LIST.length);
+    expect(await listBoardCompanies()).toHaveLength(EVERY.length);
+    vi.unstubAllEnvs();
+    resetConfig();
+    // Off again: they stay on record and are not read.
+    expect(await listBoardCompanies()).toHaveLength(COMPANY_SEED_LIST.length);
+  });
+
   it('has 25 to 40 companies, each valid, each on a different board', () => {
     expect(COMPANY_SEED_LIST.length).toBeGreaterThanOrEqual(25);
     expect(COMPANY_SEED_LIST.length).toBeLessThanOrEqual(150);
-    const boards = COMPANY_SEED_LIST.map(
+    const boards = EVERY.map(
       (company) => `${company.board.provider}:${company.board.token.toLowerCase()}`,
     );
     expect(new Set(boards).size).toBe(boards.length);
-    const domains = COMPANY_SEED_LIST.map((company) => company.websiteDomain);
+    const domains = EVERY.map((company) => company.websiteDomain);
     expect(new Set(domains).size).toBe(domains.length);
-    for (const company of COMPANY_SEED_LIST) {
+    for (const company of EVERY) {
       expect(boardCompanyInputSchema.safeParse(company).success, company.name).toBe(true);
     }
   });
 
   it('holds company-level facts only: no people, no email addresses, nothing guessed about size', () => {
-    const text = JSON.stringify(COMPANY_SEED_LIST);
+    const text = JSON.stringify(EVERY);
     expect(text).not.toMatch(/@/);
-    for (const company of COMPANY_SEED_LIST) {
+    for (const company of EVERY) {
       expect(company.sizeBand, company.name).toBeNull();
       expect(company.sources.board?.url, company.name).toMatch(/^https:\/\//);
       expect(company.sources.has_india_presence?.checkedOn, company.name).toBeTruthy();

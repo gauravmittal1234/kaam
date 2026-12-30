@@ -1,3 +1,4 @@
+import { JOB_BOARDS } from '@/lib/job-boards';
 import { RequestLimiter } from '@/lib/http/limit';
 import { writeDay, indiaDate } from '@/lib/india-time';
 import { getLogger } from '@/lib/logger';
@@ -24,11 +25,6 @@ type Board = Map<string, Listed | null> | null;
 const KEEP_MS = 5 * 60_000;
 const MAX_KEPT = 40;
 const WAIT_MS = 12_000;
-const SITE: Record<JobFeedProvider, { name: string; home: string }> = {
-  greenhouse: { name: 'Greenhouse', home: 'https://boards.greenhouse.io/' },
-  lever: { name: 'Lever', home: 'https://jobs.lever.co/' },
-  ashby: { name: 'Ashby', home: 'https://jobs.ashbyhq.com/' },
-};
 
 const kept = new Map<string, { at: number; board: Promise<Board> }>();
 let reads = new RequestLimiter(20);
@@ -92,7 +88,7 @@ export async function judgeBoard(
   now: number,
 ): Promise<Finding> {
   const { provider, token, jobId } = link;
-  const { name: siteName, home } = SITE[provider];
+  const { name: siteName, home } = JOB_BOARDS[provider];
   const company =
     known.find(
       ({ board }) =>

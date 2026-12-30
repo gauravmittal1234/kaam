@@ -176,6 +176,11 @@ const schema = z.object({
   // "1" opens /open-jobs: pages about open jobs, for search engines and anyone. They are drawn at
   // SITE_URL, which the web server passes through. Off, they do not exist.
   JOB_PAGES_ENABLED: z.enum(['0', '1']).default('0'),
+  // "1" reads companies' boards on SmartRecruiters. Off: its robots.txt and docs do not invite
+  // a reader like ours, so ask them first.
+  SMARTRECRUITERS_ENABLED: z.enum(['0', '1']).default('0'),
+  // How often every job board is read.
+  JOB_SYNC_HOURS: z.coerce.number().int().min(1).max(24).default(6),
   // The folder the built website stands in. Its header and footer are used on those pages.
   SITE_DIR: optionalString,
   // "1" opens /invite, where anyone may leave an email address to be asked in later. It lets nobody
@@ -225,6 +230,10 @@ export interface Config {
   isCheckOn: boolean;
   /** /open-jobs on the website: on only with JOB_PAGES_ENABLED=1. */
   areJobPagesOn: boolean;
+  /** Companies' boards on SmartRecruiters: read only with SMARTRECRUITERS_ENABLED=1. */
+  isSmartRecruitersOn: boolean;
+  /** Hours between two rounds of reading every job board. */
+  jobSyncHours: number;
   /** The built website, for its header and footer. */
   siteDir: string;
   /** /invite, to ask for an invite: on only with INVITE_REQUESTS_ENABLED=1. */
@@ -596,6 +605,8 @@ export function loadConfig(options: LoadConfigOptions = {}): Config {
     isPreviewOn: values.PREVIEW_ENABLED === '1',
     isCheckOn: values.CHECK_ENABLED === '1',
     areJobPagesOn: values.JOB_PAGES_ENABLED === '1',
+    isSmartRecruitersOn: values.SMARTRECRUITERS_ENABLED === '1',
+    jobSyncHours: values.JOB_SYNC_HOURS,
     siteDir: path.resolve(cwd, values.SITE_DIR ?? '../site'),
     isInviteRequestOn: values.INVITE_REQUESTS_ENABLED === '1',
     recorderStoreUrl: values.RECORDER_STORE_URL ?? null,

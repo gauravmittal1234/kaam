@@ -1,6 +1,7 @@
+import type { JobBoard } from '@/lib/job-boards';
 import type { Engagement } from '@/lib/engagement';
 
-export type JobFeedProvider = 'greenhouse' | 'lever' | 'ashby';
+export type JobFeedProvider = JobBoard;
 
 export interface JobFeedSource {
   provider: JobFeedProvider;
@@ -44,6 +45,14 @@ export interface FeedRole {
   postedAt: Date | null;
   updatedAt: Date | null;
   pay: FeedPay | null;
+  /** What the board's list said of it, for a board that keeps descriptions apart. */
+  listHash?: string;
+}
+
+/** What a board sent with its last answer, to ask it "has this changed?" next time. */
+export interface BoardStamp {
+  etag: string | null;
+  lastModified: string | null;
 }
 
 export interface FeedResult {
@@ -55,6 +64,25 @@ export interface FeedResult {
    * the board, so it must not be taken for one that has gone.
    */
   skippedIds?: string[];
+  /** The board says that nothing changed since `stamp`. Every other field is then empty. */
+  isUnchanged?: boolean;
+  /** To be sent back next time. Left out when the answer cannot stand for the whole board. */
+  stamp?: BoardStamp;
+  /** On the board, and the same as what `known` holds: not read again. */
+  unchangedIds?: string[];
+  /** On the board, new or changed, and not read yet: there were too many for one go. */
+  pendingIds?: string[];
+  /** The board stopped answering part of the way: asking for the rest at once is no use. */
+  isCutShort?: boolean;
+  /** The list may be missing some postings: nothing may be taken for gone. */
+  isIncomplete?: boolean;
+}
+
+export interface ListRolesOptions {
+  signal?: AbortSignal;
+  stamp?: BoardStamp | null;
+  /** The `listHash` of each posting read before, by its id. */
+  known?: ReadonlyMap<string, string>;
 }
 
 export type JobFeedErrorKind =
@@ -75,5 +103,5 @@ export class JobFeedError extends Error {
 
 export interface JobFeedPort {
   /** Every posting currently open on the board. Throws `JobFeedError` when it cannot be read. */
-  listRoles(source: JobFeedSource, options?: { signal?: AbortSignal }): Promise<FeedResult>;
+  listRoles(source: JobFeedSource, options?: ListRolesOptions): Promise<FeedResult>;
 }

@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { JOB_BOARDS } from '@/lib/job-boards';
 import type { ReactNode } from 'react';
 import {
   ActionBar,
@@ -97,7 +98,6 @@ const UNSCORED: MatchDetail = {
   state: 'new',
   computedAt: new Date(0),
 };
-const BOARD_NAME = { greenhouse: 'Greenhouse', lever: 'Lever', ashby: 'Ashby' } as const;
 
 /**
  * One job beside what the candidate asked for: the page of its own, and the pane next to the
@@ -281,7 +281,7 @@ export async function RoleDetail({
           {company?.board ? (
             <div>
               <dt>Job board</dt>
-              <dd>{BOARD_NAME[company.board.provider]}</dd>
+              <dd>{JOB_BOARDS[company.board.provider].name}</dd>
             </div>
           ) : null}
         </dl>

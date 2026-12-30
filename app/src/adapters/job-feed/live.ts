@@ -1,48 +1,72 @@
-import type { FeedResult, JobFeedPort, JobFeedSource } from '@/ports/job-feed';
+import {
+  JobFeedError,
+  type FeedResult,
+  type JobFeedPort,
+  type JobFeedProvider,
+  type JobFeedSource,
+  type ListRolesOptions,
+} from '@/ports/job-feed';
 import { readAshbyBoard } from './ashby';
 import { readGreenhouseBoard } from './greenhouse';
-import type { FetchFeedOptions } from './http';
+import { realSleep, type FetchFeedOptions } from './http';
 import { readLeverBoard } from './lever';
+import { readSmartRecruitersBoard } from './smartrecruiters';
 
-export interface LiveJobFeedOptions extends Omit<FetchFeedOptions, 'signal'> {
-  /** Wait this long between one board and the next. */
+export interface LiveJobFeedOptions extends Omit<FetchFeedOptions, 'signal' | 'stamp'> {
+  /** Wait this long between one board and the next. Lever asks for a second. */
   pauseMs?: number;
+  /** Read SmartRecruiters. Off unless it was switched on. */
+  isSmartRecruitersOn?: boolean;
 }
 
-export const DEFAULT_FEED_PAUSE_MS = 750;
+export const DEFAULT_FEED_PAUSE_MS = 1000;
 
-const realSleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
+type Reader = (
+  boardToken: string,
+  options: FetchFeedOptions & Pick<ListRolesOptions, 'known'>,
+) => Promise<FeedResult>;
+
+/** A new board system is a line here. See `@/lib/job-boards`, and `./paged` for a long list. */
+const READERS: Record<JobFeedProvider, Reader> = {
+  greenhouse: readGreenhouseBoard,
+  lever: readLeverBoard,
+  ashby: readAshbyBoard,
+  smartrecruiters: readSmartRecruitersBoard,
+};
 
 /**
  * The real public job-board feeds. Polite by construction: within one process only one
- * board is read at a time, with a pause before the next, however many callers ask.
+ * board of a provider is read at a time, with a pause before the next, however many callers ask.
+ * Providers do not wait for each other.
  */
 export class LiveJobFeed implements JobFeedPort {
-  private last: Promise<unknown> = Promise.resolve();
-  private started = false;
+  /** The last read of each provider. */
+  private readonly last = new Map<JobFeedProvider, Promise<unknown>>();
 
   constructor(private readonly options: LiveJobFeedOptions = {}) {}
 
-  listRoles(source: JobFeedSource, call: { signal?: AbortSignal } = {}): Promise<FeedResult> {
-    const { pauseMs = DEFAULT_FEED_PAUSE_MS, ...fetchOptions } = this.options;
+  listRoles(source: JobFeedSource, call: ListRolesOptions = {}): Promise<FeedResult> {
+    const {
+      pauseMs = DEFAULT_FEED_PAUSE_MS,
+      isSmartRecruitersOn = false,
+      ...fetchOptions
+    } = this.options;
     const sleep = fetchOptions.sleep ?? realSleep;
+    const { provider } = source;
+    if (provider === 'smartrecruiters' && !isSmartRecruitersOn) {
+      return Promise.reject(new JobFeedError('rejected', 'SmartRecruiters is switched off.'));
+    }
+    const before = this.last.get(provider);
     const run = async (): Promise<FeedResult> => {
-      if (this.started) await sleep(pauseMs);
-      this.started = true;
-      const options = { ...fetchOptions, signal: call.signal };
-      switch (source.provider) {
-        case 'greenhouse':
-          return readGreenhouseBoard(source.boardToken, options);
-        case 'lever':
-          return readLeverBoard(source.boardToken, options);
-        case 'ashby':
-          return readAshbyBoard(source.boardToken, options);
-        default:
-          throw new Error(`Unknown job feed provider: ${String(source.provider satisfies never)}`);
-      }
+      if (before) await sleep(pauseMs);
+      const options = { ...fetchOptions, ...call };
+      return READERS[provider](source.boardToken, options);
     };
-    const next = this.last.then(run, run);
-    this.last = next.catch(() => undefined);
+    const next = (before ?? Promise.resolve()).then(run);
+    this.last.set(
+      provider,
+      next.catch(() => undefined),
+    );
     return next;
   }
 }
