@@ -17,9 +17,10 @@ import {
   type WebPageState,
 } from '../types';
 import { designsFor, lookFromAccent, lookOf, roleFrom, type WebLook } from '../web-resume/designs';
-import { OWN_PICTURES, showcaseOf } from '../showcase';
-import type { WebArt } from '../web-resume/read';
+import { NOTHING_ADDED, OWN_PICTURES, showcaseOf } from '../showcase';
+import { readDocument, toAsk, type WebArt } from '../web-resume/read';
 import { DesignGallery } from './DesignGallery';
+import { FigureQuestion } from './FigureQuestion';
 import { PageArt } from './PageScreen';
 import { PageParts } from './PageParts';
 import { LINES, PublishCard, type PublishDraft } from './PublishCard';
@@ -114,6 +115,28 @@ export function WebPageManager({
     () => publicDocument(source, settings, contact),
     [source, settings, contact],
   );
+  // Their resume without the line itself: with it there would be nothing to ask.
+  const asked = useMemo(
+    () =>
+      toAsk(
+        readDocument(publicDocument(source, { ...settings, added: NOTHING_ADDED }, contact)),
+        settings.added.text ? settings.added.job : null,
+      ),
+    [source, settings, contact],
+  );
+  const { added } = settings;
+  const isAnswered = added.text !== '' && added.job === asked?.key;
+  const question =
+    asked && (isAnswered || (!asked.hasFigure && !added.isClosed)) ? (
+      <FigureQuestion
+        name={asked.name}
+        value={isAnswered ? added.text : ''}
+        onChange={(text) =>
+          change((now) => ({ ...now, added: { job: asked.key, text, isClosed: false } }))
+        }
+        onClose={() => change((now) => ({ ...now, added: { ...NOTHING_ADDED, isClosed: true } }))}
+      />
+    ) : null;
   const choose = (web: WebLook) => change((now) => ({ ...now, web }));
   const values: Record<keyof PageContact, string> = {
     email: settings.contact.email,
@@ -130,6 +153,7 @@ export function WebPageManager({
     JSON.stringify({ ...settings.page, photo: 0 }) !==
       JSON.stringify({ ...initial.page, photo: 0 }) ||
     JSON.stringify(settings.special) !== JSON.stringify(initial.special) ||
+    settings.added.text !== initial.added.text ||
     JSON.stringify(settings.showcase) !== JSON.stringify(initial.showcase) ||
     LINES.some(({ key }) => contact[key] !== state.contact[key]);
   const hasNews = !state.isLive || state.hasChanged || isEdited;
@@ -234,6 +258,7 @@ export function WebPageManager({
           story={story && `story-${story}`}
           work={
             <ShowcaseFields
+              question={question}
               showcase={showcaseOf(settings)}
               pictures={pictures}
               openStory={story}

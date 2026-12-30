@@ -251,6 +251,8 @@ test('a story with a picture is written beside the page, and people can open it'
     .click();
   await expect(web.locator('.wr-creative')).toBeVisible();
   await page.getByRole('button', { name: 'Work', exact: true }).click();
+  // Their resume has figures, so none is asked for.
+  await expect(page.getByTestId('figure-question')).toHaveCount(0);
   await page.getByLabel('You in one line').fill('I make paying simple.');
   await expect(web).toContainText('I make paying simple.');
 
@@ -404,4 +406,49 @@ test('a LinkedIn export becomes a draft to check', async ({ page, browser, baseU
     page.getByRole('group', { name: 'Job 1' }).getByText('Lantern Labs', { exact: true }),
   ).toBeVisible();
   await expectNoSidewaysScroll(page);
+});
+
+test('a resume without a figure is asked for one, and the answer is a line of that job', async ({
+  page,
+  browser,
+  baseURL,
+}) => {
+  test.setTimeout(120_000);
+  const email = await signInAsNew(page, browser, baseURL!, 'resume-figure');
+  runScript('scripts/e2e-weak-resume.ts', email, 'no-figures');
+  const question = page.getByTestId('figure-question');
+  const web = page.getByTestId('web-preview');
+  const openWork = async () => {
+    await page.goto('/resume/web', { waitUntil: 'networkidle' });
+    await page.getByRole('button', { name: 'Work', exact: true }).click();
+    await expect(page.getByLabel('You in one line')).toBeVisible();
+  };
+  // The choices save themselves a moment after the last change.
+  const kept = () =>
+    page.waitForResponse(
+      (answered) =>
+        answered.request().method() === 'POST' && answered.url().includes('/resume/web'),
+    );
+  await openWork();
+  const answer = question.getByLabel('How many people used it, or how much time did it save?');
+  let saving = kept();
+  await answer.fill('Used by 40 shops & saved <2 hours> a day');
+  await expect(web).toContainText('Used by 40 shops & saved <2 hours> a day');
+  await expect(web).not.toContainText('How many people used it');
+  // There is a figure now, and what they typed can still be changed.
+  await expect(answer).toBeVisible();
+  await expect(question.getByRole('button', { name: 'Not now' })).toHaveCount(0);
+  await expectNoSidewaysScroll(page);
+  await saving;
+  await openWork();
+  await expect(answer).toHaveValue('Used by 40 shops & saved <2 hours> a day');
+
+  await answer.fill('');
+  saving = kept();
+  await question.getByRole('button', { name: 'Not now' }).click();
+  await expect(question).toHaveCount(0);
+  await expect(web).not.toContainText('Used by 40 shops');
+  await saving;
+  await openWork();
+  await expect(question).toHaveCount(0);
 });

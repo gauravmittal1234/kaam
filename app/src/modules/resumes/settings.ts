@@ -11,7 +11,7 @@ import { layoutPdf } from './pdf';
 import { makePhoto, readPhoto, savePhoto } from './photo';
 import { makeWebPhoto, type Crop } from './web-photo';
 import { loadSettings, loadSignInEmail, storeSettings } from './queries';
-import { showcaseSchema } from './showcase';
+import { addedSchema, showcaseSchema } from './showcase';
 import type { AimJob } from './review/types';
 import {
   BEFORE_TYPES,
@@ -79,8 +79,11 @@ export async function saveResumeSettings(userId: number, input: unknown): Promis
     );
   }
   // Read back, a showcase that does not fit is no showcase. Saving one would lose their words.
-  const { showcase } = input as { showcase?: unknown };
-  if (showcase !== undefined && !showcaseSchema.safeParse(showcase).success)
+  const { showcase, added } = input as { showcase?: unknown; added?: unknown };
+  if (
+    (showcase !== undefined && !showcaseSchema.safeParse(showcase).success) ||
+    (added !== undefined && !addedSchema.safeParse(added).success)
+  )
     throw errors.validation('Something you added is too long to be saved. Make it shorter.');
   const settings = toStore(parsed.data);
   await getDb().transaction(async (tx) => {

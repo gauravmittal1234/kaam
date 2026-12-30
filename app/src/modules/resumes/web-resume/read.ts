@@ -1,6 +1,6 @@
 import { figureStrength, strongestLines } from '../figures';
 import { groupSkills } from '../skill-groups';
-import { fromTold, isTold, type ShowStory } from '../showcase';
+import { fromTold, isTold, jobKey, type ShowStory } from '../showcase';
 import { safeLink, videoLink, type VideoSite } from '../link';
 import type { ContactItem, ResumeDocument } from '../types';
 
@@ -635,6 +635,34 @@ export function highlightOf({ line, job }: WebResult): {
     unit,
     label,
     by,
+  };
+}
+/**
+ * For the editor, from the page without the line they added: the job to ask about, which is the one
+ * they answered for already or else their latest job or project, and whether the page has a figure
+ * anywhere. A headline that counts their years is none.
+ */
+export function toAsk(
+  doc: WebDoc,
+  answered: string | null,
+): { key: string; name: string; hasFigure: boolean } | null {
+  const all = [...(doc.jobs?.items ?? []), ...(doc.projects?.items ?? [])];
+  const latest =
+    doc.now ?? [...(doc.jobs?.items ?? [])].sort((a, b) => (b.end ?? 0) - (a.end ?? 0))[0];
+  const job = all.find((each) => jobKey(each) === answered) ?? latest ?? doc.projects?.items[0];
+  if (!job) return null;
+  const typed = [
+    ...doc.stories.flatMap((story) => [story.line, ...story.changed, ...story.did]),
+    ...doc.good.map((one) => one.proof),
+    ...doc.lists.flatMap((list) => list.lines.map((line) => line.text)),
+  ];
+  return {
+    key: jobKey(job),
+    name: [job.title, job.company].filter(Boolean).join(', '),
+    hasFigure:
+      all.some((each) => each.lines.some((line) => line.figure)) ||
+      doc.stories.some((story) => story.result) ||
+      typed.some((text) => text && cutFigure(text)),
   };
 }
 /** The line that says most about one job: with a figure if there is one, or else the first. */

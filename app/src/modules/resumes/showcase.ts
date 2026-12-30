@@ -36,6 +36,24 @@ export const SHOWCASE_LIMITS = {
 const typed = (max: number) => z.string().trim().max(max).default('');
 const L = SHOWCASE_LIMITS;
 
+export const LONGEST_ADDED = 200;
+/** One line a person adds to one of their jobs, asked for where their resume has no figure. */
+export const addedSchema = z.object({
+  /** Which job or project it belongs to, as `jobKey` names it. */
+  job: typed(400),
+  text: typed(LONGEST_ADDED),
+  /** "Not now": they are not asked again. */
+  isClosed: z.boolean().default(false),
+});
+export type Added = z.infer<typeof addedSchema>;
+export const NOTHING_ADDED: Added = addedSchema.parse({});
+export const jobKey = (job: { title: string; company: string | null }): string =>
+  [job.title, job.company ?? '']
+    .map((text) => text.trim().replace(/\s+/g, ' ').toLowerCase())
+    .join(' | ')
+    .slice(0, 400)
+    .trim();
+
 /** The name of a kept picture: the last letters of its file. */
 export const pictureIdSchema = z.string().regex(/^[0-9a-f]{32}$/);
 

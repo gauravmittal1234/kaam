@@ -326,6 +326,11 @@ div > .da-top {
   margin-top: 32px;
 }
 /* A few jobs do not fill a tall chart. */
+.da-climb.is-1 {
+  --tall: 2px;
+
+  min-height: 200px;
+}
 .da-climb.is-2 {
   --tall: 3px;
 
@@ -396,6 +401,24 @@ div > .da-top {
   font-weight: 500;
   line-height: 1.15;
   letter-spacing: -0.035em;
+}
+/* Every line of a short career, in its step */
+.da-step .wr-lines {
+  max-width: 44em;
+  margin-top: 18px;
+}
+.da-step .wr-lines li {
+  padding: 0 0 8px;
+  font-size: 16px;
+  line-height: 1.4;
+}
+.da-step p.da-company {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+article.da-step:hover {
+  filter: none;
 }
 .da-did {
   display: grid;

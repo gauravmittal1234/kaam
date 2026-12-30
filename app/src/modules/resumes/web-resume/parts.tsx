@@ -226,6 +226,11 @@ export function FootBar({ doc, downloadHref }: { doc: WebDoc; downloadHref: stri
   );
 }
 
+/** Nobody to write to, so no closing band: the last line of the page on white. */
+export function PlainFoot({ children }: { children: ReactNode }) {
+  return children ? <footer className="wr-plain">{children}</footer> : null;
+}
+
 export const cityOf = (doc: WebDoc): string | null =>
   doc.contact.find((item) => item.kind === 'city')?.text ?? null;
 
@@ -754,6 +759,26 @@ export function pathOf(doc: WebDoc, most: number) {
           })),
         ];
   return rows.slice(0, most);
+}
+
+/**
+ * How many rows of jobs an opening list shows, and how many jobs are left for the row after them.
+ * That row takes the place of one, so a single job left over is shown itself.
+ */
+export function earlierOf(doc: WebDoc, most: number): { most: number; left: number } {
+  const count = doc.jobs?.items.length ?? 0;
+  return count <= most + 1
+    ? { most: Math.max(most, count), left: 0 }
+    : { most, left: count - most };
+}
+export function Earlier({ left, isPage }: { left: number; isPage: boolean }) {
+  return left > 0 ? (
+    <li className="is-more">
+      <Jump to="jobs" isPage={isPage}>
+        {left} earlier jobs
+      </Jump>
+    </li>
+  ) : null;
 }
 
 /** One figure alone, large, with what it is under it. */

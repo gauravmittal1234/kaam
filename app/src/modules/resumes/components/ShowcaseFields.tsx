@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Button, Field, Icon, TextAreaField, useReorder } from '@/components/ui';
 import { safeLink, videoLink } from '../link';
 import {
@@ -40,6 +40,7 @@ type Pictures = NonNullable<WebArt['pictures']>;
  * they work. One story is on the screen at a time, and the page beside it shows that story.
  */
 export function ShowcaseFields({
+  question,
   showcase,
   pictures,
   openStory,
@@ -48,6 +49,8 @@ export function ShowcaseFields({
   onPicture,
   onPictureGone,
 }: {
+  /** What is asked first, when there is something to ask. */
+  question: ReactNode;
   showcase: Showcase;
   /** Where the kept pictures are, by name. */
   pictures: Pictures;
@@ -109,6 +112,7 @@ export function ShowcaseFields({
   const { good, how, video } = showcase;
   return (
     <div ref={top} className={own.fields}>
+      {question}
       <StoryList
         stories={showcase.stories}
         pictures={pictures}

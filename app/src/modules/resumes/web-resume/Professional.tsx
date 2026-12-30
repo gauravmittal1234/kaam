@@ -2,8 +2,9 @@ import type { ReactNode } from 'react';
 import {
   briefOf,
   cameOf,
-  cityOf,
   Download,
+  Earlier,
+  earlierOf,
   groupsOf,
   headings,
   isWork,
@@ -16,6 +17,7 @@ import {
   mainContact,
   part,
   pathOf,
+  PlainFoot,
   place,
   Reach,
   saidOf,
@@ -45,6 +47,7 @@ const openingOf = (doc: WebDoc) => {
   const said = top ? null : (saidOf(doc) ?? (own ? { text: own.text, from: 'work' } : null));
   const studies = new Set(doc.studies?.items.map((study) => study.title));
   const places = pathOf(doc, Infinity).filter((row) => doc.jobs || !studies.has(row.name));
+  const { most, left } = earlierOf(doc, MOST_PLACES);
   const [study] = doc.studies?.items ?? [];
   const dated = places.length > 0 && places.length <= FEW_PLACES && study?.dates ? study : null;
   // The line that opens the page is not said again a few rows under it.
@@ -54,9 +57,8 @@ const openingOf = (doc: WebDoc) => {
     said,
     isFew: places.length <= FEW_PLACES,
     study: dated ? { when: dated.dates, name: dated.title, under: dated.place } : null,
-    rows: places
-      .slice(0, MOST_PLACES)
-      .map((row) => (row.under === taken ? { ...row, under: null } : row)),
+    left,
+    rows: places.slice(0, most).map((row) => (row.under === taken ? { ...row, under: null } : row)),
   };
 };
 /** The longer the figure, the smaller it is set, so that it stands on one line. */
@@ -294,6 +296,7 @@ export function Professional({ doc, level, isPage, downloadHref, foot }: DesignP
                     </p>
                   </li>
                 ))}
+                <Earlier left={opens.left} isPage={isPage} />
               </ul>
             ) : null}
           </div>
@@ -384,20 +387,20 @@ export function Professional({ doc, level, isPage, downloadHref, foot }: DesignP
         ) : null;
       })}
       <Stories doc={doc} isPage={isPage} level={level} />
-      <footer className="pr-end" {...part('contact', isPage)}>
-        <div className="pr-in">
-          {main ? (
+      {main ? (
+        <footer className="pr-end" {...part('contact', isPage)}>
+          <div className="pr-in">
             <div>
               <Title>{doc.firstName ? `Speak with ${doc.firstName}` : 'Get in touch'}</Title>
               <Ways doc={doc} />
             </div>
-          ) : (
-            <p className="pr-role">{cityOf(doc)}</p>
-          )}
-          <Download href={downloadHref} />
-          {foot}
-        </div>
-      </footer>
+            <Download href={downloadHref} />
+            {foot}
+          </div>
+        </footer>
+      ) : (
+        <PlainFoot>{foot}</PlainFoot>
+      )}
     </div>
   );
 }

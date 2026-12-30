@@ -79,6 +79,11 @@
   width: min(1312px, 100% - 96px);
   margin-inline: auto;
 }
+@container wr (min-width: 941px) {
+  .cr .wr-plain {
+    width: min(1312px, 100% - 96px);
+  }
+}
 .cr :is(h1, h2, h3, h4) {
   font-weight: 400;
   letter-spacing: -0.022em;
@@ -265,6 +270,9 @@
 }
 .cr-first li b {
   font-weight: 500;
+}
+.cr-first .is-more > :hover {
+  color: var(--acc);
 }
 .cr-first li span {
   flex: none;

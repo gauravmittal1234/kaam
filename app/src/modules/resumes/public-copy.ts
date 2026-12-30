@@ -1,5 +1,5 @@
 import { buildResume } from './build';
-import { publicShowcase } from './showcase';
+import { jobKey, publicShowcase, type Added } from './showcase';
 import {
   NO_SPECIAL,
   PAGE_PARTS,
@@ -71,11 +71,26 @@ export function publicDocument(
     ...(note ? { note } : {}),
     ...(showcase ? { showcase } : {}),
     ...(stories.length > 0 ? { stories } : {}),
-    sections: inOrder(sections, order).filter((section) => {
+    sections: inOrder(withLine(sections, settings.added), order).filter((section) => {
       const part = partOf(section);
       return part === null || !hidden.includes(part);
     }),
   };
+}
+
+/** The line they added stands last under its job, word for word. A job that is gone takes it along. */
+function withLine(sections: readonly ResumeDocSection[], added: Added): ResumeDocSection[] {
+  const text = added.text.trim();
+  let isPlaced = !text;
+  return sections.map((section) => {
+    if (section.kind !== 'experience' || isPlaced) return section;
+    const jobs = section.jobs.map((job) => {
+      if (isPlaced || jobKey(job) !== added.job) return job;
+      isPlaced = true;
+      return { ...job, points: [...job.points, text] };
+    });
+    return { ...section, jobs };
+  });
 }
 
 /** The parts the person moved stand where they put them; the others follow as they were. */
