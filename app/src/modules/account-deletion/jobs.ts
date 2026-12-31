@@ -11,6 +11,7 @@ import { sqlPool } from '@/lib/db/tx';
 registerEraseStep('sign-in', async ({ userId, email }) => {
   const pool = sqlPool();
   await pool.query('DELETE FROM sessions WHERE user_id = $1', [userId]);
+  await pool.query('DELETE FROM email_changes WHERE user_id = $1', [userId]);
   await pool.query(
     `DELETE FROM jobs WHERE status IN ('queued', 'dead') AND payload->>'userId' = $1
     AND kind <> $2`,

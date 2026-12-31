@@ -39,6 +39,17 @@ function resend(...answers: (() => Answer)[]) {
 const accepted = () => Response.json({ id: 'one' });
 
 describe('ResendNotify', () => {
+  it('sends nothing to the address of an account that is closed or set aside', async () => {
+    let tries = 0;
+    const fetchFn = (async () => {
+      tries += 1;
+      throw new Error('Nothing should be sent.');
+    }) as typeof fetch;
+    const notify = new ResendNotify({ apiKey: KEY, from: FROM, fetch: fetchFn });
+    await notify.send({ ...NOTICE, to: 'held-100@account.invalid' });
+    expect(tries).toBe(0);
+  });
+
   it('sends the notice as plain text, with the key in a header and never in the address', async () => {
     const { calls, problem } = resend(accepted);
     expect(await problem()).toBeNull();

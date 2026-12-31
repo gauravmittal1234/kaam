@@ -97,6 +97,20 @@ export const loginCodes = pgTable('login_codes', {
   updatedAt: updatedAt(),
 });
 
+/** Changes of a sign-in email that the address before can take back. See lib/auth/way-back.ts. */
+export const emailChanges = pgTable('email_changes', {
+  id: id(),
+  userId: integer('user_id')
+    .notNull()
+    .references(() => users.id),
+  fromEmail: varchar('from_email', { length: 320 }).notNull(),
+  tokenHash: char('token_hash', { length: 64 }).notNull().unique('email_changes_token_hash_unique'),
+  expiresAt: ts('expires_at').notNull(),
+  usedAt: ts('used_at'),
+  createdAt: createdAt(),
+  updatedAt: updatedAt(),
+});
+
 export const sessions = pgTable('sessions', {
   id: id(),
   userId: integer('user_id')

@@ -51,7 +51,7 @@ export function ChangeEmail({ email }: { email: string }) {
                 <input type="hidden" name="email" value={state.email} />
                 <CodeField
                   error={state.error}
-                  hint={`The 8-digit code we sent to ${state.email}. This signs out every other browser.`}
+                  hint={`The 8-digit code we sent to ${state.email}. This signs out every other browser. For 7 days your old address can take the account back.`}
                 />
               </>
             ) : (

@@ -4,6 +4,7 @@ import { getConfig } from '@/lib/config';
 import { getDb } from '@/lib/db';
 import { loginCodes, sessions, users, type User } from '@/lib/db/schema';
 import { errors } from '@/lib/errors';
+import { indiaDate, writeDay } from '@/lib/india-time';
 import { getLogger } from '@/lib/logger';
 import { NoticeInDoubt, type Notice } from '@/ports/notify';
 import { getPorts } from '@/ports/registry';
@@ -33,6 +34,7 @@ import {
 } from './service';
 import { createSession } from './sessions';
 import { findStaffByEmail } from './staff';
+import { openWayBack } from './way-back';
 
 /**
  * Move a candidate's account to another sign-in address.
@@ -43,7 +45,7 @@ import { findStaffByEmail } from './staff';
  *   gets an email that says so, without a code. Sign-in says nothing more either.
  * - The allowances of an address are the ones of sign-in, counted together. On top, one account may
  *   ask only so often, so nobody can send codes to a list of strangers.
- * - A change ends every session and tells the old address.
+ * - A change ends every session and tells the old address, with a link that takes it back.
  */
 
 const PURPOSE = 'change_email';
@@ -167,10 +169,10 @@ export async function changeEmail(
   const code = codeSchema.safeParse(input.code);
   if (!code.success || !input.sessionToken || !isInvited(email))
     throw errors.validation(INVALID_CODE);
-  const { authSecret, appName, waitlist } = getConfig();
+  const { authSecret, appName, appUrl } = getConfig();
   const requestTokenHash = hashRequestToken(input.sessionToken);
 
-  const session = await getDb().transaction(async (tx) => {
+  const done = await getDb().transaction(async (tx) => {
     await lockFor(tx, `change-email:${user.id}`);
     // Both addresses: nobody signs in with either while the account moves.
     for (const each of [user.email, email].sort()) await lockFor(tx, `signin:email:${each}`);
@@ -235,18 +237,20 @@ export async function changeEmail(
       },
       tx,
     );
-    return createSession(user.id, { now }, tx);
+    const back = await openWayBack(tx, user, now);
+    return { session: await createSession(user.id, { now }, tx), back };
   });
-  if (session === 'taken')
+  if (done === 'taken')
     throw errors.conflict('That address already signs in to Rolish. Use another one.');
-  if (!session) throw errors.validation(INVALID_CODE);
+  if (!done) throw errors.validation(INVALID_CODE);
+  const { session, back } = done;
 
   await getPorts()
     .notify.send({
       channel: 'email',
       to: user.email,
       subject: `Your ${appName} sign-in email was changed`,
-      body: `Your ${appName} account now signs in with another address. This one no longer opens it, and every other browser was signed out.\n\nIf you did this, there is nothing to do. If you did not, someone else may be in your account${waitlist.contactEmail ? `: write to ${waitlist.contactEmail} at once` : ''}.`,
+      body: `Your ${appName} account now signs in with another address. This one no longer opens it, and every other browser was signed out.\n\nIf you did this, there is nothing to do.\n\nThis was not me: ${appUrl}/not-me/${back.token}\n\nThat link puts this address back and signs everybody out. It works once, until ${writeDay(indiaDate(back.until))}.`,
     })
     .catch((error: unknown) => getLogger().error('account.email_notice_failed', { err: error }));
   return { email, sessionToken: session.token, deviceToken: deviceToken(authSecret, email) };
