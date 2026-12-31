@@ -1210,3 +1210,12 @@ maestro -p web test --headless --screen-size 1440x900 -e APP=http://localhost:31
 - **Released (`14707d9c`):** applying on Naukri from the person's own Chrome, after they approve each job. Rolish puts the resume for that job on their Naukri profile first, and their usual one back after it (decisions 956 to 976). Tested on copies of Naukri's pages only. **Nobody has tried it on the real site.** The steps are in `extension/MANUAL_TEST.md`.
 - Also in it: words typed for one candidate never show for another, a page for a link to a closed job, and more ways of asking for money are a warning in the job check.
 - Checks: 6,598 unit tests passed before the last three fixes, and 1,168 around those fixes after them. Two browser tests ran out of time on a busy computer and passed when run again.
+
+### The new design on the main pages, and the gaps on both sides
+
+- **Design, first stage:** Home, Jobs, For you, Ready to apply, Applications, Applicants, the funnel and the Me menu, with one filter family. An independent reviewer gave 8.3 for looks and 8.1 for use, and passed it with a last list. The other pages still have the older look.
+- **Candidate side, 31 gaps:** places abroad, pay by currency, "I applied", the same filters on For you, a change of sign-in email with a way back for 7 days (decisions 1000 to 1017).
+- **Hiring side and public pages, all but a few of 36 gaps:** several places for a role, currency in offers, search over all applicants, removing a colleague, a second review after a new name or website (decisions 1050 to 1063).
+- **Security review before the release:** two faults on the hiring side were fixed (a removed colleague coming back with a "+" address; a changed company approved without showing the change). What was left for later is in `docs/PENDING.md`.
+- Checks: 6,927 unit tests, 309 browser tests at two sizes (seven failed at first: five passed when run again, one test was corrected for both sizes), all migrations on a copy with real-size data.
+- **Paused to save tokens:** second round for the phone (`n30-phone`), the new design on the other pages, links to large employers.

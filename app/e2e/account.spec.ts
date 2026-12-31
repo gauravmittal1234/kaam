@@ -103,6 +103,7 @@ test('the address before takes the account back with one press', async ({
   await code.fill(await readSignInCode(browser, baseURL!, moved));
   await page.getByRole('button', { name: 'Change my email' }).click();
   await expect(page.locator('#email')).toContainText(moved);
+  await expect(dialog).toBeHidden();
 
   // Whoever moved it cannot delete it now.
   await page.getByRole('button', { name: 'Delete my account', exact: true }).click();
