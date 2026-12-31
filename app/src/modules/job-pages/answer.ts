@@ -66,7 +66,9 @@ function withTag(request: Request, response: string, type: string, kept: string)
   return answer(response, type, kept, 200, { ETag: tag });
 }
 
-function notHere(status: 404 | 410, name: string | null): Response {
+/** `unlisted`: gone for a search engine, and nobody says that the job itself is closed. */
+function notHere(why: 404 | 410 | 'unlisted', name: string | null): Response {
+  const status = why === 'unlisted' ? 410 : why;
   const page: PageOf = {
     title: 'No page here | Rolish',
     description: 'There are no open jobs at this address.',
@@ -80,9 +82,11 @@ function notHere(status: 404 | 410, name: string | null): Response {
               ${
                 name
                   ? `Too few ${name} right now`
-                  : status === 410
-                    ? 'This job is closed'
-                    : 'There is no page here'
+                  : why === 'unlisted'
+                    ? 'This job is not on this website'
+                    : status === 410
+                      ? 'This job is closed'
+                      : 'There is no page here'
               }
             </h1>
           </div>
@@ -90,9 +94,11 @@ function notHere(status: 404 | 410, name: string | null): Response {
             ${
               name
                 ? 'We had fewer than we need for a page of their own when we last read the companies’ job boards.'
-                : status === 410
-                  ? 'The company closed it, or took it off this website.'
-                  : 'The address may be mistyped.'
+                : why === 'unlisted'
+                  ? 'It may still be open. Ask the company, or use the link they gave you.'
+                  : status === 410
+                    ? 'The company closed it.'
+                    : 'The address may be mistyped.'
             }
           </p>
           <p class="oj-go"><a class="btn" href="${ROOT}">See all open jobs</a></p>
@@ -223,6 +229,7 @@ async function job(segment: string, snapshot: Snapshot, pages: Pages, now: Date)
   const found = await getPostedPage(id, now);
   if (found.is === 'unknown') return notHere(404, null);
   if (found.is === 'gone') return notHere(410, null);
+  if (found.is === 'unlisted') return notHere('unlisted', null);
   const path = pathOf.job(id, found.job.title);
   if (path !== `${ROOT}/job/${segment}`) return goTo(path, 301);
   return answer(wholePage(jobPage(found.job, snapshot, pages)), HTML, ALWAYS_ASKED);

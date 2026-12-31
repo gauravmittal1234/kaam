@@ -439,6 +439,56 @@ describe('a role posted on Rolish', () => {
     expect(data).not.toHaveProperty('jobLocation');
   });
 
+  it('has a page for work abroad, with its own country, places and currency', async () => {
+    const id = await post({
+      workMode: 'onsite',
+      location: 'Dubai',
+      morePlaces: ['Abu Dhabi'],
+      payCurrency: 'AED',
+      payMinInr: 240_000,
+      payMaxInr: 300_000,
+    });
+    const { status, words } = await page(id);
+    expect(status).toBe(200);
+    expect(words).toMatch(/AED\s240,000/);
+    const data = posting(words)!;
+    expect(data).toMatchObject({
+      jobLocation: [
+        { address: { addressLocality: 'Dubai', addressCountry: 'AE' } },
+        { address: { addressLocality: 'Abu Dhabi', addressCountry: 'AE' } },
+      ],
+      baseSalary: { currency: 'AED', value: { minValue: 240_000, maxValue: 300_000 } },
+    });
+    const remote = await page(
+      await post({ title: 'Designer, Ledger', workMode: 'remote', location: 'Singapore' }),
+    );
+    expect(remote.words).toContain('Remote in Singapore');
+    expect(posting(remote.words)).toMatchObject({
+      applicantLocationRequirements: { name: 'Singapore' },
+    });
+  });
+
+  it('never calls an open job closed', async () => {
+    // Posted before places were asked about: a page, and nothing made up for Google.
+    const old = await post();
+    await getPool().query(
+      `UPDATE role_locations SET name = 'Nowhere Hill', india_city = NULL, is_india = false WHERE role_id = $1`,
+      [old],
+    );
+    await getPool().query(`UPDATE roles SET india_fit = 'elsewhere' WHERE id = $1`, [old]);
+    const shown = await page(old);
+    expect(shown.status).toBe(200);
+    expect(shown.words).toContain('Nowhere Hill');
+    expect(posting(shown.words)).toBeUndefined();
+    const id = await post({ title: 'Designer, Ledger', mayBeListed: false });
+    const unlisted = await page(id);
+    expect(unlisted.status).toBe(410);
+    expect(unlisted.words).not.toContain('is closed');
+    expect(unlisted.words).toContain('may still be open');
+    await setRoleOpen(meera.actor, id, false);
+    expect((await page(id)).words).toContain('This job is closed');
+  });
+
   it('is gone with 410 the moment it closes, and when the company takes it off', async () => {
     const id = await post();
     expect((await page(id)).status).toBe(200);

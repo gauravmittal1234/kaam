@@ -1,12 +1,23 @@
 import { workText } from '@/lib/engagement';
 import { moneyInWords } from '@/lib/rupees';
 import { getConfig } from '@/lib/config';
+import { nameOf as countryName } from '@/modules/roles/abroad';
 import { html, longDay } from './html';
 import { pathOf, ROOT, type Pages } from './pages';
 import { caseStudyUrl, mark } from './parts';
 import { descriptionHtml, jobPosting, type PostedJob } from './posted';
 import { crumbData, crumbs, type PageOf } from './shell';
 import type { Snapshot } from './snapshot';
+
+/** "Remote in India", with the city where one is named. */
+function remoteIn({ place, places }: PostedJob): string {
+  const countries = [
+    ...new Set(places.flatMap(({ country }) => (country ? countryName(country) : []))),
+  ];
+  if (countries.length === 0) return `Remote (${place})`;
+  const where = `Remote in ${countries.join(' or ')}`;
+  return places.some(({ town }) => town) ? `${where} (${place})` : where;
+}
 
 /** One role a company posted on Rolish, as it wrote it. */
 export function jobPage(job: PostedJob, snapshot: Snapshot, pages: Pages): PageOf {
@@ -18,7 +29,7 @@ export function jobPage(job: PostedJob, snapshot: Snapshot, pages: Pages): PageO
     [path, `${job.title}, ${job.companyName}`],
   ];
   const facts: [string, string | null][] = [
-    ['Where', job.workMode === 'remote' ? `Remote in India (${job.place})` : job.place],
+    ['Where', job.workMode === 'remote' ? remoteIn(job) : job.place],
     ['Work', workText(job)],
     ['Pay', job.pay ? moneyInWords(job.pay as never) : 'The company does not say'],
     ['Experience', job.experience],
@@ -75,13 +86,14 @@ export function jobPage(job: PostedJob, snapshot: Snapshot, pages: Pages): PageO
       </p>
     </div>
   </article>`;
+  const data = jobPosting(job, logo);
   return {
-    title: `${job.title} at ${job.companyName}, ${job.city ?? job.place} | Rolish`,
+    title: `${job.title} at ${job.companyName}, ${job.places[0]?.town ?? job.place} | Rolish`,
     description: `${job.companyName} is hiring: ${job.title}, ${[workText(job), job.place].filter(Boolean).join(', ')}.${job.pay ? ` Pay: ${moneyInWords(job.pay as never)}.` : ''} Posted by the company on Rolish.`,
     path,
     isListed: true,
     picture: `${ROOT}/files/share/job/${job.id}.png`,
-    structured: [jobPosting(job, logo), crumbData(trail)],
+    structured: [...(data ? [data] : []), crumbData(trail)],
     body,
   };
 }
