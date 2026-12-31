@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { notFound } from 'next/navigation';
+import { notFound, redirect } from 'next/navigation';
 import { getConfig } from '@/lib/config';
 import { getCompanyLogos } from '@/modules/companies';
 import { getCompanyRole, getHiringAccount, requireVerifiedHiringPage } from '@/modules/hiring';
@@ -18,8 +18,10 @@ export default async function EditRolePage({ params }: { params: Promise<{ id: s
   if (isOnHold) return <CompanyOnHold title="Edit role" isDeclined={isDeclined} />;
   const roleId = idOf((await params).id);
   const role = roleId ? await getCompanyRole(actor, roleId) : null;
-  // A role read from a job board, and a closed one, cannot be edited: same answer as none.
-  if (!role || !role.posted || !role.isOpen) notFound();
+  // A role read from a job board cannot be edited: same answer as none.
+  if (!role || !role.posted) notFound();
+  // A closed one is reopened first. That button is on its page.
+  if (!role.isOpen) redirect(`/hiring/roles/${role.roleId}`);
   const [account, logos] = await Promise.all([
     getHiringAccount(user),
     getCompanyLogos([actor.companyId]),
@@ -27,6 +29,7 @@ export default async function EditRolePage({ params }: { params: Promise<{ id: s
   return (
     <RoleFormView
       role={role}
+      person={user.id}
       company={account.company ?? { name: 'Your company', isReviewed: false }}
       logo={logos.get(actor.companyId)}
       isListingAsked={getConfig().areJobPagesOn}

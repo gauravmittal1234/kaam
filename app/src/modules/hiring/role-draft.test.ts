@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  editDraftName,
   isRoleDraft,
   readTypedRole,
   roleDraftHref,
@@ -88,5 +89,17 @@ describe('a listed role as a start for posting it here', () => {
     const pay = { min: 40, max: 60, currency: 'USD', interval: 'hour' as const };
     expect(valuesFromListed({ ...LISTED, pay })).toMatchObject(nothing);
     expect(valuesFromListed({ ...LISTED, pay: null })).toMatchObject(nothing);
+  });
+});
+
+describe('changes to a posted role', () => {
+  it('are kept apart from new roles, and under what the role says now', () => {
+    const saved = valuesFromListed(LISTED);
+    const name = editDraftName(12, saved);
+    expect(name).toBe(editDraftName(12, { ...saved }));
+    expect(isRoleDraft(name)).toBe(false);
+    // A colleague saved other words meanwhile: the older draft is not put over them.
+    expect(editDraftName(12, { ...saved, title: 'Data Engineer, Risk' })).not.toBe(name);
+    expect(editDraftName(13, saved)).not.toBe(name);
   });
 });

@@ -437,6 +437,7 @@ export function RoleForm({
       if (roleId) {
         const result = await reach(() => updateRoleAction(roleId, input));
         if (!result.ok) return setError(result.error);
+        kept.clear();
         router.push(`/hiring/roles/${roleId}`);
       } else {
         const result = await reach(() => postRoleAction(input));
@@ -524,7 +525,11 @@ export function RoleForm({
         {kept.isFound ? (
           <p className={styles.found} role="status">
             <Icon name="file" size="sm" />
-            <span>This is the draft you left here.</span>
+            <span>
+              {roleId
+                ? 'Your changes from before. Not saved yet.'
+                : 'This is the draft you left here.'}
+            </span>
             <Button size="sm" variant="ghost" onClick={startOver}>
               Start over
             </Button>
@@ -858,7 +863,9 @@ export function RoleForm({
       </div>
       {kept.isKept ? (
         <p className={styles.draft}>
-          <span>Draft kept in this browser</span>
+          <span>
+            {roleId ? 'Not saved yet. Kept in this browser' : 'Draft kept in this browser'}
+          </span>
           {kept.isFound ? null : (
             <Button size="sm" variant="ghost" onClick={startOver}>
               Start over

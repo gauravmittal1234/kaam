@@ -31,7 +31,7 @@ export default async function NewRolePage({
     getHiringAccount(user),
     listCompanyRoles(actor),
     getCompanyLogos([actor.companyId]),
-    // Another company's role, or one that is posted here already, is the same as none.
+    // Another company's role is the same as none.
     fromId ? getCompanyRole(actor, fromId) : null,
   ]);
   return (
@@ -40,7 +40,7 @@ export default async function NewRolePage({
       logo={logos.get(actor.companyId)}
       isListingAsked={getConfig().areJobPagesOn}
       person={user.id}
-      from={from && !from.isEditable ? from : undefined}
+      from={from ?? undefined}
       isFirst={!roles.some((role) => role.isEditable)}
       left={
         allowance.isAllowed ? <PassLine allowance={allowance} back="/hiring/roles/new" /> : null

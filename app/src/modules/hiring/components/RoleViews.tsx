@@ -639,6 +639,12 @@ export function RoleDetailView({
     ],
     ['Listed for', openFor(role.listedAt, now)],
   ];
+  const copyButton = (
+    <ButtonLink href={`/hiring/roles/new?from=${role.roleId}`} variant="quiet">
+      <Icon name="copy" size="sm" />
+      Post a copy
+    </ButtonLink>
+  );
   const openButton = (
     <RoleOpenButton
       roleId={role.roleId}
@@ -672,10 +678,14 @@ export function RoleDetailView({
                 <Icon name="edit" size="sm" />
                 Edit
               </ButtonLink>
+              {copyButton}
               {openButton}
             </Tucked>
           ) : (
-            openButton
+            <>
+              {copyButton}
+              {openButton}
+            </>
           )
         }
       />

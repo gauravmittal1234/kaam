@@ -1,8 +1,7 @@
 import type { ReactNode } from 'react';
 import { ButtonLink, Card, EmptyState, Frame, Icon, PageHeader, Stack } from '@/components/ui';
-import { PAY_PERIODS_FOR, type PostedPayPeriod } from '@/lib/engagement';
 import { shownName } from '@/lib/shown-name';
-import { roleDraftName, valuesFromListed } from '../role-draft';
+import { editDraftName, roleDraftName, valuesFromListed, valuesFromPosted } from '../role-draft';
 import type { CompanyRoleDetail } from '../roles';
 import { IN_REVIEW } from '../types';
 import styles from './company.module.css';
@@ -41,9 +40,9 @@ export function RoleFormView({
   usedUp,
 }: {
   role?: CompanyRoleDetail;
-  /** A new one starts filled in with this one, from the company's own job board. */
+  /** A new one starts filled in with this one: from their job board, or posted here before. */
   from?: CompanyRoleDetail;
-  /** Who is posting: a new role is kept for them in this browser until it is posted. */
+  /** Who is writing: what they type is kept for them in this browser until it is saved. */
   person?: number;
   /** Whose role it is, and whether Rolish has reviewed them. */
   company: { name: string; isReviewed: boolean };
@@ -71,7 +70,9 @@ export function RoleFormView({
           role
             ? 'Candidates see the change at once.'
             : from
-              ? 'Filled in from your job board. Check it, add what is missing, then post it.'
+              ? from.posted
+                ? 'Filled in from a role you posted. Change what is different, then post it.'
+                : 'Filled in from your job board. Check it, add what is missing, then post it.'
               : isFirst
                 ? `Your work email is checked. This is the first role ${shownName(company.name)} posts here.`
                 : 'Candidates it fits see it in their jobs, marked as posted on Rolish.'
@@ -91,33 +92,24 @@ export function RoleFormView({
         logo={logo}
         isListingAsked={isListingAsked}
         roleId={role?.roleId}
-        draft={person && !role ? { person, name: roleDraftName(from?.roleId) } : undefined}
+        draft={
+          person
+            ? {
+                person,
+                name:
+                  role && posted
+                    ? editDraftName(role.roleId, valuesFromPosted(role, posted))
+                    : roleDraftName(from?.roleId),
+              }
+            : undefined
+        }
         initial={
           role && posted
-            ? {
-                title: role.title,
-                workMode: posted.workMode,
-                location: posted.location,
-                morePlaces: role.places.filter((place) => place !== posted.location),
-                description: posted.description,
-                skills: posted.skills,
-                experienceMinYears: posted.experienceMinYears,
-                experienceMaxYears: posted.experienceMaxYears,
-                // A role posted before this was asked: full time by the year, as the form then said.
-                engagement: role.engagement ?? 'full_time',
-                contractMonths: role.contractMonths,
-                payPeriod: (role.pay?.interval ??
-                  PAY_PERIODS_FOR[role.engagement ?? 'full_time'][0]) as PostedPayPeriod,
-                payCurrency: role.pay?.currency,
-                payMinInr: role.pay?.min ?? null,
-                payMaxInr: role.pay?.max ?? null,
-                applyMethod: posted.applyMethod,
-                applyLink: posted.applyLink,
-                mayBeListed: posted.mayBeListed,
-                questions: posted.questions,
-              }
+            ? valuesFromPosted(role, posted)
             : from
-              ? valuesFromListed(from)
+              ? from.posted
+                ? valuesFromPosted(from, from.posted)
+                : valuesFromListed(from)
               : undefined
         }
       />

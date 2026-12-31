@@ -154,6 +154,46 @@ export function wrongAsTyped(typed: TypedRole): RolePlace[] {
   );
 }
 
+/** A role as it was posted here, back in its form. */
+export function valuesFromPosted(
+  role: CompanyRoleDetail,
+  posted: NonNullable<CompanyRoleDetail['posted']>,
+): RoleFormValues {
+  // A role posted before this was asked: full time by the year, as the form then said.
+  const engagement = role.engagement ?? 'full_time';
+  return {
+    title: role.title,
+    workMode: posted.workMode,
+    location: posted.location,
+    morePlaces: role.places.filter((place) => place !== posted.location),
+    description: posted.description,
+    skills: posted.skills,
+    experienceMinYears: posted.experienceMinYears,
+    experienceMaxYears: posted.experienceMaxYears,
+    engagement,
+    contractMonths: role.contractMonths,
+    payPeriod: (role.pay?.interval ?? PAY_PERIODS_FOR[engagement][0]) as PostedPayPeriod,
+    payCurrency: role.pay?.currency,
+    payMinInr: role.pay?.min ?? null,
+    payMaxInr: role.pay?.max ?? null,
+    applyMethod: posted.applyMethod,
+    applyLink: posted.applyLink,
+    mayBeListed: posted.mayBeListed,
+    questions: posted.questions,
+  };
+}
+
+/**
+ * Changes to a posted role, kept under what it says now: once somebody has saved it, what was
+ * begun from the older words is not put over them.
+ */
+export function editDraftName(roleId: number, saved: RoleFormValues): string {
+  let hash = 7;
+  for (const char of JSON.stringify(saved))
+    hash = (hash * 31 + char.codePointAt(0)!) % 4_294_967_291;
+  return `edit-role-${roleId}-${hash.toString(36)}`;
+}
+
 /**
  * A role read from the company's own job board, as a start for posting it here. Only what the
  * board says: pay for another time is left out, not converted.
