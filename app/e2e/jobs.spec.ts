@@ -58,9 +58,9 @@ test('a candidate searches every job, keeps the search, follows a company and tr
     const place = page.getByRole('button', { name: 'Place', exact: true });
     await place.click();
     const panel = page.getByRole('dialog', { name: 'Place' });
-    await panel.getByRole('searchbox', { name: 'Find a country or a city' }).fill('pune');
-    await panel.getByRole('checkbox', { name: /^Pune/ }).click();
-    await expect(panel.getByRole('checkbox', { name: /^Bengaluru/ })).toHaveCount(0);
+    await panel.getByRole('searchbox', { name: 'Find a country or a city' }).fill('beng');
+    await panel.getByRole('checkbox', { name: /^Bengaluru/ }).click();
+    await expect(panel.getByRole('checkbox', { name: /^India/ })).toHaveCount(0);
     await page.keyboard.press('Escape');
     await expect(panel).toBeHidden();
     await expect(place).toBeFocused();
