@@ -166,6 +166,8 @@ export async function getReadyList(
         place: placeOf(item),
         why: isBare && from ? `${from} picked it for you` : (fit ?? 'You added this job'),
         where: whereText(link),
+        pay: item.pay,
+        score: item.isOutsidePreferences || isBare ? null : item.score,
         sites: sitesOf(item.roleId, link),
         state: marked.has(item.roleId) ? ('ready' as const) : ('get' as const),
         sendsOn: runnerLinkOf(place, sources.get(item.roleId), found, null)?.site ?? null,
@@ -202,6 +204,8 @@ export async function getReadyList(
         place: '',
         why: '',
         where: pitch.applied.site ?? 'Company’s page',
+        pay: null,
+        score: null,
         sites: [
           ...new Set([
             ...(said ? [said] : []),

@@ -30,7 +30,7 @@ export function WordsForJob({
           note || isLocked ? null : (
             <Button
               size="sm"
-              variant="ghost"
+              variant="tonal"
               busy={pending}
               onClick={() => run(() => makeNoteAction(roleId))}
             >

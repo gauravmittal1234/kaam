@@ -41,7 +41,7 @@ export function PageHeader({ title, subtitle, actions, back, isRecord }: PageHea
 
 export function BackLink({ href, label }: { href: string; label: string }) {
   return (
-    <Link href={href} className={styles.back} data-back>
+    <Link href={href} className={styles.back} data-back title={`Back to ${label}`}>
       <Icon name="back" size="sm" />
       <span>{label}</span>
     </Link>

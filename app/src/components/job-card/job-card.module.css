@@ -243,6 +243,20 @@
     grid-column: 1 / -1;
   }
 }
+/* A tick, to choose several: at the end of the row, and of its title where the row is lines. */
+@container (max-width: 719px) {
+  .actions:has(> [data-corner='tick']) {
+    position: absolute;
+    top: 6px;
+    right: 10px;
+  }
+  .last:has(> .actions > [data-corner='tick']) {
+    margin: 0;
+  }
+  .job:has([data-corner='tick']) .title {
+    padding-right: 32px;
+  }
+}
 /* In little room the strongest one is enough to see. The others are read out. */
 @container (max-width: 599px) {
   .reasons > :nth-child(n + 2) {
@@ -706,7 +720,8 @@
     flex: 0 0 240px;
   }
   .job[data-look='row'] .lead {
-    flex-basis: 250px;
+    /* A list beside something else gives the names more of the row. */
+    flex-basis: var(--lead-w, 250px);
     text-wrap: balance;
   }
   /* A row with no verdict keeps the place of one, so the reasons stay under each other. */

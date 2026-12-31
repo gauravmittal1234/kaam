@@ -194,7 +194,9 @@ export function ChipLink({
 export interface Choice {
   value: string;
   label: string;
-  href: string;
+  /** Where it leads. Left out: the list is on the page already, and `onPick` narrows it. */
+  href?: string;
+  onPick?: () => void;
   count?: number;
   testId?: string;
 }
@@ -225,23 +227,35 @@ export function ChoiceChips({
       className={join(styles.sideways, styles.choices, className)}
       {...rest}
     >
-      {options.map((option) => (
-        <Link
-          key={option.value}
-          href={option.href}
-          scroll={false}
-          aria-current={option.value === current ? 'page' : undefined}
-          data-testid={option.testId}
-        >
-          {option.label}
-          {option.count === undefined ? null : (
-            <>
-              {' '}
-              <b>{option.count.toLocaleString('en-IN')}</b>
-            </>
-          )}
-        </Link>
-      ))}
+      {options.map((option) => {
+        const words = (
+          <>
+            {option.label}
+            {option.count === undefined ? null : (
+              <>
+                {' '}
+                <b>{option.count.toLocaleString('en-IN')}</b>
+              </>
+            )}
+          </>
+        );
+        const isOn = option.value === current;
+        return option.href === undefined ? (
+          <button key={option.value} type="button" aria-pressed={isOn} onClick={option.onPick}>
+            {words}
+          </button>
+        ) : (
+          <Link
+            key={option.value}
+            href={option.href}
+            scroll={false}
+            aria-current={isOn ? 'page' : undefined}
+            data-testid={option.testId}
+          >
+            {words}
+          </Link>
+        );
+      })}
     </nav>
   );
 }

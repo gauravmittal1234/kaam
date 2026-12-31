@@ -142,7 +142,7 @@ export function SiteList({
         title="Your sites"
         subtitle="On: Rolish applies there, after you approve each job."
         actions={
-          <Button size="sm" variant="ghost" onClick={() => setAdding(true)}>
+          <Button size="sm" variant="tonal" onClick={() => setAdding(true)}>
             <Icon name="plus" size="sm" />
             Add a site
           </Button>
@@ -169,17 +169,19 @@ export function SiteList({
                 {one.choice ? (
                   <em data-on={one.choice.isOn || undefined}>{one.choice.isOn ? 'On' : 'Off'}</em>
                 ) : null}
+                <Icon name="next" size="sm" />
               </button>
             </li>
           );
         })}
       </ul>
       {shown.length < rows.length ? (
-        <CardBody>
-          <Button variant="quiet" onClick={() => setAll(true)}>
+        <div className={styles.more}>
+          <Button block variant="ghost" onClick={() => setAll(true)}>
             Show {rows.length - shown.length} more
+            <Icon name="down" size="sm" />
           </Button>
-        </CardBody>
+        </div>
       ) : null}
 
       <Drawer title="Add a site" isOpen={isAdding} isLocked={pending} onClose={closeAdding}>
