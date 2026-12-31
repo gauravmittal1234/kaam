@@ -10,6 +10,9 @@
   min-width: 0;
   border-bottom: 1px solid var(--line2);
 }
+.places a b {
+  font-weight: inherit;
+}
 .places a svg {
   color: var(--mute);
   transition: color var(--fast);

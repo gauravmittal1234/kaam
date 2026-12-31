@@ -149,6 +149,7 @@ const FAMILY_AREA: Record<string, Area> = {
   operations: 'operations',
   retail: 'operations',
   hospitality: 'operations',
+  health: 'operations',
 };
 
 /** The kind of role as matching reads it, but engineers who sell or support belong to that team. */

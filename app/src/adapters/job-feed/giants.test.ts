@@ -21,6 +21,7 @@ describe('who a job is for', () => {
     expect(isOpen('Software Engineer', 'Experience: 0-1 years.')).toBe(true);
     expect(isOpen('Software Engineer', 'Freshers are welcome to apply.')).toBe(true);
     expect(isOpen('Junior Analyst', 'At least 4 years of experience.')).toBe(false);
+    expect(isOpen('Senior Manager', '1 year of experience with Excel.')).toBe(false);
     expect(isOpen('Graduate Trainee')).toBe(true);
     expect(isOpen('Associate')).toBe(false);
     expect(isOpen('Trainee Program Director')).toBe(false);
@@ -28,6 +29,7 @@ describe('who a job is for', () => {
 
   it('is outside tech only when the kind of work is known', () => {
     expect(isOutsideTech({ title: 'Relationship Manager' })).toBe(true);
+    expect(isOutsideTech({ title: 'Staff Nurse' })).toBe(true);
     expect(isOutsideTech({ title: 'Java Developer' })).toBe(false);
     expect(isOutsideTech({ title: 'Zyx' })).toBe(false);
   });

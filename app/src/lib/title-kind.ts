@@ -51,6 +51,13 @@ const FAMILIES: [string, RegExp][] = [
   ['operations', /\b((project|delivery|process|track) (lead|manager)|service desk|configurator)\b/],
 ];
 
+/**
+ * Health care is asked last, so that a hospital's sales, HR or operations stays what it is and
+ * only a title no other rule knows becomes health care.
+ */
+const HEALTH =
+  /\b(nurs(e|es|ing)|phlebo\w*|pharmacists?|pharmacy|lab(oratory)? (technician|technologist|assistant)|patholog\w*|radiograph\w*|radiolog\w*|sonograph\w*|optometrists?|physiotherap\w*|dentists?|dental|physicians?|doctors?|revenue cycle|rcm specialist|prior authori[sz]ation|provider enrol+ment|(associate|professional|expert|deputy),? (coding|rcm)|health (officer|worker)|medical (officer|coder|coding|billing|biller|transcription\w*|records)|(ward|patient|home care|nursing) attendant|ward boy|care ?giver|patient care|paramedics?|dieti[ct]ian|anm|gnm|dmlt)\b/;
+
 /** "SDE3" and "SDE-3" are "sde 3": one spelling for every rule below. */
 export const spacedTitle = (title: string) =>
   title
@@ -61,10 +68,12 @@ export const spacedTitle = (title: string) =>
 export const roleFamilyOf = remember((title): string | null => {
   // Names used in India come first: an "accounts executive" is not an account executive.
   const named = familyByName(title);
-  if (named) return named;
+  if (named && named !== 'health') return named;
   const text = spacedTitle(title);
   for (const [family, pattern] of FAMILIES) if (pattern.test(text)) return family;
-  return familyByName(title, true);
+  const anywhere = familyByName(title, true);
+  if (anywhere && anywhere !== 'health') return anywhere;
+  return anywhere ?? named ?? (HEALTH.test(text) ? 'health' : null);
 });
 
 export const LEVEL_NAMES = [
@@ -107,7 +116,9 @@ const LEVEL_OF_NUMBER: Record<string, number> = {
 export function levelOf(title: string): number {
   const text = spacedTitle(title).replace(/\s+/g, ' ').trim();
   // Here "staff" is everybody, not a level.
-  const words = text.replace(/\bmembers? of (?:the )?technical staff\b/, 'mts');
+  const words = text
+    .replace(/\bmembers? of (?:the )?technical staff\b/, 'mts')
+    .replace(/\bstaff (?=nurs(?:e|es|ing)\b)|\bnursing staff\b/, 'nurse ');
   for (const [level, pattern] of LEVELS) if (pattern.test(words)) return level;
   const number = (NUMBERED.exec(words) ?? NUMBERED_LAST.exec(words))?.[1];
   return number === undefined ? 2 : (LEVEL_OF_NUMBER[number] ?? 2);

@@ -74,7 +74,7 @@ export function connectScreen(panel: Panel): Child[] {
       'p',
       { class: 'promise' },
       icon('lock'),
-      'It reads a page only when you press for it. It never sends or fills in anything for you.',
+      'It reads a page only when you press for it. It applies only to jobs you approved, on sites you switch on.',
     ),
   ];
 }

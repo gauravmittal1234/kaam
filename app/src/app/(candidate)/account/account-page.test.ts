@@ -1,7 +1,11 @@
 import { afterAll, afterEach, beforeEach, describe, expect, it } from 'vitest';
+import fixtures from '../../../../e2e/fixtures/llm.json';
+import type { FakeLlm } from '@/adapters/fakes/fake-llm';
 import { closeDb, getPool } from '@/lib/db';
 import { FARAH, PRIYA, sendPitch, setUpOutreachWorld, type OutreachWorld } from '@/test/outreach';
-import { resetPorts } from '@/ports/registry';
+import { getPorts, resetPorts } from '@/ports/registry';
+import { prepareJob, saveAnswersForm, saveSite } from '@/modules/apply';
+import { addJob } from '@/modules/reach';
 import { makeCopy } from './download/copy';
 import { loadHolds } from './holds';
 
@@ -41,6 +45,42 @@ describe('a copy of your own data', () => {
     );
     const copy = await makeCopy(await person(rows[0]!.id));
     expect(copy).toMatchObject({ profile: null, preferences: null, pitches: [], interviews: [] });
+  });
+});
+
+describe('what is ready to apply with', () => {
+  it('is in the copy by the name of the job, and counted on the account page', async () => {
+    await saveAnswersForm(world.asha, {
+      noticePeriodDays: 30,
+      currentPayInr: 3_600_000,
+      expectedPayInr: 4_800_000,
+      workPermission: 'Indian citizen',
+      relocation: 'Yes, to Pune',
+    });
+    await saveSite(world.asha, { site: 'naukri', profileUrl: '' });
+    (getPorts().llm as FakeLlm).answer('apply.ready', () => fixtures['apply.ready']);
+    const { roleId } = await addJob(world.asha, {
+      title: 'Growth Manager',
+      company: 'Paperboat Money',
+      description: 'Own growth for a money app, from the first visit to the first transfer.',
+      link: 'https://careers.paperboat.example/jobs/12',
+    });
+    await prepareJob(world.asha, roleId);
+    const copy = await makeCopy(await person(world.asha));
+    expect(copy.expectedPayOnForms).toBe(4_800_000);
+    expect(copy.applying.jobSites).toEqual([{ site: 'naukri', profileUrl: null }]);
+    expect(copy.applying.answersKeptForForms).toEqual({
+      workPermission: 'Indian citizen',
+      relocation: 'Yes, to Pune',
+    });
+    expect(copy.applying.readyApplications).toMatchObject([
+      { job: 'Growth Manager', company: 'Paperboat Money', resume: { fullName: 'Asha Sample' } },
+    ]);
+    expect(JSON.stringify(copy)).not.toMatch(/"(userId|id|companyId|roleId|resumeFileId)":/);
+    const held = await loadHolds(world.asha);
+    expect(held.find(({ title }) => title === 'Ready to apply')?.count).toBe(
+      '1 resume, 1 job site',
+    );
   });
 });
 

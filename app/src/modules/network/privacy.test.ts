@@ -52,6 +52,8 @@ const MAY_IMPORT = [
   'app/api/network/',
   // The side panel beside LinkedIn: the candidate's own browser, connected by the candidate.
   'modules/panel/network.ts',
+  // A job from an email beside the same one on Rolish: only whether two company names are one.
+  'modules/apply/finds.ts',
 ];
 
 /** The worker loads one file of the module, which erases a deleted account's rows and hands out nothing. */

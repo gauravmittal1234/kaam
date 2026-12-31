@@ -58,6 +58,16 @@ describe('which jobs are scored', () => {
     ]);
   });
 
+  it('is no other profession, in health care', async () => {
+    await add('Pharmacist');
+    await add('Gardener');
+    await add('Staff Nurse');
+    await readNewPostings();
+    const titles = [{ family: 'health', words: ['nurse'], names: ['nurse', 'staff nurse'] }];
+    expect((await choose(2, { titles }))?.[0]).toBe('Staff Nurse');
+    expect(await choose(1, { titles })).toEqual(['Staff Nurse']);
+  });
+
   it('leaves for last what asks for far more years', async () => {
     const far = await add('Relationship Manager');
     await getPool().query('UPDATE roles SET description_text = $1 WHERE id = $2', [

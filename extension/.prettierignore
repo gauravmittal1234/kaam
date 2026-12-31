@@ -7,3 +7,6 @@ package-lock.json
 manual-audio/
 dist-panel/
 dist-panel-e2e/
+dist-panel-together/
+test-results-together/
+dist-panel-live/

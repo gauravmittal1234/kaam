@@ -6,11 +6,12 @@ import { enqueue } from '@/lib/jobs/queue';
 import { registeredHandlers, runOnce } from '@/lib/jobs/worker';
 import { getLogger } from '@/lib/logger';
 import { upsertBoardCompany } from '@/modules/companies';
+import { tryBoardAgain } from '@/modules/stopped-boards';
 import { JobFeedError } from '@/ports/job-feed';
 import { overridePorts, resetPorts } from '@/ports/registry';
 import { resetDatabase } from '@/test/db';
 import { getRole, SCHEDULE_SYNC_JOB, syncCompanyRoles, syncJobFor } from './index';
-import './jobs';
+import { ensureSyncScheduled } from './jobs';
 
 /** The careers sites of large employers: read once a day, in part, and only where welcome. */
 
@@ -123,6 +124,54 @@ describe('a large employer', () => {
     expect((await role())!.isOpen).toBe(false);
   });
 
+  it('that refuses stops its whole system, until a person has it tried again', async () => {
+    vi.stubEnv('JOB_SOURCES', 'oracle,successfactors');
+    resetConfig();
+    const add = async (provider: 'oracle' | 'successfactors', token: string) => {
+      const facts = { industry: null, fundingStage: null, sizeBand: null, hqLocation: null };
+      const { id } = await upsertBoardCompany({
+        ...facts,
+        name: `${token} (fictional)`,
+        websiteDomain: null,
+        hasIndiaPresence: null,
+        board: { provider, token },
+        sources: { board: { text: 'Public board' } },
+      });
+      feed.set({ provider, boardToken: token }, [fakeFeedRole()]);
+      return id;
+    };
+    const statusOf = async (id: number) => (await syncCompanyRoles(id)).status;
+    const other = await add('oracle', 'other.oraclecloud.com_CX_1');
+    const first = await add('successfactors', 'careers.first.example');
+    const second = await add('successfactors', 'careers.second.example');
+
+    feed.fail(BOARD, new JobFeedError('refused', 'The job board answered 403.', 403));
+    await syncCompanyRoles(companyId);
+    const asked = feed.calls.length;
+    expect(await statusOf(other)).toBe('failed');
+    expect(feed.calls).toHaveLength(asked);
+    // Another system is read as before, and an employer's own robots.txt stops only that one.
+    const rule = new JobFeedError('refused', 'robots.txt', undefined, { isHostRule: true });
+    feed.fail({ provider: 'successfactors', boardToken: 'careers.first.example' }, rule);
+    expect(await statusOf(first)).toBe('failed');
+    expect(await statusOf(second)).toBe('succeeded');
+
+    await tryBoardAgain(companyId);
+    expect(await statusOf(other)).toBe('succeeded');
+  });
+
+  it('whose company has gone stops nobody else', async () => {
+    feed.fail(BOARD, new JobFeedError('refused', 'The job board answered 403.', 403));
+    await syncCompanyRoles(companyId);
+    const { rows } = await getPool().query<{ id: number }>(
+      `INSERT INTO companies (name, board_provider, board_token)
+       VALUES ('Tide (fictional)', 'oracle', 'tide.oraclecloud.com_CX_1') RETURNING id`,
+    );
+    feed.set({ provider: 'oracle', boardToken: 'tide.oraclecloud.com_CX_1' }, [fakeFeedRole()]);
+    await getPool().query('UPDATE companies SET deleted_at = now() WHERE id = $1', [companyId]);
+    expect(await syncCompanyRoles(rows[0]!.id)).toMatchObject({ status: 'succeeded' });
+  });
+
   it('that is only down is asked again', async () => {
     feed.fail(BOARD, new JobFeedError('busy', 'Slow down.'));
     await syncCompanyRoles(companyId);
@@ -130,9 +179,15 @@ describe('a large employer', () => {
     expect(await syncCompanyRoles(companyId)).toMatchObject({ status: 'succeeded', created: 1 });
   });
 
-  it('is left alone when its kind is switched off', async () => {
+  it('is left alone when its kind is switched off, and its jobs close at the next start', async () => {
+    feed.set(BOARD, [fakeFeedRole()]);
+    await syncCompanyRoles(companyId, { now: ago(1) });
+    await ensureSyncScheduled('live');
+    expect((await role())!.isOpen).toBe(true);
     vi.stubEnv('JOB_SOURCES', '');
     resetConfig();
+    await ensureSyncScheduled('live');
+    expect((await role())!.isOpen).toBe(false);
     expect(await schedule()).toBe(0);
   });
 });

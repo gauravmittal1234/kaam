@@ -3,6 +3,7 @@ import { ButtonLink, Icon, PageDeck, Tucked, type DeckPlace } from '@/components
 
 const PLACES = [
   { value: 'for-you', href: '/matches', label: 'For you', icon: 'star' },
+  { value: 'ready', href: '/ready', label: 'Ready to apply', short: 'Apply', icon: 'send' },
   { value: 'all', href: '/jobs', label: 'All jobs', icon: 'search' },
   { value: 'companies', href: '/companies', label: 'Companies', icon: 'people' },
   { value: 'market', href: '/market', label: 'Your market', icon: 'rupee' },

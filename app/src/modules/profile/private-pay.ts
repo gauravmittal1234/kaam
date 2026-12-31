@@ -24,6 +24,8 @@ const candidatePrivatePay = pgTable('candidate_private_pay', {
   userId: integer('user_id').notNull(),
   minimumPayInr: integer('minimum_pay_inr'),
   currentPayInr: integer('current_pay_inr'),
+  /** What they tell a form they expect: theirs to give out, unlike the minimum. */
+  expectedPayInr: integer('expected_pay_inr'),
   createdAt: timestamp('created_at', { withTimezone: true, mode: 'date' }).notNull().defaultNow(),
   updatedAt: timestamp('updated_at', { withTimezone: true, mode: 'date' }).notNull().defaultNow(),
 });
@@ -42,6 +44,32 @@ export async function getOwnPay(userId: number): Promise<OwnPay> {
 }
 
 export async function setOwnPay(userId: number, pay: OwnPay, tx: DbOrTx = getDb()): Promise<void> {
+  const now = new Date();
+  await tx
+    .insert(candidatePrivatePay)
+    .values({ userId, ...pay, createdAt: now, updatedAt: now })
+    .onConflictDoUpdate({
+      target: candidatePrivatePay.userId,
+      set: { ...pay, updatedAt: now },
+    });
+}
+
+/** What the candidate wrote to answer "expected pay" with. For the candidate only. */
+export async function getExpectedPay(userId: number): Promise<number | null> {
+  const [row] = await getDb()
+    .select({ expected: candidatePrivatePay.expectedPayInr })
+    .from(candidatePrivatePay)
+    .where(eq(candidatePrivatePay.userId, userId))
+    .limit(1);
+  return row?.expected ?? null;
+}
+
+/** The two figures a form asks for. The minimum is neither read nor changed. */
+export async function setFormPay(
+  userId: number,
+  pay: { currentPayInr: number | null; expectedPayInr: number | null },
+  tx: DbOrTx = getDb(),
+): Promise<void> {
   const now = new Date();
   await tx
     .insert(candidatePrivatePay)

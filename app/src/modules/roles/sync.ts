@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto';
 import { z } from 'zod';
 import { getDb } from '@/lib/db';
 import { errors } from '@/lib/errors';
+import { hasOwnHosts } from '@/lib/job-boards';
 import { getLogger } from '@/lib/logger';
 import { quoted, signsIn } from '@/lib/posting-signs';
 import { isPlainHttpsLink } from '@/lib/web-link';
@@ -196,7 +197,9 @@ export async function syncCompanyRoles(
   } catch (error) {
     if (error instanceof JobFeedError) {
       if (error.kind === 'refused') {
-        await saveBoardStop(companyId, board, error.message, now);
+        // An employer's own rules on its own host are about that employer alone.
+        const stopsFamily = !(error.isHostRule && hasOwnHosts(provider));
+        await saveBoardStop(companyId, board, { reason: error.message, stopsFamily }, now);
         log.error('roles.board_stopped', { board, reason: error.message });
       }
       return failed(error.message);

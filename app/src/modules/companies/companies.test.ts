@@ -1,5 +1,6 @@
 import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { resetConfig } from '@/lib/config';
+import { needsPermission } from '@/lib/job-boards';
 import { closeDb, getPool } from '@/lib/db';
 import { resetDatabase } from '@/test/db';
 import {
@@ -113,10 +114,11 @@ describe('the curated company list', () => {
   it('leaves the large employers alone until their kind of site is named', async () => {
     await addMissingCuratedCompanies();
     expect(await listBoardCompanies()).toHaveLength(COMPANY_SEED_LIST.length);
-    vi.stubEnv('JOB_SOURCES', 'successfactors,oracle');
+    const allowed = LARGE_EMPLOYERS.filter((one) => !needsPermission(one.board.provider));
+    vi.stubEnv('JOB_SOURCES', [...new Set(allowed.map((one) => one.board.provider))].join());
     resetConfig();
-    expect(await addMissingCuratedCompanies()).toBe(LARGE_EMPLOYERS.length);
-    expect(await listBoardCompanies()).toHaveLength(EVERY.length);
+    expect(await addMissingCuratedCompanies()).toBe(allowed.length);
+    expect(await listBoardCompanies()).toHaveLength(COMPANY_SEED_LIST.length + allowed.length);
     vi.unstubAllEnvs();
     resetConfig();
     // Off again: they stay on record and are not read.

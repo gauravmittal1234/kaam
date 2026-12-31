@@ -1,0 +1,45 @@
+.strip {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 58px;
+  padding: 8px var(--pad);
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  background: var(--surface);
+  color: var(--ink);
+  transition: background-color var(--fast);
+}
+.strip:hover {
+  background: var(--tint);
+}
+.strip > svg {
+  flex: none;
+  color: var(--mute);
+}
+.icon {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: var(--r-md);
+  background: var(--ind-soft);
+  color: var(--ind);
+}
+.words {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+}
+.words b {
+  font: var(--t-label);
+}
+.words small {
+  font: var(--t-meta);
+  color: var(--mute);
+}
+.words small[data-needs] {
+  font-weight: 600;
+  color: var(--mar-text);
+}

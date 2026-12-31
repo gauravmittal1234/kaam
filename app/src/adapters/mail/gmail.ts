@@ -15,6 +15,7 @@ import {
   type MailPort,
   type OutboundMail,
   type SentMail,
+  type SiteMail,
   type ThreadReply,
 } from '@/ports/mail';
 import { boundaryOf, buildMimeMessage } from './mime';
@@ -22,6 +23,8 @@ import { boundaryOf, buildMimeMessage } from './mime';
 const DEFAULT_BASE_URL = 'https://gmail.googleapis.com/gmail/v1/users/me';
 const DEFAULT_TIMEOUT_MS = 20_000;
 const MAX_BODY_CHARS = 50_000;
+/** The emails of job sites are mostly layout. */
+const MAX_HTML_CHARS = 1_000_000;
 const MAX_NAME_CHARS = 200;
 /** Gmail ids are short hex strings. Anything else never reaches a URL. */
 const THREAD_ID = /^[A-Za-z0-9_-]{1,128}$/;
@@ -162,19 +165,14 @@ const partSchema: z.ZodType<GmailPart> = z.lazy(() =>
   }),
 );
 
-const threadSchema = z.object({
-  messages: z
-    .array(
-      z.object({
-        id: idSchema,
-        labelIds: z.array(z.string()).optional(),
-        /** Epoch milliseconds, as a string. */
-        internalDate: z.string().regex(/^\d{1,15}$/),
-        payload: partSchema.optional(),
-      }),
-    )
-    .optional(),
+const messageSchema = z.object({
+  id: idSchema,
+  labelIds: z.array(z.string()).optional(),
+  /** Epoch milliseconds, as a string. */
+  internalDate: z.string().regex(/^\d{1,15}$/),
+  payload: partSchema.optional(),
 });
+const threadSchema = z.object({ messages: z.array(messageSchema).optional() });
 
 function headerOf(part: GmailPart | undefined, name: string): string | undefined {
   return part?.headers?.find((header) => header.name.toLowerCase() === name)?.value;
@@ -188,26 +186,35 @@ function decodeBytes(bytes: Uint8Array, charset: string | undefined): string {
   }
 }
 
-/** The first text/plain part that is not an attached file. HTML parts are never read. */
-function findPlainText(part: GmailPart | undefined, depth = 0): GmailPart | undefined {
+/** The first part of this kind that is not an attached file. */
+function findPart(
+  part: GmailPart | undefined,
+  type: 'text/plain' | 'text/html',
+  depth = 0,
+): GmailPart | undefined {
   if (!part || depth > 20) return undefined;
-  if (part.mimeType?.toLowerCase() === 'text/plain' && !part.filename) return part;
+  if (part.mimeType?.toLowerCase() === type && !part.filename) return part;
   for (const child of part.parts ?? []) {
-    const found = findPlainText(child, depth + 1);
+    const found = findPart(child, type, depth + 1);
     if (found) return found;
   }
   return undefined;
 }
 
-function bodyTextOf(payload: GmailPart | undefined): string {
-  const part = findPlainText(payload);
+/** HTML is read only of a job site's own email, in `listSiteMail`. */
+function bodyTextOf(
+  payload: GmailPart | undefined,
+  type: 'text/plain' | 'text/html' = 'text/plain',
+  max = MAX_BODY_CHARS,
+): string {
+  const part = findPart(payload, type);
   // No data means Gmail keeps the text elsewhere. It is not fetched: the body stays empty.
   const data = part?.body?.data;
   if (!data) return '';
   const charset = /charset\s*=\s*"?([A-Za-z0-9._:-]+)"?/i.exec(
     headerOf(part, 'content-type') ?? '',
   )?.[1];
-  let text = decodeBytes(Buffer.from(data, 'base64url'), charset).slice(0, MAX_BODY_CHARS);
+  let text = decodeBytes(Buffer.from(data, 'base64url'), charset).slice(0, max);
   const last = text.charCodeAt(text.length - 1);
   if (last >= 0xd800 && last <= 0xdbff) text = text.slice(0, -1);
   return text;
@@ -273,6 +280,25 @@ function isAutoSubmitted(payload: GmailPart | undefined): boolean {
     headerOf(payload, 'x-autorespond') !== undefined
   );
 }
+
+/**
+ * The domain an email really came from, or null. Anybody can write any sender: only what Gmail
+ * found when the email arrived counts, and its finding is the topmost of these headers.
+ */
+function checkedDomain(payload: GmailPart | undefined): string | null {
+  const said = parseFrom(headerOf(payload, 'from')).address.split('@')[1];
+  const result = (headerOf(payload, 'authentication-results') ?? '').toLowerCase();
+  if (!said || !/^\s*mx\.google\.com\s*;/.test(result) || !/;\s*dmarc=pass\b/.test(result)) {
+    return null;
+  }
+  return /;\s*dmarc=pass\b[^;]*\bheader\.from=([a-z0-9.-]+)/.exec(result)?.[1] === said
+    ? said
+    : null;
+}
+
+const DOMAIN = /^[a-z0-9-]+(?:\.[a-z0-9-]+)+$/;
+const isUnder = (domain: string, domains: readonly string[]) =>
+  domains.some((one) => domain === one || domain.endsWith(`.${one}`));
 
 function isBounce(payload: GmailPart | undefined, fromAddress: string): boolean {
   const local = fromAddress.split('@')[0];
@@ -566,6 +592,63 @@ export class GmailMail implements MailPort {
       });
     }
     return replies;
+  }
+
+  /**
+   * Gmail's search picks the emails. Of each only the sender is read first, and the email itself
+   * only once Gmail has vouched that it came from one of these domains.
+   */
+  async listSiteMail(query: {
+    accountId: number;
+    domains: readonly string[];
+    since: Date;
+    limit: number;
+  }): Promise<SiteMail[]> {
+    if (query.domains.length === 0) return [];
+    if (!query.domains.every((domain) => DOMAIN.test(domain))) throw new Error('Not a domain.');
+    const session = await this.open(query);
+    const from = query.domains.map((domain) => `from:${domain}`).join(' ');
+    const q = `{${from}} after:${Math.floor(query.since.getTime() / 1000)}`;
+    const limit = Math.min(Math.max(1, Math.trunc(query.limit)), 50);
+    const found = await this.request(
+      session,
+      `/messages?q=${encodeURIComponent(q)}&maxResults=${limit}`,
+      undefined,
+      searchSchema,
+    );
+    const mails: SiteMail[] = [];
+    for (const { id } of found.messages ?? []) {
+      if (!THREAD_ID.test(id)) continue;
+      const head = await this.siteMessage(
+        session,
+        id,
+        'format=metadata&metadataHeaders=From&metadataHeaders=Authentication-Results',
+      );
+      const domain = checkedDomain(head?.payload);
+      if (!head || !domain || !isUnder(domain, query.domains)) continue;
+      if (head.labelIds?.some((label) => ['SENT', 'DRAFT', 'SPAM', 'TRASH'].includes(label)))
+        continue;
+      const whole = await this.siteMessage(session, id, 'format=full');
+      if (!whole) continue;
+      mails.push({
+        messageId: id,
+        senderDomain: domain,
+        receivedAt: new Date(Number(whole.internalDate)),
+        bodyText: bodyTextOf(whole.payload),
+        bodyHtml: bodyTextOf(whole.payload, 'text/html', MAX_HTML_CHARS),
+      });
+    }
+    return mails;
+  }
+
+  /** Null for one that was deleted in between: it must not stop the others. */
+  private async siteMessage(session: Session, id: string, how: string) {
+    try {
+      return await this.request(session, `/messages/${id}?${how}`, undefined, messageSchema);
+    } catch (error) {
+      if (error instanceof GmailRefusal && error.status === 404) return null;
+      throw error;
+    }
   }
 
   private async token(accountId: number, how?: TokenRequest): Promise<string> {
