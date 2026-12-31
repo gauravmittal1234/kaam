@@ -234,7 +234,7 @@
   .job[data-look='card'] .status {
     flex: 0 1 auto;
   }
-  .job[data-look='card'] .pay:not([data-noted]) {
+  .job[data-look='card'] .pay {
     white-space: nowrap;
   }
 }
@@ -419,7 +419,7 @@
     .job[data-look='card'] > .body {
       padding-bottom: 4px;
     }
-    .pay:not([data-noted]) {
+    .pay {
       white-space: nowrap;
     }
     /* "/yr" to the eye, "a year" to the ear. */

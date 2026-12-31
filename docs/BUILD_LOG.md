@@ -1225,3 +1225,9 @@ maestro -p web test --headless --screen-size 1440x900 -e APP=http://localhost:31
 - **Website:** Sign in and a filled Start free in the header, Funded startups and Insiders under Resources, a shorter first page, and the true count of open jobs (2,100 at 97 companies). The server counts them again at every release.
 - **Both apps:** fresher jobs first, "may be filled" from 45 days, a quiet role gets its next step after three days, nothing smaller than 12px on the main screens, no "we do not have a word for" on Be found, and the logo of "Is this job real?" leads out of the page.
 - **Not followed, with the reason:** hiding jobs older than 60 days (decision 1064), WhatsApp messages (set aside), selling passes (real charges are off).
+
+### Pay on a job row, and the public job pages, 31 December
+
+- **Pay:** a row says "₹25 to 30 lakh" where the posting names no period, and the opened job adds "(period not stated)". Keka figures too small to be pay are left out from the next reading of its boards.
+- **Public job pages:** on at rolish.in/open-jobs, with 170 addresses in their sitemap. The server's `rolish` and `prepare` commands and the web service file were brought up to date for it; the old ones are kept on the server.
+- **Website header:** each link stays on one line on small laptops, now that "Open jobs" is among them.

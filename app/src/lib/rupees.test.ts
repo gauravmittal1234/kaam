@@ -75,6 +75,10 @@ describe('rupees', () => {
     [yearly(80_000, 120_000), '₹80,000 to ₹1.2 lakh a year'],
     [{ min: 300_000, max: 300_000, interval: 'project' }, '₹3 lakh for the project'],
     [{ min: 300_000, max: 300_000 }, '₹3 lakh'],
+    [
+      { min: 2_500_000, max: 3_000_000, interval: 'unstated' },
+      '₹25 to 30 lakh (period not stated)',
+    ],
     [yearly(null, null), ''],
     // Monthly and shorter pay stays in rupees.
     [{ min: null, max: 400_000, interval: 'month' }, 'Up to ₹4,00,000 a month'],

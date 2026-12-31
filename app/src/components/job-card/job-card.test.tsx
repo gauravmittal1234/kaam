@@ -71,6 +71,19 @@ describe('JobCard', () => {
     expect(at).toEqual([...at].sort((a, b) => a - b));
   });
 
+  it('gives the amount alone when the posting names no period', () => {
+    const html = renderToStaticMarkup(
+      <JobCard
+        title="Product Manager"
+        company="Olyv"
+        place="Bengaluru"
+        pay={{ min: 2_500_000, max: 3_000_000, currency: 'INR', interval: 'unstated' }}
+      />,
+    );
+    expect(html).toContain('<b>₹25 to 30 lakh</b>');
+    expect(html).not.toContain('period');
+  });
+
   it('is not a heading when it is a mention inside something else', () => {
     const shown = html(<JobCard as="div" look="inset" level={null} company="A" title="B" />);
     expect(shown).not.toMatch(/<h\d/);

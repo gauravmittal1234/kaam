@@ -80,6 +80,22 @@ describe('the Keka reader', () => {
     });
   });
 
+  it('takes no figure that is too small to be pay in rupees', async () => {
+    const range = (minimum: number, maximum: number) => ({
+      salaryRange: { minimum, maximum, currency: 'INR' },
+    });
+    const { roles } = await read([
+      job(1, { title: 'A', ...range(4, 6) }),
+      job(2, { title: 'B', ...range(1, 1_000_001) }),
+      job(3, { title: 'C', ...range(35_000, 45_000) }),
+    ]);
+    expect(roles.map(({ title, pay }) => [title, pay?.min, pay?.max])).toEqual([
+      ['A', undefined, undefined],
+      ['B', null, 1_000_001],
+      ['C', 35_000, 45_000],
+    ]);
+  });
+
   it('makes one job of the same job in many towns', async () => {
     const { roles } = await read([
       job(1),

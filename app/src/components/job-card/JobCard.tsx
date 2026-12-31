@@ -165,8 +165,12 @@ const SHORT: Record<string, string> = {
 };
 
 /** The amount large, and what it is for beside it: "₹45 to 60 lakh" and "a year". */
-function Pay(range: MoneyRange) {
-  const { text, exact } = writeMoney(range);
+function Pay({ interval, ...range }: MoneyRange) {
+  // A row has room for the amount. That no period was given is said on the job itself.
+  const { text, exact } = writeMoney({
+    ...range,
+    interval: interval === 'unstated' ? null : (interval ?? null),
+  });
   const [, amount = text, per = ''] = /^(.+?)( an? [a-z]+)$/.exec(text) ?? [];
   const shown = (
     <>
@@ -180,17 +184,15 @@ function Pay(range: MoneyRange) {
   );
   // More than a line has room for beside the verdict, at full size.
   const isLong = text.length > 24 || undefined;
-  // "(the posting does not say per what period)" needs a line of its own.
-  const isNoted = text.includes('(') || undefined;
   if (!exact) {
     return (
-      <p className={styles.pay} data-long={isLong} data-noted={isNoted}>
+      <p className={styles.pay} data-long={isLong}>
         {shown}
       </p>
     );
   }
   return (
-    <p className={styles.pay} data-long={isLong} data-noted={isNoted} title={exact}>
+    <p className={styles.pay} data-long={isLong} title={exact}>
       <span aria-hidden="true">{shown}</span>
       <span className="visually-hidden">{exact}</span>
     </p>

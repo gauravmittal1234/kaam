@@ -59,7 +59,9 @@ section{padding:var(--air) 0}
 .brand{display:flex;align-items:center}
 .brand img{display:block;width:120px;height:26px}
 .links{display:flex;align-items:center;gap:4px;margin-right:auto;font-size:var(--s)}
-.links>a,.more summary{padding:10px 12px;border-radius:10px;color:var(--ink2)}
+.links>a,.more summary{padding:10px 12px;border-radius:10px;color:var(--ink2);white-space:nowrap}
+/* The logo leads to the same page as the first link. */
+@media (min-width:901px) and (max-width:1160px){.nav-in:has(.sign){gap:16px}.links{gap:0}.links>a,.more summary{padding-inline:9px}.links>a:first-child{display:none}.sign+.btn{margin-left:0}}
 .links>a:hover,.more summary:hover{color:var(--ink);background:var(--ground)}
 .links>a[aria-current]{color:var(--ink);font-weight:500}
 .more{position:relative}.more summary{display:flex;align-items:center;gap:4px;cursor:pointer;list-style:none}.more summary::-webkit-details-marker{display:none}

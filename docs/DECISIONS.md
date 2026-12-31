@@ -967,3 +967,6 @@
 | 1064 | A job counts as old after 45 days, not 90: it falls in the order from 30 days on, and says it may be filled from 45. Old jobs are not hidden | Nearly half of the open jobs were older than 60 days. Their companies still list them, so hiding them would halve the choice | Yes |
 | 1065 | The website counts the open jobs again at every release, by the rule of the sign-in page: no job that only a signed-in person may see (Keka) | It said 1,100 jobs at 39 companies when there were 2,100 at 97 | Yes |
 | 1066 | The first page of the website lost its practice clock and data switches. Practice with a clock is in the app, the data rules are on "How it works" | An outside audit found the page too long | Yes |
+| 1067 | A job row shows the amount alone when the posting names no period; the opened job says "(period not stated)". No period is ever guessed | 127 open jobs, all from Keka, gave an amount and no period, and the note took three bold lines of the row | Yes |
+| 1068 | A Keka pay figure under 1,000 is not shown | Some firms write 4 for 4 lakh, and 1 for nothing. As rupees both are wrong, and turning 4 into 4 lakh would be a guess | Yes |
+| 1069 | The public job pages are on at rolish.in/open-jobs | The founder's yes, 31 December. The boards had been read again: 2,129 jobs at 97 companies. Keka jobs stay out | Yes |

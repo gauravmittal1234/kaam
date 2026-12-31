@@ -31,7 +31,7 @@ const PERIOD: Record<string, string> = {
   day: ' a day',
   hour: ' an hour',
   project: ' for the project',
-  unstated: ' (the posting does not say per what period)',
+  unstated: ' (period not stated)',
 };
 /** Pay for a short time is read in rupees, however large it is. */
 const IN_RUPEES = new Set(['month', 'week', 'day', 'hour']);

@@ -17,7 +17,7 @@ Rolish opens to everybody on the free plan (decision 922). It is in the order it
 - Pitches written by a person's own AI use up a free pitch, and nothing while a pass is on (decision 843, `OWN_AI_PITCHES_COUNT`).
 - The side panel reads a LinkedIn page only when its icon is pressed. LinkedIn's terms do not like any tool that reads its pages, so a person's account could be warned. `ROLISH_PANEL_LINKEDIN=no` leaves LinkedIn out.
 - Interview notes: how many are free each month. Two are advised; one costs about $0.34 to $0.47.
-- The public job pages (`JOB_PAGES_ENABLED`) are off. Advised: on, after the job boards were read again.
+- The public job pages (`JOB_PAGES_ENABLED`) are on since 31 December. Left for you: send `https://rolish.in/open-jobs/sitemap.xml` in at Google Search Console.
 - The offer for the first 100 companies is off (`FOUNDING_OFFER`), as you asked.
 
 **Now that anybody can sign up**
@@ -37,7 +37,7 @@ Rolish opens to everybody on the free plan (decision 922). It is in the order it
 9. Google Search Console: look in a day or two whether the sitemap was read. Do not delete its record at GoDaddy.
 10. **Send the side panel to the Chrome Web Store** (about 15 minutes; the steps are in the store guide you were given). The account is declared **non-trader**. Change it to trader before an extension is listed; that shows a legal name, phone and address publicly.
 11. Press **Disconnect** once at the end of the Gmail test, and say yes to one test alert email from the server.
-12. Switches that are off, for you to open (`CHECK_ENABLED` was opened on 30 December): `PREVIEW_ENABLED` (open jobs without an account), `PREVIEW_RESUME_ENABLED`, `JOB_PAGES_ENABLED` (open jobs, companies and the monthly hiring report at rolish.in/open-jobs, for search engines: steps in `docs/SERVER.md`), and `INVITE_REQUESTS_ENABLED` ("Ask for an invite" on the website, which keeps people's email addresses).
+12. Switches that are off, for you to open (`CHECK_ENABLED` was opened on 30 December): `PREVIEW_ENABLED` (open jobs without an account), `PREVIEW_RESUME_ENABLED`, and `INVITE_REQUESTS_ENABLED` ("Ask for an invite" on the website, which keeps people's email addresses).
 13. The list of recently funded startups needs a look every week, about 45 minutes (`docs/RAISED_LIST.md`). After 14 days the page says it is old.
 14. The free AWS plan ends about 27 June 2027. Upgrade before that or the server closes.
 15. An accountant's look at the in-hand salary calculator, before many people trust it.

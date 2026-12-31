@@ -26,7 +26,7 @@ import { idOf, invalid, LIMITS, oneLine, pay, shortText, title, toDate } from '.
 const BOARD =
   /^([a-z0-9][a-z0-9-]{0,60})_([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/i;
 /** See `jobHash`. */
-const RULES = 1;
+const RULES = 2;
 export const KEKA_PAUSE_MS = 10_000;
 const DAY_MS = 86_400_000;
 
@@ -44,6 +44,9 @@ const listed = z.object({
     .nullish()
     .catch(null),
 });
+
+/** Some firms write 4 for 4 lakh, and some 1 for nothing. No pay is that small, so it is not shown. */
+const inFull = (amount: number | null | undefined) => (amount && amount >= 1000 ? amount : null);
 
 interface Extra {
   department: string | null;
@@ -96,8 +99,8 @@ export async function readKekaBoard(
     extras.set(job.id, {
       department: job.departmentName,
       pay: pay({
-        min: job.salaryRange?.minimum,
-        max: job.salaryRange?.maximum,
+        min: inFull(job.salaryRange?.minimum),
+        max: inFull(job.salaryRange?.maximum),
         currency: job.salaryRange?.currency,
         // A number stands for the period, and nothing says what the numbers mean.
         interval: 'unstated',
