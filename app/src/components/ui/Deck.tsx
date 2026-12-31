@@ -19,7 +19,16 @@ export function DeckHead({ children, className }: { children: ReactNode; classNa
  * and comes back under the top bar at the first turn back up, so a search is never far. Put it
  * straight into the `Stack` of the page, right after the `DeckHead`: it stays as long as that does.
  */
-export function DeckRow({ children, className }: { children: ReactNode; className?: string }) {
+export function DeckRow({
+  children,
+  className,
+  isBusy,
+}: {
+  children: ReactNode;
+  className?: string;
+  /** What it was just told is not in the list yet. */
+  isBusy?: boolean;
+}) {
   const row = useRef<HTMLDivElement>(null);
   useEffect(() => {
     let was = window.scrollY;
@@ -48,7 +57,7 @@ export function DeckRow({ children, className }: { children: ReactNode; classNam
     return () => window.removeEventListener('scroll', look);
   }, []);
   return (
-    <div ref={row} className={join(styles.row, className)}>
+    <div ref={row} className={join(styles.row, className)} data-busy={isBusy || undefined}>
       {children}
     </div>
   );
@@ -78,6 +87,7 @@ export function BarPart({
   isGrowing,
   hasLine,
   isAtEnd,
+  isNamed,
   children,
 }: {
   /** What it is about: read out before the answer. */
@@ -92,6 +102,8 @@ export function BarPart({
   /** A line before it, after something that is not a part. */
   hasLine?: boolean;
   isAtEnd?: boolean;
+  /** The name is seen too: it stands alone and not in a bar. */
+  isNamed?: boolean;
   children: ReactNode;
 }) {
   const id = useId();
@@ -101,6 +113,7 @@ export function BarPart({
       data-bar-part
       data-grow={isGrowing || undefined}
       data-line={hasLine || undefined}
+      data-alone={isNamed || undefined}
     >
       <button
         type="button"
@@ -110,7 +123,7 @@ export function BarPart({
       >
         <Icon name={icon} size="sm" />
         <span>
-          <span className="visually-hidden">{name}: </span>
+          <span className={isNamed ? styles.partName : 'visually-hidden'}>{name}: </span>
           {value}
         </span>
         {more > 0 ? (

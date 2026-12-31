@@ -261,14 +261,9 @@ export default async function MatchesPage({
   return (
     <MatchActionsProvider>
       <Stack className={phone.sections}>
-        <JobsHead current="for-you" actions={waysIn} />
-        <JobsToolbar
-          filters={filters}
-          viewCounts={list.counts}
-          counts={countFacets(facts, filters, now)}
-          isOn={isOn}
-          total={list.total}
-          wishes={
+        <JobsHead
+          current="for-you"
+          aside={
             <Wishes
               roles={wants.roleTitles}
               places={wants.locations}
@@ -277,6 +272,14 @@ export default async function MatchesPage({
               most={LIMITS.preferenceValues}
             />
           }
+          actions={waysIn}
+        />
+        <JobsToolbar
+          filters={filters}
+          viewCounts={list.counts}
+          counts={countFacets(facts, filters, now)}
+          isOn={isOn}
+          total={list.total}
           choices={{
             cities: INDIA_CITIES,
             fundingStages: FUNDING_STAGES,

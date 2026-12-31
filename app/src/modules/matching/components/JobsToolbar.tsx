@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useOptimistic, useTransition, type FormEvent, type ReactNode } from 'react';
+import { useOptimistic, useTransition, type FormEvent } from 'react';
 import { countMatchesAction } from '@/app/actions/matches';
 import { reach } from '@/components/forms';
 import {
@@ -14,7 +14,6 @@ import {
   Segmented,
   Sideways,
   SortPill,
-  Strip,
   type FilterGroup,
   type Filtering,
   type FilterPart,
@@ -83,13 +82,13 @@ const fromPicked = (picked: Picked, filters: MatchFilters): MatchFilters => ({
   sort: picked.sort?.[0] === 'newest' ? 'newest' : 'best',
   page: 1,
 });
-/** Those with a pill of their own: it says them, so no chip has to. */
-const IN_PILLS: string[] = ['city', 'remoteOnly', 'postedWithinDays'];
 const plain = (values: readonly string[]) => values.map((value) => ({ value, label: value }));
 
 const partsOf = (choices: FilterChoices): FilterPart[] => [
   {
-    name: 'Place',
+    // Where they want to work is up in the head. This only leaves out what the list has.
+    name: 'Only from one place',
+    isTucked: true,
     groups: [
       {
         key: 'remoteOnly',
@@ -130,7 +129,6 @@ const partsOf = (choices: FilterChoices): FilterPart[] => [
   },
   {
     name: 'Company',
-    isTucked: true,
     note: 'Roles are left out when their posting or company does not say this.',
     groups: [
       { key: 'industry', legend: 'Industry', kind: 'one', any: 'Any industry' },
@@ -157,8 +155,8 @@ const partsOf = (choices: FilterChoices): FilterPart[] => [
 ];
 
 /**
- * Which jobs: what the list is made from with the filters beside it, then the four lists, a search
- * (on a phone among the filters) and the order. The choices are kept in the address, so a filtered
+ * Which jobs, in one line: the four lists, a search (on a phone among the filters), the filters and
+ * the order. The choices are kept in the address, so a filtered
  * list can be bookmarked; they describe roles and companies, and nothing personal goes there. The
  * search works before scripts have loaded.
  */
@@ -169,7 +167,6 @@ export function JobsToolbar({
   isOn,
   total,
   choices,
-  wishes,
 }: {
   filters: MatchFilters;
   viewCounts: Record<MatchView, number>;
@@ -179,8 +176,6 @@ export function JobsToolbar({
   isOn: SetFilter[];
   total: number;
   choices: FilterChoices;
-  /** What the list is made from: the first part of the bar. */
-  wishes: ReactNode;
 }) {
   const router = useRouter();
   const find = (event: FormEvent<HTMLFormElement>) => {
@@ -215,126 +210,129 @@ export function JobsToolbar({
   };
 
   return (
-    <div className={styles.toolbar} data-busy={isPending || undefined}>
-      <DeckRow className={styles.bar}>
-        <div className={styles.wishes}>{wishes}</div>
-        <FilterRow label="Filters" parts={partsOf(choices)} sort={SORT} filtering={filtering}>
-          {/* A phone has one magnifier, in the top bar, for every job. This list is narrowed here. */}
-          <form role="search" className={phone.phone} onSubmit={find}>
-            <Field
-              key={filters.search}
-              label="Role or company"
-              name="q"
-              type="search"
-              enterKeyHint="search"
-              defaultValue={filters.search}
-              maxLength={80}
-            />
-          </form>
-        </FilterRow>
-      </DeckRow>
-      <Strip className={styles.views}>
-        <label className={styles.viewMenu}>
-          <span className="visually-hidden">Which matches to show</span>
-          <select
-            value={shown.view}
-            onChange={(event) => go({ view: event.target.value as MatchView })}
-          >
-            {MATCH_VIEWS.map((view) => (
-              <option key={view} value={view}>
-                {VIEW_ON_PHONE[view]}
-                {isNarrowed
-                  ? view === filters.view
-                    ? ` (${total.toLocaleString('en-IN')})`
-                    : ''
-                  : ` (${viewCounts[view].toLocaleString('en-IN')})`}
-              </option>
-            ))}
-          </select>
-          <Icon name="down" size="sm" />
-        </label>
-        <Segmented
-          label="Which matches to show"
-          current={filters.view}
-          options={MATCH_VIEWS.map((view) => ({
-            value: view,
-            label: VIEW_LABEL[view],
-            // With a filter or a search on, only this list was counted with it.
-            count: isNarrowed ? (view === filters.view ? total : undefined) : viewCounts[view],
-            href: `/matches${filtersToQuery(filters, { view, page: 1 })}`,
-          }))}
-        />
-        <Sideways className={styles.ons}>
-          {setCount > 0 || filters.search ? (
-            <ul className={styles.on} aria-label="Filters that are on">
-              {filters.search ? (
-                <On
-                  label={`“${filters.search}”`}
-                  href={`/matches${filtersToQuery(filters, { search: '', page: 1 })}`}
-                />
-              ) : null}
-              {isSorted ? (
-                <On
-                  isInPill
-                  label="Newest first"
-                  href={`/matches${filtersToQuery(filters, { sort: 'best', page: 1 })}`}
-                />
-              ) : null}
-              {isOn.map((each) => (
-                <On
-                  key={each.facet}
-                  isInPill={IN_PILLS.includes(each.facet)}
-                  label={each.label}
-                  href={`/matches${filtersToQuery(filters, withoutFacet(each.facet))}`}
-                />
-              ))}
-              <li data-in-pill>
-                <Link href={clear} scroll={false} className={styles.clear}>
-                  Clear
-                </Link>
-              </li>
-            </ul>
-          ) : null}
-        </Sideways>
-        <form
-          method="get"
-          action="/matches"
-          role="search"
-          className={styles.search}
-          aria-busy={isPending}
-          onSubmit={find}
+    <DeckRow className={styles.bar} isBusy={isPending}>
+      <label className={styles.viewMenu}>
+        <span className="visually-hidden">Which matches to show</span>
+        <select
+          value={shown.view}
+          onChange={(event) => go({ view: event.target.value as MatchView })}
         >
-          {[...new URLSearchParams(filtersToQuery(filters, { search: '', page: 1 }))].map(
-            ([name, value]) => (
-              <input key={name} type="hidden" name={name} value={value} />
-            ),
-          )}
-          <Icon name="search" size="sm" />
+          {MATCH_VIEWS.map((view) => (
+            <option key={view} value={view}>
+              {VIEW_ON_PHONE[view]}
+              {isNarrowed
+                ? view === filters.view
+                  ? ` (${total.toLocaleString('en-IN')})`
+                  : ''
+                : ` (${viewCounts[view].toLocaleString('en-IN')})`}
+            </option>
+          ))}
+        </select>
+        <Icon name="down" size="sm" />
+      </label>
+      <Segmented
+        label="Which matches to show"
+        current={filters.view}
+        options={MATCH_VIEWS.map((view) => ({
+          value: view,
+          label: VIEW_LABEL[view],
+          // With a filter or a search on, only this list was counted with it.
+          count: isNarrowed ? (view === filters.view ? total : undefined) : viewCounts[view],
+          href: `/matches${filtersToQuery(filters, { view, page: 1 })}`,
+        }))}
+      />
+      <Sideways className={styles.ons}>
+        {setCount > 0 || filters.search ? (
+          <ul className={styles.on} aria-label="Filters that are on">
+            {filters.search ? (
+              <On
+                label={`“${filters.search}”`}
+                href={`/matches${filtersToQuery(filters, { search: '', page: 1 })}`}
+              />
+            ) : null}
+            {isSorted ? (
+              <On
+                label="Newest first"
+                href={`/matches${filtersToQuery(filters, { sort: 'best', page: 1 })}`}
+              />
+            ) : null}
+            {isOn.map((each) => (
+              <On
+                key={each.facet}
+                label={each.label}
+                href={`/matches${filtersToQuery(filters, withoutFacet(each.facet))}`}
+              />
+            ))}
+            <li>
+              <Link href={clear} scroll={false} className={styles.clear}>
+                Clear
+              </Link>
+            </li>
+          </ul>
+        ) : null}
+      </Sideways>
+      <form
+        method="get"
+        action="/matches"
+        role="search"
+        className={styles.search}
+        aria-busy={isPending}
+        onSubmit={find}
+      >
+        {[...new URLSearchParams(filtersToQuery(filters, { search: '', page: 1 }))].map(
+          ([name, value]) => (
+            <input key={name} type="hidden" name={name} value={value} />
+          ),
+        )}
+        <Icon name="search" size="sm" />
+        <Field
+          key={filters.search}
+          label="Search roles and companies"
+          hideLabel
+          name="q"
+          type="search"
+          placeholder="Role or company"
+          enterKeyHint="search"
+          defaultValue={filters.search}
+          maxLength={80}
+        />
+        {filters.search ? (
+          <Link
+            href={`/matches${filtersToQuery(filters, { search: '', page: 1 })}`}
+            scroll={false}
+            className={styles.wipe}
+            aria-label="Clear the search"
+          >
+            <Icon name="x" size="sm" />
+          </Link>
+        ) : null}
+        <button type="submit" className="visually-hidden" tabIndex={-1}>
+          Search
+        </button>
+      </form>
+      <FilterRow label="Filters" parts={partsOf(choices)} sort={SORT} filtering={filtering}>
+        {/* A phone has one magnifier, in the top bar, for every job. This list is narrowed here. */}
+        <form role="search" className={phone.phone} onSubmit={find}>
           <Field
             key={filters.search}
-            label="Search roles and companies"
-            hideLabel
+            label="Role or company"
             name="q"
             type="search"
-            placeholder="Role or company"
             enterKeyHint="search"
             defaultValue={filters.search}
             maxLength={80}
           />
-          <button type="submit" className="visually-hidden" tabIndex={-1}>
-            Search
-          </button>
         </form>
-        <SortPill sort={SORT} filtering={filtering} />
-      </Strip>
-    </div>
+      </FilterRow>
+      <SortPill sort={SORT} filtering={filtering} />
+    </DeckRow>
   );
 }
 
-/** One that is on, with a way off. With room its own pill says it, when it has one. */
-function On({ label, href, isInPill }: { label: string; href: string; isInPill?: boolean }) {
+/** One that is on, with a way off. */
+function On({ label, href }: { label: string; href: string }) {
   return (
-    <li data-in-pill={isInPill || undefined}>
+    <li>
       <ChipLink isOn label={label} href={href} />
     </li>
   );

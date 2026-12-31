@@ -100,6 +100,11 @@
   transform: rotate(180deg);
 }
 
+.partName {
+  color: var(--mute);
+  font-weight: 400;
+}
+
 /* ---- what a part, or a button with a menu, opens ---- */
 .pop {
   margin: 8px 0;
@@ -326,6 +331,20 @@
     inset: 10px auto 10px 0;
     width: 1px;
     background: var(--line2);
+  }
+  /* Alone in the head: one round pill, away from those that only narrow a list. */
+  .part[data-alone] {
+    flex: 0 1 auto;
+  }
+  .part[data-alone] > .partButton {
+    border: 1px solid var(--line2);
+    height: 36px;
+    border-radius: var(--r-full);
+    background: var(--surface);
+  }
+  .part[data-alone] > .partButton:hover,
+  .part[data-alone]:has(> .pop:popover-open) > .partButton {
+    background: var(--ind-soft);
   }
   .part[data-grow] {
     flex: 1 1 0;

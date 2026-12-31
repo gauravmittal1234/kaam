@@ -14,43 +14,33 @@
 .wantsPhone {
   display: none;
 }
-.toolbar {
-  min-width: 0;
-}
-/* Its two lines stand in the page itself, so that the first can come back while the list scrolls. */
-@media (min-width: 961px) {
-  .toolbar {
-    display: contents;
-  }
-}
-.wishes {
-  flex: 1;
-  min-width: 0;
-}
-.views > nav {
+.bar > nav {
   flex: none;
 }
-.views nav a {
-  min-height: 30px;
+.bar nav a {
+  min-height: 34px;
 }
 @media (max-width: 960px) {
-  .toolbar {
-    display: grid;
-    gap: 10px;
-  }
   .bar {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
-    gap: 8px;
+    gap: 10px 8px;
   }
-  .views nav a {
+  .bar nav a {
     min-height: 40px;
+  }
+  .ons {
+    flex: 1 0 100%;
+    order: 1;
+  }
+  .ons:empty {
+    display: none;
   }
 }
 .search {
   position: relative;
-  flex: 1 1 220px;
-  max-width: 260px;
+  flex: 1 1 180px;
   min-width: 160px;
 }
 .search > svg {
@@ -68,15 +58,39 @@
 }
 @media (min-width: 961px) {
   .bar {
-    --pill-h: 44px;
+    --pill-h: 40px;
   }
-  /* A field on the ground, as low as the chips beside it. */
+  /* The pills say what is on, and the field holds the words. */
+  .ons {
+    display: none;
+  }
   .search input {
-    min-height: 34px;
+    min-height: 40px;
     padding-block: 6px;
-    border-color: transparent;
-    box-shadow: 0 0 0 1px var(--edge);
+    border-color: var(--line2);
+    border-radius: var(--r-full);
   }
+}
+.wipe {
+  position: absolute;
+  right: 4px;
+  top: 50%;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: var(--r-full);
+  color: var(--ink2);
+  transform: translateY(-50%);
+}
+.wipe:hover {
+  background: var(--sunken);
+}
+.search:has(.wipe) input {
+  padding-right: 40px;
+}
+.search input::-webkit-search-cancel-button {
+  display: none;
 }
 .on {
   list-style: none;
@@ -101,12 +115,6 @@
   color: var(--ink);
 }
 
-@media (min-width: 641px) {
-  .on [data-in-pill] {
-    display: none;
-  }
-}
-
 /* ---- a list, and the chosen job beside it ---- */
 .split {
   display: grid;
@@ -119,7 +127,7 @@
   gap: 12px;
   min-width: 0;
 }
-.toolbar[data-busy] ~ .split {
+.bar[data-busy] ~ .split {
   opacity: 0.6;
   transition: opacity var(--menu);
 }
@@ -450,22 +458,14 @@
     min-height: 44px;
   }
   /* One line: which jobs, and the filters, which have the field for a role or a company too. */
-  .toolbar {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
+  .bar {
     gap: 0;
     margin-inline: calc(-1 * var(--gutter));
     margin-top: -8px;
     padding: 4px 8px 4px 16px;
     background: var(--surface);
   }
-  .toolbar > :is(.bar, .views) {
-    display: contents;
-  }
-  .wishes,
-  .views > nav,
-  .ons:empty {
+  .bar > nav {
     display: none;
   }
   .ons {

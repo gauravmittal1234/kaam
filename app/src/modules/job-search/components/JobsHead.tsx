@@ -29,10 +29,12 @@ export function WaysIn() {
 export function JobsHead({
   current,
   subtitle,
+  aside,
   actions,
 }: {
   current: JobsPlace;
   subtitle?: ReactNode;
+  aside?: ReactNode;
   actions?: ReactNode;
 }) {
   return (
@@ -42,6 +44,7 @@ export function JobsHead({
       places={PLACES}
       current={current}
       subtitle={subtitle}
+      aside={aside}
       actions={actions}
     />
   );
