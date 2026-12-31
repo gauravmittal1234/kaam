@@ -60,28 +60,27 @@ export default async function ReviewPage() {
         <PageHeader title="Read and apply" back={{ href: '/ready', label: 'Ready to apply' }} />
         {missing ?? (
           <>
-            {items.length > 0 && naukri ? (
+            {naukri ? (
               <LookThrough
-                // What was approved leaves this list, and the screen must still say so.
-                key="look"
                 items={items}
                 choices={choices}
                 naukri={naukri}
+                empty={
+                  <Card data-edge>
+                    <EmptyState
+                      art="jobs"
+                      title="Nothing to read"
+                      tall
+                      action={
+                        <ButtonLink href="/ready" variant="primary">
+                          See the list
+                        </ButtonLink>
+                      }
+                    />
+                  </Card>
+                }
               />
-            ) : (
-              <Card data-edge>
-                <EmptyState
-                  art="jobs"
-                  title="Nothing to read"
-                  tall
-                  action={
-                    <ButtonLink href="/ready" variant="primary">
-                      See the list
-                    </ButtonLink>
-                  }
-                />
-              </Card>
-            )}
+            ) : null}
           </>
         )}
       </Frame>

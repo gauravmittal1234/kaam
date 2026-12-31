@@ -282,6 +282,10 @@ test('Rolish applies after a yes: it asks what it does not know, and ends as app
   await expect(page.getByTestId('before-sending')).toContainText('goes on your Naukri profile as');
   await page.getByRole('button', { name: 'Apply to 2 for me' }).click();
   await expect(page.getByRole('heading', { name: '2 are in line' })).toBeVisible();
+  // The page reads its list again, now empty, and must still say what was done.
+  await page.waitForLoadState('networkidle');
+  await page.waitForTimeout(1500);
+  await expect(page.getByRole('heading', { name: '2 are in line' })).toBeVisible();
   await page.getByRole('link', { name: 'See how they go' }).click();
   await expect(page.getByRole('region', { name: 'On its way' }).getByRole('listitem')).toHaveCount(
     2,

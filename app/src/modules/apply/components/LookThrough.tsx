@@ -28,14 +28,20 @@ export interface LookItem extends Approved {
 
 /** One application after the other, read by the person. At the end one press sends the good ones. */
 export function LookThrough({
-  items,
+  items: listed,
   choices,
   naukri,
+  empty,
 }: {
   items: LookItem[];
   choices: SendingChoice[];
   naukri: NaukriResumeView;
+  /** For somebody who comes when there is nothing to read. */
+  empty: ReactNode;
 }) {
+  // What was approved leaves the list of the page, which is read again at once. This screen keeps
+  // the ones it opened with, so that it can still say what was done with them.
+  const [items] = useState(listed);
   const [at, setAt] = useState(0);
   const [good, setGood] = useState<number[]>([]);
   const [isDone, setDone] = useState(false);
@@ -57,6 +63,7 @@ export function LookThrough({
     setAt(at + 1);
   };
 
+  if (items.length === 0) return empty;
   if (isDone) {
     return (
       <Card data-edge>
