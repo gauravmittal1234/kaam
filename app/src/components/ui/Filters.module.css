@@ -307,6 +307,9 @@
 .sheet .find {
   margin-inline: 0;
 }
+.sheet .group .find {
+  margin-inline: 8px;
+}
 .find > svg {
   position: absolute;
   left: 10px;

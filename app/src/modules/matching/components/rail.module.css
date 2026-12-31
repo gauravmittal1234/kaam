@@ -12,7 +12,7 @@
   flex: 1;
   min-width: 0;
 }
-.rail h2 {
+.rail header h2 {
   font: var(--t-section);
 }
 .rail header p {

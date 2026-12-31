@@ -801,12 +801,12 @@
     outline-offset: -2px;
     border-radius: var(--r-md);
   }
-  /* Who, where and when on one line: the name and the place give way together. */
+  /* Who, where and when on one line: a long name gives way before the place. */
   .job[data-beside] .meta:not(:has(> .domain)) {
     flex-wrap: nowrap;
   }
   .job[data-beside] .meta > .name.name {
-    flex: 0 2 auto;
+    flex: 0 20 auto;
     max-width: 62%;
   }
   .job[data-beside] .meta:not(:has(> .domain)) > span {

@@ -48,7 +48,7 @@ const WAIT_MS = 120;
 /** Choices that are tried out: nothing in the list changes until they are applied. */
 function useDraft({ picked, counts, total, countFor }: Filtering) {
   const [draft, setDraft] = useState<Picked | null>(null);
-  const [told, setTold] = useState<{ total: number; counts?: FilterCounts } | null>(null);
+  const [told, setTold] = useState<{ total: number | null; counts?: FilterCounts } | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const turn = useRef(0);
   useEffect(() => () => clearTimeout(timer.current), []);
@@ -58,7 +58,8 @@ function useDraft({ picked, counts, total, countFor }: Filtering) {
     const own = ++turn.current;
     timer.current = setTimeout(async () => {
       const found = await countFor(next);
-      if (own === turn.current && found) setTold(found);
+      // No answer: no number is better than the one of the choices before.
+      if (own === turn.current) setTold(found ?? { total: null });
     }, WAIT_MS);
   };
   const drop = () => {
@@ -70,7 +71,7 @@ function useDraft({ picked, counts, total, countFor }: Filtering) {
   return {
     now: draft ?? picked,
     counts: { ...counts, ...told?.counts },
-    total: told?.total ?? total,
+    total: told ? told.total : total,
     change,
     drop,
   };
@@ -112,7 +113,9 @@ function Foot({
         <span aria-live="polite">
           {draft.total === 0
             ? `No ${many} fit`
-            : `Show ${draft.total.toLocaleString('en-IN')} ${draft.total === 1 ? one : many}`}
+            : draft.total === null
+              ? `Show ${many}`
+              : `Show ${draft.total.toLocaleString('en-IN')} ${draft.total === 1 ? one : many}`}
         </span>
       </Button>
     </>
@@ -471,7 +474,7 @@ function Part({ part, draft }: { part: FilterPart; draft: Draft }) {
 /** The order of a list, as one more pill. */
 export function SortPill({ sort, filtering }: { sort: FilterGroup; filtering: Filtering }) {
   return (
-    <div className={styles.sort}>
+    <div className={styles.sort} data-busy={filtering.isPending || undefined}>
       <Pill
         part={{ name: 'Sort by', groups: [sort] }}
         filtering={filtering}

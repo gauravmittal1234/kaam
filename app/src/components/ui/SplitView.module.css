@@ -218,3 +218,9 @@
     font: 600 18px/52px var(--disp);
   }
 }
+
+/* On its way: what stands there is the list before the last choice. */
+:global(#main):has([data-busy='true']) .side {
+  opacity: 0.5;
+  transition: opacity var(--menu) 120ms;
+}
