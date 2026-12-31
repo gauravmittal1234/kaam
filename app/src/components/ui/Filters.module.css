@@ -128,7 +128,7 @@
   opacity: 0;
   transform: translateY(-6px);
   position-area: block-end span-inline-end;
-  position-try-fallbacks: flip-inline;
+  position-try-fallbacks: flip-inline, flip-block;
   transition:
     opacity var(--menu) var(--ease),
     transform var(--menu) var(--ease),

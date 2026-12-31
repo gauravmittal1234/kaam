@@ -25,8 +25,8 @@ export function aheadOf(ahead: Omit<Counts, 'replied'>, counts: Counts, target: 
 }
 
 /** The same for their own counts, on the outline's scale. */
-export const fillOf = (counts: Counts, target: Target): number[] =>
-  STEPS.map((step) => share(counts[step], target.applied));
+export const fillOf = (counts: Counts, { applied }: { applied: number }): number[] =>
+  STEPS.map((step) => share(counts[step], applied));
 
 const round = (value: number) => Math.round(value * 10) / 10;
 

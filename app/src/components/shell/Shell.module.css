@@ -154,8 +154,8 @@
   z-index: -1;
   inset: 100% 0 auto;
   height: 100vh;
-  background: rgba(32, 35, 100, 0.12);
-  backdrop-filter: blur(4px);
+  background: rgba(32, 35, 100, 0.06);
+  backdrop-filter: blur(2px);
   animation: soften var(--enter) var(--ease);
 }
 @keyframes soften {
@@ -217,8 +217,8 @@
   position: absolute;
   top: calc(100% + 8px);
   right: 0;
-  width: 336px;
-  max-height: calc(100vh - var(--nav-h) - 24px);
+  width: 288px;
+  max-height: calc(100dvh - var(--nav-h) - 24px);
   overflow-y: auto;
   background: var(--surface);
   border-radius: var(--r-xl);

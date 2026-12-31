@@ -23,6 +23,7 @@ import {
   withoutGroups,
   type FilterCounts,
   type FilterGroup,
+  type FilterOption,
   type FilterPart,
   type Picked,
 } from './filtering';
@@ -124,14 +125,15 @@ function PillButton({
   icon,
   text,
   isOn,
-  isSort,
+  says,
 }: {
   id: string;
   name: string;
   icon?: IconName | undefined;
   text: { first: string; more: number } | null;
   isOn: boolean;
-  isSort?: boolean | undefined;
+  /** Said before the answer, also to the eye: "Sort". */
+  says?: string | undefined;
 }) {
   return (
     <button
@@ -145,8 +147,8 @@ function PillButton({
       {text ? (
         <>
           <span>
-            {isSort ? (
-              <span className={styles.says}>Sort: </span>
+            {says ? (
+              <span className={styles.says}>{says}: </span>
             ) : (
               <span className="visually-hidden">{name}: </span>
             )}
@@ -173,14 +175,14 @@ function Pill({
   filtering,
   icon,
   isAtEnd,
-  isSort,
+  says,
 }: {
   part: FilterPart;
   filtering: Filtering;
   icon?: IconName;
   isAtEnd?: boolean;
-  /** An order: its answer stands on it also while it is the usual one. */
-  isSort?: boolean;
+  /** Its answer stands on it also while it is the usual one, after this word. */
+  says?: string;
 }) {
   const id = useId();
   const panel = useRef<HTMLDivElement>(null);
@@ -191,7 +193,7 @@ function Pill({
   // One of a few, and nothing else to choose: the press itself is the answer.
   const only = groups.length === 1 && first?.kind === 'one' ? first : null;
   const usual =
-    isSort && first
+    says && first
       ? {
           first:
             first.options?.find(({ value }) => chosenIn(first, filtering.picked).includes(value))
@@ -213,7 +215,7 @@ function Pill({
         icon={icon}
         text={on ?? usual}
         isOn={on !== null}
-        isSort={isSort}
+        says={says}
       />
       <div
         ref={panel}
@@ -474,8 +476,48 @@ export function SortPill({ sort, filtering }: { sort: FilterGroup; filtering: Fi
         filtering={filtering}
         icon="sort"
         isAtEnd
-        isSort
+        says="Sort"
       />
     </div>
+  );
+}
+
+/** One setting that a page is drawn by, as the same pill: "Role type: Product". */
+export function PickPill({
+  name,
+  options,
+  value,
+  onPick,
+}: {
+  name: string;
+  options: FilterOption[];
+  value: string;
+  onPick: (value: string) => void;
+}) {
+  const group: FilterGroup = {
+    key: 'pick',
+    legend: name,
+    kind: 'one',
+    options,
+    usual: [value],
+    isFixed: true,
+    hasNoCounts: true,
+  };
+  return (
+    <Pill
+      part={{ name, groups: [group] }}
+      says={name}
+      filtering={{
+        picked: { pick: [value] },
+        counts: {},
+        total: 0,
+        noun: ['', ''],
+        countFor: async () => null,
+        onApply: (chosen) => {
+          const [next] = chosen.pick ?? [];
+          if (next && next !== value) onPick(next);
+        },
+      }}
+    />
   );
 }

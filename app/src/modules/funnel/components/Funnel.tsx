@@ -35,6 +35,8 @@ export interface FunnelProps {
   handles?: { labels: Omit<Record<Step, string>, 'replied'>; onDrag: (by: number) => void };
   /** Interviews and offers they added themselves: said in words, not counted. */
   outside?: { interviews: number; offers: number };
+  /** Beside what one offer usually takes. Off: their own steps alone, at the full height. */
+  isCompared?: boolean;
   step?: Step;
   onStep?: (step: Step) => void;
 }
@@ -50,6 +52,7 @@ export function Funnel({
   actions,
   handles,
   outside,
+  isCompared = true,
   step,
   onStep,
 }: FunnelProps) {
@@ -62,7 +65,10 @@ export function Funnel({
   const { ref, phase } = useReveal<HTMLDivElement>();
 
   const outline = useTween(useMemo(() => swollen(outlineOf(target), at), [target, at]));
-  const fill = useTween(useMemo(() => swollen(fillOf(counts, target), at), [counts, target, at]));
+  const whole = isCompared ? target.applied : counts.applied;
+  const fill = useTween(
+    useMemo(() => swollen(fillOf(counts, { applied: whole }), at), [counts, whole, at]),
+  );
   const next = useTween(
     useMemo(
       () => swollen(ahead ? aheadOf(ahead, counts, target) : [0, 0, 0, 0], at),
@@ -147,7 +153,7 @@ export function Funnel({
               >
                 <span className={styles.label}>{STEP_LABEL[item]}</span>{' '}
                 <span className={styles.count}>{counts[item].toLocaleString('en-IN')}</span>{' '}
-                <span className={styles.usual}>{usual[item]}</span>
+                {isCompared ? <span className={styles.usual}>{usual[item]}</span> : null}
                 {handles && item !== 'replied' ? (
                   <Handle
                     label={handles.labels[item]}
@@ -164,10 +170,14 @@ export function Funnel({
             <clipPath id={`${id}at`}>
               <rect className={styles.window} x={at * COLUMN} width={COLUMN} height={BOX.height} />
             </clipPath>
-            <path className={styles.outline} d={paths.outline} />
-            <path className={styles.outlineOn} d={paths.outline} clipPath={`url(#${id}at)`} />
-            {ahead ? <path className={styles.ahead} d={paths.ahead} /> : null}
-            <path className={styles.edge} d={paths.outline} />
+            {isCompared ? (
+              <>
+                <path className={styles.outline} d={paths.outline} />
+                <path className={styles.outlineOn} d={paths.outline} clipPath={`url(#${id}at)`} />
+                {ahead ? <path className={styles.ahead} d={paths.ahead} /> : null}
+                <path className={styles.edge} d={paths.outline} />
+              </>
+            ) : null}
           </svg>
           <svg
             className={styles.mine}
