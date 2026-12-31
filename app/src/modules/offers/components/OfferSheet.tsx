@@ -5,6 +5,7 @@ import {
   breakdownOf,
   NOT_A_CONTRACT,
   offerMoney,
+  offerMonthly,
   type BreakdownLine,
   type Offer,
   type OfferTerms,
@@ -103,7 +104,7 @@ export function OfferSheet({
             <span className={own.figure}>
               {line.text}
               {line.monthly !== null && line.yearly !== null ? (
-                <small>About {offerMoney(offer, line.monthly)} a month</small>
+                <small>About {offerMonthly(offer, line.monthly)} a month</small>
               ) : null}
             </span>
           </li>

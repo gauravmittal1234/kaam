@@ -3,7 +3,7 @@ import { ButtonLink, Card, CardHeader, CompanyMark } from '@/components/ui';
 import { writeDay } from '@/lib/india-time';
 import { shownName } from '@/lib/shown-name';
 import type { CompanyLogos } from '@/modules/companies';
-import { breakdownOf, offerMoney, type OwnOffer } from '../types';
+import { breakdownOf, offerMoney, offerMonthly, type OwnOffer } from '../types';
 import styles from './compare.module.css';
 
 /** Which of them can stand side by side: open, and for a year of work. */
@@ -37,7 +37,8 @@ export function CompareOffers({
     { name: 'Fixed, a year', cell: (offer) => text(offer, offer.fixedYearly) },
     {
       name: 'Fixed, a month',
-      cell: (offer) => text(offer, Math.round((offer.fixedYearly ?? 0) / 12)),
+      cell: (offer) =>
+        offer.fixedYearly ? offerMonthly(offer, Math.round(offer.fixedYearly / 12)) : 'None',
     },
     { name: 'Variable, not guaranteed', cell: (offer) => text(offer, offer.variableYearly) },
     { name: 'Joining, once', cell: (offer) => text(offer, offer.joiningBonus) },

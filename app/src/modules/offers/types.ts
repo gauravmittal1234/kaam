@@ -1,7 +1,7 @@
 import { HOME_CURRENCY } from '@/lib/currencies';
 import { payProblem } from '@/lib/pay-figures';
 import { monthsText, type RatePeriod, type WorkTerm } from '@/lib/engagement';
-import { moneyInWords, shortRupees } from '@/lib/rupees';
+import { formatRupees, moneyInWords, shortRupees } from '@/lib/rupees';
 
 /** Shapes, limits and sums for offers. Whole rupees. Safe to import from client components. */
 
@@ -49,6 +49,10 @@ function abroadProblem(terms: OfferTerms): string | null {
 /** An amount of an offer in its own currency, never rounded: "₹48 lakh", "US$150,000". */
 export const offerMoney = (terms: Pick<OfferTerms, 'currency'>, amount: number): string =>
   moneyInWords({ min: amount, max: amount, currency: terms.currency });
+
+/** What a year comes to in a month. Rupees in full, as a salary slip has them: "₹4,00,000". */
+export const offerMonthly = (terms: Pick<OfferTerms, 'currency'>, amount: number): string =>
+  terms.currency === 'INR' ? formatRupees(amount) : offerMoney(terms, amount);
 
 /**
  * Parts out of all proportion, which no team means: variable pay over twice the fixed pay, a

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { breakdownOf, type OfferTerms } from './types';
+import { breakdownOf, type OfferTerms, offerMonthly } from './types';
 
 const FULL_TIME: OfferTerms = {
   engagement: 'full_time',
@@ -35,6 +35,11 @@ describe('what an offer adds up to', () => {
       ['joining', 'once', 200_000, null],
       ['esop', 'not_cash', null, null],
     ]);
+  });
+
+  it('writes a month in full rupees, and in the currency of the offer elsewhere', () => {
+    expect(offerMonthly({ currency: 'INR' }, 400_000)).toBe('₹4,00,000');
+    expect(offerMonthly({ currency: 'USD' }, 12_500)).toBe('US$12,500');
   });
 
   it('adds up the first year only as what it is if variable pays in full', () => {
