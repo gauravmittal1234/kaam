@@ -59,7 +59,7 @@ import {
   INDUSTRIES,
   LIMITS,
 } from '@/modules/profile';
-import { INDIA_CITIES } from '@/modules/roles';
+import { INDIA_CITIES, knownPlace, tidyPlaces } from '@/modules/roles';
 import { CloseJobs } from '../CloseJobs';
 import { PaneLoading, pitchFlag } from './beside';
 import { RoleDetail } from './RoleDetail';
@@ -321,6 +321,7 @@ export default async function MatchesPage({
                     row={row}
                     picked={picked}
                     isWhole={list.pageCount === 1}
+                    places={wants.locations}
                   />
                 ) : (
                   <ol className={matchStyles.cards} aria-label={`Jobs: ${list.total}`}>
@@ -439,8 +440,10 @@ function ByMiss({
   row,
   picked,
   isWhole,
+  places,
 }: {
   items: MatchListItem[];
+  places: string[];
   row: (item: MatchListItem, isMissNamed: boolean) => ReactNode;
   /** The job open beside the list: its group is open too. */
   picked: number | undefined;
@@ -461,15 +464,29 @@ function ByMiss({
         </ol>
       </details>
       <div className={styles.include}>
-        <Widen {...group} />
+        <Widen {...group} places={places} />
       </div>
     </section>
   ));
 }
 
-function Widen({ miss, items }: { miss: Miss; items: MatchListItem[] }) {
+function Widen({
+  miss,
+  items,
+  places,
+}: {
+  miss: Miss;
+  items: MatchListItem[];
+  /** What they asked for already. */
+  places: string[];
+}) {
   if (miss === 'location') {
-    const cities = [...new Set(items.flatMap((item) => item.cities))];
+    // Only what can be added, and is not among their places already.
+    const has = tidyPlaces(places);
+    const cities = tidyPlaces(items.flatMap((item) => item.cities)).filter(
+      (city) => knownPlace(city) && !has.includes(city),
+    );
+    if (cities.length === 0 && !items.some((item) => item.remote)) return null;
     if (cities.length > 0) {
       // One stands on the line of its group; the rest are a line under it.
       return cities
