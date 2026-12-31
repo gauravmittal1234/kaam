@@ -40,11 +40,12 @@ const OFFER = {
 let world: ApplicationWorld;
 let interviewId: number;
 let offerId: number;
+let noteId: number;
 
 beforeEach(async () => {
   world = await setUpApplicationWorld();
   const { priya, applicationId } = world;
-  await hiring.addNote(priya.actor, applicationId, 'A private note', now);
+  noteId = (await hiring.addNote(priya.actor, applicationId, 'A private note', now)).noteId;
   await hiring.sendHiringMessage(priya.actor, applicationId, 'Hello from the team', now);
   ({ interviewId } = await interviews.proposeInterview(priya.actor, applicationId, PROPOSAL, now));
   const [slot] = (await interviews.listOwnInterviews(world.asha, now))[0]!.slots;
@@ -67,6 +68,8 @@ const APPLICANT_DATA: Record<string, () => Promise<unknown>> = {
   undoStageMove: () =>
     hiring.undoStageMove(world.priya.actor, world.applicationId, { from: 'new', to: 'offer' }, now),
   addNote: () => hiring.addNote(world.priya.actor, world.applicationId, 'Another note', now),
+  changeNote: () =>
+    hiring.changeNote(world.priya.actor, world.applicationId, noteId, 'New words', now),
   sendHiringMessage: () =>
     hiring.sendHiringMessage(world.priya.actor, world.applicationId, 'Hello again', now),
   markHiringThreadSeen: () =>

@@ -1,7 +1,7 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
-import { useEffect, useState, useTransition } from 'react';
+import { useEffect, useState, useTransition, type ReactNode } from 'react';
 import {
   dismissHiringAnswerAction,
   markApplicationThreadSeenAction,
@@ -10,6 +10,7 @@ import {
 } from '@/app/actions/applications';
 import {
   addNoteAction,
+  changeNoteAction,
   markHiringThreadSeenAction,
   moveStageAction,
   sendHiringMessageAction,
@@ -532,16 +533,22 @@ function TextForm({
   limit,
   send,
   testId,
+  start = '',
+  onEnd,
 }: {
   label: string;
-  hint: string;
+  hint?: string;
   button: string;
   limit: number;
   send: (body: string) => Promise<Result>;
   testId: string;
+  /** The words to change. */
+  start?: string;
+  /** Saved, or left as it was. */
+  onEnd?: () => void;
 }) {
   const { pending, error, run, setError } = useRun();
-  const [body, setBody] = useState('');
+  const [body, setBody] = useState(start);
   return (
     <form
       className={styles.stack}
@@ -550,7 +557,7 @@ function TextForm({
         event.preventDefault();
         run(
           () => send(body),
-          () => setBody(''),
+          () => (onEnd ? onEnd() : setBody('')),
         );
       }}
     >
@@ -572,6 +579,11 @@ function TextForm({
         <Button type="submit" size="sm" busy={pending}>
           {button}
         </Button>
+        {onEnd ? (
+          <Button size="sm" variant="quiet" disabled={pending} onClick={onEnd}>
+            Cancel
+          </Button>
+        ) : null}
       </div>
     </form>
   );
@@ -590,6 +602,56 @@ export function NoteForm({ applicationId }: { applicationId: number }) {
       testId="note-form"
       send={(body) => addNoteAction(applicationId, body)}
     />
+  );
+}
+
+/** Your own note: its words can be put right, or it goes. */
+export function OwnNote({
+  applicationId,
+  noteId,
+  body,
+  children,
+}: {
+  applicationId: number;
+  noteId: number;
+  body: string;
+  /** Who wrote it, and when. */
+  children: ReactNode;
+}) {
+  const [isEditing, setEditing] = useState(false);
+  if (isEditing) {
+    return (
+      <TextForm
+        label="Change your note"
+        button="Save"
+        limit={NOTE_LIMIT}
+        testId="note-edit"
+        start={body}
+        send={(text) => changeNoteAction(applicationId, noteId, text)}
+        onEnd={() => setEditing(false)}
+      />
+    );
+  }
+  return (
+    <>
+      <p>{body}</p>
+      {children}
+      <div className={styles.row}>
+        <Button size="sm" variant="ghost" onClick={() => setEditing(true)}>
+          Edit
+        </Button>
+        <ConfirmButton
+          label="Delete"
+          variant="ghost"
+          title="Delete this note?"
+          question="It goes for your whole team."
+          confirmLabel="Delete"
+          keepLabel="Keep it"
+          isDestructive
+          action={() => changeNoteAction(applicationId, noteId, null)}
+        />
+      </div>
+    </>
   );
 }
 

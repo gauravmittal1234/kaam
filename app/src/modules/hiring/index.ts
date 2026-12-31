@@ -91,6 +91,7 @@ export {
 } from './intake';
 export {
   addNote,
+  changeNote,
   getApplication,
   listRoleApplications,
   markHiringThreadSeen,

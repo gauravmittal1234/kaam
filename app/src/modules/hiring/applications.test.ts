@@ -38,6 +38,7 @@ import { addCandidate, claimsFrom, latestRunId, POSTING, S, verdictsFrom } from 
 import { assertVerifiedHiring } from './access';
 import {
   addNote,
+  changeNote,
   getApplication,
   listRoleApplications,
   markHiringThreadSeen,
@@ -1020,6 +1021,26 @@ describe('the pipeline', () => {
       'message 3',
       'message 102',
     ]);
+  });
+
+  it('lets the author change or delete a note, and nobody else', async () => {
+    const id = await sentApplication();
+    const { noteId } = await addNote(priya.actor, id, 'Weak on ledgers.');
+    const words = async () =>
+      (await getApplication(ravi.actor, id))?.notes.map(({ body, isChanged }) => [body, isChanged]);
+    const refused = { code: 'not_found' };
+    await expect(changeNote(ravi.actor, id, noteId, 'Mine now')).rejects.toMatchObject(refused);
+    await expect(changeNote(ravi.actor, id, noteId, null)).rejects.toMatchObject(refused);
+    await expect(changeNote(zed.actor, id, noteId, null)).rejects.toMatchObject(refused);
+    await expect(changeNote(priya.actor, id, noteId, ' ')).rejects.toMatchObject({
+      code: 'validation',
+    });
+    expect(await words()).toEqual([['Weak on ledgers.', false]]);
+    await changeNote(priya.actor, id, noteId, 'Strong on ledgers.');
+    expect(await words()).toEqual([['Strong on ledgers.', true]]);
+    await changeNote(priya.actor, id, noteId, null);
+    expect(await words()).toEqual([]);
+    await expect(changeNote(priya.actor, id, noteId, 'Back')).rejects.toMatchObject(refused);
   });
 
   it('checks notes: not empty, not too long', async () => {

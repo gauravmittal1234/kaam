@@ -388,6 +388,28 @@ export async function insertNote(
   return row.id;
 }
 
+/** Only the author's own note, and only on this application. False: there is none. */
+export async function updateOwnNote(
+  tx: DbOrTx,
+  note: { id: number; applicationId: number; authorUserId: number },
+  change: { body: string } | { deletedAt: Date },
+  now: Date,
+): Promise<boolean> {
+  const rows = await tx
+    .update(applicationNotes)
+    .set({ ...change, updatedAt: now })
+    .where(
+      and(
+        eq(applicationNotes.id, note.id),
+        eq(applicationNotes.applicationId, note.applicationId),
+        eq(applicationNotes.authorUserId, note.authorUserId),
+        isNull(applicationNotes.deletedAt),
+      ),
+    )
+    .returning({ id: applicationNotes.id });
+  return rows.length > 0;
+}
+
 export async function countNotesSince(tx: DbOrTx, userId: number, since: Date): Promise<number> {
   const [row] = await tx
     .select({ n: sql<number>`count(*)::int` })
@@ -413,6 +435,7 @@ export async function loadNotes(applicationId: number, before?: number) {
       authorName: users.displayName,
       body: applicationNotes.body,
       createdAt: applicationNotes.createdAt,
+      isChanged: sql<boolean>`${applicationNotes.updatedAt} > ${applicationNotes.createdAt}`,
     })
     .from(applicationNotes)
     .innerJoin(users, eq(users.id, applicationNotes.authorUserId))

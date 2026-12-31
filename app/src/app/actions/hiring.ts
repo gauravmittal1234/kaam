@@ -7,6 +7,7 @@ import { errors } from '@/lib/errors';
 import {
   addCompanyWebsite,
   addNote,
+  changeNote,
   APPLICATION_STAGES,
   confirmBySignIn,
   confirmWorkEmailCode,
@@ -273,6 +274,20 @@ export async function addNoteAction(applicationId: unknown, body: unknown): Prom
   return asVerifiedHiring('hiring.note_failed', async (actor) => {
     const id = applicationIdOf(applicationId);
     await addNote(actor, id, body);
+    refresh([`/hiring/applications/${id}`]);
+    return {};
+  });
+}
+
+/** Null takes the note away. */
+export async function changeNoteAction(
+  applicationId: unknown,
+  noteId: unknown,
+  body: unknown,
+): Promise<ActionResult> {
+  return asVerifiedHiring('hiring.note_failed', async (actor) => {
+    const id = applicationIdOf(applicationId);
+    await changeNote(actor, id, idOf(noteId, 'That note was not found.'), body);
     refresh([`/hiring/applications/${id}`]);
     return {};
   });

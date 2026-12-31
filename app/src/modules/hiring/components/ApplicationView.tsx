@@ -31,6 +31,7 @@ import {
   HiringMessageForm,
   MoveButton,
   NoteForm,
+  OwnNote,
   PassButton,
   StageMover,
   ThreadSeenMarker,
@@ -164,14 +165,28 @@ export function ApplicationView({
           />
           {notes.length > 0 ? (
             <ul>
-              {notes.map((note) => (
-                <li key={note.id} data-testid="note">
-                  <p>{note.body}</p>
+              {notes.map((note) => {
+                const by = (
                   <span>
                     {note.isYours ? 'You' : note.authorName} · {formatDayTime(note.createdAt)}
+                    {note.isChanged ? ' · changed' : ''}
                   </span>
-                </li>
-              ))}
+                );
+                return (
+                  <li key={note.id} data-testid="note">
+                    {note.isYours ? (
+                      <OwnNote applicationId={applicationId} noteId={note.id} body={note.body}>
+                        {by}
+                      </OwnNote>
+                    ) : (
+                      <>
+                        <p>{note.body}</p>
+                        {by}
+                      </>
+                    )}
+                  </li>
+                );
+              })}
             </ul>
           ) : null}
           <NoteForm applicationId={applicationId} />

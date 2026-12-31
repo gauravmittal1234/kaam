@@ -16,6 +16,7 @@ import {
   loadHeldNotice,
   insertMessage,
   insertNote,
+  updateOwnNote,
   insertStageEvent,
   loadDeclineNotes,
   loadCompanyApplication,
@@ -105,6 +106,8 @@ export interface NoteView {
   /** Written by a hiring user. Show as text only. */
   body: string;
   createdAt: Date;
+  /** Its author has changed the words since. */
+  isChanged: boolean;
 }
 
 export interface ThreadMessage {
@@ -215,6 +218,7 @@ export async function getApplication(
       isYours: note.authorUserId === actor.userId,
       body: note.body,
       createdAt: note.createdAt,
+      isChanged: note.isChanged,
     })),
     hasOlderNotes: notes.hasOlder,
     declineNotes,
@@ -426,6 +430,35 @@ export async function addNote(
       tx,
     );
     return { noteId };
+  });
+}
+
+/** Change the words of a note, or take it away: only whoever wrote it. */
+export async function changeNote(
+  actor: HiringActor,
+  applicationId: number,
+  noteId: number,
+  /** Null takes it away. */
+  body: unknown,
+  { now = new Date() }: { now?: Date } = {},
+): Promise<void> {
+  const change =
+    body === null ? { deletedAt: now } : { body: parseText(body, NOTE_LIMIT, 'a note') };
+  await inTransaction(async (tx) => {
+    await locked(tx, actor, applicationId);
+    const note = { id: noteId, applicationId, authorUserId: actor.userId };
+    if (!(await updateOwnNote(tx, note, change, now))) {
+      throw errors.notFound('That note was not found. Only whoever wrote a note can change it.');
+    }
+    await recordAudit(
+      {
+        actorUserId: actor.userId,
+        action: body === null ? 'application.note_deleted' : 'application.note_changed',
+        subjectType: 'application',
+        subjectId: applicationId,
+      },
+      tx,
+    );
   });
 }
 
