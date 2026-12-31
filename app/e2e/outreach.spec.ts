@@ -163,7 +163,7 @@ test('an approved pitch is sent, a reply arrives, the tracker shows it and follo
   await expect(page.getByRole('heading', { level: 1, name: 'Applications' })).toBeVisible();
   await expect(page.getByTestId('tracker-row')).toHaveAttribute('data-stage', 'sent');
   await expect(page.getByTestId('funnel-sent')).toContainText('1');
-  await expect(page.getByTestId('tracker-row')).toContainText('2 follow-ups planned');
+  await expect(page.getByTestId('tracker-row')).toContainText(/Next follow-up \d+ \w+/);
   await expectNoSidewaysScroll(page);
   await page.goto(`/tracker/${pitchId}`);
   await expect(page.getByTestId('tracker-stage')).toHaveText('Sent');

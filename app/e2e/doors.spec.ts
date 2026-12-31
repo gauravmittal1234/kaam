@@ -63,5 +63,5 @@ test('one pitch takes the shape of each place, and is marked as sent', async ({
   await page.getByRole('button', { name: 'I sent the form' }).click();
   await expect(page.getByTestId('door-sent')).toBeVisible();
   await page.goto('/tracker');
-  await expect(page.getByTestId('tracker-row')).toContainText('Sent by you');
+  await expect(page.getByTestId('tracker-row')).toContainText('Company page');
 });

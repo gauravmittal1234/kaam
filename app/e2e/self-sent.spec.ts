@@ -76,7 +76,7 @@ test('a pitch the candidate sent themself is followed, taken back and discarded'
   await page.goto('/tracker');
   const row = page.getByTestId('tracker-row');
   await expect(row).toHaveAttribute('data-stage', 'sent');
-  await expect(row).toContainText('Sent by you');
+  await expect(row).toContainText('LinkedIn ·');
   await expect(row.locator('[aria-current="step"]')).toHaveText('Now: Sent');
   await settled(page, 'tracker-sent-by-you');
   await page.goto(`/tracker/${pitchId}`);

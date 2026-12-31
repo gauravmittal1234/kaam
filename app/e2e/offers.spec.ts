@@ -461,7 +461,12 @@ test('contract work is posted, found, filtered and chosen, and its rate is never
     await expect(row).toBeVisible({ timeout: 1000 });
   }).toPass({ timeout: 60_000, intervals: [1000, 2000, 3000] });
   await expect(row).toContainText('Contract for 3 months');
-  await expect(page.getByRole('link', { name: 'Remove Contract', exact: true })).toBeVisible();
+  // With room the filter that is on says so itself.
+  await expect(
+    isPhone(page)
+      ? page.getByRole('link', { name: 'Remove Contract', exact: true })
+      : page.getByRole('button', { name: /: Contract$/ }),
+  ).toBeVisible();
   await expectNoSidewaysScroll(page);
   await shot(page, 'contract-filter');
   await page.goto('/matches?work=project');

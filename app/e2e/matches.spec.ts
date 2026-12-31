@@ -318,8 +318,8 @@ test('a candidate sees ranked matches with reasons, filters, saves, dismisses wi
   await page.keyboard.press('Escape');
   await expect(meta).toContainText(/ · Posted /);
   // Said in one line with the facts, each with its own day.
-  await expect(meta).toContainText(/First seen by us \d{1,2} \w{3,4} \d{4}/);
-  await expect(meta).toContainText(/Last checked \d{1,2} \w{3,4} \d{4}/);
+  await expect(meta).toContainText(/First seen by us \d{1,2} \w{3,4}/);
+  await expect(meta).toContainText(/Last checked \d{1,2} \w{3,4}/);
   // The description, as text.
   await expect(page.getByTestId('role-description').getByRole('listitem').first()).toHaveText(
     'Decide what the checkout team builds next and why',
