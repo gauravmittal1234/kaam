@@ -2,10 +2,11 @@
 
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useOptimistic, useTransition, type FormEvent } from 'react';
+import { useOptimistic, useState, useTransition, type FormEvent } from 'react';
 import { countMatchesAction } from '@/app/actions/matches';
 import { reach } from '@/components/forms';
 import {
+  Button,
   ChipLink,
   ChoiceChips,
   DeckRow,
@@ -185,9 +186,20 @@ export function JobsToolbar({
   choices: FilterChoices;
 }) {
   const router = useRouter();
+  /** A search that got no answer: the list stays, and it can be asked again. */
+  const [missed, setMissed] = useState<string | null>(null);
+  const search = (typed: string) => {
+    setMissed(null);
+    start(async () => {
+      const next = { ...shown, search: typed, page: 1 };
+      const found = await reach(() => countMatchesAction(filtersToQuery(next)));
+      if (found.ok) start(() => go({ search: typed }));
+      else setMissed(typed);
+    });
+  };
   const find = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    go({ search: String(new FormData(event.currentTarget).get('q') ?? '').trim() });
+    search(String(new FormData(event.currentTarget).get('q') ?? '').trim());
   };
   const [isPending, start] = useTransition();
   // What was applied shows at once; the list follows.
@@ -312,6 +324,14 @@ export function JobsToolbar({
           Search
         </button>
       </form>
+      {missed === null ? null : (
+        <p role="alert" className={styles.missedSearch}>
+          Could not load.
+          <Button size="sm" onClick={() => search(missed)}>
+            Try again
+          </Button>
+        </p>
+      )}
       <FilterRow label="Filters" parts={partsOf(choices)} sort={SORT} filtering={filtering}>
         {/* A phone has one magnifier, in the top bar, for every job. This list is narrowed here. */}
         <form role="search" className={phone.phone} onSubmit={find}>

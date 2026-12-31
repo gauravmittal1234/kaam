@@ -62,6 +62,25 @@
     border-radius: var(--r-full);
   }
 }
+/* Two or more filters on: they get a line of their own, so that each can be seen and changed. */
+@media (min-width: 961px) {
+  .bar:has([data-set] ~ [data-set]) {
+    flex-wrap: wrap;
+  }
+  .bar:has([data-set] ~ [data-set]) > [role='group'] {
+    flex: 1 0 calc(100% - 220px);
+  }
+  :global(body):has(.bar[data-slim='shown'] [data-set] ~ [data-set]) {
+    --slim-h: 106px;
+  }
+}
+.missedSearch {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font: var(--t-label);
+}
 .wipe {
   position: absolute;
   right: 4px;

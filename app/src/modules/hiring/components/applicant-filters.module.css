@@ -35,6 +35,13 @@
   font: var(--t-meta);
   color: var(--mute);
 }
+.missed {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font: var(--t-label);
+}
 .found:empty {
   display: none;
 }
@@ -69,13 +76,12 @@
     border-radius: var(--r-full);
   }
 }
-/* A phone: one button in the row with the role and the stage. All of this opens from it. */
+/* A phone: one button in the row with the stages. All of this opens from it. */
 @media (max-width: 640px) {
   .filters {
     display: contents;
   }
-  .filters > .search,
-  .filters[data-short] > [role='group'] {
+  .filters > .search {
     display: none;
   }
   .onPhone {

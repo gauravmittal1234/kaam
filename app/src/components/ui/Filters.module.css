@@ -111,6 +111,11 @@
 .sort {
   flex: none;
 }
+.failed {
+  margin-right: auto;
+  font: var(--t-label);
+  color: var(--ink);
+}
 
 /* ---- what a pill opens ---- */
 .panel {

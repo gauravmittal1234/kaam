@@ -36,8 +36,8 @@ export interface Filtering {
   total: number;
   /** "job", "jobs": what the button says it will show. */
   noun: readonly [one: string, many: string];
-  /** What would be found with these choices. Null: it cannot be said now. */
-  countFor: (next: Picked) => Promise<{ total: number; counts?: FilterCounts } | null>;
+  /** What would be found with these choices. Null: no answer came. Left out: nothing is counted. */
+  countFor?: (next: Picked) => Promise<{ total: number; counts?: FilterCounts } | null>;
   onApply: (next: Picked) => void;
   isPending?: boolean;
 }
@@ -48,30 +48,44 @@ const WAIT_MS = 120;
 /** Choices that are tried out: nothing in the list changes until they are applied. */
 function useDraft({ picked, counts, total, countFor }: Filtering) {
   const [draft, setDraft] = useState<Picked | null>(null);
-  const [told, setTold] = useState<{ total: number | null; counts?: FilterCounts } | null>(null);
+  const [told, setTold] = useState<{ total: number; counts?: FilterCounts } | null>(null);
+  const [state, setState] = useState<'counted' | 'asking' | 'failed'>('counted');
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const turn = useRef(0);
   useEffect(() => () => clearTimeout(timer.current), []);
-  const change = (next: Picked) => {
-    setDraft(next);
+  /** Whether an answer came. Only then may the list be asked for: without one the old list stays. */
+  const ask = async (next: Picked): Promise<boolean> => {
     clearTimeout(timer.current);
+    if (!countFor) return true;
     const own = ++turn.current;
-    timer.current = setTimeout(async () => {
-      const found = await countFor(next);
-      // No answer: no number is better than the one of the choices before.
-      if (own === turn.current) setTold(found ?? { total: null });
-    }, WAIT_MS);
+    setDraft(next);
+    setState('asking');
+    const found = await countFor(next);
+    if (own !== turn.current) return false;
+    if (found) setTold(found);
+    setState(found ? 'counted' : 'failed');
+    return found !== null;
+  };
+  const change = (next: Picked) => {
+    turn.current += 1;
+    setDraft(next);
+    setState('asking');
+    clearTimeout(timer.current);
+    timer.current = setTimeout(() => void ask(next), WAIT_MS);
   };
   const drop = () => {
     clearTimeout(timer.current);
     turn.current += 1;
     setDraft(null);
     setTold(null);
+    setState('counted');
   };
   return {
     now: draft ?? picked,
     counts: { ...counts, ...told?.counts },
     total: told ? told.total : total,
+    state,
+    ask,
     change,
     drop,
   };
@@ -90,6 +104,7 @@ function Foot({
   onDone: () => void;
 }) {
   const [one, many] = filtering.noun;
+  if (draft.state === 'failed') return <Failed onAgain={() => void draft.ask(draft.now)} />;
   return (
     <>
       {countSet(groups, draft.now) === 0 ? null : (
@@ -104,8 +119,9 @@ function Foot({
       <Button
         variant="primary"
         className={styles.show}
-        onClick={() => {
+        onClick={async () => {
           const next = draft.now;
+          if (draft.state !== 'counted' && !(await draft.ask(next))) return;
           onDone();
           filtering.onApply(next);
         }}
@@ -113,10 +129,22 @@ function Foot({
         <span aria-live="polite">
           {draft.total === 0
             ? `No ${many} fit`
-            : draft.total === null
-              ? `Show ${many}`
-              : `Show ${draft.total.toLocaleString('en-IN')} ${draft.total === 1 ? one : many}`}
+            : `Show ${draft.total.toLocaleString('en-IN')} ${draft.total === 1 ? one : many}`}
         </span>
+      </Button>
+    </>
+  );
+}
+
+/** No answer came. The list and what is on stay as they were. */
+function Failed({ onAgain }: { onAgain: () => void }) {
+  return (
+    <>
+      <p role="alert" className={styles.failed}>
+        Could not load.
+      </p>
+      <Button size="sm" onClick={onAgain}>
+        Try again
       </Button>
     </>
   );
@@ -234,7 +262,12 @@ function Pill({
       >
         <div className={styles.body}>
           {only ? (
-            <OneOf group={only} filtering={filtering} onDone={() => panel.current?.hidePopover()} />
+            <OneOf
+              group={only}
+              filtering={filtering}
+              draft={draft}
+              onDone={() => panel.current?.hidePopover()}
+            />
           ) : part.isPlaces ? (
             <Places groups={groups} draft={draft} find={part.find ?? 'Find a place'} note={note} />
           ) : (
@@ -242,7 +275,7 @@ function Pill({
           )}
           {note && !part.isPlaces ? <p className={styles.note}>{note}</p> : null}
         </div>
-        {only ? null : (
+        {only && draft.state !== 'failed' ? null : (
           <footer>
             <Foot
               draft={draft}
@@ -261,17 +294,21 @@ function Pill({
 function OneOf({
   group,
   filtering,
+  draft,
   onDone,
 }: {
   group: FilterGroup;
   filtering: Filtering;
+  draft: Draft;
   onDone: () => void;
 }) {
-  const chosen = chosenIn(group, filtering.picked);
+  const chosen = chosenIn(group, draft.now);
   const options = offeredIn(group, filtering.counts[group.key] ?? {}, chosen);
-  const pick = (values: string[]) => {
+  const pick = async (values: string[]) => {
+    const next = { ...filtering.picked, [group.key]: values };
+    if (!(await draft.ask(next))) return;
     onDone();
-    filtering.onApply({ ...filtering.picked, [group.key]: values });
+    filtering.onApply(next);
   };
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     const step = event.key === 'ArrowDown' ? 1 : event.key === 'ArrowUp' ? -1 : 0;
@@ -341,8 +378,8 @@ function useWholePills(line: RefObject<HTMLDivElement | null>) {
 }
 
 /**
- * The filters of a list in one row: a pill for each of the common ones, all of them behind the
- * last, and a way to have none. On a phone the last one stands alone.
+ * The filters of a list in one row: a pill for each of the common ones, those that are on first,
+ * all of them behind the last, and a way to have none. On a phone the last one stands alone.
  */
 export function FilterRow({
   label,
@@ -368,6 +405,7 @@ export function FilterRow({
   const draft = useDraft(filtering);
   const groups = parts.flatMap((part) => part.groups);
   const set = countSet(groups, filtering.picked);
+  const isOn = (part: FilterPart) => countSet(part.groups, filtering.picked) > 0;
   const close = () => {
     setOpen(false);
     draft.drop();
@@ -382,7 +420,8 @@ export function FilterRow({
     >
       <div ref={line} className={styles.pills}>
         {parts
-          .filter((part) => !part.isTucked || countSet(part.groups, filtering.picked) > 0)
+          .filter((part) => !part.isTucked || isOn(part))
+          .sort((a, b) => Number(isOn(b)) - Number(isOn(a)))
           .map((part) => (
             <Pill key={part.name} part={part} filtering={filtering} />
           ))}
@@ -407,9 +446,13 @@ export function FilterRow({
         <button
           type="button"
           className={styles.reset}
-          onClick={() => {
+          onClick={async () => {
+            const next = withoutGroups(groups, filtering.picked);
+            // With no answer the panel opens and says so.
+            if (!(await draft.ask(next))) return setOpen(true);
+            draft.drop();
             onReset?.();
-            filtering.onApply(withoutGroups(groups, filtering.picked));
+            filtering.onApply(next);
           }}
         >
           Reset
@@ -516,7 +559,6 @@ export function PickPill({
         counts: {},
         total: 0,
         noun: ['', ''],
-        countFor: async () => null,
         onApply: (chosen) => {
           const [next] = chosen.pick ?? [];
           if (next && next !== value) onPick(next);
