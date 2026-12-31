@@ -4,6 +4,7 @@ import { Avatar, Badge, ButtonLink, Icon, SheetRow, SheetRows } from '@/componen
 import phone from '@/components/ui/phone.module.css';
 import type { AccountKind } from '@/lib/db/schema';
 import { SettingsFrame } from '@/modules/accounts/components';
+import { ChangeEmail } from './ChangeEmail';
 import { DeleteAccount } from './DeleteAccount';
 import { Holds, type Held } from './Holds';
 import { SignOutButton } from './SignOutButton';
@@ -119,7 +120,10 @@ export function AccountView({
               <span className={phone.wide}>. There is no password to lose.</span>
             </p>
           </div>
-          <SignOutButton />
+          <div className={styles.acts}>
+            {kind === 'candidate' ? <ChangeEmail email={email} /> : null}
+            <SignOutButton />
+          </div>
         </div>
         {held ? (
           <div className={styles.line}>

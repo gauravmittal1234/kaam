@@ -52,3 +52,34 @@ test('the account pages need a sign-in', async ({ page }) => {
     await expect(page).toHaveURL(/\/sign-in$/);
   }
 });
+
+test('a candidate changes the address they sign in with', async ({ page, browser, baseURL }) => {
+  const old = await signInAsNew(page, browser, baseURL!, 'mover');
+  const moved = old.replace('@', '.moved@');
+  await page.goto('/account');
+  await page.getByRole('button', { name: 'Change email' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Change your sign-in email' });
+  await dialog.getByLabel('New email').fill(old);
+  await dialog.getByRole('button', { name: 'Send me a code' }).click();
+  await expect(dialog.getByText('You already sign in with that address.')).toBeVisible();
+  await dialog.getByLabel('New email').fill(moved);
+  await dialog.getByRole('button', { name: 'Send me a code' }).click();
+
+  await page.getByLabel('Code').fill('0000 0000');
+  await page.getByRole('button', { name: 'Change my email' }).click();
+  await expect(page.getByText('That code is not right or has expired.')).toBeVisible();
+  await expectNoSidewaysScroll(page);
+  await page.getByLabel('Code').fill(await readSignInCode(browser, baseURL!, moved));
+  await page.getByRole('button', { name: 'Change my email' }).click();
+  await expect(page.getByText(`You now sign in with ${moved}.`)).toBeVisible();
+  await expect(page.locator('#email')).toContainText(moved);
+
+  // Still signed in here, and the new address opens the same account from now on.
+  await page.goto('/home');
+  await expect(page).toHaveURL(/\/home$/);
+  await page.context().clearCookies();
+  await requestCode(page, moved);
+  await page.getByLabel('Code').fill(await readSignInCode(browser, baseURL!, moved));
+  await page.getByRole('button', { name: 'Sign in' }).click();
+  await expect(page).toHaveURL(/\/home$/);
+});

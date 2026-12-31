@@ -60,10 +60,11 @@ export const FAILURE_WINDOW_MS = 24 * 60 * 60 * 1000;
 /** Wrong guesses per email per FAILURE_WINDOW_MS before its codes drop to one try each. */
 export const MAX_FAILURES_PER_EMAIL = 10;
 
-const INVALID_CODE = 'That code is not right or has expired. Check it, or ask for a new one.';
-const CODE_NOT_SENT =
+export const INVALID_CODE =
+  'That code is not right or has expired. Check it, or ask for a new one.';
+export const CODE_NOT_SENT =
   'We could not send the code just now. The fault is ours, not your email address. Wait a few minutes and try again.';
-const TOO_MANY_CODES = 'Too many codes requested. Wait 15 minutes and try again.';
+export const TOO_MANY_CODES = 'Too many codes requested. Wait 15 minutes and try again.';
 
 export const emailSchema = z
   .string()
@@ -77,11 +78,65 @@ export const codeSchema = z
     z.string().regex(new RegExp(`^\\d{${CODE_LENGTH}}$`), `Enter the ${CODE_LENGTH}-digit code.`),
   );
 
-type Tx = Parameters<Parameters<ReturnType<typeof getDb>['transaction']>[0]>[0];
+export type Tx = Parameters<Parameters<ReturnType<typeof getDb>['transaction']>[0]>[0];
 
 /** One caller at a time per key, until the transaction ends. */
-async function lockFor(tx: Tx, key: string): Promise<void> {
+export async function lockFor(tx: Tx, key: string): Promise<void> {
   await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtextextended(${key}, 0))`);
+}
+
+/** Which allowance of codes is used up, if any. The caller holds the locks. */
+export async function overLimit(
+  tx: Tx,
+  asked: { email: string; ipHash: string | null; windowStart: Date; isKnownDevice: boolean },
+): Promise<string | null> {
+  const { email, ipHash, windowStart } = asked;
+  const forEmail = await tx
+    .select({ ipHash: loginCodes.ipHash, isKnownDevice: loginCodes.isKnownDevice })
+    .from(loginCodes)
+    .where(and(eq(loginCodes.email, email), gt(loginCodes.createdAt, windowStart)));
+  if (asked.isKnownDevice) {
+    const fromKnown = forEmail.filter((row) => row.isKnownDevice).length;
+    return fromKnown >= MAX_CODES_PER_KNOWN_DEVICE ? 'known_device' : null;
+  }
+  const fromOthers = forEmail.filter((row) => !row.isKnownDevice);
+  if (fromOthers.length >= MAX_CODES_PER_EMAIL) return 'email';
+  if (!ipHash) return null;
+  const sameAddress = fromOthers.filter((row) => row.ipHash === ipHash).length;
+  if (sameAddress >= MAX_CODES_PER_EMAIL_PER_ADDRESS) return 'address_for_email';
+  const [row] = await tx
+    .select({ n: sql<number>`count(*)::int` })
+    .from(loginCodes)
+    .where(
+      and(
+        eq(loginCodes.ipHash, ipHash),
+        eq(loginCodes.isKnownDevice, false),
+        gt(loginCodes.createdAt, windowStart),
+      ),
+    );
+  return (row?.n ?? 0) >= MAX_CODES_PER_IP ? 'address' : null;
+}
+
+/** Wrong guesses at an address lately, and how many a code for it allows now. */
+export async function triesFor(
+  tx: Tx,
+  email: string,
+  now: Date,
+): Promise<{ failures: number; allowed: number }> {
+  const [failed] = await tx
+    .select({ n: sql<number>`coalesce(sum(${loginCodes.attemptCount}), 0)::int` })
+    .from(loginCodes)
+    .where(
+      and(
+        eq(loginCodes.email, email),
+        gt(loginCodes.createdAt, new Date(now.getTime() - FAILURE_WINDOW_MS)),
+      ),
+    );
+  const failures = failed?.n ?? 0;
+  return {
+    failures,
+    allowed: failures >= MAX_FAILURES_PER_EMAIL ? GUARDED_CODE_ATTEMPTS : MAX_CODE_ATTEMPTS,
+  };
 }
 
 export interface RequestCodeInput {
@@ -127,32 +182,8 @@ export async function requestSignInCode(
     await lockFor(tx, `signin:email:${email}`);
     if (ipHash) await lockFor(tx, `signin:address:${ipHash}`);
 
-    const forEmail = await tx
-      .select({ ipHash: loginCodes.ipHash, isKnownDevice: loginCodes.isKnownDevice })
-      .from(loginCodes)
-      .where(and(eq(loginCodes.email, email), gt(loginCodes.createdAt, windowStart)));
-    if (knownDevice) {
-      const fromKnown = forEmail.filter((row) => row.isKnownDevice).length;
-      if (fromKnown >= MAX_CODES_PER_KNOWN_DEVICE) return 'known_device';
-    } else {
-      const fromOthers = forEmail.filter((row) => !row.isKnownDevice);
-      if (fromOthers.length >= MAX_CODES_PER_EMAIL) return 'email';
-      if (ipHash) {
-        const sameAddress = fromOthers.filter((row) => row.ipHash === ipHash).length;
-        if (sameAddress >= MAX_CODES_PER_EMAIL_PER_ADDRESS) return 'address_for_email';
-        const [row] = await tx
-          .select({ n: sql<number>`count(*)::int` })
-          .from(loginCodes)
-          .where(
-            and(
-              eq(loginCodes.ipHash, ipHash),
-              eq(loginCodes.isKnownDevice, false),
-              gt(loginCodes.createdAt, windowStart),
-            ),
-          );
-        if ((row?.n ?? 0) >= MAX_CODES_PER_IP) return 'address';
-      }
-    }
+    const refused = await overLimit(tx, { email, ipHash, windowStart, isKnownDevice: knownDevice });
+    if (refused) return refused;
 
     // A browser has one live code at a time. Codes asked for elsewhere are left alone.
     if (input.requestToken) {
@@ -269,17 +300,7 @@ export async function verifySignInCode(
           .limit(1)
           .for('update')
       : [];
-    const [failed] = await tx
-      .select({ n: sql<number>`coalesce(sum(${loginCodes.attemptCount}), 0)::int` })
-      .from(loginCodes)
-      .where(
-        and(
-          eq(loginCodes.email, email),
-          gt(loginCodes.createdAt, new Date(now.getTime() - FAILURE_WINDOW_MS)),
-        ),
-      );
-    const failures = failed?.n ?? 0;
-    const allowed = failures >= MAX_FAILURES_PER_EMAIL ? GUARDED_CODE_ATTEMPTS : MAX_CODE_ATTEMPTS;
+    const { failures, allowed } = await triesFor(tx, email, now);
     if (!row || !isCodeUsable(row, now, allowed)) {
       // Do the same work as a real check, so timing says nothing.
       codeMatches(authSecret, email, code, hashCode(authSecret, email, '------'));

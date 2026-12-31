@@ -83,11 +83,12 @@ export const loginCodes = pgTable('login_codes', {
   codeHash: char('code_hash', { length: 64 }).notNull(),
   accountKind: varchar('account_kind', { length: 20 }).$type<AccountKind>().notNull(),
   purpose: varchar('purpose', { length: 20 })
-    .$type<'sign_in' | 'delete_account'>()
+    .$type<'sign_in' | 'delete_account' | 'change_email'>()
     .notNull()
     .default('sign_in'),
   ipHash: char('ip_hash', { length: 64 }),
   requestTokenHash: char('request_token_hash', { length: 64 }),
+  userId: integer('user_id').references(() => users.id),
   isKnownDevice: boolean('is_known_device').notNull().default(false),
   attemptCount: smallint('attempt_count').notNull().default(0),
   expiresAt: ts('expires_at').notNull(),

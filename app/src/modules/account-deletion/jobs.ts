@@ -22,6 +22,7 @@ registerEraseStep('sign-in', async ({ userId, email }) => {
      WHERE c.user_id = $1 AND l.email = $2 AND l.created_at <= c.closed_at`,
     [userId, email],
   );
+  await pool.query('DELETE FROM login_codes WHERE user_id = $1', [userId]);
   await pool.query(
     `DELETE FROM dev_mail m USING closed_accounts c
      WHERE c.user_id = $1 AND m.to_address = $2 AND m.created_at < c.closed_at`,
