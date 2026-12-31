@@ -26,6 +26,7 @@ import {
   payOrder,
   placeInWords,
   searchAll,
+  withKnownPlaces,
   type CatalogueJob,
   type Counts,
   type KeptSearch,
@@ -85,7 +86,7 @@ export default async function AllJobsPage({
   const user = await requirePageUser('candidate');
   const raw = await searchParams;
   const now = new Date();
-  const asked = readFilters(raw);
+  const asked = withKnownPlaces(readFilters(raw));
   const searches = await listSearches(user.id, { now });
   const kept = searches.find((search) => search.id === asked.saved) ?? null;
   // A link that only names the search, as in an email: its filters are put in the address.

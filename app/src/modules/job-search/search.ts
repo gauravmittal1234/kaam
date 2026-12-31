@@ -130,7 +130,7 @@ export function payOrder(jobs: CatalogueJob[], filters: JobFilters) {
 const isPlaceKey = (key: ManyKey) => key === 'city' || key === 'country';
 
 export function searchJobs(
-  catalogue: Catalogue,
+  catalogue: Pick<Catalogue, 'open'>,
   filters: JobFilters,
   viewer: Viewer,
   { now, inPostings }: { now: Date; inPostings: Set<number> | null },
@@ -296,6 +296,19 @@ const filterOf = (words: string): PlaceFilter | null => {
 };
 const isIn = (job: CatalogueJob, place: PlaceFilter) =>
   'city' in place ? VALUES.city(job).includes(place.city) : job.countries.includes(place.country);
+
+/** Cities as an address names them, "London", under the names the filters know. */
+export function withKnownPlaces<Filters extends JobFilters>(filters: Filters): Filters {
+  if (filters.city.every((city) => city.includes(', '))) return filters;
+  const city = new Set<string>();
+  const country = new Set(filters.country);
+  for (const written of filters.city) {
+    const place = written.includes(', ') ? null : filterOf(written);
+    if (place && 'country' in place) country.add(place.country);
+    else city.add(place?.city ?? written);
+  }
+  return { ...filters, city: [...city], country: [...country] };
+}
 
 /**
  * A place among the words that were typed: all of them, "London", or the last ones, "sales

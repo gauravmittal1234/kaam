@@ -18,8 +18,8 @@ import {
   loadMatch,
   loadMatchedCompanyIds,
   loadMatchedRoles,
-  loadFilterFacts,
   loadJobsNamed,
+  loadMatchIds,
   loadMatchList,
   loadOwnScores,
   loadMatchWithoutPay,
@@ -37,7 +37,6 @@ import {
   MATCH_STATES,
   MATCH_VIEWS,
   POSTED_WITHIN_DAYS,
-  type FilterFacts,
   type MatchDetail,
   type MatchFilters,
   type MatchList,
@@ -71,7 +70,6 @@ export {
   skillsOnOneLine,
   type EvidencePair,
 } from './evidence';
-export { countFacets, setFilters, withoutFacet, type FacetCounts, type SetFilter } from './facets';
 export { lockCandidateMatches, topReasons, type OwnScore } from './queries';
 export {
   matchAddedRole,
@@ -88,7 +86,6 @@ export {
   POSTED_WITHIN_DAYS,
 } from './types';
 export type {
-  FilterFacts,
   MatchDetail,
   MatchFilters,
   MatchList,
@@ -172,26 +169,27 @@ export function parseMatchFilters(raw: unknown): MatchFilters {
   };
 }
 
-/** What the filters can count over: every role of one view that the search finds. */
-export async function listFilterFacts(
+/** Every role of one view that the search finds, for the filters over it. */
+export async function listMatchIds(
   userId: number,
   filters: Pick<MatchFilters, 'view' | 'search'>,
   { leaveOut }: { leaveOut?: number[] } = {},
-): Promise<FilterFacts[]> {
-  return loadFilterFacts(userId, filters, leaveOut);
+): Promise<number[]> {
+  return loadMatchIds(userId, filters, leaveOut);
 }
 
 /**
  * One page of the candidate's own matches. `rawFilters` is untrusted. `leaveOut`: roles that
  * already have a place of their own, such as an application. They are no job to choose any
- * more, so neither the lists nor the counts have them; a search and "Saved" still do.
+ * more, so neither the lists nor the counts have them; a search and "Saved" still do. `among`:
+ * only these, which the filters of the page left.
  */
 export async function listMatches(
   userId: number,
   rawFilters: unknown,
-  { now = new Date(), leaveOut }: { now?: Date; leaveOut?: number[] } = {},
+  { now = new Date(), leaveOut, among }: { now?: Date; leaveOut?: number[]; among?: number[] } = {},
 ): Promise<MatchList> {
-  return loadMatchList(userId, parseMatchFilters(rawFilters), now, 'own', leaveOut);
+  return loadMatchList(userId, parseMatchFilters(rawFilters), now, 'own', leaveOut, among);
 }
 
 /** Of the search in the bar: enough to see the one looked for, not a list to read. */

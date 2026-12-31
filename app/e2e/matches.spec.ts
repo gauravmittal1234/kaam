@@ -146,9 +146,9 @@ test('a candidate sees ranked matches with reasons, filters, saves, dismisses wi
   // Filter by city, then clear.
   let sheet = await openFilters(page);
   // Each choice says how many jobs it leaves, and one that leaves none is not offered.
-  await expect(sheet.getByRole('radio', { name: 'Pune 2' })).not.toBeChecked();
-  await expect(sheet.getByRole('radio', { name: /^Mumbai/ })).toHaveCount(0);
-  await sheet.getByRole('radio', { name: /^Pune/ }).check();
+  await expect(sheet.getByRole('checkbox', { name: 'Pune 2' })).not.toBeChecked();
+  await expect(sheet.getByRole('checkbox', { name: /^Mumbai/ })).toHaveCount(0);
+  await sheet.getByRole('checkbox', { name: /^Pune/ }).check();
   await sheet.getByRole('button', { name: 'Show 2 jobs' }).click();
   await expect(sheet).toBeHidden();
   await expect(page).toHaveURL(/\/matches\?.*\bcity=Pune(&|$)/);

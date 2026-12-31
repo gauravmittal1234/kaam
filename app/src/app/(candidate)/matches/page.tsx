@@ -17,17 +17,11 @@ import { requirePageUser } from '@/lib/auth';
 import { ENGAGEMENT_LABEL } from '@/lib/engagement';
 import { getCompanyLogos } from '@/modules/companies';
 import {
-  countFacets,
-  DEFAULT_FILTERS,
   getMatchReadiness,
-  listFilterFacts,
   listMatches,
-  parseMatchFilters,
-  setFilters,
-  withoutFacet,
-  type MatchFilters,
+  LEVEL_NAMES,
   type MatchListItem,
-  type SetFilter,
+  type MatchView,
 } from '@/modules/matching';
 import {
   ArrowKeys,
@@ -42,10 +36,17 @@ import {
   matchStyles,
   WidenButton,
 } from '@/modules/matching/components';
-import { filtersToQuery, formatDay } from '@/modules/matching/format';
-import { listAppliedRoleIds, listTracker, type TrackerItem } from '@/modules/outreach';
+import { formatDay } from '@/modules/matching/format';
+import { listTracker, type TrackerItem } from '@/modules/outreach';
 import { hasTipAt } from '@/modules/guide';
+import type { OwnList } from '@/modules/job-search';
 import { JobsHead, WaysIn } from '@/modules/job-search/components';
+import {
+  NO_OWN_FILTERS,
+  ownQuery,
+  readOwnFilters,
+  type OwnFilters,
+} from '@/modules/job-search/own-filters';
 import { getPicksChoice, getTodaysPicks } from '@/modules/picks';
 import { MorningAsk } from '@/modules/picks/components';
 import { getPitchIdsForRoles, isPitchDraftingOn } from '@/modules/pitch';
@@ -56,12 +57,12 @@ import {
   FUNDING_STAGES,
   getPreferences,
   hasOwnMinimum,
-  INDUSTRIES,
   LIMITS,
 } from '@/modules/profile';
-import { INDIA_CITIES, knownPlace, tidyPlaces } from '@/modules/roles';
+import { knownPlace, tidyPlaces } from '@/modules/roles';
 import { CloseJobs } from '../CloseJobs';
 import { PaneLoading, pitchFlag } from './beside';
+import { ownListFor } from './own-list';
 import { RoleDetail } from './RoleDetail';
 import { widenAction } from './widen';
 import { Wishes } from './Wishes';
@@ -161,31 +162,30 @@ export default async function MatchesPage({
   }
 
   const raw = await searchParams;
-  const filters = parseMatchFilters(raw);
   const now = new Date();
-  // A job with an application has its place on Applications. It is not offered here again; a
-  // search still finds it, marked with how far it has got.
-  const leaveOut = await listAppliedRoleIds(user.id);
-  const [list, facts, wants, hasMinimum] = await Promise.all([
-    listMatches(user.id, raw, { now, leaveOut }),
-    listFilterFacts(user.id, filters, { leaveOut }),
+  const own = await ownListFor(user.id, readOwnFilters(raw), now);
+  const { filters, leaveOut, on } = own;
+  const { view, sort, q, page } = filters;
+  const [list, wants, hasMinimum] = await Promise.all([
+    listMatches(
+      user.id,
+      { view, sort, q, page },
+      { now, leaveOut, among: on.length > 0 ? own.ids : undefined },
+    ),
     getPreferences(user.id),
     hasOwnMinimum(user.id),
   ]);
   const shown = { ...filters, page: list.page };
-  const isOn = setFilters(facts, filters, now, ENGAGEMENT_LABEL);
-  const isFiltered = isOn.length > 0 || filters.search !== '';
+  const isFiltered = on.length > 0 || q !== '';
   // Nothing fits the filters: the best few without them, for the same words, in their place.
   const closest =
-    list.items.length === 0 && isOn.length > 0
-      ? (
-          await listMatches(user.id, { view: filters.view, q: filters.search }, { now, leaveOut })
-        ).items.slice(0, 3)
+    list.items.length === 0 && on.length > 0
+      ? (await listMatches(user.id, { view, q }, { now, leaveOut })).items.slice(0, 3)
       : [];
   // Words that nothing in this list has: how many jobs of the other list have them.
   const elsewhere =
-    list.items.length === 0 && isOn.length === 0 && filters.search && filters.view === 'fits'
-      ? (await listMatches(user.id, { view: 'outside', q: filters.search }, { now })).total
+    list.items.length === 0 && on.length === 0 && q && view === 'fits'
+      ? (await listMatches(user.id, { view: 'outside', q }, { now })).total
       : 0;
   // This morning's picks, on the plain list only: a search or a filter asks for something else.
   const isPlain =
@@ -229,7 +229,7 @@ export default async function MatchesPage({
   const picked = hasPane
     ? (ordered.find((item) => item.roleId === asked) ?? ordered[0])?.roleId
     : undefined;
-  const query = filtersToQuery(shown);
+  const query = ownQuery(shown);
   const paneHref = (roleId: number) => `/matches${query}${query ? '&' : '?'}role=${roleId}`;
 
   const actionFor = (item: MatchListItem) =>
@@ -265,8 +265,8 @@ export default async function MatchesPage({
         <JobsToolbar
           filters={filters}
           viewCounts={list.counts}
-          counts={countFacets(facts, filters, now)}
-          isOn={isOn}
+          counts={own.counts}
+          on={own.on}
           total={list.total}
           wishes={
             <Wishes
@@ -278,10 +278,10 @@ export default async function MatchesPage({
             />
           }
           choices={{
-            cities: INDIA_CITIES,
-            fundingStages: FUNDING_STAGES,
-            companySizes: COMPANY_SIZE_BANDS,
-            industries: INDUSTRIES,
+            companies: own.companies,
+            levels: LEVEL_NAMES.map((name, level) => ({ value: String(level), label: name })),
+            stages: FUNDING_STAGES,
+            sizes: COMPANY_SIZE_BANDS,
           }}
         />
         <div className={styles.split} data-pane={picked !== undefined || undefined}>
@@ -295,7 +295,7 @@ export default async function MatchesPage({
                   <Card data-edge>
                     <NothingToShow
                       filters={filters}
-                      isOn={isOn}
+                      on={own.on}
                       isFiltered={isFiltered}
                       elsewhere={elsewhere}
                     />
@@ -345,7 +345,7 @@ export default async function MatchesPage({
                   {list.page > 1 ? (
                     <ButtonLink
                       size="sm"
-                      href={`/matches${filtersToQuery(shown, { page: list.page - 1 })}`}
+                      href={`/matches${ownQuery(shown, { page: list.page - 1 })}`}
                     >
                       Previous
                     </ButtonLink>
@@ -353,7 +353,7 @@ export default async function MatchesPage({
                   {list.page < list.pageCount ? (
                     <ButtonLink
                       size="sm"
-                      href={`/matches${filtersToQuery(shown, { page: list.page + 1 })}`}
+                      href={`/matches${ownQuery(shown, { page: list.page + 1 })}`}
                     >
                       Next
                     </ButtonLink>
@@ -534,7 +534,7 @@ function Widen({
 }
 
 /** How far their own pitch for a job has got, so that nobody pitches twice by mistake. */
-const SEARCHED: Record<MatchFilters['view'], string> = {
+const SEARCHED: Record<MatchView, string> = {
   fits: 'that fit your preferences',
   outside: 'outside your preferences',
   saved: 'you saved',
@@ -543,19 +543,19 @@ const SEARCHED: Record<MatchFilters['view'], string> = {
 
 function NothingToShow({
   filters,
-  isOn,
+  on,
   isFiltered,
   elsewhere,
 }: {
-  filters: MatchFilters;
-  isOn: SetFilter[];
+  filters: OwnFilters;
+  on: OwnList['on'];
   isFiltered: boolean;
   /** Jobs outside the preferences that have the words searched for. */
   elsewhere: number;
 }) {
-  const { view } = filters;
-  if (isFiltered && isOn.length === 0) {
-    const search = `“${filters.search}”`;
+  const { view, q } = filters;
+  if (isFiltered && on.length === 0) {
+    const search = `“${q}”`;
     return (
       <EmptyState
         art="nothing"
@@ -564,7 +564,7 @@ function NothingToShow({
           <div className={styles.offs}>
             {elsewhere > 0 ? (
               <ButtonLink
-                href={`/matches${filtersToQuery({ ...DEFAULT_FILTERS, view: 'outside', search: filters.search })}`}
+                href={`/matches${ownQuery({ ...NO_OWN_FILTERS, view: 'outside', q })}`}
                 variant="primary"
               >
                 See {elsewhere.toLocaleString('en-IN')} outside your preferences
@@ -572,10 +572,7 @@ function NothingToShow({
             ) : (
               <ButtonLink href="/matches/add">Add a job you found</ButtonLink>
             )}
-            <ButtonLink
-              href={`/matches${filtersToQuery({ ...DEFAULT_FILTERS, view })}`}
-              variant="ghost"
-            >
+            <ButtonLink href={`/matches${ownQuery({ ...NO_OWN_FILTERS, view })}`} variant="ghost">
               Clear the search
             </ButtonLink>
           </div>
@@ -584,34 +581,30 @@ function NothingToShow({
         {view === 'fits' && elsewhere === 0
           ? 'No open job has '
           : `None of the jobs ${SEARCHED[view]} has `}
-        {/\s/.test(filters.search) ? 'all these words' : 'this word'} in its title or company.
+        {/\s/.test(q) ? 'all these words' : 'this word'} in its title or company.
       </EmptyState>
     );
   }
   if (isFiltered) {
     // Taking one off, where that alone brings something back.
-    const offs = isOn.filter((each) => each.without > 0);
+    const offs = on.filter((each) => each.left);
     return (
       <EmptyState
         art="nothing"
-        title={
-          filters.search
-            ? `Nothing for “${filters.search}” with these filters`
-            : 'Nothing fits these filters'
-        }
+        title={q ? `Nothing for “${q}” with these filters` : 'Nothing fits these filters'}
         action={
           <div className={styles.offs}>
             {offs.map((each) => (
               <ButtonLink
-                key={each.facet}
-                href={`/matches${filtersToQuery(filters, withoutFacet(each.facet))}`}
+                key={each.key}
+                href={`/matches${ownQuery(filters, { ...each.without, page: 1 })}`}
                 scroll={false}
               >
-                Remove {each.label}: {each.without} {each.without === 1 ? 'job' : 'jobs'}
+                Remove {each.label}: {each.left} {each.left === 1 ? 'job' : 'jobs'}
               </ButtonLink>
             ))}
             <ButtonLink
-              href={`/matches${filtersToQuery({ ...DEFAULT_FILTERS, view, search: filters.search })}`}
+              href={`/matches${ownQuery({ ...NO_OWN_FILTERS, view, q })}`}
               variant={offs.length > 0 ? 'ghost' : 'quiet'}
             >
               Clear filters

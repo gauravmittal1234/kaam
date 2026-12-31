@@ -40,11 +40,13 @@ export {
   placeInWords,
   plainTitle,
   searchAll,
+  withKnownPlaces,
   type Counts,
   type SearchResult,
   type Suggestion,
   type Viewer,
 } from './search';
+export { filterOwnList, type OwnList } from './own-list';
 export { EMAIL_EVERY, type EmailEvery } from './store';
 
 export const READ_POSTINGS_JOB = 'job_search.read_postings';

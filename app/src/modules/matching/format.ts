@@ -105,22 +105,3 @@ export function whereText(
       ? 'India'
       : 'Place not stated';
 }
-
-/** The address-bar form of a set of filters; '' when everything is at its default. */
-export function filtersToQuery(filters: MatchFilters, change: Partial<MatchFilters> = {}): string {
-  const next = { ...filters, ...change };
-  const query = new URLSearchParams();
-  if (next.view !== DEFAULT_FILTERS.view) query.set('view', next.view);
-  if (next.sort !== DEFAULT_FILTERS.sort) query.set('sort', next.sort);
-  if (next.search) query.set('q', next.search);
-  if (next.city) query.set('city', next.city);
-  if (next.remoteOnly) query.set('remote', '1');
-  if (next.engagement) query.set('work', next.engagement);
-  if (next.fundingStage) query.set('stage', next.fundingStage);
-  if (next.companySize) query.set('size', next.companySize);
-  if (next.industry) query.set('industry', next.industry);
-  if (next.postedWithinDays) query.set('posted', String(next.postedWithinDays));
-  if (next.page > 1) query.set('page', String(next.page));
-  const text = query.toString();
-  return text ? `?${text}` : '';
-}

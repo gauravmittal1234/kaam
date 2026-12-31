@@ -61,7 +61,7 @@ const floorOf = ({ payFrom, currency }: Picked): number | null => {
   const [of, floor] = payFrom?.[0]?.split('-') ?? [];
   return of === (currency?.[0] ?? HOME_CURRENCY) ? Number(floor) : null;
 };
-const fromPicked = (picked: Picked, filters: JobFilters): JobFilters => ({
+const fromPicked = <Filters extends JobFilters>(picked: Picked, filters: Filters): Filters => ({
   ...filters,
   ...Object.fromEntries(MANY.map((key) => [key, picked[key] ?? []])),
   isWorld: picked.where?.[0] === 'all',
@@ -74,29 +74,48 @@ const fromPicked = (picked: Picked, filters: JobFilters): JobFilters => ({
   page: 1,
 });
 
+/** Where a filtered list stands, and who counts it. */
+interface Place<Filters> {
+  hrefOf: (filters: Filters) => string;
+  count: (query: string) => ReturnType<typeof countJobsAction>;
+}
+const ALL_JOBS: Place<JobFilters> = {
+  hrefOf: (filters) => `/jobs${toQuery(filters)}`,
+  count: countJobsAction,
+};
+
 /** What is on, as it was just pressed, and the way to change it. All of it is in the address. */
-function useFiltering(filters: JobFilters, counts: Counts, total: number): Filtering {
+export function useFiltering<Filters extends JobFilters>(
+  filters: Filters,
+  counts: Counts,
+  total: number,
+  { hrefOf, count }: Place<Filters>,
+): Filtering & { go: (change: Partial<Filters>) => void; shown: Filters } {
   const router = useRouter();
   const [isPending, start] = useTransition();
   // What was applied shows at once; the list and the numbers follow.
   const [shown, show] = useOptimistic(filters);
+  const open = (next: Filters) =>
+    start(() => {
+      show(next);
+      router.push(hrefOf(next), { scroll: false });
+    });
   return {
+    shown,
+    go: (change) => open({ ...shown, ...change, page: 1 }),
     picked: toPicked(shown),
     counts,
     total,
     noun: ['job', 'jobs'],
     isPending,
     countFor: async (next) => {
-      const found = await reach(() => countJobsAction(toQuery(fromPicked(next, shown))));
+      const found = await reach(() => {
+        const href = hrefOf(fromPicked(next, shown));
+        return count(href.slice(href.indexOf('?') + 1 || href.length));
+      });
       return found.ok ? found : null;
     },
-    onApply: (picked) => {
-      const next = fromPicked(picked, shown);
-      start(() => {
-        show(next);
-        router.push(`/jobs${toQuery(next)}`, { scroll: false });
-      });
-    },
+    onApply: (picked) => open(fromPicked(picked, shown)),
   };
 }
 
@@ -284,6 +303,16 @@ const partsOf = ({ companies, levels, stages, sizes }: Choices): FilterPart[] =>
   },
 ];
 
+/** On a person's own list what they asked for stands first, and leaves room for these alone. */
+const OWN_PILLS = ['Place', 'Date posted'];
+/** The same over that list, which is as wide as they asked for in their preferences. */
+export const ownPartsOf = (choices: Choices): FilterPart[] =>
+  partsOf(choices).map((part) => ({
+    ...part,
+    isTucked: !OWN_PILLS.includes(part.name),
+    groups: part.groups.filter((group) => group.key !== 'where'),
+  }));
+
 /** The filters over all jobs. Every choice says how many jobs it would show, the others as set. */
 export function FilterBar({
   filters,
@@ -296,7 +325,7 @@ export function FilterBar({
   total: number;
   choices: Choices;
 }) {
-  const filtering = useFiltering(filters, counts, total);
+  const filtering = useFiltering(filters, counts, total, ALL_JOBS);
   return <FilterRow label="Filters" parts={partsOf(choices)} sort={SORT} filtering={filtering} />;
 }
 
@@ -310,5 +339,5 @@ export function SortMenu({
   counts: Counts;
   total: number;
 }) {
-  return <SortPill sort={SORT} filtering={useFiltering(filters, counts, total)} />;
+  return <SortPill sort={SORT} filtering={useFiltering(filters, counts, total, ALL_JOBS)} />;
 }

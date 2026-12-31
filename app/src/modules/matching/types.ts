@@ -146,17 +146,6 @@ export interface MatchListItem {
   misses: Dimension[];
 }
 
-/** What the filters look at in one role: enough to count every choice in the browser's stead. */
-export interface FilterFacts {
-  cities: string[];
-  isRemote: boolean;
-  engagement: string | null;
-  fundingStage: string | null;
-  companySize: string | null;
-  industry: string | null;
-  postedAt: Date | null;
-}
-
 export interface MatchList {
   items: MatchListItem[];
   total: number;

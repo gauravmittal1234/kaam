@@ -13,7 +13,6 @@ import {
   PAGE_SIZE,
   SCORE_WHEN_FAR,
   SCORE_WITH_GAP,
-  type FilterFacts,
   type MatchDetail,
   type MatchFilters,
   type MatchList,
@@ -345,6 +344,7 @@ export async function loadMatchList(
   now: Date,
   reader: Reader = 'own',
   leaveOut: number[] = [],
+  among: number[] | null = null,
 ): Promise<MatchList> {
   const db = getDb();
   const VIEW = withoutRoles(viewsFor(reader), leaveOut);
@@ -363,6 +363,7 @@ export async function loadMatchList(
   if (filters.search) {
     where.push(named(filters.search));
   }
+  if (among) where.push(sql`r.id = ANY(${sql.param(among)}::int[])`);
   if (filters.city) {
     where.push(sql`EXISTS (
       SELECT 1 FROM role_locations l INNER JOIN roles g ON g.id = l.role_id
@@ -533,39 +534,18 @@ export async function loadItemsByRole(userId: number, roleIds: number[]): Promis
   );
 }
 
-/** What the filters look at, for every role in one view that the search finds. */
-export async function loadFilterFacts(
+/** Every role of one view that the search finds. The filters of the page work on these. */
+export async function loadMatchIds(
   userId: number,
   filters: Pick<MatchFilters, 'view' | 'search'>,
   leaveOut: number[] = [],
-): Promise<FilterFacts[]> {
+): Promise<number[]> {
   const views = withoutRoles(viewsFor('own'), filters.search ? [] : leaveOut);
   const found = filters.search ? sql` AND ${named(filters.search)}` : sql``;
-  const result = await getDb().execute<{
-    cities: string[] | null;
-    is_remote: boolean | null;
-    engagement: string | null;
-    funding_stage: string | null;
-    size_band: string | null;
-    industry: string | null;
-    posted_at: Date | null;
-  }>(sql`
-    SELECT r.engagement, c.funding_stage, c.size_band, c.industry, r.posted_at,
-           (SELECT array_agg(DISTINCT l.india_city)
-              FROM role_locations l INNER JOIN roles g ON g.id = l.role_id
-             WHERE ${GROUP} AND l.deleted_at IS NULL AND l.india_city IS NOT NULL) AS cities,
-           (SELECT bool_or(${IS_REMOTE})
-              FROM roles g WHERE ${GROUP}) AS is_remote
-    ${LIVE(userId)} AND ${views[filters.view]}${found}`);
-  return result.rows.map((row) => ({
-    cities: row.cities ?? [],
-    isRemote: row.is_remote === true,
-    engagement: row.engagement,
-    fundingStage: row.funding_stage,
-    companySize: row.size_band,
-    industry: row.industry,
-    postedAt: row.posted_at ? new Date(row.posted_at) : null,
-  }));
+  const { rows } = await getDb().execute<{ id: number }>(
+    sql`SELECT r.id ${LIVE(userId)} AND ${views[filters.view]}${found}`,
+  );
+  return rows.map((row) => row.id);
 }
 
 /** Stored reasons are checked on the way out, like anything else read back as JSON. */
