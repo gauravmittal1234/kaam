@@ -22,6 +22,8 @@ export async function addOpenRole(input: {
   provider?: string;
   /** Null: no city named. */
   city?: string | null;
+  /** Outside India, as the posting writes it: "London, UK". Then there is no city in India. */
+  abroad?: string;
   isRemoteIndia?: boolean;
   employmentType?: string | null;
   /** Default: what the employment type says. */
@@ -47,7 +49,7 @@ export async function addOpenRole(input: {
       input.title,
       employmentType,
       input.isRemoteIndia ?? false,
-      input.isRemoteIndia ? 'remote_india' : 'india',
+      input.abroad ? 'elsewhere' : input.isRemoteIndia ? 'remote_india' : 'india',
       `https://jobs.example.test/${made}`,
       input.postedAt ?? new Date('2026-12-01T00:00:00Z'),
       pay?.min ?? null,
@@ -62,6 +64,13 @@ export async function addOpenRole(input: {
     ],
   );
   const id = (rows[0] as { id: number }).id;
+  if (input.abroad) {
+    await getPool().query(
+      `INSERT INTO role_locations (role_id, name, india_city, is_india, position) VALUES ($1, $2, NULL, false, 0)`,
+      [id, input.abroad],
+    );
+    return id;
+  }
   const city = input.city === undefined ? 'Bengaluru' : input.city;
   if (city) {
     await getPool().query(

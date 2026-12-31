@@ -1,8 +1,9 @@
 import { ENGAGEMENT_LABEL, engagementText, workKindOf, type Engagement } from '@/lib/engagement';
+import { remember } from '@/lib/remember';
 import { LEVEL_NAMES, levelOf, roleFamilyOf, spacedTitle } from '@/lib/title-kind';
 import { isSameWork } from '@/lib/title-words';
 import type { Preferences } from '@/modules/profile';
-import { indiaCityOf, type MatchableRole } from '@/modules/roles';
+import { abroadOf, knownPlace, type KnownPlace, type MatchableRole } from '@/modules/roles';
 import { scoreCeiling, type Dimension, type MatchReason, type ReasonKind } from './types';
 import { asksText, isForFreshers, levelFor, readYears, yearsText, type YearsAsked } from './years';
 
@@ -333,6 +334,25 @@ function compareYears(
 // Scoring
 // ---------------------------------------------------------------------------
 
+/** Which of the places abroad that somebody asked for a job is in, by the name it is asked by. */
+function sharedAbroad(wanted: { known: KnownPlace | null }[], places: string[]): string[] {
+  const asked = wanted.flatMap(({ known }) => (known?.abroad ? [known.abroad] : []));
+  if (asked.length === 0 || places.length === 0) return [];
+  const named = new Set(
+    places.map(abroadIn).flatMap(({ cities, countries }) => [...cities, ...countries]),
+  );
+  const shared = asked.filter(({ as }) => named.has(as));
+  // Their city says more than its country.
+  const cities = shared.filter(({ kind }) => kind === 'city');
+  return (cities.length > 0 ? cities : shared).map(({ as, country, kind }) =>
+    kind === 'city' ? as.slice(0, -country.length - 2) : withThe(country),
+  );
+}
+const abroadIn = remember(abroadOf, 5000);
+/** "the United Kingdom", but "Germany". */
+const withThe = (country: string) =>
+  /^(?:United|Netherlands|Philippines|Czech Rep)/.test(country) ? `the ${country}` : country;
+
 export function scoreRole(input: ScoreInput): ScoreResult {
   const { preferences, role, company } = input;
   const reasons: MatchReason[] = [];
@@ -476,10 +496,16 @@ export function scoreRole(input: ScoreInput): ScoreResult {
   }
 
   // --- Place ------------------------------------------------------------------
-  const wantedCities = preferences.locations.map((place) => indiaCityOf(place) ?? place);
-  const wantedKeys = new Set(wantedCities.map((city) => city.toLowerCase()));
-  const sharedCities = role.indiaCities.filter((city) => wantedKeys.has(city.toLowerCase()));
-  const asked = wantedCities.length ? `You asked for ${list(preferences.locations)}` : '';
+  const wantedPlaces = preferences.locations.map((place) => ({ place, known: knownPlace(place) }));
+  const wantedKeys = new Set(
+    wantedPlaces.map(({ place, known }) => (known?.name ?? place).toLowerCase()),
+  );
+  const isAllAbroad = wantedPlaces.length > 0 && wantedPlaces.every(({ known }) => known?.abroad);
+  const sharedCities = [
+    ...role.indiaCities.filter((city) => wantedKeys.has(city.toLowerCase())),
+    ...sharedAbroad(wantedPlaces, role.placesAbroad ?? []),
+  ];
+  const asked = wantedPlaces.length ? `You asked for ${list(preferences.locations)}` : '';
   if (sharedCities.length > 0) {
     add('location', 1, 'fit', `In ${list(sharedCities)}, one of your places.`);
   } else if (role.isRemoteIndia && preferences.isOpenToRemote) {
@@ -494,7 +520,12 @@ export function scoreRole(input: ScoreInput): ScoreResult {
   } else if (role.namedPlaces?.length === 0 && !role.isInIndia && !role.isRemoteUnclear) {
     // Only a job the candidate added can come without a place.
     add('location', null, 'note', 'The posting does not say where the work is. Check first.');
-  } else if (role.isInIndia && role.indiaCities.length === 0 && !role.isRemoteIndia) {
+  } else if (
+    role.isInIndia &&
+    role.indiaCities.length === 0 &&
+    !role.isRemoteIndia &&
+    !isAllAbroad
+  ) {
     add('location', 0.5, 'note', 'In India, but the posting names no city we recognise.');
   } else {
     const where = role.indiaCities.length
@@ -503,7 +534,9 @@ export function scoreRole(input: ScoreInput): ScoreResult {
         ? 'Remote within India'
         : role.namedPlaces?.length
           ? `In ${list(role.namedPlaces)}`
-          : 'Remote, with no country named';
+          : role.isInIndia
+            ? 'In India'
+            : 'Remote, with no country named';
     const wanted = [asked, preferences.isOpenToRemote ? '' : 'are not open to remote']
       .filter(Boolean)
       .join(' and ');

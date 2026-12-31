@@ -27,5 +27,6 @@ export function matchableUnsaved(role: FeedRole, companyId: number): MatchableRo
     isRemoteIndia: fit === 'remote_india',
     isRemoteUnclear: fit === 'remote_unclear',
     namedPlaces: prepared.placed.map((place) => place.name),
+    placesAbroad: prepared.placed.flatMap((place) => (place.isIndia ? [] : [place.name])),
   };
 }

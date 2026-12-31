@@ -10,10 +10,11 @@ import { errors } from '@/lib/errors';
 import { getConfirmedProfile, getOwnPay, getPreferences } from '@/modules/profile';
 import {
   chooseRoleIds,
-  indiaCityOf,
+  knownPlace,
   listAddedRoles,
   listMatchableRoles,
   listSharedRolesById,
+  namesAbroad,
   type MatchableRole,
   type RoleWishes,
 } from '@/modules/roles';
@@ -61,7 +62,12 @@ const OVERLAP_MS = 20 * 60 * 1000;
 async function scorerFor(
   userId: number,
   now: Date,
-): Promise<{ score: (role: MatchableRole) => Promise<ComputedMatch>; by: string } | null> {
+): Promise<{
+  score: (role: MatchableRole) => Promise<ComputedMatch>;
+  by: string;
+  /** They asked for a place abroad: jobs are read with theirs. */
+  withPlacesAbroad: boolean;
+} | null> {
   const [profile, preferences] = await Promise.all([
     getConfirmedProfile(userId),
     getPreferences(userId),
@@ -111,7 +117,8 @@ async function scorerFor(
         .digest('hex'),
     };
   };
-  return { score, by };
+  const withPlacesAbroad = preferences.locations.some((place) => knownPlace(place)?.abroad);
+  return { score, by, withPlacesAbroad };
 }
 
 /** What jobs are chosen by, when there are too many to score them all. */
@@ -122,13 +129,15 @@ async function wishesOf(userId: number, now: Date): Promise<RoleWishes> {
   ]);
   const years = profile ? experienceYears(profile, now) : null;
   const { roleTitles, locations, isOpenToRemote } = preferences;
+  const places = locations.flatMap((place) => knownPlace(place) ?? []);
   return {
     titles: roleTitles.map((title) => ({
       family: roleFamilyOf(title),
       words: coreTokens(title),
       names: namesOfWork(title),
     })),
-    cities: locations.flatMap((place) => indiaCityOf(place) ?? []),
+    cities: places.flatMap(({ name, abroad }) => (abroad ? [] : [name])),
+    abroad: await namesAbroad(places.flatMap(({ abroad }) => (abroad ? [abroad.as] : []))),
     isOpenToRemote,
     levels: [
       ...new Set([...roleTitles.map(levelOf), ...(years === null ? [] : [levelFor(years)])]),
@@ -177,7 +186,8 @@ export async function scoreSharedRoles(
   if (roleIds.length === 0) return [];
   const scorer = await scorerFor(userId, new Date());
   if (!scorer) return [];
-  return Promise.all((await listSharedRolesById(roleIds)).map(scorer.score));
+  const roles = await listSharedRolesById(roleIds, scorer);
+  return Promise.all(roles.map(scorer.score));
 }
 
 export async function recomputeMatchesForUser(
@@ -192,7 +202,7 @@ export async function recomputeMatchesForUser(
     await lockCandidateMatches(tx, userId);
     const scorer = await scorerFor(userId, now);
     if (!scorer) return null;
-    const { score, by } = scorer;
+    const { score, by, withPlacesAbroad } = scorer;
     const startedAt = new Date();
     /** Jobs whose stored score still stands. */
     let same: number[] = [];
@@ -212,7 +222,9 @@ export async function recomputeMatchesForUser(
       const isSame = new Set(same);
       const others = chosen.filter((id) => !isSame.has(id));
       for (let at = 0; at < others.length; at += PAGE) {
-        for (const role of await listSharedRolesById(others.slice(at, at + PAGE)))
+        for (const role of await listSharedRolesById(others.slice(at, at + PAGE), {
+          withPlacesAbroad,
+        }))
           matches.push(await score(role));
       }
     } else {
@@ -228,7 +240,8 @@ export async function recomputeMatchesForUser(
     // A job they saved from the list of all jobs stays saved, wherever in the world it is.
     const considered = new Set([...same, ...matches.map((match) => match.roleId)]);
     const saved = (await loadSavedRoleIds(userId)).filter((id) => !considered.has(id));
-    for (const role of await listSharedRolesById(saved)) matches.push(await score(role));
+    for (const role of await listSharedRolesById(saved, { withPlacesAbroad }))
+      matches.push(await score(role));
 
     const isFirst = (await loadSummary(userId)) === null;
     await writeMatches(tx, userId, matches, now, same, scoring);

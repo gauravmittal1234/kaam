@@ -25,6 +25,7 @@ import {
   PAGE_JOBS,
   searchAll,
   type CatalogueJob,
+  type Counts,
   type KeptSearch,
   type Viewer,
 } from '@/modules/job-search';
@@ -63,6 +64,7 @@ import { formatDay } from '@/modules/matching/format';
 import { listTracker } from '@/modules/outreach';
 import { getPitchIdsForRoles } from '@/modules/pitch';
 import { COMPANY_SIZE_BANDS, FUNDING_STAGES, getPreferences } from '@/modules/profile';
+import { knownPlace } from '@/modules/roles';
 import { PaneLoading, pitchFlag } from '../matches/beside';
 import { RoleDetail } from '../matches/RoleDetail';
 
@@ -186,7 +188,13 @@ export default async function AllJobsPage({
                 ) : null}
               </ul>
             ) : null}
-            <Starts userId={user.id} jobs={found.jobs} filters={filters} isPlain={isPlain} />
+            <Starts
+              userId={user.id}
+              jobs={found.jobs}
+              counts={found.counts}
+              filters={filters}
+              isPlain={isPlain}
+            />
           </Sideways>
           <div className={styles.tools}>
             {kept && search !== kept.query ? (
@@ -365,17 +373,21 @@ async function flagsFor(userId: number, jobs: CatalogueJob[]) {
 async function Starts({
   userId,
   jobs,
+  counts,
   filters,
   isPlain,
 }: {
   userId: number;
   jobs: CatalogueJob[];
+  counts: Counts;
   filters: JobFilters;
   /** Nothing is searched for yet. */
   isPlain: boolean;
 }) {
   const wants = await getPreferences(userId);
-  const [city] = wants.locations;
+  const [place] = wants.locations.flatMap((each) => knownPlace(each) ?? []);
+  const isCountry = place?.abroad?.kind === 'country';
+  const placeName = place ? (place.abroad?.as ?? place.name) : '';
   const count = (test: (job: CatalogueJob) => boolean) => jobs.filter(test).length;
   const week = new Date().getTime() - 7 * 86_400_000;
   const families = [...new Set(jobs.flatMap((job) => (job.family ? [job.family] : [])))]
@@ -388,12 +400,13 @@ async function Starts({
       return typeof now === 'boolean' || typeof now === 'number' ? Boolean(now) : false;
     });
   const starts: { label: string; change: Partial<JobFilters>; count: number }[] = [
-    ...(city && filters.city.length === 0
+    ...(place && filters.city.length === 0 && filters.country.length === 0
       ? [
           {
-            label: `In ${city}`,
-            change: { city: [city] },
-            count: count((job) => job.cities.includes(city)),
+            label: `In ${place.name}`,
+            change: isCountry ? { country: [placeName] } : { city: [placeName] },
+            // One abroad is not among what is shown until it is asked for by name.
+            count: (isCountry ? counts.country : counts.city)[placeName] ?? 0,
           },
         ]
       : []),
@@ -409,7 +422,7 @@ async function Starts({
       change: { kind: [each.family] },
       count: each.count,
     })),
-  ].filter((start) => start.count > 0 && start.count < jobs.length && !isSet(start.change));
+  ].filter((start) => start.count > 0 && start.count !== jobs.length && !isSet(start.change));
   if (starts.length === 0) return null;
   return (
     <section

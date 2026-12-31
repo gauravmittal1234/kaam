@@ -16,6 +16,7 @@ import {
   StepView,
   TagInput,
   useToast,
+  takeTyped,
   withTyped,
   type IconName,
   Drawer,
@@ -23,6 +24,7 @@ import {
   useIsPhone,
 } from '@/components/ui';
 import phone from '@/components/ui/phone.module.css';
+import { knownPlace, PLACE_WORDS, unknownPlace } from '@/modules/roles/place';
 import { SettingsFrame } from '@/modules/accounts/components';
 import { MOST_POSTED_PAY, payProblem, payReadBack } from '@/lib/pay-figures';
 import { lakhOf, parseLakh } from '@/lib/rupees';
@@ -199,10 +201,9 @@ export function PreferencesForm({
       ? fromProfile.roles.slice(0, fromProfile.hasJob ? 1 : 0)
       : initial.roleTitles,
   );
+  const city = knownPlace(fromProfile.city ?? '')?.name ?? null;
   const [locations, setLocations] = useState(
-    firstRun && initial.locations.length === 0 && fromProfile.city
-      ? [fromProfile.city]
-      : initial.locations,
+    firstRun && initial.locations.length === 0 && city ? [city] : initial.locations,
   );
   const [isOpenToRemote, setRemote] = useState(initial.isOpenToRemote);
   const [industries, setIndustries] = useState(
@@ -227,7 +228,12 @@ export function PreferencesForm({
   const [step, setStep] = useState(0);
   /** The lists with what still stands in their boxes. */
   const roleAnswers = withTyped(roleTitles, typedRole, LIMITS.preferenceValues);
-  const placeAnswers = withTyped(locations, typedCity, LIMITS.preferenceValues);
+  const { values: placeAnswers, left: strangePlace } = takeTyped(
+    locations,
+    typedCity,
+    LIMITS.preferenceValues,
+    PLACE_WORDS,
+  );
   const answers = JSON.stringify([
     roleAnswers,
     placeAnswers,
@@ -243,11 +249,11 @@ export function PreferencesForm({
   const [saved, setSaved] = useState(answers);
   const isEdited = answers !== saved;
   /** What was typed becomes an entry like the others. */
-  function takeTyped() {
+  function keepTyped() {
     setRoleTitles(roleAnswers);
     setLocations(placeAnswers);
     setTypedRole('');
-    setTypedCity('');
+    setTypedCity(strangePlace);
   }
   /** An answer that is being changed is not wrong until it is looked at again. */
   const mend = (place: Place) =>
@@ -283,6 +289,7 @@ export function PreferencesForm({
     if (roleAnswers.length === 0) found.roles = 'Add at least one role you want.';
     if (placeAnswers.length === 0 && !isOpenToRemote)
       found.places = 'Add a city, or choose remote.';
+    if (strangePlace) found.places = unknownPlace(strangePlace);
     if (wrongMinimum) found.minimum = wrongMinimum;
     if (wrongCurrent) found.current = wrongCurrent;
     return { minimum, current, found };
@@ -298,7 +305,7 @@ export function PreferencesForm({
 
   /** On the first run: on to the next question, once this one is answered. */
   function next() {
-    takeTyped();
+    keepTyped();
     const here = Object.entries(check().found).filter(
       ([place]) => STEP_OF[place as Place] === step,
     );
@@ -313,7 +320,7 @@ export function PreferencesForm({
 
   function submit() {
     const { minimum, current, found } = check();
-    takeTyped();
+    keepTyped();
     setError(null);
     setWrong(found);
     if (Object.keys(found).length > 0) {
@@ -360,7 +367,6 @@ export function PreferencesForm({
     });
   }
 
-  const { city } = fromProfile;
   const cities = city
     ? [city, ...CITY_SUGGESTIONS.filter((name) => name.toLowerCase() !== city.toLowerCase())]
     : CITY_SUGGESTIONS;
@@ -425,7 +431,8 @@ export function PreferencesForm({
           typed={typedCity}
           onTyped={setTypedCity}
           max={LIMITS.preferenceValues}
-          placeholder="Type a city"
+          placeholder="Type a city or a country"
+          known={PLACE_WORDS}
           suggestions={cities}
           error={wrong.places}
         />

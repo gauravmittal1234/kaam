@@ -79,6 +79,10 @@ const VAGUE =
   /remote|anywhere|worldwide|global|work from home|wfh|apac|asia(?:[\s-]pacific)?|distributed|multiple|various|flexible|hybrid|locations?/gi;
 
 export const INDIA_CITIES = CITIES.map(([city]) => city);
+/** Each name a city goes by, with its one spelling: "gurgaon" and "Delhi NCR". */
+export const INDIA_NAMES: [name: string, city: string][] = CITIES.flatMap(([city, names]) =>
+  names.map((name): [string, string] => [name, city]),
+);
 
 /** The Indian city a piece of text names, in its one fixed spelling; null when none. */
 export function indiaCityOf(text: string): string | null {

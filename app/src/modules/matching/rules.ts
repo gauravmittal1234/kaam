@@ -14,7 +14,9 @@ export const RULE_FILES = [
   'modules/matching/score.ts',
   'modules/matching/types.ts',
   'modules/matching/years.ts',
+  'modules/roles/abroad.ts',
   'modules/roles/location.ts',
+  'modules/roles/place.ts',
 ];
 
 let known: string | null = null;

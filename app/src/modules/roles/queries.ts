@@ -777,6 +777,7 @@ export async function loadAddedRoles(
       isRemoteIndia: fit === 'remote_india',
       isRemoteUnclear: fit === 'remote_unclear',
       namedPlaces: own.map((place) => place.name),
+      placesAbroad: own.flatMap((place) => (place.isIndia ? [] : [place.name])),
     };
   });
 }
@@ -935,12 +936,18 @@ export async function loadMatchableRoles(afterId: number, limit: number): Promis
 }
 
 /** These open roles as matching reads them, wherever in the world they are. */
-export async function loadSharedRolesById(ids: number[]): Promise<MatchableRole[]> {
+export async function loadSharedRolesById(
+  ids: number[],
+  { withPlacesAbroad = false }: { withPlacesAbroad?: boolean } = {},
+): Promise<MatchableRole[]> {
   if (ids.length === 0) return [];
-  return loadForMatching(sql`
+  return loadForMatching(
+    sql`
     WHERE r.id = ANY(${sql.param(ids)}::int[]) AND r.closed_at IS NULL
       AND r.duplicate_of_role_id IS NULL AND r.owner_user_id IS NULL AND r.provider <> 'direct'
-    ORDER BY r.id`);
+    ORDER BY r.id`,
+    withPlacesAbroad,
+  );
 }
 
 /** Title and text of these open jobs, by id. */
@@ -953,7 +960,14 @@ export async function loadPostingTexts(
   return rows;
 }
 
-async function loadForMatching(which: SQL): Promise<MatchableRole[]> {
+/** `withPlacesAbroad`: only for somebody who asked for one, so that nobody else pays for it. */
+async function loadForMatching(which: SQL, withPlacesAbroad = false): Promise<MatchableRole[]> {
+  const abroad = withPlacesAbroad
+    ? sql`, (SELECT array_agg(DISTINCT l.name ORDER BY l.name) FROM role_locations l
+         INNER JOIN roles lm ON lm.id = l.role_id
+        WHERE (lm.id = r.id OR lm.duplicate_of_role_id = r.id)
+          AND lm.closed_at IS NULL AND l.deleted_at IS NULL AND NOT l.is_india) AS abroad`
+    : sql``;
   const result = await getDb().execute<{
     id: number;
     company_id: number;
@@ -974,6 +988,7 @@ async function loadForMatching(which: SQL): Promise<MatchableRole[]> {
     is_remote_india: boolean;
     is_remote_unclear: boolean;
     places: string[] | null;
+    abroad?: string[] | null;
   }>(sql`
     SELECT r.id, r.company_id, r.title, r.department, r.employment_type, r.engagement,
            r.contract_months, r.description_text,
@@ -983,6 +998,7 @@ async function loadForMatching(which: SQL): Promise<MatchableRole[]> {
            CASE WHEN g.is_in_india OR g.is_remote_unclear THEN NULL ELSE coalesce(
              (SELECT array_agg(l.name ORDER BY l.position) FROM role_locations l
                WHERE l.role_id = r.id AND l.deleted_at IS NULL), '{}') END AS places
+           ${abroad}
     FROM roles r
     INNER JOIN companies c ON c.id = r.company_id AND c.deleted_at IS NULL
     CROSS JOIN LATERAL (
@@ -1022,6 +1038,7 @@ async function loadForMatching(which: SQL): Promise<MatchableRole[]> {
     isRemoteIndia: row.is_remote_india,
     isRemoteUnclear: row.is_remote_unclear,
     ...(row.places ? { namedPlaces: row.places } : {}),
+    ...(row.abroad ? { placesAbroad: row.abroad } : {}),
   }));
 }
 

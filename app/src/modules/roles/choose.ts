@@ -1,5 +1,7 @@
 import { sql, type SQL } from 'drizzle-orm';
 import { getDb } from '@/lib/db';
+import { remember } from '@/lib/remember';
+import { abroadOf } from './abroad';
 
 /**
  * Which open jobs are worth scoring for one candidate, when there are too many to score them
@@ -18,6 +20,8 @@ export interface RoleWishes {
   }[];
   /** In the spelling of `INDIA_CITIES`. */
   cities: string[];
+  /** Places abroad, as postings write them. Empty for most people. See `namesAbroad`. */
+  abroad?: string[];
   isOpenToRemote: boolean;
   /** 0 to 6: of the titles they asked for, and the one usual for their years. */
   levels: number[];
@@ -29,12 +33,41 @@ export const MOST_SCORED = 1500;
 /** One in five of them may be the right kind of work in another place: to show what is near. */
 const ELSEWHERE = 1 / 5;
 
-/** The jobs matching may look at: open, shown, nobody's own, and in India or perhaps remote. */
-const MATCHABLE = sql`r.closed_at IS NULL AND r.duplicate_of_role_id IS NULL
+/** Open jobs, further postings of one among them, at these places abroad. */
+const placedAbroad = (names: string[]): SQL => sql`
+  SELECT coalesce(l.duplicate_of_role_id, l.id) FROM roles l
+  INNER JOIN role_locations a ON a.role_id = l.id AND a.deleted_at IS NULL AND NOT a.is_india
+  WHERE l.closed_at IS NULL AND l.owner_user_id IS NULL
+    AND a.name IN (SELECT unnest(${sql.param(names)}::text[]))`;
+
+/**
+ * The jobs matching may look at: open, shown, nobody's own, and in India or perhaps remote. For
+ * somebody who asked for places abroad also the jobs there, and no others abroad.
+ */
+const matchable = (abroad: string[]): SQL => sql`r.closed_at IS NULL
+  AND r.duplicate_of_role_id IS NULL
   AND r.owner_user_id IS NULL AND (r.india_fit <> 'elsewhere' OR r.id IN (
     SELECT d.duplicate_of_role_id FROM roles d
     WHERE d.closed_at IS NULL AND d.duplicate_of_role_id IS NOT NULL
-      AND d.india_fit <> 'elsewhere'))`;
+      AND d.india_fit <> 'elsewhere')
+    ${abroad.length > 0 ? sql`OR r.id IN (${placedAbroad(abroad)})` : sql``})`;
+
+const readAbroad = remember(abroadOf, 5000);
+
+/**
+ * The words that open postings use for these cities ("London, United Kingdom") and countries.
+ * There are some two thousand different ones in the world, read only for who asked for one.
+ */
+export async function namesAbroad(places: string[]): Promise<string[]> {
+  if (places.length === 0) return [];
+  const wanted = new Set(places);
+  const { rows } = await getDb().execute<{ name: string }>(sql`
+    SELECT DISTINCT name FROM role_locations WHERE deleted_at IS NULL AND NOT is_india`);
+  return rows.flatMap(({ name }) => {
+    const { cities, countries } = readAbroad(name);
+    return [...cities, ...countries].some((place) => wanted.has(place)) ? [name] : [];
+  });
+}
 
 const escape = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 /** A title in small letters, every other sign a space, with one at each end. */
@@ -58,18 +91,27 @@ function shareOf({ family, words, names }: RoleWishes['titles'][number]): SQL {
         WHEN k.family IS NULL THEN ${byWords} ELSE 0 END)`;
 }
 
-/** Null: there are few enough to score every one. */
+/** Null: there are few enough to score every one in India or remote, and no other is wanted. */
 export async function chooseRoleIds(
   wishes: RoleWishes,
   now: Date,
   most = MOST_SCORED,
 ): Promise<number[] | null> {
   const db = getDb();
+  const abroad = wishes.abroad ?? [];
+  const isAbroad = abroad.length > 0;
+  const MATCHABLE = matchable(abroad);
   const { rows: counted } = await db.execute<{ count: number }>(
     sql`SELECT count(*)::int AS count FROM (
       SELECT 1 FROM roles r WHERE ${MATCHABLE} LIMIT ${most + 1}) few`,
   );
-  if ((counted[0]?.count ?? 0) <= most) return null;
+  if ((counted[0]?.count ?? 0) <= most) {
+    if (!isAbroad) return null;
+    const { rows: all } = await db.execute<{ id: number }>(
+      sql`SELECT r.id FROM roles r WHERE ${MATCHABLE} AND r.provider <> 'direct' ORDER BY r.id`,
+    );
+    return all.map((row) => row.id);
+  }
   if (wishes.titles.length === 0) return [];
   const elsewhere = Math.floor(most * ELSEWHERE);
 
@@ -98,6 +140,7 @@ export async function chooseRoleIds(
         l.id IN (SELECT role_id FROM role_locations
           WHERE deleted_at IS NULL AND india_city = ANY(${sql.param(wishes.cities)}::text[]))
         OR (${wishes.isOpenToRemote} AND l.india_fit IN ('remote_india', 'remote_unclear')))
+      ${isAbroad ? sql`UNION ${placedAbroad(abroad)}` : sql``}
     ), kinds AS MATERIALIZED (
       SELECT r.id, r.posted_at, r.first_seen_at, f.family, f.level, f.years_min, ${PLAIN} AS plain
       FROM roles r
@@ -106,8 +149,9 @@ export async function chooseRoleIds(
       WHERE ${MATCHABLE} AND r.provider <> 'direct' AND ${ofKind}
     ), judged AS (
       SELECT k.id, ${title} AS title, k.id IN (SELECT id FROM placed) AS is_placed,
-        -- In India, and the posting names no city we know: it may be theirs.
-        NOT EXISTS (SELECT 1 FROM role_locations l WHERE l.role_id = k.id
+        -- In India, and the posting names no city we know: it may be theirs, unless every place
+        -- they asked for is abroad.
+        ${!isAbroad || wishes.cities.length > 0} AND NOT EXISTS (SELECT 1 FROM role_locations l WHERE l.role_id = k.id
           AND l.deleted_at IS NULL AND l.india_city IS NOT NULL) AS is_open,
         15 * GREATEST(0, 1 - 0.4 * ${steps}) - ${short}
           - CASE WHEN ${age} > 180 THEN 30 WHEN ${age} > 45 THEN 15 ELSE 0 END AS rest,

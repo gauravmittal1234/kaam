@@ -118,14 +118,15 @@ const CITIES: Record<string, string> = {
 };
 
 const usual = new Intl.DisplayNames(['en'], { type: 'region' });
-const nameOf = (code: string) => SHORT[code] ?? usual.of(code) ?? code;
+export const nameOf = (code: string) => SHORT[code] ?? usual.of(code) ?? code;
+export const COUNTRY_NAMES = CODES.map(nameOf);
 
-const COUNTRY = new Map<string, string>();
+export const COUNTRY = new Map<string, string>();
 for (const code of CODES) {
   for (const each of [nameOf(code).toLowerCase(), ...(ALSO[code]?.split('|') ?? [])])
     COUNTRY.set(each, code);
 }
-const STATE = new Map<string, string>();
+export const STATE = new Map<string, string>();
 for (const [code, all] of Object.entries(STATES)) {
   for (const each of all.split(' ')) {
     const [name = '', short] = each.split(':');
@@ -133,7 +134,7 @@ for (const [code, all] of Object.entries(STATES)) {
     if (short) STATE.set(short, code);
   }
 }
-const CITY = new Map<string, { name: string; code: string }>();
+export const CITY = new Map<string, { name: string; code: string }>();
 for (const [code, all] of Object.entries(CITIES)) {
   for (const each of all.split(';')) {
     const [name = '', ...others] = each.split('=');
