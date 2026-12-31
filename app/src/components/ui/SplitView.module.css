@@ -23,7 +23,8 @@
   border-radius: var(--r-xl);
   background: var(--surface);
   box-shadow: var(--shadow-card);
-  overflow: hidden;
+  /* Cut at the round corners, and no box that scrolls: the foot then holds to the window. */
+  overflow: clip;
 }
 .side,
 .pane,
@@ -97,6 +98,14 @@
   .split:has(> .toolbar) {
     gap: 12px;
     height: auto;
+  }
+  /* Before the page has moved, the end of the parts is below the window: what to do is not. */
+  .foot {
+    position: sticky;
+    z-index: 2;
+    bottom: 0;
+    border-radius: 0 0 var(--r-xl);
+    background: var(--surface);
   }
   .split:has(> .toolbar) > .panes {
     flex: none;

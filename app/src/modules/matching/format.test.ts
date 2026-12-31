@@ -64,8 +64,8 @@ describe('filtersToQuery', () => {
         view: 'outside',
         sort: 'newest',
         search: 'pay & co',
-        city: 'Delhi NCR',
-        remoteOnly: true,
+        cities: ['Delhi NCR', 'Pune'],
+        isRemote: true,
         fundingStage: 'Series A',
         companySize: '51-200',
         industry: 'Fintech',
@@ -73,7 +73,7 @@ describe('filtersToQuery', () => {
         page: 3,
       }),
     ).toBe(
-      '?view=outside&sort=newest&q=pay+%26+co&city=Delhi+NCR&remote=1&stage=Series+A&size=51-200&industry=Fintech&posted=7&page=3',
+      '?view=outside&sort=newest&q=pay+%26+co&city=Delhi+NCR&city=Pune&remote=1&stage=Series+A&size=51-200&industry=Fintech&posted=7&page=3',
     );
   });
   it('lets one part be changed', () => {

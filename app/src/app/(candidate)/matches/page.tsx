@@ -24,7 +24,6 @@ import {
   listMatches,
   parseMatchFilters,
   setFilters,
-  withoutFacet,
   type MatchFilters,
   type MatchListItem,
   type SetFilter,
@@ -276,7 +275,7 @@ export default async function MatchesPage({
         />
         <JobsToolbar
           filters={filters}
-          viewCounts={list.counts}
+          viewCounts={list.found}
           counts={countFacets(facts, filters, now)}
           isOn={isOn}
           total={list.total}
@@ -589,8 +588,8 @@ function NothingToShow({
           <div className={styles.offs}>
             {offs.map((each) => (
               <ButtonLink
-                key={each.facet}
-                href={`/matches${filtersToQuery(filters, withoutFacet(each.facet))}`}
+                key={each.key}
+                href={`/matches${filtersToQuery(filters, each.off)}`}
                 scroll={false}
               >
                 Remove {each.label}: {each.without} {each.without === 1 ? 'job' : 'jobs'}

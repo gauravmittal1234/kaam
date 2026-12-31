@@ -2,64 +2,65 @@ import { DEFAULT_FILTERS, POSTED_WITHIN_DAYS, type FilterFacts, type MatchFilter
 
 /** How many jobs each choice in the filters would leave. Plain sums over what was read once. */
 
-export const FACETS = [
-  'city',
-  'remoteOnly',
+const FACETS = [
+  'place',
   'engagement',
   'industry',
   'fundingStage',
   'companySize',
   'postedWithinDays',
 ] as const;
-export type Facet = (typeof FACETS)[number];
+type Facet = (typeof FACETS)[number];
+/** The choices of a place are counted apart: any one of them will do. */
+const COUNTED = [
+  'cities',
+  'isRemote',
+  'engagement',
+  'industry',
+  'fundingStage',
+  'companySize',
+  'postedWithinDays',
+] as const;
 
-type Tests = {
-  [Key in Facet]: (role: FilterFacts, value: MatchFilters[Key], now: Date) => boolean;
-};
-const TESTS: Tests = {
-  city: (role, value) => value === null || role.cities.includes(value),
-  remoteOnly: (role, value) => !value || role.isRemote,
-  engagement: (role, value) => value === null || role.engagement === value,
-  industry: (role, value) => value === null || role.industry === value,
-  fundingStage: (role, value) => value === null || role.fundingStage === value,
-  companySize: (role, value) => value === null || role.companySize === value,
-  postedWithinDays: (role, value, now) =>
-    value === null ||
-    (role.postedAt !== null && now.getTime() - role.postedAt.getTime() <= value * 86_400_000),
+const isWithin = (role: FilterFacts, days: number, now: Date) =>
+  role.postedAt !== null && now.getTime() - role.postedAt.getTime() <= days * 86_400_000;
+const isOne = (value: string | null, wanted: string | null) => wanted === null || value === wanted;
+const TESTS: Record<Facet, (role: FilterFacts, filters: MatchFilters, now: Date) => boolean> = {
+  place: (role, { cities, isRemote }) =>
+    (cities.length === 0 && !isRemote) ||
+    (isRemote && role.isRemote) ||
+    role.cities.some((city) => cities.includes(city)),
+  engagement: (role, filters) => isOne(role.engagement, filters.engagement),
+  industry: (role, filters) => isOne(role.industry, filters.industry),
+  fundingStage: (role, filters) => isOne(role.fundingStage, filters.fundingStage),
+  companySize: (role, filters) => isOne(role.companySize, filters.companySize),
+  postedWithinDays: (role, { postedWithinDays: days }, now) =>
+    days === null || isWithin(role, days, now),
 };
 const passes = (role: FilterFacts, filters: MatchFilters, now: Date, except?: Facet) =>
-  FACETS.every(
-    (facet) =>
-      facet === except ||
-      (TESTS[facet] as (role: FilterFacts, value: unknown, now: Date) => boolean)(
-        role,
-        filters[facet],
-        now,
-      ),
-  );
+  FACETS.every((facet) => facet === except || TESTS[facet](role, filters, now));
 
-/** For each facet, each choice and how many jobs it leaves with the other filters kept. */
-export type FacetCounts = Record<Facet, Record<string, number>>;
+/** For each group, each choice and how many jobs it leaves with the other filters kept. */
+export type FacetCounts = Record<(typeof COUNTED)[number], Record<string, number>>;
 
 export function countFacets(roles: FilterFacts[], filters: MatchFilters, now: Date): FacetCounts {
-  const counts = Object.fromEntries(FACETS.map((facet) => [facet, {}])) as FacetCounts;
-  for (const facet of FACETS) {
-    const here = counts[facet];
-    const add = (value: string) => {
-      here[value] = (here[value] ?? 0) + 1;
-    };
-    for (const role of roles) {
+  const counts = Object.fromEntries(COUNTED.map((key) => [key, {}])) as FacetCounts;
+  const add = (key: keyof FacetCounts, value: string) => {
+    counts[key][value] = (counts[key][value] ?? 0) + 1;
+  };
+  for (const role of roles) {
+    for (const facet of FACETS) {
       if (!passes(role, filters, now, facet)) continue;
-      if (facet === 'city') role.cities.forEach(add);
-      else if (facet === 'remoteOnly') {
-        if (role.isRemote) add('true');
+      if (facet === 'place') {
+        for (const city of role.cities) add('cities', city);
+        if (role.isRemote) add('isRemote', 'true');
       } else if (facet === 'postedWithinDays') {
         for (const days of POSTED_WITHIN_DAYS) {
-          if (TESTS.postedWithinDays(role, days, now)) add(String(days));
+          if (isWithin(role, days, now)) add(facet, String(days));
         }
       } else {
         const value = role[facet];
-        if (value) add(value);
+        if (value) add(facet, value);
       }
     }
   }
@@ -67,10 +68,12 @@ export function countFacets(roles: FilterFacts[], filters: MatchFilters, now: Da
 }
 
 export interface SetFilter {
-  facet: Facet;
+  key: string;
   label: string;
   /** How many jobs there would be without this one. */
   without: number;
+  /** What takes it off. */
+  off: Partial<MatchFilters>;
 }
 
 const DAYS = (days: number) => `Last ${days} days`;
@@ -82,30 +85,25 @@ export function setFilters(
   now: Date,
   engagementLabel: Record<string, string>,
 ): SetFilter[] {
-  const label: Record<Facet, string | null> = {
-    city: filters.city,
-    remoteOnly: filters.remoteOnly ? 'Remote' : null,
-    engagement: filters.engagement ? (engagementLabel[filters.engagement] ?? null) : null,
-    industry: filters.industry,
-    fundingStage: filters.fundingStage,
-    companySize: filters.companySize ? `${filters.companySize} people` : null,
-    postedWithinDays: filters.postedWithinDays ? DAYS(filters.postedWithinDays) : null,
+  const on: { key: string; label: string; off: Partial<MatchFilters> }[] = [
+    ...filters.cities.map((city) => ({
+      key: `city:${city}`,
+      label: city,
+      off: { cities: filters.cities.filter((each) => each !== city) },
+    })),
+    ...(filters.isRemote ? [{ key: 'remote', label: 'Remote', off: { isRemote: false } }] : []),
+  ];
+  const add = (key: Exclude<Facet, 'place'>, label: string | null | undefined) => {
+    if (label) on.push({ key, label, off: { [key]: DEFAULT_FILTERS[key] } });
   };
-  return FACETS.flatMap((facet) =>
-    label[facet] === null
-      ? []
-      : [
-          {
-            facet,
-            label: label[facet],
-            without: roles.filter((role) => passes(role, filters, now, facet)).length,
-          },
-        ],
-  );
+  add('engagement', filters.engagement && engagementLabel[filters.engagement]);
+  add('industry', filters.industry);
+  add('fundingStage', filters.fundingStage);
+  add('companySize', filters.companySize && `${filters.companySize} people`);
+  add('postedWithinDays', filters.postedWithinDays ? DAYS(filters.postedWithinDays) : null);
+  return on.map((each) => ({
+    ...each,
+    without: roles.filter((role) => passes(role, { ...filters, ...each.off }, now)).length,
+    off: { ...each.off, page: 1 },
+  }));
 }
-
-/** The filters with one of them taken off. */
-export const withoutFacet = (facet: Facet): Partial<MatchFilters> => ({
-  [facet]: DEFAULT_FILTERS[facet],
-  page: 1,
-});

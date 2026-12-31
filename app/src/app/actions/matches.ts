@@ -49,7 +49,8 @@ export async function countMatchesAction(
   return asCandidate('matches.count_failed', async (user) => {
     const asked = z.string().max(2000).safeParse(query);
     if (!asked.success) throw errors.validation('Check the filters, and try again.');
-    const raw = Object.fromEntries(new URLSearchParams(asked.data));
+    const named = new URLSearchParams(asked.data);
+    const raw = Object.fromEntries([...named.keys()].map((key) => [key, named.getAll(key)]));
     const filters = parseMatchFilters(raw);
     const now = new Date();
     const leaveOut = await listAppliedRoleIds(user.id);

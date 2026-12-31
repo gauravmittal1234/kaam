@@ -17,8 +17,8 @@ export interface Narrowing {
   words: string;
   /** At least this many years, by the dates on the resume they sent. */
   minYears: number | null;
-  /** In lower case. Only people who shared it can match. */
-  city: string | null;
+  /** In lower case, any of them. Only people who shared it can match. */
+  cities: string[];
   /** At most this many days, of those who shared it. */
   maxNotice: number | null;
   /**
@@ -32,7 +32,7 @@ export const NOT_NARROWED: Narrowing = {
   sort: 'waiting',
   words: '',
   minYears: null,
-  city: null,
+  cities: [],
   maxNotice: null,
   answer: null,
 };
@@ -58,31 +58,52 @@ function answerFrom(raw: string | undefined): Narrowing['answer'] {
   return questionId && value ? { questionId: Number(questionId), value } : null;
 }
 
-export function narrowingFrom(query: Record<string, string | undefined>, words = ''): Narrowing {
+/** As an address is read: a name may stand in it more than once. */
+export type Query = Record<string, string | string[] | undefined>;
+const allOf = (value: string | string[] | undefined) =>
+  value === undefined ? [] : Array.isArray(value) ? value : [value];
+
+/** The pairs of `narrowingQuery` as an address is read. */
+export function byName(pairs: [name: string, value: string][]): Query {
+  const query: Record<string, string[]> = {};
+  for (const [name, value] of pairs) (query[name] ??= []).push(value);
+  return query;
+}
+
+export function narrowingFrom(query: Query, words = ''): Narrowing {
+  const one = (key: string) => allOf(query[key])[0];
+  const cities = allOf(query.city).map((city) => city.trim().toLowerCase().slice(0, 80));
   return {
-    sort: APPLICANT_SORTS.find((sort) => sort === query.sort) ?? 'waiting',
+    sort: APPLICANT_SORTS.find((sort) => sort === one('sort')) ?? 'waiting',
     words: searchWords(words),
-    minYears: whole(query.years, 60) || null,
-    city: query.city?.trim().toLowerCase().slice(0, 80) || null,
-    maxNotice: whole(query.notice, 365),
-    answer: answerFrom(query.answer),
+    minYears: whole(one('years'), 60) || null,
+    cities: [...new Set(cities.filter(Boolean))].slice(0, 12),
+    maxNotice: whole(one('notice'), 365),
+    answer: answerFrom(one('answer')),
   };
 }
 
 /** The part of the address that holds it: never the words, and nothing for what is as usual. */
-export function narrowingQuery({ sort, minYears, city, maxNotice, answer }: Narrowing) {
-  return Object.entries({
-    years: minYears === null ? '' : String(minYears),
-    city: city ?? '',
-    notice: maxNotice === null ? '' : String(maxNotice),
-    answer: answer ? `${answer.questionId}.${answer.value}` : '',
-    sort: sort === 'waiting' ? '' : sort,
-  }).filter(([, value]) => value !== '');
+export function narrowingQuery({
+  sort,
+  minYears,
+  cities,
+  maxNotice,
+  answer,
+}: Narrowing): [name: string, value: string][] {
+  const all: [string, string][] = [
+    ['years', minYears === null ? '' : String(minYears)],
+    ...cities.map((city): [string, string] => ['city', city]),
+    ['notice', maxNotice === null ? '' : String(maxNotice)],
+    ['answer', answer ? `${answer.questionId}.${answer.value}` : ''],
+    ['sort', sort === 'waiting' ? '' : sort],
+  ];
+  return all.filter(([, value]) => value !== '');
 }
 
 /** Somebody may be left out. An order leaves out nobody. */
-export const isNarrowed = ({ words, minYears, city, maxNotice, answer }: Narrowing) =>
-  words !== '' || minYears !== null || city !== null || maxNotice !== null || answer !== null;
+export const isNarrowed = ({ words, minYears, cities, maxNotice, answer }: Narrowing) =>
+  words !== '' || minYears !== null || cities.length > 0 || maxNotice !== null || answer !== null;
 
 interface Person {
   background: { years: number | null };
@@ -117,9 +138,9 @@ export function answersFit(
 }
 
 /** Everything but the words, which the database looks for, and the answers. */
-export const fits = (person: Person, { minYears, city, maxNotice }: Narrowing): boolean =>
+export const fits = (person: Person, { minYears, cities, maxNotice }: Narrowing): boolean =>
   (minYears === null || (person.background.years ?? -1) >= minYears) &&
-  (city === null || person.shared.city?.toLowerCase() === city) &&
+  (cities.length === 0 || cities.includes(person.shared.city?.toLowerCase() ?? '')) &&
   (maxNotice === null ||
     (person.shared.noticeDays !== null && person.shared.noticeDays <= maxNotice));
 

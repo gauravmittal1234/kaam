@@ -504,10 +504,16 @@ function ApplicantPane({
               className={`${styles.next} ${move.action ? phone.wide : ''}`}
               data-yours={move.isYours || undefined}
             >
-              {move.text}
-              {move.action && 'stage' in move.action ? (
-                <span className={phone.wide}>{toldBy(move.action.label, move.action.stage)}</span>
-              ) : null}
+              <b className={phone.wide}>{candidateName}</b>
+              <span>
+                {move.text}
+                {move.action && 'stage' in move.action ? (
+                  <span className={phone.wide}>
+                    {' '}
+                    {toldBy(move.action.label, move.action.stage)}
+                  </span>
+                ) : null}
+              </span>
             </p>
             <div className={styles.actions} data-tip="applicant-answer">
               {move.action ? (

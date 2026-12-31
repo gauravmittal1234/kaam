@@ -105,8 +105,8 @@ export function filtersToQuery(filters: MatchFilters, change: Partial<MatchFilte
   if (next.view !== DEFAULT_FILTERS.view) query.set('view', next.view);
   if (next.sort !== DEFAULT_FILTERS.sort) query.set('sort', next.sort);
   if (next.search) query.set('q', next.search);
-  if (next.city) query.set('city', next.city);
-  if (next.remoteOnly) query.set('remote', '1');
+  for (const city of next.cities) query.append('city', city);
+  if (next.isRemote) query.set('remote', '1');
   if (next.engagement) query.set('work', next.engagement);
   if (next.fundingStage) query.set('stage', next.fundingStage);
   if (next.companySize) query.set('size', next.companySize);

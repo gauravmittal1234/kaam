@@ -29,6 +29,12 @@ export interface FilterGroup {
   rankOf?: (value: string) => number;
   /** The heading a choice stands under, such as the country of a city. */
   sectionOf?: (value: string) => string | undefined;
+  /** Of a part that `isPlaces`: which kind of place these are. */
+  place?: 'home' | 'everywhere' | 'country' | 'city';
+  /** The country that stands first and open. */
+  usualPlace?: string;
+  /** Other names a choice is found by: "bangalore" for Bengaluru. */
+  wordsOf?: (value: string) => string;
   /** No numbers beside the choices: an order leaves nobody out. */
   hasNoCounts?: boolean;
 }
@@ -40,6 +46,8 @@ export interface FilterPart {
   note?: string;
   /** One field that finds in all the groups at once, with what it says inside. */
   find?: string;
+  /** One list of places: countries that open to their cities. */
+  isPlaces?: boolean;
   /** Only among all the filters. */
   isTucked?: boolean;
 }
@@ -101,3 +109,9 @@ export function offeredIn(
           rank(a.value) - rank(b.value) || b.count - a.count || a.label.localeCompare(b.label),
       );
 }
+
+/** The few most common first, as the counts order them, and the rest by name. */
+export const commonFirst = <Option extends FilterOption>(options: Option[], first: number) => [
+  ...options.slice(0, first),
+  ...options.slice(first).sort((a, b) => a.label.localeCompare(b.label)),
+];

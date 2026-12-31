@@ -4,12 +4,15 @@ import { DeckHead } from './Deck';
 import { Icon, type IconName } from './Icon';
 import { PageHeader } from './Page';
 import { TabRow } from './TabRow';
+import phone from './phone.module.css';
 import styles from './PageDeck.module.css';
 
 export interface DeckPlace {
   value: string;
   href: string;
   label: string;
+  /** On a phone, where the whole of it has no room. */
+  short?: string;
   icon: IconName;
 }
 
@@ -51,7 +54,14 @@ export function PageDeck({
             aria-current={place.value === current ? 'page' : undefined}
           >
             <Icon name={place.icon} size="sm" />
-            {place.label}
+            {place.short ? (
+              <>
+                <b className={phone.wide}>{place.label}</b>
+                <b className={phone.phone}>{place.short}</b>
+              </>
+            ) : (
+              place.label
+            )}
           </Link>
         ))}
       </TabRow>

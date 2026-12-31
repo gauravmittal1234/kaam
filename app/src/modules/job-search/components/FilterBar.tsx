@@ -28,6 +28,7 @@ import {
   type JobFilters,
   type JobSort,
 } from '../filters';
+import { otherNamesOf } from '@/modules/roles/place-names';
 import type { Counts } from '../search';
 
 /** Choices whose names or order the counts do not give. */
@@ -41,7 +42,11 @@ export interface Choices {
 /** The filters of the address as choices by group. The groups are named as they are counted. */
 const toPicked = (filters: JobFilters): Picked => ({
   ...Object.fromEntries(MANY.map((key) => [key, filters[key]])),
-  where: [filters.isWorld ? 'all' : 'near'],
+  // A place asked for by name is looked for wherever it is: "everywhere" adds nothing to it.
+  where:
+    filters.isWorld && filters.city.length + filters.country.length === 0 && !filters.isRemote
+      ? ['all']
+      : [],
   remote: filters.isRemote ? ['1'] : [],
   isPayStated: filters.isPayStated ? ['stated'] : [],
   payFrom: filters.payFrom === null ? [] : [String(filters.payFrom)],
@@ -106,33 +111,42 @@ const indiaFirst = (country: string) => (country === 'India' ? 0 : 1);
 const partsOf = ({ companies, levels, stages, sizes }: Choices): FilterPart[] => [
   {
     name: 'Place',
-    find: 'Find a country or a city',
+    find: 'Find a city or a country',
+    note: 'With no place chosen: India and remote jobs.',
+    isPlaces: true,
     groups: [
       {
-        key: 'where',
-        legend: 'How far to look',
-        kind: 'one',
-        usual: ['near'],
-        isFixed: true,
-        options: [
-          { value: 'near', label: 'India or remote' },
-          { value: 'all', label: 'Everywhere' },
-        ],
-      },
-      {
         key: 'remote',
+        place: 'home',
         legend: 'From home',
         kind: 'many',
         options: [{ value: '1', label: 'Remote' }],
       },
-      { key: 'country', legend: 'Country', kind: 'many', rankOf: indiaFirst },
+      {
+        key: 'where',
+        place: 'everywhere',
+        legend: 'Everywhere',
+        kind: 'many',
+        options: [{ value: 'all', label: 'Every country', short: 'Every country' }],
+      },
+      {
+        key: 'country',
+        place: 'country',
+        legend: 'Country',
+        kind: 'many',
+        usualPlace: 'India',
+        rankOf: indiaFirst,
+        wordsOf: otherNamesOf,
+      },
       {
         key: 'city',
+        place: 'city',
         legend: 'City',
         kind: 'many',
         nameOf: (city) => city.replace(/, [^,]+$/, ''),
         sectionOf: countryOf,
         rankOf: (city) => indiaFirst(countryOf(city)),
+        wordsOf: otherNamesOf,
       },
     ],
   },

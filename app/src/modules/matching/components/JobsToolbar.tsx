@@ -7,11 +7,11 @@ import { countMatchesAction } from '@/app/actions/matches';
 import { reach } from '@/components/forms';
 import {
   ChipLink,
+  ChoiceChips,
   DeckRow,
   Field,
   FilterRow,
   Icon,
-  Segmented,
   Sideways,
   SortPill,
   type FilterGroup,
@@ -21,7 +21,8 @@ import {
 } from '@/components/ui';
 import phone from '@/components/ui/phone.module.css';
 import { ENGAGEMENT_LABEL, ENGAGEMENTS } from '@/lib/engagement';
-import { withoutFacet, type FacetCounts, type SetFilter } from '../facets';
+import { type FacetCounts, type SetFilter } from '../facets';
+import { otherNamesOf } from '@/modules/roles/place-names';
 import { filtersToQuery } from '../format';
 import {
   DEFAULT_FILTERS,
@@ -67,17 +68,19 @@ const SORT: FilterGroup = {
   ],
 };
 /** Everything the filters hold, by the name it is counted under. */
-const ONE_OF = ['city', 'engagement', 'industry', 'fundingStage', 'companySize'] as const;
+const ONE_OF = ['engagement', 'industry', 'fundingStage', 'companySize'] as const;
 const toPicked = (filters: MatchFilters): Picked => ({
   ...Object.fromEntries(ONE_OF.map((key) => [key, filters[key] === null ? [] : [filters[key]]])),
-  remoteOnly: filters.remoteOnly ? ['true'] : [],
+  cities: filters.cities,
+  isRemote: filters.isRemote ? ['true'] : [],
   postedWithinDays: filters.postedWithinDays === null ? [] : [String(filters.postedWithinDays)],
   sort: [filters.sort],
 });
 const fromPicked = (picked: Picked, filters: MatchFilters): MatchFilters => ({
   ...filters,
   ...Object.fromEntries(ONE_OF.map((key) => [key, picked[key]?.[0] ?? null])),
-  remoteOnly: Boolean(picked.remoteOnly?.length),
+  cities: picked.cities ?? [],
+  isRemote: Boolean(picked.isRemote?.length),
   postedWithinDays: picked.postedWithinDays?.[0] ? Number(picked.postedWithinDays[0]) : null,
   sort: picked.sort?.[0] === 'newest' ? 'newest' : 'best',
   page: 1,
@@ -87,16 +90,19 @@ const plain = (values: readonly string[]) => values.map((value) => ({ value, lab
 const partsOf = (choices: FilterChoices): FilterPart[] => [
   {
     // Where they want to work is up in the head. This only leaves out what the list has.
-    name: 'Only from one place',
-    isTucked: true,
+    name: 'Place',
+    find: 'Find a city',
+    note: 'Only narrows this list. What you look for stays as it is.',
+    isPlaces: true,
     groups: [
       {
-        key: 'remoteOnly',
+        key: 'isRemote',
+        place: 'home',
         legend: 'From home',
         kind: 'many',
-        options: [{ value: 'true', label: 'Remote only', short: 'Remote' }],
+        options: [{ value: 'true', label: 'Remote' }],
       },
-      { key: 'city', legend: 'City', kind: 'one', any: 'Any city' },
+      { key: 'cities', place: 'city', legend: 'City', kind: 'many', wordsOf: otherNamesOf },
     ],
   },
   {
@@ -169,6 +175,7 @@ export function JobsToolbar({
   choices,
 }: {
   filters: MatchFilters;
+  /** How many each of the four has, with the filters that are on. */
   viewCounts: Record<MatchView, number>;
   /** How many jobs each choice would leave. */
   counts: FacetCounts;
@@ -195,7 +202,6 @@ export function JobsToolbar({
   const clear = `/matches${filtersToQuery({ ...DEFAULT_FILTERS, view: filters.view })}`;
   const isSorted = filters.sort !== DEFAULT_FILTERS.sort;
   const setCount = isOn.length + (isSorted ? 1 : 0);
-  const isNarrowed = isOn.length > 0 || filters.search !== '';
   const filtering: Filtering = {
     picked: toPicked(shown),
     counts,
@@ -220,24 +226,20 @@ export function JobsToolbar({
           {MATCH_VIEWS.map((view) => (
             <option key={view} value={view}>
               {VIEW_ON_PHONE[view]}
-              {isNarrowed
-                ? view === filters.view
-                  ? ` (${total.toLocaleString('en-IN')})`
-                  : ''
-                : ` (${viewCounts[view].toLocaleString('en-IN')})`}
+              {` (${viewCounts[view].toLocaleString('en-IN')})`}
             </option>
           ))}
         </select>
         <Icon name="down" size="sm" />
       </label>
-      <Segmented
+      <ChoiceChips
+        className={styles.views}
         label="Which matches to show"
         current={filters.view}
         options={MATCH_VIEWS.map((view) => ({
           value: view,
           label: VIEW_LABEL[view],
-          // With a filter or a search on, only this list was counted with it.
-          count: isNarrowed ? (view === filters.view ? total : undefined) : viewCounts[view],
+          count: viewCounts[view],
           href: `/matches${filtersToQuery(filters, { view, page: 1 })}`,
         }))}
       />
@@ -258,9 +260,9 @@ export function JobsToolbar({
             ) : null}
             {isOn.map((each) => (
               <On
-                key={each.facet}
+                key={each.key}
                 label={each.label}
-                href={`/matches${filtersToQuery(filters, withoutFacet(each.facet))}`}
+                href={`/matches${filtersToQuery(filters, each.off)}`}
               />
             ))}
             <li>

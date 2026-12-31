@@ -367,7 +367,10 @@ export const TOOLS: Tool[] = [
       view: z.enum(['fits', 'saved', 'outside']).default('fits'),
       search: z.string().max(80).default('').describe('Words in the job title or company name.'),
       city: z.string().max(60).optional().describe('An Indian city, such as Bengaluru.'),
-      remote_only: z.boolean().default(false),
+      remote_only: z
+        .boolean()
+        .default(false)
+        .describe('Remote jobs. With a city too: jobs in that city, and remote ones.'),
       sort: z.enum(['best', 'newest']).default('best'),
       page,
     },

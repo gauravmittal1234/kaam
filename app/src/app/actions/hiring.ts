@@ -15,6 +15,7 @@ import {
   listApplicants,
   markHiringThreadSeen,
   moveStage,
+  byName,
   narrowingFrom,
   postRole,
   requestWorkEmailCode,
@@ -158,7 +159,7 @@ export async function leaveCompanyAction(): Promise<ActionResult> {
 const countSchema = z.object({
   roleId: z.number().int().positive().max(2_147_483_647).nullable(),
   stage: z.enum(APPLICATION_STAGES).nullable(),
-  narrowing: z.record(z.string().max(20), z.string().max(80)),
+  narrowing: z.array(z.tuple([z.string().max(20), z.string().max(80)])).max(20),
 });
 
 /** How many of the company's own applicants these filters would show, before they are applied. */
@@ -170,7 +171,7 @@ export async function countApplicantsAction(
     const { items } = await listApplicants(actor, {
       roleId: roleId ?? undefined,
       stage: stage ?? undefined,
-      narrowing: narrowingFrom(narrowing, await readApplicantSearch()),
+      narrowing: narrowingFrom(byName(narrowing), await readApplicantSearch()),
     });
     return { total: items.length };
   });

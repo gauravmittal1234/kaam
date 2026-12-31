@@ -160,10 +160,26 @@
   font-weight: 600;
   color: var(--ink);
 }
-.next > span {
+.next > b {
   display: block;
-  font: var(--t-meta);
-  color: var(--mute);
+  font: var(--t-label);
+  color: var(--ink);
+}
+@media (min-width: 961px) {
+  /* Who it is about, and one line on what comes next: the bar is low, and always there. */
+  .next,
+  .next[data-yours] {
+    font: var(--t-meta);
+    color: var(--ink2);
+  }
+  .next > :is(b, span) {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .next > span {
+    display: block;
+  }
 }
 .actions {
   flex: none;
