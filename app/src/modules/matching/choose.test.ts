@@ -54,6 +54,9 @@ beforeAll(async () => {
   );
   await query("UPDATE companies SET updated_at = now() - interval '1 day'");
   await readNewPostings();
+  // As a live database does by itself. Without it the tables may still count as empty, from the
+  // test before, and every query here takes a second.
+  await query('ANALYZE');
 });
 afterAll(() => closeDb());
 
