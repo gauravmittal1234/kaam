@@ -24,18 +24,31 @@ import { Thread, type ThreadEvent } from './parts';
 
 // --- conversations --------------------------------------------------------------------------
 
+/** A talk with somebody the team invited. It is read where their invitation is. */
+export interface InvitedTalk {
+  invitationId: number;
+  candidateName: string;
+  roleTitle: string;
+  lastBody: string;
+  lastAt: Date;
+  isLastMine: boolean;
+  unread: number;
+}
+
 export function MessagesView({
   conversations,
+  invited = [],
   open,
   hasRole = true,
 }: {
   conversations: Conversation[];
+  invited?: InvitedTalk[];
   /** Without one there are no applicants to open. */
   hasRole?: boolean;
   /** The conversation being read, if one was chosen. */
   open: ApplicationDetail | null;
 }) {
-  if (conversations.length === 0 && !open) {
+  if (conversations.length === 0 && invited.length === 0 && !open) {
     return (
       <Stack>
         <PageHeader title="Messages" />
@@ -64,6 +77,15 @@ export function MessagesView({
   // Somebody nobody has written to yet is open: they are in the list too, on top.
   const isNew =
     open !== null && !conversations.some((item) => item.applicationId === open.applicationId);
+  // Unread ones first, then the newest, as the conversations already come.
+  const rows = [
+    ...conversations.map((item) => ({
+      at: item.lastAt,
+      unread: item.unread,
+      row: rowOf(item, open),
+    })),
+    ...invited.map((item) => ({ at: item.lastAt, unread: item.unread, row: invitedRow(item) })),
+  ].sort((a, b) => Number(b.unread > 0) - Number(a.unread > 0) || b.at.getTime() - a.at.getTime());
   return (
     <Inbox
       href="/hiring/messages"
@@ -83,22 +105,7 @@ export function MessagesView({
               isCurrent
             />
           ) : null}
-          {conversations.map((item) => (
-            <InboxRow
-              key={item.applicationId}
-              testId="conversation-row"
-              href={`/hiring/messages?application=${item.applicationId}`}
-              mark={<Avatar name={item.candidateName} size="lg" />}
-              name={item.candidateName}
-              about={item.roleTitle}
-              at={item.lastAt}
-              last={item.lastBody}
-              isLastMine={item.lastSide === 'hiring'}
-              unread={item.unread}
-              needsAnswer={item.needsAnswer}
-              isCurrent={open?.applicationId === item.applicationId}
-            />
-          ))}
+          {rows.map(({ row }) => row)}
         </InboxList>
       }
     >
@@ -109,7 +116,7 @@ export function MessagesView({
           art="messages"
           tall
           title={
-            conversations.some((item) => item.unread > 0)
+            rows.some((item) => item.unread > 0)
               ? 'You have something new to read'
               : 'Choose a conversation'
           }
@@ -120,6 +127,38 @@ export function MessagesView({
     </Inbox>
   );
 }
+
+const rowOf = (item: Conversation, open: ApplicationDetail | null) => (
+  <InboxRow
+    key={item.applicationId}
+    testId="conversation-row"
+    href={`/hiring/messages?application=${item.applicationId}`}
+    mark={<Avatar name={item.candidateName} size="lg" />}
+    name={item.candidateName}
+    about={item.roleTitle}
+    at={item.lastAt}
+    last={item.lastBody}
+    isLastMine={item.lastSide === 'hiring'}
+    unread={item.unread}
+    needsAnswer={item.needsAnswer}
+    isCurrent={open?.applicationId === item.applicationId}
+  />
+);
+const invitedRow = (item: InvitedTalk) => (
+  <InboxRow
+    key={`invited-${item.invitationId}`}
+    testId="invited-row"
+    href={`/hiring/people/invitations?open=${item.invitationId}`}
+    mark={<Avatar name={item.candidateName} size="lg" />}
+    name={item.candidateName}
+    about={`Invited · ${item.roleTitle}`}
+    at={item.lastAt}
+    last={item.lastBody}
+    isLastMine={item.isLastMine}
+    unread={item.unread}
+    isCurrent={false}
+  />
+);
 
 /** What happened besides the messages, as the company knows it. */
 function eventsOf(application: ApplicationDetail): ThreadEvent[] {

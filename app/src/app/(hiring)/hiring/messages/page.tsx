@@ -7,6 +7,7 @@ import {
   listCompanyRoles,
   listConversations,
 } from '@/modules/hiring';
+import { listSentInvitations } from '@/modules/people';
 import { CompanyOnHold, MessagesView, VerifyFirst } from '@/modules/hiring/components';
 
 export const metadata: Metadata = { title: 'Messages' };
@@ -26,8 +27,9 @@ export default async function HiringMessagesPage({
   const query = await searchParams;
   const applicationId = idOf(query.application);
   // Another company's application is the same as none: the list is shown with nothing open.
-  const [conversations, open] = await Promise.all([
+  const [conversations, sent, open] = await Promise.all([
     listConversations(actor),
+    listSentInvitations(actor),
     applicationId
       ? getApplication(actor, applicationId, { messagesBefore: idOf(query.messagesBefore) })
       : null,
@@ -39,7 +41,24 @@ export default async function HiringMessagesPage({
   return (
     <>
       {first ? <OpenNewest href={`/hiring/messages?application=${first.applicationId}`} /> : null}
-      <MessagesView conversations={conversations} open={open} hasRole={hasRole} />
+      <MessagesView
+        conversations={conversations}
+        invited={sent.flatMap(({ last, candidateName, ...item }) =>
+          item.status === 'accepted' && candidateName
+            ? [
+                {
+                  ...item,
+                  candidateName,
+                  lastBody: last.text,
+                  lastAt: last.at,
+                  isLastMine: last.isMine,
+                },
+              ]
+            : [],
+        )}
+        open={open}
+        hasRole={hasRole}
+      />
     </>
   );
 }
