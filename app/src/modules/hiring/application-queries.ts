@@ -1,8 +1,23 @@
-import { and, asc, desc, eq, gt, isNotNull, isNull, lt, ne, or, sql, type SQL } from 'drizzle-orm';
+import {
+  and,
+  asc,
+  desc,
+  eq,
+  gt,
+  isNotNull,
+  isNull,
+  lt,
+  lte,
+  ne,
+  or,
+  sql,
+  type SQL,
+} from 'drizzle-orm';
 import { getDb, type DbOrTx } from '@/lib/db';
 import { companies, interviews, offers, pitches, roles, users } from '@/lib/db/schema';
 import { COMPANY_IS_REVIEWED } from '@/modules/companies';
 import {
+  applicationAnswers,
   applicationEvents,
   applicationMessages,
   applicationNotes,
@@ -12,6 +27,15 @@ import {
   type MessageSide,
 } from './schema';
 import { hasWordStarting, hasWordStartingInText } from './word-start';
+import { workedOf } from './background';
+import {
+  NOT_NARROWED,
+  type Alike,
+  type AnswerCount,
+  type ApplicantSort,
+  type Asked,
+  type Narrowing,
+} from './narrow';
 import { ALL_STATES, needsOf, stateKey, type ApplicationState } from './next-move';
 import { MESSAGES_SHOWN, NOTES_SHOWN, ROLE_APPLICATIONS_SHOWN } from './types';
 
@@ -65,7 +89,13 @@ export async function insertApplication(
 ): Promise<{ id: number; created: boolean }> {
   const [row] = await tx
     .insert(applications)
-    .values({ ...values, stageChangedAt: now, createdAt: now, updatedAt: now })
+    .values({
+      ...values,
+      ...workedOf(values.resumeBody, now),
+      stageChangedAt: now,
+      createdAt: now,
+      updatedAt: now,
+    })
     .onConflictDoNothing()
     .returning({ id: applications.id });
   if (row) {
@@ -615,24 +645,108 @@ const UNREAD_FROM_CANDIDATE = sql<number>`(SELECT count(*)::int FROM application
   WHERE m.application_id = "applications"."id" AND m.sender_side = 'candidate'
     AND m.seen_at IS NULL)`;
 
+/** Full years of work as of this month, from what `workedOf` read. */
+const yearsWorked = (now: Date) => {
+  const read = applications.workedReadOn;
+  return sql<number | null>`((${applications.workedMonths} + CASE WHEN ${applications.isWorking}
+    THEN greatest(0, ${now.getUTCFullYear() * 12 + now.getUTCMonth()}::int
+      - (extract(year FROM ${read}) * 12 + extract(month FROM ${read}) - 1)::int) ELSE 0 END) / 12)`;
+};
+
+/** Read the resumes that came before the database kept their years. Once for each. */
+export async function readWorkedOf(companyId: number, now: Date): Promise<void> {
+  const AT_ONCE = 200;
+  for (;;) {
+    const rows = await getDb()
+      .select({ id: applications.id, resume: applications.resumeBody })
+      .from(applications)
+      .where(and(eq(applications.companyId, companyId), isNull(applications.workedReadOn)))
+      .orderBy(asc(applications.id))
+      .limit(AT_ONCE);
+    if (rows.length === 0) return;
+    const read = rows.map(({ id, resume }) => ({ id, ...workedOf(resume, now) }));
+    await getDb().execute(sql`UPDATE applications a
+      SET worked_months = r."workedMonths", is_working = r."isWorking",
+        worked_read_on = r."workedReadOn"
+      FROM jsonb_to_recordset(${JSON.stringify(read)}::jsonb)
+        AS r(id int, "workedMonths" int, "isWorking" boolean, "workedReadOn" date)
+      WHERE a.id = r.id`);
+    if (rows.length < AT_ONCE) return;
+  }
+}
+
+export interface ApplicantFilter {
+  roleId?: number;
+  stage?: ApplicationStage;
+  isWaiting?: boolean;
+  narrowing?: Narrowing;
+  /** What the role asks. An answer to any other question finds everybody. */
+  questions?: Asked[];
+  now: Date;
+}
+
+/** Answered this question so. */
+function hasAnswered({ id, kind, options }: Asked, value: string): SQL {
+  const isIt =
+    kind === 'number'
+      ? sql`CASE WHEN x.answer ~ '^[0-9]+([.][0-9]+)?$' THEN x.answer::numeric >= ${
+          /^\d+$/.test(value) ? value : '0'
+        }::numeric ELSE false END`
+      : sql`x.answer = ${kind === 'choice' ? (options[Number(value)] ?? '') : value}`;
+  return sql`EXISTS (SELECT 1 FROM application_answers x
+    WHERE x.application_id = "applications"."id" AND x.role_question_id = ${id} AND ${isIt})`;
+}
+
+/** Whoever fits. Nobody while the company is on hold or not reviewed yet. */
+function applicantsThat(
+  companyId: number,
+  { roleId, stage, isWaiting, narrowing = NOT_NARROWED, questions, now }: ApplicantFilter,
+) {
+  const { words, minYears, city, maxNotice, answer } = narrowing;
+  const question = answer && questions?.find(({ id }) => id === answer.questionId);
+  return and(
+    eq(applications.companyId, companyId),
+    COMPANY_IS_REVIEWED,
+    roleId ? eq(applications.roleId, roleId) : undefined,
+    stage ? eq(applications.stage, stage) : undefined,
+    isWaiting ? isIn(WAITING, now) : undefined,
+    minYears === null ? undefined : sql`${yearsWorked(now)} >= ${minYears}`,
+    city === null ? undefined : sql`lower(${applications.sharedCity}) = ${city}`,
+    maxNotice === null ? undefined : lte(applications.sharedNoticeDays, maxNotice),
+    question ? hasAnswered(question, answer.value) : undefined,
+    // Each word has to begin a word somewhere in what they sent.
+    ...words
+      .split(' ')
+      .filter(Boolean)
+      .map((word) =>
+        or(
+          ...[
+            applications.candidateName,
+            applications.caseStudyTitle,
+            applications.emailSubject,
+            applications.resumeBody,
+          ].map((column) => hasWordStartingInText(column, word)),
+        ),
+      ),
+  );
+}
+
+/** Whoever needs something first, unless another order is chosen. Then the newest first. */
+const applicantOrder = (sort: ApplicantSort, now: Date) => [
+  ...(sort === 'waiting' ? [desc(isIn(WAITING, now))] : []),
+  ...(sort === 'years' ? [sql`${yearsWorked(now)} DESC NULLS LAST`] : []),
+  desc(applications.createdAt),
+  desc(applications.id),
+];
+
 /**
- * Everyone who applied to a company, whoever needs something from it first. Nobody while the
- * company is on hold or not reviewed yet. Of the resume the lines under each job are left
- * out: the list needs what they do, where and since when.
+ * People who applied to a company, one page of those who fit. Of the resume the lines under each
+ * job are left out: the list needs what they do, where and since when.
  */
 export async function loadApplicants(
   companyId: number,
-  filter: {
-    roleId?: number;
-    stage?: ApplicationStage;
-    isWaiting?: boolean;
-    /** Each has to begin a word somewhere in what they sent: `isFound` says whether all do. */
-    words?: string[];
-    limit: number;
-    now: Date;
-  },
+  filter: ApplicantFilter & { limit: number; offset?: number },
 ) {
-  const isWaiting = isIn(WAITING, filter.now);
   return getDb()
     .select({
       applicationId: applications.id,
@@ -652,36 +766,61 @@ export async function loadApplicants(
       timesAskedNote: sql<string | null>`${askedForTimes('change_note')}`,
       interviewEndedAt: sql<Date | null>`(SELECT max(i.ends_at) ${ITS_INTERVIEWS}
         AND i.status = 'booked')`.mapWith(interviews.endsAt),
-      isFound: sql<boolean>`${
-        and(
-          ...(filter.words ?? []).map((word) =>
-            or(
-              ...[
-                applications.candidateName,
-                applications.caseStudyTitle,
-                applications.emailSubject,
-                applications.resumeBody,
-              ].map((column) => hasWordStartingInText(column, word)),
-            ),
-          ),
-        ) ?? sql`true`
-      }`,
       offerAnsweredAt: sql<Date | null>`${itsOffer(sql`o.answered_at`)}`.mapWith(offers.answeredAt),
     })
     .from(applications)
     .innerJoin(roles, eq(roles.id, applications.roleId))
     .innerJoin(companies, eq(companies.id, applications.companyId))
-    .where(
-      and(
-        eq(applications.companyId, companyId),
-        COMPANY_IS_REVIEWED,
-        filter.roleId ? eq(applications.roleId, filter.roleId) : undefined,
-        filter.stage ? eq(applications.stage, filter.stage) : undefined,
-        filter.isWaiting ? isWaiting : undefined,
-      ),
-    )
-    .orderBy(desc(isWaiting), desc(applications.createdAt), desc(applications.id))
-    .limit(filter.limit);
+    .where(applicantsThat(companyId, filter))
+    .orderBy(...applicantOrder(filter.narrowing?.sort ?? 'waiting', filter.now))
+    .limit(filter.limit)
+    .offset(filter.offset ?? 0);
+}
+
+/** How many fit, by stage. */
+export async function countApplicants(companyId: number, filter: ApplicantFilter) {
+  return getDb()
+    .select({ stage: applications.stage, count: sql<number>`count(*)::int` })
+    .from(applications)
+    .innerJoin(companies, eq(companies.id, applications.companyId))
+    .where(applicantsThat(companyId, filter))
+    .groupBy(applications.stage);
+}
+
+/** What the filters can offer, over everybody who applied to the role, or to any. */
+export async function loadApplicantChoices(
+  companyId: number,
+  { roleId, now }: { roleId?: number; now: Date },
+): Promise<{ people: Alike[]; answers: AnswerCount[] }> {
+  const where = applicantsThat(companyId, { roleId, now });
+  const [people, answers] = await Promise.all([
+    getDb()
+      .select({
+        years: yearsWorked(now),
+        city: applications.sharedCity,
+        noticeDays: applications.sharedNoticeDays,
+        count: sql<number>`count(*)::int`,
+      })
+      .from(applications)
+      .innerJoin(companies, eq(companies.id, applications.companyId))
+      .where(where)
+      .groupBy(sql`1`, sql`2`, sql`3`),
+    // Answers belong to one role's questions, so they are compared only inside one role.
+    roleId
+      ? getDb()
+          .select({
+            questionId: applicationAnswers.roleQuestionId,
+            answer: applicationAnswers.answer,
+            count: sql<number>`count(*)::int`,
+          })
+          .from(applications)
+          .innerJoin(companies, eq(companies.id, applications.companyId))
+          .innerJoin(applicationAnswers, eq(applicationAnswers.applicationId, applications.id))
+          .where(where)
+          .groupBy(sql`1`, sql`2`)
+      : [],
+  ]);
+  return { people, answers };
 }
 
 /**

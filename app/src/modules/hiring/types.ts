@@ -93,7 +93,7 @@ export const NOTES_SHOWN = 100;
 export const MESSAGES_SHOWN = 100;
 /** The newest this many are shown. The screen says so when a list is that long. */
 export const ROLE_APPLICATIONS_SHOWN = 500;
-/** Across every role: the ones that need the company come first, so they are never cut. */
+/** On one page of applicants. Those that need the company come first. */
 export const APPLICANTS_SHOWN = 500;
 export const CONVERSATIONS_SHOWN = 200;
 export const MESSAGE_LIMIT = 4000;

@@ -1,55 +1,27 @@
 import { describe, expect, it } from 'vitest';
 import {
-  answersFit,
   choicesFor,
-  fits,
-  inOrder,
   narrowingFrom,
   narrowingQuery,
   NOT_NARROWED,
+  type Alike,
   type Narrowing,
 } from './narrow';
 
-const person = (
-  name: string,
+const alike = (
   years: number | null,
   noticeDays: number | null,
   city: string | null,
-  day: number,
-) => ({
-  name,
-  background: { years },
-  shared: { noticeDays, city, isOpenToMove: false },
-  receivedAt: new Date(Date.UTC(2026, 11, day)),
-});
+  count = 1,
+): Alike => ({ years, noticeDays, city, count });
 const PEOPLE = [
-  person('waits', 3, 60, 'Pune', 10),
-  person('new', 8, 0, 'pune', 20),
-  person('silent', null, null, null, 15),
-  person('senior', 12, 30, 'Delhi', 5),
+  alike(3, 60, 'Pune'),
+  alike(8, 0, 'pune'),
+  alike(null, null, null),
+  alike(12, 30, 'Delhi'),
 ];
-const names = (change: Partial<Narrowing>) => {
-  const narrowing = { ...NOT_NARROWED, ...change };
-  return inOrder(
-    PEOPLE.filter((each) => fits(each, narrowing)),
-    narrowing.sort,
-  ).map((each) => each.name);
-};
 
 describe('narrowing the people who applied', () => {
-  it('finds only people whose resume or whose own words say it', () => {
-    expect(names({})).toEqual(['waits', 'new', 'silent', 'senior']);
-    expect(names({ minYears: 8 })).toEqual(['new', 'senior']);
-    expect(names({ city: 'pune' })).toEqual(['waits', 'new']);
-    expect(names({ maxNotice: 30 })).toEqual(['new', 'senior']);
-    expect(names({ maxNotice: 30, city: 'delhi' })).toEqual(['senior']);
-  });
-
-  it('orders by what was chosen, with unknown years last', () => {
-    expect(names({ sort: 'newest' })).toEqual(['new', 'silent', 'waits', 'senior']);
-    expect(names({ sort: 'years' })).toEqual(['senior', 'new', 'waits', 'silent']);
-  });
-
   it('offers only choices that tell these people apart', () => {
     const { years, cities, notice } = choicesFor(PEOPLE);
     expect(years.map((choice) => choice.value)).toEqual(['2', '4', '6', '8', '10']);
@@ -62,7 +34,7 @@ describe('narrowing the people who applied', () => {
       'Up to 30 days',
       'Up to 60 days',
     ]);
-    expect(choicesFor([person('one', 5, null, null, 1)])).toEqual({
+    expect(choicesFor([alike(5, null, null, 40)])).toEqual({
       years: [],
       cities: [],
       notice: [],
@@ -91,32 +63,27 @@ describe('narrowing the people who applied', () => {
     );
   });
 
-  it('finds by an answer, and never by words somebody wrote', () => {
+  it('offers answers to choose by, and never words somebody wrote', () => {
     const base = { options: [], prompt: 'Asked' };
     const days = { ...base, id: 1, kind: 'number' as const };
     const how = { ...base, id: 2, kind: 'choice' as const, options: ['Alone', 'Together'] };
     const why = { ...base, id: 3, kind: 'text' as const };
-    const given = (answers: [number, string][]) => ({
-      ...person('p', null, null, null, 1),
-      answers: answers.map(([questionId, answer]) => ({ questionId, answer })),
+    const given = (questionId: number, answer: string, count: number) => ({
+      questionId,
+      answer,
+      count,
     });
-    const quick = given([
-      [1, '10'],
-      [2, 'Together'],
-      [3, 'yes'],
+    const { answers } = choicesFor(
+      [alike(null, null, null, 9)],
+      [days, how, why],
+      [given(1, '10', 2), given(1, '3', 7), given(2, 'Together', 4), given(3, 'yes', 1)],
+    );
+    expect(
+      answers.map((each) => [each.questionId, each.choices.map((c) => [c.value, c.count])]),
+    ).toEqual([
+      [1, [['10', 2]]],
+      [2, [['1', 4]]],
     ]);
-    const slow = given([[1, '3']]);
-    const asked = (questionId: number, value: string) => ({ answer: { questionId, value } });
-    expect(answersFit(quick, [days, how], asked(1, '5'))).toBe(true);
-    expect(answersFit(slow, [days, how], asked(1, '5'))).toBe(false);
-    expect(answersFit(quick, [days, how], asked(2, '1'))).toBe(true);
-    // Somebody who did not answer is not found by an answer, and is found without one.
-    expect(answersFit(slow, [days, how], asked(2, '1'))).toBe(false);
-    expect(answersFit(slow, [days, how], { answer: null })).toBe(true);
-    // A question of another role, or one no longer asked, hides nobody.
-    expect(answersFit(slow, [days], asked(99, 'yes'))).toBe(true);
-    const { answers } = choicesFor([quick, slow], [days, how, why]);
-    expect(answers.map((each) => each.questionId)).toEqual([1, 2]);
     expect(narrowingFrom({ answer: '3.<script>' }, '').answer).toBeNull();
   });
 });

@@ -14,12 +14,15 @@ export interface ApplicantsPlace {
 export function applicantsHref(
   { roleId, stage, view, narrowing }: ApplicantsPlace,
   open?: number,
+  /** Kept only where it is said: any other choice begins at the first page. */
+  page = 1,
 ): string {
   const query = new URLSearchParams();
   if (roleId) query.set('role', String(roleId));
   if (stage && view === 'list') query.set('stage', stage);
   if (view === 'board') query.set('view', view);
   for (const [name, value] of narrowingQuery(narrowing)) query.set(name, value);
+  if (page > 1) query.set('page', String(page));
   if (open) query.set('open', String(open));
   return query.size > 0 ? `/hiring/applicants?${query}` : '/hiring/applicants';
 }

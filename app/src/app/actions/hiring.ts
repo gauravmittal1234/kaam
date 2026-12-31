@@ -13,7 +13,7 @@ import {
   confirmWorkEmailCode,
   findForCompany,
   leaveCompany,
-  listApplicants,
+  countApplicantsThat,
   markHiringThreadSeen,
   moveStage,
   narrowingFrom,
@@ -168,12 +168,12 @@ export async function countApplicantsAction(
 ): Promise<ActionResult<{ total: number }>> {
   return asVerifiedHiring('hiring.count_failed', async (actor) => {
     const { roleId, stage, narrowing } = parse(countSchema, asked, 'Check the filters.');
-    const { items } = await listApplicants(actor, {
+    const total = await countApplicantsThat(actor, {
       roleId: roleId ?? undefined,
       stage: stage ?? undefined,
       narrowing: narrowingFrom(narrowing, await readApplicantSearch()),
     });
-    return { total: items.length };
+    return { total };
   });
 }
 

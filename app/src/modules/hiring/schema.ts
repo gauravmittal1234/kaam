@@ -1,6 +1,7 @@
 import {
   boolean,
   char,
+  date,
   integer,
   jsonb,
   pgTable,
@@ -145,6 +146,10 @@ export const applications = pgTable('applications', {
   sharedNoticeDays: smallint('shared_notice_days'),
   sharedCity: varchar('shared_city', { length: 80 }),
   isOpenToMove: boolean('is_open_to_move').notNull().default(false),
+  // Read from the resume above, so that the database can compare years: `workedOf`.
+  workedMonths: smallint('worked_months'),
+  isWorking: boolean('is_working').notNull().default(false),
+  workedReadOn: date('worked_read_on', { mode: 'string' }),
   // Set when the team proposed an interview or made an offer: the candidate can then write.
   repliesOpenedAt: ts('replies_opened_at'),
   // The newest event the candidate has been shown: a later stage is news to them.

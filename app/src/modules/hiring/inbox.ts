@@ -1,18 +1,16 @@
 import type { HiringActor } from './access';
 import type { SharedFacts } from '@/lib/shared-facts';
 import { backgroundOf, type Background } from './background';
-import { countWaiting, loadApplicants, loadCompanyThreads } from './application-queries';
-import { loadAnswers, loadCompanyQuestions } from './questions';
 import {
-  answersFit,
-  choicesFor,
-  fits,
-  inOrder,
-  isNarrowed,
-  NOT_NARROWED,
-  type NarrowChoices,
-  type Narrowing,
-} from './narrow';
+  countApplicants,
+  countWaiting,
+  loadApplicantChoices,
+  loadApplicants,
+  loadCompanyThreads,
+  readWorkedOf,
+} from './application-queries';
+import { loadCompanyQuestions } from './questions';
+import { choicesFor, NOT_NARROWED, type NarrowChoices, type Narrowing } from './narrow';
 import { emptyStageCounts, APPLICANTS_SHOWN, CONVERSATIONS_SHOWN } from './types';
 import { listCompanyRoles, type CompanyRoleSummary } from './roles';
 import type { ApplicationSource, ApplicationStage, MessageSide } from './schema';
@@ -52,7 +50,12 @@ export interface Applicant {
 }
 
 export interface ApplicantList {
+  /** One page of them. */
   items: Applicant[];
+  /** How many there are on every page together, in the chosen stage. */
+  shown: number;
+  page: number;
+  pages: number;
   /**
    * By stage, of the people who fit the search and the filters, for the chosen role or for all
    * of them. Not narrowed by the chosen stage.
@@ -101,65 +104,77 @@ const toApplicant = (row: Row): Applicant => ({
   needs: needsWithTimes(row),
 });
 
-/** Everyone who applied to the caller's company, whoever needs something first. */
+interface ApplicantAsk {
+  roleId?: number;
+  stage?: ApplicationStage;
+  narrowing?: Narrowing;
+  /** From 1. One past the end is the last one. */
+  page?: number;
+}
+const inTotal = (counts: Record<ApplicationStage, number>) =>
+  Object.values(counts).reduce((sum, count) => sum + count, 0);
+
+/** Counts by stage of who fits, and what it takes to read them. Nobody who may not be read. */
+async function askFor(
+  actor: HiringActor,
+  { roleId, narrowing = NOT_NARROWED }: ApplicantAsk,
+  now: Date,
+) {
+  const counts = emptyStageCounts();
+  if (!(await mayReadApplicants(actor))) return { counts, questions: [], filter: null };
+  await readWorkedOf(actor.companyId, now);
+  // Answers belong to one role's questions, so they are compared only inside one role.
+  const questions = roleId ? await loadCompanyQuestions(actor.companyId, roleId) : [];
+  const filter = { roleId, narrowing, questions, now };
+  for (const { stage, count } of await countApplicants(actor.companyId, filter)) {
+    counts[stage] = count;
+  }
+  return { counts, questions, filter };
+}
+
+/** How many of them a search and filters find, in a stage or in all. */
+export async function countApplicantsThat(
+  actor: HiringActor,
+  asked: ApplicantAsk,
+  { now = new Date() }: { now?: Date } = {},
+): Promise<number> {
+  const { counts } = await askFor(actor, asked, now);
+  return asked.stage ? counts[asked.stage] : inTotal(counts);
+}
+
+/** Everyone who applied to the caller's company, whoever needs something first, by the page. */
 export async function listApplicants(
   actor: HiringActor,
-  filter: { roleId?: number; stage?: ApplicationStage; narrowing?: Narrowing } = {},
+  asked: ApplicantAsk = {},
   { now = new Date() }: { now?: Date } = {},
 ): Promise<ApplicantList> {
-  const { roleId, stage, narrowing = NOT_NARROWED } = filter;
-  const mayRead = await mayReadApplicants(actor);
-  const [rows, roles] = await Promise.all([
-    mayRead
+  const { roleId, stage } = asked;
+  const { counts, questions, filter } = await askFor(actor, asked, now);
+  const total = inTotal(counts);
+  const shown = stage ? counts[stage] : total;
+  const pages = Math.max(1, Math.ceil(shown / APPLICANTS_SHOWN));
+  const page = Math.min(Math.max(1, asked.page ?? 1), pages);
+  const [rows, offered, roles] = await Promise.all([
+    filter
       ? loadApplicants(actor.companyId, {
-          roleId,
-          words: narrowing.words.split(' ').filter(Boolean),
+          ...filter,
+          stage,
           limit: APPLICANTS_SHOWN,
-          now,
+          offset: (page - 1) * APPLICANTS_SHOWN,
         })
       : [],
+    filter ? loadApplicantChoices(actor.companyId, { roleId, now }) : { people: [], answers: [] },
     listCompanyRoles(actor),
   ]);
-  // Answers belong to one role's questions, so they are compared only inside one role.
-  const questions = mayRead && roleId ? await loadCompanyQuestions(actor.companyId, roleId) : [];
-  const answers =
-    questions.length > 0
-      ? await loadAnswers(
-          { companyId: actor.companyId },
-          rows.map((row) => row.applicationId),
-        )
-      : new Map<number, never[]>();
-  const people = rows.map((row) => ({
-    ...toApplicant(row),
-    isFound: row.isFound,
-    answers: answers.get(row.applicationId) ?? [],
-  }));
-  const found = inOrder(
-    people.filter(
-      (person) =>
-        person.isFound && fits(person, narrowing) && answersFit(person, questions, narrowing),
-    ),
-    narrowing.sort,
-  ).map(({ isFound: _isFound, answers: _answers, ...person }) => person);
-  const counts = emptyStageCounts();
-  const counted = roleId ? roles.filter((role) => role.roleId === roleId) : roles;
-  const everyone = counted.reduce((sum, role) => sum + role.total, 0);
-  if (isNarrowed(narrowing)) {
-    for (const person of found) counts[person.stage] += 1;
-  } else {
-    // From the roles: these are right also when there are more people than one list holds.
-    for (const role of counted) {
-      for (const each of Object.keys(counts) as ApplicationStage[]) {
-        counts[each] += role.counts[each];
-      }
-    }
-  }
   return {
-    items: stage ? found.filter((person) => person.stage === stage) : found,
+    items: rows.map(toApplicant),
+    shown,
+    page,
+    pages,
     counts,
-    total: isNarrowed(narrowing) ? found.length : everyone,
-    everyone,
-    choices: choicesFor(people, questions),
+    total,
+    everyone: offered.people.reduce((sum, { count }) => sum + count, 0),
+    choices: choicesFor(offered.people, questions, offered.answers),
     roles: roles
       .filter((role) => role.total > 0)
       .map(({ roleId, title, isOpen, total }) => ({ roleId, title, isOpen, total })),

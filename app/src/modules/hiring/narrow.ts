@@ -1,9 +1,9 @@
-import { noticeText, type SharedFacts } from '@/lib/shared-facts';
+import { noticeText } from '@/lib/shared-facts';
 import type { QuestionKind } from './question-rules';
 
 /**
- * Narrowing and ordering the people who applied to one company. It works on what each of them
- * sent and nothing else. The choices are in the address, so a list can be kept or passed on. The
+ * Narrowing and ordering the people who applied to one company, by what each of them sent and
+ * nothing else. The database does it, over all of them: `loadApplicants`. The choices are in the address, so a list can be kept or passed on. The
  * words of a search are not: they can be somebody's name.
  * Safe to import from client components.
  */
@@ -89,14 +89,21 @@ export function narrowingQuery({ sort, words, minYears, city, maxNotice, answer 
 export const isNarrowed = ({ words, minYears, city, maxNotice, answer }: Narrowing) =>
   words !== '' || minYears !== null || city !== null || maxNotice !== null || answer !== null;
 
-interface Person {
-  background: { years: number | null };
-  shared: SharedFacts;
-  receivedAt: Date;
-  answers?: { questionId: number; answer: string }[];
+/** People who are the same in what can be chosen by, and how many they are. */
+export interface Alike {
+  years: number | null;
+  city: string | null;
+  noticeDays: number | null;
+  count: number;
+}
+/** So many gave this answer to this question. */
+export interface AnswerCount {
+  questionId: number;
+  answer: string;
+  count: number;
 }
 
-interface Asked {
+export interface Asked {
   id: number;
   kind: QuestionKind;
   prompt: string;
@@ -108,35 +115,6 @@ const isAnswer = (question: Asked, given: string, value: string) =>
     : question.kind === 'choice'
       ? given === question.options[Number(value)]
       : given === value;
-
-/** Did they answer this question so? A question the role no longer asks finds everybody. */
-export function answersFit(
-  person: Pick<Person, 'answers'>,
-  questions: Asked[],
-  { answer }: Pick<Narrowing, 'answer'>,
-): boolean {
-  const question = answer && questions.find(({ id }) => id === answer.questionId);
-  if (!question) return true;
-  const given = person.answers?.find(({ questionId }) => questionId === question.id);
-  return given !== undefined && isAnswer(question, given.answer, answer.value);
-}
-
-/** Everything but the words, which the database looks for, and the answers. */
-export const fits = (person: Person, { minYears, city, maxNotice }: Narrowing): boolean =>
-  (minYears === null || (person.background.years ?? -1) >= minYears) &&
-  (city === null || person.shared.city?.toLowerCase() === city) &&
-  (maxNotice === null ||
-    (person.shared.noticeDays !== null && person.shared.noticeDays <= maxNotice));
-
-/** They arrive with whoever waits first, the newest first in each part. */
-export function inOrder<T extends Person>(people: T[], sort: ApplicantSort): T[] {
-  if (sort === 'waiting') return people;
-  const newest = (a: T, b: T) => b.receivedAt.getTime() - a.receivedAt.getTime();
-  if (sort === 'newest') return [...people].sort(newest);
-  return [...people].sort(
-    (a, b) => (b.background.years ?? -1) - (a.background.years ?? -1) || newest(a, b),
-  );
-}
 
 export interface Choice {
   value: string;
@@ -164,19 +142,26 @@ const choicesOf = (question: Asked): Omit<Choice, 'count'>[] =>
         ? NUMBERS.map((least) => ({ value: String(least), label: `${least} or more` }))
         : [];
 
-function answerChoices(people: Person[], questions: Asked[]): NarrowChoices['answers'] {
+const countOf = <T extends { count: number }>(all: T[], isIn: (each: T) => boolean) =>
+  all.reduce((sum, each) => (isIn(each) ? sum + each.count : sum), 0);
+
+function answerChoices(
+  given: AnswerCount[],
+  questions: Asked[],
+  total: number,
+): NarrowChoices['answers'] {
   return questions
     .map((question) => {
       const choices = choicesOf(question)
         .map((choice) => ({
           ...choice,
-          count: people.filter((person) =>
-            answersFit(person, [question], {
-              answer: { questionId: question.id, value: choice.value },
-            }),
-          ).length,
+          count: countOf(
+            given,
+            (each) =>
+              each.questionId === question.id && isAnswer(question, each.answer, choice.value),
+          ),
         }))
-        .filter(({ count }) => count > 0 && count < people.length);
+        .filter(({ count }) => count > 0 && count < total);
       return {
         questionId: question.id,
         prompt: question.prompt,
@@ -190,32 +175,36 @@ function answerChoices(people: Person[], questions: Asked[]): NarrowChoices['ans
 }
 
 /** The choices that tell these people apart: one that leaves nobody, or everybody, is not offered. */
-export function choicesFor(people: Person[], questions: Asked[] = []): NarrowChoices {
-  const helps = ({ count }: Choice) => count > 0 && count < people.length;
+export function choicesFor(
+  people: Alike[],
+  questions: Asked[] = [],
+  given: AnswerCount[] = [],
+): NarrowChoices {
+  const total = countOf(people, () => true);
+  const helps = ({ count }: Choice) => count > 0 && count < total;
   const cities = new Map<string, Choice>();
-  for (const { shared } of people) {
-    if (!shared.city) continue;
-    const value = shared.city.toLowerCase();
+  for (const { city, count } of people) {
+    if (!city) continue;
+    const value = city.toLowerCase();
     const known = cities.get(value);
-    if (known) known.count += 1;
-    else cities.set(value, { value, label: shared.city, count: 1 });
+    if (known) known.count += count;
+    else cities.set(value, { value, label: city, count });
   }
   const upTo = NOTICE.map((days) => ({
     value: String(days),
     label: days === 0 ? noticeText(0) : `Up to ${days} days`,
-    count: people.filter(({ shared }) => shared.noticeDays !== null && shared.noticeDays <= days)
-      .length,
+    count: countOf(people, ({ noticeDays }) => noticeDays !== null && noticeDays <= days),
   })).filter(helps);
   return {
-    years: YEARS.map((years) => ({
-      value: String(years),
-      label: `${years} years or more`,
-      count: people.filter(({ background }) => (background.years ?? -1) >= years).length,
+    years: YEARS.map((least) => ({
+      value: String(least),
+      label: `${least} years or more`,
+      count: countOf(people, ({ years }) => (years ?? -1) >= least),
     })).filter(helps),
     cities: [...cities.values()]
       .filter(helps)
       .sort((a, b) => b.count - a.count || a.label.localeCompare(b.label)),
-    answers: answerChoices(people, questions),
+    answers: answerChoices(given, questions, total),
     // "Up to 60" that finds nobody "Up to 45" does not is the same choice twice.
     notice: upTo.filter((choice, index) => choice.count !== upTo[index - 1]?.count),
   };

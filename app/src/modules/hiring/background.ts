@@ -45,15 +45,34 @@ function monthsCovered(periods: Period[]): number {
   return months;
 }
 
-export function backgroundOf(resumeBody: string, now = new Date()): Background {
-  const thisMonth = now.getUTCFullYear() * 12 + now.getUTCMonth();
-  const jobs = resumeFromPitch(resumeBody)
+const monthsAt = (now: Date) => now.getUTCFullYear() * 12 + now.getUTCMonth();
+
+const jobsOf = (resumeBody: string, thisMonth: number) =>
+  resumeFromPitch(resumeBody)
     .sections.flatMap((section) => (section.kind === 'experience' ? section.jobs : []))
     .map((job) => ({
       ...job,
       isCurrent: job.dates?.endsWith(' to now') ?? false,
       period: periodOf(job.dates, thisMonth),
     }));
+
+function monthsWorked(jobs: ReturnType<typeof jobsOf>): number | null {
+  const periods = jobs.map((job) => job.period).filter((period) => period !== null);
+  return jobs.length > 0 && periods.length === jobs.length ? monthsCovered(periods) : null;
+}
+
+/** Months of work as of a day, and whether they grow with the calendar: what the database keeps. */
+export function workedOf(resumeBody: string, now: Date) {
+  const jobs = jobsOf(resumeBody, monthsAt(now));
+  return {
+    workedMonths: monthsWorked(jobs),
+    isWorking: jobs.some((job) => job.isCurrent),
+    workedReadOn: now.toISOString().slice(0, 10),
+  };
+}
+
+export function backgroundOf(resumeBody: string, now = new Date()): Background {
+  const jobs = jobsOf(resumeBody, monthsAt(now));
   // The candidate may list them in any order: the one held now, else the one that ended last.
   const [latest] = jobs
     .filter((job) => job.company)
@@ -63,15 +82,12 @@ export function backgroundOf(resumeBody: string, now = new Date()): Background {
         (b.period?.to ?? 0) - (a.period?.to ?? 0) ||
         (b.period?.from ?? 0) - (a.period?.from ?? 0),
     );
-  const periods = jobs.map((job) => job.period).filter((period) => period !== null);
+  const months = monthsWorked(jobs);
   return {
     job: latest?.company
       ? { title: latest.title, company: latest.company, isCurrent: latest.isCurrent }
       : null,
-    years:
-      jobs.length > 0 && periods.length === jobs.length
-        ? Math.floor(monthsCovered(periods) / 12)
-        : null,
+    years: months === null ? null : Math.floor(months / 12),
   };
 }
 

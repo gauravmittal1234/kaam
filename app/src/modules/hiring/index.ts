@@ -107,6 +107,7 @@ export {
   type ThreadMessage,
 } from './applications';
 export {
+  countApplicantsThat,
   countHiringWaiting,
   getHiringHome,
   listApplicants,

@@ -77,6 +77,7 @@ const APPLICANT_DATA: Record<string, () => Promise<unknown>> = {
   readApplicationResume: () => hiring.readApplicationResume(world.priya.actor, world.applicationId),
   readApplicationVoice: () => hiring.readApplicationVoice(world.priya.actor, world.applicationId),
   listApplicants: () => hiring.listApplicants(world.priya.actor),
+  countApplicantsThat: () => hiring.countApplicantsThat(world.priya.actor, {}),
   listConversations: () => hiring.listConversations(world.priya.actor),
   findForCompany: () => hiring.findForCompany(world.priya.actor, 'Asha'),
   getScorecards: () =>

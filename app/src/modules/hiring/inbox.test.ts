@@ -268,6 +268,73 @@ describe('applicants across roles', () => {
     ).toEqual([]);
   });
 
+  it('looks through everybody, and gives them by the page', async () => {
+    const { actor } = world.priya;
+    const NOW = new Date();
+    // 520 people who came later than the first one. Each has a year of work more than the last.
+    await getPool().query(`WITH people AS (
+        INSERT INTO users (email, kind) SELECT 'n' || n || '@example.test', 'candidate'
+        FROM generate_series(1, 520) n RETURNING id, email
+      ), sent AS (
+        INSERT INTO pitches (user_id, company_id, role_id, status)
+        SELECT people.id, p.company_id, p.role_id, 'needs_review'
+        FROM people, (SELECT company_id, role_id FROM pitches ORDER BY id LIMIT 1) p
+        RETURNING id, user_id
+      )
+      INSERT INTO applications (role_id, company_id, candidate_user_id, pitch_id, source,
+        candidate_name, email_subject, email_body, case_study_body, resume_body, content_hash,
+        shared_notice_days, shared_city, created_at)
+      SELECT a.role_id, a.company_id, sent.user_id, sent.id, a.source, 'Person ' || sent.user_id,
+        a.email_subject, a.email_body, a.case_study_body,
+        concat_ws(chr(10), 'Person', 'Analyst', '', 'Experience', 'Analyst — Example Works · '
+          || 'Jan ' || 2024 - sent.id % 20 || CASE WHEN sent.id % 7 = 0
+            THEN ' to Dec 2025' ELSE ' to now' END, '', 'Skills', 'SQL'),
+        a.content_hash, sent.id % 100, CASE WHEN sent.id % 2 = 0 THEN 'Dubai' ELSE 'Pune' END,
+        a.created_at + interval '1 hour'
+      FROM sent, (SELECT * FROM applications ORDER BY id LIMIT 1) a`);
+    const list = (change: Partial<Narrowing> = {}, page?: number) =>
+      listApplicants(actor, { narrowing: { ...NOT_NARROWED, ...change }, page }, { now: NOW });
+    const first = await list();
+    expect(first).toMatchObject({ total: 521, everyone: 521, shown: 521, page: 1, pages: 2 });
+    const second = await list({}, 2);
+    expect([first.items.length, second.items.length]).toEqual([500, 21]);
+    const all = [...first.items, ...second.items];
+    expect(new Set(all.map((item) => item.applicationId)).size).toBe(521);
+    // Past the end is the last page.
+    expect((await list({}, 9)).page).toBe(2);
+    // The oldest one, on the second page, is found.
+    expect((await list({ words: 'Asha' })).items.map((item) => item.candidateName)).toEqual([
+      expect.stringMatching(/^Asha/),
+    ]);
+    const years = (item: (typeof all)[number]) => item.background.years ?? -1;
+    for (const minYears of [2, 10, 15]) {
+      const found = await list({ minYears });
+      expect(found.shown, String(minYears)).toBe(
+        all.filter((item) => years(item) >= minYears).length,
+      );
+      expect(found.items.every((item) => years(item) >= minYears)).toBe(true);
+    }
+    expect((await list({ city: 'dubai' })).shown).toBe(260);
+    expect((await list({ maxNotice: 30 })).shown).toBe(
+      all.filter(({ shared }) => shared.noticeDays !== null && shared.noticeDays <= 30).length,
+    );
+    expect(years(all[0]!)).toBeGreaterThan(0);
+    const byYears = (await list({ sort: 'years' })).items.map(years);
+    expect(byYears).toEqual([...byYears].sort((a, b) => b - a));
+    expect(first.choices.cities).toEqual([
+      { value: 'dubai', label: 'Dubai', count: 260 },
+      { value: 'pune', label: 'Pune', count: expect.any(Number) },
+    ]);
+    // A year later those who still work there have a year more.
+    const later = new Date(NOW.getTime() + 366 * 86_400_000);
+    const more = await listApplicants(
+      actor,
+      { narrowing: { ...NOT_NARROWED, minYears: 15 } },
+      { now: later },
+    );
+    expect(more.shown).toBeGreaterThan((await list({ minYears: 15 })).shown);
+  });
+
   it('puts whoever needs something before whoever came later', async () => {
     // A second, later application that waits for nothing, made from the first one's row.
     await getPool().query(`WITH person AS (

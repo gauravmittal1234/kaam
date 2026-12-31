@@ -57,6 +57,7 @@ export default async function ApplicantsPage({
       // The board is every stage.
       stage: place.view === 'list' ? (place.stage ?? undefined) : undefined,
       narrowing: place.narrowing,
+      page: idOf(one(query.page)) ?? 1,
     }),
     listPlannedForCompany(actor),
     getPitchCameWith(actor),

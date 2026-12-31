@@ -44,7 +44,6 @@ import { BackgroundLine } from './BackgroundLine';
 import { Documents } from './Documents';
 import { MoveButton, PassButton, RoleFilter, StageFilter, StageMover } from './HiringControls';
 import { NEED } from './needs';
-import { OnlyNewest } from './parts';
 
 /** Everyone who applied: a list with the chosen person beside it, or a board by stage. */
 export function ApplicantsView({
@@ -188,7 +187,7 @@ export function ApplicantsView({
             roles={list.roles}
             place={place}
             choices={list.choices}
-            shown={list.items.length}
+            shown={list.shown}
             everyone={list.everyone}
           />
         ) : null}
@@ -201,7 +200,7 @@ export function ApplicantsView({
         {toolbar}
         <TipSlot id="applicant-board" />
         <ApplicantsBoard list={list} place={place} />
-        <OnlyNewest count={list.items.length} limit={APPLICANTS_SHOWN} what="applicants" />
+        <ListPages list={list} place={place} />
       </div>
     );
   }
@@ -215,7 +214,7 @@ export function ApplicantsView({
             {place.stage ? STAGE_LABEL[place.stage] : 'Everyone who applied'}
           </h2>
           <ApplicantRows list={list} place={place} openId={open?.applicationId ?? null} />
-          <OnlyNewest count={list.items.length} limit={APPLICANTS_SHOWN} what="applicants" />
+          <ListPages list={list} place={place} />
           {list.total > 0 && list.total <= FEW && !isCut && !place.stage ? (
             <MoreApplicants
               roleId={place.roleId ?? list.items[0]?.roleId ?? null}
@@ -226,13 +225,38 @@ export function ApplicantsView({
       }
     >
       {open ? (
-        <ApplicantPane application={open} backHref={applicantsHref(place)} />
+        <ApplicantPane application={open} backHref={applicantsHref(place, undefined, list.page)} />
       ) : (
         <EmptyState art="hiring" title="Nobody to show" tall headingLevel={2}>
           {isCut ? 'Change the search or the filters.' : 'Choose another stage or role.'}
         </EmptyState>
       )}
     </SplitView>
+  );
+}
+
+/** Only with more people than one page holds. */
+function ListPages({ list, place }: { list: ApplicantList; place: ApplicantsPlace }) {
+  const { page, pages, shown } = list;
+  if (pages < 2) return null;
+  const said = (count: number) => count.toLocaleString('en-IN');
+  const first = (page - 1) * APPLICANTS_SHOWN + 1;
+  return (
+    <nav className={styles.pages} aria-label="More applicants" data-testid="applicant-pages">
+      <span>
+        {said(first)} to {said(first + list.items.length - 1)} of {said(shown)}
+      </span>
+      {page > 1 ? (
+        <ButtonLink size="sm" variant="ghost" href={applicantsHref(place, undefined, page - 1)}>
+          Back
+        </ButtonLink>
+      ) : null}
+      {page < pages ? (
+        <ButtonLink size="sm" href={applicantsHref(place, undefined, page + 1)}>
+          Next {said(Math.min(APPLICANTS_SHOWN, shown - page * APPLICANTS_SHOWN))}
+        </ButtonLink>
+      ) : null}
+    </nav>
   );
 }
 
@@ -332,7 +356,7 @@ function ApplicantRows({
         key={applicant.applicationId}
         data-testid="applicant-row"
         data-stage={applicant.stage}
-        href={applicantsHref(place, applicant.applicationId)}
+        href={applicantsHref(place, applicant.applicationId, list.page)}
         picture={<Avatar name={applicant.candidateName} />}
         title={applicant.candidateName}
         // In a list of one role its name is over the list already: only heard, not seen again.
