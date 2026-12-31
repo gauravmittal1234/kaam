@@ -57,10 +57,10 @@ test('a role abroad is posted with its places and its own currency, and offered 
   await page.getByTestId('offers-card').getByRole('button', { name: 'Make an offer' }).click();
   const composer = page.getByRole('dialog');
   const currency = composer.getByLabel('Currency');
-  await expect(currency).toHaveValue('Indian Rupee (INR)');
+  await expect(currency).toHaveValue('Indian rupees (INR)');
   await currency.fill('dirham');
   await look(page, 'offer-currency');
-  await page.getByRole('option', { name: 'UAE Dirham (AED)' }).click();
+  await page.getByRole('option', { name: 'UAE dirhams (AED)' }).click();
   await composer.getByLabel('Fixed pay for a year').fill('280,000');
   await expect(composer).toContainText('AED 280,000 a year.');
   await composer.getByLabel('Joining bonus').fill('9,000');

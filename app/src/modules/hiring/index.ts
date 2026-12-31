@@ -55,6 +55,7 @@ export {
   redeemWorkEmailCode,
   withWorkEmailLock,
 } from './work-email';
+export { formerlyText, loadLastApproved } from './former-names';
 export { inTransaction, isWorkEmailTaken, lockKey } from './queries';
 export { WORK_EMAIL_RECHECK_DAYS } from './types';
 export {

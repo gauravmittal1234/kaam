@@ -801,7 +801,7 @@ test('a company its own hiring user added takes no applications until Rolish rev
     waiting,
   )?.[1] as string;
   expect(waiting).toContain(`another${run}.example`);
-  expect(reviewCompanies('approve', id)).toContain('now counts as reviewed');
+  expect(reviewCompanies('approve', id, name)).toContain('now counts as reviewed');
   await owner.page.goto('/hiring');
   await expect(owner.page.getByTestId('waiting-for-review')).toHaveCount(0);
   await page.reload();

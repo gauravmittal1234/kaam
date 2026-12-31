@@ -7,6 +7,7 @@ import { addCheckedWebsite, queueCompanyLogo, saveOwnFacts } from '@/modules/com
 import { ROLES_CHANGED_JOB } from '@/modules/roles';
 import type { HiringActor } from './access';
 import { isPersonalOrDisposable, registrableDomain } from './domains';
+import { keepFormerName } from './former-names';
 import {
   askForReviewAgain,
   findCompanyByDomains,
@@ -105,7 +106,10 @@ export async function saveCompanyFacts(
         !isSameCompanyName(name, now.name) ||
         (isMoved && website !== null && website !== now.emailDomain);
       isBackInReview = isNew && now.reviewedAt !== null;
-      if (isBackInReview) await askForReviewAgain(tx, companyId);
+      if (isBackInReview) {
+        await keepFormerName(tx, companyId, now, new Date());
+        await askForReviewAgain(tx, companyId);
+      }
       await recordAudit(
         {
           actorUserId: actor.userId,

@@ -5,6 +5,8 @@ import { resetPorts } from '@/ports/registry';
 import { resetDatabase } from '@/test/db';
 import { addHiringUser, addVerifiedHiringUser } from '@/test/hiring';
 import { findCompanyByDomains } from './queries';
+import { formerNames, loadLastApproved } from './former-names';
+import { listCompaniesToReview } from './review';
 import { markCompanyReviewed } from './verify';
 import { saveCompanyFacts } from './website';
 
@@ -91,6 +93,48 @@ it('a website nobody looked at decides for no address whose company it is', asyn
   expect((await findCompanyByDomains(['harbourline.example']))?.id).toBe(companyId);
   await markCompanyReviewed(companyId, true);
   expect((await findCompanyByDomains(['tidewater.example']))?.id).toBe(companyId);
+});
+
+it('nobody joins by a new website before it is approved, also where no email domain is kept', async () => {
+  const { actor, companyId } = await reviewed();
+  await saveCompanyFacts(actor, { ...FACTS, website: 'tidewater.example' });
+  await getPool().query('UPDATE companies SET email_domain = NULL WHERE id = $1', [companyId]);
+  expect(await findCompanyByDomains(['tidewater.example'])).toBeNull();
+});
+
+it('staff see what an approved company was before, and approve only what they saw', async () => {
+  const { actor, companyId } = await reviewed();
+  expect(await loadLastApproved(companyId)).toBeNull();
+  await saveCompanyFacts(actor, { ...FACTS, name: 'Tidewater', website: 'tidewater.example' });
+  // Changed once more while it waits: what was approved stays the one to compare with.
+  await saveCompanyFacts(actor, { ...FACTS, name: 'Lantern' });
+  const [waiting] = (await listCompaniesToReview()).companies;
+  expect(waiting).toMatchObject({
+    name: 'Lantern',
+    websiteDomain: 'tidewater.example',
+    wasName: 'Harbourline',
+    wasWebsite: null,
+    isSecondReview: true,
+  });
+  const old = { name: 'Tidewater', website: 'tidewater.example' };
+  await expect(markCompanyReviewed(companyId, true, { seen: old })).rejects.toMatchObject(
+    refused('conflict'),
+  );
+  await markCompanyReviewed(companyId, true, { seen: { ...old, name: 'Lantern' } });
+  expect((await listCompaniesToReview()).companies).toEqual([]);
+});
+
+it('candidates read the name they knew for 90 days, and no name that was never approved', async () => {
+  const { actor, companyId } = await reviewed();
+  await saveCompanyFacts(actor, { ...FACTS, name: 'Harbourline Ltd' });
+  expect(await formerNames(companyId)).toEqual([]);
+  await saveCompanyFacts(actor, { ...FACTS, name: 'Tidewater' });
+  await saveCompanyFacts(actor, { ...FACTS, name: 'Lantern' });
+  expect(await formerNames(companyId)).toEqual(['Harbourline Ltd']);
+  const later = new Date(Date.now() + 91 * 86_400_000);
+  expect(await formerNames(companyId, later)).toEqual([]);
+  await saveCompanyFacts(actor, { ...FACTS, name: 'Harbourline' });
+  expect(await formerNames(companyId)).toEqual([]);
 });
 
 it('takes no name or website of another company, and no address that is none', async () => {

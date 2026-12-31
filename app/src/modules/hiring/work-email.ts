@@ -25,6 +25,7 @@ import {
   domainAndParents,
   domainOfEmail,
   isPersonalOrDisposable,
+  mailboxOf,
   registrableDomain,
 } from './domains';
 import {
@@ -118,7 +119,7 @@ export async function issueWorkEmailCode(
   const refused = await inTransaction(async (tx) => {
     // Always person, then address, then network address, so requests never wait on each other.
     await lockKey(tx, `work-email:user:${userId}`);
-    await lockKey(tx, `work-email:address:${email}`);
+    await lockKey(tx, `work-email:address:${mailboxOf(email)}`);
     if (ipHash) await lockKey(tx, `work-email:ip:${ipHash}`);
     if ((await countCodesSince(tx, { userId }, since)) >= MAX_CODES_PER_EMAIL) return 'user';
     if ((await countCodesSince(tx, { email }, since)) >= MAX_CODES_PER_EMAIL) return 'address';

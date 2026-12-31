@@ -149,11 +149,14 @@ export function OwnThreadView({
   thread,
   application,
   logo,
+  formerly = '',
 }: {
   thread: OwnThread;
   /** The same application as the candidate's list has it: what they have been told so far. */
   application?: OwnApplication;
   logo?: string | null;
+  /** ", formerly Harbourline", for a while after the company took another name. */
+  formerly?: string;
 }) {
   const isOlder = thread.messagesBefore !== undefined;
   const stage = application?.stage;
@@ -163,7 +166,7 @@ export function OwnThreadView({
       backHref="/messages"
       mark={<CompanyMark name={thread.companyName} logo={logo} />}
       title={thread.roleTitle}
-      about={`${shownName(thread.companyName)}, hiring team on Rolish`}
+      about={`${shownName(thread.companyName)}${shownName(formerly)}, hiring team on Rolish`}
       badge={stage ? <Badge tone={STAGE_TONE[stage]}>{STAGE_LABEL[stage]}</Badge> : undefined}
       open={{ href: `/tracker/${thread.pitchId}`, label: 'Application' }}
       startAtEnd={!isOlder}

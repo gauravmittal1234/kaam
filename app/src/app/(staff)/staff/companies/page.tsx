@@ -9,6 +9,7 @@ import { DecisionForm } from '../../DecisionForm';
 import { formatAge, formatWhen } from '../../format';
 import { DeclineForm, HOLD_REASON_LABEL, LiftHoldForm } from '../../holds';
 import { Cell, NoneWaiting, Search, Table } from '../../parts';
+import { WhatChanged } from '../../WhatChanged';
 import { StandingBadge } from '../../StandingBadge';
 import styles from '../../staff.module.css';
 
@@ -129,7 +130,13 @@ export default async function StaffCompaniesPage({ searchParams }: PageProps<'/s
                   <tr key={company.id} data-testid="company-to-review">
                     <Cell kind="main">{name(company, company.emailDomain ?? 'No domain')}</Cell>
                     <Cell>
-                      {problem ? (
+                      {company.isSecondReview ? (
+                        <WhatChanged
+                          was={{ name: company.wasName ?? '', website: company.wasWebsite }}
+                          now={{ name: company.name, website: company.websiteDomain }}
+                          emailDomain={company.emailDomain}
+                        />
+                      ) : problem ? (
                         <span className={styles.flagged}>The domain is {problem}</span>
                       ) : company.emailDomain ? (
                         <a

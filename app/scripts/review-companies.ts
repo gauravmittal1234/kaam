@@ -21,7 +21,8 @@ import {
  * hiring users added, without the staff desk (/staff). Every change leaves an audit record.
  *
  *   npm run review:companies                             what is waiting
- *   npm run review:companies -- approve <company id>     this company is who it says it is
+ *   npm run review:companies -- approve <company id> <name> [website]
+ *                                                        this company is who it says it is
  *   npm run review:companies -- hold <company id> <reason>  stop any company, whoever added it
  *   npm run review:companies -- lift <company id>        end the hold
  *   npm run review:companies -- held <held id> attached  the same company as the one here
@@ -34,7 +35,8 @@ import {
 
 const USAGE = `Usage:
   npm run review:companies
-  npm run review:companies -- approve|lift <company id>
+  npm run review:companies -- approve <company id> <name as listed> [website as listed]
+  npm run review:companies -- lift <company id>
   npm run review:companies -- hold <company id> ${HOLD_REASONS.join('|')}
   npm run review:companies -- held <held id> ${HELD_DECISIONS.join('|')}
   npm run review:companies -- domains`;
@@ -53,7 +55,7 @@ async function list(): Promise<void> {
   say(`Companies waiting for review: ${companies.length}`);
   for (const item of companies) {
     say(
-      `  ${item.id}  ${safe(item.name)}  domain ${item.emailDomain ?? 'none'}  added ${day(item.createdAt)}  checked people ${item.verifiedPeople}  open roles ${item.openRoles}`,
+      `  ${item.id}  ${safe(item.name)}  domain ${item.emailDomain ?? 'none'}  website ${item.websiteDomain ?? 'none'}${item.isSecondReview ? `  SECOND REVIEW, was ${safe(item.wasName ?? '')}, website ${item.wasWebsite ?? 'none'}` : ''}  added ${day(item.createdAt)}  checked people ${item.verifiedPeople}  open roles ${item.openRoles}`,
     );
   }
   say(`Names held because they are already on Rolish: ${held.length}`);
@@ -72,7 +74,7 @@ async function list(): Promise<void> {
 }
 
 async function run(args: string[]): Promise<boolean> {
-  const [command, first, second] = args;
+  const [command, first, second, third] = args;
   if (!command) {
     await list();
     return true;
@@ -86,8 +88,9 @@ async function run(args: string[]): Promise<boolean> {
     return true;
   }
   const id = idFrom(first);
-  if (id && command === 'approve') {
-    const isChanged = await markCompanyReviewed(id, true);
+  if (id && command === 'approve' && second) {
+    const seen = { name: second, website: third ?? null };
+    const isChanged = await markCompanyReviewed(id, true, { seen });
     say(`Company ${id} ${isChanged ? 'now' : 'already'} counts as reviewed.`);
     return true;
   }

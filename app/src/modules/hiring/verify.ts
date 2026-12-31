@@ -17,6 +17,7 @@ import {
   domainBelongsTo,
   domainOfEmail,
   isPersonalOrDisposable,
+  mailboxOf,
   registrableDomain,
 } from './domains';
 import {
@@ -29,6 +30,7 @@ import {
   isRemovedFrom,
   isWorkEmailTaken,
   liftRemovedPerson,
+  loadBlockedAddresses,
   loadCompanyIdentity,
   loadCompanyOfClosedUser,
   loadCompanyNames,
@@ -323,7 +325,7 @@ async function joinCompanyOf(
   const domain = domainOfEmail(email);
   const base = domain ? registrableDomain(domain) : null;
   if (!domain || !base || isPersonalOrDisposable(domain)) throw errors.validation(NOT_WORK);
-  await lockKey(tx, `work-email:address:${email}`);
+  await lockKey(tx, `work-email:address:${mailboxOf(email)}`);
   if (await isWorkEmailTaken(tx, email, userId)) throw errors.conflict(TAKEN);
 
   // The domain decides the company, again, now: a company may have been added or
@@ -366,7 +368,10 @@ async function joinCompanyOf(
     throw errors.conflict('That address does not belong to the company’s domain.');
   }
   const workEmailHash = hashOf(email);
-  if (await isRemovedFrom(tx, { companyId: company.id, userId: userId, workEmailHash })) {
+  if (
+    (await isRemovedFrom(tx, { companyId: company.id, userId: userId, workEmailHash })) ||
+    (await isBlockedMailbox(tx, company.id, email))
+  ) {
     throw errors.conflict(REMOVED);
   }
 
@@ -470,9 +475,22 @@ export async function endCheck(
   return closeCompanyPostedRoles(tx, who.companyId, now);
 }
 
-/** Lets the same mailbox be recognised later without keeping the address. */
-export const hashOf = (email: string): string =>
+const keyedHash = (email: string): string =>
   createHmac('sha256', getConfig().authSecret).update(`removed-work-email:${email}`).digest('hex');
+/** Lets the same mailbox be recognised later without keeping the address. */
+export const hashOf = (email: string): string => keyedHash(mailboxOf(email));
+
+/**
+ * Blocks made before `hashOf` left the tag out have the hash of "bob+2@". Which address that was is
+ * found among those the person used here, and only the one with that hash counts: a code asked for
+ * at a colleague's address keeps nobody out.
+ */
+async function isBlockedMailbox(tx: DbOrTx, companyId: number, email: string): Promise<boolean> {
+  const mailbox = mailboxOf(email);
+  return (await loadBlockedAddresses(tx, companyId)).some(({ hash, emails }) =>
+    emails.some((used) => mailboxOf(used) === mailbox && keyedHash(used) === hash),
+  );
+}
 
 /** For staff only: who acts for a company, and who was stopped from doing so. */
 export async function listCompanyPeople(companyId: number) {

@@ -141,6 +141,16 @@ function labelsOf(domain: string): string[] | null {
   return labels.every((label) => LABEL.test(label)) ? labels : null;
 }
 
+/**
+ * The mailbox behind an address: "bob+2@acme.in" is delivered to "bob@acme.in". Dots stay: at a
+ * company they make another address. The index in 20261231_1440 has the same rule.
+ */
+export const mailboxOf = (email: string): string =>
+  email
+    .trim()
+    .toLowerCase()
+    .replace(/^([^+@]+)\+[^@]*@/, '$1@');
+
 /** The part of an address after the @, lower case. Null when it is not a usable domain. */
 export function domainOfEmail(email: string): string | null {
   const at = email.lastIndexOf('@');

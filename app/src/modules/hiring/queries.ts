@@ -1,7 +1,8 @@
-import { and, asc, desc, eq, gt, inArray, isNotNull, isNull, like, or, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, gt, inArray, isNotNull, isNull, like, ne, or, sql } from 'drizzle-orm';
 import { getDb, type DbOrTx } from '@/lib/db';
 import { companies, sessions, users } from '@/lib/db/schema';
 import { COMPANY_IS_REVIEWED, OWN_TEAM_SOURCE } from '@/modules/companies';
+import { mailboxOf } from './domains';
 import {
   heldCompanies,
   hiringProfiles,
@@ -64,7 +65,7 @@ export async function loadCompanyIdentity(
 }
 
 /** Built on each use: the tables may still be loading when this file is read. */
-const websiteCounts = () => sql`(${companies.emailDomain} IS NULL
+const websiteCounts = () => sql`(${companies.createdByUserId} IS NULL
   OR ${companies.websiteDomain} = ${companies.emailDomain} OR ${COMPANY_IS_REVIEWED})`;
 
 /**
@@ -219,6 +220,13 @@ export async function loadUnreviewedCompanies() {
       emailDomain: companies.emailDomain,
       websiteDomain: companies.websiteDomain,
       createdAt: companies.createdAt,
+      // What was approved before its team changed it. Null and false for a new company.
+      wasName: sql<string | null>`(SELECT f.name FROM company_former_names f
+        WHERE f.company_id = "companies"."id" ORDER BY f.id DESC LIMIT 1)`,
+      wasWebsite: sql<string | null>`(SELECT f.website_domain FROM company_former_names f
+        WHERE f.company_id = "companies"."id" ORDER BY f.id DESC LIMIT 1)`,
+      isSecondReview: sql<boolean>`EXISTS (SELECT 1 FROM company_former_names f
+        WHERE f.company_id = "companies"."id")`,
       verifiedPeople: sql<number>`(SELECT count(*)::int FROM users u
         WHERE u.company_id = "companies"."id" AND u.is_work_email_verified
           AND u.deleted_at IS NULL)`,
@@ -398,6 +406,7 @@ export async function loadHiringProfile(userId: number, tx: DbOrTx = getDb()) {
   return row ?? null;
 }
 
+/** Whether another account has this mailbox, whatever stands after a plus. */
 export async function isWorkEmailTaken(
   tx: DbOrTx,
   email: string,
@@ -406,9 +415,14 @@ export async function isWorkEmailTaken(
   const [row] = await tx
     .select({ userId: hiringProfiles.userId })
     .from(hiringProfiles)
-    .where(eq(hiringProfiles.workEmail, email))
+    .where(
+      and(
+        sql`regexp_replace(${hiringProfiles.workEmail}, '^([^+@]+)[+][^@]*@', '\\1@') = ${mailboxOf(email)}`,
+        ne(hiringProfiles.userId, exceptUserId),
+      ),
+    )
     .limit(1);
-  return row !== undefined && row.userId !== exceptUserId;
+  return row !== undefined;
 }
 
 /** Verified hiring users whose work email was last checked before `before`. */
@@ -600,6 +614,20 @@ export async function isRemovedFrom(
     )
     .limit(1);
   return row !== undefined;
+}
+
+/** Blocks of the company still in force, with every address their person used here. */
+export async function loadBlockedAddresses(
+  tx: DbOrTx,
+  companyId: number,
+): Promise<{ hash: string; emails: string[] }[]> {
+  const { rows } = await tx.execute<{ hash: string; emails: string[] }>(sql`
+    SELECT r.work_email_hash AS hash, array(
+      SELECT c.email FROM work_email_codes c WHERE c.user_id = r.user_id
+      UNION SELECT u.email FROM users u WHERE u.id = r.user_id) AS emails
+    FROM removed_company_people r
+    WHERE r.company_id = ${companyId} AND r.lifted_at IS NULL AND r.work_email_hash IS NOT NULL`);
+  return rows;
 }
 
 // --- work email codes --------------------------------------------------------

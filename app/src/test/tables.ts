@@ -138,6 +138,7 @@ export const APPLICATION_TABLES = [
   'applications',
   'posted_role_skills',
   'removed_company_people',
+  'company_former_names',
   'posted_roles',
   'hiring_decision_notices',
   'held_companies',

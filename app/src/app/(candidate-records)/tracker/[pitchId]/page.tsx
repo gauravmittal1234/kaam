@@ -7,7 +7,7 @@ import { shownName } from '@/lib/shown-name';
 import { CompanyLink } from '@/modules/company-pages/components/CompanyLink';
 import { listAssistantDrafts } from '@/modules/assistant';
 import { getCompanyLogos } from '@/modules/companies';
-import { getOwnApplicationForPitch } from '@/modules/hiring';
+import { formerlyText, getOwnApplicationForPitch } from '@/modules/hiring';
 import { OwnApplicationCard } from '@/modules/hiring/components';
 import { listOwnInterviews } from '@/modules/interviews';
 import { AddOutsideInterview, OwnInterviewList } from '@/modules/interviews/components';
@@ -83,7 +83,10 @@ export default async function ApplicationPage({
       ? [null, null]
       : await Promise.all([findPrepIdForRole(user.id, roleId), getPayView(user.id, roleId)]);
 
-  const logos = await getCompanyLogos([view.companyId]);
+  const [logos, formerly] = await Promise.all([
+    getCompanyLogos([view.companyId]),
+    view.companyId === null ? '' : formerlyText(view.companyId),
+  ]);
   // News of the stage is what this page itself says: only something to do goes on top.
   const found = steps.find((step) => step.pitchId === pitchId && !isNews(step));
   const isPreparing = found?.key.startsWith('interview-') ?? false;
@@ -126,7 +129,12 @@ export default async function ApplicationPage({
     <TrackerDetail
       view={view}
       logo={logos.get(view.companyId)}
-      company={<CompanyLink id={view.companyId} name={view.companyName} />}
+      company={
+        <>
+          <CompanyLink id={view.companyId} name={view.companyName} />
+          {shownName(formerly)}
+        </>
+      }
       mail={await mailState(user.id)}
       assistantDrafts={assistantDrafts}
       step={found ? stepHere(found, pitchId, view.companyName) : null}

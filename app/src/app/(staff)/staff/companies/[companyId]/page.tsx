@@ -3,7 +3,7 @@ import { Avatar, BackLink, Badge, CompanyMark, Stack } from '@/components/ui';
 import { requireStaff } from '@/lib/auth/staff-request';
 import { isAppError } from '@/lib/errors';
 import { getCompany, getCompanyLogos } from '@/modules/companies';
-import { listCompanyPeople, listRolesForStaff } from '@/modules/hiring';
+import { listCompanyPeople, listRolesForStaff, loadLastApproved } from '@/modules/hiring';
 import { listStaffActions, recordOpened } from '@/modules/staff';
 import { approveCompanyAction, letPersonBackAction, removePersonAction } from '../../../actions';
 import { ActionLog } from '../../../ActionLog';
@@ -11,6 +11,7 @@ import { DecisionForm } from '../../../DecisionForm';
 import { formatWhen, parsePageId } from '../../../format';
 import { DeclineForm, HoldForm, LiftHoldForm } from '../../../holds';
 import { Cell, NoneWaiting, Part, Table } from '../../../parts';
+import { WhatChanged } from '../../../WhatChanged';
 import { StandingBadge } from '../../../StandingBadge';
 import styles from '../../../staff.module.css';
 
@@ -38,11 +39,12 @@ export default async function StaffCompanyPage({
   });
   // Names and work emails: who read them is on the record.
   await recordOpened(staff, { action: 'company.open_people', type: 'company', id });
-  const [logos, history, roles, record] = await Promise.all([
+  const [logos, history, roles, record, was] = await Promise.all([
     getCompanyLogos([id]),
     listStaffActions({ subject: { type: 'company', id }, limit: 20 }),
     listRolesForStaff(id),
     getCompany(id),
+    loadLastApproved(id),
   ]);
   const website = record?.websiteDomain ?? null;
   const open = roles.filter((role) => role.isOpen);
@@ -89,9 +91,17 @@ export default async function StaffCompanyPage({
               ? `Is ${company.domain} really ${company.name}?`
               : 'It has no domain to compare'}
           </h2>
+          {was ? (
+            <WhatChanged
+              was={was}
+              now={{ name: company.name, website }}
+              emailDomain={company.domain}
+            />
+          ) : null}
           <p>
-            Somebody added this company themselves. Approve it when the name and the email domain
-            belong to the same real company.
+            {was
+              ? 'Its team changed it after you approved it, and people may have applied to it. Approve it when it is still the same real company.'
+              : 'Somebody added this company themselves. Approve it when the name and the email domain belong to the same real company.'}
           </p>
           {company.domain ? (
             <a href={`https://${company.domain}`} target="_blank" rel="noreferrer noopener">

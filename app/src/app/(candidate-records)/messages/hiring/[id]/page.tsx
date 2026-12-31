@@ -3,7 +3,7 @@ import { notFound } from 'next/navigation';
 import { cache } from 'react';
 import { requirePageUser } from '@/lib/auth';
 import { getCompanyLogos } from '@/modules/companies';
-import { getOwnThread, listOwnApplications, threadsOf } from '@/modules/hiring';
+import { formerlyText, getOwnThread, listOwnApplications, threadsOf } from '@/modules/hiring';
 import { OwnThreadView } from '@/modules/hiring/components';
 import { listConversations } from '@/modules/outreach';
 import { MessagesFrame } from '@/modules/outreach/components';
@@ -52,6 +52,7 @@ export default async function HiringThreadPage(props: Props) {
   );
   const own = applications.find((item) => item.applicationId === thread.applicationId);
   const logo = own ? logos.get(own.companyId) : undefined;
+  const formerly = own ? await formerlyText(own.companyId) : '';
   return (
     <MessagesFrame
       conversations={conversations}
@@ -60,7 +61,7 @@ export default async function HiringThreadPage(props: Props) {
       current={`/messages/hiring/${thread.applicationId}`}
       logos={logos}
     >
-      <OwnThreadView thread={thread} application={own} logo={logo} />
+      <OwnThreadView thread={thread} application={own} logo={logo} formerly={formerly} />
     </MessagesFrame>
   );
 }

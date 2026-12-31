@@ -39,8 +39,11 @@ export interface CompanyRow {
   domains: string[];
 }
 
+// A website its team typed counts once Rolish has looked, as in `findCompanyByDomains`.
 const COMPANY_COLUMNS = `c.id, c.name,
-  array_remove(ARRAY[c.email_domain, c.website_domain]::text[], NULL) AS domains`;
+  array_remove(ARRAY[c.email_domain,
+    CASE WHEN c.created_by_user_id IS NULL OR ${companyIsReviewedSql('c')} THEN c.website_domain END
+  ]::text[], NULL) AS domains`;
 
 export async function loadCompanyRow(id: number): Promise<CompanyRow | null> {
   return first(

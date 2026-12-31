@@ -1,4 +1,6 @@
+import { createHmac } from 'node:crypto';
 import { afterAll, afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { getConfig } from '@/lib/config';
 import { closeDb, getPool } from '@/lib/db';
 import { holdCompany, liftCompanyHold } from '@/modules/companies';
 import { resetPorts } from '@/ports/registry';
@@ -101,6 +103,54 @@ describe('removing one person', () => {
     await removeCompanyPerson({ companyId: zed.companyId, userId: zed.user.id }, BY);
     const { rows } = await getPool().query('SELECT * FROM removed_company_people');
     expect(JSON.stringify(rows)).not.toContain('harbourline.example');
+  });
+});
+
+describe('a mailbox under another spelling', () => {
+  const removed = async (email: string) => {
+    const zed = await addVerifiedHiringUser('zed', email, NAME);
+    await removeCompanyPerson({ companyId: zed.companyId, userId: zed.user.id }, BY);
+    return zed;
+  };
+  const comesBackAs = async (email: string) => check((await addHiringUser('again')).id, email);
+
+  it('does not bring a removed person back with a plus tag', async () => {
+    await removed('zed@harbourline.example');
+    await expect(comesBackAs('Zed+2@harbourline.example')).rejects.toMatchObject({
+      code: 'conflict',
+    });
+  });
+
+  it('nor without the tag they had, also when the block is older than this rule', async () => {
+    const zed = await removed('zed+hiring@harbourline.example');
+    // As it was kept before: the hash of the address with its tag.
+    await getPool().query('UPDATE removed_company_people SET work_email_hash = $1', [
+      createHmac('sha256', getConfig().authSecret)
+        .update('removed-work-email:zed+hiring@harbourline.example')
+        .digest('hex'),
+    ]);
+    await expect(comesBackAs('zed@harbourline.example')).rejects.toMatchObject({
+      code: 'conflict',
+    });
+    // Somebody else there is not kept out, nor by a code the removed person asked for.
+    await requestWorkEmailCode(
+      await loadUser(zed.user.id),
+      { fullName: 'Zed Example', jobTitle: 'Head', email: 'yan@harbourline.example' },
+      { ip: null },
+    );
+    const yan = await addHiringUser('yan');
+    expect(await check(yan.id, 'yan@harbourline.example')).toMatchObject({
+      companyId: zed.companyId,
+    });
+  });
+
+  it('is one address, which one account can have', async () => {
+    await addVerifiedHiringUser('zed', 'zed+a@harbourline.example', NAME);
+    const notices = captureNotices();
+    const user = await loadUser((await addHiringUser('again')).id);
+    const who = { fullName: 'Zed Example', jobTitle: 'Head', email: 'zed+b@harbourline.example' };
+    await requestWorkEmailCode(user, who, { ip: null });
+    expect(notices.at(-1)?.body).toContain('already the work email of another hiring account');
   });
 });
 
