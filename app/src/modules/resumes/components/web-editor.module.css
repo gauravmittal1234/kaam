@@ -13,6 +13,15 @@
   color: var(--mute);
   font: var(--t-meta);
 }
+.quote {
+  color: var(--ink);
+  font: var(--t-body);
+  overflow-wrap: anywhere;
+}
+.oneLine textarea {
+  min-height: 0;
+  resize: none;
+}
 .years {
   composes: small;
   margin-top: 16px;

@@ -8,7 +8,8 @@ import {
   type ResumeSettings,
   type ResumeSource,
 } from './types';
-import { NO_SHOWCASE } from './showcase';
+import { jobKey, NO_SHOWCASE, NOTHING_ADDED } from './showcase';
+import { buildResume } from './build';
 import { lookOf, WEB_DESIGNS } from './web-resume/designs';
 
 const SOURCE: ResumeSource = {
@@ -112,5 +113,39 @@ describe('stories they told before there was a place for them', () => {
     const page = publicDocument(SOURCE, { ...settings, showcase: NO_SHOWCASE }, NO_CONTACT);
     expect(page).not.toHaveProperty('stories');
     expect(page).not.toHaveProperty('showcase');
+  });
+});
+
+describe('the line they add to a job', () => {
+  const text = 'Used by 40 <b>shops</b> & saved "2 hours" a day';
+  const added = {
+    ...NOTHING_ADDED,
+    job: jobKey({ title: 'Analyst', company: 'Lantern Labs' }),
+    text,
+  };
+  const pointsOf = (settings: ResumeSettings) =>
+    publicDocument(SOURCE, settings, NO_CONTACT).sections.flatMap((section) =>
+      section.kind === 'experience' ? section.jobs.map((job) => job.points) : [],
+    );
+
+  it('stands last under that job on the page, word for word, and nowhere in the file', () => {
+    expect(pointsOf({ ...SETTINGS, added })).toEqual([['Built the first dashboard', text], []]);
+    expect(JSON.stringify(buildResume(SOURCE, { ...SETTINGS, added }))).not.toContain('40 <b>');
+  });
+  it('goes with its job, and one can be a project', () => {
+    expect(pointsOf({ ...SETTINGS, added: { ...added, job: 'gone | gone' } })).toEqual(
+      pointsOf(SETTINGS),
+    );
+    const project = { ...added, job: jobKey({ title: 'Shop ledger', company: null }) };
+    expect(pointsOf({ ...SETTINGS, added: project })).toEqual([
+      ['Built the first dashboard'],
+      [text],
+    ]);
+  });
+  it('is nothing in older settings, and "Not now" is kept', () => {
+    const { added: _, ...old } = DEFAULT_SETTINGS;
+    expect(resumeSettingsSchema.parse(old).added).toEqual(NOTHING_ADDED);
+    const closed = { ...NOTHING_ADDED, isClosed: true };
+    expect(resumeSettingsSchema.parse({ ...old, added: closed }).added).toEqual(closed);
   });
 });

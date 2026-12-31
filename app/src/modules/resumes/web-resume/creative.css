@@ -79,6 +79,11 @@
   width: min(1312px, 100% - 96px);
   margin-inline: auto;
 }
+@container wr (min-width: 941px) {
+  .cr .wr-plain {
+    width: min(1312px, 100% - 96px);
+  }
+}
 .cr :is(h1, h2, h3, h4) {
   font-weight: 400;
   letter-spacing: -0.022em;
@@ -248,6 +253,11 @@
 .cr-top p:nth-child(3) {
   color: var(--soft);
 }
+.cr-first .cr-beside {
+  margin-bottom: 36px;
+  font: 400 clamp(30px, 2.9cqw, 44px) / 1.14 var(--head);
+  letter-spacing: -0.02em;
+}
 .cr-first li {
   display: flex;
   gap: 24px;
@@ -260,6 +270,9 @@
 }
 .cr-first li b {
   font-weight: 500;
+}
+.cr-first .is-more > :hover {
+  color: var(--acc);
 }
 .cr-first li span {
   flex: none;
@@ -697,6 +710,12 @@
 }
 
 /* The end */
+/* Nothing but a name: on a phone its ground runs down to the buttons. */
+@container wr (max-width: 940px) {
+  .cr:has(> .cr-hero + .wr-plain) {
+    background: var(--stone);
+  }
+}
 .cr-end {
   padding: 120px 0 34px;
   background: var(--main);
@@ -772,6 +791,10 @@
   }
   .cr-top {
     margin: 0;
+  }
+  .cr-first .cr-beside {
+    margin: 0;
+    font-size: 30px;
   }
   /* The same rows follow under Career. */
   .cr-first ul {

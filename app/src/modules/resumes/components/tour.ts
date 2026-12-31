@@ -1,3 +1,5 @@
+import { cutFigure } from '../web-resume/read';
+
 /** How fast a page goes by, in its own pixels a second, and the least and most time it takes. */
 const SPEED = 620;
 const [LEAST, MOST] = [3200, 14_000];
@@ -41,3 +43,32 @@ export function tour(box: HTMLElement, onEnd: () => void): () => void {
     box.scrollTo({ top: 0, behavior: 'smooth' });
   };
 }
+
+/**
+ * Brings a line that was just typed into sight: its figure where the design sets that large, or
+ * else the line itself. Without a wish for movement it is there at once.
+ */
+export function showLine(box: HTMLElement, line: string): void {
+  const text = line.trim().replace(/\s+/g, ' ');
+  const figure = cutFigure(text);
+  const isSeen = (one: Element) => one.getClientRects().length > 0;
+  const says = (part: string) => (one: Element) =>
+    isSeen(one) && (one.textContent ?? '').replace(/\s+/g, ' ').includes(part);
+  const place =
+    (figure && [...box.querySelectorAll(LARGE)].find(says(figure))) ||
+    [...box.querySelectorAll('[data-line]')].find(says(text));
+  if (!place) return;
+  const seen = box.getBoundingClientRect();
+  const at = place.getBoundingClientRect();
+  // Fully on the screen already: it stays still.
+  if (at.top >= seen.top && at.bottom <= seen.bottom) return;
+  // The page is drawn smaller than it is, and scrolls in its own size.
+  const scale = seen.height / box.offsetHeight || 1;
+  const isStill = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  box.scrollTo({
+    top: box.scrollTop + (at.top - seen.top) / scale - box.clientHeight / 3,
+    behavior: isStill ? 'instant' : 'smooth',
+  });
+}
+/** What the designs set the best figure in. */
+const LARGE = '.da-top b, .da-large, .cr-top b, .pr-figure';

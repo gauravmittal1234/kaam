@@ -9,7 +9,7 @@ import {
   resumeSettingsSchema,
   type ResumeDocument,
 } from '../types';
-import { showcaseSchema } from '../showcase';
+import { jobKey, showcaseSchema } from '../showcase';
 import {
   DESIGN,
   designsFor,
@@ -33,11 +33,13 @@ import {
   isStock,
   largeLineOf,
   statedYears,
+  withoutKnown,
   yearsApart,
   halvesOf,
   readDocument,
   shownOf,
   type WebArt,
+  toAsk,
 } from './read';
 
 const FULL: ResumeDocument = {
@@ -641,8 +643,10 @@ describe('what a reader asked for after the first three', () => {
     expect(largeLineOf(doc, 200, doc.top!.line)).toBeNull();
     const page = html(THIN, lookOf('creative'));
     expect(page).not.toContain('class="cr-said');
-    expect(page).toContain('cr-say is-text');
-    expect(/class="cr-more"[^]*?<\/div>/.exec(page)?.[0]).toContain('looking for a challenging');
+    const stock = resume([jobAt('Manager', '2020', ['Ran it'])], 'Results-driven manager.');
+    const read = html(stock, lookOf('creative'));
+    expect(read).toContain('cr-say is-text');
+    expect(/class="cr-more"[^]*?<\/div>/.exec(read)?.[0]).toContain('Results-driven manager.');
     // Without one figure, their own headline says more than any one line.
     const flat = resume(
       [jobAt('Manager', '2020 to present', ['Worked with the design team on the main screens'])],
@@ -695,6 +699,19 @@ describe('what a reader asked for after the first three', () => {
     expect(yearsApart(readDocument(same, NOW))).toBeNull();
     const none = resume(jobs);
     expect(yearsApart(readDocument(none, NOW))).toBeNull();
+    // Dates too loose to be counted still say where the first job stands.
+    const loose = (first: string) =>
+      yearsApart(
+        readDocument(
+          resume(
+            [jobAt('Lead', '2020 to 2024', ['Led']), jobAt('Clerk', first, ['Did'], 'Other')],
+            'Manager with 7+ years of experience in shops.',
+          ),
+          NOW,
+        ),
+      );
+    expect(loose('2011')).toEqual({ said: '7+ years', counted: null, since: 2011 });
+    expect(loose('2016')).toBeNull();
     expect(wordsOf(html(none, lookOf('data')))).toContain('10 years of work, step by step');
   });
 
@@ -722,16 +739,16 @@ describe('what a reader asked for after the first three', () => {
       label: 'students use the Mess menu app',
     });
     const page = html(FRESHER, lookOf('data'));
-    expect(page).toContain('class="da-top"');
+    expect(page).toContain('class="da-top is-on-phone"');
     expect(page).toContain('da-all is-cards');
     expect(wordsOf(page)).not.toContain('Based in');
-    // The same beside a career that is drawn, and then not in its step as well.
+    // The same beside a career that is drawn, and its line stands in its step like the others.
     const thin = html(THIN, lookOf('data'));
     expect(thin).toContain('class="da-top"');
     expect(thin).toContain('da-climb is-2');
     const climb = /da-climb is-2[^]*?<\/section>/.exec(thin)?.[0] ?? '';
     expect(climb).toContain('HR Executive');
-    expect(climb).not.toContain('340');
+    expect(wordsOf(climb)).toContain('Maintain attendance records of 340 employees');
     // With a photo there, the drawing says it.
     expect(html(THIN, lookOf('data'), { photo: '/p' })).not.toContain('class="da-top"');
   });
@@ -772,7 +789,8 @@ describe('what a reader asked for after the first three', () => {
         },
       ],
     });
-    expect(studied.split('B.Tech')).toHaveLength(2);
+    // Among the dated rows on a wide screen, among the facts on a phone, and never in both.
+    expect(studied.split('B.Tech')).toHaveLength(3);
   });
 
   it('never repeats a figure in the words under it', () => {
@@ -828,6 +846,205 @@ describe('what a reader asked for after the first three', () => {
       );
     expect(lines(9)).not.toMatch(/type="search"|lines of work/);
     expect(lines(10)).toMatch(/type="search"/);
+  });
+
+  const TITLED = (headline: string, points = ['Worked with the design team', 'Wrote the plan']) =>
+    resume(
+      [
+        jobAt('Product Manager', '2022 to present', points, 'Kestrel'),
+        jobAt('Analyst', '2020 to 2022', points, 'Paperplane'),
+        jobAt('Analyst', '2018 to 2020', points, 'Bluebasket'),
+        jobAt('Trainee', '2016 to 2018', points, 'Northwind'),
+        jobAt('Intern', '2015', points, 'Oakline'),
+      ],
+      undefined,
+      'Experience',
+      { headline },
+    );
+  it.each([
+    [
+      'Product Manager with 7+ years of experience in marketplaces, payments and growth',
+      'Marketplaces, payments and growth',
+    ],
+    ['product manager, with 7+ years across retail and food', 'Retail and food'],
+    // Another title, other words between, or nothing to follow: the line stays whole.
+    ['Senior Product Manager with 7+ years of experience in payments', null],
+    ['Product Manager with 7+ years of experience building payments', null],
+    ['Product Manager and engineer with 7+ years of experience in payments', null],
+    ['Product Manager with 7+ years of experience', null],
+  ])('cuts from "%s" only what stands beside it', (headline, rest) => {
+    const doc = readDocument(TITLED(headline), NOW);
+    expect(doc.worked).toBe('7+ years');
+    expect(withoutKnown(doc, headline)).toBe(rest ?? headline);
+    // Other years beside it: nothing is cut.
+    expect(withoutKnown({ ...doc, worked: '9 years' }, headline)).toBe(headline);
+    expect(withoutKnown({ ...doc, now: null }, headline)).toBe(headline);
+  });
+
+  it('opens without a figure with their own words and up to four employers', () => {
+    const headline = 'Product Manager with 7+ years of experience in marketplaces and growth';
+    const doc = TITLED(headline);
+    expect(inside(html(doc, lookOf('professional')), 'pr-quote')).toBe('Marketplaces and growth');
+    const data = html(doc, lookOf('data'));
+    expect(inside(data, 'da-say')).toBe('Marketplaces and growth');
+    expect(/class="da-beside"[^]*?<\/ul>/.exec(data)?.[0].match(/<li/g)).toHaveLength(4);
+    const creative = html(doc, lookOf('creative'));
+    expect(inside(creative, 'cr-beside')).toBe('Marketplaces and growth');
+    // One job more than that list holds is shown itself: a row to say so would take its place.
+    expect(/class="cr-first"[^]*?<\/ul>/.exec(creative)?.[0].match(/<li/g)).toHaveLength(5);
+    // That page shows the years nowhere else, so they are kept.
+    expect(wordsOf(creative)).toContain('7+ years of experience');
+    // A job title alone is never the large line: it stands under the name.
+    const titled = TITLED('Product Manager');
+    expect(html(titled, lookOf('data'))).not.toContain('class="da-say');
+    expect(html(titled, lookOf('creative'))).not.toContain('class="cr-beside');
+    // With a photo there is no empty side.
+    for (const design of ['data', 'creative'] as const)
+      expect(html(doc, lookOf(design), { photo: '/p' })).not.toMatch(/class="(?:da|cr)-beside/);
+  });
+
+  it('shows before a first job the project with the figure large, and the study once', () => {
+    const studied = {
+      ...FRESHER,
+      sections: [
+        ...FRESHER.sections,
+        {
+          kind: 'education' as const,
+          title: 'Education',
+          entries: [{ title: 'B.Tech', place: 'Sample Institute', dates: '2022 to 2026' }],
+        },
+        { kind: 'skills' as const, title: 'Skills', skills: ['React', 'Python'] },
+      ],
+    };
+    const page = html(studied, lookOf('data'));
+    // The rows beside the name on a wide screen, projects then degree, and the degree in its part.
+    expect(wordsOf(/class="da-beside"[^]*?<\/ul>/.exec(page)?.[0] ?? '')).toMatch(
+      /tools that people use\. Mess menu app 2025 Bus timings board 2024 B\.Tech 2022 to 2026/,
+    );
+    expect(page.split('B.Tech')).toHaveLength(3);
+    expect(page.split('React, Python')).toHaveLength(2);
+    expect(page).toContain('has-large is-2');
+    expect(inside(page, 'da-large')).toBe('180 students');
+    // Beside the name the same figure stands only on a phone, where the cards are further down.
+    expect(page).toContain('da-top is-on-phone');
+    expect(/<nav[^]*?<\/nav>/.exec(page)?.[0]).toMatch(/Projects/);
+    expect(page).not.toContain('All work');
+  });
+
+  it('puts an objective after the career in Creative, and lines of two jobs into their steps', () => {
+    const creative = html(THIN, lookOf('creative'));
+    expect(creative.indexOf('looking for a challenging')).toBeGreaterThan(
+      creative.indexOf('Run the induction programme'),
+    );
+    expect(creative).not.toContain('class="cr-say');
+    // More than three lines in a job: the first of them stand in the step, the rest in "All work".
+    const longer = resume([
+      jobAt('Lead', '2022 to 2024', ['One', 'Two', 'Three', 'Four']),
+      jobAt('Clerk', '2020 to 2022', ['Five'], 'Other'),
+    ]);
+    const page = html(longer, lookOf('data'));
+    const steps = page.match(/class="da-did"[^]*?<small/g) ?? [];
+    expect(steps.map((step) => /One|Five/.test(step))).toEqual([true, true]);
+    expect(page).toContain('Press a step');
+    expect(page).toContain('>All work<');
+    expect(html(TITLED('Product Manager'), lookOf('data'))).not.toContain('class="da-did"');
+  });
+
+  it('tells a short career in its steps alone in Data, every line of it once', () => {
+    const page = html(THIN, lookOf('data'));
+    expect(page).not.toMatch(/All work|Press a step|data-job=|data-to="work"/);
+    for (const line of [
+      'Handle end to end recruitment for shops',
+      'Maintain attendance records of 340 employees',
+      'Run the induction programme',
+      'Screened resumes',
+    ])
+      expect(wordsOf(page).split(line)).toHaveLength(2);
+    // One job is a step of its own, without a word on how steps are read.
+    const one = wordsOf(html(resume([jobAt('Lead', '2020 to 2024', ['Led'])]), lookOf('data')));
+    expect(one).toContain('Led');
+    expect(one).not.toMatch(/step by step|Wider means|All work/);
+    // Projects beside such a career keep their own part, under their own name.
+    const built = html(
+      {
+        ...THIN,
+        sections: [
+          ...THIN.sections,
+          {
+            kind: 'experience',
+            title: 'Projects',
+            jobs: [jobAt('Rota app', '2024', ['Built it'], null)],
+          },
+        ],
+      },
+      lookOf('data'),
+    );
+    expect(built).toContain('Built it');
+    expect(/<nav[^]*?<\/nav>/.exec(built)?.[0]).toContain('>Projects<');
+    expect(built).not.toContain('All work');
+  });
+
+  it.each(WEB_DESIGNS)('ends %s on white when nobody can be written to', (design) => {
+    const alone = html({ ...THIN, contact: [] }, lookOf(design));
+    expect(alone).toMatch(/<footer class="wr-plain">.*Made with/);
+    expect(alone).not.toMatch(/class="(?:da|pr|cr)-end"/);
+    const known = html(
+      {
+        ...THIN,
+        contact: [{ kind: 'email', text: 'a@example.test', href: 'mailto:a@example.test' }],
+      },
+      lookOf(design),
+    );
+    expect(known).toMatch(/class="(?:da|pr|cr)-end"/);
+    expect(known).not.toContain('class="wr-plain"');
+  });
+
+  it('says how many jobs came before those in the opening list, and goes to them', () => {
+    const many = (count: number) =>
+      resume(
+        Array.from({ length: count }, (_, i) =>
+          jobAt('Manager', `${2024 - i} to ${2025 - i}`, ['Ran the desk'], `Shop ${i}`),
+        ),
+        undefined,
+        'Experience',
+        { headline: 'Runs shops where people like to work' },
+      );
+    const row = (count: number, design: 'professional' | 'creative') =>
+      /<li class="is-more">([^]*?)<\/li>/.exec(html(many(count), lookOf(design)))?.[1] ?? null;
+    for (const [design, shown] of [
+      ['professional', 5],
+      ['creative', 4],
+    ] as const) {
+      const page = html(many(10), lookOf(design));
+      expect(wordsOf(row(10, design)!)).toContain(`${10 - shown} earlier jobs`);
+      expect(row(10, design)).toContain('<svg');
+      expect(row(10, design)).toContain('data-to="jobs"');
+      expect(page).toContain('data-part="jobs"');
+      expect(row(shown, design)).toBeNull();
+      expect(row(shown + 1, design)).toBeNull();
+    }
+  });
+
+  it('asks for a figure about the latest job, and only where there is none', () => {
+    const flat = readDocument(TITLED('Product Manager'), NOW);
+    expect(toAsk(flat, null)).toEqual({
+      key: jobKey({ title: 'Product Manager', company: 'Kestrel' }),
+      name: 'Product Manager, Kestrel',
+      line: 'Worked with the design team',
+      hasFigure: false,
+    });
+    // The job they answered for stays the one that is asked about.
+    const other = jobKey({ title: 'Trainee', company: 'Northwind' });
+    expect(toAsk(flat, other)?.name).toBe('Trainee, Northwind');
+    expect(toAsk(flat, 'gone | gone')?.name).toBe('Product Manager, Kestrel');
+    expect(toAsk(readDocument(THIN, NOW), null)?.hasFigure).toBe(true);
+    expect(toAsk(readDocument(FRESHER, NOW), null)).toMatchObject({
+      name: 'Mess menu app',
+      hasFigure: true,
+    });
+    expect(toAsk(readDocument(bare(), NOW), null)).toBeNull();
+    for (const design of WEB_DESIGNS)
+      expect(html(TITLED('Product Manager'), lookOf(design))).not.toContain('How many people used');
   });
 
   it('gives a letter that hangs down its room', () => {
