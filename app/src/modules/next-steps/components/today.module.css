@@ -76,15 +76,9 @@
 .all {
   display: none;
 }
-/* The first is the one to do now: larger, and with the room the others leave. */
+/* The first is the one to do now: larger. The card is as tall as what is on it. */
 @media (min-width: 961px) {
-  .today ol {
-    flex: 1;
-    display: flex;
-    flex-direction: column;
-  }
   .today li:first-child {
-    flex: 1;
     grid-template-columns: 56px minmax(0, 1fr);
     gap: 16px;
     min-height: 104px;
@@ -136,6 +130,20 @@
   .today li:active,
   .all:active {
     background: var(--tint);
+  }
+  /* A question has its answers under it: the row itself goes nowhere. */
+  .today li[data-asked] {
+    grid-template-columns: 40px minmax(0, 1fr);
+    align-items: start;
+  }
+  .today li[data-asked]::after {
+    display: none;
+  }
+  .today li[data-asked]:active {
+    background: none;
+  }
+  .today li[data-asked] .action {
+    margin-top: 10px;
   }
   /* The button takes no room; it lies over the whole row. */
   .action > :is(a, button) {

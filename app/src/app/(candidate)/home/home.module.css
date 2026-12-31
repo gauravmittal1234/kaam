@@ -3,6 +3,12 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr) 420px;
   gap: 16px;
+  align-items: start;
+}
+.first {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
 }
 
 @media (max-width: 960px) {
@@ -11,7 +17,8 @@
   }
 }
 @media (max-width: 640px) {
-  .top {
+  .top,
+  .first {
     gap: 8px;
   }
   /* Three pictures with their names: the words are on "How Rolish works". */

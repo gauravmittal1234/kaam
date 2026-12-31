@@ -4,7 +4,7 @@ import { JobCardSkeleton } from '@/components/job-card';
 import { ButtonLink, Card, EmptyState, Stack } from '@/components/ui';
 import phone from '@/components/ui/phone.module.css';
 import { requirePageUser } from '@/lib/auth';
-import { indiaDate, writeMoment } from '@/lib/india-time';
+import { indiaDate, writeNearMoment } from '@/lib/india-time';
 import { shortRupees } from '@/lib/rupees';
 import { shownName } from '@/lib/shown-name';
 import { getApplyPulse } from '@/modules/apply';
@@ -15,11 +15,11 @@ import { FunnelGlance } from '@/modules/funnel/components';
 import { getCandidateGuide, isFinished } from '@/modules/guide';
 import { InThree, PathFinished, PathLine, PathView } from '@/modules/guide/components';
 import { listOwnInterviews, type OwnInterview } from '@/modules/interviews';
-import { WeekAhead } from '@/modules/interviews/components';
+import { HowItWent, WeekAhead } from '@/modules/interviews/components';
 import { daysFrom } from '@/modules/interviews/week';
 import { listNewAtFollowed } from '@/modules/job-search';
-import { FollowedNews } from '@/modules/job-search/components';
-import { getMatchReadiness, type MatchList } from '@/modules/matching';
+import { FOLLOWED_SHOWN, FollowedNews } from '@/modules/job-search/components';
+import { getMatchReadiness, scoreNow, type MatchList } from '@/modules/matching';
 import {
   JobsRail,
   JobsUpdating,
@@ -87,6 +87,14 @@ export default async function CandidateHomePage() {
     ]);
   const prepare = isPrepOn() ? await toPrepare(user.id, tracker.items, steps) : null;
   const best = matches?.best ?? null;
+  const followedFit = new Map(
+    [
+      ...(await scoreNow(
+        user.id,
+        followed.slice(0, FOLLOWED_SHOWN).map((job) => job.id),
+      )),
+    ].map(([id, verdict]) => [id, { state: 'new' as const, ...verdict }]),
+  );
   const logos = await getCompanyLogos([
     ...(matches?.fresh.map((item) => item.companyId) ?? []),
     ...tracker.items.map((item) => item.companyId),
@@ -107,31 +115,38 @@ export default async function CandidateHomePage() {
     guide?.facts.sent === 0 && /^(send|review|failed)-/.test(step.key);
   const pressing = steps.filter((step) => !isOnPath(step));
   const isPathOpen = guide !== null && !isFinished(guide.path) && pressing.length === 0 && !prepare;
+  // An interview to get ready for is not under a draft: it stands right after what has a day.
+  const dated = steps.filter((step) => /^(reconnect|offer|times|interview)-/.test(step.key));
+  const others = steps.filter((step) => !dated.includes(step));
+  const move = (step: NextStep, isFirst: boolean) => {
+    const item = tracker.items.find((each) => each.pitchId === step.pitchId);
+    // One that is on no application here says "role · company" itself.
+    const name = item?.companyName ?? step.about.split(' · ').at(-1);
+    const company =
+      step.section === 'account' || !name
+        ? null
+        : { name, logo: item ? (logos.get(item.companyId) ?? null) : null };
+    return moveOf(step, {
+      company,
+      role: item?.roleTitle ?? null,
+      figure: figureOf(step, offers),
+      isFirst,
+    });
+  };
   const moves: Move[] = [
-    ...steps.map((step, place) => {
-      const item = tracker.items.find((each) => each.pitchId === step.pitchId);
-      // One that is on no application here says "role · company" itself.
-      const name = item?.companyName ?? step.about.split(' · ').at(-1);
-      const company =
-        step.section === 'account' || !name
-          ? null
-          : { name, logo: item ? (logos.get(item.companyId) ?? null) : null };
-      return moveOf(step, {
-        company,
-        role: item?.roleTitle ?? null,
-        figure: figureOf(step, offers),
-        isFirst: place === 0,
-      });
-    }),
+    ...dated.map((step, place) => move(step, place === 0)),
     ...(prepare === null
       ? []
       : [
           prepareMove(prepare, {
             interviews,
             logo: logos.get(prepare.companyId) ?? null,
-            isFirst: steps.length === 0,
+            isFirst: dated.length === 0,
           }),
         ]),
+    ...others.map((step, place) =>
+      move(step, place === 0 && dated.length === 0 && prepare === null),
+    ),
   ];
   // Never an empty list: with room left, the best job to pitch for is on it too. The jobs that
   // come close have their own card below, so they are on the list only when it is empty.
@@ -148,6 +163,8 @@ export default async function CandidateHomePage() {
   );
   const week = daysFrom(today, 7);
   const isWeekShown = marks.some((mark) => week.includes(mark.day));
+  /** What waits is shorter than the funnel beside it. */
+  const isShort = moves.length < 3;
   const next = ahead
     .filter((item) => item.status === 'booked' && item.startsAt !== null)
     .sort((a, b) => (a.startsAt as Date).getTime() - (b.startsAt as Date).getTime())[0];
@@ -164,7 +181,7 @@ export default async function CandidateHomePage() {
       next={
         next && !isNextListed
           ? {
-              when: writeMoment(next.startsAt as Date),
+              when: writeNearMoment(next.startsAt as Date, now),
               company: next.companyName,
               href: next.pitchId ? `/tracker/${next.pitchId}` : '/offers',
             }
@@ -200,18 +217,23 @@ export default async function CandidateHomePage() {
             <PathFinished>From now on, what waits for you shows up here first.</PathFinished>
           ) : null}
           <div className={styles.top}>
-            <TodayList moves={moves} waiting={countSteps(steps).applications} />
+            <div className={styles.first}>
+              <TodayList moves={moves} waiting={countSteps(steps).applications} />
+              {/* Beside the funnel there is room for it; with more waiting it goes across. */}
+              {isWeekShown && isShort ? <WeekAhead today={today} marks={marks} /> : null}
+              {isShort && !isWeekShown ? <ReadyStrip {...apply} /> : null}
+            </div>
             {glance}
           </div>
-          {isWeekShown ? <WeekAhead today={today} marks={marks} /> : null}
+          {isWeekShown && !isShort ? <WeekAhead today={today} marks={marks} /> : null}
           {guide && !isFinished(guide.path) ? (
             <PathLine path={guide.path} next={linkOfStep(guide.path)} />
           ) : null}
         </>
       )}
       {isAlone ? glance : null}
-      <ReadyStrip {...apply} />
-      <FollowedNews jobs={followed} logos={logos} />
+      {!isPathOpen && isShort && !isWeekShown ? null : <ReadyStrip {...apply} />}
+      <FollowedNews jobs={followed} logos={logos} verdicts={followedFit} now={now} />
       <MatchActionsProvider>
         {readiness.status === 'ready' && readiness.isUpdating ? <JobsUpdating /> : null}
         {readiness.status === 'computing' ? (
@@ -352,7 +374,14 @@ const moveOf = (
   company: extra.company,
   when: [extra.figure, step.when].filter(Boolean).join(' · ') || null,
   isUrgent: step.isUrgent,
-  action: (
+  isAsked: step.asksAbout !== undefined,
+  action: step.asksAbout ? (
+    <HowItWent
+      interviewId={step.asksAbout}
+      about={shownName(step.about)}
+      hasApplication={step.pitchId !== null}
+    />
+  ) : (
     <ButtonLink href={step.href} variant={extra.isFirst ? 'primary' : 'outline'}>
       {step.action}
       <span className="visually-hidden">: {shownName(step.about)}</span>
