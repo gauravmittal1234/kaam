@@ -88,7 +88,7 @@ function readJobInput(input: unknown) {
   const pay = job.pay ? readPay(job.pay) : null;
   if (job.pay && !pay) {
     throw errors.validation(
-      'We could not read the pay. Write it like “18 to 25 LPA” or “₹40,000 a month”, or leave it empty.',
+      'We could not read the pay. Write it like “18 to 25 LPA”, “₹40,000 a month” or “AED 25,000 a month”, or leave it empty.',
     );
   }
   const domain = job.website ? websiteDomainOf(job.website) : null;
