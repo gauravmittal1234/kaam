@@ -1,15 +1,10 @@
+import { indiaDate, writeShortDay } from '@/lib/india-time';
 import { followUpsFor, RECIPIENT_LABELS } from './recipients';
 import type { PitchStage, PitchStatus, Writer } from './schema';
 import type { ClaimView, ContactHelp, ContactOption, PlanView, RecipientView } from './types';
 
 /** Words for the pitch screens. Dates are shown in India time, whatever the server's zone. */
 
-const day = new Intl.DateTimeFormat('en-IN', {
-  day: 'numeric',
-  month: 'short',
-  year: 'numeric',
-  timeZone: 'Asia/Kolkata',
-});
 const dayTime = new Intl.DateTimeFormat('en-IN', {
   day: 'numeric',
   month: 'short',
@@ -19,7 +14,7 @@ const dayTime = new Intl.DateTimeFormat('en-IN', {
   timeZone: 'Asia/Kolkata',
 });
 
-export const formatDay = (date: Date) => day.format(date);
+export const formatDay = (date: Date) => writeShortDay(indiaDate(date));
 export const formatDayTime = (date: Date) => dayTime.format(date);
 
 export const STATUS_LABEL: Record<PitchStatus, string> = {

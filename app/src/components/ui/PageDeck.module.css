@@ -10,6 +10,9 @@
   min-width: 0;
   border-bottom: 1px solid var(--line2);
 }
+.places a b {
+  font-weight: inherit;
+}
 .places a svg {
   color: var(--mute);
   transition: color var(--fast);
@@ -77,11 +80,13 @@
     display: flex;
     align-items: center;
     order: 1;
+    /* It gives way before a place is cut. */
+    flex: 0 1000 auto;
     min-width: 0;
     margin-left: auto;
   }
   .head :global([data-page-actions]) {
-    order: 1;
+    order: 2;
     margin-left: auto;
   }
   .head:has(.aside) {

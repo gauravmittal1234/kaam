@@ -2,7 +2,7 @@
 
 import { useRef, useState, type KeyboardEvent } from 'react';
 import { Button, Icon } from '@/components/ui';
-import { writeDay } from '@/lib/india-time';
+import { writeNearDay } from '@/lib/india-time';
 import { clashesWith, type TeamBusy } from '../types';
 import {
   addDays,
@@ -146,7 +146,7 @@ export function WeekPicker({
               key={day}
               type="button"
               aria-pressed={day === shownDay}
-              aria-label={writeDay(day)}
+              aria-label={writeNearDay(day)}
               disabled={!time}
               data-has={chosen.some((each) => each.startsWith(day)) || undefined}
               onClick={() => setAt(`${day}T${time}`)}
@@ -188,7 +188,7 @@ export function WeekPicker({
                     data-at={value}
                     data-minutes={isChosen ? minutes : undefined}
                     aria-pressed={isChosen}
-                    aria-label={[`${writeDay(day)}, ${clockWords(time)}`, ...said].join(', ')}
+                    aria-label={[`${writeNearDay(day)}, ${clockWords(time)}`, ...said].join(', ')}
                     data-busy={first?.kind}
                     disabled={!isOpen(value)}
                     aria-disabled={(isFull && !isChosen) || undefined}

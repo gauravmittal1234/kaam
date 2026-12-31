@@ -12,7 +12,7 @@ import {
   type BadgeTone,
 } from '@/components/ui';
 import { CompanyLink } from '@/modules/company-pages/components/CompanyLink';
-import { indiaDate, writeDay, writeMoment } from '@/lib/india-time';
+import { indiaDate, writeNearDay, writeMoment } from '@/lib/india-time';
 import { countdown } from '../countdown';
 import { firstSentence } from '../first-sentence';
 import { TABS, type Part } from '../parts';
@@ -224,7 +224,7 @@ function Reader({ prep, ready: stored, part }: { prep: PrepView; ready: Ready; p
           <CitedHere numbers={numbersIn(part, ready)} sources={ready.sources} />
         )}
         <p>
-          Researched {writeDay(indiaDate(ready.researchedAt))}.{' '}
+          Researched {writeNearDay(indiaDate(ready.researchedAt))}.{' '}
           {part === 'sources' || ready.sources.length === 0 ? null : (
             <Link href={to('sources')}>
               {ready.sources.length === 1

@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { ButtonLink, Icon } from '@/components/ui';
-import { writeDay } from '@/lib/india-time';
+import { writeNearDay } from '@/lib/india-time';
 import { dayParts, daysFrom } from '../week';
 import type { DayMark } from './MonthStrip';
 import styles from './week-ahead.module.css';
@@ -26,7 +26,7 @@ function onDay(marks: DayMark[], day: string): DayMark[] {
     else {
       const line = lines.find((item) => item.key === id) as DayMark;
       line.short = `${count} times`;
-      line.text = `${count} times to choose from with ${mark.name}, ${writeDay(day)}`;
+      line.text = `${count} times to choose from with ${mark.name}, ${writeNearDay(day)}`;
     }
   }
   return lines.sort((a, b) => RANK[a.kind] - RANK[b.kind]);
@@ -52,7 +52,7 @@ export function WeekAhead({ today, marks }: { today: string; marks: DayMark[] })
           return (
             <li key={day} data-today={isToday || undefined} data-has={here.length > 0 || undefined}>
               <span className={styles.date}>
-                <span className="visually-hidden">{writeDay(day)}</span>
+                <span className="visually-hidden">{writeNearDay(day)}</span>
                 <span aria-hidden="true">{weekday}</span>
                 <b aria-hidden="true">{date}</b>
               </span>

@@ -393,6 +393,9 @@
 }
 
 /* ---- all of them, at the side ---- */
+.sheet:focus {
+  outline: 0;
+}
 .sheet {
   display: grid;
   gap: 24px;

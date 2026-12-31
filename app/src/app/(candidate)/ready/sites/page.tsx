@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import { Frame, PageHeader, Stack } from '@/components/ui';
 import phone from '@/components/ui/phone.module.css';
 import { requirePageUser } from '@/lib/auth';
-import { indiaDate, writeDay } from '@/lib/india-time';
+import { indiaDate, writeNearDay } from '@/lib/india-time';
 import {
   getAlertMail,
   getNaukriResume,
@@ -56,7 +56,7 @@ async function Sites({ userId, opens }: { userId: number; opens: string | null }
         opens={opens}
         choices={choices.map(({ chosenAt, ...choice }) => ({
           ...choice,
-          since: chosenAt ? writeDay(indiaDate(chosenAt)) : null,
+          since: chosenAt ? writeNearDay(indiaDate(chosenAt)) : null,
         }))}
       />
       {alerts ? <AlertMail {...alerts} /> : null}

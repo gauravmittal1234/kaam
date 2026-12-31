@@ -5,7 +5,7 @@ import { useState } from 'react';
 import { markPromiseAction } from '@/app/actions/debrief';
 import { Problem, useRun } from '@/components/forms';
 import { ButtonLink, Icon } from '@/components/ui';
-import { writeDay } from '@/lib/india-time';
+import { writeNearDay } from '@/lib/india-time';
 import { shownName } from '@/lib/shown-name';
 import type { Debrief, Kept } from '../types';
 import phone from '@/components/ui/phone.module.css';
@@ -90,7 +90,7 @@ export function DebriefList({ notes }: { notes: Debrief[] }) {
                 <Link href={`/notetaker/notes/${note.id}`}>{shownName(note.companyName)}</Link>
               </h3>
               <p>
-                {note.roleTitle}, {writeDay(note.heldOn)}
+                {note.roleTitle}, {writeNearDay(note.heldOn)}
               </p>
             </div>
             {note.questions.length > 0 ? (
@@ -177,7 +177,7 @@ function Tick({ promise, company, today }: { promise: Kept; company: string; tod
       </label>
       {promise.dueOn ? (
         <time dateTime={promise.dueOn} data-state={state}>
-          {state === 'today' ? 'Today' : writeDay(promise.dueOn)}
+          {state === 'today' ? 'Today' : writeNearDay(promise.dueOn)}
         </time>
       ) : null}
       <Problem error={error} />

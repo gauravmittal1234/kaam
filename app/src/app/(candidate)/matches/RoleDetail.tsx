@@ -21,7 +21,7 @@ import {
 } from '@/components/ui';
 import { Fit } from '@/components/job-card';
 import { workText } from '@/lib/engagement';
-import { indiaDate, writeDay } from '@/lib/india-time';
+import { indiaDate, writeNearDay } from '@/lib/india-time';
 import { shortRupees } from '@/lib/rupees';
 import { shownName } from '@/lib/shown-name';
 import { hostOfLink } from '@/lib/web-link';
@@ -423,7 +423,7 @@ export async function RoleDetail({
           <Icon name="check" size="sm" />
           <span>
             You applied {appliedThere.site ? `on ${appliedThere.site}` : 'on another site'} on{' '}
-            {writeDay(appliedThere.on)}.{' '}
+            {writeNearDay(appliedThere.on)}.{' '}
             <Link href={`/tracker/${appliedThere.pitchId}`}>Open the application</Link>
           </span>
         </p>

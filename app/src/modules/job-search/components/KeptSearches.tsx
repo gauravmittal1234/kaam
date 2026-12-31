@@ -13,6 +13,7 @@ import { ConfirmButton, Problem, reach, useRun } from '@/components/forms';
 import {
   Button,
   ButtonLink,
+  CompanyMark,
   Dialog,
   Drawer,
   Field,
@@ -20,6 +21,7 @@ import {
   Segmented,
   useToast,
 } from '@/components/ui';
+import { shownName } from '@/lib/shown-name';
 import type { EmailEvery } from '../store';
 import styles from './kept.module.css';
 
@@ -29,6 +31,16 @@ export interface ShownSearch {
   href: string;
   email: EmailEvery;
   isPaused: boolean;
+  newCount: number;
+  total: number;
+}
+
+/** A company they follow that has open jobs. */
+export interface ShownFollowed {
+  id: number;
+  name: string;
+  logo: string | null;
+  href: string;
   newCount: number;
   total: number;
 }
@@ -158,11 +170,13 @@ export function KeptSearches({
   searches,
   currentId,
   followEmail,
+  followed,
   followedCount,
 }: {
   searches: ShownSearch[];
   currentId: number | null;
   followEmail: EmailEvery;
+  followed: ShownFollowed[];
   followedCount: number;
 }) {
   const id = useId();
@@ -196,7 +210,7 @@ export function KeptSearches({
         className={styles.open}
       >
         <Icon name="bookmark" size="sm" />
-        Saved
+        Saved searches
         {fresh > 0 ? <b>{fresh.toLocaleString('en-IN')} new</b> : null}
         <Icon name="down" size="sm" />
       </button>
@@ -204,7 +218,7 @@ export function KeptSearches({
         id={id}
         popover="auto"
         className={styles.kept}
-        aria-label="Saved"
+        aria-label="Saved searches"
         data-kept={isKept || undefined}
         data-empty={!hasAny || undefined}
       >
@@ -237,15 +251,40 @@ export function KeptSearches({
         {followedCount > 0 ? (
           <div className={styles.followed}>
             <h2>Companies you follow</h2>
-            <Link href="/jobs?followed=1" scroll={false} onClick={hide}>
-              <Icon name="briefcase" size="sm" />
-              <span>Their open jobs</span>
-              <small>{followedCount === 1 ? '1 company' : `${followedCount} companies`}</small>
-            </Link>
+            {followed.length > 0 ? (
+              <ul>
+                {followed.map((company) => (
+                  <li key={company.id}>
+                    <Link href={company.href} scroll={false} onClick={hide}>
+                      <CompanyMark name={company.name} logo={company.logo} size="sm" />
+                      <span>{shownName(company.name)}</span>
+                      {company.newCount > 0 ? (
+                        <b>{company.newCount.toLocaleString('en-IN')} new</b>
+                      ) : (
+                        <small>{company.total.toLocaleString('en-IN')}</small>
+                      )}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p>None of them has an open job now.</p>
+            )}
           </div>
         ) : null}
         {hasAny ? (
           <footer>
+            {followed.length > 1 ? (
+              <ButtonLink
+                href="/jobs?followed=1"
+                scroll={false}
+                size="sm"
+                className={styles.theirs}
+                onClick={hide}
+              >
+                All their jobs
+              </ButtonLink>
+            ) : null}
             <Button
               size="sm"
               variant="tonal"
@@ -254,7 +293,7 @@ export function KeptSearches({
               onClick={() => setOpen(true)}
             >
               <Icon name="bell" size="sm" />
-              <span className={styles.word}>Edit searches and emails</span>
+              <span className={styles.word}>Edit</span>
             </Button>
           </footer>
         ) : null}

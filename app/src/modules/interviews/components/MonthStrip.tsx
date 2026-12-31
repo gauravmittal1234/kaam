@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { Icon, type IconName } from '@/components/ui';
-import { writeDay } from '@/lib/india-time';
+import { writeNearDay } from '@/lib/india-time';
 import { addDays, dayParts, daysFrom, spanOfDays } from '../week';
 import styles from './month.module.css';
 import { OpenMark } from './OnCalendar';
@@ -68,7 +68,7 @@ export function MonthStrip({ today, marks }: { today: string; marks: DayMark[] }
               data-has={here.length > 0 || undefined}
             >
               <span className={styles.date}>
-                <span className="visually-hidden">{writeDay(day)}</span>
+                <span className="visually-hidden">{writeNearDay(day)}</span>
                 <span aria-hidden="true">
                   {date}
                   {date === '1' ? <small> {month}</small> : null}

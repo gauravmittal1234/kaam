@@ -1,18 +1,10 @@
+import { indiaDate, writeShortDay } from '@/lib/india-time';
 import { DEFAULT_FILTERS, OLD_POSTING_DAYS, type MatchFilters, type MatchReason } from './types';
 
 /** Words for the Matches screens. Plain functions: safe on the server and in the browser. */
 
-const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-const INDIA_OFFSET_MS = 5.5 * 60 * 60 * 1000;
-
-/**
- * A calendar day in India time, e.g. "26 Dec 2026". Written by hand so the server and
- * every browser produce the same characters.
- */
-export function formatDay(date: Date): string {
-  const india = new Date(date.getTime() + INDIA_OFFSET_MS);
-  return `${india.getUTCDate()} ${MONTHS[india.getUTCMonth()]} ${india.getUTCFullYear()}`;
-}
+/** "26 Dec", a day in India, with the year only when it could be mistaken. */
+export const formatDay = (date: Date): string => writeShortDay(indiaDate(date));
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 

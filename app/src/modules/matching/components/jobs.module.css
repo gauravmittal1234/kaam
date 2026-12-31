@@ -1,14 +1,5 @@
 /* The Jobs screen: its one toolbar, the list with a job beside it, and the other lists. */
 
-.elsewhere {
-  font: var(--t-meta);
-  color: var(--mute);
-}
-.elsewhere a {
-  color: var(--ind);
-  font-weight: 600;
-}
-
 /* ---- the toolbar ---- */
 .viewMenu,
 .wantsPhone {

@@ -16,8 +16,8 @@
 }
 .column {
   container-type: inline-size;
-  flex: 2 1 0;
-  min-width: 156px;
+  flex: 1 1 0;
+  min-width: 172px;
   max-width: 420px;
   min-height: 240px;
   padding: 4px 8px 8px;
@@ -25,22 +25,16 @@
   background: var(--sunken);
   scroll-snap-align: start;
 }
-.column[data-empty] {
-  flex-grow: 1;
-  min-width: 108px;
-}
-.column[data-long] {
-  min-width: 184px;
-}
 .column h2 {
   display: flex;
   align-items: center;
   gap: 8px;
   min-height: 52px;
-  padding: 6px 8px;
+  padding: 6px;
   font: var(--t-label);
 }
 .column h2 b {
+  letter-spacing: -0.005em;
   min-width: 0;
   font-weight: inherit;
 }
@@ -132,6 +126,7 @@
   color: var(--ink2);
 }
 .foot {
+  margin-top: 4px;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -145,7 +140,7 @@
     display: none;
   }
   .foot {
-    flex-wrap: wrap;
+    gap: 4px;
   }
 }
 @media (max-width: 640px) {

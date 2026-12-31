@@ -6,7 +6,7 @@ import { deleteDebriefAction, draftThanksAction, saveDebriefAction } from '@/app
 import { startPracticeAction } from '@/app/actions/practice';
 import { ConfirmButton, Problem, useRun } from '@/components/forms';
 import { Button, Field, Icon, TextAreaField } from '@/components/ui';
-import { writeDay } from '@/lib/india-time';
+import { writeNearDay } from '@/lib/india-time';
 import { useKeptDraft } from '@/lib/kept-draft';
 import { thankYouFrom } from '../thank-you';
 import { LIMITS, WENT, WENT_LABEL, type Debrief, type Went } from '../types';
@@ -518,7 +518,7 @@ function Reading({
                 <p>
                   <strong>{isMine ? 'You' : 'They'}:</strong> {what}
                 </p>
-                {dueOn ? <time dateTime={dueOn}>{writeDay(dueOn)}</time> : null}
+                {dueOn ? <time dateTime={dueOn}>{writeNearDay(dueOn)}</time> : null}
               </li>
             ))}
           </ul>

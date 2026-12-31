@@ -6,7 +6,9 @@ import { DEFAULT_FILTERS } from './types';
 describe('dates', () => {
   const now = new Date('2026-12-26T06:00:00Z');
   it('writes a day in India time', () => {
-    expect(formatDay(new Date('2026-12-25T20:00:00Z'))).toBe('26 Dec 2026');
+    expect(formatDay(new Date('2026-12-25T20:00:00Z'))).toBe('26 Dec');
+    // Far away, the year is said.
+    expect(formatDay(new Date('2019-12-25T20:00:00Z'))).toBe('26 Dec 2019');
   });
   it('says how long ago a role was posted', () => {
     expect(postedAgo(new Date('2026-12-26T01:00:00Z'), now)).toBe('Posted today');

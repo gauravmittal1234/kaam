@@ -425,7 +425,8 @@ export function FilterRow({
           />
         }
       >
-        <div className={styles.sheet}>
+        {/* The keyboard starts here, not in the first field: a phone would open its keys. */}
+        <div className={styles.sheet} data-autofocus tabIndex={-1}>
           {children}
           {all.map((part) => (
             <Part key={part.name} part={part} draft={draft} />

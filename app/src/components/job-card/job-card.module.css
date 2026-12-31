@@ -888,6 +888,9 @@
   .job[data-picked]::before {
     transform: none;
   }
+  .job[data-picked] [data-badge='indigo'] {
+    background: var(--surface);
+  }
   .job[data-picked] .title a {
     color: var(--ind-press);
   }

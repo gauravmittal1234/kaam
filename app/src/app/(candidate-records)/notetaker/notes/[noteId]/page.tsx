@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { PageHeader, Stack } from '@/components/ui';
 import { requirePageUser } from '@/lib/auth';
-import { writeDay } from '@/lib/india-time';
+import { writeNearDay } from '@/lib/india-time';
 import { canDraftReply, getDebrief } from '@/modules/debrief';
 import { Editor } from '@/modules/debrief/components';
 import { getConfirmedProfile } from '@/modules/profile';
@@ -27,7 +27,7 @@ export default async function NotesPage({ params }: { params: Promise<{ noteId: 
         isRecord
         back={{ href: '/notetaker', label: 'Interview notes' }}
         title={note.companyName}
-        subtitle={`${note.roleTitle}, ${writeDay(note.heldOn)}`}
+        subtitle={`${note.roleTitle}, ${writeNearDay(note.heldOn)}`}
       />
       <Editor
         key={note.id}

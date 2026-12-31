@@ -6,6 +6,7 @@ export { PathPanel, PathSteps } from './PathParts';
 export { PathView } from './PathView';
 export { SkipTeamButton } from './GuideControls';
 export { TourHost } from './TourHost';
+export { TourPlace } from './TourPlace';
 export { TryPublic } from './TryPublic';
 export {
   ExampleJobs,

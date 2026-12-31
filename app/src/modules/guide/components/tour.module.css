@@ -216,6 +216,47 @@
   padding: 16px 20px 20px;
 }
 
+.spot:empty {
+  display: none;
+}
+/* ---- a line of the page: it covers nothing ---- */
+.layer[data-in-page],
+.layer[data-in-page] .place {
+  position: static;
+  width: auto;
+  height: auto;
+  transform: none;
+}
+.layer[data-in-page] .card {
+  flex-direction: row;
+  align-items: center;
+  gap: 24px;
+  padding: 16px var(--pad);
+  border-radius: var(--r-xl);
+  box-shadow: var(--shadow-card);
+}
+.layer[data-in-page] .card .in {
+  flex: 1;
+  padding: 0;
+}
+.layer[data-in-page] .card h2 {
+  font: var(--t-section);
+  letter-spacing: 0;
+}
+.layer[data-in-page] .card .words p {
+  margin-top: 2px;
+  font: var(--t-body);
+}
+.layer[data-in-page] .card .foot {
+  flex-wrap: nowrap;
+  padding: 0;
+}
+.layer[data-in-page] .length {
+  order: -1;
+  margin: 0 8px 0 0;
+  white-space: nowrap;
+}
+
 /* ---- docked at the foot: a phone, or a window made small by zoom ---- */
 .layer[data-docked] .place {
   inset: auto 8px calc(var(--tour-foot, 0px) + 8px);

@@ -368,3 +368,14 @@
     transition: none;
   }
 }
+
+/* Little room: the answer is worth more than the name before it, which is still read out. */
+@media (min-width: 961px) and (max-width: 1180px) {
+  .partName {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}

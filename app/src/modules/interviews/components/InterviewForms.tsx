@@ -9,7 +9,7 @@ import {
 } from '@/app/actions/interviews';
 import { Problem, useRun } from '@/components/forms';
 import { Button, Dialog, Drawer, Field, Icon, TextAreaField, useToast } from '@/components/ui';
-import { indiaDate, writeDay } from '@/lib/india-time';
+import { indiaDate, writeNearDay } from '@/lib/india-time';
 import type { ApplicationChoice } from '@/modules/outreach/application-choice';
 import {
   useWhichApplication,
@@ -225,7 +225,7 @@ export function AddOutsideInterview({
         close();
         const [day = '', clock = ''] = input.startsAt.split('T');
         const where = isAsked && joined ? ` with your application to ${joined}` : '';
-        toast(`Interview saved${where}: ${writeDay(day)}, ${clockWords(clock)}.`);
+        toast(`Interview saved${where}: ${writeNearDay(day)}, ${clockWords(clock)}.`);
       },
     );
   };
@@ -373,7 +373,7 @@ function PasteInvite({
     const facts = readInvite(text, indiaDate(new Date()));
     const found = [
       facts.startsAt &&
-        `${writeDay(facts.startsAt.slice(0, 10))}, ${clockWords(facts.startsAt.slice(11))}`,
+        `${writeNearDay(facts.startsAt.slice(0, 10))}, ${clockWords(facts.startsAt.slice(11))}`,
       facts.durationMinutes && durationText(facts.durationMinutes),
       facts.format === 'video' && 'the video link',
       facts.format === 'phone' && 'the phone number',

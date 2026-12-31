@@ -13,7 +13,7 @@ import { getCompanyLogos } from '@/modules/companies';
 import { getFunnelView } from '@/modules/funnel';
 import { FunnelGlance } from '@/modules/funnel/components';
 import { getCandidateGuide, isFinished } from '@/modules/guide';
-import { InThree, PathFinished, PathLine, PathView } from '@/modules/guide/components';
+import { InThree, PathFinished, PathLine, PathView, TourPlace } from '@/modules/guide/components';
 import { listOwnInterviews, type OwnInterview } from '@/modules/interviews';
 import { HowItWent, WeekAhead } from '@/modules/interviews/components';
 import { daysFrom } from '@/modules/interviews/week';
@@ -63,6 +63,7 @@ export default async function CandidateHomePage() {
     return guide ? (
       <Stack className={phone.sections}>
         <PathView path={guide.path} panels={setUpPanels(guide.facts)} canHide={false} />
+        <TourPlace />
         <FunnelGlance view={await getFunnelView(user.id)} isWide />
         <div className={styles.inThree}>
           <InThree />

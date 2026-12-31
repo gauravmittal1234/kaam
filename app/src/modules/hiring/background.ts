@@ -83,6 +83,7 @@ const yearsText = ({ years }: Background) =>
 /** For a list, where the years stand in a place of their own. */
 export const backgroundParts = (background: Background) => ({
   job: jobText(background),
+  title: background.job?.title ?? null,
   years: yearsText(background),
 });
 
