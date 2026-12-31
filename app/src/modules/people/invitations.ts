@@ -7,6 +7,7 @@ import { errors } from '@/lib/errors';
 import { COMPANY_IS_REVIEWED, lockCompanyStanding } from '@/modules/companies';
 import {
   COMPANY_ON_HOLD,
+  hasWordStarting,
   inTransaction,
   lockKey,
   mayReadApplicants,
@@ -20,7 +21,7 @@ import { getConfirmedProfile } from '@/modules/profile';
 import { addBlock } from './finding';
 import { isNowHidden, loadFindable } from './gate';
 import { peopleInvitationMessages, peopleInvitations } from './schema';
-import { askingRole, isPersonKey } from './search';
+import { askingRole, isPersonKey, toFound } from './search';
 import {
   INVITES_PER_DAY,
   MESSAGE_LIMIT,
@@ -29,6 +30,7 @@ import {
   NOTE_SHORTEST,
   REPORT_REASONS,
   type InviteStatus,
+  type PersonCard,
   type ReportReason,
 } from './types';
 
@@ -84,7 +86,7 @@ export async function invitePerson(
   const note = parseWords(input.note, NOTE_SHORTEST, NOTE_LIMIT, 'why them, and why this role.');
   if (!isPersonKey(input.key)) throw errors.notFound(GONE);
   const { key, roleId } = input as { key: string; roleId: number };
-  await askingRole(actor, roleId);
+  const role = await askingRole(actor, roleId);
   const made = await withReviewedCompany(actor, async (tx) => {
     // One at a time per company, so that invitations sent together cannot slip past the limit.
     await lockKey(tx, `people-invites:${actor.companyId}`);
@@ -103,7 +105,8 @@ export async function invitePerson(
     if (!open) throw errors.conflict('This role is closed.');
     // Asked again here: they may have turned it off or blocked the company a second ago.
     const [person] = await loadFindable(actor.companyId, roleId, { now, key, tx });
-    if (!person) throw errors.notFound(GONE);
+    const seen = person && (await toFound(person, role, now));
+    if (!seen) throw errors.notFound(GONE);
     const [row] = await tx
       .insert(peopleInvitations)
       .values({
@@ -112,6 +115,7 @@ export async function invitePerson(
         candidateUserId: person.userId,
         invitedByUserId: actor.userId,
         note,
+        card: seen.card,
         createdAt: now,
         updatedAt: now,
       })
@@ -149,6 +153,8 @@ export interface SentInvitation {
   status: InviteStatus;
   /** Null until they said yes. */
   candidateName: string | null;
+  /** What the search showed when they were invited. Null after a no, and for older ones. */
+  card: PersonCard | null;
   invitedBy: string;
   sentAt: Date;
   answeredAt: Date | null;
@@ -183,6 +189,7 @@ async function loadSent(companyId: number, invitationId?: number): Promise<SentI
       isRoleOpen: sql<boolean>`${roles.closedAt} IS NULL`,
       status: peopleInvitations.status,
       candidateName: peopleInvitations.candidateName,
+      card: peopleInvitations.card,
       invitedBy: inviter.displayName,
       note: peopleInvitations.note,
       sentAt: peopleInvitations.createdAt,
@@ -206,6 +213,45 @@ async function loadSent(companyId: number, invitationId?: number): Promise<SentI
     invitedBy: invitedBy ?? 'A teammate who has left',
     last: lastOf(last, 'hiring', { text: note, at: row.sentAt, isMine: true }),
   }));
+}
+
+/** Those who said yes and have a word of this in their name: for the search in the bar. */
+export async function findInvited(actor: HiringActor, typed: string, limit = 6) {
+  const words = typed.split(/\s+/).filter(Boolean).slice(0, 6);
+  if (words.join('').length < 2 || !(await mayReadApplicants(actor))) return [];
+  return getDb()
+    .select({
+      invitationId: peopleInvitations.id,
+      name: sql<string>`${peopleInvitations.candidateName}`,
+      roleTitle: roles.title,
+    })
+    .from(peopleInvitations)
+    .innerJoin(roles, eq(roles.id, peopleInvitations.roleId))
+    .where(
+      and(
+        eq(peopleInvitations.companyId, actor.companyId),
+        eq(peopleInvitations.status, 'accepted'),
+        ...words.map((word) => hasWordStarting(peopleInvitations.candidateName, word)),
+      ),
+    )
+    .orderBy(desc(peopleInvitations.id))
+    .limit(limit);
+}
+
+/** Talks with invited people that hold something the team has not read. */
+export async function countInvitedUnread(actor: HiringActor): Promise<number> {
+  if (!(await mayReadApplicants(actor))) return 0;
+  const [row] = await getDb()
+    .select({ n: sql<number>`count(*)::int` })
+    .from(peopleInvitations)
+    .where(
+      and(
+        eq(peopleInvitations.companyId, actor.companyId),
+        eq(peopleInvitations.status, 'accepted'),
+        sql`${unreadFrom('candidate')} > 0`,
+      ),
+    );
+  return row?.n ?? 0;
 }
 
 export async function listSentInvitations(actor: HiringActor): Promise<SentInvitation[]> {
@@ -489,6 +535,7 @@ export async function answerInvitation(
       .set({
         status: next,
         candidateName: profile?.fullName.slice(0, 120) ?? null,
+        ...(answer === 'no' ? { card: null } : {}),
         answeredAt: now,
         updatedAt: now,
       })
@@ -555,6 +602,7 @@ export async function reportInvitation(
         reportReason: why satisfies ReportReason,
         reportedAt: now,
         updatedAt: now,
+        card: null,
         ...(row.status === 'waiting' ? { status: 'declined' as const, answeredAt: now } : {}),
       })
       .where(eq(peopleInvitations.id, row.id));

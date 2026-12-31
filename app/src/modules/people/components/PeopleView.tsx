@@ -351,9 +351,15 @@ export function InvitationsView({
                   data-testid="sent-row"
                   data-status={item.status}
                   href={`/hiring/people/invitations?open=${item.invitationId}`}
-                  title={item.candidateName ?? item.roleTitle}
+                  title={item.candidateName ?? item.card?.title ?? item.roleTitle}
+                  hiddenTitle={
+                    item.candidateName || item.card ? `for ${item.roleTitle}` : undefined
+                  }
                   detail={
                     <>
+                      {item.candidateName || !item.card ? null : (
+                        <span className={styles.seen}>{lineOf(item.card).join(' · ')}</span>
+                      )}
                       {item.last.isMine ? `${item.invitedBy}: ` : ''}
                       {item.last.text}
                     </>
@@ -378,10 +384,11 @@ export function InvitationsView({
           startAtEnd={open.messages.length > 0}
           head={
             <div className={styles.who}>
-              <h2>{open.candidateName ?? 'Name not shared'}</h2>
+              <h2>{open.candidateName ?? open.card?.title ?? 'Name not shared'}</h2>
               <p>
                 {open.roleTitle}
                 {open.isRoleOpen ? '' : ', now closed'}
+                {open.candidateName || !open.card ? '' : ' · Name not shared'}
               </p>
               <Badge tone={TONE[open.status]}>{INVITE_LABEL[open.status]}</Badge>
             </div>
@@ -412,6 +419,9 @@ export function InvitationsView({
           {open.unread > 0 ? (
             <InvitationSeen invitationId={open.invitationId} side="hiring" />
           ) : null}
+          {open.candidateName || !open.card ? null : (
+            <PersonView card={open.card} headingLevel={3} />
+          )}
           {open.status === 'accepted' ? null : <Steps status={open.status} />}
           <InvitationTalk
             side="hiring"

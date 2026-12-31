@@ -33,6 +33,8 @@ import {
   INVITES_PER_DAY,
   listInvitationReports,
   listOwnInvitations,
+  countInvitedUnread,
+  findInvited,
   listSentInvitations,
   markInvitationSeen,
   openPerson,
@@ -266,6 +268,9 @@ describe('an invitation', () => {
       await getSentInvitation(meera.actor, id),
     ];
     expect(JSON.stringify(before)).not.toMatch(SECRET);
+    // What the search showed is kept with it, so that two of them can be told apart.
+    expect(before[1]).toMatchObject({ card: { city: 'Bengaluru', years: expect.any(Number) } });
+    expect(await findInvited(meera.actor, 'asha')).toEqual([]);
     await expect(sendTeamMessage(meera.actor, id, 'Hello?')).rejects.toMatchObject({
       code: 'conflict',
     });
@@ -294,6 +299,13 @@ describe('an invitation', () => {
     expect(await listOwnInvitations(asha)).toMatchObject([{ unread: 0, needsAnswer: false }]);
     const talk = await getSentInvitation(meera.actor, id);
     expect(talk?.unread).toBe(1);
+    expect(await countInvitedUnread(meera.actor)).toBe(1);
+    expect(await countInvitedUnread(zed.actor)).toBe(0);
+    // From the yes on they are found by name, by their own team only.
+    expect(await findInvited(meera.actor, 'sam')).toEqual([
+      { invitationId: id, name: 'Asha Sample', roleTitle: ROLE.title },
+    ]);
+    expect(await findInvited(zed.actor, 'sam')).toEqual([]);
     expect(talk?.messages.map(({ side, body }) => [side, body])).toEqual([
       ['hiring', 'Thank you. Could we talk on Friday?'],
       ['candidate', 'Friday works.'],
@@ -310,7 +322,7 @@ describe('an invitation', () => {
     notices.length = 0;
     await answerInvitation(asha, id, 'no');
     const sent = await getSentInvitation(meera.actor, id);
-    expect(sent).toMatchObject({ status: 'declined', candidateName: null });
+    expect(sent).toMatchObject({ status: 'declined', candidateName: null, card: null });
     expect(JSON.stringify(sent)).not.toMatch(SECRET);
     expect(notices).toEqual([]);
     expect(await see(meera, roleId)).toEqual([]);

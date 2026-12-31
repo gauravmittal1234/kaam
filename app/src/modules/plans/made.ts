@@ -43,9 +43,10 @@ const SOURCES: Record<FeatureKey, string> = {
   scorecard_role: `SELECT 'role:' || r.id AS reference, r.title, 'Scorecard' AS note,
       '/hiring/roles/' || r.id AS href
     FROM roles r WHERE r.company_id = $1 AND r.owner_user_id IS NULL`,
-  people_invite: `SELECT 'invitation:' || i.id AS reference, r.title,
+  people_invite: `SELECT 'invitation:' || i.id AS reference,
+      coalesce((i.card->>'title') || ' for ' || r.title, r.title) AS title,
       CASE i.status WHEN 'accepted' THEN 'Said yes' WHEN 'waiting' THEN 'Waiting for an answer'
-        ELSE 'Answered' END AS note, '/hiring/people/invitations' AS href
+        ELSE 'Answered' END AS note, '/hiring/people/invitations?open=' || i.id AS href
     FROM people_invitations i JOIN roles r ON r.id = i.role_id WHERE i.company_id = $1`,
 };
 

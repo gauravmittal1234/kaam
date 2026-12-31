@@ -33,6 +33,8 @@ export {
   getSentInvitation,
   invitePerson,
   listOwnInvitations,
+  countInvitedUnread,
+  findInvited,
   listSentInvitations,
   markInvitationSeen,
   reportInvitation,

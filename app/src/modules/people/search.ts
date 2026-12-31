@@ -84,7 +84,8 @@ export async function askingRole(actor: HiringActor, roleId: number): Promise<As
   return asking;
 }
 
-async function toFound(
+/** What the search shows of somebody the gate let through. */
+export async function toFound(
   person: FoundPerson,
   role: AskingRole,
   now: Date,

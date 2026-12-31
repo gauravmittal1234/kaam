@@ -366,3 +366,9 @@
     display: none;
   }
 }
+
+/* What the search showed, over the last words, while there is no name to tell them by. */
+.seen {
+  display: block;
+  color: var(--ink2);
+}

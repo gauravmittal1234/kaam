@@ -193,7 +193,7 @@ async function declineWaitingFrom(tx: DbOrTx, userId: number, name: string, now:
   for (const row of rows.filter((each) => mayBeSameCompany(each.name, name))) {
     await tx
       .update(peopleInvitations)
-      .set({ status: 'declined', answeredAt: now, updatedAt: now })
+      .set({ status: 'declined', card: null, answeredAt: now, updatedAt: now })
       .where(eq(peopleInvitations.id, row.id));
   }
 }

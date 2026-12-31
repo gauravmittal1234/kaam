@@ -120,6 +120,7 @@ export {
   type Need,
 } from './inbox';
 export { narrowingFrom, searchWords } from './narrow';
+export { hasWordStarting } from './word-start';
 export { nextMove } from './next-move';
 export {
   dismissHiringAnswer,

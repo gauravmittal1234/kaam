@@ -1,6 +1,6 @@
-import { boolean, integer, pgTable, timestamp, uuid, varchar } from 'drizzle-orm/pg-core';
+import { boolean, integer, jsonb, pgTable, timestamp, uuid, varchar } from 'drizzle-orm/pg-core';
 import type { MessageSide } from '@/modules/hiring/types';
-import type { InviteStatus, ReportReason } from './types';
+import type { InviteStatus, PersonCard, ReportReason } from './types';
 
 /** Drizzle definitions for being found and being invited. The SQL in `drizzle/` is the truth. */
 
@@ -49,6 +49,8 @@ export const peopleInvitations = pgTable('people_invitations', {
   note: varchar('note', { length: 600 }).notNull(),
   status: varchar('status', { length: 10 }).$type<InviteStatus>().notNull().default('waiting'),
   answeredAt: ts('answered_at'),
+  /** What the search showed the team when it invited them. Taken away when they say no. */
+  card: jsonb('card').$type<PersonCard>(),
   /** Null until they say yes. */
   candidateName: varchar('candidate_name', { length: 120 }),
   reportReason: varchar('report_reason', { length: 20 }).$type<ReportReason>(),
