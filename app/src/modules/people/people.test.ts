@@ -171,8 +171,14 @@ describe('who is found', () => {
     expect(await found({ remote: '1' })).toBe(0);
     expect(await found({ skill: ['SQL', 'Payments'] })).toBe(1);
     expect(await found({ skill: 'Reconciliation' })).toBe(0);
+    // Somebody abroad is found by where they live, and by nothing they typed.
+    await addPerson('omar', { location: '12 Elm Street, Dubai' });
+    const dubai = 'Dubai, United Arab Emirates';
+    expect(await found({ city: dubai })).toBe(1);
+    expect((await findPeople(meera.actor, roleId, {})).cities).toEqual(['Bengaluru', dubai]);
+    expect(await found({ city: '12 Elm Street, Dubai', skill: 'SQL' })).toBe(2);
     // Not a skill of the role: it is not looked for, and nothing typed is kept.
-    expect(await found({ skill: 'Asha Sample', city: 'Asha' })).toBe(1);
+    expect(await found({ skill: 'Asha Sample', city: 'Asha' })).toBe(2);
   });
 });
 

@@ -1,6 +1,6 @@
 import { ENGAGEMENT_LABEL, type Engagement, type WorkMode } from '@/lib/engagement';
 import { LEVEL_NAMES, levelOf, namesSkillUnkept, roleFamilyOf } from '@/modules/matching';
-import { indiaCityOf } from '@/modules/roles';
+import { knownPlaceOf } from '@/modules/roles/known-place';
 import { familyName } from './card';
 import type { Fit, FitLine, PersonCard } from './types';
 
@@ -89,7 +89,7 @@ export function fitOf(card: PersonCard, role: AskingRole): Fit {
     );
   }
 
-  const cities = [...new Set(role.places.flatMap((place) => indiaCityOf(place) ?? []))];
+  const cities = [...new Set(role.places.flatMap((place) => knownPlaceOf(place) ?? []))];
   if (role.workMode === 'remote') {
     add(
       'place',
@@ -102,7 +102,7 @@ export function fitOf(card: PersonCard, role: AskingRole): Fit {
     else if (wanted) add('place', 'yes', `Would work in ${wanted}`);
     else if (card.city) {
       add('place', 'no', `Lives in ${card.city}. This role is in ${listed(cities)}`);
-    } else add('place', 'unknown', 'Has not said which city');
+    } else add('place', 'unknown', 'Has not said where');
   }
 
   if (role.engagement && card.engagements.length > 0) {

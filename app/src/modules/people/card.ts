@@ -3,7 +3,7 @@ import { companyKey } from '@/lib/company-name';
 import { yearsWorked } from '@/lib/work-years';
 import { LEVEL_NAMES, levelOf, roleFamilyOf } from '@/modules/matching';
 import type { ConfirmedProfile, Preferences } from '@/modules/profile';
-import { indiaCityOf } from '@/modules/roles';
+import { knownPlaceOf } from '@/modules/roles/known-place';
 import type { PersonCard } from './types';
 
 /**
@@ -134,9 +134,9 @@ export function cardOf(
       (b.startMonth ?? 0) - (a.startMonth ?? 0),
   );
   const latest = jobs[0];
-  const home = profile.location ? indiaCityOf(profile.location) : null;
+  const home = profile.location ? knownPlaceOf(profile.location) : null;
   const places = preferences.locations
-    .map((place) => indiaCityOf(place))
+    .map((place) => knownPlaceOf(place))
     .filter((city): city is string => city !== null && city !== home);
   return {
     title: latest ? plainTitle(latest.title, employers) : 'No job on the profile yet',

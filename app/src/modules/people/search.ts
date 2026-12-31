@@ -12,6 +12,7 @@ import {
 import { listShownVouches } from '@/modules/growth';
 import { getConfirmedProfile, getPreferences } from '@/modules/profile';
 import { INDIA_CITIES } from '@/modules/roles';
+import { isKnownPlace } from '@/modules/roles/known-place';
 import { cardOf, namesOf } from './card';
 import { fitOf, isRelated, metCount, type AskingRole } from './fit';
 import { loadFindable, type FoundPerson } from './gate';
@@ -32,13 +33,15 @@ const whole = (value: Query[string], max: number) => {
   return raw && /^\d{1,3}$/.test(raw) && Number(raw) <= max ? Number(raw) : null;
 };
 
+const placeFrom = (value: string | undefined) => (value && isKnownPlace(value) ? value : null);
+
 /** From the address. Only choices we offer are read, so nothing personal can be put in it. */
 export function peopleFiltersFrom(query: Query, roleSkills: string[]): PeopleFilters {
   const wanted = [query.skill ?? []].flat().map((skill) => skill.toLowerCase());
   return {
     work: ENGAGEMENTS.find((kind) => kind === one(query.work)) ?? null,
     minYears: whole(query.years, 40) || null,
-    city: INDIA_CITIES.find((city) => city === one(query.city)) ?? null,
+    city: placeFrom(one(query.city)),
     isRemote: one(query.remote) === '1',
     skills: roleSkills.filter((skill) => wanted.includes(skill.toLowerCase())),
     maxNotice: whole(query.notice, 365),
@@ -116,8 +119,17 @@ export interface PeopleList {
   everyone: number;
   /** After them, when more than one page of people is left. */
   total: number;
-  /** Cities among them, for the filter. */
+  /** Places among them, for the filter. */
   cities: string[];
+}
+
+/** Cities in India first, then the rest by letter. */
+function placesOf(found: FoundCard[]): string[] {
+  const places = [
+    ...new Set(found.flatMap(({ card }) => [...(card.city ? [card.city] : []), ...card.places])),
+  ].sort();
+  const inIndia = INDIA_CITIES.filter((city) => places.includes(city));
+  return [...inIndia, ...places.filter((place) => !inIndia.some((city) => city === place))];
 }
 
 const AT_ONCE = 8;
@@ -151,9 +163,7 @@ export async function findPeople(
     people: people.slice(0, PEOPLE_SHOWN),
     everyone: found.length,
     total: people.length,
-    cities: INDIA_CITIES.filter((city) =>
-      found.some(({ card }) => card.city === city || card.places.includes(city)),
-    ),
+    cities: placesOf(found),
   };
 }
 

@@ -13,9 +13,9 @@ export interface PersonCard {
   level: number | null;
   /** Full years worked. Null: a job on the profile has no dates. */
   years: number | null;
-  /** One of the cities Rolish knows, or nothing. */
+  /** A big city, else a state or a country: `knownPlaceOf`. Or nothing. */
   city: string | null;
-  /** Other cities they said they would work in. */
+  /** Other places they said they would work in. */
   places: string[];
   isOpenToRemote: boolean;
   engagements: Engagement[];

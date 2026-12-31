@@ -158,6 +158,14 @@ describe('the card a hiring team sees', () => {
   });
 });
 
+it('says that somebody lives abroad, by the city or the country only', () => {
+  const at = (location: string) =>
+    cardOf({ ...PROFILE, location }, PREFERENCES, { isNoticeShown: false, now: NOW }).city;
+  expect(at('Dubai')).toBe('Dubai, United Arab Emirates');
+  expect(at('12 Elm Street, Smallham, United Kingdom')).toBe('United Kingdom');
+  expect(at('Hosur')).toBe('Tamil Nadu');
+});
+
 it('says what fits and what does not, in facts', () => {
   const card = cardOf(PROFILE, PREFERENCES, { isNoticeShown: false, now: NOW });
   const fit = fitOf(card, {

@@ -9,7 +9,7 @@ import phone from '@/components/ui/phone.module.css';
 import styles from './people.module.css';
 
 const YEARS = [2, 4, 6, 8, 10, 15];
-const NOTICE = [0, 15, 30, 60, 90];
+const NOTICE = [0, 15, 30, 45, 60, 90];
 
 /** One row over the list; behind one button where there is no room for it. */
 export function PeopleFilters({
