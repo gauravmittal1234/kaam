@@ -25,6 +25,11 @@ export async function notifyCandidateOfApplication(
   await send(() => loadNoticeAddress(candidateUserId), notice);
 }
 
+/** Tell one hiring person something about their own account. */
+export async function notifyPerson(userId: number, notice: Notice): Promise<void> {
+  await send(() => loadNoticeAddress(userId), notice);
+}
+
 /**
  * Tell the hiring team that a candidate answered: the person who arranged it, or a
  * teammate if they have left. The same rule holds: no names and no content. False when

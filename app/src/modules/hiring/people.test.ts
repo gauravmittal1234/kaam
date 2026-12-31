@@ -10,11 +10,15 @@ import {
   codeIn,
   loadUser,
 } from '@/test/hiring';
+import { createSession, getSessionUser } from '@/lib/auth/sessions';
 import { listCompaniesToReview } from './review';
+import { letColleagueBack, listRemovedColleagues, removeColleague } from './team';
+import { TEAM_REMOVALS_PER_DAY } from './types';
 import {
   confirmWorkEmailCode,
   letPersonBack,
   listCompanyPeople,
+  listTeam,
   markCompanyReviewed,
   removeCompanyPerson,
   requestWorkEmailCode,
@@ -97,6 +101,110 @@ describe('removing one person', () => {
     await removeCompanyPerson({ companyId: zed.companyId, userId: zed.user.id }, BY);
     const { rows } = await getPool().query('SELECT * FROM removed_company_people');
     expect(JSON.stringify(rows)).not.toContain('harbourline.example');
+  });
+});
+
+describe('a team that takes somebody off', () => {
+  const pair = async () => {
+    const zed = await addVerifiedHiringUser('zed', 'zed@harbourline.example', NAME);
+    const yan = await addVerifiedHiringUser('yan', 'yan@harbourline.example');
+    return { zed, yan };
+  };
+
+  it('ends their access and their sessions at once, tells them, and writes it down', async () => {
+    const { zed, yan } = await pair();
+    const { token } = await createSession(yan.user.id);
+    const notices = captureNotices();
+    await removeColleague(zed.actor, yan.user.id);
+    expect(await getSessionUser(token)).toBeNull();
+    expect(await loadUser(yan.user.id)).toMatchObject({
+      companyId: null,
+      isWorkEmailVerified: false,
+    });
+    // A request that had begun before does nothing any more.
+    await expect(removeColleague(yan.actor, zed.user.id)).rejects.toMatchObject({
+      code: 'forbidden',
+    });
+    expect((await listTeam(zed.actor)).map(({ userId }) => userId)).toEqual([zed.user.id]);
+    expect(notices.map(({ to }) => to)).toEqual([(await loadUser(yan.user.id)).email]);
+    expect(notices[0]?.body).not.toMatch(/zed|harbourline/i);
+    const { rows } = await getPool().query(
+      "SELECT actor_user_id, subject_id, detail FROM audit_logs WHERE action = 'hiring.colleague_removed'",
+    );
+    expect(rows).toEqual([
+      {
+        actor_user_id: zed.user.id,
+        subject_id: zed.companyId,
+        detail: { userId: yan.user.id },
+      },
+    ]);
+  });
+
+  it('keeps them out until a colleague lets them back', async () => {
+    const { zed, yan } = await pair();
+    await removeColleague(zed.actor, yan.user.id);
+    await expect(check(yan.user.id, 'yan@harbourline.example')).rejects.toMatchObject({
+      code: 'conflict',
+    });
+    expect(await listRemovedColleagues(zed.actor)).toEqual([
+      expect.objectContaining({ userId: yan.user.id }),
+    ]);
+    await letColleagueBack(zed.actor, yan.user.id);
+    expect(await listRemovedColleagues(zed.actor)).toEqual([]);
+    expect(await check(yan.user.id, 'yan@harbourline.example')).toMatchObject({
+      companyId: zed.companyId,
+    });
+  });
+
+  it('never the last person, somebody of another company, or while on hold', async () => {
+    const { zed, yan } = await pair();
+    const other = await addVerifiedHiringUser('una', 'una@tidewater.example', {
+      companyName: 'Tidewater (fictional)',
+    });
+    await expect(removeColleague(zed.actor, zed.user.id)).rejects.toMatchObject({
+      code: 'validation',
+    });
+    const refused = { code: 'not_found' };
+    await expect(removeColleague(other.actor, yan.user.id)).rejects.toMatchObject(refused);
+    await expect(removeColleague(zed.actor, other.user.id)).rejects.toMatchObject(refused);
+    await expect(removeColleague(zed.actor, 2_000_000_000)).rejects.toMatchObject(refused);
+    await holdCompany(zed.companyId, { reason: 'identity', ...BY });
+    await expect(removeColleague(zed.actor, yan.user.id)).rejects.toMatchObject({
+      code: 'forbidden',
+    });
+    expect(await listTeam(zed.actor)).toHaveLength(2);
+  });
+
+  it('of two who take each other off at the same moment, one stays', async () => {
+    const { zed, yan } = await pair();
+    const done = await Promise.allSettled([
+      removeColleague(zed.actor, yan.user.id),
+      removeColleague(yan.actor, zed.user.id),
+    ]);
+    expect(done.map(({ status }) => status).sort()).toEqual(['fulfilled', 'rejected']);
+    const users = await Promise.all([loadUser(zed.user.id), loadUser(yan.user.id)]);
+    expect(users.filter(({ isWorkEmailVerified }) => isWorkEmailVerified)).toHaveLength(1);
+  });
+
+  it('cannot undo what staff decided', async () => {
+    const { zed, yan } = await pair();
+    await removeCompanyPerson({ companyId: zed.companyId, userId: yan.user.id }, BY);
+    expect(await listRemovedColleagues(zed.actor)).toEqual([]);
+    await expect(letColleagueBack(zed.actor, yan.user.id)).rejects.toMatchObject({
+      code: 'not_found',
+    });
+  });
+
+  it('cannot empty a whole team in a day', async () => {
+    const { zed } = await pair();
+    for (let n = 0; n < TEAM_REMOVALS_PER_DAY; n += 1) {
+      const more = await addVerifiedHiringUser(`p${n}`, `p${n}@harbourline.example`);
+      await removeColleague(zed.actor, more.user.id);
+    }
+    const last = await addVerifiedHiringUser('last', 'last@harbourline.example');
+    await expect(removeColleague(zed.actor, last.user.id)).rejects.toMatchObject({
+      code: 'rate_limited',
+    });
   });
 });
 

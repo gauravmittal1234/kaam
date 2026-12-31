@@ -429,6 +429,32 @@
   font: var(--t-meta);
   color: var(--mute);
 }
+.end {
+  display: grid;
+  justify-items: end;
+  gap: 4px;
+}
+.off {
+  display: grid;
+  gap: 8px;
+  padding: 20px var(--pad);
+}
+.off h2 {
+  font: 600 20px/28px var(--disp);
+}
+.off ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.off li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  padding: 8px 0;
+}
 .team .checked {
   display: flex;
   align-items: center;
@@ -629,7 +655,7 @@
   .team li {
     grid-template-columns: auto minmax(0, 1fr);
   }
-  .team li > :is(.did, .checked) {
+  .team li > :is(.did, .end) {
     grid-column: 2;
   }
 }

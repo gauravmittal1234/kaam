@@ -13,6 +13,8 @@ import {
   confirmWorkEmailCode,
   findForCompany,
   leaveCompany,
+  letColleagueBack,
+  removeColleague,
   countApplicantsThat,
   markHiringThreadSeen,
   moveStage,
@@ -145,6 +147,22 @@ export async function saveCompanyFactsAction(input: unknown): Promise<ActionResu
   return asVerifiedHiring('hiring.company_facts_failed', async (actor) => {
     await saveCompanyFacts(actor, input);
     refresh(['/hiring/verify']);
+    return {};
+  });
+}
+
+export async function removeColleagueAction(userId: unknown): Promise<ActionResult> {
+  return asVerifiedHiring('hiring.colleague_failed', async (actor) => {
+    await removeColleague(actor, idOf(userId, 'That person is not on your team any more.'));
+    refresh(['/hiring/team']);
+    return {};
+  });
+}
+
+export async function letColleagueBackAction(userId: unknown): Promise<ActionResult> {
+  return asVerifiedHiring('hiring.colleague_failed', async (actor) => {
+    await letColleagueBack(actor, idOf(userId, 'That person was not taken off by your team.'));
+    refresh(['/hiring/team']);
     return {};
   });
 }

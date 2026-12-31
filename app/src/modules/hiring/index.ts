@@ -38,6 +38,12 @@ export {
   type TeamMember,
 } from './verify';
 export {
+  letColleagueBack,
+  listRemovedColleagues,
+  removeColleague,
+  type RemovedColleague,
+} from './team';
+export {
   findCompanyForEmail,
   forgetCandidateWorkEmails,
   INVALID_CODE,

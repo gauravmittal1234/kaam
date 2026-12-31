@@ -7,6 +7,8 @@ import {
   confirmBySignInAction,
   confirmWorkEmailCodeAction,
   leaveCompanyAction,
+  letColleagueBackAction,
+  removeColleagueAction,
   requestWorkEmailCodeAction,
   saveCompanyFactsAction,
   saveHiringProfileAction,
@@ -293,6 +295,48 @@ export function LeaveButton({ companyName }: { companyName: string }) {
         return result;
       }}
     />
+  );
+}
+
+/** Takes a colleague off the team, once it is clear what that ends. */
+export function RemoveColleague({ userId, name }: { userId: number; name: string }) {
+  return (
+    <ConfirmButton
+      label={
+        <>
+          Take off<span className="visually-hidden"> the team: {name}</span>
+        </>
+      }
+      variant="ghost"
+      title={`Take ${name} off the team?`}
+      question="They are signed out at once and see nothing of your company any more. We email them. Their roles, notes and messages stay with the team, and you can let them back later."
+      confirmLabel="Take off the team"
+      keepLabel="Keep them"
+      isDestructive
+      action={() => reach(() => removeColleagueAction(userId))}
+    />
+  );
+}
+
+export function LetColleagueBack({ userId, name }: { userId: number; name: string }) {
+  const { pending, error, run } = useRun();
+  const toast = useToast();
+  return (
+    <>
+      <Button
+        size="sm"
+        busy={pending}
+        onClick={() =>
+          run(
+            () => letColleagueBackAction(userId),
+            () => toast(`${name} can check their work email and join again.`),
+          )
+        }
+      >
+        Let back<span className="visually-hidden">: {name}</span>
+      </Button>
+      <Problem error={error} />
+    </>
   );
 }
 

@@ -75,7 +75,7 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 
 const TAKEN = 'That address has already been used to verify another account.';
 const REMOVED =
-  'This account cannot act for that company on Rolish. If you think this is a mistake, write to us.';
+  'This account was taken off that company’s team on Rolish. A colleague there can let you back on the Team page. If nobody can, write to us.';
 const ALREADY = 'You are already verified for a company. Leave it first to verify for another.';
 
 const text = (max: number, message: string) =>
@@ -452,7 +452,7 @@ export async function confirmBySignIn(
  * End one person's check. If nobody verified is left, the roles the company posted on Rolish
  * are closed, so no candidate applies to an empty room. Returns how many were closed.
  */
-async function endCheck(
+export async function endCheck(
   tx: DbOrTx,
   who: { userId: number; companyId: number },
   now: Date,
@@ -471,7 +471,7 @@ async function endCheck(
 }
 
 /** Lets the same mailbox be recognised later without keeping the address. */
-const hashOf = (email: string): string =>
+export const hashOf = (email: string): string =>
   createHmac('sha256', getConfig().authSecret).update(`removed-work-email:${email}`).digest('hex');
 
 /** For staff only: who acts for a company, and who was stopped from doing so. */
@@ -618,6 +618,7 @@ export async function lapseWorkEmails(options: { now?: Date } = {}): Promise<num
 }
 
 export interface TeamMember {
+  userId: number;
   name: string;
   jobTitle: string | null;
   isYou: boolean;
@@ -637,6 +638,7 @@ export interface TeamMember {
 export async function listTeam(actor: HiringActor): Promise<TeamMember[]> {
   const rows = await loadTeam(actor.companyId);
   return rows.map((row) => ({
+    userId: row.userId,
     name: row.name ?? 'Name not given',
     jobTitle: row.jobTitle || null,
     isYou: row.userId === actor.userId,

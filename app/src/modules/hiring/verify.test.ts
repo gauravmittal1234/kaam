@@ -402,6 +402,7 @@ describe('company review flag, team and leaving', () => {
     const team = await listTeam(a.actor);
     expect(team).toEqual([
       {
+        userId: a.user.id,
         name: 'Meera2 Example',
         jobTitle: 'Head of Product',
         isYou: true,
@@ -412,6 +413,7 @@ describe('company review flag, team and leaving', () => {
         invitesOut: 0,
       },
       {
+        userId: expect.any(Number),
         name: 'Ravi Example',
         jobTitle: 'Recruiter',
         isYou: false,

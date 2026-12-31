@@ -84,6 +84,8 @@ export const UNDO_SECONDS = 12;
 export const ROLE_POSTS_PER_DAY = 20;
 /** Messages one person may send in application threads in 24 hours. */
 export const THREAD_MESSAGES_PER_DAY = 60;
+/** Colleagues a team may take off in 24 hours: enough to put a team right, not to empty it. */
+export const TEAM_REMOVALS_PER_DAY = 5;
 /** Notes one hiring user may write in 24 hours. */
 export const NOTES_PER_DAY = 200;
 /** Emails a candidate gets in 24 hours about stage moves of one application. The tracker shows every move. */

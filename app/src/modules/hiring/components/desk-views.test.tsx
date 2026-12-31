@@ -137,6 +137,7 @@ describe('the interviews of one applicant', () => {
 
 describe('Team', () => {
   const member = (id: number) => ({
+    userId: id,
     name: `Person ${id}`,
     jobTitle: 'Recruiter',
     isYou: id === 1,
@@ -152,6 +153,7 @@ describe('Team', () => {
         companyName="Tidewater Pay"
         domain="tidewater.example"
         team={Array.from({ length: count }, (_, at) => member(at + 1))}
+        removed={[]}
         joinUrl="https://rolish.example/sign-in"
       />,
     );

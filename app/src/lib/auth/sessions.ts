@@ -91,3 +91,11 @@ export async function revokeSession(token: string, options: { now?: Date } = {})
     .set({ revokedAt: now, updatedAt: now })
     .where(and(eq(sessions.tokenHash, hashSessionToken(token)), isNull(sessions.revokedAt)));
 }
+
+/** Signs somebody out everywhere, in the change that ends what they could do. */
+export async function revokeSessionsOf(tx: DbOrTx, userId: number, now: Date): Promise<void> {
+  await tx
+    .update(sessions)
+    .set({ revokedAt: now, updatedAt: now })
+    .where(and(eq(sessions.userId, userId), isNull(sessions.revokedAt)));
+}

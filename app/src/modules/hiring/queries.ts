@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, gt, inArray, isNotNull, isNull, or, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, gt, inArray, isNotNull, isNull, like, or, sql } from 'drizzle-orm';
 import { getDb, type DbOrTx } from '@/lib/db';
 import { companies, sessions, users } from '@/lib/db/schema';
 import { COMPANY_IS_REVIEWED } from '@/modules/companies';
@@ -525,6 +525,8 @@ export async function liftRemovedPerson(
   tx: DbOrTx,
   who: { companyId: number; userId: number },
   now: Date,
+  /** Only when it was one of these who did it: how `removed_by` begins. */
+  by = '',
 ): Promise<boolean> {
   const rows = await tx
     .update(removedCompanyPeople)
@@ -534,6 +536,7 @@ export async function liftRemovedPerson(
         eq(removedCompanyPeople.companyId, who.companyId),
         eq(removedCompanyPeople.userId, who.userId),
         isNull(removedCompanyPeople.liftedAt),
+        like(removedCompanyPeople.removedBy, `${by}%`),
       ),
     )
     .returning({ id: removedCompanyPeople.id });

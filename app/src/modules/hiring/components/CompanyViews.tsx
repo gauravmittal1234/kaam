@@ -17,6 +17,7 @@ import { shownName } from '@/lib/shown-name';
 import { Room, RoomItem, Rooms } from '@/modules/accounts/components';
 import { formatDay, plural } from '../format';
 import { IN_REVIEW } from '../types';
+import type { RemovedColleague } from '../team';
 import type { HiringAccount, TeamMember } from '../verify';
 import {
   AddWebsite,
@@ -24,6 +25,8 @@ import {
   EditName,
   Invite,
   LeaveButton,
+  LetColleagueBack,
+  RemoveColleague,
   VerifyForm,
   type OwnFacts,
 } from './CompanyControls';
@@ -587,6 +590,7 @@ export function TeamView({
   companyName,
   domain,
   team,
+  removed,
   joinUrl,
 }: {
   company?: Standing | null;
@@ -594,6 +598,8 @@ export function TeamView({
   companyName: string;
   domain: string | null;
   team: TeamMember[];
+  /** Taken off by a colleague, and not let back. */
+  removed: RemovedColleague[];
   /** Where a colleague signs up. */
   joinUrl: string;
 }) {
@@ -610,8 +616,8 @@ export function TeamView({
       {isAlone ? invite : null}
       <Card>
         <ul className={styles.team} data-testid="team-list" aria-label="Team">
-          {team.map((member, index) => (
-            <li key={index}>
+          {team.map((member) => (
+            <li key={member.userId}>
               <Avatar name={member.name} size="lg" />
               <div>
                 <p className={styles.mate}>
@@ -638,14 +644,36 @@ export function TeamView({
                     .join(', ') || (member.openRoles > 0 ? null : 'Nothing done yet')}
                 </p>
               </div>
-              <p className={styles.checked}>
-                <Icon name="shield" size="sm" />
-                {member.checkedAt ? `Checked ${formatDay(member.checkedAt)}` : 'Not known'}
-              </p>
+              <div className={styles.end}>
+                <p className={styles.checked}>
+                  <Icon name="shield" size="sm" />
+                  {member.checkedAt ? `Checked ${formatDay(member.checkedAt)}` : 'Not known'}
+                </p>
+                {member.isYou || !company || company.isOnHold || company.isDeclined ? null : (
+                  <RemoveColleague userId={member.userId} name={member.name} />
+                )}
+              </div>
             </li>
           ))}
         </ul>
       </Card>
+      {removed.length > 0 ? (
+        <Card>
+          <section className={styles.off} data-testid="team-removed">
+            <h2>Taken off the team</h2>
+            <ul>
+              {removed.map(({ userId, name, removedAt }) => (
+                <li key={userId}>
+                  <p>
+                    <b>{name}</b> {formatDay(removedAt)}
+                  </p>
+                  <LetColleagueBack userId={userId} name={name} />
+                </li>
+              ))}
+            </ul>
+          </section>
+        </Card>
+      ) : null}
       {isAlone ? null : invite}
       <WhoSeesWhat companyName={companyName} />
     </CompanyFrame>
