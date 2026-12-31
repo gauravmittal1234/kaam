@@ -3,7 +3,7 @@
 import { useRouter } from 'next/navigation';
 import { useEffect } from 'react';
 import type { ActionResult } from '@/app/actions/as-candidate';
-import { Problem, useRun } from '@/components/forms';
+import { ConfirmButton, reach } from '@/components/forms';
 import { Button } from '@/components/ui';
 
 export function PrintButton() {
@@ -17,14 +17,15 @@ export function AskRefund({
   passId: number;
   ask: (passId: unknown) => Promise<ActionResult>;
 }) {
-  const { pending, error, run } = useRun();
   return (
-    <>
-      <Button size="sm" busy={pending} onClick={() => run(() => ask(passId))}>
-        Ask for a refund
-      </Button>
-      <Problem error={error} />
-    </>
+    <ConfirmButton
+      label="Ask for a refund"
+      title="Ask for your money back?"
+      question="A person at Rolish reads it and answers by email. The pass stays on until then. You cannot take the question back here."
+      confirmLabel="Ask for a refund"
+      keepLabel="Not now"
+      action={() => reach(() => ask(passId))}
+    />
   );
 }
 
