@@ -1,9 +1,11 @@
 'use client';
 
 import Link from 'next/link';
-import type { FormEvent } from 'react';
+import { useState, useTransition, type FormEvent } from 'react';
 import { countMatchesAction } from '@/app/actions/matches';
+import { reach } from '@/components/forms';
 import {
+  Button,
   ChipLink,
   ChoiceChips,
   DeckRow,
@@ -79,10 +81,23 @@ export function JobsToolbar({
   choices: Choices;
 }) {
   const filtering = useFiltering(filters, counts, total, MINE);
-  const { shown, go, isPending } = filtering;
+  const { shown, go } = filtering;
+  const [isSearching, start] = useTransition();
+  const isPending = filtering.isPending || isSearching;
+  /** A search that got no answer: the list stays, and it can be asked again. */
+  const [missed, setMissed] = useState<string | null>(null);
+  const search = (typed: string) => {
+    setMissed(null);
+    start(async () => {
+      const query = ownQuery({ ...shown, q: typed, page: 1 });
+      const found = await reach(() => countMatchesAction(query.slice(1)));
+      if (found.ok) start(() => go({ q: typed }));
+      else setMissed(typed);
+    });
+  };
   const find = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    go({ q: String(new FormData(event.currentTarget).get('q') ?? '').trim() });
+    search(String(new FormData(event.currentTarget).get('q') ?? '').trim());
   };
   const clear = `/matches${ownQuery({ ...NO_OWN_FILTERS, view: filters.view })}`;
   const isSorted = filters.sort !== 'best';
@@ -183,6 +198,14 @@ export function JobsToolbar({
           Search
         </button>
       </form>
+      {missed === null ? null : (
+        <p role="alert" className={styles.missedSearch}>
+          Could not load.
+          <Button size="sm" onClick={() => search(missed)}>
+            Try again
+          </Button>
+        </p>
+      )}
       <FilterRow label="Filters" parts={ownPartsOf(choices)} sort={SORT} filtering={filtering}>
         {/* A phone has one magnifier, in the top bar, for every job. This list is narrowed here. */}
         <form role="search" className={phone.phone} onSubmit={find}>

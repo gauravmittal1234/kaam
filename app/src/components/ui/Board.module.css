@@ -120,7 +120,7 @@
 .detail {
   display: -webkit-box;
   -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
+  -webkit-line-clamp: 3;
   overflow: hidden;
   font: var(--t-body);
   color: var(--ink2);
@@ -134,11 +134,7 @@
   font: var(--t-meta);
   color: var(--mute);
 }
-/* In a narrow column the name needs the room more than its picture. */
 @container (max-width: 210px) {
-  .who > :not(h3, .menu) {
-    display: none;
-  }
   .foot {
     gap: 4px;
   }

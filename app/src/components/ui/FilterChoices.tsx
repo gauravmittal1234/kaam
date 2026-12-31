@@ -382,10 +382,10 @@ export function Places({
             row={(option) => row(city, option)}
           />
         ) : null}
+        {offered(everywhere).map((option) => row(everywhere!, option))}
         {abroad.length > 0 ? (
           <div role="group" aria-label="Abroad" className={styles.abroad}>
             <h4>Abroad</h4>
-            {offered(everywhere).map((option) => row(everywhere!, option))}
             {shown.map((option) => open(option, false))}
             {shown.length < abroad.length ? (
               <Button size="sm" variant="tonal" onClick={() => setAll(true)}>

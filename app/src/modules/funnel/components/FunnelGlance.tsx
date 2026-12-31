@@ -6,10 +6,10 @@ import { fillOf, funnelPath, outlineOf, type Box } from '../shape';
 import { headline, homeHeadline, STEP_LABEL, STEPS, targetFor } from '../targets';
 import styles from './glance.module.css';
 
-const BOX: Box = { width: 400, height: 88 };
+const BOX: Box = { width: 400, height: 64 };
 
 /**
- * The funnel wherever it is not the page itself: the same drawing, small, with the four figures and
+ * The funnel wherever it is not the page itself: the same drawing on the same scale, small, with the four figures and
  * this week against the goal. With nothing sent the shape stands there empty and says what fills it.
  */
 export function FunnelGlance({
@@ -48,9 +48,10 @@ export function FunnelGlance({
           preserveAspectRatio="none"
           aria-hidden="true"
         >
-          <path className={styles.outline} d={funnelPath(outlineOf(target), BOX)} />
-          {isEmpty ? null : (
-            <path className={styles.fill} d={funnelPath(fillOf(counts, target), BOX)} />
+          {isEmpty ? (
+            <path className={styles.outline} d={funnelPath(outlineOf(target), BOX)} />
+          ) : (
+            <path className={styles.fill} d={funnelPath(fillOf(counts, counts), BOX)} />
           )}
         </svg>
         <ol aria-label="How your applications went, since you started">

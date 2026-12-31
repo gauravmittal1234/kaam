@@ -119,12 +119,23 @@ function OnItsWay({ task, hasBrowser }: { task: TaskView; hasBrowser: boolean })
   );
 }
 
-const Open = ({ task, label, isMain }: { task: TaskView; label: string; isMain?: boolean }) => (
+const Open = ({
+  task,
+  label,
+  isMain,
+  onOpen,
+}: {
+  task: TaskView;
+  label: string;
+  isMain?: boolean;
+  onOpen?: () => void;
+}) => (
   <ButtonLink
     href={task.url}
     target="_blank"
     rel="noopener noreferrer"
     variant={isMain ? 'primary' : 'quiet'}
+    {...(onOpen ? { onClick: onOpen } : {})}
   >
     {label}
     <Icon name="external" size="sm" />
@@ -173,6 +184,7 @@ function DidItGo({ task }: { task: TaskView }) {
 function OverToYou({ task }: { task: TaskView }) {
   const toast = useToast();
   const { pending, error, run } = useRun();
+  const [isOpened, setOpened] = useState(false);
   const again = () => run(() => answerTaskAction(task.id, { answers: [] }));
   const isSignIn = task.reason === 'sign_in';
   const isSend = task.reason === 'send';
@@ -188,11 +200,12 @@ function OverToYou({ task }: { task: TaskView }) {
             <Open
               task={task}
               label={isSignIn ? `Open ${place}` : 'Open the job'}
-              isMain={!isSignIn}
+              isMain={!isSignIn || !isOpened}
+              onOpen={() => setOpened(true)}
             />
           )}
           {isSignIn ? (
-            <Button variant="primary" busy={pending} onClick={again}>
+            <Button variant={isOpened ? 'primary' : 'quiet'} busy={pending} onClick={again}>
               I have signed in
             </Button>
           ) : (

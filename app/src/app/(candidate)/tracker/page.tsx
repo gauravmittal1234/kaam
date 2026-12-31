@@ -461,6 +461,13 @@ function Stages({
                       <div className={styles.foot} data-yours={step ? '' : undefined}>
                         <span>{news && !step ? news.title : nowText(entry)}</span>
                         <small>{step?.when ?? since(item, now)}</small>
+                        {step?.asksAbout ? (
+                          <HowItWent
+                            interviewId={step.asksAbout}
+                            about={`${item.roleTitle}, ${shownName(item.companyName)}`}
+                            hasApplication
+                          />
+                        ) : null}
                       </div>
                     }
                   />
@@ -486,6 +493,13 @@ function Stages({
                           : 'Added by you'}
                       </span>
                       <small>{step?.when}</small>
+                      {step?.asksAbout ? (
+                        <HowItWent
+                          interviewId={step.asksAbout}
+                          about={`${row.roleTitle}, ${shownName(row.companyName)}`}
+                          hasApplication={false}
+                        />
+                      ) : null}
                     </div>
                   }
                 />

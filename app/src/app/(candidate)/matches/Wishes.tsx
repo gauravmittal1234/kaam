@@ -61,7 +61,7 @@ export function Wishes({
   const where = [...places, ...(isRemote ? ['Remote'] : [])];
   return (
     <BarPart
-      name="Looking for"
+      name="Preferences"
       icon="sliders"
       value={`${firstOf(roles, 'Any role')} · ${firstOf(where, 'Anywhere')}`}
       isAtEnd

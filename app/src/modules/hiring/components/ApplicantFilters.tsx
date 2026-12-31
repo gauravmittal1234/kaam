@@ -205,11 +205,17 @@ export function ApplicantFilters({
   const [isPending, start] = useTransition();
   // What was applied shows at once; the list follows.
   const [chosen, setChosen] = useOptimistic(place);
+  /** A search that got no answer: the list stays, and it can be asked again. */
+  const [missed, setMissed] = useState<ApplicantsPlace | null>(null);
   const go = (next: ApplicantsPlace) => {
+    setMissed(null);
     start(async () => {
       setChosen(next);
       const { words } = next.narrowing;
-      if (words !== chosen.narrowing.words) await searchApplicantsAction(words);
+      if (words !== chosen.narrowing.words) {
+        const kept = await reach(() => searchApplicantsAction(words));
+        if (!kept.ok) return setMissed(next);
+      }
       start(() => {
         router.replace(applicantsHref(next), { scroll: false });
         router.refresh();
@@ -270,6 +276,14 @@ export function ApplicantFilters({
           </>
         ) : null}
       </p>
+      {missed ? (
+        <p role="alert" className={styles.missed}>
+          Could not load.
+          <Button size="sm" onClick={() => go(missed)}>
+            Try again
+          </Button>
+        </p>
+      ) : null}
       {isRoleOnly ? null : <SortPill sort={SORT} filtering={filtering} />}
     </div>
   );

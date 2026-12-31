@@ -161,7 +161,7 @@ const partsOf = ({ companies, levels, stages, sizes }: Choices): FilterPart[] =>
         place: 'everywhere',
         legend: 'Everywhere',
         kind: 'many',
-        options: [{ value: 'all', label: 'Every country', short: 'Every country' }],
+        options: [{ value: 'all', label: 'Anywhere in the world', short: 'Anywhere in the world' }],
       },
       {
         key: 'country',

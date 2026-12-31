@@ -37,7 +37,7 @@ function SourceNote({ target }: { target: Target }) {
       </p>
       <p>
         Averages, not promises, and mostly from ordinary applications: nobody has published a figure
-        for pitches. Small numbers are drawn larger than they are, so go by the numbers.
+        for pitches. The very smallest numbers are drawn a little larger, so that they can be seen.
       </p>
       <p>
         <a className={styles.source} href={SOURCE.url} target="_blank" rel="noreferrer">

@@ -69,6 +69,9 @@ a {
 :focus-visible {
   outline: 2px solid var(--ind);
   outline-offset: 2px;
+}
+/* The ring is as round as what it goes round: this is only for what has no shape of its own. */
+:where(:focus-visible) {
   border-radius: var(--r-sm);
 }
 

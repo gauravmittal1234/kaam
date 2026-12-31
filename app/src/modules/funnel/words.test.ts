@@ -38,11 +38,15 @@ describe('what is said about a step', () => {
 });
 
 describe('the shape', () => {
-  it('narrows, shows one beside hundreds, and is empty where nothing is', () => {
+  it('narrows, is true to the numbers, shows one beside hundreds, and is empty where nothing is', () => {
     const outline = outlineOf(target);
     expect([...outline].sort((a, b) => b - a)).toEqual(outline);
     const fill = fillOf(some, target);
-    expect(fill[2]).toBeGreaterThan(0.1);
+    expect(fill[2]).toBeGreaterThan(0);
+    // Half as many is half as high.
+    expect(fillOf({ applied: 40, replied: 20, interview: 10, offer: 1 }, { applied: 40 })).toEqual([
+      1, 0.5, 0.25, 0.05,
+    ]);
     expect(fill[3]).toBe(0);
   });
 
