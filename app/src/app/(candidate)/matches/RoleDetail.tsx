@@ -361,9 +361,9 @@ export async function RoleDetail({
         ) : null}
         {applied ? <span className={inPane ? undefined : phone.wide}>{applied}</span> : null}
         <MoreMenu about={role.title} isIconOnPhone={!inPane}>
-          {/* The corner of a phone has room for two icons, so there it is the first in the menu. */}
-          {applied && !inPane ? <div className={phone.phone}>{applied}</div> : null}
           {canPitch ? applyLink : null}
+          {/* The corner of a phone has room for two icons, so there it is in the menu. */}
+          {applied && !inPane ? <div className={phone.phone}>{applied}</div> : null}
           {isScored && (jobPage || (role.isOpen && canHavePage(role))) ? (
             <MakePageButton roleId={role.id} pageId={jobPage?.id ?? null} />
           ) : null}
