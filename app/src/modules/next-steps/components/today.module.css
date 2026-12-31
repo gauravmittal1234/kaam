@@ -99,6 +99,16 @@
     font: var(--t-body);
   }
 }
+/* Little room beside the funnel: the answers to a question go under it. */
+@media (min-width: 641px) and (max-width: 1180px) {
+  .today li[data-asked] {
+    align-items: start;
+  }
+  .today li[data-asked] .line {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}
 /* On a phone every one is a row and the whole row is the press: its mark, what it is on one line,
    and one quiet line with the day first, since that is what changes. */
 @media (max-width: 640px) {

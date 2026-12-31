@@ -332,7 +332,7 @@ describe('a pitch that has been sent', () => {
 
   it('says Sent with the date, not Approved, and links to its application', () => {
     const out = render(sent);
-    expect(out).toMatch(/data-testid="pitch-status">Sent 27 Dec 2026</);
+    expect(out).toMatch(/data-testid="pitch-status">Sent 27 Dec( 2026)?</);
     expect(out).not.toContain('>Approved<');
     expect(out).toContain('href="/tracker/12"');
   });

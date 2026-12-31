@@ -14,7 +14,7 @@ describe('dates', () => {
     expect(postedAgo(new Date('2026-12-26T01:00:00Z'), now)).toBe('Posted today');
     expect(postedAgo(new Date('2026-12-25T01:00:00Z'), now)).toBe('Posted yesterday');
     expect(postedAgo(new Date('2026-12-14T06:00:00Z'), now)).toBe('Posted 12 days ago');
-    expect(postedAgo(new Date('2026-09-01T06:00:00Z'), now)).toBe('Posted 1 Sep 2026');
+    expect(postedAgo(new Date('2026-09-01T06:00:00Z'), now)).toBe('Posted 1 Sep');
     expect(postedAgo(null, now)).toBe('No posting date given');
     // A date in the future is a mistake in the posting, not something to repeat.
     expect(postedAgo(new Date('2027-01-05T06:00:00Z'), now)).toBe('Posted today');

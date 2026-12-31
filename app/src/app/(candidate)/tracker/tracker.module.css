@@ -354,6 +354,7 @@
     grid-area: 3 / 2 / auto / -1;
     margin: 10px 0 0 12px;
   }
+  .row[data-asked] .now,
   .meter,
   .also.also,
   .action,

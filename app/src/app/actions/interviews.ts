@@ -2,7 +2,7 @@
 
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
-import { errors } from '@/lib/errors';
+import { errors, isAppError } from '@/lib/errors';
 import {
   acceptSlot,
   addOutsideInterview,
@@ -155,7 +155,10 @@ export async function sayHowItWentAction(
     if (!said.success) throw errors.validation('Choose one of the three answers.');
     const { pitchId } = await sayHowItWent(user.id, idOf(interviewId), said.data);
     if (pitchId !== null && said.data === 'not_a_fit') {
-      await setStage(user.id, pitchId, 'not_a_fit');
+      // An application that cannot go there any more keeps its stage: the answer itself is saved.
+      await setStage(user.id, pitchId, 'not_a_fit').catch((error: unknown) => {
+        if (!isAppError(error) || error.code !== 'conflict') throw error;
+      });
       await clearReminder(user.id, pitchId);
     }
     refreshOwn();
