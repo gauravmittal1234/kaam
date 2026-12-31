@@ -485,6 +485,26 @@ describe('interviews arranged elsewhere', () => {
     note: 'Ask about the team.',
   };
 
+  it('can take a full day, which a team cannot propose', async () => {
+    const day = { ...OUTSIDE, durationMinutes: 480 };
+    const { interviewId } = await addOutsideInterview(world.asha, day, now);
+    const [mine] = (await listOwnInterviews(world.asha, now)).filter(
+      ({ id }) => id === interviewId,
+    );
+    expect(mine!.endsAt!.getTime() - mine!.startsAt!.getTime()).toBe(8 * 3_600_000);
+    await expect(
+      addOutsideInterview(world.asha, { ...OUTSIDE, durationMinutes: 600 }, now),
+    ).rejects.toMatchObject({ code: 'validation' });
+    await expect(
+      proposeInterview(
+        world.priya.actor,
+        world.applicationId,
+        { ...PROPOSAL, durationMinutes: 480 },
+        now,
+      ),
+    ).rejects.toMatchObject({ code: 'validation' });
+  });
+
   it('are the candidate’s own: added, changed, removed, and never seen by a company', async () => {
     const { interviewId } = await addOutsideInterview(world.asha, OUTSIDE, now);
     expect(await own(interviewId)).toMatchObject({

@@ -12,6 +12,8 @@ export type InterviewStatus = 'proposed' | 'change_asked' | 'booked' | 'cancelle
 export type InterviewSource = 'rolish' | 'outside';
 
 export const DURATIONS = [15, 30, 45, 60, 90, 120, 180] as const;
+/** What a candidate may type for one arranged elsewhere: up to a full day of rounds. */
+export const OUTSIDE_DURATIONS = [...DURATIONS, 240, 300, 360, 420, 480] as const;
 export const durationText = (minutes: number): string =>
   minutes < 60
     ? `${minutes} minutes`

@@ -246,7 +246,7 @@ test('an interview and an offer go from the hiring team to the candidate and bac
   await expect(drawer.getByLabel('Video link')).toHaveValue('https://meet.example.test/orchard');
   await drawer.getByLabel('Company').fill('Orchard Labs (fictional)');
   await drawer.getByLabel('Role', { exact: true }).fill('Group Product Manager');
-  await drawer.getByLabel('Starts, India time').fill(inDays(5, '16:00'));
+  await drawer.getByLabel('Starts').fill(inDays(5, '16:00'));
   await drawer.getByRole('button', { name: 'Save interview' }).click();
   await expect(page.getByTestId('month-strip')).toContainText('4:00 pm');
   // What is booked is not listed a second time: it opens from its day.

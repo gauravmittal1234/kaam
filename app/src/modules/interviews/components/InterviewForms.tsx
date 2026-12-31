@@ -8,15 +8,25 @@ import {
   updateOutsideInterviewAction,
 } from '@/app/actions/interviews';
 import { Problem, useRun } from '@/components/forms';
-import { Button, Dialog, Drawer, Field, Icon, TextAreaField, useToast } from '@/components/ui';
+import {
+  Button,
+  Dialog,
+  Drawer,
+  Field,
+  Icon,
+  SuggestField,
+  TextAreaField,
+  useToast,
+} from '@/components/ui';
 import { indiaDate, writeDay } from '@/lib/india-time';
+import { HOME_ZONE, isZone, toIndiaClock, ZONE_NAMES } from '@/lib/time-zones';
 import type { ApplicationChoice } from '@/modules/outreach/application-choice';
 import {
   useWhichApplication,
   WhichApplicationField,
 } from '@/modules/outreach/components/WhichApplication';
 import { readInvite, type InviteFacts } from '../invite';
-import { CHANGE_NOTE_LIMIT, durationText } from '../types';
+import { CHANGE_NOTE_LIMIT, durationText, OUTSIDE_DURATIONS } from '../types';
 import { clockWords } from '../week';
 import {
   DetailFields,
@@ -214,7 +224,9 @@ export function AddOutsideInterview({
       ...(pitch === null ? {} : { pitchId: pitch }),
       companyName: String(form.get('company') ?? ''),
       roleTitle: String(form.get('role') ?? ''),
-      startsAt: String(form.get('startsAt') ?? ''),
+      // Kept in India time, whichever clock it was typed by.
+      startsAt:
+        toIndiaClock(String(form.get('startsAt') ?? ''), String(form.get('zone') ?? '')) ?? '',
     };
     sheet.run(
       () =>
@@ -225,7 +237,7 @@ export function AddOutsideInterview({
         close();
         const [day = '', clock = ''] = input.startsAt.split('T');
         const where = isAsked && joined ? ` with your application to ${joined}` : '';
-        toast(`Interview saved${where}: ${writeDay(day)}, ${clockWords(clock)}.`);
+        toast(`Interview saved${where}: ${writeDay(day)}, ${clockWords(clock)} India time.`);
       },
     );
   };
@@ -294,7 +306,7 @@ function OutsideFields({
     times: 0,
     facts: known ?? {},
   });
-  const { startsAt, ...details } = read.facts;
+  const { startsAt, zone, ...details } = read.facts;
   return (
     <>
       {current || known ? null : (
@@ -327,18 +339,16 @@ function OutsideFields({
               />
             </div>
           )}
-          <Field
+          <StartFields
             key={`at${read.times}`}
-            label="Starts, India time"
-            name="startsAt"
-            type="datetime-local"
-            required
-            defaultValue={startsAt ?? current?.startsAt}
+            startsAt={startsAt ?? current?.startsAt}
+            zone={zone}
           />
           <DetailFields
             key={`details${read.times}`}
             initial={{ ...EMPTY, ...current, ...details }}
             noteLabel="Your notes"
+            lengths={OUTSIDE_DURATIONS}
           />
         </>
       ) : (
@@ -348,6 +358,40 @@ function OutsideFields({
         </Button>
       )}
     </>
+  );
+}
+
+/** When it starts, by the clock it was given in, and what that is in India. */
+function StartFields({ startsAt = '', zone: read }: { startsAt?: string; zone?: string }) {
+  const [typed, setTyped] = useState(startsAt);
+  const [zone, setZone] = useState(read ?? HOME_ZONE);
+  const home = zone === HOME_ZONE ? null : toIndiaClock(typed, zone);
+  return (
+    <div className={styles.pair}>
+      <Field
+        label="Starts"
+        name="startsAt"
+        type="datetime-local"
+        required
+        value={typed}
+        hint={
+          home
+            ? `${writeDay(home.slice(0, 10))}, ${clockWords(home.slice(11))} in India`
+            : undefined
+        }
+        onChange={(event) => setTyped(event.target.value)}
+      />
+      <SuggestField
+        label="By the clock in"
+        name="zone"
+        required
+        value={zone}
+        onChange={setZone}
+        onFocus={(event) => event.target.select()}
+        suggestions={ZONE_NAMES}
+        error={zone && !isZone(zone) ? 'Choose a place from the list.' : null}
+      />
+    </div>
   );
 }
 
@@ -373,7 +417,7 @@ function PasteInvite({
     const facts = readInvite(text, indiaDate(new Date()));
     const found = [
       facts.startsAt &&
-        `${writeDay(facts.startsAt.slice(0, 10))}, ${clockWords(facts.startsAt.slice(11))}`,
+        `${writeDay(facts.startsAt.slice(0, 10))}, ${clockWords(facts.startsAt.slice(11))}${facts.zone ? `, ${facts.zone}` : ''}`,
       facts.durationMinutes && durationText(facts.durationMinutes),
       facts.format === 'video' && 'the video link',
       facts.format === 'phone' && 'the phone number',
