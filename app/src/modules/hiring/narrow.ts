@@ -61,7 +61,8 @@ function answerFrom(raw: string | undefined): Narrowing['answer'] {
 export function narrowingFrom(query: Record<string, string | undefined>, words = ''): Narrowing {
   return {
     sort: APPLICANT_SORTS.find((sort) => sort === query.sort) ?? 'waiting',
-    words: searchWords(words),
+    // Kept words count only where the address says that this list is searched.
+    words: query.search === '1' ? searchWords(words) : '',
     minYears: whole(query.years, 60) || null,
     city: query.city?.trim().toLowerCase().slice(0, 80) || null,
     maxNotice: whole(query.notice, 365),
@@ -69,9 +70,13 @@ export function narrowingFrom(query: Record<string, string | undefined>, words =
   };
 }
 
-/** The part of the address that holds it: never the words, and nothing for what is as usual. */
-export function narrowingQuery({ sort, minYears, city, maxNotice, answer }: Narrowing) {
+/**
+ * The part of the address that holds it: never the words, only that there are some, and nothing
+ * for what is as usual. A link from another page has none, so an old search does not come back.
+ */
+export function narrowingQuery({ sort, words, minYears, city, maxNotice, answer }: Narrowing) {
   return Object.entries({
+    search: words === '' ? '' : '1',
     years: minYears === null ? '' : String(minYears),
     city: city ?? '',
     notice: maxNotice === null ? '' : String(maxNotice),

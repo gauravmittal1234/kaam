@@ -83,6 +83,8 @@ describe('narrowing the people who applied', () => {
     expect(JSON.stringify(address)).not.toContain('asha');
     expect(narrowingFrom(address, narrowing.words)).toEqual(narrowing);
     expect(narrowingFrom({ q: 'asha' }).words).toBe('');
+    // A link that does not ask for the search does not bring an old one back.
+    expect(narrowingFrom({ stage: 'new' }, 'asha').words).toBe('');
     expect(narrowingQuery(NOT_NARROWED)).toEqual([]);
     expect(narrowingFrom({ sort: 'pay', years: '-1', city: ' ', notice: '9999' })).toEqual(
       NOT_NARROWED,

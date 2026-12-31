@@ -481,6 +481,8 @@ export function RoleFilter({
           applicantsHref({
             ...place,
             roleId: event.target.value ? Number(event.target.value) : null,
+            // An answer belongs to the questions of one role.
+            narrowing: { ...place.narrowing, answer: null },
           }),
         )
       }
