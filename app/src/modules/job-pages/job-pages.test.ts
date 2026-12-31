@@ -12,7 +12,7 @@ import { addVerifiedHiringUser, type VerifiedHiring } from '@/test/hiring';
 import { useTestPorts } from '@/test/ports';
 import { addCompany, addOpenRole } from '@/test/roles';
 import { createTestUser } from '@/test/users';
-import { answerJobPages } from './index';
+import { answerJobPages, similarJobsLink } from './index';
 import { html } from './html';
 import { kindOf } from './kinds';
 import { makeReport, reportFactsOf } from './report';
@@ -111,6 +111,17 @@ describe('the switch', () => {
       '/files/share.png',
     ])
       expect((await get(path)).status, path).toBe(404);
+  });
+
+  it('leads from a closed job to open ones of its kind, and nowhere while it is off', () => {
+    expect(similarJobsLink('Senior Product Manager, Payouts')).toBe(
+      `${SITE}/open-jobs/search?kind=product-manager`,
+    );
+    expect(similarJobsLink('Chief Kite Flyer')).toBe(`${SITE}/open-jobs`);
+    expect(similarJobsLink(null)).toBe(`${SITE}/open-jobs`);
+    delete process.env.JOB_PAGES_ENABLED;
+    resetConfig();
+    expect(similarJobsLink(null)).toBeNull();
   });
 
   it('sends a reader on the address of the app to the website', async () => {
