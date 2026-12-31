@@ -25,7 +25,6 @@ import {
   Dialog,
   Icon,
   Popover,
-  SelectField,
   TextAreaField,
   useIsPhone,
   useToast,
@@ -43,8 +42,6 @@ import {
   told,
   UNDO_SECONDS,
 } from '../types';
-import { applicantsHref, type ApplicantsPlace } from './applicants-place';
-import company from './company.module.css';
 import controls from './controls.module.css';
 import styles from './hiring.module.css';
 
@@ -455,71 +452,6 @@ export function MoveButton({
       </Button>
       <Problem error={error} />
     </>
-  );
-}
-
-/** Which role's applicants to show. Choosing one goes there at once. */
-export function RoleFilter({
-  roles,
-  place,
-}: {
-  roles: { roleId: number; title: string; isOpen: boolean; total: number }[];
-  place: ApplicantsPlace;
-}) {
-  const router = useRouter();
-  const { roleId } = place;
-  const isListed = roleId === null || roles.some((role) => role.roleId === roleId);
-  return (
-    <SelectField
-      label="Role"
-      name="role"
-      hideLabel
-      className={company.roleFilter}
-      value={roleId ?? ''}
-      onChange={(event) =>
-        router.push(
-          applicantsHref({
-            ...place,
-            roleId: event.target.value ? Number(event.target.value) : null,
-          }),
-        )
-      }
-    >
-      <option value="">All roles</option>
-      {isListed ? null : <option value={roleId ?? ''}>This role</option>}
-      {roles.map((role) => (
-        <option key={role.roleId} value={role.roleId}>
-          {role.title} ({role.total}){role.isOpen ? '' : ', closed'}
-        </option>
-      ))}
-    </SelectField>
-  );
-}
-
-/** The same places as the stage tabs, as one choice for a phone. */
-export function StageFilter({
-  value,
-  options,
-}: {
-  value: string;
-  options: { href: string; label: string }[];
-}) {
-  const router = useRouter();
-  return (
-    <SelectField
-      label="Stage"
-      name="stage"
-      hideLabel
-      className={company.stageFilter}
-      value={value}
-      onChange={(event) => router.push(event.target.value)}
-    >
-      {options.map(({ href, label }) => (
-        <option key={href} value={href}>
-          {label}
-        </option>
-      ))}
-    </SelectField>
   );
 }
 

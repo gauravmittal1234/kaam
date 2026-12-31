@@ -80,9 +80,7 @@
     display: flex;
     align-items: center;
     order: 1;
-    /* It gives way before a place is cut. */
-    flex: 0 1000 auto;
-    min-width: 0;
+    flex: none;
     margin-left: auto;
   }
   .head :global([data-page-actions]) {
@@ -91,6 +89,9 @@
   }
   .head:has(.aside) {
     column-gap: 12px;
+  }
+  .head:has(.aside) .places {
+    flex: none;
   }
   .head:has(.aside) :global([data-page-actions]) {
     margin-left: 0;

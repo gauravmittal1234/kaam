@@ -1,16 +1,17 @@
 import { STEPS, type Counts, type Target } from './targets';
 
 /**
- * The drawing's geometry. A cube root, because 3 of 380 to scale would be a hairline: small
- * starts can be seen, more is always larger, and every number is written beside its step.
+ * The drawing's geometry, true to the numbers: half as many is half as high. Only what would be a
+ * hairline gets a least height, so that one offer can be seen; its number stands beside it.
  */
+const LEAST = 0.05;
 const share = (count: number, whole: number): number =>
-  count <= 0 ? 0 : Math.min(1, Math.cbrt(count / whole));
+  count <= 0 ? 0 : Math.min(1, Math.max(LEAST, count / whole));
 
 /** How open the outline is at each step, 0 to 1. */
 export function outlineOf(target: Target): number[] {
   const interview = share(target.interview, target.applied);
-  // Nothing is published for replies: halfway in shape, and said in words.
+  // Nothing is published for replies: between the two in shape, and said in words.
   return [1, Math.sqrt(interview), interview, share(1, target.applied)];
 }
 

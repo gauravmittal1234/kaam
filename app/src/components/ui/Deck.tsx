@@ -102,7 +102,7 @@ export function BarPart({
   /** A line before it, after something that is not a part. */
   hasLine?: boolean;
   isAtEnd?: boolean;
-  /** The name is seen too: it stands alone and not in a bar. */
+  /** It stands alone: the name is seen, and the answer is in what it opens. */
   isNamed?: boolean;
   children: ReactNode;
 }) {
@@ -123,8 +123,11 @@ export function BarPart({
       >
         <Icon name={icon} size="sm" />
         <span>
-          <span className={isNamed ? styles.partName : 'visually-hidden'}>{name}: </span>
-          {value}
+          {isNamed ? name : null}
+          <span className="visually-hidden">
+            {isNamed ? null : name}:{isNamed ? ` ${value}` : ' '}
+          </span>
+          {isNamed ? null : value}
         </span>
         {more > 0 ? (
           <b>

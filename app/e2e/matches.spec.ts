@@ -442,7 +442,7 @@ test('with nothing that fits, the jobs that come close are there with one press 
   await expect(
     isPhone(page)
       ? page.getByText(/ in Kochi/).filter({ visible: true })
-      : page.getByRole('button', { name: /^Looking for:.*Kochi/ }),
+      : page.getByRole('button', { name: /^Preferences.*Kochi/ }),
   ).toBeVisible();
   await expect(page.getByTestId('close-jobs').getByTestId('match-row')).toHaveCount(3, {
     timeout: 20_000,

@@ -15,9 +15,6 @@
   flex: 1 0 100%;
   min-width: 0;
 }
-.choose {
-  display: none;
-}
 .stages {
   flex: 1 1 0;
 }
@@ -52,6 +49,18 @@
     order: 2;
   }
 }
+/* Too little room for every stage beside the rest: a line of their own, so that none is cut. */
+@media (min-width: 961px) and (max-width: 1180px) {
+  .bar:has(> .stages) > div:first-child::before {
+    height: 92px;
+  }
+  .bar > .stages {
+    order: 1;
+    flex: 1 0 100%;
+    padding: 0 2px 2px;
+    border-left: 0;
+  }
+}
 /* What they do and for how long, then their idea, which is what they are chosen by. */
 .about {
   display: -webkit-box;
@@ -62,7 +71,7 @@
   text-wrap: pretty;
 }
 .about[data-card] {
-  -webkit-line-clamp: 2;
+  -webkit-line-clamp: 3;
   color: var(--ink);
 }
 .forRole {
@@ -179,6 +188,11 @@
     font: 400 12px/16px var(--body);
   }
 }
+.told {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
 .actions {
   flex: none;
   display: flex;
@@ -224,19 +238,9 @@
   .bar > div:first-child {
     flex-basis: calc(100% + 2 * var(--gutter));
   }
-  /* The title and what else there is, then one row: the role, the stage, and the search. */
+  /* The title and what else there is, then one row: the stages, and one button for the filters. */
   .stages {
-    display: none;
-  }
-  .choose {
     order: 2;
-    display: flex;
-    gap: 8px;
-    flex: 1;
-    min-width: 0;
-  }
-  .choose > * {
-    flex: 1 1 0;
     min-width: 0;
   }
   .next {

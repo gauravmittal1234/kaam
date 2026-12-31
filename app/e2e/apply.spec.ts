@@ -58,7 +58,7 @@ test('a job is pasted, made ready, opened, marked as applied and seen in Applica
   await expect(page.getByTestId('home-ready')).toBeVisible();
   await look(page, 'home');
   await page.getByTestId('home-ready').click();
-  await expect(page.getByRole('heading', { name: 'Get ready' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Pick more jobs' })).toBeVisible();
   await look(page, 'ready-first');
 
   await page.goto('/ready/add');
@@ -92,7 +92,7 @@ test('a job is pasted, made ready, opened, marked as applied and seen in Applica
   await expect(page.getByRole('group', { name: 'Did you apply?' })).toBeVisible();
   await look(page, 'job-asked');
   await page.goto('/ready');
-  await expect(readyRow(page)).toContainText('Did you apply?');
+  await expect(readyRow(page)).toContainText('Confirm');
   await readyRow(page).getByRole('link').click();
   await page.getByRole('button', { name: 'Yes, I applied' }).click();
   await expect(page.getByRole('heading', { name: 'You applied' })).toBeVisible();
@@ -122,7 +122,7 @@ test('several are chosen with a count, and what forms ask is answered once', asy
   await look(page, 'ready-chosen');
   await page.getByRole('button', { name: 'Get 2 ready' }).click();
   await expect(
-    page.getByRole('region', { name: 'Ready', exact: true }).getByRole('listitem'),
+    page.getByRole('region', { name: 'Check and send' }).getByRole('listitem'),
   ).toHaveCount(2, { timeout: 60_000 });
 
   await page.goto('/ready/answers');
@@ -303,12 +303,12 @@ test('Rolish applies after a yes: it asks what it does not know, and ends as app
 
   await page.goto('/ready/sites');
   await look(page, 'sites-on');
-  await page.getByRole('button', { name: /LinkedIn.*Off$/ }).click();
+  await page.getByRole('button', { name: /^LinkedIn/ }).click();
   await expect(page.getByText('It can restrict or close your account.')).toBeVisible();
   await page.waitForTimeout(400);
   await look(page, 'site-linkedin');
   await page.keyboard.press('Escape');
-  await page.getByRole('button', { name: /Naukri.*On$/ }).click();
+  await page.getByRole('button', { name: /^Naukri/ }).click();
   await expect(page.getByText('A job’s resume is on your profile')).toBeVisible();
   await page.waitForTimeout(400);
   await look(page, 'site-naukri');

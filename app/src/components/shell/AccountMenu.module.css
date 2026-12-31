@@ -37,14 +37,6 @@
 /* With room: each tool is one line with what it is for, and the settings stand two by two, so that
    all of it is seen at once on a small laptop too. */
 @media (min-width: 641px) {
-  .email {
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-  .email wbr {
-    display: none;
-  }
   .wide {
     width: 400px;
   }

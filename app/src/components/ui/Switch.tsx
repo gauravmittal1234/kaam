@@ -6,11 +6,14 @@ export function Switch({
   isOn,
   onChange,
   disabled,
+  isLabelHidden,
 }: {
   label: string;
   isOn: boolean;
   onChange: (isOn: boolean) => void;
   disabled?: boolean;
+  /** The words stand beside it already: here they are only heard. */
+  isLabelHidden?: boolean;
 }) {
   return (
     <label className={styles.switch}>
@@ -22,7 +25,7 @@ export function Switch({
         onChange={(event) => onChange(event.target.checked)}
       />
       <i aria-hidden="true" />
-      <span>{label}</span>
+      <span className={isLabelHidden ? 'visually-hidden' : undefined}>{label}</span>
     </label>
   );
 }

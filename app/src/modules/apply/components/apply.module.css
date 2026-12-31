@@ -64,7 +64,9 @@
 /* ---- the jobs: rows of the one job card ---- */
 @media (min-width: 961px) {
   .jobs {
-    --lead-w: 168px;
+    --lead-w: 164px;
+    --act-w: 116px;
+    --row-gap: 16px;
   }
 }
 .jobs {
@@ -506,20 +508,24 @@
 .switches button:focus-visible {
   outline-offset: -2px;
 }
-.switches em {
-  font: var(--t-label);
-  color: var(--mute);
+/* The row opens the site. Its switch stands on the row, before the arrow, and is its own press. */
+.switches li {
+  position: relative;
 }
 .switches button > svg {
   flex: none;
-  margin-left: -6px;
   color: var(--mute);
 }
-.switches em[data-on] {
-  padding: 3px 12px;
-  border-radius: var(--r-full);
-  background: var(--green-soft);
-  color: var(--green);
+.switches button:not(:only-child) > svg {
+  margin-left: 52px;
+}
+.switches li > label {
+  position: absolute;
+  top: 50%;
+  right: calc(var(--pad) + 28px);
+  min-width: 44px;
+  justify-content: center;
+  transform: translateY(-50%);
 }
 @media (max-width: 640px) {
   .pair {

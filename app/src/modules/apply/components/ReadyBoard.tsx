@@ -116,7 +116,7 @@ export function ReadyBoard({
               <JobRow
                 key={row.roleId}
                 row={row}
-                asks={row.task ? stateWord(row.task) : 'Did you apply?'}
+                asks={row.task ? stateWord(row.task) : 'Confirm'}
               />
             ))}
           </Part>
@@ -142,7 +142,7 @@ export function ReadyBoard({
 
         {ready.length > 0 ? (
           <Part
-            title="Ready"
+            title="Check and send"
             action={
               canSend > 1 ? (
                 <ButtonLink href="/ready/review" variant="primary" size="sm">
@@ -159,7 +159,7 @@ export function ReadyBoard({
 
         {toGet.length > 0 ? (
           <Part
-            title="Get ready"
+            title="Pick more jobs"
             about="Tick the ones you like. Each gets its own resume."
             foot={
               toGet.length > shown.length ? (

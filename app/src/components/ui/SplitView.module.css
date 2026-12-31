@@ -170,6 +170,7 @@
   /* None is open yet: a mark in the list would say otherwise. */
   .split:not([data-open]) .side [data-current] {
     background: none;
+    box-shadow: none;
   }
   /* The chosen one is the whole screen; the shell takes its bars away. */
   .split[data-open] {

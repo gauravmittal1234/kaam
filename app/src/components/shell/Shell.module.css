@@ -154,8 +154,8 @@
   z-index: -1;
   inset: 100% 0 auto;
   height: 100vh;
-  background: rgba(32, 35, 100, 0.06);
-  backdrop-filter: blur(2px);
+  background: rgba(32, 35, 100, 0.04);
+  backdrop-filter: blur(1px);
   animation: soften var(--enter) var(--ease);
 }
 @keyframes soften {

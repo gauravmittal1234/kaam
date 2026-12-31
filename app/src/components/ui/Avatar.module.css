@@ -29,8 +29,8 @@
   color: var(--ind-press);
 }
 .t1 {
-  background: var(--mar-soft);
-  color: var(--mar-text);
+  background: var(--sunken);
+  color: var(--ink2);
 }
 .t2 {
   background: var(--green-soft);
