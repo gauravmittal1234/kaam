@@ -31,6 +31,7 @@ export {
   type PitchCameWith,
 } from './pitch-door';
 export {
+  closedShareTitle,
   countShareVisit,
   getRoleShare,
   markRoleShared,

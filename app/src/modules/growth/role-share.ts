@@ -2,6 +2,7 @@ import { and, eq, isNull } from 'drizzle-orm';
 import { getDb } from '@/lib/db';
 import { errors } from '@/lib/errors';
 import { first, sqlPool } from '@/lib/db/tx';
+import { loadCompanyStanding } from '@/modules/companies';
 import { getSharedRole, type HiringActor } from '@/modules/hiring';
 import { looksAutomated } from '@/modules/outreach/page';
 import { isCode, newCode, VISITS_COUNTED_A_DAY } from './rules';
@@ -91,6 +92,23 @@ export async function openRoleShare(
     .where(eq(roleShares.code, code))
     .limit(1);
   return share && (await getSharedRole(share.roleId)) ? share : null;
+}
+
+/**
+ * The title of a role that a link led to and that its company has closed since, so that the page
+ * can lead to jobs like it. Null for a code nobody made and for a company on hold: those get no hint.
+ */
+export async function closedShareTitle(code: unknown): Promise<string | null> {
+  if (!isCode(code)) return null;
+  const found = first(
+    await sqlPool().query<{ title: string; companyId: number }>(
+      `SELECT r.title, r.company_id AS "companyId" FROM role_shares s
+       INNER JOIN roles r ON r.id = s.role_id WHERE s.code = $1 AND r.closed_at IS NOT NULL`,
+      [code],
+    ),
+  );
+  const standing = found && (await loadCompanyStanding(found.companyId));
+  return standing?.mayBeWrittenTo ? found!.title : null;
 }
 
 /** One browser opened it. Link previews are left out, as on the page of a pitch. */

@@ -6,6 +6,8 @@ import phone from '@/components/ui/phone.module.css';
 import { requirePageUser } from '@/lib/auth';
 import { indiaDate, writeMoment } from '@/lib/india-time';
 import { shownName } from '@/lib/shown-name';
+import { getApplyPulse } from '@/modules/apply';
+import { ReadyStrip } from '@/modules/apply/components';
 import { getCompanyLogos } from '@/modules/companies';
 import { getFunnelView } from '@/modules/funnel';
 import { FunnelGlance } from '@/modules/funnel/components';
@@ -70,16 +72,18 @@ export default async function CandidateHomePage() {
 
   const now = new Date();
   const readiness = await getMatchReadiness(user.id);
-  const [matches, steps, tracker, interviews, offers, funnel, mail, followed] = await Promise.all([
-    readiness.status === 'ready' ? freshMatches(user.id, now) : null,
-    listNextSteps(user.id, { now, withStanding: true }),
-    listTracker(user.id),
-    listOwnInterviews(user.id, { now }),
-    listOwnOffers(user.id, { now }),
-    getFunnelView(user.id, { now }),
-    mailState(user.id),
-    listNewAtFollowed(user.id, { now }),
-  ]);
+  const [matches, steps, tracker, interviews, offers, funnel, mail, followed, apply] =
+    await Promise.all([
+      readiness.status === 'ready' ? freshMatches(user.id, now) : null,
+      listNextSteps(user.id, { now, withStanding: true }),
+      listTracker(user.id),
+      listOwnInterviews(user.id, { now }),
+      listOwnOffers(user.id, { now }),
+      getFunnelView(user.id, { now }),
+      mailState(user.id),
+      listNewAtFollowed(user.id, { now }),
+      getApplyPulse(user.id, now),
+    ]);
   const prepare = isPrepOn() ? await toPrepare(user.id, tracker.items, steps) : null;
   const best = matches?.best ?? null;
   const logos = await getCompanyLogos([
@@ -205,6 +209,7 @@ export default async function CandidateHomePage() {
         </>
       )}
       {isAlone ? glance : null}
+      <ReadyStrip {...apply} />
       <FollowedNews jobs={followed} logos={logos} />
       <MatchActionsProvider>
         {readiness.status === 'ready' && readiness.isUpdating ? <JobsUpdating /> : null}

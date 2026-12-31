@@ -87,7 +87,8 @@ function shareOf({ family, words, names }: RoleWishes['titles'][number]): SQL {
   const byWords = sql`CASE WHEN ${covered} >= 0.5 THEN 0.8 * ${covered} ELSE 0 END`;
   return family === null
     ? sql`(${byWords})`
-    : sql`(CASE WHEN k.family = ${family} THEN 0.5 + 0.5 * ${covered}
+    : sql`(CASE WHEN k.family = 'health' AND ${covered} = 0 THEN 0
+        WHEN k.family = ${family} THEN 0.5 + 0.5 * ${covered}
         WHEN k.family IS NULL THEN ${byWords} ELSE 0 END)`;
 }
 

@@ -3,6 +3,7 @@ import {
   type MailPort,
   type OutboundMail,
   type SentMail,
+  type SiteMail,
   type ThreadReply,
 } from '@/ports/mail';
 
@@ -15,6 +16,7 @@ export class FakeMail implements MailPort {
   /** Keys looked up and not found: nothing may go under them any more. */
   private readonly closed = new Set<string>();
   private counter = 0;
+  private readonly inbox = new Map<number, SiteMail[]>();
 
   /** Test tool: make the next send fail with this error. */
   failNextSend(error: Error): void {
@@ -53,6 +55,26 @@ export class FakeMail implements MailPort {
     const since = query.since;
     const all = this.replies.get(query.threadId) ?? [];
     return since ? all.filter((reply) => reply.receivedAt > since) : all;
+  }
+
+  async listSiteMail(query: {
+    accountId: number;
+    domains: readonly string[];
+    since: Date;
+    limit: number;
+  }): Promise<SiteMail[]> {
+    return (this.inbox.get(query.accountId) ?? [])
+      .filter(
+        ({ senderDomain, receivedAt }) =>
+          receivedAt >= query.since &&
+          query.domains.some((one) => senderDomain === one || senderDomain.endsWith(`.${one}`)),
+      )
+      .slice(0, query.limit);
+  }
+
+  /** Test tool: an email that a job site sent this person. */
+  putSiteMail(accountId: number, mail: SiteMail): void {
+    this.inbox.set(accountId, [mail, ...(this.inbox.get(accountId) ?? [])]);
   }
 
   /** Test tool: pretend the other side replied. */

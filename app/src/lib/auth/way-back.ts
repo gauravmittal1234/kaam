@@ -219,7 +219,7 @@ async function tell({ to, from, isHeld, hasNewer }: Outcome): Promise<void> {
     isHeld ? `Your ${appName} account is safe` : `Your ${appName} account is back`,
     isHeld
       ? `${everybody} Nobody can open the account now.\n\nThis address already signs in to another ${appName} account, so we could not put it back by ourselves. Please ${write} from this address and we give it back to you.`
-      : `It signs in with this address again. ${everybody}\n\nSign in, then look through your profile, your preferences and your connected mailbox: whoever was there may have changed them.${
+      : `It signs in with this address again. ${everybody}\n\nSign in, then look through your profile, your preferences, your connected mailbox and what waits to be sent: whoever was there may have changed them.${
           hasNewer
             ? `\n\nThe newer account you made with this address is set aside. Nothing in it is deleted. If you want something from it, ${write}.`
             : ''

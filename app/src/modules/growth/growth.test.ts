@@ -17,7 +17,12 @@ import { getFinding } from '@/modules/people';
 import { getAllowance, takeOne } from '@/modules/plans';
 import { NOW, days, openPlans } from '@/modules/plans/testing';
 import { resetPorts } from '@/ports/registry';
-import { APPLIED, setUpApplicationWorld, type ApplicationWorld } from '@/test/applications';
+import {
+  APPLIED,
+  putOnHold,
+  setUpApplicationWorld,
+  type ApplicationWorld,
+} from '@/test/applications';
 import { resetDatabase } from '@/test/db';
 import { addHiringUser, captureNotices, codeIn, loadUser } from '@/test/hiring';
 import { createTestUser } from '@/test/users';
@@ -43,6 +48,7 @@ import {
   recordPitchArrival,
 } from './pitch-door';
 import {
+  closedShareTitle,
   countShareVisit,
   getRoleShare,
   markRoleShared,
@@ -234,8 +240,14 @@ describe('a role brings job seekers', () => {
     ]);
     expect(JSON.stringify(after)).not.toContain('Ben');
 
+    expect(await closedShareTitle(mine?.code)).toBeNull();
     await setRoleOpen(world.priya.actor, roleId, false);
     expect(await openRoleShare(mine?.code)).toBeNull();
+    // The page it ends on may lead to jobs like it. No hint for a wrong code or a held company.
+    expect(await closedShareTitle(mine?.code)).toBe('Product Manager');
+    expect(await closedShareTitle('x'.repeat(24))).toBeNull();
+    await putOnHold(world.priya);
+    expect(await closedShareTitle(mine?.code)).toBeNull();
   });
 
   it('suggests words that are true of the way the role takes applications', () => {

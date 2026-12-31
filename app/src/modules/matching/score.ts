@@ -353,6 +353,9 @@ const abroadIn = remember(abroadOf, 5000);
 const withThe = (country: string) =>
   /^(?:United|Netherlands|Philippines|Czech Rep)/.test(country) ? `the ${country}` : country;
 
+/** A nurse cannot take a pharmacist's job: in health care, the same field is not enough. */
+const isOtherCare = (family: string, covered: number) => family === 'health' && covered === 0;
+
 export function scoreRole(input: ScoreInput): ScoreResult {
   const { preferences, role, company } = input;
   const reasons: MatchReason[] = [];
@@ -382,7 +385,8 @@ export function scoreRole(input: ScoreInput): ScoreResult {
     const covered = shared < 0.9 && isSameWork(wanted, role.title) ? 0.9 : shared;
     const wantedFamily = roleFamilyOf(wanted);
     let share: number;
-    if (family && wantedFamily) share = family === wantedFamily ? 0.5 + 0.5 * covered : 0;
+    if (family && wantedFamily)
+      share = family === wantedFamily && !isOtherCare(family, covered) ? 0.5 + 0.5 * covered : 0;
     else share = covered >= 0.5 ? covered * (family || wantedFamily ? 0.8 : 1) : 0;
     if (share > bestTitle.share) bestTitle = { share, wanted, covered };
   }

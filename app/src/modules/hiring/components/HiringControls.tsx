@@ -575,9 +575,12 @@ function TextForm({
   );
 }
 
+// The `key` of the boxes below: opening another person starts another box, never this one.
+
 export function NoteForm({ applicationId }: { applicationId: number }) {
   return (
     <TextForm
+      key={applicationId}
       label="Add a private note"
       hint="Only your company’s verified hiring team can read notes. The candidate never sees them."
       button="Save note"
@@ -599,7 +602,7 @@ function MessageComposer({
   send: (body: string) => Promise<Result>;
 }) {
   const { pending, error, run, setError } = useRun();
-  // On the candidate's screens the words are kept as they are typed.
+  // Kept as they are typed, for this one conversation.
   const { text, setText, clear, backFrom } = useKeptText(`application-message:${applicationId}`);
   return (
     <Composer
@@ -625,6 +628,7 @@ function MessageComposer({
 export function HiringMessageForm({ applicationId }: { applicationId: number }) {
   return (
     <MessageComposer
+      key={applicationId}
       applicationId={applicationId}
       label="Message the candidate"
       placeholder="Write to the candidate"
@@ -639,6 +643,7 @@ export function HiringMessageForm({ applicationId }: { applicationId: number }) 
 export function CandidateMessageForm({ applicationId }: { applicationId: number }) {
   return (
     <MessageComposer
+      key={applicationId}
       applicationId={applicationId}
       label="Reply to the hiring team"
       placeholder="Write to the hiring team"

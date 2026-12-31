@@ -1,8 +1,12 @@
+import { startApplying } from './apply/worker';
 import { readTab } from './visit';
 
+/** The applications a person approved, on the sites they switched on. It has its own folder. */
+startApplying();
+
 /**
- * The whole of what happens without the panel: on a click on the icon, or its shortcut, open the
- * panel and read that one page once. Nothing here watches tabs or runs by itself.
+ * Reading a page: on a click on the icon, or its shortcut, open the
+ * panel and read that one page once. It never happens by itself.
  */
 chrome.action.onClicked.addListener((tab) => {
   // First, and not after an await: Chrome opens a panel only in direct answer to a click.

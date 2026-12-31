@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { getConfig } from '@/lib/config';
 import { errors } from '@/lib/errors';
+import { isForEveryone } from '@/lib/job-boards';
 import { parseLakh } from '@/lib/rupees';
 import { getCatalogue } from '@/modules/job-search';
 import { listSharedRolesById } from '@/modules/roles';
@@ -145,6 +146,7 @@ async function readRoles(now: number): Promise<OpenRole[]> {
   const shown = open.filter(
     (job) =>
       job.isCompanyReviewed &&
+      isForEveryone(job.provider) &&
       (job.isInIndia || job.remote !== null) &&
       // An address in a title would show someone's contact to strangers.
       !job.title.includes('@'),

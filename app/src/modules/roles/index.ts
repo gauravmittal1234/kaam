@@ -26,7 +26,9 @@ export {
   countAddedRoles,
   findAddedRole,
   findSharedRole,
+  loadApplyPlaces as listApplyPlaces,
   lockCompanyRoles,
+  type ApplyPlace,
 } from './queries';
 export { savePrivateRole } from './private';
 export { matchableUnsaved } from './unsaved';

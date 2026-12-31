@@ -4,6 +4,16 @@
  */
 export const APPLICATION_TABLES = [
   'email_changes',
+  'form_answers',
+  'apply_site_choices',
+  'apply_profile_resumes',
+  'apply_tasks',
+  'site_mail_seen',
+  'site_receipts',
+  'job_finds',
+  'job_sites',
+  'apply_settings',
+  'ready_applications',
   'pitch_arrivals',
   'role_share_arrivals',
   'role_share_visits',

@@ -663,6 +663,8 @@ describe('people outside tech, and somebody starting out', () => {
     { title: 'Guest Service Associate - Front Office' },
     { title: 'Backend Engineer', descriptionText: '5+ years of experience.' },
     { title: 'Trainee Engineer', descriptionText: 'Freshers welcome.' },
+    { title: 'Staff Nurse - ICU' },
+    { title: 'Pharmacist' },
   ];
 
   it.each([
@@ -674,6 +676,14 @@ describe('people outside tech, and somebody starting out', () => {
     ['Receptionist', 'Guest Service Associate - Front Office'],
   ])('puts first for a %s: %s', (title, first) => {
     expect(listFor({ titles: [title], city: 'Pune', years: 2 }, JOBS)[0]).toBe(first);
+  });
+
+  it('keeps a nurse, a pharmacist and everybody else apart', () => {
+    const list = (title: string) => listFor({ titles: [title], city: 'Pune', years: 2 }, JOBS);
+    expect(list('Registered Nurse')).toEqual(['Staff Nurse - ICU']);
+    expect(list('Pharmacist')).toEqual(['Pharmacist']);
+    expect(list('Lab Technician')).toEqual([]);
+    expect(list('Store Manager')).not.toContain('Pharmacist');
   });
 
   it('does not take accounts for account management', () => {

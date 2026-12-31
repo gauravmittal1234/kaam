@@ -900,3 +900,67 @@ describe('GmailMail.listThreadReplies', () => {
     ).rejects.toThrow('Gmail sent an answer that could not be read.');
   });
 });
+
+describe('GmailMail.listSiteMail', () => {
+  const PASS = 'mx.google.com; dkim=pass header.i=@naukri.com; dmarc=pass (p=REJECT) header.from=';
+  const mail = (id: string, from: string, result: string, labelIds = ['INBOX']) => ({
+    id,
+    threadId: id,
+    labelIds,
+    internalDate: '1798614000000',
+    payload: {
+      mimeType: 'text/html',
+      filename: '',
+      body: { data: b64url('<a href="https://www.naukri.com/x">Job</a>') },
+      headers: [
+        { name: 'Authentication-Results', value: result },
+        // What a sender wrote itself stands lower, and does not count.
+        { name: 'Authentication-Results', value: `${PASS}naukri.com` },
+        { name: 'From', value: from },
+      ],
+    },
+  });
+  const inbox = (mails: ReturnType<typeof mail>[]) =>
+    recorder(({ url }) => {
+      const id = /\/messages\/([\w-]+)\?/.exec(url)?.[1];
+      return id
+        ? json(mails.find((one) => one.id === id))
+        : json({ messages: mails.map((one) => ({ id: one.id, threadId: one.id })) });
+    });
+  const ask = { accountId: 7, domains: ['naukri.com'], since: new Date(0), limit: 10 };
+
+  it('opens an email only when Gmail vouches for its sender', async () => {
+    const { calls, fetchFn } = inbox([
+      mail('good', 'Naukri <alerts@mail.naukri.com>', `${PASS}mail.naukri.com`),
+      mail(
+        'forged',
+        'Naukri <alerts@naukri.com>',
+        'mx.google.com; dmarc=fail header.from=naukri.com',
+      ),
+      mail('other', 'A <a@notnaukri.com>', `${PASS}notnaukri.com`),
+      mail('mine', 'N <a@naukri.com>', `${PASS}naukri.com`, ['SENT']),
+    ]);
+    const found = await adapter(fetchFn).listSiteMail(ask);
+    expect(found).toEqual([
+      expect.objectContaining({
+        messageId: 'good',
+        senderDomain: 'mail.naukri.com',
+        bodyText: '',
+        bodyHtml: '<a href="https://www.naukri.com/x">Job</a>',
+      }),
+    ]);
+    expect(calls.filter(({ url }) => url.includes('format=full')).map(({ url }) => url)).toEqual([
+      `${BASE}/messages/good?format=full`,
+    ]);
+    expect(decodeURIComponent(calls[0]!.url)).toContain('q={from:naukri.com} after:0');
+  });
+
+  it('asks for nothing without a domain, and refuses what is not one', async () => {
+    const { calls, fetchFn } = inbox([]);
+    expect(await adapter(fetchFn).listSiteMail({ ...ask, domains: [] })).toEqual([]);
+    await expect(
+      adapter(fetchFn).listSiteMail({ ...ask, domains: ['x} OR {in:anywhere'] }),
+    ).rejects.toThrow();
+    expect(calls).toEqual([]);
+  });
+});
