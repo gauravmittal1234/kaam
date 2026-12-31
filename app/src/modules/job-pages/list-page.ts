@@ -1,7 +1,7 @@
 import { getCompanyPage, type WhatItDoes } from '@/modules/company-pages';
 import type { CompanyRecord } from '@/modules/companies';
 import { getConfig } from '@/lib/config';
-import { factsOf, YEARS, type JobFacts } from './facts';
+import { countBy, factsOf, YEARS, type JobFacts } from './facts';
 import { count, html, isoDay, listed, longDay, many, type Html } from './html';
 import { ALL_KINDS, kindOfSlug } from './kinds';
 import { cityNamed, closedOn, pagePath, pathOf, ROOT, type ListPage, type Pages } from './pages';
@@ -39,9 +39,19 @@ function trailOf(page: ListPage): [string, string][] {
   return page.type === 'pair' ? [root, kind, [pagePath(page), page.city.name]] : [root, kind];
 }
 
-export const choices = (pages: Pages) => ({
+/** In the place of a city: a job that can be done from anywhere in India. */
+export const REMOTE = 'remote';
+
+/** Every city with an open job, also one with too few for a page of its own. */
+export const choices = ({ open }: Snapshot) => ({
   kinds: ALL_KINDS.map((kind): [string, string] => [kind.slug, kind.name]),
-  cities: pages.cities.map(({ city }): [string, string] => [city.slug, city.name]),
+  cities: [
+    ...(open.some((job) => job.isRemote) ? [[REMOTE, 'Remote in India'] as [string, string]] : []),
+    ...countBy(open.flatMap((job) => job.cities)).flatMap(({ name }): [string, string][] => {
+      const city = cityNamed(name);
+      return city ? [[city.slug, city.name]] : [];
+    }),
+  ],
   years: YEARS.map((band): [string, string] => [band.slug, band.name]),
 });
 
@@ -331,7 +341,7 @@ export async function listPage(
         ? { company: page.company.slug }
         : { kind: page.kind?.slug ?? '', city: page.city?.slug ?? '' }),
     },
-    choices(pages),
+    choices(snapshot),
     company ? `Search jobs at ${company.name}` : 'Search these jobs',
   );
   const top = facts.companies.slice(0, 3).map((each) => each.name);

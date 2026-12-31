@@ -337,7 +337,7 @@ export function searchForm(
       />
     </div>
     ${pick('kind', 'Kind of work', 'Any kind', options.kinds, chosen.kind)}
-    ${pick('city', 'City', 'Anywhere in India', options.cities, chosen.city)}
+    ${pick('city', 'Where', 'Anywhere in India', options.cities, chosen.city)}
     ${pick('years', 'Your experience', 'Any', options.years, chosen.years)}
     ${chosen.company && html`<input type="hidden" name="company" value="${chosen.company}" />`}
     <button class="btn" type="submit">Find jobs</button>

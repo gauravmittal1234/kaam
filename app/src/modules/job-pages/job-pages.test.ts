@@ -345,6 +345,28 @@ describe('a page', () => {
     expect((await get('/search?q=%3Cb%3Ex')).words).toContain('&lt;b&gt;x');
   });
 
+  it('finds a city by any of its names, offers every place with a job, and remote ones', async () => {
+    await jobs(2, 'Designer', 'Delhi NCR');
+    await jobs(1, 'Product Manager', 'Bengaluru');
+    const [remote] = await jobs(1, 'Writer', 'Jaipur');
+    await getPool().query(
+      `UPDATE roles SET india_fit = 'remote_india', is_remote = true WHERE id = $1`,
+      [remote],
+    );
+    const found = async (query: string) =>
+      (await get(`/search?${query}`)).words.match(/id="job-/g)?.length ?? 0;
+    for (const q of ['gurugram', 'gurgaon', 'new+delhi', 'designer+gurugram'])
+      expect(await found(`q=${q}`), q).toBe(2);
+    expect(await found('q=bangalore')).toBe(1);
+    expect(await found('q=bangalore+designer')).toBe(0);
+    expect(await found('city=remote')).toBe(1);
+    // None of these has ten jobs, so none has a page of its own.
+    const { words } = await get('/search');
+    for (const slug of ['remote', 'delhi-ncr', 'bengaluru', 'jaipur'])
+      expect(words).toContain(`<option value="${slug}"`);
+    expect(words).not.toContain('<option value="pune"');
+  });
+
   it('slows down whoever asks without end', async () => {
     process.env.TRUSTED_PROXY_HOPS = '1';
     resetConfig();

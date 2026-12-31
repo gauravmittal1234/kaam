@@ -1,8 +1,9 @@
 import { plainWords } from '@/modules/job-search/catalogue';
+import { INDIA_NAMES } from '@/modules/roles/location';
 import { yearsBand, YEARS } from './facts';
 import { count, html, many } from './html';
 import { kindOfSlug } from './kinds';
-import { choices, method } from './list-page';
+import { choices, method, REMOTE } from './list-page';
 import { CITIES, pagePath, ROOT, type Pages } from './pages';
 import { jobRow, searchForm } from './parts';
 import { crumbs, type PageOf } from './shell';
@@ -34,19 +35,43 @@ export function readAsked(query: URLSearchParams): Asked {
   };
 }
 
+/** The longer ones first: "navi mumbai" before "mumbai". */
+const NAMES = INDIA_NAMES.toSorted(([a], [b]) => b.length - a.length);
+
+/** What was typed, with the cities in it by the name we keep: "gurugram" is Delhi NCR. */
+function readWords(typed: string): {
+  words: string[];
+  places: { words: string[]; city: string }[];
+} {
+  let left = `${plainWords(typed)} `;
+  const places: { words: string[]; city: string }[] = [];
+  for (const [name, city] of NAMES) {
+    if (!left.includes(` ${name} `)) continue;
+    left = left.replace(` ${name} `, ' ');
+    places.push({ words: name.split(' '), city });
+  }
+  return { words: left.split(' ').filter(Boolean), places };
+}
+
 export function searchJobs(open: PageJob[], asked: Asked, snapshot: Snapshot): PageJob[] {
   // Every word starts a word of the title, the team, the company, the place or a skill.
-  const words = plainWords(asked.q).trim().split(' ').filter(Boolean);
+  const { words, places } = readWords(asked.q);
   const city = CITIES.find((each) => each.slug === asked.city)?.name;
   const band = YEARS.find((each) => each.slug === asked.years);
   const company = snapshot.bySlug.get(asked.company)?.id;
   return open.filter((job) => {
     if (asked.kind && job.kind !== asked.kind) return false;
-    if (asked.city && (!city || !job.cities.includes(city))) return false;
+    if (asked.city === REMOTE) {
+      if (!job.isRemote) return false;
+    } else if (asked.city && (!city || !job.cities.includes(city))) return false;
     if (asked.company && job.companyId !== company) return false;
     if (band && yearsBand(job.yearsMin) !== band) return false;
     const has = `${job.words}${plainWords(job.skills.join(' '))}`;
-    return words.every((word) => has.includes(` ${word}`));
+    const hasAll = (all: string[]) => all.every((word) => has.includes(` ${word}`));
+    return (
+      hasAll(words) &&
+      places.every((place) => job.cities.includes(place.city) || hasAll(place.words))
+    );
   });
 }
 
@@ -71,6 +96,7 @@ export function searchPage(asked: Asked, snapshot: Snapshot, pages: Pages, now: 
     asked.q && `“${asked.q}”`,
     kind?.name,
     city && `in ${city.name}`,
+    asked.city === REMOTE && 'remote in India',
     company && `at ${company.name}`,
     YEARS.find((band) => band.slug === asked.years)?.name.toLowerCase(),
   ]
@@ -78,7 +104,7 @@ export function searchPage(asked: Asked, snapshot: Snapshot, pages: Pages, now: 
     .join(', ');
   // The page with the same jobs and more about them, when there is one.
   const same = kind
-    ? pages.all.get(`${ROOT}/${kind.slug}${city ? `/${city.slug}` : ''}`)
+    ? asked.city !== REMOTE && pages.all.get(`${ROOT}/${kind.slug}${city ? `/${city.slug}` : ''}`)
     : city && pages.all.get(`${ROOT}/in/${city.slug}`);
   const body = html`<div class="oj oj-search">
     <header class="oj-top">
@@ -93,7 +119,7 @@ export function searchPage(asked: Asked, snapshot: Snapshot, pages: Pages, now: 
           </h1>
         </div>
         ${about && html`<p class="lede">${about}</p>`}
-        ${searchForm(asked, choices(pages), 'What are you looking for?')}
+        ${searchForm(asked, choices(snapshot), 'What are you looking for?')}
       </div>
     </header>
     <div class="wrap oj-found">

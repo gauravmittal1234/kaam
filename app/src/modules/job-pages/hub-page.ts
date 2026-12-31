@@ -101,7 +101,7 @@ export function hubPage(
         <p class="oj-new">
           <b>${count(facts.thisWeek)}</b> <span>opened in the last seven days</span>
         </p>
-        ${searchForm({}, choices(pages), 'What are you looking for?')}
+        ${searchForm({}, choices(snapshot), 'What are you looking for?')}
       </div>
     </header>
     <section class="oj-sec">
