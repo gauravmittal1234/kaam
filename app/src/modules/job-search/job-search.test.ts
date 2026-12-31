@@ -13,6 +13,7 @@ import {
   followCompany,
   getCatalogue,
   getViewer,
+  listFollowedCompanies,
   listNewAtFollowed,
   listSearches,
   lookedAtSearch,
@@ -296,6 +297,19 @@ describe('the email about new jobs', () => {
 });
 
 describe('companies', () => {
+  it('lists the followed ones with jobs, those with something new first', async () => {
+    await open(tide, 'Product Manager', { seen: at('10:00', 27) });
+    await open(lantern, 'Designer', { seen: at('10:00', 27) });
+    await followCompany(asha, lantern, true, { now: EVENING });
+    await followCompany(asha, tide, true, { now: EVENING });
+    await open(tide, 'Data Analyst');
+    expect(await listFollowedCompanies(asha, { now: MORNING })).toMatchObject([
+      { id: tide, newCount: 1, total: 2 },
+      { id: lantern, newCount: 0, total: 1 },
+    ]);
+    expect(await listFollowedCompanies(ravi, { now: MORNING })).toEqual([]);
+  });
+
   it('a followed one brings its new jobs to Home until they were seen', async () => {
     await followCompany(asha, lantern, true, { now: EVENING });
     await open(lantern, 'Product Manager');
