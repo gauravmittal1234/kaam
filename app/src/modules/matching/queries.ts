@@ -358,22 +358,24 @@ export async function loadMatchList(
     ${LIVE(userId)}`);
   const counts = counted.rows[0] ?? { fits: 0, outside: 0, saved: 0, dismissed: 0 };
 
-  // Looked for by name, it is found wherever it stands.
-  const where: SQL[] = [(filters.search ? viewsFor(reader) : VIEW)[filters.view]];
+  const where: SQL[] = [];
   if (filters.search) {
     where.push(named(filters.search));
   }
   if (among) where.push(sql`r.id = ANY(${sql.param(among)}::int[])`);
-  if (filters.city) {
-    where.push(sql`EXISTS (
+  const places: SQL[] = [];
+  if (filters.cities.length > 0) {
+    places.push(sql`EXISTS (
       SELECT 1 FROM role_locations l INNER JOIN roles g ON g.id = l.role_id
-      WHERE ${GROUP} AND l.deleted_at IS NULL AND l.india_city = ${filters.city})`);
+      WHERE ${GROUP} AND l.deleted_at IS NULL
+        AND l.india_city = ANY(${sql.param(filters.cities)}::text[]))`);
   }
-  if (filters.remoteOnly) {
-    where.push(sql`EXISTS (
+  if (filters.isRemote) {
+    places.push(sql`EXISTS (
       SELECT 1 FROM roles g
       WHERE ${GROUP} AND ${IS_REMOTE})`);
   }
+  if (places.length > 0) where.push(sql`(${sql.join(places, sql` OR `)})`);
   if (filters.engagement) where.push(sql`r.engagement = ${filters.engagement}`);
   if (filters.fundingStage) where.push(sql`c.funding_stage = ${filters.fundingStage}`);
   if (filters.companySize) where.push(sql`c.size_band = ${filters.companySize}`);
@@ -382,12 +384,20 @@ export async function loadMatchList(
     const since = new Date(now.getTime() - filters.postedWithinDays * 24 * 60 * 60 * 1000);
     where.push(sql`r.posted_at >= ${since.toISOString()}::timestamptz`);
   }
-  const filtered = sql`${LIVE(userId)} AND ${sql.join(where, sql` AND `)}`;
+  // Looked for by name, it is found wherever it stands.
+  const views = filters.search ? viewsFor(reader) : VIEW;
+  const narrowed = sql`${LIVE(userId)} AND ${sql.join([sql`true`, ...where], sql` AND `)}`;
+  const filtered = sql`${narrowed} AND ${views[filters.view]}`;
 
-  const totalResult = await db.execute<{ total: number }>(
-    sql`SELECT count(*)::int AS total ${filtered}`,
-  );
-  const total = totalResult.rows[0]?.total ?? 0;
+  const foundIn = await db.execute<Record<MatchView, number>>(sql`
+    SELECT
+      (count(*) FILTER (WHERE ${views.fits}))::int AS fits,
+      (count(*) FILTER (WHERE ${views.outside}))::int AS outside,
+      (count(*) FILTER (WHERE ${views.saved}))::int AS saved,
+      (count(*) FILTER (WHERE ${views.dismissed}))::int AS dismissed
+    ${narrowed}`);
+  const found = foundIn.rows[0] ?? { fits: 0, outside: 0, saved: 0, dismissed: 0 };
+  const total = found[filters.view];
   const pageCount = Math.max(1, Math.ceil(total / PAGE_SIZE));
   const page = Math.min(filters.page, pageCount);
 
@@ -400,7 +410,7 @@ export async function loadMatchList(
     reader,
     sql`${filtered} ORDER BY ${order} LIMIT ${PAGE_SIZE} OFFSET ${(page - 1) * PAGE_SIZE}`,
   );
-  return { items, total, page, pageCount, counts };
+  return { items, total, page, pageCount, counts, found };
 }
 
 /** "London" for "London, United Kingdom", and what is not known as it was written. */
@@ -537,15 +547,22 @@ export async function loadItemsByRole(userId: number, roleIds: number[]): Promis
 /** Every role of one view that the search finds. The filters of the page work on these. */
 export async function loadMatchIds(
   userId: number,
-  filters: Pick<MatchFilters, 'view' | 'search'>,
+  search: string,
   leaveOut: number[] = [],
-): Promise<number[]> {
-  const views = withoutRoles(viewsFor('own'), filters.search ? [] : leaveOut);
-  const found = filters.search ? sql` AND ${named(filters.search)}` : sql``;
-  const { rows } = await getDb().execute<{ id: number }>(
-    sql`SELECT r.id ${LIVE(userId)} AND ${views[filters.view]}${found}`,
-  );
-  return rows.map((row) => row.id);
+): Promise<Record<MatchView, number[]>> {
+  const views = withoutRoles(viewsFor('own'), search ? [] : leaveOut);
+  const found = search ? sql` AND ${named(search)}` : sql``;
+  const { rows } = await getDb().execute<{ id: number } & Record<MatchView, boolean>>(sql`
+    SELECT r.id, (${views.fits}) AS fits, (${views.outside}) AS outside,
+      (${views.saved}) AS saved, (${views.dismissed}) AS dismissed
+    ${LIVE(userId)}${found}`);
+  const idsOf = (view: MatchView) => rows.flatMap((row) => (row[view] ? [row.id] : []));
+  return {
+    fits: idsOf('fits'),
+    outside: idsOf('outside'),
+    saved: idsOf('saved'),
+    dismissed: idsOf('dismissed'),
+  };
 }
 
 /** Stored reasons are checked on the way out, like anything else read back as JSON. */

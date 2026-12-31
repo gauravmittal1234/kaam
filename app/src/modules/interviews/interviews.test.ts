@@ -29,6 +29,7 @@ import {
   proposeNewTimes,
   removeOutsideInterview,
   runInterviewUpkeep,
+  sayHowItWent,
   updateDetails,
   updateOutsideInterview,
 } from './index';
@@ -530,6 +531,21 @@ describe('interviews arranged elsewhere', () => {
     });
     await removeOutsideInterview(world.asha, interviewId);
     expect(await listOwnInterviews(world.asha, now)).toEqual([]);
+  });
+
+  it('take how it went once they are over, from the candidate alone', async () => {
+    const { interviewId } = await addOutsideInterview(world.asha, OUTSIDE, now);
+    const missing = { code: 'not_found' };
+    await expect(sayHowItWent(world.asha, interviewId, 'moved_on', now)).rejects.toMatchObject(
+      missing,
+    );
+    const after = { now: new Date('2027-01-05T12:00:00Z') };
+    const bela = await addCandidate('bela');
+    await expect(sayHowItWent(bela, interviewId, 'moved_on', after)).rejects.toMatchObject(missing);
+    expect(await sayHowItWent(world.asha, interviewId, 'moved_on', after)).toEqual({
+      pitchId: null,
+    });
+    expect((await own(interviewId, after.now)).outcome).toBe('moved_on');
   });
 
   it('raise the calendar sequence with every edit, so a calendar takes the new time', async () => {

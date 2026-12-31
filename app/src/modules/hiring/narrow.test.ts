@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  byName,
   answersFit,
   choicesFor,
   fits,
@@ -40,9 +41,9 @@ describe('narrowing the people who applied', () => {
   it('finds only people whose resume or whose own words say it', () => {
     expect(names({})).toEqual(['waits', 'new', 'silent', 'senior']);
     expect(names({ minYears: 8 })).toEqual(['new', 'senior']);
-    expect(names({ city: 'pune' })).toEqual(['waits', 'new']);
+    expect(names({ cities: ['pune'] })).toEqual(['waits', 'new']);
     expect(names({ maxNotice: 30 })).toEqual(['new', 'senior']);
-    expect(names({ maxNotice: 30, city: 'delhi' })).toEqual(['senior']);
+    expect(names({ maxNotice: 30, cities: ['delhi'] })).toEqual(['senior']);
   });
 
   it('orders by what was chosen, with unknown years last', () => {
@@ -75,11 +76,11 @@ describe('narrowing the people who applied', () => {
       sort: 'years',
       words: 'asha payments',
       minYears: 4,
-      city: 'new delhi',
+      cities: ['new delhi', 'pune'],
       maxNotice: 0,
       answer: { questionId: 12, value: 'yes' },
     };
-    const address = Object.fromEntries(narrowingQuery(narrowing));
+    const address = byName(narrowingQuery(narrowing));
     expect(JSON.stringify(address)).not.toContain('asha');
     expect(narrowingFrom(address, narrowing.words)).toEqual(narrowing);
     expect(narrowingFrom({ q: 'asha' }).words).toBe('');

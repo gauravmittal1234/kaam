@@ -258,8 +258,8 @@ describe('applicants across roles', () => {
     for (const words of ['bernetes', 'kuber nobody', '.*', '%', '\\', "'"]) {
       expect(await find(words), words).toBe(0);
     }
-    expect(await find('kuber', { city: 'pune' })).toBe(1);
-    expect(await find('kuber', { city: 'delhi' })).toBe(0);
+    expect(await find('kuber', { cities: ['pune'] })).toBe(1);
+    expect(await find('kuber', { cities: ['delhi'] })).toBe(0);
     // Never what is not sent, such as the address they sign in with.
     expect(await find('example.test')).toBe(0);
     expect(

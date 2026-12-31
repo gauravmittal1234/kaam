@@ -30,6 +30,7 @@ export function JobRow({
   level = 2,
   flag,
   isNew,
+  isBrief,
 }: {
   job: CatalogueJob;
   /** Null: no confirmed profile to compare with. */
@@ -43,6 +44,8 @@ export function JobRow({
   flag?: ReactNode;
   /** It came since they last looked. */
   isNew?: boolean;
+  /** One of a few on Home: the pay or one reason, and nothing about the company. */
+  isBrief?: boolean;
 }) {
   const href = `/matches/${job.id}`;
   const postedAt = job.postedAt === null ? null : new Date(job.postedAt);
@@ -83,13 +86,13 @@ export function JobRow({
           />
         ) : null
       }
-      reasons={reasons.map((reason) => (
+      reasons={(isBrief && job.pay ? [] : reasons).map((reason) => (
         <ReasonList key={reason.text} reasons={[reason]} isBrief />
       ))}
       status={
         job.mayBeWrittenTo ? (
           (flag ??
-          (about ? (
+          (about && !isBrief ? (
             <span className={styles.about} data-quiet>
               {about}
             </span>

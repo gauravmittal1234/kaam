@@ -6,7 +6,7 @@ import { deleteDebriefAction, draftThanksAction, saveDebriefAction } from '@/app
 import { startPracticeAction } from '@/app/actions/practice';
 import { ConfirmButton, Problem, useRun } from '@/components/forms';
 import { Button, Field, Icon, TextAreaField } from '@/components/ui';
-import { writeDay } from '@/lib/india-time';
+import { writeNearDay } from '@/lib/india-time';
 import { useKeptDraft } from '@/lib/kept-draft';
 import { thankYouFrom } from '../thank-you';
 import { LIMITS, WENT, WENT_LABEL, type Debrief, type InterviewToWrite, type Went } from '../types';
@@ -253,7 +253,7 @@ export function Editor({
                       checked={about === (each?.id ?? null)}
                       onChange={() => pick(each)}
                     />
-                    {each ? `${each.companyName}, ${writeDay(each.heldOn)}` : 'Another one'}
+                    {each ? `${each.companyName}, ${writeNearDay(each.heldOn)}` : 'Another one'}
                   </label>
                 ))}
               </fieldset>
@@ -553,7 +553,7 @@ function Reading({
                 <p>
                   <strong>{isMine ? 'You' : 'They'}:</strong> {what}
                 </p>
-                {dueOn ? <time dateTime={dueOn}>{writeDay(dueOn)}</time> : null}
+                {dueOn ? <time dateTime={dueOn}>{writeNearDay(dueOn)}</time> : null}
               </li>
             ))}
           </ul>

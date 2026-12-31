@@ -48,6 +48,17 @@
   margin-left: auto;
 }
 @media (min-width: 961px) {
+  /* The head of the list shows it. Here it is read out when it changes. */
+  .found {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .found button {
+    display: none;
+  }
   .filters {
     flex-wrap: nowrap;
   }

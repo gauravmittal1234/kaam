@@ -178,7 +178,7 @@ export function LookThrough({
           title="Resume"
           subtitle={item.site === 'naukri' && naukri.mode ? naukriResume(naukri) : undefined}
           actions={
-            <ButtonLink href={`/ready/${item.roleId}`} variant="ghost">
+            <ButtonLink href={`/ready/${item.roleId}`} variant="tonal" size="sm">
               Change
             </ButtonLink>
           }

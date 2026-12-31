@@ -86,3 +86,14 @@ it('reads and writes the address, and leaves out what means nothing here', () =>
   expect(ownQuery(NO_OWN_FILTERS)).toBe('');
   expect(readOwnFilters({ view: 'everything', page: '-4' })).toEqual(NO_OWN_FILTERS);
 });
+
+it('says how many the filters leave in the lists beside the open one', async () => {
+  const found = await filterOwnList(asha, [pune, london], readOwnQuery('?city=Pune'), {
+    now,
+    levels: LEVEL_NAMES,
+    others: [pune, mumbai, added],
+  });
+  expect(found.total).toBe(1);
+  expect(found.counts.city).toEqual({ Pune: 1, 'London, United Kingdom': 1 });
+  expect(found.ids.sort((a, b) => a - b)).toEqual([pune, added]);
+});

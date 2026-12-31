@@ -56,7 +56,9 @@ export async function CandidateFrame({ children }: { children: ReactNode }) {
   const interview = steps.find((step) => step.key.startsWith('interview-') && step.when);
   return (
     <>
-      {upgrade && !isClosed ? <UpgradeBar {...upgrade} place="over" /> : null}
+      {upgrade?.news && !isClosed ? (
+        <UpgradeBar {...upgrade} news={upgrade.news} place="over" />
+      ) : null}
       <TopBar
         appName={getConfig().appName}
         homeHref="/home"
@@ -108,14 +110,14 @@ export async function CandidateFrame({ children }: { children: ReactNode }) {
               label: 'Interview prep',
               icon: 'idea',
               // Close enough to do without the weekday and the year.
-              note: interview?.when?.replace(/^\w+ (.*) \d{4},/, '$1,') ?? 'Practise your answers',
+              note: interview?.when?.replace(/^\w+ (.*) \d{4},/, '$1,') ?? 'Practise first',
               isLive: Boolean(interview),
             },
             {
               href: '/notetaker',
               label: 'Interview notes',
               icon: 'text',
-              note: 'What they asked, what you promised',
+              note: 'What was asked',
             },
             ...(isCheckOn()
               ? [
@@ -123,7 +125,7 @@ export async function CandidateFrame({ children }: { children: ReactNode }) {
                     href: '/check',
                     label: 'Is this job real?',
                     icon: 'search' as const,
-                    note: 'Check a message or a link',
+                    note: 'Check a message',
                     words: 'fake scam fraud check',
                   },
                 ]
@@ -177,7 +179,9 @@ export async function CandidateFrame({ children }: { children: ReactNode }) {
           page: { href: '/profile', label: 'Profile' },
         }}
       />
-      {upgrade && !isClosed ? <UpgradeBar {...upgrade} place="under" /> : null}
+      {upgrade?.news && !isClosed ? (
+        <UpgradeBar {...upgrade} news={upgrade.news} place="under" />
+      ) : null}
       <TourHost tour={tour} tips={tips}>
         <Shell tabs>
           <UnsavedOwner id={user.id}>{children}</UnsavedOwner>

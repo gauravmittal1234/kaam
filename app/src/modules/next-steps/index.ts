@@ -98,7 +98,7 @@ export async function listNextSteps(
 
 /** One job added by hand is one row, however many interviews and offers it has. */
 const rowOf = (step: NextStep): string =>
-  /^(offer|times|interview)-/.test(step.key) ? step.about.trim().toLowerCase() : step.key;
+  /^(offer|times|interview|went)-/.test(step.key) ? step.about.trim().toLowerCase() : step.key;
 
 /**
  * The numbers beside the sections: one for each application or conversation that waits, however

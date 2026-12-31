@@ -75,7 +75,7 @@ export default async function ReadyJobPage({ params }: PageProps<'/ready/[roleId
       subtitle={[role.companyName, link?.name].filter(Boolean).join(' · ')}
       back={{ href: '/ready', label: 'Ready to apply' }}
       actions={
-        <ButtonLink href={`/matches/${roleId}`} variant="ghost">
+        <ButtonLink href={`/matches/${roleId}`} variant="quiet" size="sm">
           Read the job
         </ButtonLink>
       }

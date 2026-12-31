@@ -43,7 +43,7 @@ export function routeText(route: PitchRoute): string {
         ? 'Goes to their careers inbox'
         : `Goes to ${route.to?.name ?? 'a person there'}`;
     case 'none':
-      return 'We look for an address';
+      return 'We find the contact';
     case 'closed':
       return 'Cannot be pitched now';
   }

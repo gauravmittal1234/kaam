@@ -240,6 +240,16 @@ export const SELF_SENT_TEXT: Record<SelfSentWay, string> = {
   job_site: 'on another site',
 };
 
+/** The same as one name, for a row: "LinkedIn · 31 Dec". */
+export const SELF_SENT_NAME: Record<SelfSentWay, string> = {
+  company_page: 'Company page',
+  linkedin: 'LinkedIn',
+  whatsapp: 'WhatsApp',
+  own_email: 'Your email',
+  other: 'Sent by you',
+  job_site: 'Another site',
+};
+
 /** An application they made on another site: the day, and the site as they saved it. */
 export interface Applied {
   /** The day, written YYYY-MM-DD. */

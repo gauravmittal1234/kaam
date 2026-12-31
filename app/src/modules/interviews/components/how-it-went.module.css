@@ -1,0 +1,20 @@
+/* Three answers of one weight: none of them is the one to press. */
+.went {
+  position: relative;
+  z-index: 1;
+  min-width: 0;
+}
+.went > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.went button {
+  border-radius: var(--r-full);
+}
+@media (min-width: 641px) {
+  .went button {
+    min-height: 36px;
+    padding-inline: 16px;
+  }
+}

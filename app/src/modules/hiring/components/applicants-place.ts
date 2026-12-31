@@ -19,7 +19,7 @@ export function applicantsHref(
   if (roleId) query.set('role', String(roleId));
   if (stage && view === 'list') query.set('stage', stage);
   if (view === 'board') query.set('view', view);
-  for (const [name, value] of narrowingQuery(narrowing)) query.set(name, value);
+  for (const [name, value] of narrowingQuery(narrowing)) query.append(name, value);
   if (open) query.set('open', String(open));
   return query.size > 0 ? `/hiring/applicants?${query}` : '/hiring/applicants';
 }

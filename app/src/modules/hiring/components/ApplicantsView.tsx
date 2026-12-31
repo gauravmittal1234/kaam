@@ -274,6 +274,8 @@ function stageOptions(list: ApplicantList, place: ApplicantsPlace) {
   ];
 }
 
+const countOf = (count: number) => (count === 1 ? '1 person' : `${count} people`);
+
 function ApplicantRows({
   list,
   place,
@@ -366,10 +368,14 @@ function ApplicantRows({
       />
     );
   };
+  // Narrowed: how many of all of them this is.
+  const ofAll = isNarrowed(place.narrowing)
+    ? ` · ${list.items.length} of ${list.everyone} shown`
+    : '';
   if (place.narrowing.sort !== 'waiting') {
     return (
       <div className={styles.rows} data-testid="applicants-list">
-        <RecordList label="Everyone who applied">{list.items.map(row)}</RecordList>
+        <RecordList title={countOf(list.items.length) + ofAll}>{list.items.map(row)}</RecordList>
       </div>
     );
   }
@@ -378,12 +384,13 @@ function ApplicantRows({
   return (
     <div className={styles.rows} data-testid="applicants-list">
       {waiting.length > 0 ? (
-        <RecordList title="Waiting for you">{waiting.map(row)}</RecordList>
+        <RecordList title={`${waiting.length} waiting for you${ofAll}`}>
+          {waiting.map(row)}
+        </RecordList>
       ) : null}
       {others.length > 0 ? (
         <RecordList
-          title={waiting.length > 0 ? 'Everyone else' : undefined}
-          label="Everyone who applied"
+          title={waiting.length > 0 ? `${others.length} more` : countOf(others.length) + ofAll}
         >
           {others.map(row)}
         </RecordList>
@@ -504,10 +511,20 @@ function ApplicantPane({
               className={`${styles.next} ${move.action ? phone.wide : ''}`}
               data-yours={move.isYours || undefined}
             >
-              {move.text}
-              {move.action && 'stage' in move.action ? (
-                <span className={phone.wide}>{toldBy(move.action.label, move.action.stage)}</span>
-              ) : null}
+              <b className={phone.wide}>{candidateName}</b>
+              <span>
+                {move.action && 'stage' in move.action ? (
+                  // What they are told by the main button says more than that it is to be decided.
+                  <>
+                    <span className={phone.wide}>
+                      {toldBy(move.action.label, move.action.stage)}
+                    </span>
+                    <span className={phone.phone}>{move.text}</span>
+                  </>
+                ) : (
+                  move.text
+                )}
+              </span>
             </p>
             <div className={styles.actions} data-tip="applicant-answer">
               {move.action ? (

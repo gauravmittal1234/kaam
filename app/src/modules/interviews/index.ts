@@ -47,6 +47,7 @@ import {
   loadUpcomingForCompany,
   lockInterview,
   lockKey,
+  saveOutcome,
   updateInterview,
   loadOutsidePitchId,
   updateOutside,
@@ -59,6 +60,7 @@ import {
   MAX_ROUNDS,
   OUTSIDE_PER_CANDIDATE,
   type InterviewFormat,
+  type InterviewOutcome,
   type InterviewSource,
   type OwnInterview,
   type TeamBusy,
@@ -673,6 +675,21 @@ export async function removeOutsideInterview(userId: number, interviewId: number
     }
     await audit(tx, userId, 'removed', interviewId);
   });
+}
+
+/**
+ * How one that is over went, in the candidate's own words of three. The company is not told.
+ * The application it belongs to, for whoever moves that along.
+ */
+export async function sayHowItWent(
+  userId: number,
+  interviewId: number,
+  outcome: InterviewOutcome,
+  { now = new Date() }: Clock = {},
+): Promise<{ pitchId: number | null }> {
+  const saved = await saveOutcome(userId, interviewId, outcome, now);
+  if (!saved) throw errors.notFound(NOT_FOUND);
+  return saved;
 }
 
 // --- for other parts of Rolish ---------------------------------------------------

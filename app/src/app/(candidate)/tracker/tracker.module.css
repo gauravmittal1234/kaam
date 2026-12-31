@@ -107,7 +107,60 @@
 .also {
   position: relative;
   z-index: 1;
-  margin-top: 2px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 4px;
+}
+/* What it is waiting for, and for how long. */
+.now {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 8px;
+}
+.now span {
+  color: var(--mute);
+}
+.due.due {
+  color: var(--ask-text);
+  font-weight: 600;
+}
+/* A question about it, with its answers in the place of the button. */
+.went {
+  grid-column: 3 / -1;
+  position: relative;
+  z-index: 1;
+}
+/* The stages at the start of the line and the week at the end of it, on the white band. */
+@media (min-width: 961px) {
+  .bar {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+  }
+  .bar > :first-child {
+    flex: 1;
+  }
+  .bar > :last-child {
+    flex: none;
+  }
+  .row[data-asked] > :first-child,
+  .row[data-asked] > .what {
+    grid-row: 1 / span 2;
+  }
+  .row[data-asked] > .status {
+    grid-column: 3 / -1;
+  }
+}
+@media (max-width: 960px) {
+  .bar > :last-child {
+    display: none;
+  }
+  .row[data-asked] .went {
+    grid-column: 2 / -1;
+    margin-top: 8px;
+  }
 }
 /* The steps under the word, as four short bars. Their names are still read out. */
 .meter {
@@ -268,6 +321,10 @@
     margin-left: 6px;
     margin-right: -2px;
   }
+  .now {
+    display: contents;
+  }
+  .now > strong,
   .status > strong {
     overflow: hidden;
     text-overflow: ellipsis;
@@ -293,6 +350,11 @@
   .status > span::before {
     content: none;
   }
+  .row[data-asked] > .went {
+    grid-area: 3 / 2 / auto / -1;
+    margin: 10px 0 0 12px;
+  }
+  .row[data-asked] .now,
   .meter,
   .also.also,
   .action,

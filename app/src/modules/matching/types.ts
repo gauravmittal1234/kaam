@@ -75,9 +75,10 @@ export interface MatchFilters {
   sort: MatchSort;
   /** Free text over role title and company name. */
   search: string;
-  /** An Indian city in its fixed spelling (see roles/location.ts). */
-  city: string | null;
-  remoteOnly: boolean;
+  /** Indian cities in their fixed spelling (see roles/location.ts). Any of them will do. */
+  cities: string[];
+  /** Remote jobs. With cities chosen too: those, and the remote ones. */
+  isRemote: boolean;
   /** Leaves out roles that do not say. */
   engagement: Engagement | null;
   fundingStage: string | null;
@@ -91,8 +92,8 @@ export const DEFAULT_FILTERS: MatchFilters = {
   view: 'fits',
   sort: 'best',
   search: '',
-  city: null,
-  remoteOnly: false,
+  cities: [],
+  isRemote: false,
   engagement: null,
   fundingStage: null,
   companySize: null,
@@ -153,6 +154,8 @@ export interface MatchList {
   pageCount: number;
   /** Counts for the view switch, with the other filters ignored. */
   counts: Record<MatchView, number>;
+  /** The same with them: what each view has with the search and the filters that are on. */
+  found: Record<MatchView, number>;
 }
 
 export interface MatchDetail {

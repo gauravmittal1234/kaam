@@ -76,7 +76,7 @@ test('a pitch the candidate sent themself is followed, taken back and discarded'
   await page.goto('/tracker');
   const row = page.getByTestId('tracker-row');
   await expect(row).toHaveAttribute('data-stage', 'sent');
-  await expect(row).toContainText('Sent by you');
+  await expect(row).toContainText('LinkedIn ·');
   await expect(row.locator('[aria-current="step"]')).toHaveText('Now: Sent');
   await settled(page, 'tracker-sent-by-you');
   await page.goto(`/tracker/${pitchId}`);
@@ -88,10 +88,6 @@ test('a pitch the candidate sent themself is followed, taken back and discarded'
   await page.goto('/matches');
   await expect(page.getByTestId('match-row').first()).toBeVisible();
   await expect(onJobs).toHaveCount(0);
-  // A wide screen says so. A phone leaves it to the count on Applications, right under the list.
-  await expect(page.getByText('Jobs you applied to are in Applications.')).toBeVisible({
-    visible: !isPhone(page),
-  });
   await page.goto(`/matches?q=${encodeURIComponent(ROLE)}`);
   await expect(onJobs).toContainText('Pitch sent');
   await settled(page, 'jobs-search-applied');
@@ -135,7 +131,7 @@ test('with no address there, the pitch says so before it is written and goes by 
   // On the card, and on the step before the writing.
   await page.goto('/matches');
   const card = page.getByTestId('match-row').filter({ hasText: title });
-  await expect(card.getByTestId('pitch-route')).toHaveText('We look for an address');
+  await expect(card.getByTestId('pitch-route')).toHaveText('We find the contact');
   await openRole(page, title);
   // The job does not say how we look for an address: the page that starts a pitch does.
   await expect(page.getByTestId('pitch-route')).toHaveCount(0);

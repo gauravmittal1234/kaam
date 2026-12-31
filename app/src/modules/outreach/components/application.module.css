@@ -675,3 +675,14 @@
     font: var(--t-meta);
   }
 }
+
+/* "Update stage", at the end of a row of the list. */
+.stagePill {
+  border-radius: var(--r-full);
+}
+@media (min-width: 961px) {
+  .stagePill {
+    min-height: 36px;
+    padding-inline: 16px 12px;
+  }
+}

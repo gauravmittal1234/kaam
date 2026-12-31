@@ -25,8 +25,11 @@ function sourceFiles(target: string): string[] {
 const relative = (file: string) => path.relative(SRC, file).split(path.sep).join('/');
 const text = (file: string) => readFileSync(file, 'utf8');
 
-/** Takes a user but asks for no session: for account deletion only, never from a screen. */
-const SYSTEM = ['deleteAllForUser'];
+/**
+ * Takes a user but asks for no session: for account deletion and for an account that is taken
+ * back. Neither is a notetaker screen, and neither gives anything of a recording back.
+ */
+const SYSTEM = ['deleteAllForUser', 'endAllBrowsers'];
 /** Reads configuration only, or formats a number. */
 const PURE = ['isNotetakerOn', 'isRecorderOut', 'recorderStoreUrl', 'formatClock'];
 
@@ -89,6 +92,8 @@ describe('who can reach the module', () => {
       'modules/openings/',
       // Whether to lead to the recorder when an interview is about to begin.
       'modules/next-steps/',
+      // An account taken back: it ends the browsers' tokens and reads nothing. See below.
+      'app/(public)/not-me/put-back.ts',
       'test/notetaker.ts',
       'worker/handlers.ts',
       'worker/main.ts',
@@ -98,6 +103,12 @@ describe('who can reach the module', () => {
       .map(relative)
       .filter((name) => !allowed.some((prefix) => name.startsWith(prefix)));
     expect(strangers).toEqual([]);
+  });
+
+  it('gives the way back into an account the end of its browsers, and nothing else', () => {
+    const file = outside.find((name) => relative(name) === 'app/(public)/not-me/put-back.ts')!;
+    const imports = text(file).match(/import .*modules\/notetaker.*/g);
+    expect(imports).toEqual(["import { endAllBrowsers } from '@/modules/notetaker';"]);
   });
 
   it('has tables that nothing else names, apart from the test set-up', () => {
@@ -114,6 +125,8 @@ describe('who can reach the module', () => {
       sourceFiles(path.join(SRC, 'modules/notetaker/components')),
     );
     const calls = new RegExp(`\\b(${SYSTEM.join('|')})\\b`);
-    expect(screens.filter((file) => calls.test(text(file))).map(relative)).toEqual([]);
+    expect(screens.filter((file) => calls.test(text(file))).map(relative)).toEqual([
+      'app/(public)/not-me/put-back.ts',
+    ]);
   });
 });

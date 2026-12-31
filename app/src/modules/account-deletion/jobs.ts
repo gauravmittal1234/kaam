@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { dropEndedWaysBack } from '@/lib/auth/way-back';
 import { registeredHandlers, registerJobHandler } from '@/lib/jobs/worker';
 import { ACCOUNT_ERASE_JOB, ACCOUNT_UPKEEP_JOB } from './constants';
 import { eraseClosedAccount, runAccountUpkeep } from './erase';
@@ -8,9 +9,11 @@ import { sqlPool } from '@/lib/db/tx';
 /** Background work for deleted accounts. Imported once by the worker. */
 
 /** How they signed in, and the development copies of mail to them. */
-registerEraseStep('sign-in', async ({ userId, email }) => {
+registerEraseStep('sign-in', async ({ userId, email, now }) => {
   const pool = sqlPool();
   await pool.query('DELETE FROM sessions WHERE user_id = $1', [userId]);
+  // With what else is kept under an address before.
+  await dropEndedWaysBack(now, userId);
   await pool.query('DELETE FROM email_changes WHERE user_id = $1', [userId]);
   await pool.query(
     `DELETE FROM jobs WHERE status IN ('queued', 'dead') AND payload->>'userId' = $1

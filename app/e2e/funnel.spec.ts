@@ -72,7 +72,10 @@ test('the funnel starts empty, fills with what was sent, and moves with the pace
   await expect(detail).toContainText('Most applications end here. That is usual.');
   await page.keyboard.press('ArrowRight');
   await expect(step('replied')).toBeFocused();
-  await expect(detail).toContainText('no target');
+  // What is usual shows when it is asked for.
+  await expect(page.getByTestId('funnel-handles')).toHaveCount(0);
+  await page.getByRole('switch', { name: 'Compare with usual rates' }).check();
+  await expect(page.getByTestId('funnel-step-replied')).toContainText('no target');
   await expect(page.getByTestId('funnel-action')).toHaveAttribute('href', '/tracker');
 
   const pace = page.getByTestId('funnel-pace');
@@ -96,7 +99,9 @@ test('the funnel starts empty, fills with what was sent, and moves with the pace
   await expect(page.getByTestId('funnel-headline')).toHaveText(/^[1-9]\d* sent, \d+ to go$/);
   await expect(pace).toHaveText('About 5 interviews a month, and an offer in about 3 months');
   await expect(page.getByTestId('funnel-saved')).toHaveText('Saved');
-  await page.getByLabel('Role type').selectOption({ label: 'Sales' });
+  const roleType = page.getByRole('button', { name: /^Role type/ });
+  await roleType.click();
+  await page.getByRole('dialog', { name: 'Role type' }).getByText('Sales', { exact: true }).click();
   await expect(page.getByTestId('funnel-step-applied')).toContainText('205');
   await expect(page.getByTestId('funnel-saved')).toHaveText('Saved');
   await page.getByRole('button', { name: 'Where these figures come from' }).click();
@@ -106,7 +111,7 @@ test('the funnel starts empty, fills with what was sent, and moves with the pace
 
   await page.reload();
   await expect(slider).toHaveValue('30');
-  await expect(page.getByLabel('Role type')).toHaveValue('sales');
+  await expect(roleType).toContainText('Sales');
   await page.goto('/home');
   await expect(card.getByTestId('funnel-week')).toContainText('of 30 sent');
 });

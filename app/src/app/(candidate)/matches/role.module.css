@@ -261,7 +261,10 @@
 
 /* ---- the posting, folded at its own headings ---- */
 .words {
-  padding: 0 var(--pad) 16px;
+  padding: 0 var(--pad) 20px;
+}
+.words > a {
+  margin-top: 12px;
 }
 .asked {
   margin: 0 var(--pad);

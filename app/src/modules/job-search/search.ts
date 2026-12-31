@@ -196,10 +196,9 @@ export function searchJobs(
 
     const [only] = failing;
     const isFor = (group: Group) => only === undefined || only === group;
-    if (isFor('where')) {
-      add('where', 'all');
-      if (isNear) add('where', 'near');
-    }
+    // "Every country" takes the places over, so what they leave out is counted with it.
+    if (isFor('where') || only === 'city') add('where', 'all');
+    if (isFor('where') && isNear) add('where', 'near');
     if (isFor('city') || only === 'where') {
       for (const city of cities) add('city', city);
       for (const country of job.countries) add('country', country);

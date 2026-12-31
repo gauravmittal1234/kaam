@@ -1,6 +1,6 @@
 import { Badge, Icon, Popover, type BadgeTone } from '@/components/ui';
 import { monthsText, TERM_LABEL } from '@/lib/engagement';
-import { writeDay } from '@/lib/india-time';
+import { writeNearDay } from '@/lib/india-time';
 import {
   breakdownOf,
   NOT_A_CONTRACT,
@@ -120,14 +120,14 @@ export function OfferSheet({
         </div>
         <div>
           <dt>Start</dt>
-          <dd>{offer.startDate ? writeDay(offer.startDate) : 'Not given'}</dd>
+          <dd>{offer.startDate ? writeNearDay(offer.startDate) : 'Not given'}</dd>
         </div>
         <div>
           <dt>Answer by</dt>
           <dd>
             {offer.answerBy ? (
               <>
-                {writeDay(offer.answerBy)}
+                {writeNearDay(offer.answerBy)}
                 <span className="visually-hidden">, end of the day, India time</span>
               </>
             ) : (

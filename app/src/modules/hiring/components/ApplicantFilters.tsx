@@ -16,6 +16,7 @@ import {
   type FilterPart,
   type Picked,
 } from '@/components/ui';
+import { otherNamesOf } from '@/modules/roles/place-names';
 import {
   APPLICANT_SORTS,
   isNarrowed,
@@ -53,7 +54,7 @@ const one = (value: string | number | null) => (value === null ? [] : [String(va
 const toPicked = ({ roleId, narrowing }: ApplicantsPlace): Picked => ({
   role: one(roleId),
   years: one(narrowing.minYears),
-  city: one(narrowing.city),
+  city: narrowing.cities,
   notice: one(narrowing.maxNotice),
   answer: narrowing.answer ? [`${narrowing.answer.questionId}.${narrowing.answer.value}`] : [],
   sort: [narrowing.sort],
@@ -68,7 +69,7 @@ function fromPicked(picked: Picked, place: ApplicantsPlace): ApplicantsPlace {
     narrowing: {
       ...place.narrowing,
       minYears: number('years'),
-      city: picked.city?.[0] ?? null,
+      cities: picked.city ?? [],
       maxNotice: number('notice'),
       // An answer belongs to the questions of one role.
       answer:
@@ -116,10 +117,20 @@ function partsOf(roles: RoleChoice[], choices: NarrowChoices): FilterPart[] {
       ],
     },
     {
-      name: 'City',
+      name: 'Place',
+      find: 'Find a city',
+      isPlaces: true,
       note: shared,
       groups: [
-        { key: 'city', legend: 'City', kind: 'one', any: 'Any city', options: choices.cities },
+        {
+          key: 'city',
+          place: 'city',
+          legend: 'City',
+          kind: 'many',
+          options: choices.cities,
+          wordsOf: (city) =>
+            otherNamesOf(choices.cities.find(({ value }) => value === city)?.label ?? city),
+        },
       ],
     },
     {
@@ -221,7 +232,7 @@ export function ApplicantFilters({
         countApplicantsAction({
           roleId,
           stage: view === 'list' ? stage : null,
-          narrowing: Object.fromEntries(narrowingQuery(narrowing)),
+          narrowing: narrowingQuery(narrowing),
         }),
       );
       return found.ok ? found : null;

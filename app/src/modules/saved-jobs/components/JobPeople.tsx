@@ -15,7 +15,7 @@ import {
   SelectField,
   useToast,
 } from '@/components/ui';
-import { writeDay } from '@/lib/india-time';
+import { writeNearDay } from '@/lib/india-time';
 import { PERSON_NOTE, RELATION_LABEL, RELATIONS, type JobPerson, type Relation } from '../types';
 import styles from './job-people.module.css';
 
@@ -116,7 +116,9 @@ export function JobPeople({
                 {person.remindOn && !person.isDone ? (
                   <p className={styles.remind} data-due={person.remindOn <= today || undefined}>
                     <Icon name="bell" size="sm" />
-                    {person.remindOn <= today ? 'Get back to them now' : writeDay(person.remindOn)}
+                    {person.remindOn <= today
+                      ? 'Get back to them now'
+                      : writeNearDay(person.remindOn)}
                   </p>
                 ) : null}
               </div>

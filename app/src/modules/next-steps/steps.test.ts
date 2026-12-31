@@ -64,6 +64,7 @@ describe('nextSteps', () => {
               ...interview,
               status: 'booked',
               startsAt: new Date(NOW.getTime() + minutes * 60_000),
+              endsAt: new Date(NOW.getTime() + (minutes + 45) * 60_000),
             },
           ],
           ...some,
@@ -382,12 +383,27 @@ describe('nextSteps', () => {
         interviews: [
           { ...interview, status: 'proposed', slots: [{ startsAt: inDays(-1), isPast: true }] },
           { ...interview, status: 'change_asked' },
-          { ...interview, status: 'booked', startsAt: inDays(-1) },
           { ...interview, status: 'booked', startsAt: inDays(30) },
         ],
         pitches: [{ ...pitch, status: 'drafting' }],
       }),
     ).toEqual([]);
+  });
+
+  it('asks how an interview went once it is over, until they say so or the next one is planned', () => {
+    const over = {
+      ...interview,
+      status: 'booked',
+      startsAt: inDays(-1),
+      endsAt: inDays(-1),
+      hasStarted: true,
+      outcome: null,
+    };
+    const [step] = nextSteps(facts({ interviews: [over] }), NOW);
+    expect(step).toMatchObject({ key: 'went-2', asksAbout: 2, isUrgent: false });
+    expect(keys({ interviews: [{ ...over, outcome: 'waiting' }] })).toEqual([]);
+    const next = { ...interview, id: 3, status: 'booked', startsAt: inDays(3), endsAt: inDays(3) };
+    expect(keys({ interviews: [over, next] })).toEqual(['interview-3']);
   });
 
   it('does not ask for a pitch again once it was sent or applied with', () => {

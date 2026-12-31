@@ -3,7 +3,7 @@ import { panelStyles as styles } from '@/components/forms';
 import { JobCard } from '@/components/job-card';
 import { Badge, Icon, type BadgeTone } from '@/components/ui';
 import { monthsText, TERM_LABEL, type Engagement } from '@/lib/engagement';
-import { writeDay } from '@/lib/india-time';
+import { writeNearDay } from '@/lib/india-time';
 import type { CompanyLogos } from '@/modules/companies';
 import { breakdownOf, offerMoney, type Offer, type OwnOffer, type TeamOffer } from '../types';
 import { OfferForm, WithdrawOffer } from './OfferForms';
@@ -91,7 +91,9 @@ export function OwnOfferList({
         ? ({ text: 'On hold', tone: 'neutral' } as const)
         : stateOf(offer, 'candidate');
     const rest = `${TERM_LABEL[offer.engagement]}${
-      offer.answerBy && offer.status === 'open' ? ` · Answer by ${writeDay(offer.answerBy)}` : ''
+      offer.answerBy && offer.status === 'open'
+        ? ` · Answer by ${writeNearDay(offer.answerBy)}`
+        : ''
     }`;
     if (withTitle) {
       return (

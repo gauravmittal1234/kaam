@@ -8,14 +8,14 @@ export function BackgroundLine({
   isCard,
 }: {
   background: Background;
-  /** On a card there is room for two lines of the job, and the years stand under them. */
+  /** A card is narrow: the job without its company. */
   isCard?: boolean;
 }) {
-  const { job, years } = backgroundParts(background);
+  const { job, title, years } = backgroundParts(background);
   if (!job && !years) return null;
   return (
     <span className={styles.background} data-card={isCard || undefined} data-testid="background">
-      {job ? <span title={shownName(job)}>{shownName(job)}</span> : null}
+      {job ? <span title={shownName(job)}>{shownName(isCard ? title! : job)}</span> : null}
       {years ? (
         <b>
           {years}

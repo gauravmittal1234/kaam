@@ -19,7 +19,7 @@ import {
   Wide,
 } from '@/components/ui';
 import phone from '@/components/ui/phone.module.css';
-import { writeDay } from '@/lib/india-time';
+import { writeNearDay } from '@/lib/india-time';
 import { shownName } from '@/lib/shown-name';
 import { SELF_SENT_TEXT } from '@/modules/pitch/types';
 import type { EventKind } from '../constants';
@@ -332,7 +332,7 @@ function standing(
   if (view.selfSent && !view.hasPitch && view.stage === 'sent') {
     return {
       icon: 'text',
-      title: `You applied on ${view.applied?.site ?? 'another site'} on ${writeDay(view.selfSent.on)}`,
+      title: `You applied on ${view.applied?.site ?? 'another site'} on ${writeNearDay(view.selfSent.on)}`,
       text: (
         <Wide>
           A case study sent to the person who hires stands out from the applications there. When{' '}
@@ -367,7 +367,7 @@ function standing(
             <>
               <Wide>You sent it </Wide>
               <Short>Sent </Short>
-              {SELF_SENT_TEXT[via]} on {writeDay(on)}. Rolish{' '}
+              {SELF_SENT_TEXT[via]} on {writeNearDay(on)}. Rolish{' '}
               <Wide>did not send it, so it plans no follow-ups and </Wide>cannot see replies.
               <Wide> When you hear back, press the stage above.</Wide>
             </>

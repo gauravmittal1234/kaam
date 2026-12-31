@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { Card, Icon, PageHeader, Stack } from '@/components/ui';
 import { requirePageUser } from '@/lib/auth';
-import { indiaDate, writeDay } from '@/lib/india-time';
+import { indiaDate, writeNearDay } from '@/lib/india-time';
 import { getCompanyLogos } from '@/modules/companies';
 import { listDebriefs } from '@/modules/debrief';
 import {
@@ -164,7 +164,7 @@ async function OwnNotes({ userId, isOpen }: { userId: number; isOpen: boolean })
             ? 'today'
             : day === indiaDate(new Date(now.getTime() - DAY_MS))
               ? 'yesterday'
-              : writeDay(day),
+              : writeNearDay(day),
       };
     });
   const hasOpen = notes.some((note) => note.promises.some((each) => !each.isDone));

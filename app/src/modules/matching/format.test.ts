@@ -5,13 +5,15 @@ import { fewDetails, formatDay, postedAgo, postedWhen, whereText } from './forma
 describe('dates', () => {
   const now = new Date('2026-12-26T06:00:00Z');
   it('writes a day in India time', () => {
-    expect(formatDay(new Date('2026-12-25T20:00:00Z'))).toBe('26 Dec 2026');
+    expect(formatDay(new Date('2026-12-25T20:00:00Z'))).toBe('26 Dec');
+    // Far away, the year is said.
+    expect(formatDay(new Date('2019-12-25T20:00:00Z'))).toBe('26 Dec 2019');
   });
   it('says how long ago a role was posted', () => {
     expect(postedAgo(new Date('2026-12-26T01:00:00Z'), now)).toBe('Posted today');
     expect(postedAgo(new Date('2026-12-25T01:00:00Z'), now)).toBe('Posted yesterday');
     expect(postedAgo(new Date('2026-12-14T06:00:00Z'), now)).toBe('Posted 12 days ago');
-    expect(postedAgo(new Date('2026-09-01T06:00:00Z'), now)).toBe('Posted 1 Sep 2026');
+    expect(postedAgo(new Date('2026-09-01T06:00:00Z'), now)).toBe('Posted 1 Sep');
     expect(postedAgo(null, now)).toBe('No posting date given');
     // A date in the future is a mistake in the posting, not something to repeat.
     expect(postedAgo(new Date('2027-01-05T06:00:00Z'), now)).toBe('Posted today');

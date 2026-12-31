@@ -8,7 +8,7 @@ import {
   listArrivals,
 } from '@/modules/hiring';
 import { getHiringGuide, isFinished } from '@/modules/guide';
-import { PathFinished, PathLine, PathSteps, PathView } from '@/modules/guide/components';
+import { PathFinished, PathLine, PathSteps, PathView, TourPlace } from '@/modules/guide/components';
 import {
   CompanyOnHold,
   HiringHomeView,
@@ -34,6 +34,7 @@ export default async function HiringHomePage() {
     return (
       <VerifyFirst title="Hiring" account={account}>
         {guide ? <PathSteps steps={guide.path.steps} openId={guide.path.openId} /> : null}
+        <TourPlace />
       </VerifyFirst>
     );
   }

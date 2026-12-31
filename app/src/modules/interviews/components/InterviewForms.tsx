@@ -18,7 +18,7 @@ import {
   TextAreaField,
   useToast,
 } from '@/components/ui';
-import { indiaDate, writeDay } from '@/lib/india-time';
+import { indiaDate, writeNearDay } from '@/lib/india-time';
 import { HOME_ZONE, isZone, toIndiaClock, ZONE_NAMES } from '@/lib/time-zones';
 import type { ApplicationChoice } from '@/modules/outreach/application-choice';
 import {
@@ -237,7 +237,7 @@ export function AddOutsideInterview({
         close();
         const [day = '', clock = ''] = input.startsAt.split('T');
         const where = isAsked && joined ? ` with your application to ${joined}` : '';
-        toast(`Interview saved${where}: ${writeDay(day)}, ${clockWords(clock)} India time.`);
+        toast(`Interview saved${where}: ${writeNearDay(day)}, ${clockWords(clock)} India time.`);
       },
     );
   };
@@ -376,7 +376,7 @@ function StartFields({ startsAt = '', zone: read }: { startsAt?: string; zone?: 
         value={typed}
         hint={
           home
-            ? `${writeDay(home.slice(0, 10))}, ${clockWords(home.slice(11))} in India`
+            ? `${writeNearDay(home.slice(0, 10))}, ${clockWords(home.slice(11))} in India`
             : undefined
         }
         onChange={(event) => setTyped(event.target.value)}
@@ -417,7 +417,7 @@ function PasteInvite({
     const facts = readInvite(text, indiaDate(new Date()));
     const found = [
       facts.startsAt &&
-        `${writeDay(facts.startsAt.slice(0, 10))}, ${clockWords(facts.startsAt.slice(11))}${facts.zone ? `, ${facts.zone}` : ''}`,
+        `${writeNearDay(facts.startsAt.slice(0, 10))}, ${clockWords(facts.startsAt.slice(11))}${facts.zone ? `, ${facts.zone}` : ''}`,
       facts.durationMinutes && durationText(facts.durationMinutes),
       facts.format === 'video' && 'the video link',
       facts.format === 'phone' && 'the phone number',

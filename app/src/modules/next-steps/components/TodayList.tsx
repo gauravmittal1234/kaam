@@ -22,6 +22,8 @@ export interface Move {
   isUrgent: boolean;
   /** The one thing to do about it. */
   action: ReactNode;
+  /** The action is answers to choose from, and not a way on: a row on a phone is no press then. */
+  isAsked?: boolean;
 }
 
 /** The title names the company, so on a phone the day alone is enough under it. */
@@ -67,6 +69,7 @@ export function TodayList({
             key={move.key}
             data-key={move.key}
             data-urgent={move.isUrgent || undefined}
+            data-asked={move.isAsked || undefined}
             data-job={move.isJob || undefined}
             data-folded={(isFolded && place >= MOVES_ON_PHONE) || undefined}
           >

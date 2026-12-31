@@ -184,6 +184,7 @@ export {
   PITCH_ON_HOLD,
   PITCH_RECHECKS_PER_DAY,
   SELF_SENT_LABEL,
+  SELF_SENT_NAME,
   SELF_SENT_TEXT,
   type ClaimView,
   type ContactHelp,

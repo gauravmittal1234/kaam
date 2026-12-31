@@ -1,4 +1,4 @@
-import { indiaDate, writeDay } from '@/lib/india-time';
+import { indiaDate, writeNearDay } from '@/lib/india-time';
 import { getReminder, listChoices } from '../index';
 import { dayLimits } from '../when';
 import { RemindMe } from './RemindMe';
@@ -24,7 +24,7 @@ export async function ApplicationReminder({
       about={about}
       reminder={
         reminder && {
-          day: writeDay(indiaDate(reminder.remindAt)),
+          day: writeNearDay(indiaDate(reminder.remindAt)),
           date: indiaDate(reminder.remindAt),
           note: reminder.note,
           isDue: reminder.isDue,

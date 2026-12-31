@@ -1,12 +1,12 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import {
-  Badge,
   Board,
   BoardCard,
   ButtonLink,
   Card,
   ChoiceChips,
+  DeckRow,
   CompanyMark,
   EmptyState,
   Stack,
@@ -15,7 +15,7 @@ import {
 } from '@/components/ui';
 import phone from '@/components/ui/phone.module.css';
 import { requirePageUser } from '@/lib/auth';
-import { indiaDate, writeDay } from '@/lib/india-time';
+import { indiaDate, writeShortDay } from '@/lib/india-time';
 import { shownName } from '@/lib/shown-name';
 import { getCompanyLogos, type CompanyLogos } from '@/modules/companies';
 import { getFunnelView, type FunnelView } from '@/modules/funnel';
@@ -23,7 +23,7 @@ import { FunnelGlance } from '@/modules/funnel/components';
 import { getMatchReadiness } from '@/modules/matching';
 import { JobsRail, MatchActionsProvider, MatchRow } from '@/modules/matching/components';
 import { listOwnInterviews } from '@/modules/interviews';
-import { AddOutsideInterview } from '@/modules/interviews/components';
+import { AddOutsideInterview, HowItWent } from '@/modules/interviews/components';
 import { listNextSteps, titleBeside } from '@/modules/next-steps';
 import { StateWords } from '@/modules/next-steps/components';
 import { listOwnOffers } from '@/modules/offers';
@@ -42,8 +42,8 @@ import {
 } from '@/modules/outreach';
 import { applicationKey } from '@/modules/outreach/application-choice';
 import { AddApplication, MoveCard, StageTrack } from '@/modules/outreach/components';
-import { formatDay, plural } from '@/modules/outreach/format';
-import { listPitches, SELF_SENT_TEXT, type PitchStatus } from '@/modules/pitch';
+import { plural } from '@/modules/outreach/format';
+import { listPitches, SELF_SENT_NAME, type PitchStatus } from '@/modules/pitch';
 import { isReadyForOwnAi } from '@/modules/pitch/format';
 import { getConfirmedProfile } from '@/modules/profile';
 import { findJobsWithManager } from '@/modules/saved-jobs';
@@ -130,7 +130,13 @@ export default async function ApplicationsPage({
       };
       return { entry, order: first ? steps.indexOf(first) : steps.length };
     })
-    .sort((a, b) => a.order - b.order)
+    // Then the furthest on, and of those at one stage the one that has waited longest.
+    .sort(
+      (a, b) =>
+        a.order - b.order ||
+        ON_BOARD.indexOf(b.entry.stage as never) - ON_BOARD.indexOf(a.entry.stage as never) ||
+        a.entry.item.lastAt.getTime() - b.entry.item.lastAt.getTime(),
+    )
     .map(({ entry }) => entry);
   // What belongs to no pitch: interviews and offers they added themselves, a row for each job.
   const added = companyId ? [] : groupAdded({ interviews, offers, steps, applications: current });
@@ -171,11 +177,16 @@ export default async function ApplicationsPage({
     { title: 'Ended', entries: rest.filter((each) => ENDED.includes(each.stage)) },
   ].filter((group) => group.entries.length + (group.loose?.length ?? 0) > 0);
 
+  const isNone = tracker.total === 0 && added.length === 0;
   return (
     <Stack className={phone.sections}>
       <ApplicationsHead
         current={isBoard ? 'board' : 'list'}
-        aside={<WeekGoal sent={funnel.weeks.at(-1)?.count ?? 0} goal={funnel.weeklyGoal} />}
+        aside={
+          isBoard ? (
+            <WeekGoal sent={funnel.weeks.at(-1)?.count ?? 0} goal={funnel.weeklyGoal} />
+          ) : null
+        }
         actions={
           <Tucked icon="plus" word="Add" label="Add an application, an interview or an offer">
             <AddApplication today={indiaDate(now)} />
@@ -184,7 +195,34 @@ export default async function ApplicationsPage({
           </Tucked>
         }
       />
-      {tracker.total === 0 && added.length === 0 ? (
+      {isBoard || isNone ? null : (
+        <DeckRow className={styles.bar}>
+          <ChoiceChips
+            className={styles.stages}
+            label="Stage"
+            data-testid="funnel"
+            data-few={(stage === null && all.length + added.length < MANY) || undefined}
+            current={stage ?? 'all'}
+            options={[
+              {
+                value: 'all',
+                label: 'All',
+                href: '/tracker',
+                count: all.length + added.length,
+              },
+              ...shownStages.map((item) => ({
+                value: item,
+                label: nameOf(item),
+                href: `/tracker?stage=${item}`,
+                count: countAt(item),
+                testId: `funnel-${item}`,
+              })),
+            ]}
+          />
+          <WeekGoal sent={funnel.weeks.at(-1)?.count ?? 0} goal={funnel.weeklyGoal} />
+        </DeckRow>
+      )}
+      {isNone ? (
         <Card data-edge>
           <EmptyState
             art="applications"
@@ -209,30 +247,6 @@ export default async function ApplicationsPage({
         </Card>
       ) : (
         <>
-          {isBoard ? null : (
-            <ChoiceChips
-              className={styles.stages}
-              label="Stage"
-              data-testid="funnel"
-              data-few={(stage === null && all.length + added.length < MANY) || undefined}
-              current={stage ?? 'all'}
-              options={[
-                {
-                  value: 'all',
-                  label: 'All',
-                  href: '/tracker',
-                  count: all.length + added.length,
-                },
-                ...shownStages.map((item) => ({
-                  value: item,
-                  label: nameOf(item),
-                  href: `/tracker?stage=${item}`,
-                  count: countAt(item),
-                  testId: `funnel-${item}`,
-                })),
-              ]}
-            />
-          )}
           {company ? (
             <p className={styles.only}>
               Only {shownName(company.name)}
@@ -357,24 +371,24 @@ const isElsewhere = (item: TrackerItem) => item.applied !== null && !item.hasPit
 const canMove = (item: TrackerItem) =>
   item.sentAt !== null || (item.selfSent !== null && item.appliedAt === null);
 
-/** How long nothing has happened, once that is worth saying. */
-function quiet(item: TrackerItem, now: Date): string | null {
+/** How long nothing has happened. */
+function since(item: TrackerItem, now: Date): string {
   const days = Math.floor((now.getTime() - item.lastAt.getTime()) / 86_400_000);
-  return days < 1 ? null : `${plural(days, 'day')} quiet`;
+  return days < 1 ? 'Today' : plural(days, 'day');
 }
+const shortDate = (at: Date, now: Date) => writeShortDay(indiaDate(at), now);
 
 /** What is happening: the thing that waits for the candidate, or else what they wait for. */
 function nowText({ item, step, stage, isBeingWritten }: Entry): string {
   if (step) return shownName(titleBeside(step.title, item.companyName));
   if (isBeingWritten) return 'It takes a minute or two.';
-  if (item.selfSent && stage === 'sent') return 'Set the stage when you hear back.';
   if (stage === 'replied' && item.team?.stage === 'shortlisted') {
     return 'Nothing is needed from you now.';
   }
   if (stage !== 'sent') return '';
   return item.openFollowUps > 0
-    ? `Waiting for a reply. ${plural(item.openFollowUps, 'follow-up')} planned.`
-    : 'Waiting for a reply.';
+    ? `Waiting for a reply, ${plural(item.openFollowUps, 'follow-up')} planned`
+    : 'Waiting for a reply';
 }
 
 /** The stages side by side, for how far each has got. What has not gone or has ended is in the list. */
@@ -446,7 +460,7 @@ function Stages({
                     foot={
                       <div className={styles.foot} data-yours={step ? '' : undefined}>
                         <span>{news && !step ? news.title : nowText(entry)}</span>
-                        <small>{step?.when ?? quiet(item, now) ?? formatDay(item.lastAt)}</small>
+                        <small>{step?.when ?? since(item, now)}</small>
                       </div>
                     }
                   />
@@ -497,7 +511,11 @@ function LooseRow({ row, isFirst }: { row: Added; isFirst: boolean }) {
   const { step, likely, companyName, roleTitle } = row;
   const isTwin = likely !== null && applicationKey(likely) === applicationKey(row);
   return (
-    <li className={styles.row} data-testid="tracker-loose">
+    <li
+      className={styles.row}
+      data-testid="tracker-loose"
+      data-asked={step?.asksAbout ? '' : undefined}
+    >
       <CompanyMark name={companyName} size="lg" />
       <div className={styles.what}>
         <h3>
@@ -518,24 +536,28 @@ function LooseRow({ row, isFirst }: { row: Added; isFirst: boolean }) {
         <strong>
           {step ? shownName(titleBeside(step.title, companyName)) : STAGE_LABEL[row.stage]}
         </strong>
-        {step?.when ? (
-          step.isUrgent ? (
-            <Badge tone="amber">{step.when}</Badge>
-          ) : (
-            <p>{step.when}</p>
-          )
-        ) : null}
+        {step?.when ? <p className={step.isUrgent ? styles.due : undefined}>{step.when}</p> : null}
       </div>
-      <ButtonLink
-        href={step?.href ?? row.href}
-        variant={isFirst ? 'primary' : 'outline'}
-        className={styles.action}
-      >
-        {step?.action ?? 'See the details'}
-        <span className="visually-hidden">
-          : {roleTitle} · {shownName(companyName)}
-        </span>
-      </ButtonLink>
+      {step?.asksAbout ? (
+        <div className={styles.went}>
+          <HowItWent
+            interviewId={step.asksAbout}
+            about={`${roleTitle}, ${shownName(companyName)}`}
+            hasApplication={false}
+          />
+        </div>
+      ) : (
+        <ButtonLink
+          href={step?.href ?? row.href}
+          variant={isFirst ? 'primary' : 'outline'}
+          className={styles.action}
+        >
+          {step?.action ?? 'See the details'}
+          <span className="visually-hidden">
+            : {roleTitle} · {shownName(companyName)}
+          </span>
+        </ButtonLink>
+      )}
     </li>
   );
 }
@@ -558,23 +580,18 @@ function Row({
   const { item, step, news, stage, isBeingWritten } = entry;
   // Applied on another site, with nothing written: what is left to do is done here.
   const isOpenElsewhere = isElsewhere(item) && stage === 'sent' && !step;
-  const open =
-    step ??
-    news ??
-    (isOpenElsewhere
-      ? { action: 'Write a case study', href: `/pitches/new?role=${item.roleId}` }
-      : null);
+  const open = step?.asksAbout ? null : (step ?? news);
   const name = stageName({ ...item, stage });
   const facts = [
     item.sentAt
-      ? `Sent ${formatDay(item.sentAt)}`
+      ? `Sent ${shortDate(item.sentAt, now)}`
       : item.appliedAt
-        ? `Applied through Rolish ${formatDay(item.appliedAt)}`
+        ? `Rolish · ${shortDate(item.appliedAt, now)}`
         : item.selfSent && item.selfSent.via !== 'job_site'
-          ? `Sent by you, ${SELF_SENT_TEXT[item.selfSent.via]}, ${writeDay(item.selfSent.on)}`
+          ? `${SELF_SENT_NAME[item.selfSent.via]} · ${writeShortDay(item.selfSent.on, now)}`
           : null,
     item.applied
-      ? `Applied on ${item.applied.site ?? 'another site'}, ${writeDay(item.applied.on)}`
+      ? `${item.applied.site ?? 'Another site'} · ${writeShortDay(item.applied.on, now)}`
       : null,
     item.replyCount > 0 ? plural(item.replyCount, 'reply', 'replies') : null,
     item.viewCount > 0 ? plural(item.viewCount, 'page view') : null,
@@ -582,23 +599,21 @@ function Row({
   const isOnTrack = (ON_BOARD as readonly string[]).includes(stage);
   // The day it went stands beside it, so what is said first is what it waits for, not "Sent".
   const waits = stage === 'sent' ? shownName(step?.title ?? 'Waiting for a reply') : null;
-  const text =
-    waits === null
-      ? nowText(entry)
-      : step
-        ? null
-        : item.selfSent
-          ? 'Set the stage when you hear back.'
-          : item.openFollowUps > 0
-            ? `${plural(item.openFollowUps, 'follow-up')} planned`
-            : null;
   const followUp =
     item.nextFollowUpAt && item.nextFollowUpAt > now
-      ? `Next follow-up: ${formatDay(item.nextFollowUpAt)}`
-      : null;
-  const when = step?.when ?? followUp ?? (isOnTrack ? quiet(item, now) : null);
+      ? `Next follow-up ${shortDate(item.nextFollowUpAt, now)}`
+      : item.openFollowUps > 0
+        ? `${plural(item.openFollowUps, 'follow-up')} planned`
+        : null;
+  const text = waits === null ? nowText(entry) : step ? null : followUp;
+  const when = step?.when ?? null;
   return (
-    <li className={styles.row} data-testid="tracker-row" data-stage={item.stage}>
+    <li
+      className={styles.row}
+      data-testid="tracker-row"
+      data-stage={item.stage}
+      data-asked={step?.asksAbout ? '' : undefined}
+    >
       <CompanyMark name={item.companyName} size="lg" logo={logo} />
       <div className={styles.what}>
         <h3>
@@ -616,8 +631,11 @@ function Row({
       >
         {isOnTrack ? (
           <>
-            {/* The name of a stage is said aloud by the track under it. */}
-            <strong aria-hidden={waits === null || undefined}>{waits ?? name}</strong>
+            <div className={styles.now}>
+              {/* The name of a stage is said aloud by the track under it. */}
+              <strong aria-hidden={waits === null || undefined}>{waits ?? name}</strong>
+              {step ? null : <span data-testid="waited">{since(item, now)}</span>}
+            </div>
             <div className={styles.meter}>
               <StageTrack stage={stage} replyCount={item.replyCount} team={item.team} />
             </div>
@@ -628,32 +646,37 @@ function Row({
           </strong>
         )}
         {isOpenElsewhere ? (
-          <ButtonLink
-            size="sm"
-            variant="quiet"
-            href={`/pitches/new?role=${item.roleId}`}
-            className={`${styles.also} ${styles.onPhone}`}
-          >
-            Write a case study
-            <span className="visually-hidden">: {item.roleTitle}</span>
-          </ButtonLink>
-        ) : null}
-        {isOpenElsewhere && !hasManager ? (
-          <ButtonLink
-            size="sm"
-            variant="quiet"
-            href={`/matches/${item.roleId}#known-people`}
-            className={styles.also}
-          >
-            Add the hiring manager
-            <span className="visually-hidden">: {item.roleTitle}</span>
-          </ButtonLink>
+          <div className={styles.also}>
+            <ButtonLink size="sm" variant="tonal" href={`/pitches/new?role=${item.roleId}`}>
+              Write a case study
+              <span className="visually-hidden">: {item.roleTitle}</span>
+            </ButtonLink>
+            {hasManager ? null : (
+              <ButtonLink
+                size="sm"
+                variant="tonal"
+                href={`/matches/${item.roleId}#known-people`}
+                className={phone.wide}
+              >
+                Add the hiring manager
+                <span className="visually-hidden">: {item.roleTitle}</span>
+              </ButtonLink>
+            )}
+          </div>
         ) : text && stage !== 'drafted' ? (
           <p>{text}</p>
         ) : null}
-        {when ? step?.isUrgent ? <Badge tone="amber">{when}</Badge> : <p>{when}</p> : null}
+        {when ? <p className={step?.isUrgent ? styles.due : undefined}>{when}</p> : null}
       </div>
-      {open ? (
+      {step?.asksAbout ? (
+        <div className={styles.went}>
+          <HowItWent
+            interviewId={step.asksAbout}
+            about={`${item.roleTitle}, ${shownName(item.companyName)}`}
+            hasApplication
+          />
+        </div>
+      ) : open ? (
         <ButtonLink
           href={open.href}
           variant={isFirst ? 'primary' : 'outline'}
@@ -662,6 +685,18 @@ function Row({
           {open.action}
           <span className="visually-hidden">: {item.roleTitle}</span>
         </ButtonLink>
+      ) : isOnTrack && canMove(item) ? (
+        <div className={styles.action} data-stage-pill>
+          <MoveCard
+            pitchId={item.pitchId}
+            about={`${item.roleTitle}, ${shownName(item.companyName)}`}
+            names={stageNames({ ...item, stage })}
+            current={stage}
+            isSelfSent={item.selfSent !== null}
+            reached={item.team?.reached ?? null}
+            word="Update stage"
+          />
+        </div>
       ) : null}
     </li>
   );

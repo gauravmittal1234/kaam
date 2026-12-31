@@ -9,7 +9,11 @@ export async function ownListFor(userId: number, asked: OwnFilters, now = new Da
   // A job with an application has its place on Applications. It is not offered here again; a
   // search still finds it, marked with how far it has got.
   const leaveOut = await listAppliedRoleIds(userId);
-  const all = await listMatchIds(userId, { view: filters.view, search: filters.q }, { leaveOut });
-  const list = await filterOwnList(userId, all, filters, { now, levels: LEVEL_NAMES });
+  const all = await listMatchIds(userId, { search: filters.q, leaveOut });
+  const list = await filterOwnList(userId, all[filters.view] ?? [], filters, {
+    now,
+    levels: LEVEL_NAMES,
+    others: Object.values(all).flat(),
+  });
   return { ...list, filters, leaveOut };
 }

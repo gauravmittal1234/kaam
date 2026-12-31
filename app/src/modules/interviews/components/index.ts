@@ -1,3 +1,4 @@
+export { HowItWent } from './HowItWent';
 export { AddOutsideInterview } from './InterviewForms';
 export {
   OwnInterviewList,

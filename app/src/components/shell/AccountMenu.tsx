@@ -95,7 +95,7 @@ export function AccountMenu({ user, groups = [], tabs = [], signOut }: AccountMe
       <Avatar name={name} size="lg" />
       <div>
         <p className={styles.name}>{user.displayName ?? user.roleLabel}</p>
-        <p className={styles.email}>
+        <p className={`${styles.email} ${own.email}`} title={user.email}>
           <EmailText email={user.email} />
         </p>
       </div>
@@ -128,7 +128,11 @@ export function AccountMenu({ user, groups = [], tabs = [], signOut }: AccountMe
           Me. Your menu{place ? `, you are in ${place.label}` : ''}
         </span>
       </button>
-      <div id="account-menu" className={styles.panel} hidden={!isOpen}>
+      <div
+        id="account-menu"
+        className={groups.length > 1 ? `${styles.panel} ${own.wide}` : styles.panel}
+        hidden={!isOpen}
+      >
         {user.page ? (
           <Link
             href={user.page.href}
@@ -148,7 +152,9 @@ export function AccountMenu({ user, groups = [], tabs = [], signOut }: AccountMe
           <ul
             key={links[0]?.href}
             className={
-              index === 0 && groups.length > 1 ? `${styles.group} ${own.tiles}` : styles.group
+              groups.length > 1
+                ? `${styles.group} ${index === 0 ? own.tiles : own.settings}`
+                : styles.group
             }
             // The first of several groups is the tools: two by two, to be seen and not searched.
             data-tiles={(index === 0 && groups.length > 1) || undefined}

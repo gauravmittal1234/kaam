@@ -10,7 +10,7 @@ export function AnswersCard({ answers }: { answers: FormAnswer[] }) {
       <CardHeader
         title="Your answers"
         actions={
-          <ButtonLink href="/ready/answers" variant="ghost">
+          <ButtonLink href="/ready/answers" variant="tonal" size="sm">
             Edit
           </ButtonLink>
         }
@@ -24,7 +24,7 @@ export function AnswersCard({ answers }: { answers: FormAnswer[] }) {
               <ButtonLink
                 href={label === 'Phone' ? '/resume' : '/ready/answers'}
                 size="sm"
-                variant="ghost"
+                variant="tonal"
                 aria-label={`Add ${label}`}
               >
                 Add

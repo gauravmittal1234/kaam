@@ -261,14 +261,9 @@ export default async function MatchesPage({
   return (
     <MatchActionsProvider>
       <Stack className={phone.sections}>
-        <JobsHead current="for-you" actions={waysIn} />
-        <JobsToolbar
-          filters={filters}
-          viewCounts={list.counts}
-          counts={own.counts}
-          on={own.on}
-          total={list.total}
-          wishes={
+        <JobsHead
+          current="for-you"
+          aside={
             <Wishes
               roles={wants.roleTitles}
               places={wants.locations}
@@ -277,6 +272,14 @@ export default async function MatchesPage({
               most={LIMITS.preferenceValues}
             />
           }
+          actions={waysIn}
+        />
+        <JobsToolbar
+          filters={filters}
+          viewCounts={list.found}
+          counts={own.counts}
+          on={own.on}
+          total={list.total}
           choices={{
             companies: own.companies,
             levels: LEVEL_NAMES.map((name, level) => ({ value: String(level), label: name })),
@@ -361,11 +364,6 @@ export default async function MatchesPage({
                 </div>
               </nav>
             ) : null}
-            {leaveOut.length > 0 && (filters.view === 'fits' || filters.view === 'outside') ? (
-              <p className={`${styles.elsewhere} ${phone.wide}`}>
-                Jobs you applied to are in <Link href="/tracker">Applications</Link>.
-              </p>
-            ) : null}
             <Link href="/preferences" className={styles.wantsPhone}>
               <Icon name="sliders" />
               <span>
@@ -380,7 +378,7 @@ export default async function MatchesPage({
               <p className={phone.wide}>
                 {readiness.lastSyncAt
                   ? `Job boards last read ${formatDay(readiness.lastSyncAt)}.`
-                  : 'No company job board has been read yet.'}
+                  : 'Jobs come from the companies’ own job boards.'}
               </p>
               <Popover label="How jobs are picked">
                 {readiness.consideredCount.toLocaleString('en-IN')} open roles were compared with

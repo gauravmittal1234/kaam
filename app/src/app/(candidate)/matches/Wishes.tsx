@@ -3,7 +3,6 @@
 import { useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { Problem, useRun } from '@/components/forms';
 import {
-  Bar,
   BarPart,
   Button,
   ButtonLink,
@@ -37,9 +36,13 @@ type Wish =
   | { locations: string[]; isOpenToRemote: boolean }
   | { minimumPayInr: number | null };
 
+const firstOf = ([first, ...rest]: string[], none: string) =>
+  first ? (rest.length > 0 ? `${first} +${rest.length}` : first) : none;
+
 /**
- * What the list is made from, as a bar: the roles, the places and the least pay. Each is pressed
- * and changed right here. The least pay is private: the page knows only whether there is one.
+ * What Rolish looks for, in the head of the page and away from the filters, which only narrow the
+ * list. A press opens the roles, the places and the least pay, each changed right there. The least
+ * pay is private: the page knows only whether there is one.
  */
 export function Wishes({
   roles,
@@ -57,15 +60,15 @@ export function Wishes({
 }) {
   const where = [...places, ...(isRemote ? ['Remote'] : [])];
   return (
-    <Bar label="What you look for">
-      <BarPart
-        name="Roles you want"
-        icon="briefcase"
-        isGrowing
-        value={roles[0] ?? 'Any role'}
-        more={Math.max(0, roles.length - 1)}
-        isEmpty={roles.length === 0}
-      >
+    <BarPart
+      name="Looking for"
+      icon="sliders"
+      value={`${firstOf(roles, 'Any role')} · ${firstOf(where, 'Anywhere')}`}
+      isAtEnd
+      isNamed
+    >
+      <p className={styles.about}>Your jobs are picked by this.</p>
+      <Part name="Roles" value={roles.join(', ') || 'Any role'}>
         <Words
           key={roles.join()}
           title="Roles you want"
@@ -76,15 +79,8 @@ export function Wishes({
           wish={(roleTitles) => ({ roleTitles })}
           done="Roles saved."
         />
-      </BarPart>
-      <BarPart
-        name="Where"
-        icon="pin"
-        isGrowing
-        value={where.slice(0, 3).join(', ') || 'Anywhere'}
-        more={Math.max(0, where.length - 3)}
-        isEmpty={where.length === 0}
-      >
+      </Part>
+      <Part name="Places" value={where.join(', ') || 'Anywhere'}>
         <Words
           key={where.join()}
           title="Where you want to work"
@@ -100,17 +96,28 @@ export function Wishes({
           })}
           done="Places saved."
         />
-      </BarPart>
-      <BarPart
-        name="Pay"
-        icon="rupee"
-        value={hasMinimum ? 'Least pay is set' : 'Add least pay'}
-        isEmpty={!hasMinimum}
-        isAtEnd
-      >
+      </Part>
+      <Part name="Least pay" value={hasMinimum ? 'Set. Only you see it' : 'Not set'}>
         <LeastPay key={String(hasMinimum)} hasMinimum={hasMinimum} />
-      </BarPart>
-    </Bar>
+      </Part>
+      <ButtonLink href="/preferences" size="sm" variant="tonal" className={styles.every}>
+        All preferences
+      </ButtonLink>
+    </BarPart>
+  );
+}
+
+/** One line of the panel: what it is now. A press opens it, and closes the one that was open. */
+function Part({ name, value, children }: { name: string; value: string; children: ReactNode }) {
+  return (
+    <details name="wish" className={styles.part}>
+      <summary>
+        <span>{name}</span>
+        <b>{value}</b>
+        <Icon name="down" size="sm" />
+      </summary>
+      {children}
+    </details>
   );
 }
 
@@ -160,9 +167,6 @@ function Ask({
             {also.label}
           </Button>
         ) : null}
-        <ButtonLink href="/preferences" variant="ghost">
-          All preferences
-        </ButtonLink>
       </div>
     </form>
   );

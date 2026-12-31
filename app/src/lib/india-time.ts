@@ -38,6 +38,22 @@ export function writeDay(day: string): string {
   return `${DAYS[date.getUTCDay()]} ${date.getUTCDate()} ${MONTHS[date.getUTCMonth()]} ${date.getUTCFullYear()}`;
 }
 
+const HALF_A_YEAR_MS = 182 * 86_400_000;
+/** The year goes without saying: this one, or one so near that no other could be meant. */
+const isNear = (day: string, now: Date) =>
+  day.slice(0, 4) === indiaDate(now).slice(0, 4) ||
+  Math.abs(Date.parse(`${day}T00:00:00Z`) - now.getTime()) < HALF_A_YEAR_MS;
+
+/** "31 Dec", with the year only when it could be mistaken. For a row; a record keeps `writeDay`. */
+export function writeShortDay(day: string, now: Date = new Date()): string {
+  const words = writeDay(day).slice(4);
+  return isNear(day, now) ? words.slice(0, -5) : words;
+}
+
+/** "Mon 28 Dec", with the year only when it could be mistaken. */
+export const writeNearDay = (day: string, now: Date = new Date()): string =>
+  isNear(day, now) ? writeDay(day).slice(0, -5) : writeDay(day);
+
 /** "10:30 am" */
 export function writeTime(at: Date): string {
   const [hour, minute] = indiaClock(at).slice(11).split(':').map(Number) as [number, number];
@@ -46,6 +62,10 @@ export function writeTime(at: Date): string {
 
 /** "Mon 28 Dec 2026, 10:30 am". Say "India time" next to it. */
 export const writeMoment = (at: Date): string => `${writeDay(indiaDate(at))}, ${writeTime(at)}`;
+
+/** "Mon 28 Dec, 10:30 am", with the year only when it could be mistaken. */
+export const writeNearMoment = (at: Date, now: Date = new Date()): string =>
+  `${writeNearDay(indiaDate(at), now)}, ${writeTime(at)}`;
 
 /** "today", "tomorrow" or "in 10 days", by the days on a calendar in India. For a later moment. */
 export function daysAway(at: Date, now: Date): string {
