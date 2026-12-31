@@ -3,7 +3,7 @@ import { notFound } from 'next/navigation';
 import { PageHeader, Stack } from '@/components/ui';
 import { requirePageUser } from '@/lib/auth';
 import { writeDay } from '@/lib/india-time';
-import { canDraftReply, getDebrief } from '@/modules/debrief';
+import { canDraftReply, getDebrief, listUnwritten } from '@/modules/debrief';
 import { Editor } from '@/modules/debrief/components';
 import { getConfirmedProfile } from '@/modules/profile';
 
@@ -17,9 +17,10 @@ export default async function NotesPage({ params }: { params: Promise<{ noteId: 
   // Only the caller's own is ever loaded. Anyone else's is the same as none.
   const note = id && id <= 2_147_483_647 ? await getDebrief(user.id, id) : null;
   if (!note) notFound();
-  const [profile, canReply] = await Promise.all([
+  const [profile, canReply, unwritten] = await Promise.all([
     getConfirmedProfile(user.id),
     canDraftReply(user.id, note),
+    note.interviewId === null ? listUnwritten(user.id) : [],
   ]);
   return (
     <Stack>
@@ -33,6 +34,7 @@ export default async function NotesPage({ params }: { params: Promise<{ noteId: 
         key={note.id}
         note={note}
         interviewId={note.interviewId}
+        unwritten={unwritten}
         person={user.id}
         from={profile?.fullName ?? null}
         canReply={canReply}

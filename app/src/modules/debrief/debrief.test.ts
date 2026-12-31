@@ -2,6 +2,7 @@ import { afterAll, afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { closeDb, getPool } from '@/lib/db';
 import '@/worker/handlers';
 import { eraseSteps } from '@/modules/account-deletion/steps';
+import { addOutsideInterview } from '@/modules/interviews';
 import { NoticeInDoubt } from '@/ports/notify';
 import { getPorts, overridePorts, resetPorts } from '@/ports/registry';
 import { resetDatabase } from '@/test/db';
@@ -13,6 +14,7 @@ import {
   getDebrief,
   listDebriefs,
   listDuePromises,
+  listUnwritten,
   markPromise,
   remindOfPromises,
   saveDebrief,
@@ -76,6 +78,47 @@ describe('notes of an interview', () => {
     expect(await listDebriefs(asha)).toHaveLength(1);
     await expect(save({ heldOn: '2026-12-31' })).rejects.toThrow(/still to come/);
     await expect(save({ companyName: ' ' })).rejects.toThrow(/company/);
+  });
+
+  it('can be about an interview on the calendar, said at once or later, and once only', async () => {
+    const add = async (userId: number, startsAt: string, companyName: string) =>
+      (
+        await addOutsideInterview(
+          userId,
+          {
+            companyName,
+            roleTitle: 'Product Lead',
+            startsAt,
+            durationMinutes: 45,
+            format: 'phone',
+            place: '',
+            attendees: '',
+            note: '',
+          },
+          { now: new Date('2026-12-20T10:00:00+05:30') },
+        )
+      ).interviewId;
+    const held = await add(asha, '2026-12-28T11:00', 'Harbour Money');
+    const other = await add(asha, '2026-12-29T09:00', 'Cobalt Pay');
+    await add(asha, '2027-01-20T11:00', 'Still to come');
+    const theirs = await add(ravi, '2026-12-28T15:00', 'Harbour Money');
+    const names = async () =>
+      (await listUnwritten(asha, { now: NOW })).map((each) => [each.id, each.heldOn]);
+    expect(await names()).toEqual([
+      [other, '2026-12-29'],
+      [held, '2026-12-28'],
+    ]);
+
+    // Written first, and told afterwards which one it was.
+    const { id } = await save();
+    await save({ interviewId: held }, id);
+    expect((await getDebrief(asha, id))?.interviewId).toBe(held);
+    expect(await names()).toEqual([[other, '2026-12-29']]);
+    // It stays what it was about, and one interview has one set of notes.
+    await save({ interviewId: other }, id);
+    expect((await getDebrief(asha, id))?.interviewId).toBe(held);
+    await expect(save({ interviewId: held })).rejects.toThrow(/already have notes/);
+    await expect(save({ interviewId: theirs })).rejects.toThrow(/not found/);
   });
 
   it('is only ever its writer’s', async () => {

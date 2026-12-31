@@ -3,7 +3,7 @@ import { redirect } from 'next/navigation';
 import { PageHeader, Stack } from '@/components/ui';
 import { requirePageUser } from '@/lib/auth';
 import { indiaDate } from '@/lib/india-time';
-import { findDebriefForInterview } from '@/modules/debrief';
+import { findDebriefForInterview, listUnwritten } from '@/modules/debrief';
 import { Editor } from '@/modules/debrief/components';
 import { LIMITS } from '@/modules/debrief/types';
 import { listOwnInterviews } from '@/modules/interviews';
@@ -42,6 +42,7 @@ export default async function WriteNotesPage({
   );
   const made = interview ? await findDebriefForInterview(user.id, interview.id) : null;
   if (made !== null) redirect(`/notetaker/notes/${made}`);
+  const unwritten = interview ? [] : await listUnwritten(user.id);
   return (
     <Stack>
       <PageHeader
@@ -52,6 +53,7 @@ export default async function WriteNotesPage({
       <Editor
         note={null}
         interviewId={interview?.id ?? null}
+        unwritten={unwritten}
         fromNotesId={recorded?.id ?? null}
         person={user.id}
         from={profile?.fullName ?? null}

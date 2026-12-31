@@ -122,7 +122,14 @@ export async function insert(db: Sql, userId: number, it: Written): Promise<numb
   );
   return (row as { id: number }).id;
 }
-/** Which interview it is about never changes. */
+/** Say which interview it is about. Once said, it stays. */
+export async function link(db: Sql, id: number, it: Written): Promise<void> {
+  await db.query(
+    'UPDATE debriefs SET interview_id = $2, pitch_id = $3 WHERE id = $1 AND interview_id IS NULL',
+    [id, it.interviewId, it.pitchId],
+  );
+}
+
 export async function update(db: Sql, id: number, it: Written, now: Date): Promise<void> {
   await db.query(
     `UPDATE debriefs SET company_name = $1, role_title = $2, held_on = $3, met = $4,

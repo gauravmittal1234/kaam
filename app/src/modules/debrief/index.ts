@@ -10,7 +10,7 @@ import { getConversation, saveReplyDraft } from '@/modules/outreach';
 import { NoticeInDoubt } from '@/ports/notify';
 import { getPorts } from '@/ports/registry';
 import * as store from './queries';
-import { debriefInput, type Debrief, type DuePromise } from './types';
+import { debriefInput, type Debrief, type DuePromise, type InterviewToWrite } from './types';
 
 export type { Debrief, DuePromise } from './types';
 
@@ -43,6 +43,36 @@ export const listDuePromises = (
   { now = new Date() }: Clock = {},
 ): Promise<DuePromise[]> => store.listDue(userId, indiaDate(now));
 
+const CHOICES = 6;
+/** Interviews that were held and have no notes yet, newest first: what new notes may be about. */
+export async function listUnwritten(
+  userId: number,
+  { now = new Date() }: Clock = {},
+): Promise<InterviewToWrite[]> {
+  const [notes, interviews] = await Promise.all([
+    listDebriefs(userId),
+    listOwnInterviews(userId, { now }),
+  ]);
+  const written = new Set(notes.map((note) => note.interviewId));
+  return interviews
+    .filter((each) => each.status === 'booked' && each.hasStarted && !written.has(each.id))
+    .flatMap(({ id, companyName, roleTitle, attendees, startsAt }) =>
+      startsAt
+        ? [
+            {
+              id,
+              companyName,
+              roleTitle,
+              heldOn: indiaDate(startsAt),
+              met: attendees.slice(0, 200),
+            },
+          ]
+        : [],
+    )
+    .sort((a, b) => (a.heldOn < b.heldOn ? 1 : -1))
+    .slice(0, CHOICES);
+}
+
 /** A new note, or all of one written again. */
 export async function saveDebrief(
   userId: number,
@@ -57,8 +87,10 @@ export async function saveDebrief(
   // A line left empty was never meant.
   const questions = typed.questions.filter(({ text }) => text !== '');
   const promises = typed.promises.filter(({ what }) => what !== '');
+  // Which interview it is about is said once. Notes written before it was said can still say it.
+  const isNamed = id === null || (await store.loadOwn(userId, id))?.interviewId === null;
   const interview =
-    id === null && typed.interviewId !== null
+    isNamed && typed.interviewId !== null
       ? (await listOwnInterviews(userId, { now })).find((each) => each.id === typed.interviewId)
       : null;
   if (interview === undefined) throw errors.notFound('That interview was not found.');
@@ -70,14 +102,15 @@ export async function saveDebrief(
   };
   return inSqlTransaction(async (tx) => {
     let own = id;
+    if (interview && (await store.idForInterview(userId, interview.id, tx)) !== null) {
+      throw errors.conflict('You already have notes for this interview.');
+    }
     if (own === null) {
-      if (interview && (await store.idForInterview(userId, interview.id, tx)) !== null) {
-        throw errors.conflict('You already have notes for this interview.');
-      }
       own = await store.insert(tx, userId, written);
     } else {
       if (!(await store.loadOwn(userId, own, tx))) throw errors.notFound(NOT_FOUND);
       await store.update(tx, own, written, now);
+      if (interview) await store.link(tx, own, written);
     }
     await store.savePromises(tx, own, promises, now);
     return { id: own };
