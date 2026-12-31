@@ -19,12 +19,15 @@ export function MoveCard({
   pitchId,
   about,
   names,
+  word,
   ...from
 }: Standpoint & {
   pitchId: number;
   /** "Product Manager, Acme". */
   about: string;
   names: Record<TrackerStage, string>;
+  /** In a list there is room for what it does: a pill with these words. */
+  word?: string;
 }) {
   const router = useRouter();
   const toast = useToast();
@@ -67,14 +70,17 @@ export function MoveCard({
     <>
       <Button
         size="sm"
-        variant="ghost"
-        iconOnly
+        variant={word ? 'outline' : 'ghost'}
+        iconOnly={!word}
+        className={word ? own.stagePill : undefined}
         aria-haspopup="dialog"
-        aria-label={`Move ${about}`}
+        aria-label={word ? undefined : `Move ${about}`}
         data-testid="move-card"
         onClick={() => setOpen(true)}
       >
-        <Icon name="more" />
+        {word}
+        {word ? <span className="visually-hidden">: {about}</span> : null}
+        <Icon name={word ? 'down' : 'more'} size={word ? 'sm' : undefined} />
       </Button>
       <Dialog
         size="small"
