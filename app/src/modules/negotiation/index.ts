@@ -5,6 +5,7 @@
  */
 import { z } from 'zod';
 import { recordAudit } from '@/lib/audit';
+import { HOME_CURRENCY } from '@/lib/currencies';
 import { errors } from '@/lib/errors';
 import { getLogger } from '@/lib/logger';
 import { readInput, typedText } from '@/lib/typed-text';
@@ -61,6 +62,8 @@ function assertOpen(offer: Pick<OwnOffer, 'status'>): void {
 }
 
 async function payFor(userId: number, offer: OwnOffer, now: Date): Promise<PayView | null> {
+  // Postings are compared in rupees, and nothing here is converted.
+  if (offer.currency !== HOME_CURRENCY) return null;
   const roleId = offer.pitchId === null ? null : await loadRoleOfPitch(userId, offer.pitchId);
   const pay = roleId === null ? null : await getPayView(userId, roleId, { now });
   return pay && payForOffer(offer, pay);
@@ -112,7 +115,7 @@ export async function getOfferHelp(
         ? against(amount, pay.range.lowInr, pay.range.highInr)
         : null,
     goal:
-      isFullTime && offer.fixedYearly !== null
+      isFullTime && offer.fixedYearly !== null && offer.currency === HOME_CURRENCY
         ? await compareWithOwnMinimum(userId, offer.fixedYearly)
         : null,
     postedRange:
@@ -167,6 +170,8 @@ export async function draftCounter(
   const offer = await ownOffer(userId, offerId, now);
   const { questions: keys, ...asks } = readInput(askSchema, input);
   assertOpen(offer);
+  if (offer.currency !== HOME_CURRENCY)
+    throw errors.validation('Rolish writes this message for offers in rupees only.');
   const known = questionsFor(offer);
   const questions = known.filter((question) => keys.includes(question.key));
   if (questions.length !== new Set(keys).size) {

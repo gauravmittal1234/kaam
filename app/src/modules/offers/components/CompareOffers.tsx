@@ -1,10 +1,9 @@
 import Link from 'next/link';
 import { ButtonLink, Card, CardHeader, CompanyMark } from '@/components/ui';
 import { writeDay } from '@/lib/india-time';
-import { formatRupees, shortRupees } from '@/lib/rupees';
 import { shownName } from '@/lib/shown-name';
 import type { CompanyLogos } from '@/modules/companies';
-import { breakdownOf, type OwnOffer } from '../types';
+import { breakdownOf, offerMoney, type OwnOffer } from '../types';
 import styles from './compare.module.css';
 
 /** Which of them can stand side by side: open, and for a year of work. */
@@ -26,14 +25,22 @@ export function CompareOffers({
   const open = comparable(offers);
   if (open.length < 2) return null;
   const totals = open.map((offer) => breakdownOf(offer).total?.amount ?? 0);
-  const most = Math.max(...totals);
-  const text = (amount: number | null) => (amount ? shortRupees(amount) : 'None');
+  /** Lengths are compared within one currency only. */
+  const most = new Map<string, number>();
+  open.forEach(({ currency }, index) =>
+    most.set(currency, Math.max(most.get(currency) ?? 0, totals[index] ?? 0)),
+  );
+  const text = (offer: OwnOffer, amount: number | null) =>
+    amount ? offerMoney(offer, amount) : 'None';
   const rows: { name: string; cell: (offer: OwnOffer) => string }[] = [
     { name: 'Role', cell: (offer) => offer.roleTitle },
-    { name: 'Fixed, a year', cell: (offer) => text(offer.fixedYearly) },
-    { name: 'Fixed, a month', cell: (offer) => formatRupees((offer.fixedYearly ?? 0) / 12) },
-    { name: 'Variable, not guaranteed', cell: (offer) => text(offer.variableYearly) },
-    { name: 'Joining, once', cell: (offer) => text(offer.joiningBonus) },
+    { name: 'Fixed, a year', cell: (offer) => text(offer, offer.fixedYearly) },
+    {
+      name: 'Fixed, a month',
+      cell: (offer) => text(offer, Math.round((offer.fixedYearly ?? 0) / 12)),
+    },
+    { name: 'Variable, not guaranteed', cell: (offer) => text(offer, offer.variableYearly) },
+    { name: 'Joining, once', cell: (offer) => text(offer, offer.joiningBonus) },
     { name: 'ESOP', cell: (offer) => (offer.esopText ? 'Yes, not valued' : 'None') },
     { name: 'Start', cell: (offer) => (offer.startDate ? writeDay(offer.startDate) : 'Not given') },
     {
@@ -58,11 +65,11 @@ export function CompareOffers({
                     logo={logos?.get(offer.companyId ?? 0)}
                   />
                   <Link href={`/offers/${offer.id}`}>{shownName(offer.companyName)}</Link>
-                  <b>{shortRupees(totals[index] ?? 0)}</b>
+                  <b>{offerMoney(offer, totals[index] ?? 0)}</b>
                   <svg aria-hidden="true" width="100%" height="8">
                     <rect width="100%" height="8" rx="4" className={styles.track} />
                     <rect
-                      width={`${Math.round(((totals[index] ?? 0) / most) * 100)}%`}
+                      width={`${Math.round(((totals[index] ?? 0) / (most.get(offer.currency) || 1)) * 100)}%`}
                       height="8"
                       rx="4"
                       className={styles.fill}
@@ -95,6 +102,11 @@ export function CompareOffers({
           </tbody>
         </table>
       </div>
+      {most.size > 1 ? (
+        <p className={styles.currencies}>
+          Currencies are not converted. Bars compare offers in the same one.
+        </p>
+      ) : null}
     </Card>
   );
 }

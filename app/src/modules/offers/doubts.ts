@@ -1,5 +1,5 @@
 import type { Engagement, PostedPayPeriod, RatePeriod } from '@/lib/engagement';
-import { ENGAGEMENT_LABEL } from '@/lib/engagement';
+import { ENGAGEMENT_LABEL, TERM_LABEL } from '@/lib/engagement';
 import { outsidePosted, PER_PERIOD } from '@/lib/pay-figures';
 import { moneyInWords, shortRupees } from '@/lib/rupees';
 import type { OfferTerms } from './types';
@@ -88,7 +88,7 @@ export function doubtsOf(
   const doubts: Doubt[] = [];
   const isFullTime = terms.engagement === 'full_time';
   if (posted.engagement !== null && posted.engagement !== terms.engagement) {
-    const as = ENGAGEMENT_LABEL[terms.engagement].toLowerCase();
+    const as = TERM_LABEL[terms.engagement].toLowerCase();
     doubts.push({
       key: 'kind',
       text: `The role was posted as ${ENGAGEMENT_LABEL[posted.engagement].toLowerCase()}. This offer is ${isFullTime ? '' : 'a '}${as}.`,

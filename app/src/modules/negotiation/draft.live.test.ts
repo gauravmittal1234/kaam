@@ -13,6 +13,7 @@ import { composeCounter, type Asks } from './words';
 const OFFER: OwnOffer = {
   id: 100,
   source: 'rolish',
+  currency: 'INR',
   status: 'open',
   applicationId: 100,
   pitchId: 100,

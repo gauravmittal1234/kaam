@@ -1,3 +1,4 @@
+import { currencyOf, isOtherCode, MONEY_SIGN, OTHER_CODES } from '@/lib/currencies';
 import { linesOf } from '@/lib/posting-signs';
 import { indiaCityOf } from '@/modules/roles/location';
 import type { FeedPay, PayInterval } from '@/ports/job-feed';
@@ -20,13 +21,8 @@ export { linesOf } from '@/lib/posting-signs';
 
 // --- pay ---------------------------------------------------------------------------------
 
-/** Written before the figure by its code or its sign. A code is read in capitals: "CAD", not "cad". */
-const CODES =
-  'aed|sgd|aud|cad|nzd|chf|jpy|sar|qar|omr|kwd|bhd|hkd|myr|thb|idr|php|vnd|lkr|bdt|npr|cny|krw|sek|nok|dkk|pln|czk|ils|zar|ngn|kes|egp|brl|mxn|try';
-const DOLLARS: Record<string, string> = { s: 'SGD', a: 'AUD', c: 'CAD', hk: 'HKD', nz: 'NZD' };
-const SIGN = `(?:₹|\\brs\\.?|\\binr\\b|us\\$|\\b(?:hk|nz|s|a|c)\\$|\\$|\\busd\\b|€|\\beur\\b|£|\\bgbp\\b|\\b(?:${CODES})\\b)`;
 const UNIT = '(?:lpa|lakhs?|lacs?|crores?|cr|l|k|लाख|करोड़|हज़ार|हजार)(?![a-z])';
-const FIGURE = `(${SIGN})?\\s*(\\d[\\d,]*(?:\\.\\d+)?)\\s*(${UNIT})?(?:\\s*/-)?`;
+const FIGURE = `(${MONEY_SIGN})?\\s*(\\d[\\d,]*(?:\\.\\d+)?)\\s*(${UNIT})?(?:\\s*/-)?`;
 const PER =
   '(?:\\s*(?:/|\\bper\\b|\\ban?\\b|\\bp\\.?\\s?(?=[am]\\b))\\s*(annum|year|yr|a\\b|month|mo\\b|m\\b|week|day|hour|hr)\\b\\.?|\\s*(yearly|annually|monthly|daily|hourly|weekly|प्रति माह|महीना|सालाना))?';
 const PAY = new RegExp(
@@ -49,18 +45,6 @@ const PERIODS: [RegExp, PayInterval][] = [
 const timesOf = (unit: string | undefined) =>
   TIMES.find(([pattern]) => unit && pattern.test(unit))?.[1] ?? 1;
 
-const IS_CODE = new RegExp(`^(?:${CODES})$`, 'i');
-function currencyOf(sign: string | undefined): string {
-  if (!sign) return 'INR';
-  if (IS_CODE.test(sign)) return sign.toUpperCase();
-  const dollars = /^([a-z]+)\$$/i.exec(sign)?.[1]?.toLowerCase();
-  if (dollars && DOLLARS[dollars]) return DOLLARS[dollars];
-  if (/\$|usd/i.test(sign)) return 'USD';
-  if (/€|eur/i.test(sign)) return 'EUR';
-  if (/£|gbp/i.test(sign)) return 'GBP';
-  return 'INR';
-}
-
 function payOf(match: RegExpMatchArray, before: string, isTyped: boolean): FeedPay | null {
   const [, lead, signA, first, unitA, signB, second, unitB, per, perWord] = match;
   const sign = signA ?? signB;
@@ -70,7 +54,7 @@ function payOf(match: RegExpMatchArray, before: string, isTyped: boolean): FeedP
   if (!sign && !unit && !(isTyped && period && Number(first?.replace(/,/g, '')) >= 1000))
     return null;
   // "CAD 2020" is a program and a year; as pay it has a period.
-  if (sign && IS_CODE.test(sign) && !isTyped && (sign !== sign.toUpperCase() || !period))
+  if (sign && isOtherCode(sign) && !isTyped && (sign !== sign.toUpperCase() || !period))
     return null;
   if (!sign && /^(l|k|cr)$/i.test(unit ?? '') && !period) return null;
   const amount = (text: string | undefined, own: string | undefined) =>
@@ -108,7 +92,7 @@ export const readPay = (text: string): FeedPay | null => {
   return paysIn(turned, true)[0]?.pay ?? null;
 };
 const CODE_AFTER = new RegExp(
-  `(\\d[\\d,.]*\\s*(?:k\\b)?)\\s*\\b(${CODES}|usd|eur|gbp|inr)\\b`,
+  `(\\d[\\d,.]*\\s*(?:k\\b)?)\\s*\\b(${OTHER_CODES}|usd|eur|gbp|inr)\\b`,
   'gi',
 );
 

@@ -61,3 +61,9 @@
     min-width: 88px;
   }
 }
+
+.currencies {
+  padding: 12px var(--pad) 16px;
+  font: var(--t-meta);
+  color: var(--mute);
+}

@@ -4,6 +4,7 @@ import type { OfferTerms } from './types';
 
 const YEAR: OfferTerms = {
   engagement: 'full_time',
+  currency: 'INR',
   fixedYearly: 4_800_000,
   variableYearly: 600_000,
   joiningBonus: 200_000,

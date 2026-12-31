@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { HOME_CURRENCY } from '@/lib/currencies';
 import { Badge, Card, CardHeader, Icon, Popover, type BadgeTone } from '@/components/ui';
 import { formatDay } from '@/modules/matching/format';
 import type { AgainstGoal, AgainstRange, OfferHelp } from '../types';
@@ -88,7 +89,8 @@ export function CompareCard({ help }: { help: OfferHelp }) {
 export function askSetup(help: OfferHelp): AskSetup | null {
   const { offer, counter } = help;
   const offered = offer.engagement === 'full_time' ? offer.fixedYearly : offer.rate;
-  if (offered === null) return null;
+  // The bar and its message count in rupees.
+  if (offered === null || offer.currency !== HOME_CURRENCY) return null;
   return {
     offerId: offer.id,
     asksFor: offer.engagement === 'full_time' ? 'year' : 'rate',

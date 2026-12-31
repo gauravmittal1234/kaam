@@ -1,5 +1,6 @@
 import { isDay } from '@/lib/india-time';
-import { shortRupees } from '@/lib/rupees';
+import { currenciesIn, HOME_CURRENCY } from '@/lib/currencies';
+import { moneyInWords } from '@/lib/rupees';
 
 /**
  * What can be read, for certain, out of an offer somebody pastes. A figure counts only beside its
@@ -17,9 +18,11 @@ export interface LetterFacts {
   ctcYearly?: number;
   startDate?: string;
   answerBy?: string;
+  /** Another currency than rupees, named beside a figure. */
+  currency?: string;
   unclear?: LetterFact[];
 }
-export type LetterFact = Exclude<keyof LetterFacts, 'unclear'>;
+export type LetterFact = Exclude<keyof LetterFacts, 'unclear' | 'currency'>;
 
 type Pay = 'fixedYearly' | 'variableYearly' | 'joiningBonus' | 'ctcYearly';
 const LABELS: Record<Pay, string> = {
@@ -199,7 +202,16 @@ export function readLetter(text: string, today: string): LetterFacts {
     if (values.size === 1) facts[fact] = [...values][0];
     else unclear.push(fact);
   }
-  return { ...facts, ...(unclear.length > 0 ? { unclear } : {}) };
+  const currencies = currenciesIn(text);
+  // Figures in two currencies: which is which is theirs to say.
+  if (currencies.length > 1) for (const pay of PAYS) delete facts[pay];
+  const [currency] = currencies;
+  const isAbroad = currencies.length === 1 && currency !== HOME_CURRENCY;
+  return {
+    ...facts,
+    ...(isAbroad ? { currency } : {}),
+    ...(unclear.length > 0 ? { unclear } : {}),
+  };
 }
 
 const NAMES: Record<LetterFact, string> = {
@@ -215,7 +227,7 @@ const NAMES: Record<LetterFact, string> = {
 
 /** What to say about it: what was filled in, what was not and why, and what is still to ask. */
 export function sayLetter(facts: LetterFacts, filled: LetterFact[]): string[] {
-  const { ctcYearly, fixedYearly, unclear = [] } = facts;
+  const { ctcYearly, fixedYearly, currency, unclear = [] } = facts;
   const names = (list: LetterFact[]) =>
     list
       .map((fact) => NAMES[fact])
@@ -226,7 +238,7 @@ export function sayLetter(facts: LetterFacts, filled: LetterFact[]): string[] {
       ? `Filled in ${names(filled)}. Check ${filled.length > 1 ? 'them' : 'it'} below.`
       : null,
     ctcYearly && !fixedYearly
-      ? `The CTC is ${shortRupees(ctcYearly)}, and the text does not say how much of it is fixed. How does it split into fixed and variable?`
+      ? `The CTC is ${moneyInWords({ min: ctcYearly, max: ctcYearly, currency })}, and the text does not say how much of it is fixed. How does it split into fixed and variable?`
       : null,
     unclear.length > 0
       ? `The text gives more than one answer for ${names(unclear)}, so that is left to you.`

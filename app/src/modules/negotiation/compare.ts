@@ -23,7 +23,8 @@ export const payForOffer = (offer: OwnOffer, pay: PayView): PayView =>
  */
 export function postedTimes(offer: OwnOffer, pay: PayView | null): 1 | 12 | null {
   const posted = pay?.posted;
-  if (!posted || posted.currency !== 'INR' || !isSameWork(offer, pay)) return null;
+  if (!posted || posted.currency !== 'INR' || offer.currency !== 'INR' || !isSameWork(offer, pay))
+    return null;
   if (offer.engagement === 'full_time') {
     return posted.interval === 'year' ? 1 : posted.interval === 'month' ? 12 : null;
   }

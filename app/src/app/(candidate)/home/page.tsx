@@ -5,7 +5,6 @@ import { ButtonLink, Card, EmptyState, Stack } from '@/components/ui';
 import phone from '@/components/ui/phone.module.css';
 import { requirePageUser } from '@/lib/auth';
 import { indiaDate, writeMoment } from '@/lib/india-time';
-import { shortRupees } from '@/lib/rupees';
 import { shownName } from '@/lib/shown-name';
 import { getCompanyLogos } from '@/modules/companies';
 import { getFunnelView } from '@/modules/funnel';
@@ -27,7 +26,7 @@ import {
 import { countSteps, isDraft, listNextSteps, quietLine, type NextStep } from '@/modules/next-steps';
 import { StateWords, TodayList, type Move } from '@/modules/next-steps/components';
 import { MOVES_SHOWN } from '@/modules/next-steps/shown';
-import { listOwnOffers, type OwnOffer } from '@/modules/offers';
+import { listOwnOffers, offerMoney, type OwnOffer } from '@/modules/offers';
 import { breakdownOf } from '@/modules/offers/types';
 import { listTracker, mailState, type TrackerItem } from '@/modules/outreach';
 import { isPitchDraftingOn, listPitches } from '@/modules/pitch';
@@ -362,7 +361,7 @@ function figureOf(step: NextStep, offers: OwnOffer[]): string | null {
   const total = offer ? breakdownOf(offer).total : null;
   if (!offer || !total) return null;
   const what = offer.engagement === 'full_time' ? 'first year on paper' : total.label.toLowerCase();
-  return `${shortRupees(total.amount)}, ${what}`;
+  return `${offerMoney(offer, total.amount)}, ${what}`;
 }
 
 function prepareMove(

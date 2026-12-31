@@ -1,3 +1,4 @@
+import { currencyName, HOME_CURRENCY, PAY_CURRENCIES } from '@/lib/currencies';
 import { TERM_LABEL, WORK_TERMS, type WorkTerm } from '@/lib/engagement';
 import { writeMoney } from '@/lib/rupees';
 
@@ -41,9 +42,6 @@ const FLOORS: Record<string, readonly number[]> = {
   AED: [60, 120, 180, 240, 360, 500],
   PLN: [60, 100, 150, 200, 300],
 };
-/** The currency of a person who has not chosen another. */
-export const HOME_CURRENCY = 'INR';
-export const PAY_CURRENCIES = Object.keys(FLOORS);
 export const floorsIn = (currency: string): readonly number[] => FLOORS[currency] ?? [];
 export const unitOf = (currency: string): number => (currency === 'INR' ? 100_000 : 1000);
 /** "₹10 lakh", "US$100k". */
@@ -51,22 +49,7 @@ export const floorText = (currency: string, floor: number): string => {
   const amount = floor * unitOf(currency);
   return writeMoney({ min: amount, max: amount, currency }).text;
 };
-const CURRENCY_NAME: Record<string, string> = {
-  INR: 'Indian rupees',
-  USD: 'US dollars',
-  EUR: 'Euros',
-  GBP: 'British pounds',
-  CAD: 'Canadian dollars',
-  AUD: 'Australian dollars',
-  SGD: 'Singapore dollars',
-  AED: 'UAE dirhams',
-  PLN: 'Polish zloty',
-  RON: 'Romanian lei',
-  NOK: 'Norwegian kroner',
-  SEK: 'Swedish kronor',
-  HUF: 'Hungarian forints',
-};
-export const currencyName = (code: string): string => CURRENCY_NAME[code] ?? code;
+export { currencyName, HOME_CURRENCY, PAY_CURRENCIES };
 export const POSTED_DAYS = [1, 3, 7, 14, 30] as const;
 export const JOB_SORTS = ['best', 'newest', 'pay'] as const;
 export type JobSort = (typeof JOB_SORTS)[number];

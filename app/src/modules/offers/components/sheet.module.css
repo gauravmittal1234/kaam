@@ -279,3 +279,30 @@
 .paste[data-alone] textarea {
   min-height: 176px;
 }
+
+/* One of a short row: the kind of work, the currency. */
+.row p {
+  margin-bottom: 8px;
+  font: var(--t-label);
+}
+.row > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.row button {
+  min-width: 44px;
+  min-height: 40px;
+  padding: 0 14px;
+  border: 1px solid var(--control);
+  border-radius: var(--r-full);
+  font: var(--t-label);
+}
+.row button:hover {
+  background: var(--tint);
+}
+.row button[aria-pressed='true'] {
+  border-color: var(--ind);
+  background: var(--ind-soft);
+  color: var(--ind-press);
+}

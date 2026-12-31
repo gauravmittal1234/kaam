@@ -151,6 +151,7 @@ const toOffer = (row: OfferRow, now: Date): Offer => ({
   companyName: row.companyName,
   roleTitle: row.roleTitle,
   engagement: row.engagement,
+  currency: row.currency,
   fixedYearly: row.fixedYearly,
   variableYearly: row.variableYearly,
   joiningBonus: row.joiningBonus,

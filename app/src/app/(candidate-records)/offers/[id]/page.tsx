@@ -15,7 +15,6 @@ import {
 import { requirePageUser } from '@/lib/auth';
 import { listCurrentApplications } from '@/modules/outreach';
 import { writeDay } from '@/lib/india-time';
-import { shortRupees } from '@/lib/rupees';
 import { getCompanyLogos } from '@/modules/companies';
 import { getOfferHelp } from '@/modules/negotiation';
 import {
@@ -26,7 +25,7 @@ import {
   CompareCard,
   SentCounter,
 } from '@/modules/negotiation/components';
-import { listOwnOffers } from '@/modules/offers';
+import { listOwnOffers, offerMoney } from '@/modules/offers';
 import {
   AddOutsideOffer,
   AnswerOffer,
@@ -105,7 +104,7 @@ export default async function OfferPage({ params }: { params: Promise<{ id: stri
         <div className={styles.total}>
           {total ? (
             <>
-              <p data-testid="offer-total">{shortRupees(total.amount)}</p>
+              <p data-testid="offer-total">{offerMoney(offer, total.amount)}</p>
               <span>{total.label}, before tax</span>
             </>
           ) : (
