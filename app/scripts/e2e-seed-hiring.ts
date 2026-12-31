@@ -84,6 +84,8 @@ async function main(): Promise<void> {
       note: 'We are rebuilding our ledger, and you have done payments before.',
     });
     await answerInvitation(invited, invitationId, 'yes');
+    // Not to be found by the teams of other tests.
+    await setFinding(invited, false);
     process.stdout.write(
       `${JSON.stringify({ email: user.email, colleague: colleague.user.email, companyId, roleId, applications, invitationId })}\n`,
     );

@@ -28,7 +28,8 @@ test('a role abroad is posted with its places and its own currency, and offered 
   await look(page, 'role-place');
   await page.getByRole('option', { name: 'Dubai, United Arab Emirates' }).click();
   await expect(place).toHaveValue('Dubai, United Arab Emirates');
-  await expect(form.getByLabel('Currency')).toHaveValue('AED');
+  // The code alone with room, the whole name on a phone.
+  await expect(form.getByLabel('Currency')).toHaveValue(/AED/);
   await form.getByRole('button', { name: 'Add another place' }).click();
   await form.getByLabel('Place 2').fill('Abu Dhabi');
   await look(page, 'role-places');

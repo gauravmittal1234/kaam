@@ -165,7 +165,7 @@ test('the company is put right, and says when that means a new review', async ({
   await expect(page.getByText('Reviewed by Rolish').first()).toBeVisible();
 
   await edit.click();
-  await form.getByLabel('Company name').fill('Another Quayside');
+  await form.getByLabel('Company name').fill(`Another ${desk.email.split('@')[0]}`);
   await expect(form).toContainText('Rolish checks a new name or website first');
   await look(page, 'company-edit');
   await form.getByRole('button', { name: 'Save' }).click();

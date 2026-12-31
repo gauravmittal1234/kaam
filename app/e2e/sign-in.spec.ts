@@ -30,9 +30,10 @@ test('a candidate signs in with an emailed code, lands on home and signs out', a
   const session = cookies.find((cookie) => cookie.name === 'rolish_session');
   expect(session).toMatchObject({ httpOnly: true, sameSite: 'Lax' });
 
-  // A candidate cannot open the hiring side.
+  // A candidate cannot open the hiring side, and is told why.
   await page.goto('/hiring');
-  await expect(page).toHaveURL(/\/home$/);
+  await expect(page).toHaveURL(/\/home\?side=other$/);
+  await expect(page.getByTestId('other-side')).toBeVisible();
 
   await page.getByRole('button', { name: 'Your menu' }).click();
   await page.getByRole('button', { name: 'Sign out' }).click();
