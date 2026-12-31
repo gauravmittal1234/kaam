@@ -25,9 +25,10 @@ import {
   saveProfile,
   type OwnPay,
 } from '@/modules/profile';
-import { indiaCityOf, listPostingTexts } from '@/modules/roles';
+import { listPostingTexts, tidyPlaces } from '@/modules/roles';
 import { isChanged, type Asked } from './address';
 import { withAsked } from './asked';
+import { isAbroad, placesAbroadIn, placesTest, placeTest } from './places';
 import {
   gainOf,
   isAtLevel,
@@ -159,7 +160,9 @@ async function workOut(userId: number, asked: Asked, now: Date): Promise<Market>
     getOwnPay(userId),
     getCatalogue(now),
   ]);
-  const near = catalogue.open.filter(isNear);
+  // Jobs abroad count for whoever asks for a place there, and for nobody else.
+  const isWanted = placesTest([...own.locations, ...(asked.cities ?? [])].filter(isAbroad));
+  const near = catalogue.open.filter((job) => isNear(job) || isWanted(job));
   const titles = commonTitles(near);
   const cityCounts = new Map<string, number>();
   for (const job of near)
@@ -174,7 +177,7 @@ async function workOut(userId: number, asked: Asked, now: Date): Promise<Market>
         locations: cities.slice(0, 1),
         isOpenToRemote: true,
       }
-    : { ...own, locations: own.locations.map((place) => indiaCityOf(place) ?? place) };
+    : { ...own, locations: tidyPlaces(own.locations) };
   const preferences = withAsked(base, asked);
   const kindsOf = (roles: string[]) => new Set(roles.flatMap((title) => roleFamilyOf(title) ?? []));
   const families = kindsOf(preferences.roleTitles);
@@ -193,7 +196,10 @@ async function workOut(userId: number, asked: Asked, now: Date): Promise<Market>
 
   const wanted = named(near, [...new Set([...preferences.roleTitles, ...base.roleTitles])]);
   const shownCities = [
-    ...new Set([...preferences.locations, ...countCities(wanted)].filter((c) => cityCounts.has(c))),
+    ...new Set([
+      ...preferences.locations.filter((place) => near.some(placeTest(place))),
+      ...countCities(wanted),
+    ]),
   ].slice(0, CITIES - 1);
   // Pay and place are told without the text. It is read only where a score is shown.
   const isShown = mayBeIn({
@@ -318,7 +324,7 @@ async function workOut(userId: number, asked: Asked, now: Date): Promise<Market>
     ownYears,
     offered: {
       roles: [...new Set([...own.roleTitles, ...titles])].slice(0, 200),
-      cities,
+      cities: [...cities, ...placesAbroadIn(catalogue.open)],
     },
     kinds: [...families].map((family) => (FAMILY_LABEL[family] ?? family).toLowerCase()),
     fits: fits.length,
@@ -380,12 +386,12 @@ function mayBeIn({
   locations,
   isOpenToRemote,
 }: Pick<Wishes['preferences'], 'locations' | 'isOpenToRemote'>): (job: CatalogueJob) => boolean {
-  const places = new Set(locations.map((place) => (indiaCityOf(place) ?? place).toLowerCase()));
+  const isThere = placesTest(locations);
   return (job) =>
     (job.remote !== null && isOpenToRemote) ||
-    (job.cities.length === 0
-      ? job.isInIndia && job.remote !== 'india'
-      : job.cities.some((city) => places.has(city.toLowerCase())));
+    isThere(job) ||
+    // No city is named: matching does not call it outside.
+    (job.cities.length === 0 && job.isInIndia && job.remote !== 'india');
 }
 
 /** A job as matching reads it, from the list of all jobs: without what only its text says. */
@@ -401,6 +407,7 @@ const unread = (job: CatalogueJob): Posting => ({
     pay: job.pay as Posting['role']['pay'],
     indiaCities: job.cities,
     isInIndia: job.isInIndia,
+    placesAbroad: job.isInIndia ? undefined : job.places,
     isRemoteIndia: job.remote === 'india',
     isRemoteUnclear: job.remote === 'unclear',
   },

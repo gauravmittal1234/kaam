@@ -74,6 +74,29 @@ describe('counted from postings', () => {
   afterEach(() => resetPorts());
   afterAll(() => closeDb());
 
+  it('keeps places abroad, counts the jobs there, and offers them', async () => {
+    await open('Product Manager', 'SQL.', { abroad: 'London, UK' });
+    await open('Product Manager', 'SQL.', { abroad: 'SG - Singapore' });
+    await open('Product Manager', 'SQL.');
+    // Nobody asked for them: they count for nothing, and can be picked.
+    const mine = await market();
+    expect(mine.fits).toBe(1);
+    expect(mine.offered.cities).toEqual(expect.arrayContaining(['London', 'Singapore']));
+
+    await savePreferences(asha, { ...PREFERENCES, locations: ['Bengaluru', 'London'] });
+    const wide = await market();
+    expect(wide.cities).toEqual(['Bengaluru', 'London']);
+    expect(wide.fits).toBe(2);
+    expect(wide.cityMarkets.find((each) => each.city === 'London')).toMatchObject({
+      fits: 1,
+      isChosen: true,
+    });
+    // The address holds them when something else is changed.
+    const asked = readAsked({ city: ['London, UK', 'singapore', 'Atlantis'], remote: 'no' });
+    expect(asked.cities).toEqual(['London', 'Singapore']);
+    expect((await market(asked)).fits).toBe(2);
+  });
+
   it('says what one more skill would open, as the matching rules score it', async () => {
     const id = await open('Senior Product Manager', 'SQL, Roadmapping, Jira and Figma.');
     await open('Product Manager', 'SQL, Roadmapping, Jira and Excel.');

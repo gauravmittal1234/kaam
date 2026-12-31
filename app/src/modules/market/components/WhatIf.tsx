@@ -122,8 +122,8 @@ export function WhatIf({
         ))}
         {shown.cities.length < MOST_CITIES ? (
           <Add
-            label="city"
-            field="A city in India"
+            label="place"
+            field="A city or a country"
             options={offered.cities.filter((city) => !shown.cities.includes(city))}
             onPick={(city) => cities([...shown.cities, city])}
           />

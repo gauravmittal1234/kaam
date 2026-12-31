@@ -1,4 +1,4 @@
-import { indiaCityOf } from '@/modules/roles';
+import { knownPlace } from '@/modules/roles';
 import type { Preferences } from '@/modules/profile';
 import { MOST_CITIES, MOST_ROLES, MOST_YEARS, type Asked } from './address';
 
@@ -19,7 +19,7 @@ export function readAsked(raw: Record<string, string | string[] | undefined>): A
     ),
   ].slice(0, MOST_ROLES);
   const cities = [
-    ...new Set(listOf(raw.city).flatMap((city) => indiaCityOf(city.slice(0, 80)) ?? [])),
+    ...new Set(listOf(raw.city).flatMap((city) => knownPlace(city.slice(0, 80))?.name ?? [])),
   ].slice(0, MOST_CITIES);
   const remote = listOf(raw.remote)[0];
   const years = Number(listOf(raw.years)[0] || NaN);

@@ -1,6 +1,6 @@
 import { ENGAGEMENT_LABEL, type Engagement, type WorkMode } from '@/lib/engagement';
 import { LEVEL_NAMES, levelOf, namesSkillUnkept, roleFamilyOf } from '@/modules/matching';
-import { indiaCityOf } from '@/modules/roles';
+import { knownPlace } from '@/modules/roles';
 import { familyName } from './card';
 import type { Fit, FitLine, PersonCard } from './types';
 
@@ -88,7 +88,7 @@ export function fitOf(card: PersonCard, role: AskingRole): Fit {
     );
   }
 
-  const city = indiaCityOf(role.location);
+  const city = knownPlace(role.location)?.name;
   if (role.workMode === 'remote') {
     add(
       'place',

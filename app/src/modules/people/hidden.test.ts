@@ -103,7 +103,7 @@ const PROFILE = {
   ].map((name) => ({ name })),
 } as unknown as ConfirmedProfile;
 const PREFERENCES = {
-  locations: ['Pune', 'Bengaluru', 'Atlantis'],
+  locations: ['Pune', 'Bengaluru', 'London', 'Atlantis'],
   isOpenToRemote: true,
   engagements: ['full_time'],
   noticePeriodDays: 30,
@@ -120,7 +120,7 @@ describe('the card a hiring team sees', () => {
       level: 3,
       years: 8,
       city: 'Bengaluru',
-      places: ['Pune'],
+      places: ['Pune', 'London'],
       isOpenToRemote: true,
       engagements: ['full_time'],
       noticeDays: null,
