@@ -98,9 +98,9 @@ test('the address before takes the account back with one press', async ({
   const dialog = page.getByRole('dialog', { name: 'Change your sign-in email' });
   await dialog.getByLabel('New email').fill(moved);
   await dialog.getByRole('button', { name: 'Send me a code' }).click();
-  await page
-    .getByRole('textbox', { name: 'Code' })
-    .fill(await readSignInCode(browser, baseURL!, moved));
+  const code = page.getByRole('textbox', { name: 'Code' });
+  await expect(code).toBeVisible();
+  await code.fill(await readSignInCode(browser, baseURL!, moved));
   await page.getByRole('button', { name: 'Change my email' }).click();
   await expect(page.locator('#email')).toContainText(moved);
 

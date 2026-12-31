@@ -33,7 +33,7 @@ export default async function NotMePage({ params }: PageProps<'/not-me/[token]'>
           button="This was not me"
           done={{
             title: 'Your account is safe',
-            body: 'Everybody else is out. We sent the next step to this email address.',
+            body: 'Everybody is signed out. We sent the next step to this email address.',
           }}
           dead={{
             title: 'This link does not work',
