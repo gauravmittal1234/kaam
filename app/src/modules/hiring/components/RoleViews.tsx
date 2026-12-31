@@ -282,7 +282,7 @@ const SAMPLE_ARRIVALS = new Map([
   [2, [0, 0, 1, 0, 1, 0, 0, 1, 0, 0, 0, 0, 0, 1]],
 ]);
 
-/** Everybody on every open role as one picture: how many stand at each stage, and who waits. */
+/** Everybody who applied to any role, as the list behind each count has them: how many stand at each stage, and who waits. */
 function Everyone({ roles }: { roles: CompanyRoleSummary[] }) {
   const sum = (stage: (typeof APPLICATION_STAGES)[number]) =>
     roles.reduce((total, role) => total + role.counts[stage], 0);
@@ -394,7 +394,7 @@ export function RolesView({
   return (
     <Stack>
       <PageHeader title="Roles" actions={<PostRole variant="primary" />} />
-      {isInReview ? <ReviewNote /> : <Everyone roles={open} />}
+      {isInReview ? <ReviewNote /> : <Everyone roles={roles} />}
       <div className={styles.parts} data-testid="roles-list">
         <RoleDrafts person={person} />
         {part(
