@@ -2,6 +2,8 @@ import type { Engagement, WorkMode } from '@/lib/engagement';
 import { and, eq, lt, ne, sql, type SQL } from 'drizzle-orm';
 import type { AnyPgColumn } from 'drizzle-orm/pg-core';
 import { getDb, type DbOrTx } from '@/lib/db';
+import { remember } from '@/lib/remember';
+import { abroadOf } from '@/modules/roles';
 import { companyIsReviewedSql, companyMayBeWrittenToSql } from '@/modules/companies';
 import { candidateMatchSummaries, roleMatches } from './schema';
 import {
@@ -400,6 +402,12 @@ export async function loadMatchList(
   return { items, total, page, pageCount, counts };
 }
 
+/** "London" for "London, United Kingdom", and what is not known as it was written. */
+const cityIn = remember((written: string) => {
+  const { cities } = abroadOf(written);
+  return cities.length === 1 ? cities[0]!.replace(/, [^,]+$/, '') : written;
+}, 5000);
+
 /** Roles as a list shows them. `rows` starts with LIVE and says which, in what order. */
 async function loadItems(reader: Reader, rows: SQL): Promise<MatchListItem[]> {
   const { score, isOutside } = COLUMNS[reader];
@@ -426,6 +434,7 @@ async function loadItems(reader: Reader, rows: SQL): Promise<MatchListItem[]> {
     pay_currency: string | null;
     pay_interval: string | null;
     cities: string[] | null;
+    is_in_india: boolean;
     is_remote_india: boolean | null;
     is_remote_unclear: boolean | null;
     saved_from: string | null;
@@ -437,11 +446,14 @@ async function loadItems(reader: Reader, rows: SQL): Promise<MatchListItem[]> {
            r.pay_min, r.pay_max, r.pay_currency, r.pay_interval,
            r.owner_user_id IS NOT NULL AS is_private,
            (SELECT p.work_mode FROM posted_roles p WHERE p.role_id = r.id) AS work_mode,
-           -- A job the candidate added may be anywhere: its places are shown as they were written.
+           -- One in India goes by its cities there; one abroad by its places as they were written.
            (SELECT array_agg(DISTINCT coalesce(l.india_city, l.name) ORDER BY coalesce(l.india_city, l.name))
               FROM role_locations l INNER JOIN roles g ON g.id = l.role_id
              WHERE ${GROUP} AND l.deleted_at IS NULL
-               AND (l.india_city IS NOT NULL OR g.owner_user_id IS NOT NULL)) AS cities,
+               AND (l.india_city IS NOT NULL OR g.owner_user_id IS NOT NULL OR NOT EXISTS (
+                 SELECT 1 FROM roles g WHERE ${GROUP} AND g.india_fit <> 'elsewhere'))) AS cities,
+           EXISTS (SELECT 1 FROM role_locations l INNER JOIN roles g ON g.id = l.role_id
+             WHERE ${GROUP} AND l.deleted_at IS NULL AND l.is_india) AS is_in_india,
            (SELECT bool_or(g.india_fit = 'remote_india') FROM roles g WHERE ${GROUP}) AS is_remote_india,
            (SELECT bool_or(g.india_fit = 'remote_unclear' OR (g.owner_user_id IS NOT NULL AND g.is_remote))
               FROM roles g WHERE ${GROUP}) AS is_remote_unclear,
@@ -458,7 +470,8 @@ async function loadItems(reader: Reader, rows: SQL): Promise<MatchListItem[]> {
     isAddedByYou: row.is_private,
     savedFrom: reader === 'own' ? row.saved_from : null,
     unreviewedDomain: row.is_company_reviewed ? null : row.company_domain,
-    cities: row.cities ?? [],
+    cities: [...new Set((row.cities ?? []).map(cityIn))],
+    isInIndia: row.is_in_india,
     remote: row.is_remote_india ? 'india' : row.is_remote_unclear ? 'unclear' : null,
     engagement: row.engagement,
     contractMonths: row.contract_months,

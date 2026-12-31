@@ -122,8 +122,9 @@ export interface MatchListItem {
   savedFrom: string | null;
   /** Its checked domain, when it has one and is not reviewed. */
   unreviewedDomain: string | null;
-  /** Indian cities across the role's postings, in fixed spellings. */
+  /** Its cities, in fixed spellings where they are known. Of a job in India only those there. */
   cities: string[];
+  isInIndia: boolean;
   /** 'india': remote within India. 'unclear': remote, countries not stated. */
   remote: 'india' | 'unclear' | null;
   /** Null: the posting does not say. */

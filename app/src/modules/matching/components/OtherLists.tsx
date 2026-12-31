@@ -101,7 +101,7 @@ export function ComparedJobs({
                   </div>
                   <div>
                     <dt>Place</dt>
-                    <dd>{whereText(item.cities, item.remote)}</dd>
+                    <dd>{whereText(item.cities, item.remote, item.isInIndia)}</dd>
                   </div>
                   <div>
                     <dt>Kind of work</dt>

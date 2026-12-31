@@ -397,7 +397,7 @@ export const TOOLS: Tool[] = [
         role_id: item.roleId,
         title: line(item.title),
         ...named(item),
-        where: whereText(item.cities, item.remote),
+        where: whereText(item.cities, item.remote, item.isInIndia),
         kind_of_work: workText(item) || null,
         posted_at: time(item.postedAt),
         match_score: item.score,
