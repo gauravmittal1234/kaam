@@ -50,6 +50,9 @@ async function main(): Promise<void> {
       `lead@${word}.example`,
       { companyName: `Quayside ${word} (fictional)`, fullName: 'Meera Example' },
     );
+    const colleague = await addVerifiedHiringUser(`mate${word}`, `mate@${word}.example`, {
+      fullName: 'Ravi Example',
+    });
     captureNotices();
     await markCompanyReviewed(companyId, true);
     const { roleId } = await postRole(actor, {
@@ -82,7 +85,7 @@ async function main(): Promise<void> {
     });
     await answerInvitation(invited, invitationId, 'yes');
     process.stdout.write(
-      `${JSON.stringify({ email: user.email, companyId, roleId, applications, invitationId })}\n`,
+      `${JSON.stringify({ email: user.email, colleague: colleague.user.email, companyId, roleId, applications, invitationId })}\n`,
     );
   } finally {
     await closeDb();

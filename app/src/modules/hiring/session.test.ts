@@ -72,8 +72,8 @@ describe('the hiring guards, from a real session', () => {
 
   it('send a candidate to their own home', async () => {
     await signIn('candidate', null);
-    expect(await outcome(requireVerifiedHiringPage())).toBe('redirect /home');
-    expect(await outcome(getHiringPageActor())).toBe('redirect /home');
+    expect(await outcome(requireVerifiedHiringPage())).toBe('redirect /home?side=other');
+    expect(await outcome(getHiringPageActor())).toBe('redirect /home?side=other');
     expect(await outcome(requireVerifiedHiring())).toBe('forbidden');
   });
 

@@ -13,6 +13,7 @@
   padding: 4px;
   max-height: 272px;
   overflow-y: auto;
+  scroll-margin-block: 12px;
   border: 1px solid var(--line);
   border-radius: var(--r-lg);
   background: var(--surface);

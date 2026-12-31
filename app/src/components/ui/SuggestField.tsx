@@ -1,7 +1,9 @@
 'use client';
 
 import {
+  useEffect,
   useId,
+  useRef,
   useState,
   type ChangeEvent,
   type InputHTMLAttributes,
@@ -75,6 +77,11 @@ export function Suggest({
     (one) => one !== value,
   );
   const isShown = isOpen && found.length > 0;
+  const list = useRef<HTMLUListElement>(null);
+  // In a dialog that scrolls, the list would open under its lower edge.
+  useEffect(() => {
+    if (isShown) list.current?.scrollIntoView?.({ block: 'nearest' });
+  }, [isShown]);
 
   const choose = (one: string) => {
     onChange(one);
@@ -129,6 +136,7 @@ export function Suggest({
         onKeyDown,
       })}
       <ul
+        ref={list}
         id={`${id}list`}
         role="listbox"
         aria-label="Suggestions"

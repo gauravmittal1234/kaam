@@ -6,6 +6,8 @@ import { closeTour, readSignInCode, requestCode } from './helpers';
 /** A company of its own for each test, with people in every place this looks at. */
 export interface Desk {
   email: string;
+  /** Where the second person of the team signs in. */
+  colleague: string;
   companyId: number;
   roleId: number;
   applications: [number, number];
