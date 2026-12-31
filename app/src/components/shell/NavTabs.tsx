@@ -10,6 +10,8 @@ export interface NavLink {
   href: string;
   label: string;
   icon: IconName;
+  /** What else the search in the bar finds it by. */
+  words?: string;
   /** How many things in this section are waiting for the person. Shown when above zero. */
   badge?: number;
   /** What the number counts, for a screen reader: "new replies". */

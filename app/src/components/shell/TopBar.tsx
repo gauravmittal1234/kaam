@@ -62,7 +62,7 @@ export function TopBar({
         {user && links?.length ? (
           <QuickSearch
             places={[
-              ...links.map(({ href, label, icon }) => ({ href, label, icon })),
+              ...links.map(({ href, label, icon, words }) => ({ href, label, icon, words })),
               ...(menu?.flat() ?? []).map(({ href, label, icon, words }) => ({
                 href,
                 label,

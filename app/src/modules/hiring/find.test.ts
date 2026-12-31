@@ -65,9 +65,27 @@ describe('the hiring search', () => {
     expect(roles.every((role) => /product man/i.test(role.title))).toBe(true);
   });
 
+  it('finds a role by its place, and says which', async () => {
+    await getPool().query(`UPDATE role_locations SET name = 'Dubai, United Arab Emirates'
+      WHERE role_id = (SELECT role_id FROM applications LIMIT 1)`);
+    const { roles } = await find('dubai');
+    expect(roles.map(({ place }) => place)).toEqual(['Dubai, United Arab Emirates']);
+    // Its title and its place together, and no place where the title alone says it.
+    expect((await find('product dub')).roles).toHaveLength(1);
+    expect((await find('product')).roles.every(({ place }) => place === null)).toBe(true);
+  });
+
+  it('finds a colleague by name, without an address, and not the person themself', async () => {
+    expect((await find('ravi')).colleagues).toEqual([
+      { name: expect.stringMatching(/^Ravi/), jobTitle: expect.anything() },
+    ]);
+    expect((await find('priya')).colleagues).toEqual([]);
+  });
+
   it('never finds another company’s applicants or roles', async () => {
-    expect(await find('asha', world.zed)).toEqual({ applicants: [], roles: [] });
-    expect(await find('product', world.zed)).toEqual({ applicants: [], roles: [] });
+    expect(await find('asha', world.zed)).toEqual({ applicants: [], roles: [], colleagues: [] });
+    expect(await find('product', world.zed)).toEqual({ applicants: [], roles: [], colleagues: [] });
+    expect((await find('priya', world.zed)).colleagues).toEqual([]);
   });
 
   it('never finds a job a candidate added for themself', async () => {

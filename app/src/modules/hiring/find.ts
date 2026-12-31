@@ -1,12 +1,13 @@
 import type { HiringActor } from './access';
 import { findApplicantsByWords } from './application-queries';
 import { backgroundOf, backgroundParts } from './background';
-import { findRolesByTitle } from './role-queries';
+import { loadTeam } from './queries';
+import { findRoles } from './role-queries';
 import { mayReadApplicants } from './standing';
 
 /**
  * What the search in the bar finds for a hiring team: their own applicants by name or by the job they
- * hold, then their own roles by title. Only the company of the caller is ever asked, and applicants only while
+ * hold, their own roles by title or place, and their colleagues. Only the company of the caller is ever asked, and applicants only while
  * that company may read them.
  */
 
@@ -20,7 +21,9 @@ const SHORTEST = 2;
 export interface Found {
   /** `job`: what they do and where, when that is how they were found. */
   applicants: { applicationId: number; name: string; roleTitle: string; job: string | null }[];
-  roles: { roleId: number; title: string; isOpen: boolean }[];
+  /** `place`: where it is, when that is how it was found. */
+  roles: { roleId: number; title: string; isOpen: boolean; place: string | null }[];
+  colleagues: { name: string; jobTitle: string | null }[];
 }
 
 /** Every typed word has to begin a word of the name, so “sam” finds Sample and not Hansamu. */
@@ -48,10 +51,19 @@ async function findApplicants(companyId: number, words: string[]): Promise<Found
 
 export async function findForCompany(actor: HiringActor, typed: string): Promise<Found> {
   const words = partsOf(typed);
-  if (words.join('').length < SHORTEST) return { applicants: [], roles: [] };
-  const [applicants, roles] = await Promise.all([
+  if (words.join('').length < SHORTEST) return { applicants: [], roles: [], colleagues: [] };
+  const [applicants, roles, team] = await Promise.all([
     mayReadApplicants(actor).then((may) => (may ? findApplicants(actor.companyId, words) : [])),
-    findRolesByTitle(actor.companyId, words, SHOWN),
+    findRoles(actor.companyId, words, SHOWN),
+    loadTeam(actor.companyId),
   ]);
-  return { applicants, roles };
+  return {
+    applicants,
+    roles,
+    colleagues: team
+      .filter(({ userId, name }) => userId !== actor.userId && name)
+      .filter(({ name }) => words.every((word) => hasWord(name ?? '', word)))
+      .slice(0, SHOWN)
+      .map(({ name, jobTitle }) => ({ name: name ?? '', jobTitle: jobTitle || null })),
+  };
 }

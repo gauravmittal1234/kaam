@@ -6,6 +6,7 @@ import { getConfig } from '@/lib/config';
 import { getTour, hiringFactsOf, listTips, tourHref } from '@/modules/guide';
 import { TourHost } from '@/modules/guide/components';
 import { countHiringWaiting, getHiringPageActor } from '@/modules/hiring';
+import { countInvitedUnread } from '@/modules/people';
 import { arePlansOn, getUpgrade } from '@/modules/plans';
 import { Shell } from './Shell';
 import { HELP_WORDS } from './find-places';
@@ -16,10 +17,14 @@ import { UpgradeBar } from './UpgradeBar';
 export async function HiringFrame({ children }: { children: ReactNode }) {
   const { user, actor, isOnHold } = await getHiringPageActor();
   // Nothing waits for someone who cannot act yet, or while the company is on hold.
-  const [[waiting, tips], tour, upgrade, isClosed] = await Promise.all([
+  const [[waiting, invited, tips], tour, upgrade, isClosed] = await Promise.all([
     actor && !isOnHold
-      ? Promise.all([countHiringWaiting(actor), listTips(user, hiringFactsOf(actor))])
-      : ([null, []] satisfies [null, never[]]),
+      ? Promise.all([
+          countHiringWaiting(actor),
+          countInvitedUnread(actor),
+          listTips(user, hiringFactsOf(actor)),
+        ])
+      : ([null, 0, []] satisfies [null, 0, never[]]),
     // There is nothing to show around in while the company is on hold.
     isOnHold ? null : getTour(user, { facts: hiringFactsOf(actor) }),
     actor && !isOnHold ? getUpgrade({ companyId: actor.companyId }) : null,
@@ -33,21 +38,28 @@ export async function HiringFrame({ children }: { children: ReactNode }) {
         homeHref="/hiring"
         links={[
           { href: '/hiring', label: 'Home', icon: 'home', exact: true },
-          { href: '/hiring/roles', label: 'Roles', icon: 'briefcase' },
+          { href: '/hiring/roles', label: 'Roles', icon: 'briefcase', words: 'jobs post vacancy' },
           {
             href: '/hiring/applicants',
             label: 'Applicants',
             icon: 'people',
             also: ['/hiring/applications'],
             badge: waiting?.applicants,
+            words: 'candidates interviews notes scores offers board compare who applied',
             badgeLabel: 'waiting for you',
           },
-          { href: '/hiring/people', label: 'Find people', icon: 'search' },
+          {
+            href: '/hiring/people',
+            label: 'Find people',
+            icon: 'search',
+            words: 'candidates invite invitations invited search',
+          },
           {
             href: '/hiring/messages',
             label: 'Messages',
             icon: 'chat',
-            badge: waiting?.messages,
+            badge: waiting ? waiting.messages + invited : undefined,
+            words: 'chat conversation reply',
             badgeLabel: 'unread conversations',
           },
         ]}
@@ -66,13 +78,21 @@ export async function HiringFrame({ children }: { children: ReactNode }) {
               words: 'invite colleague settings',
             },
             ...(arePlansOn() && actor && !isOnHold
-              ? [{ href: '/hiring/plans', label: 'Plans and passes', icon: 'rupee' as const }]
+              ? [
+                  {
+                    href: '/hiring/plans',
+                    label: 'Plans and passes',
+                    icon: 'rupee' as const,
+                    words: 'invoice receipt bill payment refund upgrade price',
+                  },
+                ]
               : []),
             {
               href: '/hiring/account',
               label: 'Account',
               icon: 'gear',
-              words: 'settings your name job title email sign out leave delete',
+              words:
+                'settings notifications emails your name job title email sign out leave delete',
             },
             // The tour starts from its page.
             { href: '/hiring/how-it-works', label: 'Help', icon: 'info', words: HELP_WORDS },

@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, inArray, isNull, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, inArray, isNull, or, sql } from 'drizzle-orm';
 import { getDb, type DbOrTx } from '@/lib/db';
 import { companies, roleLocations, roles } from '@/lib/db/schema';
 import { COMPANY_IS_REVIEWED } from '@/modules/companies';
@@ -201,17 +201,31 @@ export async function loadCompanyRoleRows(companyId: number, roleId?: number) {
 }
 
 /** Roles of one company whose title has a word starting with each of these, open ones first. */
-export async function findRolesByTitle(companyId: number, words: string[], limit: number) {
+/** Every word in the title or in one of its places. */
+export async function findRoles(companyId: number, words: string[], limit: number) {
   const isOpen = sql<boolean>`${roles.closedAt} IS NULL`;
   return getDb()
-    .select({ roleId: roles.id, title: roles.title, isOpen })
+    .select({
+      roleId: roles.id,
+      title: roles.title,
+      isOpen,
+      place: sql<string | null>`(SELECT l.name FROM role_locations l
+        WHERE l.role_id = "roles"."id" AND ${or(...words.map((word) => hasWordStarting(sql`l.name`, word)))}
+        ORDER BY l.id LIMIT 1)`,
+    })
     .from(roles)
     .where(
       and(
         eq(roles.companyId, companyId),
         // A job a candidate added is theirs alone.
         isNull(roles.ownerUserId),
-        ...words.map((word) => hasWordStarting(roles.title, word)),
+        ...words.map((word) =>
+          or(
+            hasWordStarting(roles.title, word),
+            sql`EXISTS (SELECT 1 FROM role_locations l WHERE l.role_id = "roles"."id"
+              AND ${hasWordStarting(sql`l.name`, word)})`,
+          ),
+        ),
       ),
     )
     .orderBy(

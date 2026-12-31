@@ -7,7 +7,7 @@ export function hasWordStartingInText(column: AnyColumn, typed: string): SQL {
 }
 
 /** A word of this text starts with what was typed, whatever its case. Wildcards are plain text. */
-export function hasWordStarting(column: AnyColumn, typed: string): SQL {
+export function hasWordStarting(column: AnyColumn | SQL, typed: string): SQL {
   const literal = typed.replace(/[\\%_]/g, (char) => `\\${char}`);
   return sql`(' ' || ${column}) ILIKE ${`% ${literal}%`} ESCAPE '\\'`;
 }

@@ -30,6 +30,7 @@ import {
 } from '@/modules/hiring';
 import type { FoundItem } from '@/components/shell/find-places';
 import type { ActionResult } from './as-candidate';
+import { findInvited } from '@/modules/people';
 import { joinFromPitch } from '@/modules/growth';
 import { asHiringUser, asVerifiedHiring } from './as-hiring';
 
@@ -193,7 +194,10 @@ export async function findInHiringAction(
 ): Promise<ActionResult<{ found: FoundItem[] }>> {
   return asVerifiedHiring('hiring.find_failed', async (actor) => {
     const words = parse(z.string().max(100), typed, 'Type a name.');
-    const { applicants, roles } = await findForCompany(actor, words);
+    const [{ applicants, roles, colleagues }, invited] = await Promise.all([
+      findForCompany(actor, words),
+      findInvited(actor, words),
+    ]);
     return {
       found: [
         ...applicants.map((item) => ({
@@ -205,8 +209,20 @@ export async function findInHiringAction(
         ...roles.map((role) => ({
           href: `/hiring/roles/${role.roleId}`,
           label: role.title,
-          hint: role.isOpen ? 'Role' : 'Closed role',
+          hint: `${role.isOpen ? 'Role' : 'Closed role'}${role.place ? `, ${role.place}` : ''}`,
           icon: 'briefcase' as const,
+        })),
+        ...invited.map((item) => ({
+          href: `/hiring/people/invitations?open=${item.invitationId}`,
+          label: item.name,
+          hint: `Invited for ${item.roleTitle}`,
+          icon: 'user' as const,
+        })),
+        ...colleagues.map((item) => ({
+          href: '/hiring/team',
+          label: item.name,
+          hint: item.jobTitle ? `Your team, ${item.jobTitle}` : 'Your team',
+          icon: 'people' as const,
         })),
       ],
     };
