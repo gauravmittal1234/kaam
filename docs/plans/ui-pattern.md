@@ -59,11 +59,17 @@ on a wide screen, and never a layout of your own.
   set is filled and says what is set: "Pune +2", "Last 7 days".
 - A pill opens a panel with ticks or one choice, how many each finds, "Reset" and "Show 149 jobs".
   Choices count at once and apply on that button. Escape or a press outside leaves without a change.
+  One choice of a few (`PickPill`, `SortPill`) applies at the press and closes: it has no buttons.
+- A pill is never cut. What does not fit stands in "All filters", which stays at the end of the row.
+- Place is one list of ticks everywhere: Remote, India with its cities, Abroad with its countries.
+- How many the list has is said over the list, not among the filters.
 - "All filters" has every part in the same order. Parts that are rarely used stand only there (`isTucked`).
 - The order is a pill too, and always says itself: "Sort: Newest".
 - `countFor` asks the server how many a choice would show; `onApply` puts it in the address.
 - A phone has the one button, which opens the same thing as a sheet.
-- Stages of a list are `ChoiceChips`: links in the look of the pills, applied at once.
+- Stages and groups of a list are `ChoiceChips`: links in the look of the pills, applied at once.
+- Off and on at once is `Switch`. Dates leave the year out where only one can be meant (`writeNearDay`,
+  `writeShortDay` in `@/lib/india-time`).
 
 # The kit
 
