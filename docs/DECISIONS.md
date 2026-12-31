@@ -931,3 +931,4 @@
 | 985 | Keka may be read for people who are signed in only, and only for employers whose own website does not forbid it. It is off until the founder has seen that one careers page there sent us to a page named 403 | Its robots.txt allows it and its terms do not speak of visitors, but its pages ask search engines to stay out | Yes |
 | 986 | Being sent to a page named 401 or 403 counts as a refusal, in the reader and in trial scripts | A no is a no, however it is said | Yes |
 | 987 | Health care is a kind of work, and each profession in it is matched separately | A nurse and a pharmacist need different qualifications | Yes |
+| 988 | Keka is on for signed-in people since 31 Dec 2026 (`JOB_SOURCES=keka`) | The founder was told about the page named 403 and chose to switch it on. A refusal by one employer still stops the whole kind | Yes |
