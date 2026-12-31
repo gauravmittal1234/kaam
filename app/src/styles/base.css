@@ -175,7 +175,7 @@ input:focus {
 }
 
 kbd {
-  font: 500 11px/16px var(--body);
+  font: 500 12px/16px var(--body);
   padding: 0 5px;
   border: 1px solid var(--line2);
   border-bottom-width: 2px;

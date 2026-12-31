@@ -958,7 +958,7 @@
   text-indent: 0;
   text-decoration: none;
   margin-left: 1px;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 500;
 }
 /* Keeps the number on the line of the word before it. */
@@ -982,7 +982,7 @@
   margin-left: 6px;
   padding: 0 6px;
   border-radius: var(--r-sm);
-  font: 600 11px/18px var(--body);
+  font: 600 12px/18px var(--body);
   text-indent: 0;
   vertical-align: 1px;
   white-space: nowrap;

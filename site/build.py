@@ -164,7 +164,7 @@ def part(name):
     for kind in ('css', 'js'):
         if not os.path.exists(os.path.join(HERE, 'logic', 'pages', f'{name}.{kind}')): continue
         words = read('logic', 'pages', f'{name}.{kind}')
-        if kind == 'js': words = marks.script(words.replace('/*PITCHES*/null', json.dumps(pages.PITCHES, ensure_ascii=False, separators=(',', ':'))).replace('/*PLANS*/null', plans.data()).replace('/*PRACTICE*/null', read('logic', 'practice.json').strip()).replace('/*PAGES*/null', json.dumps(every_page(), ensure_ascii=False, separators=(',', ':')) if '/*PAGES*/' in words else 'null'))
+        if kind == 'js': words = marks.script(words.replace('/*PITCHES*/null', json.dumps(pages.PITCHES, ensure_ascii=False, separators=(',', ':'))).replace('/*PLANS*/null', plans.data()).replace('/*PAGES*/null', json.dumps(every_page(), ensure_ascii=False, separators=(',', ':')) if '/*PAGES*/' in words else 'null'))
         write(f'parts/{name}.{kind}', words); out[kind] = f'/parts/{name}.{kind}?v={stamp(words)}'
     return out
 CSS, JS = f'/site.css?v={stamp(read("site.css"))}', f'/site.js?v={stamp(read("site.js"))}'
@@ -277,6 +277,7 @@ def job_shell():
     words = words.replace('</head>', '<!--HEAD--></head>', 1).replace('<a href="/open-jobs">Open jobs</a>', '<a href="/open-jobs" aria-current="true">Open jobs</a>')
     write('open-jobs/shell.html', words.replace('Built in India.</span></p>', 'Built in India.</span><span>Jobs come from the companies’ own public postings.</span></p>'))
 
+MORE = [('/recently-funded-startups/', 'Funded startups', 'Who raised money, and how many jobs they have open'), ('/insiders.html', 'Insiders', 'Talk to somebody who works there')]
 NAV = [('/', 'Job seekers'), ('/hiring.html', 'Hiring teams'), *JOB_NAV, ('/trust.html', 'How it works'), ('/pricing.html', 'Pricing')]
 POLICY_PAGES = [('privacy', 'Privacy'), ('terms', 'Terms'), ('refunds', 'Refunds'), ('grievance', 'Complaints')]
 PUBLISHED = POLICY_PAGES if IS_FINAL else POLICY_PAGES[:2] if IS_PRIVACY_ONLY else []
@@ -311,7 +312,8 @@ def page(address, title, desc, body, changed='', trail=(), schema=(), head='', s
     links = ''.join(f'<a href="{a}"{here if a == address else ""}>{l}</a>' for a, l in NAV)
     if HUBS:
         links += (f'<details class="more"><summary>Resources{ic("down")}</summary><div>'
-                  + ''.join(f'<a href="{h["address"]}"{here if h["address"] == address else ""}><b>{esc(h["name"])}</b><span>{esc(h["card"])}</span></a>' for h in HUBS) + '</div></details>')
+                  + ''.join(f'<a href="{h["address"]}"{here if h["address"] == address else ""}><b>{esc(h["name"])}</b><span>{esc(h["card"])}</span></a>' for h in HUBS)
+                  + ''.join(f'<a href="{a}"{here if a == address else ""}><b>{l}</b><span>{t}</span></a>' for a, l, t in MORE) + '</div></details>')
     is_hiring = address == '/hiring.html'
     cta, cta_label = ((SIGN_IN_HIRING, 'Hire free') if is_hiring else (SIGN_IN, 'Start free')) if IS_OPEN else ('/start.html', 'Get early access')
     more = '' if IS_OPEN else '<a href="/leave.html">Leave the list</a>'
@@ -364,7 +366,8 @@ def page(address, title, desc, body, changed='', trail=(), schema=(), head='', s
   <div class="wrap nav-in">
     <a class="brand" href="/"><img src="/img/logo.svg" alt="Rolish home" width="120" height="26"></a>
     <nav class="links" id="links" aria-label="Main">{links}</nav>
-    <a class="btn small" href="{cta}">{cta_label}</a>
+    {f'<a class="sign" href="{SIGN_IN_HIRING if is_hiring else SIGN_IN}">Sign in</a>' if IS_OPEN else ''}
+    <a class="btn small lead" href="{cta}">{cta_label}</a>
     <button class="menu js-only" type="button" aria-label="Menu" aria-controls="links" aria-expanded="false">{ic('menu', 'open')}{ic('x', 'shut')}</button>
   </div>
 </header>
@@ -442,7 +445,7 @@ if os.path.isdir(os.path.join(HERE, 'content', 'files')): shutil.copytree(os.pat
 # ------------------------------------------------------------------ pieces the pages below share
 # The day the words of each page last changed. Set it by hand when you change them; the sitemap tells it
 # to search engines, so it must be true.
-CHANGED = {'start': '2026-12-30', 'terms': '2026-12-30', 'home': '2026-12-30', 'hiring': '2026-12-30', 'trust': '2026-12-30', 'pricing': '2026-12-30', 'policies': '2026-12-30', 'privacy': '2026-12-30'}
+CHANGED = {'start': '2026-12-30', 'terms': '2026-12-30', 'home': '2026-12-31', 'hiring': '2026-12-31', 'trust': '2026-12-30', 'pricing': '2026-12-30', 'policies': '2026-12-30', 'privacy': '2026-12-30'}
 
 def picture(name, alt, sizes, small=None, below=700, eager=False, c=''):
     """A picture from site/img, at its true shape so nothing moves as it loads. `small` is another crop for phones."""
@@ -536,7 +539,7 @@ DATA = {
 INBOX = '''<figure class="inbox"><div role="img" aria-label="An inbox of six emails. Google’s permission covers all six. Rolish opens one: the reply from a hiring manager to an idea it sent for you."><p>Your inbox</p><ul><li><i></i><i></i></li><li><i></i><i></i></li><li class="open"><b>Hiring manager</b><span>Re: One idea for the role</span></li><li><i></i><i></i></li><li><i></i><i></i></li><li><i></i><i></i></li></ul></div>
   <figcaption><span class="k all">Google’s permission</span><span class="k one">Rolish opens</span></figcaption></figure>'''
 FAQ = [
- ('Where do the jobs come from?', 'Companies’ own job boards.', 'A few dozen companies, most of them in technology. Companies can also post on Rolish, and you can add a job you found yourself. Each job shows what it needs beside what you have done.'),
+ ('Where do the jobs come from?', 'Companies’ own job boards.', 'About a hundred companies, most of them in technology. Companies can also post on Rolish, and you can add a job you found yourself. Each job shows what it needs beside what you have done.'),
  ('Is this mass emailing?', 'No. One job, one email, people you chose.', 'Each email is about one job or one company, and goes only after you read it. Through Rolish, one person gets at most one new pitch a week, whoever is sending, and a shared careers inbox at most ten a day.'),
  ('How does it know who to write to?', 'From the job post first.', 'It starts with the name or address in the job post, or a careers address on the company’s own website. If those name nobody, it may ask Hunter, a service that finds work addresses. You see who it is, why, and where the address came from before anything goes. It never makes up a name.'),
  ('Will my current employer find out?', 'Not from Rolish, unless you write to them.', 'It writes only to the people you approve, about jobs you chose. It never posts about your search, and hiring teams can find you only if you turn that on. It starts off.'),
@@ -545,22 +548,6 @@ FAQ = [
 # ------------------------------------------------------------------ the first page. Its words are in logic/pages/home.html
 def radios(name, items):
     return '<div>' + ''.join(f'<label><input type="radio" name="{name}" value="{v}"{" checked" if i == 0 else ""}><span>{l}</span></label>' for i, (v, l) in enumerate(items)) + '</div>'
-# name, on now, words when on, words when off
-YOURS = [
- ('Read replies to what I sent', True, 'Rolish opens only the conversations it started for you, and nothing else in your Gmail.', 'Rolish is disconnected from Gmail. The replies it had read are deleted.'),
- ('Send me jobs on weekday mornings', True, 'Up to three that fit you. On a day with nothing new, no email comes.', 'No email. The jobs are still there when you open Rolish.'),
- ('Let hiring teams find me', False, 'Teams see your work, not your name. The name shows only when both sides say yes.', 'Nobody can search for you. Every account starts this way.'),
-]
-# name, what is true, what is said when somebody tries
-NEVER_ON = [
- ('Send without asking me', 'No email, follow-up or reply leaves without your yes.', 'It does not move. An email leaves only when you press Send, each time.'),
- ('Show a hiring team what I earn', 'Your pay is kept apart, and no AI model is given it.', 'It does not move. Hiring teams have no place where it could show.'),
- ('Sign in to my LinkedIn', 'Rolish never asks for that password.', 'It does not move. You send every LinkedIn message yourself.'),
- ('Apply to hundreds of jobs for me', 'One job, one case study, one person you chose.', 'It does not move. One person gets at most one new pitch a week through Rolish, whoever is sending.'),
-]
-def switches():
-    return (''.join(f'<li><button class="swt" type="button" role="switch" aria-checked="{"true" if on else "false"}" aria-labelledby="sw{i}" aria-describedby="sd{i}" data-on="{esc(yes)}" data-off="{esc(no)}" disabled></button><div><b id="sw{i}">{name}</b><p id="sd{i}" aria-live="polite">{yes if on else no}</p></div></li>' for i, (name, on, yes, no) in enumerate(YOURS))
-          + ''.join(f'<li><button class="swt never" type="button" role="switch" aria-checked="false" aria-labelledby="sn{i}" aria-describedby="nd{i}" data-no="{esc(tried)}" disabled><i></i></button><div><b id="sn{i}">{name}</b><p id="nd{i}" aria-live="polite">{true}</p></div></li>' for i, (name, true, tried) in enumerate(NEVER_ON)))
 # The resumes to turn through on the home page, on the web and on paper: change logic/looks.json and nothing else.
 with open(os.path.join(HERE, 'logic', 'looks.json'), encoding='utf-8') as f: LOOKS = json.load(f)
 def looks(kind):
@@ -580,6 +567,7 @@ def wave():
 JOBS_FILE = os.environ.get('ROLISH_JOBS_FILE') or os.path.join(HERE, 'logic', 'jobs.json')
 JOBS_KEEP_DAYS = 21   # the same as in logic/jobs.mjs, which applies it again when the page is opened
 JOBS_NAMES = ['Paytm', 'Okta', 'MongoDB', 'Zscaler', 'Meesho', 'Databricks', 'Stripe', 'InMobi', 'Razorpay', 'GitLab', 'CRED', 'OpenAI', 'Snowflake', 'Groww']
+BOARD_NAMES = 23   # as many as logic/pages/home.js draws by name
 JOBS_PLAIN = 'Open jobs in India, read from companies’ own job pages'
 def jobs_count():
     """The count, or None when there is no file, or it is too old to show."""
@@ -592,7 +580,7 @@ def board():
     d = jobs_count(); has = bool(d) and not d['isOld']
     size = lambda n: next(i for i, least in enumerate((100, 50, 30, 15, 0), 1) if n >= least)
     every = d['byCompany'] if d else [{'name': n, 'jobs': 0} for n in JOBS_NAMES]
-    names = ''.join(f'<li class="z{size(c["jobs"]) if d else 3}"><span class="co">{esc(c["name"])}' + (f'<span class="ct"><span class="sr">, </span>{c["jobs"]}<span class="ct-w"> open jobs</span></span>' if has else '') + '</span></li>' for c in every)
+    names = ''.join(f'<li class="z{size(c["jobs"]) if d else 3}"><span class="co">{esc(c["name"])}' + (f'<span class="ct"><span class="sr">, </span>{c["jobs"]}<span class="ct-w"> open jobs</span></span>' if has else '') + '</span></li>' for c in every[:BOARD_NAMES]) + (f'<li class="z5"><span class="co">{f"and {len(every) - BOARD_NAMES} more" if has else "and others"}</span></li>' if len(every) > BOARD_NAMES else '')
     title, day, extra = JOBS_PLAIN, '', ''
     if has:
         title = f'Over {d["jobs"] // 100 * 100:,} open jobs in India, read from {d["companies"]} companies’ own job pages'
@@ -616,7 +604,6 @@ CHECKED = [
 def proofs(title, items, c=''):
     return f'<section class="proof{c}" id="proof"><div class="wrap"><h2>{title}</h2><ul>' + ''.join(f'<li><a href="{to}">{f"""<span class="p-pic" aria-hidden="true">{pic}</span>""" if pic else ""}<b>{what}</b><span class="go">{see}</span></a></li>' for what, to, see, pic in items) + '</ul></div></section>'
 # A practice question with a clock. Three from the app's own bank, with its own good lengths: see logic/practice.test.mjs.
-PRACTICE = json.loads(read('logic', 'practice.json'))
 # What stands around a pitch in the app. Each was read in app/src/modules before it was written here: market, company-pages, doors, resumes/linkedin, debrief.
 ALSO = [
  ('Your market', 'Change the role, the city or your years, and see how many open jobs fit. It also shows which one skill would open more of them.'),
@@ -631,8 +618,8 @@ def home():
       'seen': day(pages.PITCHES['seen']), 'door': door(), 'opens': OPENS, 'board': board(), 'proofs': proofs('Five things you can check yourself', CHECKED),
       'works': radios('work', [(k, p['label']) for k, p in pages.PITCHES['people'].items()]), 'companies': radios('company', [(k, c['label']) for k, c in pages.PITCHES['companies'].items()]),
       'ways': ''.join(f'<button type="button" role="tab" id="t-{k}" aria-controls="way-{k}" aria-selected="{"true" if i == 0 else "false"}">{l}</button>' for i, (k, l) in enumerate([('email', 'Email'), ('linkedin', 'LinkedIn'), ('whatsapp', 'WhatsApp'), ('letter', 'Cover letter')])),
-      'pr_q': PRACTICE[0]['q'], 'pr_len': PRACTICE[0]['say'], 'pr_needs': ''.join(f'<li><label><input type="checkbox" class="js-only"><span>{n}</span></label></li>' for n in PRACTICE[0]['needs']), 'also': rows(ALSO),
-      'wave': wave(), 'switches': switches(), 'papers': looks('paper'), 'webs': looks('web'), 'rack': rack(), 'faq': questions(FAQ)}, sample)
+      'also': rows(ALSO),
+      'wave': wave(), 'papers': looks('paper'), 'webs': looks('web'), 'rack': rack(), 'faq': questions(FAQ)}, sample)
     tool = part_tool('/tools/resume-checker/')
     return words.replace('id="check"', f'id="check" data-tool="{tool}"') + JOB_HOME + ends()
 def part_tool(address):
@@ -717,7 +704,7 @@ page('/insiders.html', 'People you know at companies that are hiring | Rolish',
 # Everything that leaves passes this screen, so the page about trust shows it.
 APPROVE = lambda: shown(picture('s-approve', 'A pitch in the app, before it is sent. It says who gets it, then the email to read and edit, with the case study and the resume beside it, and a button to send it.', '', small='s-approve-m'), '<span class="eg">Example</span>From the app.')
 DOES = [
- ('fits', 'Finds roles', 'From the public job boards of a few dozen companies, mostly in technology. A job site lists far more. Roles that do not suit you are set aside, where you can still see them.'),
+ ('fits', 'Finds roles', 'From the public job boards of about a hundred companies, mostly in technology. A job site lists far more. Roles that do not suit you are set aside, where you can still see them.'),
  ('paste', 'Works on what you found', 'Paste any job. Or name a company that has posted nothing, and the work you would do there. That pitch goes by email only, and says that no job was posted. Rolish must be able to read the company’s website.'),
  ('draft', 'Writes the first draft', 'Only from the profile you confirmed, the job post and public pages. Each fact shows its source. A claim about you that it cannot back is removed.'),
  ('ask', 'Prepares you for interviews', 'It reads up on the company, with a source beside each fact, and writes questions from your own resume.'),

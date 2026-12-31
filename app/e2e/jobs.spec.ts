@@ -59,8 +59,13 @@ test('a candidate searches every job, keeps the search, follows a company and tr
     await place.click();
     const panel = page.getByRole('dialog', { name: 'Place' });
     await panel.getByRole('searchbox', { name: 'Find a city or a country' }).fill('beng');
-    await panel.getByRole('checkbox', { name: /^Bengaluru/ }).click();
     await expect(panel.getByRole('checkbox', { name: /^India/ })).toHaveCount(0);
+    // A press of the mouse, as a person makes it. `click()` may scroll the page first, and the
+    // row of filters goes away with the page.
+    const city = panel.getByRole('checkbox', { name: /^Bengaluru/ });
+    const at = (await city.boundingBox())!;
+    await page.mouse.click(at.x + at.width / 2, at.y + at.height / 2);
+    await expect(city).toBeChecked();
     await page.keyboard.press('Escape');
     await expect(panel).toBeHidden();
     await expect(place).toBeFocused();

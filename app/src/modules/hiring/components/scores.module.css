@@ -257,7 +257,7 @@
 .line li > span[aria-hidden] > * {
   width: 28px;
   height: 28px;
-  font-size: 11px;
+  font-size: 12px;
 }
 .line small {
   display: block;

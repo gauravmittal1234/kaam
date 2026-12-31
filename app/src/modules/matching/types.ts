@@ -68,7 +68,7 @@ export const POSTED_WITHIN_DAYS = [7, 14, 30] as const;
 
 export const PAGE_SIZE = 20;
 /** After this many days a posting is called old, and comes after fresher ones. */
-export const OLD_POSTING_DAYS = 90;
+export const OLD_POSTING_DAYS = 45;
 
 export interface MatchFilters {
   view: MatchView;

@@ -295,7 +295,8 @@ const withoutRoles = (views: Record<MatchView, SQL>, roleIds: number[]): Record<
 const staleness = (now: Date): SQL => {
   const olderThan = (days: number) =>
     sql`r.posted_at < ${new Date(now.getTime() - days * 24 * 60 * 60 * 1000).toISOString()}::timestamptz`;
-  return sql`(CASE WHEN ${olderThan(180)} THEN 30 WHEN ${olderThan(OLD_POSTING_DAYS)} THEN 15 ELSE 0 END)`;
+  return sql`(CASE WHEN ${olderThan(120)} THEN 35 WHEN ${olderThan(OLD_POSTING_DAYS)} THEN 20
+    WHEN ${olderThan(30)} THEN 8 ELSE 0 END)`;
 };
 
 /** `%`, `_` and `\` in what someone typed mean themselves, not "anything". */

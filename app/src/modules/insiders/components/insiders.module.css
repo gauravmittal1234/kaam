@@ -613,7 +613,7 @@
     transform var(--menu) var(--ease);
 }
 .day small {
-  font: 500 11px/12px var(--body);
+  font: 500 12px/14px var(--body);
 }
 .day[data-taken] > span {
   background: transparent;

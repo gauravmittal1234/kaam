@@ -150,7 +150,7 @@
   }
   .mark b {
     max-width: 5ch;
-    font: 600 11px/14px var(--body);
+    font: 600 12px/14px var(--body);
     overflow-wrap: normal;
   }
   .mark[data-kind='answer'] b {

@@ -9,6 +9,7 @@
 import { execFileSync } from "node:child_process";
 import { writeFileSync } from "node:fs";
 import { resolve } from "node:path";
+import { SIGNED_IN_ONLY_BOARDS } from "../../app/src/lib/job-boards";
 import { kindOf } from "../../app/src/modules/job-pages/kinds";
 
 const FAMILIES: [string, string[]][] = [
@@ -59,6 +60,9 @@ const url = process.env.DATABASE_URL;
 if (!url) throw new Error("Set DATABASE_URL to the database to count.");
 const at = new URL(url),
   isHere = ["", "localhost", "127.0.0.1"].includes(at.hostname);
+const notCounted = ["kaam", "manual", ...SIGNED_IN_ONLY_BOARDS]
+  .map((provider) => `'${provider}'`)
+  .join(", ");
 const sql = `
   SELECT coalesce(json_agg(j), '[]') FROM (
     SELECT c.name, r.title, l.india_city AS city, coalesce(r.is_remote, false) OR r.india_fit = 'remote_india' AS is_remote,
@@ -67,7 +71,9 @@ const sql = `
     LEFT JOIN LATERAL (SELECT india_city FROM role_locations l WHERE l.role_id = r.id AND l.deleted_at IS NULL AND l.is_india
                        ORDER BY (india_city IS NULL), position LIMIT 1) l ON true
     WHERE r.closed_at IS NULL AND r.duplicate_of_role_id IS NULL
-      AND r.provider IN ('greenhouse', 'lever', 'ashby', 'smartrecruiters', 'successfactors', 'oracle') AND r.india_fit IN ('india', 'remote_india')
+      -- Every job page Rolish reads, as the sign-in page counts them: not what is posted here or added by a person,
+      -- nor a board whose jobs only a signed-in person may see.
+      AND r.provider NOT IN (${notCounted}) AND r.india_fit IN ('india', 'remote_india')
     ORDER BY c.name, r.id) j`;
 // psql, so that the address is never printed and a database elsewhere is only reached over an encrypted line.
 const rows: Row[] = JSON.parse(
@@ -148,7 +154,9 @@ const out = {
   byCompany,
 };
 writeFileSync(
-  resolve(process.cwd(), "../site/logic/jobs.json"),
+  // Each release counts again into a file of its own: see deploy/server/bin/prepare.
+  process.env.ROLISH_JOBS_OUT ??
+    resolve(process.cwd(), "../site/logic/jobs.json"),
   `${JSON.stringify(out, null, 1)}\n`,
 );
 console.log(

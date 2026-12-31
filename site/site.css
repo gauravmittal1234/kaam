@@ -72,6 +72,8 @@ section{padding:var(--air) 0}
 .btn:hover{background:var(--ind-press)}
 .btn.line,.btn.small{background:var(--paper);color:var(--ink);box-shadow:inset 0 0 0 1px var(--line2)}
 .btn.line:hover,.btn.small:hover{background:var(--paper);box-shadow:inset 0 0 0 1.5px var(--ink)}
+.btn.small.lead{background:var(--ind);color:#fff;box-shadow:none}.btn.small.lead:hover{background:var(--ind-press);box-shadow:none}
+.sign{padding:10px 4px;font-size:var(--s);font-weight:500;color:var(--ink);white-space:nowrap}.sign:hover{color:var(--ind)}.nav-in:has(.sign){gap:28px}.sign+.btn{margin-left:-8px}
 .btn.small{min-height:42px;padding:4px 16px;font-size:var(--s);border-radius:10px;white-space:nowrap}
 .btn[disabled]{opacity:.55;pointer-events:none}.btn[aria-busy]{opacity:.7;pointer-events:none}
 .cta{display:flex;gap:12px;flex-wrap:wrap}
@@ -255,7 +257,7 @@ footer{background:var(--ink);color:#fff;padding:clamp(48px,6vw,88px) 0 36px;font
   .more div{position:static;width:auto;border:0;box-shadow:none;padding:8px 0}.more div a{padding:10px 0}.more summary{justify-content:space-between}
   html:not(.js) .links{display:none}
   nav.plain{display:flex;flex-wrap:wrap;gap:0 22px;padding:8px 20px;border-bottom:1px solid var(--line)}nav.plain a{padding:8px 0}nav.plain .more{width:100%}nav.plain .more div{position:static}
-  .nav .btn.small{margin-left:auto}.nav-in{gap:14px}
+  .sign{margin-left:auto}.nav .btn.small{margin-left:0}.nav:not(:has(.sign)) .btn.small{margin-left:auto}.nav-in,.nav-in:has(.sign){gap:14px}
   .menu{display:grid;place-items:center}.opened .menu .open{display:none}.opened .menu .shut{display:block}
   .path{display:block}.path li{padding:14px 18px;max-width:80%}.path li+li{margin-top:8px}.path .mine{margin-left:20%}
   .split,.sides .wrap{grid-template-columns:minmax(0,1fr)}

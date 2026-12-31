@@ -1,24 +1,25 @@
 {
- "counted": "2026-12-30",
- "jobs": 1158,
- "companies": 39,
- "newThisWeek": 40,
+ "counted": "2026-12-31",
+ "jobs": 2126,
+ "companies": 97,
+ "newThisWeek": 52,
  "places": [
   "Bengaluru",
   "Delhi NCR",
   "Mumbai",
   "Hyderabad",
-  "Remote in India",
   "Pune",
+  "Remote in India",
+  "Chennai",
   "Other places"
  ],
  "works": [
   "Engineering",
-  "Finance and legal",
-  "Sales and accounts",
-  "Product and projects",
-  "HR and operations",
   "Data and AI",
+  "Finance and legal",
+  "Product and projects",
+  "Sales and accounts",
+  "HR and operations",
   "Support",
   "Marketing",
   "Design",
@@ -27,198 +28,488 @@
  "byCompany": [
   {
    "name": "Paytm",
-   "jobs": 181,
-   "dots": "aaabababacacadadadadadadadadaeaeaeafagajbababababbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbcbcbcbcbcbcbcbdbdbdbdBdbdbdbdbdbdbdBdbdbdbdbdbdbdbdbdbdbebebebebebebebebebebebebebebebebebebebebebebfbfbfbfbgbgbgbgbhbhbhbhbibibjbjbjbjbjbjbjbjbjbjbjbjbjbjbjbjbjcbcbcbcbcbcbcbcbcbcbcccccccccdcdcecgcgchchcjcjcjcjcjcjdcdjfcgbgbgbgbgbgbgbgbgbgbgbgbgbgbgbgcgcgcgcgcgcgdgjgjgjgjgjgj"
+   "jobs": 180,
+   "dots": "aaabacacacadadadadadadadadaeaeafafafagajbababababbbbbbbbbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbdbdbdbdbdbdbdbdbdbdbdbdbdbdbdbdbdbdbdbdbdbebebebebebebebfbfbfbfbfbfbfbfbfbfbfbfbfbfbfbfbfbfbfbfbfbgbgbgbgbhbhbhbhbibibjbjbjbjbjbjbjbjbjbjbjbjbjbjbjbjcccccccccccccccccccccdcdcececececfcgcgchchcjcjcjcjcjcjdedjeegegehchchchchchchchchchchchchchchchdhehehehehjhjhjhjhjhjhj"
+  },
+  {
+   "name": "Brillio",
+   "jobs": 145,
+   "dots": "aaaaAaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaabababababababababababababababababababababababababababababababababababacacadadadadadadadadajajajajajajajajajajajajajajajajajajajajajajajajBabacacadadadadadbdjdjDjdjdjdjdjeaeaeaeaeaeaeaebejejgagagbgbgbgj"
   },
   {
    "name": "Okta",
-   "jobs": 87,
-   "dots": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaabababababadadadaeaeaeaeaeafafafafafaiaiajajajbc"
+   "jobs": 85,
+   "dots": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaabababababacacacacacadadadafafafafafaiaiajajajbe"
   },
   {
    "name": "MongoDB",
    "jobs": 83,
-   "dots": "aaaaaaaaaaaaaaaaacacacacaeafafafagagagagagagbababababababababababababababababababababababaBabbbbbbbbbbbbbcbcbcbcbcbdbdbebebebebebeBebfbfbfbgbgbgbgBhbjbjcacacacaccdagj"
+   "dots": "aaaaaaaaaaaaaaaaabababaeaeaeaeafagagagagagagbababababababababababababababababababababababaBabbbbbbbcbcbcbcbcbcbdbdbebebebebebfbfbfbfbfbfBfbgbgbgbgbhbjbjcacacacacedahj"
   },
   {
    "name": "Zscaler",
-   "jobs": 78,
-   "dots": "aaaaaaaaAaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaAaAaabAbAbacacacacadafagagagagagaiajajajAjAjbbbfbjccebgagagcgj"
+   "jobs": 77,
+   "dots": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaAaAaabacAcAcadaeaeaeaeagagagagagaiajajajAjAjbbbccefchahahehj"
   },
   {
    "name": "Meesho",
    "jobs": 61,
-   "dots": "aaaaaaaaaaaaaaababababababababababAbadadadadadadadadAdadadaeaeaeaeaeaeaeAeafafafafafahahahahahajajajajajajajajAjbcbjcjcjgb"
+   "dots": "aaaaaaaaaaaaaaabababababacacacacacacacacacacAcadadadadadadadadadadadafafafafafafafAfahahahahahajajajajajajajajAjbebjcjcjhc"
+  },
+  {
+   "name": "WPP",
+   "jobs": 57,
+   "dots": "acacacacacacbabababbbcbhcbcbcbcbcbccccccccccccccccccCccccdcfcjcjcjcjcjgagagcgcgcgcgcgdgfgjgjgjhahbhdhdhdhdhghjhjhj"
   },
   {
    "name": "Pure Storage",
    "jobs": 53,
-   "dots": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaAaadadadAdaeaeaeafafafafafafagagaj"
+   "dots": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaAaababababababadadadadafafafagagaj"
   },
   {
    "name": "Sarvam AI",
    "jobs": 48,
-   "dots": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaAaAaAaababacacadahahahahaiaiajajajajajAjbabababababcbfbfbfbjbjcacacc"
+   "dots": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaAaAaAaacacadaeaeahahahahaiaiajajajajajAjbabababababbbbbbbebjbjcacace"
   },
   {
    "name": "Databricks",
    "jobs": 44,
-   "dots": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaAaababacacacaeaeajajbacacacacacaCaeaeaeaeaeagaga"
+   "dots": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaAaacacaeaeaeafafajajbacacacacacaCafafafafaFahaha"
+  },
+  {
+   "name": "Point72",
+   "jobs": 44,
+   "dots": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaababacafafafagagagajhahahahahahaHahahahahahbhbhfhg"
+  },
+  {
+   "name": "Sigmoid",
+   "jobs": 42,
+   "dots": "aaaaaaaaaaaaaaaaaaaaaaabababababababababababababacacadadaeaeaeaeafajajajajajajajajaj"
   },
   {
    "name": "Stripe",
    "jobs": 42,
-   "dots": "aaaaaaaaaaaaaaaaaaabababababababababababababababacacacaeaeaeaeaeaeaeaeaeaeafafafagaj"
+   "dots": "aaaaaaaaaaaaaaaaaaabababacacacacacacacacacacacacacacacaeaeaeafafafafafafafafafafagaj"
   },
   {
    "name": "Hevo Data",
    "jobs": 37,
-   "dots": "aaaaaaaaaaaaaaaaaaaaaaaaaaabacacacacacacacadaeaeaeaeagAhajajajajfafafafafc"
+   "dots": "aaaaaaaaaaaaaaaaaaaaaaaaaaacadaeaeaeaeaeaeaeafafafafagAhajajajajeaeaeaeaee"
   },
   {
    "name": "InMobi",
    "jobs": 34,
-   "dots": "aaaaaaababababacacadadadadadadadaeaeaeafafafafahahajajajajccgagagbgf"
+   "dots": "aaaaaaababababacacacacadadadadadadadaeaeafafafahahajajajajcehahahbhc"
+  },
+  {
+   "name": "Payoneer",
+   "jobs": 34,
+   "dots": "abacacadadafajajajajajbabababababababababababcbcbcbcbfbfbjbjbjbjbjbj"
   },
   {
    "name": "Rubrik",
    "jobs": 34,
-   "dots": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaabacacadAdadadaeafafafafajajcaccfagcgcgc"
+   "dots": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaababababacadadadadaeaeafajajcaceeahehehe"
+  },
+  {
+   "name": "Anaplan",
+   "jobs": 32,
+   "dots": "aabababababababababababababababababbbbbbbbbbbbbcbdbjbjcecfcfchfh"
   },
   {
    "name": "Zeta Global",
    "jobs": 31,
-   "dots": "aaaaaaaaaaaaaaaaaaaaaaaaaaafafahajdadadadadbdbdbdbdbdbdedfdfdj"
+   "dots": "aaaaaaaaaaaaaaaaaaaaaaaaaaababahajdadadadadbdbdcdcdcdcdcdcdfdj"
+  },
+  {
+   "name": "Zenoti",
+   "jobs": 30,
+   "dots": "dadadadadadadadadadadbdbdbdcdddddddddddddddhdhdjdjdjdjdjdjdj"
   },
   {
    "name": "Smartsheet",
-   "jobs": 29,
-   "dots": "aaaaaaaaaaaaaaaaaaAaacacacAcadadafafafafafafafafafahaiaiaj"
+   "jobs": 27,
+   "dots": "aaaaaaaaaaaaaaaaaaAaababababababababadadaeaeaeAeahaiai"
   },
   {
    "name": "HighRadius",
    "jobs": 26,
-   "dots": "dadadadadadadadadadadadadbdcdddddedfdfdhdhdjdjdjdjdj"
+   "dots": "dadadadadadadadadadadadadbdbdcdddddedfdhdhdjdjdjdjdj"
   },
   {
-   "name": "Razorpay",
+   "name": "PubMatic",
+   "jobs": 24,
+   "dots": "babababeBecjeaEaeaeaeaeaeaeaeaeaeaeaeaebebebebed"
+  },
+  {
+   "name": "Atlys",
    "jobs": 23,
-   "dots": "AaAaabadadadadadadadadAdafahahahAiaiajAjbjbjcj"
+   "dots": "bbbdbdbdbdbdbdbfbfbhbhbhbibjbjbjbjbjBjBjBjBjfj"
   },
   {
    "name": "Zeta",
    "jobs": 23,
-   "dots": "aaababadadAdaeagagahajcacacbcjcjdadadadadededf"
+   "dots": "aaacacadadadafagagahajcacacccjcjdadadadadbdfdf"
+  },
+  {
+   "name": "Addepar",
+   "jobs": 22,
+   "dots": "eaeaeaeaeaeaeaeaeaebebebecedefefefefegejejej"
+  },
+  {
+   "name": "Veeva",
+   "jobs": 22,
+   "dots": "ajajbjcfcjdadadadadadadadadadadjdjdjdjdjdjdj"
+  },
+  {
+   "name": "Arcesium",
+   "jobs": 20,
+   "dots": "aaaaaaaaaaabacadadadadadafajbabddadcdcdd"
   },
   {
    "name": "Celonis",
    "jobs": 20,
-   "dots": "aaaaaaaaaaaaaaaaaaaaaaaaaaafafafafagagaj"
+   "dots": "aaaaaaaaaaaaaaaaaaaaaaaaaaababababagagaj"
+  },
+  {
+   "name": "Tekion",
+   "jobs": 20,
+   "dots": "aaaaaaaaaaaaaaaaaaabAbadadadadadaiajajGa"
+  },
+  {
+   "name": "AlphaSense",
+   "jobs": 19,
+   "dots": "ababacacafcbebebefegegfafbfbfcfdfdfjfj"
+  },
+  {
+   "name": "Guidepoint",
+   "jobs": 19,
+   "dots": "bjbjbjbjcacacbcbcbcbcbcbcbcdcjcjcjcjef"
+  },
+  {
+   "name": "Sophos",
+   "jobs": 19,
+   "dots": "fafafafafafafafbfbfdfefefeffFhfjfjfjFj"
+  },
+  {
+   "name": "Dun & Bradstreet",
+   "jobs": 17,
+   "dots": "aebecbcececececjdadadadbdbdbdfdjhe"
   },
   {
    "name": "GitLab",
    "jobs": 17,
-   "dots": "aaaaaaaaaaaaaaadaeaeafagageaecejej"
+   "dots": "aaaaaaaaaaaaaaabadafafagagfafefjfj"
+  },
+  {
+   "name": "Lyzr",
+   "jobs": 17,
+   "dots": "aaaaaaacaihahahahahchchdhdhehjhjhj"
   },
   {
    "name": "Saviynt",
    "jobs": 17,
-   "dots": "aaaaaaaaaaabababababagagagagbabcBc"
+   "dots": "aaaaaaaaaaacacacacacagagagagbabeBe"
   },
   {
-   "name": "Tide",
+   "name": "HackerRank",
    "jobs": 16,
-   "dots": "babababbbcbcbddadadbdbdddddfdgdj"
+   "dots": "aaaaaaaaaaaaabababacadafafaiajaj"
+  },
+  {
+   "name": "Razorpay",
+   "jobs": 16,
+   "dots": "AaabacadadadadAdahahahajAjbjbjcj"
+  },
+  {
+   "name": "Truecaller",
+   "jobs": 16,
+   "dots": "aaaaaaaaaaabababacaeagajbjcecece"
+  },
+  {
+   "name": "Entrata",
+   "jobs": 15,
+   "dots": "eaeaeaeaeaeaeaeaeaeaeaebefejej"
   },
   {
    "name": "Fivetran",
    "jobs": 15,
-   "dots": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaf"
+   "dots": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaab"
   },
   {
    "name": "Mindtickle",
    "jobs": 15,
-   "dots": "acaifafafafafafafafcfdfdfififj"
+   "dots": "aeaieaeaeaeaeaeaeaededeeeieiej"
+  },
+  {
+   "name": "Tide",
+   "jobs": 15,
+   "dots": "babababcbdbedadadbdcdcdddddgdj"
+  },
+  {
+   "name": "Bureau",
+   "jobs": 14,
+   "dots": "aaaaababacadadaeaeajcecececj"
+  },
+  {
+   "name": "IMC Trading",
+   "jobs": 14,
+   "dots": "cacacacacacacacbcccfcjcjcjcj"
+  },
+  {
+   "name": "Scopely",
+   "jobs": 14,
+   "dots": "aaaaaaaaacacafahahahajajajaj"
+  },
+  {
+   "name": "Astera Labs",
+   "jobs": 13,
+   "dots": "aaaaaaaaaaaaaaaaaaaaaaajaj"
+  },
+  {
+   "name": "Ema",
+   "jobs": 13,
+   "dots": "aaaaaaaaaaaaaaababadaeajfe"
+  },
+  {
+   "name": "JFrog",
+   "jobs": 13,
+   "dots": "aaaaaaacadadaeaeAfagahajcg"
   },
   {
    "name": "Netskope",
-   "jobs": 14,
-   "dots": "aaaaaaaaaaaaaaadgagagagagagc"
-  },
-  {
-   "name": "Airwallex",
    "jobs": 13,
-   "dots": "aaAaacacacacacacacacacacae"
+   "dots": "aaaaaaaaaaaaaaadhahahahaha"
   },
   {
    "name": "Nium",
    "jobs": 13,
-   "dots": "abababadadcbcbcbcececfcfcf"
+   "dots": "acacacadadcbcbcbcccccccfcf"
+  },
+  {
+   "name": "Onit",
+   "jobs": 13,
+   "dots": "eaeaeaeaeaeaeaeaebebebebei"
+  },
+  {
+   "name": "Airwallex",
+   "jobs": 12,
+   "dots": "aaaaaeaeaeaeaeaeaeaeaeae"
+  },
+  {
+   "name": "Bolna",
+   "jobs": 12,
+   "dots": "aaaaaaaaaaababacadajAjbj"
+  },
+  {
+   "name": "Couchbase",
+   "jobs": 12,
+   "dots": "aaaaAaaaabacadAdadadagag"
+  },
+  {
+   "name": "Glean",
+   "jobs": 12,
+   "dots": "aaaaaaaaaaaaababacacacaj"
+  },
+  {
+   "name": "Tower Research Capital",
+   "jobs": 12,
+   "dots": "babababababababababcbfbj"
   },
   {
    "name": "CRED",
    "jobs": 11,
-   "dots": "afahajajbbdbdbdbgbgbgb"
+   "dots": "abahajajbcdcdcdchchchc"
+  },
+  {
+   "name": "Glance",
+   "jobs": 11,
+   "dots": "aaaaabababababacacadaj"
   },
   {
    "name": "OpenAI",
    "jobs": 11,
-   "dots": "acajbcbcbfbfbfbjcccece"
+   "dots": "aeajbbbbbbbebebjcecfcf"
+  },
+  {
+   "name": "SentinelOne",
+   "jobs": 10,
+   "dots": "aaaaaaaaaahahahahjhj"
   },
   {
    "name": "Snowflake",
    "jobs": 10,
-   "dots": "aaaaaaaaaaahfbfbfbfg"
+   "dots": "aaaaaaaaaaahecececeg"
   },
   {
    "name": "Twilio",
    "jobs": 10,
-   "dots": "aaeaeeefefefegegegeg"
+   "dots": "aafafbfbfbfffgfgfgfg"
+  },
+  {
+   "name": "AQR",
+   "jobs": 9,
+   "dots": "aaabacaeafahajajaj"
   },
   {
    "name": "ClickHouse",
    "jobs": 9,
-   "dots": "bceaeaeaeaeaeaeaea"
+   "dots": "befafafafafafafafa"
+  },
+  {
+   "name": "FamApp",
+   "jobs": 9,
+   "dots": "aaaaababacadafafaj"
   },
   {
    "name": "Groww",
    "jobs": 9,
-   "dots": "ababababAbahajajaj"
+   "dots": "acacacacAcahajajaj"
+  },
+  {
+   "name": "SigNoz",
+   "jobs": 9,
+   "dots": "fafdfdfefihchehhhh"
+  },
+  {
+   "name": "Sumo Logic",
+   "jobs": 9,
+   "dots": "aebabababbbdbdbebg"
+  },
+  {
+   "name": "Toast",
+   "jobs": 9,
+   "dots": "aaAcadgagagagcgdgj"
+  },
+  {
+   "name": "ZoomInfo",
+   "jobs": 9,
+   "dots": "aaaaabajajgagfgjgj"
   },
   {
    "name": "Druva",
    "jobs": 8,
-   "dots": "fafafafafafaFafb"
+   "dots": "eaeaeaeaeaeaEaec"
   },
   {
    "name": "Elastic",
    "jobs": 8,
-   "dots": "acAcaeajbaccgagj"
+   "dots": "aeAeafajbacehahj"
+  },
+  {
+   "name": "JumpCloud",
+   "jobs": 8,
+   "dots": "aaaaaaaaaeaeaeaj"
   },
   {
    "name": "Turing",
    "jobs": 8,
-   "dots": "aaafbacacacacjej"
+   "dots": "aaabbacacacacjfj"
+  },
+  {
+   "name": "Yext",
+   "jobs": 8,
+   "dots": "dadbdcdcdcdcdcdj"
+  },
+  {
+   "name": "6sense",
+   "jobs": 7,
+   "dots": "aaaaaaaaadAfEc"
+  },
+  {
+   "name": "Anthropic",
+   "jobs": 7,
+   "dots": "abababaeaeajcb"
+  },
+  {
+   "name": "CommerceIQ",
+   "jobs": 7,
+   "dots": "aaaaaaababadaf"
+  },
+  {
+   "name": "Coupa",
+   "jobs": 7,
+   "dots": "aaabababeaeaec"
+  },
+  {
+   "name": "FloQast",
+   "jobs": 7,
+   "dots": "eaebebebecejej"
+  },
+  {
+   "name": "Graviton Research Capital",
+   "jobs": 7,
+   "dots": "babababababbbj"
+  },
+  {
+   "name": "Harness",
+   "jobs": 7,
+   "dots": "aaaaaaaaadadaj"
   },
   {
    "name": "Netomi",
    "jobs": 7,
-   "dots": "bdbfEaedefefef"
+   "dots": "bbbdfafbfbfbfd"
+  },
+  {
+   "name": "Commvault",
+   "jobs": 6,
+   "dots": "abababacacad"
+  },
+  {
+   "name": "Samsara",
+   "jobs": 6,
+   "dots": "aaaaaaaeaeag"
+  },
+  {
+   "name": "SpotDraft",
+   "jobs": 6,
+   "dots": "Aaadadafahah"
+  },
+  {
+   "name": "WorldQuant",
+   "jobs": 6,
+   "dots": "babbcbcccjcj"
+  },
+  {
+   "name": "Zuora",
+   "jobs": 6,
+   "dots": "aaaaaaaegagh"
   },
   {
    "name": "Atlan",
    "jobs": 5,
-   "dots": "eaeaeaecej"
+   "dots": "fafafafefj"
+  },
+  {
+   "name": "Cerebras",
+   "jobs": 5,
+   "dots": "aaaaaaabaj"
+  },
+  {
+   "name": "Coinbase",
+   "jobs": 5,
+   "dots": "fafafafafd"
+  },
+  {
+   "name": "Headout",
+   "jobs": 5,
+   "dots": "aaaaabacaj"
   },
   {
    "name": "Yugabyte",
    "jobs": 5,
-   "dots": "gagagagegg"
+   "dots": "hahahahfhg"
+  },
+  {
+   "name": "SingleStore",
+   "jobs": 4,
+   "dots": "dahahaha"
   },
   {
    "name": "Observe.AI",
    "jobs": 3,
-   "dots": "abagai"
+   "dots": "acagai"
   }
  ]
 }

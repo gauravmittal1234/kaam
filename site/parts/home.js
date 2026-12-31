@@ -158,15 +158,6 @@ if (window.PerformanceObserver) {
   new IntersectionObserver(([e]) => { seen = e.isIntersecting; if (seen) start(); }).observe(canvas); new ResizeObserver(start).observe(canvas); say();
 }
 
-/* ---- switches: some are yours, some are built not to move */
-$$('.swt').forEach((s) => {
-  const words = s.closest('li').querySelector('p'); s.disabled = false;
-  s.addEventListener('click', () => {
-    if (s.classList.contains('never')) { s.classList.remove('no'); void s.offsetWidth; s.classList.add('no'); words.classList.add('said-no'); words.textContent = s.dataset.no; return; }
-    const on = s.getAttribute('aria-checked') !== 'true'; s.setAttribute('aria-checked', on); words.textContent = on ? s.dataset.on : s.dataset.off;
-  });
-});
-
 /* ---- resumes: the chosen one comes to the front, the rest wait behind it */
 const looks = $$('#wear input'), sheets = $$('#rack figure');
 const wear = () => { const n = looks.findIndex((i) => i.checked); sheets.forEach((f, i) => { const k = i - n, far = Math.min(3, Math.abs(k)), side = Math.sign(k), set = (a, v) => f.style.setProperty(a, v); set('--dx', side * far * (innerWidth < 700 ? 9 : side < 0 ? 11 : 27)); set('--dy', far * 1.5); set('--dr', side * far * 2.4); set('--ds', 1 - far * .07); set('--dz', 20 - Math.abs(k)); set('--db', 1 - far * .05); f.setAttribute('aria-hidden', k !== 0); }); };
@@ -192,8 +183,8 @@ new ResizeObserver(() => { tie(); if (wide.matches) underline(); }).observe(pape
   field.append(canvas, groups); list.replaceWith(field); const foot = document.createElement('div'); foot.className = 'dt-n'; foot.append(say, key); field.after(foot);
   let by = 'company', held = null, over = null, frame = 0, began = 0, mouse = null, W = 0, H = 0, step = 9, was = 9, isShown = still;
   const DUR = 900, ease = (t) => 1 - (1 - t) ** 4, isNarrow = () => innerWidth < 700;
-  // A phone shows the first eleven companies, and the rest as one group.
-  const most = () => (by === 'company' && isNarrow() ? 11 : 99), groupOf = (d, dim = by) => (dim === by ? Math.min(d[dim], most()) : d[dim]);
+  // The companies with the most jobs, and the rest as one group.
+  const most = () => (by !== 'company' ? 99 : isNarrow() ? 11 : 23), groupOf = (d, dim = by) => (dim === by ? Math.min(d[dim], most()) : d[dim]);
   const isIn = (d, f) => !f || (f.rest ? d[f.dim] >= f.i : d[f.dim] === f.i);
   const nameOf = (f) => (f.rest ? `${byCompany.length - f.i} more companies` : NAMES[f.dim][f.i]);
   const top = (some, dim) => { const n = new Map(); some.forEach((d) => n.set(d[dim], (n.get(d[dim]) || 0) + 1)); return [...n].sort((a, b) => b[1] - a[1]).filter(([i]) => !/^Other/.test(NAMES[dim][i])).slice(0, 2).map(([i, c]) => `${c} ${dim === 'work' ? 'in ' + NAMES.work[i].replace(/^(?!HR|Data and AI)./, (l) => l.toLowerCase()) : dim === 'place' && !/^Remote/.test(NAMES.place[i]) ? 'in ' + NAMES.place[i] : dim === 'place' ? 'remote' : 'at ' + NAMES.company[i]}`); };
@@ -225,21 +216,23 @@ new ResizeObserver(() => { tie(); if (wide.matches) underline(); }).observe(pape
     $('button', li).setAttribute('aria-pressed', Boolean(held && held.dim === by && held.i === i));
   }); };
   // The page lays the groups out as words with room above them; the dots then fill that room.
+  // The rest of the companies are one band, as wide as the page: as a ball they would be the biggest of all.
+  const across = () => Math.max(1, Math.floor(field.clientWidth / step));
   const lay = (isMoved) => {
     const room = field.clientWidth; was = step; step = isNarrow() ? (by === 'company' ? 6.6 : 7.4) : by === 'company' ? 9 : Math.min(11.2, room / 112); const count = []; dots.forEach((d) => { const g = groupOf(d); count[g] = (count[g] || 0) + 1; });
     groups.dataset.by = by; groups.replaceChildren(...count.map((n, i) => {
       const li = document.createElement('li'), b = document.createElement('button'), name = document.createElement('b'), many = document.createElement('span'), f = { dim: by, i, rest: i === most() && by === 'company' };
-      li.dataset.n = n; li.style.setProperty('--d', `${Math.ceil(2 * step * .56 * Math.sqrt(n) + step)}px`); b.type = 'button'; name.textContent = nameOf(f); b.append(name, ' ', many); li.append(b);
+      li.dataset.n = n; li.classList.toggle('rest', f.rest); li.style.setProperty('--d', `${f.rest ? Math.ceil(n / across()) * step + 6 : Math.ceil(2 * step * .56 * Math.sqrt(n) + step)}px`); b.type = 'button'; name.textContent = nameOf(f); b.append(name, ' ', many); li.append(b);
       b.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse') { over = f; tell(); draw(); } }); b.addEventListener('pointerleave', () => { over = null; tell(); draw(); });
       b.addEventListener('click', () => { held = held && held.dim === f.dim && held.i === f.i ? null : f; over = null; label(); tell(); draw(); });
       return li;
     }));
     label();
     const box = field.getBoundingClientRect(), ratio = Math.min(2, devicePixelRatio || 1); W = box.width; H = box.height; canvas.width = Math.round(W * ratio); canvas.height = Math.round(H * ratio); canvas.getContext('2d').setTransform(ratio, 0, 0, ratio, 0, 0);
-    const mid = [...groups.children].map((li) => { const b = $('button', li).getBoundingClientRect(), d = parseFloat(li.style.getPropertyValue('--d')); return { x: b.left - box.left + b.width / 2, y: b.top - box.top - d / 2 - 2 }; }), nth = [];
+    const mid = [...groups.children].map((li) => { const b = $('button', li).getBoundingClientRect(), d = parseFloat(li.style.getPropertyValue('--d')); return { x: b.left - box.left + b.width / 2, y: b.top - box.top - d / 2 - 2, top: b.top - box.top - d }; }), nth = [];
     dots.forEach((d) => {
-      const g = groupOf(d), n = nth[g] = (nth[g] ?? -1) + 1, m = mid[g], far = step * .56 * Math.sqrt(n + .5), turn = n * 2.399963;
-      d.fx = d.x; d.fy = d.y; d.tx = m.x + Math.cos(turn) * far; d.ty = m.y + Math.sin(turn) * far; if (!isMoved) { d.fx = d.tx; d.fy = d.ty; }
+      const g = groupOf(d), n = nth[g] = (nth[g] ?? -1) + 1, m = mid[g], isRest = by === 'company' && g === most(), far = step * .56 * Math.sqrt(n + .5), turn = n * 2.399963;
+      d.fx = d.x; d.fy = d.y; d.tx = isRest ? (n % across() + .5) * step : m.x + Math.cos(turn) * far; d.ty = isRest ? m.top + (Math.floor(n / across()) + .5) * step : m.y + Math.sin(turn) * far; if (!isMoved) { d.fx = d.tx; d.fy = d.ty; }
     });
     began = isMoved ? performance.now() : -1e6; draw();
   };
@@ -255,37 +248,4 @@ new ResizeObserver(() => { tie(); if (wide.matches) underline(); }).observe(pape
   new IntersectionObserver(([e], watch) => { if (!e.isIntersecting) return; watch.disconnect(); isShown = true; lay(true); }, { threshold: .3 }).observe(field);
 })();
 
-/* ---- a practice question on a clock. Nothing listens: it counts seconds, and the good lengths are the app's own */
-(() => {
-  const ALL = [
- {"q": "Why should we take you and not someone with more years?", "from": 30, "to": 90, "say": "30 to 90 seconds", "kind": "tough",
-  "needs": ["What this job needs most", "Where you did exactly that", "What you would do in the first month"]},
- {"q": "Tell me about yourself.", "from": 60, "to": 120, "say": "1 to 2 minutes", "kind": "intro",
-  "needs": ["What you do now, in one sentence", "Two things you did that matter for this job", "Why you are looking, and why here"]},
- {"q": "Tell me about something that went wrong and was your fault.", "from": 60, "to": 150, "say": "1 to 2½ minutes", "kind": "behaviour",
-  "needs": ["What happened, without excuses", "What you did in the first hours", "What you do differently since"]}
-], MOST = 180, clock = $('#prT'), band = $('#prB'), say = $('#prS'), go = $('#prGo'), list = $('#prN');
-  let n = 0, began = 0, timer = 0, spent = 0;
-  const face = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
-  const draw = (s) => { clock.textContent = face(s); band.style.setProperty('--at', Math.min(1, s / MOST)); };
-  const left = () => $$('input', list).filter((i) => !i.checked).map((i) => i.nextElementSibling.textContent);
-  const verdict = () => {
-    const { from, to } = ALL[n], long = spent < from ? 'Short.' : spent > to ? 'Long.' : 'A good length.', miss = left();
-    say.innerHTML = `<span class="sr">${face(spent)}. </span>${long} This one takes ${ALL[n].say}. ${miss.length === 3 ? 'Tick what you got in.' : miss.length ? `Next time, add: ${miss[0]}.` : 'And you got all three in.'}`;
-  };
-  const stop = (isSaid = true) => { clearInterval(timer); timer = 0; go.textContent = 'Start again'; if (isSaid) verdict(); };
-  const start = () => {
-    $$('input', list).forEach((i) => { i.checked = false; }); began = Date.now(); spent = 0; draw(0); go.textContent = 'Stop'; say.textContent = 'Go. Say it aloud, to the end.';
-    timer = setInterval(() => { spent = Math.min(MOST, (Date.now() - began) / 1000); draw(spent); if (spent >= MOST) stop(); }, still ? 1000 : 100);
-  };
-  go.addEventListener('click', () => { if (timer) { spent = Math.min(MOST, (Date.now() - began) / 1000); draw(spent); stop(); } else start(); });
-  list.addEventListener('change', () => { if (!timer && spent) verdict(); });
-  const put = () => {
-    const { q, from, to, needs } = ALL[n]; clearInterval(timer); timer = 0; spent = 0; draw(0); go.textContent = 'Start the clock'; $('#prQ').textContent = q;
-    band.style.setProperty('--a', `${from / MOST * 100}%`); band.style.setProperty('--w', `${(to - from) / MOST * 100}%`);
-    $$('li', list).forEach((li, i) => { $('span', li).textContent = needs[i]; $('input', li).checked = false; });
-    say.textContent = `A good answer to this one takes ${ALL[n].say}.`;
-  };
-  $('#prNext').addEventListener('click', () => { n = (n + 1) % ALL.length; put(); }); put();
-})();
 })();

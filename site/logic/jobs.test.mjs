@@ -36,7 +36,9 @@ test('the figures on the page are those of the file, rounded down, with the disc
   assert.ok(said <= data.jobs && data.jobs - said < 100, `${said} for ${data.jobs}`);
   assert.ok(words.includes(`read from ${data.companies} companies’ own job pages`));
   const shown = [...html.matchAll(/class="co">([^<]+)<span class="ct"><span class="sr">, <\/span>(\d+)</g)].map(([, name, n]) => ({ name, jobs: +n }));
-  assert.deepEqual(shown, data.byCompany.map(({ name, jobs }) => ({ name, jobs })));
+  // The companies with the most jobs by name, and how many more there are.
+  assert.deepEqual(shown, data.byCompany.slice(0, 23).map(({ name, jobs }) => ({ name, jobs })));
+  assert.ok(data.companies <= 23 || words.includes(`and ${data.companies - 23} more`));
   assert.match(words, /not customers or partners of Rolish/); assert.doesNotMatch(html, /<img|<svg/);
 });
 
@@ -57,7 +59,8 @@ test('there is one dot for each job, in a place and a kind of work that the page
 test('an old count, or none, leaves the names and no figure', () => {
   for (const file of [withDate(counted(KEEP_DAYS + 2)), (out) => join(out, 'nothing.json')]) {
     const html = built(file, board);
-    assert.doesNotMatch(flat(html), /\d/); assert.match(html, /Paytm/); assert.match(html, /not customers or partners/); assert.doesNotMatch(html, /data-counted|dotsData/);
+    // A digit may stand in a company's own name.
+    assert.doesNotMatch(data.byCompany.reduce((words, { name }) => words.replaceAll(name, ''), flat(html)), /\d/); assert.match(html, /Paytm/); assert.match(html, /not customers or partners/); assert.doesNotMatch(html, /data-counted|dotsData/);
   }
 });
 

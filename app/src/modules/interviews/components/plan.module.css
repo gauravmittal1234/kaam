@@ -151,7 +151,7 @@
   height: 21px;
   border-bottom: 1px solid transparent;
   color: transparent;
-  font: 600 11px/18px var(--body);
+  font: 600 12px/18px var(--body);
   cursor: pointer;
 }
 /* A line under each full hour. */
@@ -227,7 +227,7 @@
   overflow: hidden;
   background: var(--sunken);
   color: var(--ink2);
-  font: 600 11px/18px var(--body);
+  font: 600 12px/18px var(--body);
   text-align: left;
   white-space: nowrap;
   pointer-events: none;
@@ -492,7 +492,7 @@
     padding: 0;
     background: none;
     color: inherit;
-    font: 500 11px/14px var(--body);
+    font: 500 12px/14px var(--body);
   }
   .cell[data-busy]:hover:not(:disabled) i,
   .cell[data-busy]:focus-visible i,

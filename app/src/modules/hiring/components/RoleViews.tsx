@@ -83,11 +83,11 @@ function StageBar({ counts, total }: Pick<CompanyRoleSummary, 'counts' | 'total'
 }
 
 /** Open this long with nobody in it, a role is worth another look. */
-const QUIET_DAYS = 7;
+const QUIET_DAYS = 3;
 
 /**
  * What to do about an open role nobody came for, only when there is a reason to: it shows no
- * pay, or it has been open for a week. While Rolish checks the company there is nothing to do. A
+ * pay, or it has been open for three days. While Rolish checks the company there is nothing to do. A
  * role from a job board is changed there.
  */
 function stepFor(role: CompanyRoleSummary, now: Date, isInReview: boolean) {

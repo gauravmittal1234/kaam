@@ -70,10 +70,10 @@ export function plainTitle(title: string, employers: string[]): string {
   while (words.length > 0 && SMALL.test(words[words.length - 1] as string)) words.pop();
   const plain = words.join(' ').slice(0, 80);
   if (roleFamilyOf(plain)) return plain.charAt(0).toUpperCase() + plain.slice(1);
+  const level = `${LEVEL_NAMES[levelOf(title)]} level`;
   const family = familyName(roleFamilyOf(title));
-  return family
-    ? `${LEVEL_NAMES[levelOf(title)]} level, ${family}`
-    : 'A kind of work we do not have a word for';
+  // A title with no word we know is not shown: it could name a team or a firm.
+  return family ? `${level}, ${family}` : level;
 }
 
 /** Is this a job they hold now? A job with no end is one, and so is one that ends this month. */

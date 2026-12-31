@@ -1219,3 +1219,9 @@ maestro -p web test --headless --screen-size 1440x900 -e APP=http://localhost:31
 - **Security review before the release:** two faults on the hiring side were fixed (a removed colleague coming back with a "+" address; a changed company approved without showing the change). What was left for later is in `docs/PENDING.md`.
 - Checks: 6,927 unit tests, 309 browser tests at two sizes (seven failed at first: five passed when run again, one test was corrected for both sizes), all migrations on a copy with real-size data.
 - **Paused to save tokens:** second round for the phone (`n30-phone`), the new design on the other pages, links to large employers.
+
+### An outside audit of every screen, 31 December
+
+- **Website:** Sign in and a filled Start free in the header, Funded startups and Insiders under Resources, a shorter first page, and the true count of open jobs (2,100 at 97 companies). The server counts them again at every release.
+- **Both apps:** fresher jobs first, "may be filled" from 45 days, a quiet role gets its next step after three days, nothing smaller than 12px on the main screens, no "we do not have a word for" on Be found, and the logo of "Is this job real?" leads out of the page.
+- **Not followed, with the reason:** hiding jobs older than 60 days (decision 1064), WhatsApp messages (set aside), selling passes (real charges are off).

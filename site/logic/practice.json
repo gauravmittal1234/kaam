@@ -1,8 +1,0 @@
-[
- {"q": "Why should we take you and not someone with more years?", "from": 30, "to": 90, "say": "30 to 90 seconds", "kind": "tough",
-  "needs": ["What this job needs most", "Where you did exactly that", "What you would do in the first month"]},
- {"q": "Tell me about yourself.", "from": 60, "to": 120, "say": "1 to 2 minutes", "kind": "intro",
-  "needs": ["What you do now, in one sentence", "Two things you did that matter for this job", "Why you are looking, and why here"]},
- {"q": "Tell me about something that went wrong and was your fault.", "from": 60, "to": 150, "say": "1 to 2½ minutes", "kind": "behaviour",
-  "needs": ["What happened, without excuses", "What you did in the first hours", "What you do differently since"]}
-]
