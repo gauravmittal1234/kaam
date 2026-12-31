@@ -107,7 +107,7 @@ export function AccountView({
         </section>
       ) : null}
       <section className={styles.rest} aria-label="Signing in and leaving">
-        <div className={styles.line}>
+        <div id="email" className={styles.line}>
           <div className={styles.text}>
             <h2>
               <span className={phone.wide}>Signing in</span>
@@ -135,7 +135,7 @@ export function AccountView({
             </a>
           </div>
         ) : null}
-        <div className={styles.line} data-testid="delete-account">
+        <div id="delete" className={styles.line} data-testid="delete-account">
           <div className={styles.text}>
             <h2>Delete my account</h2>
             <p className={phone.wide}>You see what goes and what stays before anything happens.</p>

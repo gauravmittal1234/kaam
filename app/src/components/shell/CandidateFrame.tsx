@@ -10,9 +10,37 @@ import { countSteps, listNextSteps } from '@/modules/next-steps';
 import { arePlansOn, getUpgrade } from '@/modules/plans';
 import { Shell } from './Shell';
 import { isCheckOn } from '@/modules/check';
-import { HELP_WORDS } from './find-places';
+import { HELP_WORDS, type Place } from './find-places';
 import { TopBar } from './TopBar';
 import { UpgradeBar } from './UpgradeBar';
+
+/** Parts of pages, and pages one step further in. Found by the search and listed nowhere else. */
+const FOUND_BY_NAME: Place[] = [
+  { href: '/offers', label: 'Interviews and offers', icon: 'calendar', words: 'dates calendar' },
+  { href: '/insiders', label: 'Insiders', icon: 'chat', words: 'talk to somebody who works there' },
+  { href: '/jobs#saved', label: 'Saved searches', icon: 'bookmark', words: 'alerts' },
+  { href: '/preferences#mailbox', label: 'Gmail', icon: 'send', words: 'mailbox email google' },
+  {
+    href: '/preferences#emails',
+    label: 'Morning email',
+    icon: 'bell',
+    words: 'alerts notifications',
+  },
+  { href: '/preferences#email-rules', label: 'Email rules', icon: 'text' },
+  {
+    href: '/network/side-panel',
+    label: 'Side panel',
+    icon: 'plug',
+    words: 'chrome extension browser',
+  },
+  { href: '/account#email', label: 'Change your sign-in email', icon: 'gear', words: 'address' },
+  {
+    href: '/account#delete',
+    label: 'Delete my account',
+    icon: 'gear',
+    words: 'close remove leave',
+  },
+].map((place) => ({ ...place, isTyped: true }) as Place);
 
 /** Every candidate screen: signed in, and a candidate, inside the candidate's navigation. */
 export async function CandidateFrame({ children }: { children: ReactNode }) {
@@ -65,7 +93,7 @@ export async function CandidateFrame({ children }: { children: ReactNode }) {
               label: 'Your funnel',
               icon: 'funnel',
               note: 'Your progress',
-              words: 'progress weekly goal pitches a week',
+              words: 'progress weekly goal applications pitches a week',
             },
             {
               href: '/network',
@@ -113,7 +141,12 @@ export async function CandidateFrame({ children }: { children: ReactNode }) {
             ...(arePlansOn()
               ? [{ href: '/plans', label: 'Plans and passes', icon: 'rupee' as const }]
               : []),
-            { href: '/account', label: 'Account', icon: 'gear' },
+            {
+              href: '/account',
+              label: 'Account',
+              icon: 'gear',
+              words: 'settings sign out signout log out logout download my data',
+            },
             // The tour starts from its page.
             { href: '/how-it-works', label: 'Help', icon: 'info', words: HELP_WORDS },
           ],
@@ -128,6 +161,7 @@ export async function CandidateFrame({ children }: { children: ReactNode }) {
             icon: 'flag',
             words: 'help guide',
           },
+          ...FOUND_BY_NAME,
         ]}
         upgradeHref={upgrade?.href}
         user={{

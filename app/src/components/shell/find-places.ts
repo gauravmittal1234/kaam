@@ -6,6 +6,8 @@ export interface Place {
   icon: IconName;
   /** What else it is looked for by: “logo” finds the page of the company. */
   words?: string;
+  /** Shown only once something is typed: the open list is not longer for it. */
+  isTyped?: boolean;
 }
 
 /** What else the page behind Help is looked for by. */
@@ -46,7 +48,8 @@ export function orderResults<Row extends Place & { hint?: string; isFirst?: bool
 /** Pages with a word, or something on them, that starts with what was typed, in their own order. All of them for nothing. */
 export function findPlaces(places: Place[], typed: string): Place[] {
   const wanted = typed.toLowerCase().split(/\s+/).filter(Boolean);
-  return places.filter(({ label, words: others = '' }) => {
+  return places.filter(({ label, words: others = '', isTyped }) => {
+    if (wanted.length === 0) return !isTyped;
     const words = `${label} ${others}`.toLowerCase().split(/\s+/);
     return wanted.every((part) => words.some((word) => word.startsWith(part)));
   });
