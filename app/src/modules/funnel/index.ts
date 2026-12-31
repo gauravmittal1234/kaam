@@ -39,7 +39,6 @@ export interface FunnelView {
 /** The kinds of role matching knows by title, in the words used here. */
 const TYPE_OF_FAMILY: Record<string, RoleType> = {
   customer: 'support',
-  legal: 'operations',
   retail: 'sales',
   hospitality: 'operations',
 };

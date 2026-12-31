@@ -15,7 +15,7 @@ export function GoalSlider({
   return (
     <div className={styles.goal}>
       <div className={styles.goalHead}>
-        <label htmlFor="weekly-goal">Pitches a week</label>
+        <label htmlFor="weekly-goal">Applications a week</label>
         <output htmlFor="weekly-goal">{value}</output>
       </div>
       <div className={styles.slider}>

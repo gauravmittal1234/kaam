@@ -31,6 +31,7 @@ export const ROLE_TYPES = [
   'support',
   'finance',
   'people',
+  'legal',
 ] as const;
 export type RoleType = (typeof ROLE_TYPES)[number];
 
@@ -45,6 +46,7 @@ export const ROLE_TYPE_LABEL: Record<RoleType, string> = {
   support: 'Customer support',
   finance: 'Finance',
   people: 'People',
+  legal: 'Legal',
 };
 
 /** The nearer of the source's two groups (decision 490). */
@@ -59,11 +61,12 @@ export const GROUP_OF: Record<RoleType, RoleGroup> = {
   support: 'business',
   finance: 'business',
   people: 'business',
+  legal: 'business',
 };
 
 /** Their own rate replaces the published one from here on: both must be reached. */
 export const OWN_RATE_FROM = { applied: 20, interviews: 3 } as const;
 
-export const WEEKLY_GOAL = { min: 1, max: 40, usual: 10 } as const;
+export const WEEKLY_GOAL = { min: 1, max: 40, usual: 5 } as const;
 /** Weeks drawn, the current one included. */
 export const WEEKS_SHOWN = 8;

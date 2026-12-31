@@ -30,7 +30,7 @@ export function GoalPicker({
       }}
     >
       <fieldset>
-        <legend>Pitches a week</legend>
+        <legend>Applications a week</legend>
         {options.map((option) => (
           <label key={option.value}>
             <input

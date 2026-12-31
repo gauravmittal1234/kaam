@@ -53,7 +53,7 @@ export function setUpPanels({ hasStarted }: CandidateFacts): Panels {
   };
 }
 
-const GOALS = [5, WEEKLY_GOAL.usual, 20];
+const GOALS = [WEEKLY_GOAL.usual, 10, 20];
 
 /** The steps after that. Each says what it is for, and what happens next. */
 export function candidatePanels({
