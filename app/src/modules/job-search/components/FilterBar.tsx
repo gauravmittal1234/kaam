@@ -13,17 +13,22 @@ import {
   type FilterPart,
   type Picked,
 } from '@/components/ui';
-import { ENGAGEMENT_LABEL, ENGAGEMENTS } from '@/lib/engagement';
+import { TERM_LABEL, WORK_TERMS } from '@/lib/engagement';
 import { shownName } from '@/lib/shown-name';
 import {
   countryOf,
+  currencyName,
   FAMILY_LABEL,
+  floorsIn,
+  floorText,
+  PAY_CURRENCIES,
+  HOME_CURRENCY,
   JOB_SORTS,
   MANY,
-  PAY_FLOORS,
   POSTED_DAYS,
   SORT_LABEL,
   toQuery,
+  UNSAID,
   YEARS_BANDS,
   type JobFilters,
   type JobSort,
@@ -44,19 +49,25 @@ const toPicked = (filters: JobFilters): Picked => ({
   where: [filters.isWorld ? 'all' : 'near'],
   remote: filters.isRemote ? ['1'] : [],
   isPayStated: filters.isPayStated ? ['stated'] : [],
-  payFrom: filters.payFrom === null ? [] : [String(filters.payFrom)],
+  payFrom:
+    filters.payFrom === null ? [] : [`${filters.currency[0] ?? HOME_CURRENCY}-${filters.payFrom}`],
   posted: filters.posted === null ? [] : [String(filters.posted)],
   followed: filters.isFollowed ? ['1'] : [],
   sort: [filters.sort],
 });
 const numberOf = (values: string[] | undefined) => (values?.[0] ? Number(values[0]) : null);
+/** A figure stands with its currency, "USD-100", and goes with it. */
+const floorOf = ({ payFrom, currency }: Picked): number | null => {
+  const [of, floor] = payFrom?.[0]?.split('-') ?? [];
+  return of === (currency?.[0] ?? HOME_CURRENCY) ? Number(floor) : null;
+};
 const fromPicked = (picked: Picked, filters: JobFilters): JobFilters => ({
   ...filters,
   ...Object.fromEntries(MANY.map((key) => [key, picked[key] ?? []])),
   isWorld: picked.where?.[0] === 'all',
   isRemote: Boolean(picked.remote?.length),
   isPayStated: Boolean(picked.isPayStated?.length),
-  payFrom: numberOf(picked.payFrom),
+  payFrom: floorOf(picked),
   posted: numberOf(picked.posted),
   isFollowed: Boolean(picked.followed?.length),
   sort: (picked.sort?.[0] ?? 'best') as JobSort,
@@ -101,6 +112,10 @@ const SORT: FilterGroup = {
 const plain = (values: readonly string[]): FilterOption[] =>
   values.map((value) => ({ value, label: value }));
 
+/** The last choice of a group: the jobs that say nothing of it, so that none is hidden unseen. */
+const unsaid = (label: string, short: string): FilterOption => ({ value: UNSAID, label, short });
+const unsaidLast = (value: string) => (value === UNSAID ? 1 : 0);
+
 const indiaFirst = (country: string) => (country === 'India' ? 0 : 1);
 
 const partsOf = ({ companies, levels, stages, sizes }: Choices): FilterPart[] => [
@@ -143,7 +158,10 @@ const partsOf = ({ companies, levels, stages, sizes }: Choices): FilterPart[] =>
         key: 'years',
         legend: 'Years the posting asks for',
         kind: 'many',
-        options: YEARS_BANDS.map(({ value, label }) => ({ value, label })),
+        options: [
+          ...YEARS_BANDS.map(({ value, label }) => ({ value, label })),
+          unsaid('Does not say', 'Years not said'),
+        ],
       },
       { key: 'level', legend: 'Level in the title', kind: 'many', options: levels },
     ],
@@ -170,19 +188,23 @@ const partsOf = ({ companies, levels, stages, sizes }: Choices): FilterPart[] =>
         key: 'kind',
         legend: 'Field',
         kind: 'many',
-        nameOf: (value) => FAMILY_LABEL[value] ?? value,
+        nameOf: (value) => FAMILY_LABEL[value] ?? 'Other fields',
+        rankOf: unsaidLast,
       },
       {
         key: 'work',
         legend: 'Terms',
         kind: 'many',
-        options: ENGAGEMENTS.map((value) => ({ value, label: ENGAGEMENT_LABEL[value] })),
+        options: [
+          ...WORK_TERMS.map((value) => ({ value, label: TERM_LABEL[value] })),
+          unsaid('Does not say', 'Terms not said'),
+        ],
       },
     ],
   },
   {
     name: 'Pay',
-    note: 'Most postings do not state pay. Those are left out here.',
+    note: 'Most postings do not state pay. Those are left out here, and a figure for a year also leaves out pay by the hour or the day.',
     groups: [
       {
         key: 'isPayStated',
@@ -191,15 +213,27 @@ const partsOf = ({ companies, levels, stages, sizes }: Choices): FilterPart[] =>
         options: [{ value: 'stated', label: 'Pay is stated' }],
       },
       {
+        key: 'currency',
+        legend: 'Paid in',
+        kind: 'one',
+        any: 'Any currency',
+        nameOf: currencyName,
+        rankOf: (code) => (code === HOME_CURRENCY ? 0 : 1),
+        clears: ['payFrom'],
+      },
+      {
         key: 'payFrom',
         legend: 'Reaches at least, a year',
         kind: 'one',
         any: 'Any pay',
-        options: PAY_FLOORS.map((lakh) => ({
-          value: String(lakh),
-          label: `₹${lakh} lakh`,
-          short: `₹${lakh} lakh or more`,
-        })),
+        // Only those of the chosen currency find anything, so only they are offered.
+        options: PAY_CURRENCIES.flatMap((currency) =>
+          floorsIn(currency).map((floor) => ({
+            value: `${currency}-${floor}`,
+            label: floorText(currency, floor),
+            short: `${floorText(currency, floor)} or more`,
+          })),
+        ),
       },
     ],
   },
@@ -219,13 +253,27 @@ const partsOf = ({ companies, levels, stages, sizes }: Choices): FilterPart[] =>
         nameOf: (value) =>
           shownName(companies.find((company) => company.value === value)?.label ?? 'A company'),
       },
-      { key: 'industry', legend: 'Industry', kind: 'many' },
-      { key: 'stage', legend: 'Stage', kind: 'many', options: plain(stages) },
+      {
+        key: 'industry',
+        legend: 'Industry',
+        kind: 'many',
+        nameOf: (value) => (value === UNSAID ? 'Not known' : value),
+        rankOf: unsaidLast,
+      },
+      {
+        key: 'stage',
+        legend: 'Stage',
+        kind: 'many',
+        options: [...plain(stages), unsaid('Not known', 'Stage not known')],
+      },
       {
         key: 'size',
         legend: 'People',
         kind: 'many',
-        options: sizes.map((value) => ({ value, label: value, short: `${value} people` })),
+        options: [
+          ...sizes.map((value) => ({ value, label: value, short: `${value} people` })),
+          unsaid('Not known', 'Size not known'),
+        ],
       },
     ],
   },

@@ -428,7 +428,13 @@ function Groups({
       counts={draft.counts[group.key] ?? {}}
       chosen={chosenIn(group, draft.now)}
       isAlone={isAlone}
-      onChange={(values) => draft.change({ ...draft.now, [group.key]: values })}
+      onChange={(values) =>
+        draft.change({
+          ...draft.now,
+          ...Object.fromEntries((group.clears ?? []).map((key) => [key, []])),
+          [group.key]: values,
+        })
+      }
     />
   ));
   if (find === undefined) return choices;

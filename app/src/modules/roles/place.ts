@@ -53,6 +53,16 @@ function read(typed: string): KnownPlace | null {
 /** The place some words name. Null: none we know. */
 export const knownPlace: (text: string) => KnownPlace | null = remember(read, 5000);
 
+const IN_INDIA = new Set([
+  ...INDIA_NAMES.map(([name]) => name),
+  ...INDIA_CITIES.map((city) => city.toLowerCase()),
+]);
+/** The same for words that are the name of a place and nothing else: not "sales manager pune". */
+export function placeNamed(text: string): KnownPlace | null {
+  const place = knownPlace(text);
+  return place && (place.abroad || IN_INDIA.has(text.trim().toLowerCase())) ? place : null;
+}
+
 /** Each place once, in its one spelling. One we do not know stays as it was written. */
 export const tidyPlaces = (places: string[]): string[] => {
   const seen = new Set<string>();

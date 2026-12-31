@@ -85,9 +85,13 @@ export const plainWords = (text: string): string =>
     .replace(/\.(?= |$)/g, '')
     .trim()}`;
 
-/** Rupees a year. Pay by the month counts twelve times; anything shorter says nothing of a year. */
-function yearly(pay: CatalogueJob['pay'], engagement: Engagement | null, amount: number | null) {
-  if (!pay || amount === null || pay.currency !== 'INR') return null;
+/** For a year, in the currency it is stated in. Pay by the month counts twelve times; anything shorter says nothing of a year. */
+export function yearly(
+  pay: CatalogueJob['pay'],
+  engagement: Engagement | null,
+  amount: number | null,
+): number | null {
+  if (!pay || amount === null) return null;
   if (engagement === 'contract' || engagement === 'project') return null;
   return pay.interval === 'year' ? amount : pay.interval === 'month' ? amount * 12 : null;
 }
@@ -386,6 +390,7 @@ function toJob(
           interval: row.pay_interval,
         }
       : null;
+  const inRupees = pay?.currency === 'INR' ? pay : null;
   const cities = [...new Set(all.flatMap(({ city }) => (city ? [city] : [])))].sort();
   const names = [...new Set(all.map(({ name }) => name))];
   const isInIndia = fits.includes('india') || fits.includes('remote_india');
@@ -432,8 +437,8 @@ function toJob(
     firstSeenAt: row.first_seen_at.getTime(),
     closedAt: row.closed_at?.getTime() ?? null,
     pay,
-    payLowInr: yearly(pay, row.engagement, row.pay_min ?? row.pay_max),
-    payTopInr: yearly(pay, row.engagement, row.pay_max ?? row.pay_min),
+    payLowInr: yearly(inRupees, row.engagement, row.pay_min ?? row.pay_max),
+    payTopInr: yearly(inRupees, row.engagement, row.pay_max ?? row.pay_min),
     industry: share.text(row.industry),
     fundingStage: share.text(row.funding_stage),
     sizeBand: share.text(row.size_band),

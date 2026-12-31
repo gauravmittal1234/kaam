@@ -36,6 +36,8 @@ export { placeOf } from './mail';
 export {
   NOBODY,
   PAGE_JOBS,
+  payOrder,
+  placeInWords,
   plainTitle,
   searchAll,
   type Counts,
@@ -49,6 +51,7 @@ export const READ_POSTINGS_JOB = 'job_search.read_postings';
 export const JOB_MAIL_JOB = 'job_search.mail';
 
 const STOP_TOKEN = /^[\w-]{43}$/;
+const querySchema = z.string().max(2000, 'Too many choices to keep. Take some out.');
 const newToken = () => randomBytes(32).toString('base64url');
 
 export async function getViewer(userId: number): Promise<Viewer> {
@@ -63,7 +66,7 @@ export async function suggestJobs(typed: unknown): Promise<Suggestion[]> {
 
 /** What a search would show, for the numbers in the filters before they are applied. */
 export async function countJobs(userId: number, query: unknown) {
-  const asked = z.string().max(4000).safeParse(query);
+  const asked = z.string().max(16_000).safeParse(query);
   if (!asked.success) throw errors.validation('Check the filters, and try again.');
   const now = new Date();
   const [catalogue, viewer] = await Promise.all([getCatalogue(now), getViewer(userId)]);
@@ -123,7 +126,7 @@ export async function saveSearch(
   { now = new Date() }: { now?: Date } = {},
 ): Promise<{ id: number }> {
   const parsed = z
-    .object({ name: nameSchema, query: z.string().max(2000), email: emailSchema })
+    .object({ name: nameSchema, query: querySchema, email: emailSchema })
     .safeParse(raw);
   if (!parsed.success)
     throw errors.validation(parsed.error.issues[0]?.message ?? 'Give the search a name.');
@@ -147,7 +150,7 @@ export async function changeSearch(
   const parsed = z
     .object({
       name: nameSchema.optional(),
-      query: z.string().max(2000).optional(),
+      query: querySchema.optional(),
       email: emailSchema.optional(),
       isPaused: z.boolean().optional(),
     })

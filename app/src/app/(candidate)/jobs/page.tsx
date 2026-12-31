@@ -23,6 +23,8 @@ import {
   getViewer,
   listSearches,
   PAGE_JOBS,
+  payOrder,
+  placeInWords,
   searchAll,
   type CatalogueJob,
   type Counts,
@@ -45,6 +47,7 @@ import {
 import {
   FAMILY_LABEL,
   filtersOn,
+  currencyName,
   NO_FILTERS,
   readFilters,
   fromQuery,
@@ -96,6 +99,16 @@ export default async function AllJobsPage({
     getMatchReadiness(user.id),
     getFollowEmail(user.id),
   ]);
+  // A place that was typed is a filter, which can be seen and taken off.
+  const typedPlace = asked.isDeep ? null : placeInWords(asked.q, catalogue.open);
+  if (typedPlace) {
+    const { q, place } = typedPlace;
+    const change =
+      'city' in place
+        ? { city: [...new Set([...asked.city, place.city])] }
+        : { country: [...new Set([...asked.country, place.country])] };
+    redirect(`/jobs${toQuery(asked, { q, ...change, page: 1 })}`);
+  }
   const found = await searchAll(catalogue, asked, viewer, now);
   const pageCount = Math.max(1, Math.ceil(found.total / PAGE_JOBS));
   const page = Math.min(asked.page, pageCount);
@@ -227,6 +240,7 @@ export default async function AllJobsPage({
           <SortMenu filters={filters} counts={found.counts} total={found.total} />
         </Strip>
 
+        {filters.sort === 'pay' ? <PayNote jobs={found.jobs} filters={filters} /> : null}
         {found.isWidened ? (
           <p className={styles.deep}>
             No job title, team or company has “{filters.q}”. These {many(found.total, 'posting')}{' '}
@@ -367,6 +381,25 @@ async function flagsFor(userId: number, jobs: CatalogueJob[]) {
   if (pitches.size === 0) return new Map<number, ReturnType<typeof pitchFlag>>();
   const items = new Map((await listTracker(userId)).items.map((item) => [item.pitchId, item]));
   return new Map([...pitches].map(([roleId, pitch]) => [roleId, pitchFlag(items.get(pitch))]));
+}
+
+/** What "Highest pay" can put in order, and what it cannot. */
+function PayNote({ jobs, filters }: { jobs: CatalogueJob[]; filters: JobFilters }) {
+  const paid = payOrder(jobs, filters);
+  const rest = jobs.length - paid.reduce((sum, { count }) => sum + count, 0);
+  const [first, second, ...more] = paid;
+  if (!first) return <p className={styles.deep}>None of these states what it pays a year.</p>;
+  const after = second
+    ? `, then ${more.length > 0 ? 'each other currency' : currencyName(second.currency)}`
+    : '';
+  return (
+    <p className={styles.deep}>
+      {`${currencyName(first.currency)} first${after}.`}
+      {rest > 0
+        ? ` ${many(rest, 'job')} without yearly pay ${rest === 1 ? 'is' : 'are'} last.`
+        : null}
+    </p>
+  );
 }
 
 /** A few ways to narrow what is here, made from their own wishes, each with what it leaves. */

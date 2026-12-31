@@ -17,7 +17,7 @@ import type { MatchableRole, RoleDetail, SyncRun, SyncSummary } from './types';
 
 export { chooseRoleIds, namesAbroad, type RoleWishes } from './choose';
 export { abroadOf, type Abroad } from './abroad';
-export { knownPlace, tidyPlaces, type KnownPlace } from './place';
+export { knownPlace, placeNamed, placesLike, tidyPlaces, type KnownPlace } from './place';
 export { INDIA_CITIES, indiaCityOf, type PlacedLocation } from './location';
 export { INDIA_FITS, type IndiaFit, type RoleProvider } from './schema';
 export { importManualRoles, syncCompanyRoles } from './sync';

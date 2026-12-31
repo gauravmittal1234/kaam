@@ -1,12 +1,17 @@
 import { sqlPool } from '@/lib/db/tx';
+import { termOf } from '@/lib/engagement';
 import { otherSearches } from '@/lib/title-words';
 import type { OwnScore } from '@/modules/matching';
-import { plainWords, type Catalogue, type CatalogueJob } from './catalogue';
+import { placeNamed, placesLike } from '@/modules/roles';
+import { plainWords, yearly, type Catalogue, type CatalogueJob } from './catalogue';
 import {
   countryOf,
+  floorsIn,
+  HOME_CURRENCY,
   MANY,
-  PAY_FLOORS,
   POSTED_DAYS,
+  UNSAID,
+  unitOf,
   YEARS_BANDS,
   type JobFilters,
   type ManyKey,
@@ -15,7 +20,6 @@ import {
 /** The search itself: words, filters, how many each choice would leave, and the order. */
 
 export const PAGE_JOBS = 20;
-const LAKH = 100_000;
 const DAY = 86_400_000;
 
 /** What a person's own page adds to the same jobs. */
@@ -66,7 +70,7 @@ export async function findInPostings(q: string): Promise<Set<number>> {
 
 const bandOf = (years: number | null) =>
   years === null
-    ? []
+    ? [UNSAID]
     : YEARS_BANDS.filter((band) => years >= band.from && years <= band.to).map(
         (band) => band.value,
       );
@@ -75,16 +79,43 @@ const bandOf = (years: number | null) =>
 const VALUES: Record<ManyKey, (job: CatalogueJob) => readonly string[]> = {
   country: (job) => job.countries,
   city: (job) => (job.citiesAbroad.length > 0 ? [...job.cities, ...job.citiesAbroad] : job.cities),
-  kind: (job) => (job.family ? [job.family] : []),
-  work: (job) => (job.engagement ? [job.engagement] : []),
+  kind: (job) => [job.family ?? UNSAID],
+  work: (job) => [termOf(job) ?? UNSAID],
   level: (job) => [String(job.level)],
   years: (job) => bandOf(job.yearsMin),
   company: (job) => [String(job.companyId)],
-  stage: (job) => (job.fundingStage ? [job.fundingStage] : []),
-  size: (job) => (job.sizeBand ? [job.sizeBand] : []),
-  industry: (job) => (job.industry ? [job.industry] : []),
+  stage: (job) => [job.fundingStage ?? UNSAID],
+  size: (job) => [job.sizeBand ?? UNSAID],
+  industry: (job) => [job.industry ?? UNSAID],
   skill: (job) => job.skills,
+  currency: (job) => (job.pay ? [job.pay.currency] : []),
 };
+
+/** The most a job pays a year, in its own currency. Null: it does not say, or not by the year. */
+export const yearlyTop = (job: CatalogueJob): number | null =>
+  yearly(job.pay, job.engagement, job.pay ? (job.pay.max ?? job.pay.min) : null);
+
+/**
+ * The jobs that state pay by the year, counted by currency, in the order "Highest pay" shows
+ * them: the chosen currency or rupees, then the others, the most common first. No figure is ever
+ * turned into another currency.
+ */
+export function payOrder(jobs: CatalogueJob[], filters: JobFilters) {
+  const counts = new Map<string, number>();
+  for (const job of jobs) {
+    if (job.pay && yearlyTop(job) !== null)
+      counts.set(job.pay.currency, (counts.get(job.pay.currency) ?? 0) + 1);
+  }
+  const first = filters.currency[0] ?? HOME_CURRENCY;
+  return [...counts]
+    .map(([currency, count]) => ({ currency, count }))
+    .sort(
+      (a, b) =>
+        Number(b.currency === first) - Number(a.currency === first) ||
+        b.count - a.count ||
+        a.currency.localeCompare(b.currency),
+    );
+}
 
 const isPlaceKey = (key: ManyKey) => key === 'city' || key === 'country';
 
@@ -107,6 +138,9 @@ export function searchJobs(
   let named = 0;
   let mentioned = 0;
 
+  const currency = filters.currency[0] ?? HOME_CURRENCY;
+  const floors = floorsIn(currency).map((floor) => [floor, floor * unitOf(currency)] as const);
+  const least = filters.payFrom === null ? null : filters.payFrom * unitOf(currency);
   const isNamedBy = namedBy(filters.q);
   const wholeCountries = filters.country.filter(
     (country) => !filters.city.some((city) => countryOf(city) === country),
@@ -118,7 +152,7 @@ export function searchJobs(
 
     // Which groups keep it out. One: it counts for that group's other choices. None: it is shown.
     const age = job.postedAt === null ? Infinity : now.getTime() - job.postedAt;
-    const pay = job.payTopInr ?? 0;
+    const pay = job.pay?.currency === currency ? (yearlyTop(job) ?? 0) : 0;
     const failing: Group[] = [];
     // A city, a country or remote: asked for several, any will do. A country of which cities are
     // chosen too stands for those cities. A place asked for by name is shown wherever it is.
@@ -145,7 +179,7 @@ export function searchJobs(
       if (!passes) failing.push(key);
     }
     if (filters.isPayStated && !job.pay) failing.push('isPayStated');
-    if (filters.payFrom !== null && pay < filters.payFrom * LAKH) failing.push('payFrom');
+    if (least !== null && pay < least) failing.push('payFrom');
     if (filters.posted !== null && age > filters.posted * DAY) failing.push('posted');
     if (filters.isFollowed && !viewer.followed.has(job.companyId)) failing.push('followed');
     if (failing.length > 1) continue;
@@ -170,7 +204,8 @@ export function searchJobs(
     }
     if (isFor('isPayStated') && job.pay) add('isPayStated', 'stated');
     if (isFor('payFrom'))
-      for (const from of PAY_FLOORS) if (pay >= from * LAKH) add('payFrom', String(from));
+      for (const [floor, amount] of floors)
+        if (pay >= amount) add('payFrom', `${currency}-${floor}`);
     if (isFor('posted'))
       for (const days of POSTED_DAYS) if (age <= days * DAY) add('posted', String(days));
     if (isFor('followed') && viewer.followed.has(job.companyId)) add('followed', '1');
@@ -182,12 +217,25 @@ export function searchJobs(
   }
 
   // The newest come first already: only jobs of a different rank change places.
+  const paid =
+    filters.sort === 'pay'
+      ? payOrder(
+          found.map(({ job }) => job),
+          filters,
+        ).map((each) => each.currency)
+      : [];
+  // More than any pay: a whole currency stands above the next.
+  const APART = 1e12;
+  const payRank = (job: CatalogueJob) => {
+    const top = yearlyTop(job);
+    return top === null ? 0 : (paid.length - paid.indexOf(job.pay!.currency)) * APART + top;
+  };
   const byRank = new Map<number, CatalogueJob[]>();
   for (const { job, isNamed } of found) {
     const own = viewer.scores.get(job.id);
     const rank =
       filters.sort === 'pay'
-        ? (job.payTopInr ?? 0)
+        ? payRank(job)
         : filters.sort === 'best'
           ? (isNamed ? 1000 : 0) + (own && !own.isOutside ? 200 + own.score : 0)
           : 0;
@@ -226,10 +274,52 @@ export async function searchAll(
   return { ...near, mentioned: all.mentioned, filters: asked, isWidened };
 }
 
+/** A place as the filters name it. */
+export type PlaceFilter = { city: string } | { country: string };
+
+const filterOf = (words: string): PlaceFilter | null => {
+  if (words.toLowerCase() === 'india') return { country: 'India' };
+  const place = placeNamed(words);
+  if (!place) return null;
+  if (!place.abroad) return { city: place.name };
+  return place.abroad.kind === 'country' ? { country: place.name } : { city: place.abroad.as };
+};
+const isIn = (job: CatalogueJob, place: PlaceFilter) =>
+  'city' in place ? VALUES.city(job).includes(place.city) : job.countries.includes(place.country);
+
+/**
+ * A place among the words that were typed: all of them, "London", or the last ones, "sales
+ * manager in Dubai". Only where there is an open job, so that a word is never lost. One in India
+ * after other words stays a word: the search finds it by those already.
+ */
+export function placeInWords(
+  q: string,
+  jobs: CatalogueJob[],
+): { q: string; place: PlaceFilter } | null {
+  const words = q.trim().split(/\s+/).filter(Boolean);
+  for (let from = 0; from < words.length; from += 1) {
+    if (words.length - from > 4) continue;
+    const place = filterOf(words.slice(from).join(' '));
+    if (!place) continue;
+    const before = words.slice(0, from);
+    if (before.length > 0) {
+      const isAbroad = 'country' in place ? place.country !== 'India' : place.city.includes(', ');
+      if (!isAbroad) return null;
+      if (/^(?:in|at|near)$/i.test(before.at(-1)!)) before.pop();
+      // "Proof reading" is work, not a town.
+      else if (words[from]!.toLowerCase() === 'reading') return null;
+    }
+    return jobs.some((job) => isIn(job, place)) ? { q: before.join(' '), place } : null;
+  }
+  return null;
+}
+
 export interface Suggestion {
-  kind: 'title' | 'company' | 'skill';
+  kind: 'title' | 'company' | 'skill' | 'place';
   label: string;
   count: number;
+  /** Of a place: the filter it stands for. */
+  place?: PlaceFilter;
   companyId?: number;
 }
 
@@ -271,7 +361,22 @@ export function suggest(jobs: CatalogueJob[], typed: string): Suggestion[] {
       const starts = (row: Row) => (plainWords(row.label).startsWith(wanted) ? 1 : 0);
       return starts(b) - starts(a) || b.count - a.count || a.label.localeCompare(b.label);
     });
+  const named = filterOf(typed.trim());
+  const place = named ?? filterOf(placesLike(typed, 1)[0]?.name ?? '');
+  const there = place ? jobs.filter((job) => isIn(job, place)).length : 0;
+  const places: Suggestion[] =
+    place && there > 0
+      ? [
+          {
+            kind: 'place' as const,
+            label: 'city' in place ? place.city : place.country,
+            count: there,
+            place,
+          },
+        ]
+      : [];
   return [
+    ...(named ? places : []),
     ...order([...titles.values()])
       .slice(0, SUGGESTED.title)
       .map((row) => ({ kind: 'title' as const, ...row })),
@@ -281,5 +386,6 @@ export function suggest(jobs: CatalogueJob[], typed: string): Suggestion[] {
     ...order([...skills].map(([label, count]) => ({ label, count })))
       .slice(0, SUGGESTED.skill)
       .map((row) => ({ kind: 'skill' as const, ...row })),
+    ...(named ? [] : places),
   ];
 }
