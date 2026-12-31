@@ -51,6 +51,10 @@ function otherCurrency(amount: number, currency: string, maximumFractionDigits =
   }
 }
 
+/** Every digit of a sum in any currency: "₹38,00,000", "US$90,000". */
+export const fullAmount = (amount: number, currency = 'INR'): string =>
+  currency === 'INR' ? formatRupees(amount) : otherCurrency(amount, currency);
+
 /** Words around one or two figures that are already written. */
 function join(min: string | null, max: string | null, isShared: boolean): string {
   if (min !== null && max !== null) {
@@ -119,6 +123,10 @@ export function moneyInWords(range: MoneyRange): string {
   return exact ?? text;
 }
 
+/** The same in any currency: "₹38 lakh", "AED 300,000". */
+export const shortAmount = (amount: number, currency = 'INR'): string =>
+  moneyInWords({ min: amount, max: amount, currency });
+
 /** One sum the same way: "₹38 lakh", "₹1.2 crore", "₹45,000". */
 export const shortRupees = (amount: number): string => moneyInWords({ min: amount, max: amount });
 
@@ -172,6 +180,17 @@ export function rupeesSpelled(amount: number): string {
 export function parseRupees(text: string): number | null {
   const plain = text.replace(/[₹,\s]/g, '');
   if (!plain) return null;
+  return /^\d{1,12}$/.test(plain) ? Number(plain) : Number.NaN;
+}
+
+/** The same in another currency: "AED 300,000", "$90,000" and "90k" are what they say. */
+export function parseAmount(text: string, currency: string): number | null {
+  const plain = text
+    .replace(new RegExp(`^\\s*${currency}|${currency}\\s*$`, 'i'), '')
+    .replace(/[\p{Sc},\s]/gu, '')
+    .toLowerCase();
+  if (!plain) return text.trim() ? Number.NaN : null;
+  if (/^\d{1,6}(?:\.\d)?k$/.test(plain)) return Math.round(Number(plain.slice(0, -1)) * 1000);
   return /^\d{1,12}$/.test(plain) ? Number(plain) : Number.NaN;
 }
 

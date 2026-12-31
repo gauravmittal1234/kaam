@@ -1,5 +1,6 @@
 export { isUnreached, reach } from './reach';
 export { Problem, useRun, type ActionOutcome } from './use-run';
+export { CurrencyField, CurrencyGap } from './CurrencyField';
 export { LakhField } from './LakhField';
 export { RupeeField } from './RupeeField';
 export { ConfirmButton } from './ConfirmButton';

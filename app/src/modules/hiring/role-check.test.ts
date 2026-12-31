@@ -5,12 +5,15 @@ const GOOD: TypedAnswers = {
   title: 'Product Manager, Refunds',
   engagement: 'full_time',
   contractMonths: '',
+  workMode: 'onsite',
   location: 'Bengaluru',
+  morePlaces: [],
   description: 'Run our refunds desk and talk to customers each week.',
   skills: ['SQL'],
   yearsFrom: '3',
   yearsTo: '6',
   payPeriod: 'year',
+  payCurrency: 'INR',
   payFrom: '18',
   payTo: '22',
   applyMethod: 'kaam',
@@ -39,12 +42,22 @@ describe('what is still wrong with a role as typed', () => {
     [{ yearsFrom: '7' }, 'yearsTo'],
     [{ payFrom: 'lots' }, 'payFrom'],
     [{ payFrom: '30' }, 'payTo'],
+    [{ location: 'Podunk' }, 'location'],
+    [{ location: 'Remote' }, 'location'],
+    [{ morePlaces: ['Pune', 'Podunk'] }, 'morePlaces'],
+    [{ payCurrency: 'AED', payFrom: '18', payTo: '300000' }, 'payFrom'],
     [{ description: 'Too short.' }, 'description'],
     [{ applyMethod: 'link' as const }, 'applyLink'],
     [{ applyMethod: 'link' as const, applyLink: 'http://tidewater.example/jobs' }, 'applyLink'],
     [{ applyMethod: 'link' as const, applyLink: 'not a link' }, 'applyLink'],
   ])('%j is said at its own place', (change, place) => {
     expect(Object.keys(wrong(change))).toEqual([place]);
+  });
+
+  it('takes a place abroad with pay in its own currency, and places left empty', () => {
+    const abroad = { location: 'Dubai', payCurrency: 'AED', payFrom: 'AED 240,000', payTo: '300k' };
+    expect(wrong(abroad)).toEqual({});
+    expect(wrong({ morePlaces: ['Pune', ' '] })).toEqual({});
   });
 
   it('takes the length of a contract only when it is one', () => {

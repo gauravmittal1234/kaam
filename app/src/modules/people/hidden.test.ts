@@ -163,7 +163,7 @@ it('says what fits and what does not, in facts', () => {
   const fit = fitOf(card, {
     title: 'Senior Product Manager, Checkout',
     workMode: 'hybrid',
-    location: 'Mumbai',
+    places: ['Mumbai'],
     skills: ['SQL', 'Payments', 'Pricing'],
     experienceMinYears: 4,
     experienceMaxYears: 7,

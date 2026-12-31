@@ -98,6 +98,7 @@ export function RoleFormView({
                 title: role.title,
                 workMode: posted.workMode,
                 location: posted.location,
+                morePlaces: role.places.filter((place) => place !== posted.location),
                 description: posted.description,
                 skills: posted.skills,
                 experienceMinYears: posted.experienceMinYears,
@@ -107,6 +108,7 @@ export function RoleFormView({
                 contractMonths: role.contractMonths,
                 payPeriod: (role.pay?.interval ??
                   PAY_PERIODS_FOR[role.engagement ?? 'full_time'][0]) as PostedPayPeriod,
+                payCurrency: role.pay?.currency,
                 payMinInr: role.pay?.min ?? null,
                 payMaxInr: role.pay?.max ?? null,
                 applyMethod: posted.applyMethod,

@@ -1,6 +1,13 @@
 'use client';
 
-import { useId, useRef, useState, type KeyboardEvent } from 'react';
+import {
+  useId,
+  useState,
+  type ChangeEvent,
+  type InputHTMLAttributes,
+  type KeyboardEvent,
+  type ReactNode,
+} from 'react';
 import { Field, type FieldProps } from './Field';
 import styles from './SuggestField.module.css';
 
@@ -11,7 +18,9 @@ export interface SuggestFieldProps extends Omit<FieldProps, 'value' | 'onChange'
   value: string;
   onChange: (value: string) => void;
   /** Offered while typing. Anything else may be typed as well. */
-  suggestions: readonly string[];
+  suggestions?: readonly string[];
+  /** Finds what to offer instead, where words stand for other words: "Bangalore". */
+  find?: (typed: string) => string[];
 }
 
 /** Those with a word that starts with each typed word; all of them for nothing typed. */
@@ -25,6 +34,12 @@ export function suggestionsFor(suggestions: readonly string[], typed: string): s
     .slice(0, SHOWN);
 }
 
+type SuggestProps = Pick<SuggestFieldProps, 'value' | 'onChange' | 'suggestions' | 'find'> & {
+  className?: string;
+  /** The field itself, with what it needs to work the list. */
+  children: (input: InputHTMLAttributes<HTMLInputElement>) => ReactNode;
+};
+
 /**
  * A text field that offers answers while typing, in the look of our own menus: the browser's
  * own list (`<datalist>`) has an arrow and a face of its own on every system.
@@ -33,21 +48,38 @@ export function SuggestField({
   value,
   onChange,
   suggestions,
+  find,
   className,
   ...rest
 }: SuggestFieldProps) {
+  return (
+    <Suggest {...{ value, onChange, suggestions, find, className }}>
+      {(input) => <Field {...rest} {...input} value={value} />}
+    </Suggest>
+  );
+}
+
+/** The same list under any field, such as a gap in a sentence. */
+export function Suggest({
+  value,
+  onChange,
+  suggestions = [],
+  find,
+  className,
+  children,
+}: SuggestProps) {
   const id = useId();
-  const box = useRef<HTMLDivElement>(null);
   const [isOpen, setOpen] = useState(false);
   const [at, setAt] = useState(-1);
-  const found = suggestionsFor(suggestions, value).filter((one) => one !== value);
+  const found = (find ? find(value) : suggestionsFor(suggestions, value)).filter(
+    (one) => one !== value,
+  );
   const isShown = isOpen && found.length > 0;
 
   const choose = (one: string) => {
     onChange(one);
     setOpen(false);
     setAt(-1);
-    box.current?.querySelector('input')?.focus();
   };
   const onKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
     const step = event.key === 'ArrowDown' ? 1 : event.key === 'ArrowUp' ? -1 : 0;
@@ -73,7 +105,6 @@ export function SuggestField({
 
   return (
     <div
-      ref={box}
       className={[styles.box, className].filter(Boolean).join(' ')}
       onBlur={(event) => {
         if (event.currentTarget.contains(event.relatedTarget)) return;
@@ -81,23 +112,22 @@ export function SuggestField({
         setAt(-1);
       }}
     >
-      <Field
-        {...rest}
-        value={value}
-        role="combobox"
-        aria-autocomplete="list"
-        aria-expanded={isShown}
-        aria-controls={`${id}list`}
-        aria-activedescendant={isShown && found[at] ? `${id}${at}` : undefined}
-        autoComplete="off"
-        onChange={(event) => {
+      {children({
+        value,
+        role: 'combobox',
+        'aria-autocomplete': 'list',
+        'aria-expanded': isShown,
+        'aria-controls': `${id}list`,
+        'aria-activedescendant': isShown && found[at] ? `${id}${at}` : undefined,
+        autoComplete: 'off',
+        onChange: (event: ChangeEvent<HTMLInputElement>) => {
           onChange(event.target.value);
           setOpen(true);
           setAt(-1);
-        }}
-        onClick={() => setOpen(true)}
-        onKeyDown={onKeyDown}
-      />
+        },
+        onClick: () => setOpen(true),
+        onKeyDown,
+      })}
       <ul
         id={`${id}list`}
         role="listbox"
@@ -114,7 +144,10 @@ export function SuggestField({
             // Before the field loses the keyboard, which would close the list.
             onPointerDown={(event) => event.preventDefault()}
             onPointerMove={() => setAt(index)}
-            onClick={() => choose(one)}
+            onClick={({ currentTarget }) => {
+              choose(one);
+              currentTarget.parentElement?.parentElement?.querySelector('input')?.focus();
+            }}
           >
             {one}
           </li>

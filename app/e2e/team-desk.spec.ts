@@ -1,42 +1,6 @@
-import { execFileSync } from 'node:child_process';
-import path from 'node:path';
-import { expect, test, type Browser, type Page } from './test';
-import { closeRole, closeTour, isPhone, look, readSignInCode, requestCode } from './helpers';
-
-/** A company of its own for each test, with people in every place this looks at. */
-interface Desk {
-  email: string;
-  companyId: number;
-  roleId: number;
-  applications: [number, number];
-  invitationId: number;
-}
-
-function seedDesk(): Desk {
-  const word = Array.from({ length: 10 }, () =>
-    String.fromCharCode(97 + Math.floor(Math.random() * 26)),
-  ).join('');
-  const out = execFileSync('npx', ['tsx', 'scripts/e2e-seed-hiring.ts', word], {
-    cwd: path.resolve(__dirname, '..'),
-    env: {
-      ...process.env,
-      DATABASE_URL: process.env.TEST_DATABASE_URL ?? 'postgres://localhost/kaam_test',
-      LLM_ADAPTER: 'fake',
-      FAKE_LLM_FIXTURES: './e2e/fixtures/llm.json',
-      LOG_LEVEL: 'error',
-    },
-    timeout: 60_000,
-  });
-  return JSON.parse(out.toString().trim().split('\n').at(-1) as string) as Desk;
-}
-
-async function signInTo(desk: Desk, page: Page, browser: Browser, baseURL: string) {
-  await requestCode(page, desk.email, 'hiring');
-  await page.getByLabel('Code').fill(await readSignInCode(browser, baseURL, desk.email));
-  await page.getByRole('button', { name: 'Sign in' }).click();
-  await expect(page).toHaveURL(/\/hiring$/);
-  await closeTour(page);
-}
+import { expect, test } from './test';
+import { closeRole, isPhone, look } from './helpers';
+import { seedDesk, signInTo } from './desk';
 
 test('words typed for one candidate stay with that candidate', async ({
   page,

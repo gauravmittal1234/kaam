@@ -1,3 +1,4 @@
+import { placesText } from '@/lib/places-text';
 import { workText } from '@/lib/engagement';
 import { getRole } from '@/modules/roles';
 import { loadCompanyStanding } from '@/modules/companies';
@@ -39,7 +40,7 @@ export async function getSharedRole(roleId: number): Promise<SharedRole | null> 
     title: role.title,
     companyId: role.companyId,
     companyName: role.companyName,
-    place: role.locations.map(({ name }) => name).join(', '),
+    place: placesText(role.locations.map(({ name }) => name)),
     work: workText({ ...role, workMode: posted?.workMode }),
     pay: publishedPay(role.pay),
     isOnRolish: posted?.applyMethod !== 'link',

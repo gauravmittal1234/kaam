@@ -21,7 +21,9 @@ import {
 } from '@/modules/roles';
 import type { FeedPay, FeedRole } from '@/ports/job-feed';
 import type { HiringActor } from './access';
+import { HOME, isCurrency } from '@/lib/currency';
 import { payProblem, widePay } from '@/lib/pay-figures';
+import { MAX_ROLE_PLACES, readRolePlace, rolePlaceProblem } from '@/modules/roles/role-place';
 import { composeDescription } from './posted-text';
 import { inTransaction, loadCompanyIdentity, lockKey } from './queries';
 import {
@@ -87,7 +89,13 @@ export const roleInputSchema = z
   .object({
     title: line(3, 200, 'Give the role a title of 3 to 200 characters.'),
     workMode: z.enum(WORK_MODES, { message: 'Choose remote, hybrid or on site.' }),
-    location: line(2, 200, 'Say where the role is based, for example “Bengaluru” or “India”.'),
+    /** Where the work is. `superRefine` asks about one that is not known. */
+    location: line(0, 200, 'Say where the role is based, for example Bengaluru.'),
+    /** The other places it can be done in. */
+    morePlaces: z
+      .array(line(0, 200, 'Check the places.'))
+      .max(MAX_ROLE_PLACES - 1, `A role has at most ${MAX_ROLE_PLACES} places.`)
+      .default([]),
     description: z
       .string({ message: 'Describe the role in at least 30 characters.' })
       // Plain text only: line endings made uniform, other control characters dropped.
@@ -124,6 +132,8 @@ export const roleInputSchema = z
     payPeriod: z
       .enum(['year', 'month', 'day', 'project'], { message: 'Choose what the pay is for.' })
       .default('year'),
+    payCurrency: z.string().refine(isCurrency, 'Choose the currency the pay is in.').default(HOME),
+    /** In whole units of `payCurrency`. The names are from when there were only rupees. */
     payMinInr: rupees,
     payMaxInr: rupees,
     /** They were asked about a top far above the bottom, and it is no slip. */
@@ -150,8 +160,14 @@ export const roleInputSchema = z
     if (!PAY_PERIODS_FOR[role.engagement].includes(role.payPeriod)) {
       issue(PAY_PERIOD_PROBLEM[role.engagement]);
     }
+    const isRemote = role.workMode === 'remote';
+    for (const place of [role.location, ...role.morePlaces.filter(Boolean)]) {
+      const wrongPlace = rolePlaceProblem(place, isRemote);
+      if (wrongPlace) issue(wrongPlace);
+    }
     const wrongPay =
-      payProblem(role.payPeriod, role.payMinInr) ?? payProblem(role.payPeriod, role.payMaxInr);
+      payProblem(role.payPeriod, role.payMinInr, role.payCurrency) ??
+      payProblem(role.payPeriod, role.payMaxInr, role.payCurrency);
     if (wrongPay) issue(wrongPay);
     if (role.payMinInr !== null && role.payMaxInr !== null && role.payMinInr > role.payMaxInr) {
       issue('The pay range starts higher than it ends.');
@@ -174,9 +190,11 @@ export const roleInputSchema = z
     if (distinct.size > MAX_SKILLS) issue(`List at most ${MAX_SKILLS} skills.`);
   });
 export type RoleInput = z.input<typeof roleInputSchema>;
-type ParsedRole = z.output<typeof roleInputSchema>;
+interface ParsedRole extends z.output<typeof roleInputSchema> {
+  places: { name: string; country: string }[];
+}
 
-function parseRole(input: unknown): ParsedRole & { skills: string[] } {
+function parseRole(input: unknown): ParsedRole {
   const parsed = roleInputSchema.safeParse(input);
   if (!parsed.success)
     throw errors.validation(parsed.error.issues[0]?.message ?? 'Check the form.');
@@ -187,8 +205,14 @@ function parseRole(input: unknown): ParsedRole & { skills: string[] } {
     seen.add(key);
     return true;
   });
+  const places = [parsed.data.location, ...parsed.data.morePlaces].flatMap(
+    (place) => readRolePlace(place) ?? [],
+  );
   return {
     ...parsed.data,
+    places: places.filter(
+      ({ name }, index) => places.findIndex((other) => other.name === name) === index,
+    ),
     skills,
     applyLink: parsed.data.applyMethod === 'link' ? parsed.data.applyLink : null,
   };
@@ -203,12 +227,19 @@ function toPosting(
   const pay: FeedPay | null =
     role.payMinInr === null && role.payMaxInr === null
       ? null
-      : { min: role.payMinInr, max: role.payMaxInr, currency: 'INR', interval: role.payPeriod };
+      : {
+          min: role.payMinInr,
+          max: role.payMaxInr,
+          currency: role.payCurrency,
+          interval: role.payPeriod,
+        };
+  const countries = new Set(role.places.map((place) => place.country));
   return {
     externalId,
     title: role.title,
-    locations: [role.location],
-    countryCode: null,
+    locations: role.places.map((place) => place.name),
+    // Of several countries, each place is read by its own words.
+    countryCode: countries.size === 1 ? role.places[0]!.country : null,
     isRemote: role.workMode === 'remote',
     department: null,
     employmentType: null,
@@ -230,7 +261,7 @@ const questionsOf = (role: ParsedRole) =>
 
 const postedValues = (role: ParsedRole) => ({
   workMode: role.workMode,
-  location: role.location,
+  location: role.places[0]!.name,
   description: role.description,
   experienceMinYears: role.experienceMinYears,
   experienceMaxYears: role.experienceMaxYears,

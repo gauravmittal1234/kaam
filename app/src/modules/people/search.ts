@@ -66,7 +66,7 @@ const askingOf = (role: CompanyRoleDetail): AskingRole | null =>
         title: role.title,
         engagement: role.engagement,
         workMode: role.posted.workMode,
-        location: role.posted.location,
+        places: role.places.length > 0 ? role.places : [role.posted.location],
         skills: role.posted.skills,
         experienceMinYears: role.posted.experienceMinYears,
         experienceMaxYears: role.posted.experienceMaxYears,

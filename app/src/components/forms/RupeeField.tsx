@@ -2,28 +2,49 @@
 
 import { useState } from 'react';
 import { Field, type FieldProps } from '@/components/ui';
+import { HOME } from '@/lib/currency';
 import type { PostedPayPeriod } from '@/lib/engagement';
-import { payProblem, rupeesInFull } from '@/lib/pay-figures';
-import { parseRupees } from '@/lib/rupees';
+import { payProblem, PER_PERIOD, rupeesInFull } from '@/lib/pay-figures';
+import { fullAmount, parseAmount, parseRupees } from '@/lib/rupees';
 
 /**
  * Whole rupees for a month, a day or a project. The figure is read back with every digit, in
- * words and for how long, so that a missing nought shows.
+ * words and for how long, so that a missing nought shows. In another currency also for a year:
+ * lakh is a unit of rupees only.
  */
 export function RupeeField({
-  hint = 'In rupees, for example 2,50,000',
+  currency = HOME,
+  hint = currency === HOME ? 'In rupees, for example 2,50,000' : `In ${currency}, in full`,
   defaultValue,
   period,
+  check,
+  onAmount,
   ...rest
-}: Omit<FieldProps, 'value' | 'onChange' | 'error'> & { period: PostedPayPeriod }) {
+}: Omit<FieldProps, 'value' | 'onChange' | 'error'> & {
+  /** `once` for a bonus. */
+  period: PostedPayPeriod | 'once';
+  currency?: string;
+  check?: (amount: number | null) => string | null;
+  onAmount?: (amount: number | null) => void;
+}) {
   const [typed, setTyped] = useState(String(defaultValue ?? ''));
   const [isLeft, setLeft] = useState(false);
-  const amount = parseRupees(typed);
-  const problem = payProblem(period, amount);
+  const read = (text: string) =>
+    currency === HOME ? parseRupees(text) : parseAmount(text, currency);
+  const amount = read(typed);
+  const problem = check
+    ? check(amount)
+    : period === 'once'
+      ? null
+      : payProblem(period, amount, currency);
+  const inFull = (sum: number) =>
+    period !== 'once' && currency === HOME
+      ? rupeesInFull(sum, period)
+      : `${fullAmount(sum, currency)}${period === 'once' ? ', once' : ` ${PER_PERIOD[period]}`}.`;
   return (
     <Field
       {...rest}
-      before="₹"
+      before={currency === HOME ? '₹' : currency}
       inputMode="numeric"
       autoComplete="off"
       maxLength={16}
@@ -33,8 +54,9 @@ export function RupeeField({
       onChange={(event) => {
         setTyped(event.target.value);
         setLeft(false);
+        onAmount?.(read(event.target.value) || null);
       }}
-      hint={amount && !problem ? rupeesInFull(amount, period) : hint}
+      hint={amount && !problem ? inFull(amount) : hint}
     />
   );
 }

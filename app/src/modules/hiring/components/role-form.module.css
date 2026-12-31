@@ -57,6 +57,25 @@
   margin-top: 6px;
   overflow-wrap: anywhere;
 }
+.sentence .place {
+  display: inline-block;
+  max-width: 100%;
+}
+.sentence .place ul {
+  min-width: 260px;
+  letter-spacing: 0;
+}
+.places {
+  display: grid;
+  gap: 12px;
+  justify-items: start;
+}
+.places > div {
+  width: 100%;
+}
+.places:empty {
+  display: none;
+}
 .starters {
   display: flex;
   flex-wrap: wrap;

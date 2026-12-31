@@ -3,6 +3,7 @@
 import { useRouter } from 'next/navigation';
 import { flushSync } from 'react-dom';
 import {
+  Fragment,
   useId,
   useRef,
   useState,
@@ -13,7 +14,7 @@ import {
   type TextareaHTMLAttributes,
 } from 'react';
 import { postRoleAction, updateRoleAction } from '@/app/actions/hiring';
-import { reach } from '@/components/forms';
+import { CurrencyGap, reach } from '@/components/forms';
 import phone from '@/components/ui/phone.module.css';
 import {
   ActionBar,
@@ -24,6 +25,7 @@ import {
   Icon,
   ProgressStrip,
   SelectField,
+  Suggest,
   TagInput,
   TextAreaField,
   useIsPhone,
@@ -36,8 +38,10 @@ import {
   type PostedPayPeriod,
 } from '@/lib/engagement';
 import { useKeptDraft } from '@/lib/kept-draft';
-import { payProblem, payReadBack, PER_PERIOD, readPay, widePay } from '@/lib/pay-figures';
-import { lakhOf, shortRupees } from '@/lib/rupees';
+import { HOME } from '@/lib/currency';
+import { isInLakh, payProblem, payReadBack, PER_PERIOD, readPay, widePay } from '@/lib/pay-figures';
+import { lakhOf, moneyInWords } from '@/lib/rupees';
+import { currencyAt, MAX_ROLE_PLACES, rolePlacesLike } from '@/modules/roles/role-place';
 import type { ApplyMethod, WorkMode } from '../constants';
 import {
   readTypedRole,
@@ -61,7 +65,7 @@ const KIND_WORDS: Record<Engagement, string> = {
   project: 'for a one-off project',
 };
 const PERIOD_WORDS: Record<PostedPayPeriod, string> = {
-  year: 'lakh a year',
+  year: 'a year',
   month: 'a month',
   day: 'a day',
   project: 'for the whole project',
@@ -135,6 +139,25 @@ function LongBlank({
   );
 }
 
+/** A gap for a place. It offers the places we know while somebody types. */
+function PlaceBlank({
+  value,
+  onChange,
+  label,
+  ...input
+}: { label: string; value: string; onChange: (value: string) => void } & Omit<
+  InputHTMLAttributes<HTMLInputElement>,
+  'onChange' | 'value'
+>) {
+  return (
+    <Suggest value={value} onChange={onChange} find={rolePlacesLike} className={styles.place}>
+      {(own) => (
+        <input {...input} {...own} className={styles.blank} aria-label={label} maxLength={200} />
+      )}
+    </Suggest>
+  );
+}
+
 /** Ways to begin a line of the description. The rest is theirs to write. */
 const STARTERS = [
   'In the first six months you will ',
@@ -184,6 +207,7 @@ const IN_SENTENCE = [
   'title',
   'contractMonths',
   'location',
+  'morePlaces',
   'yearsFrom',
   'yearsTo',
   'payFrom',
@@ -193,7 +217,7 @@ const IN_SENTENCE = [
 /** On a phone a new role is asked for in these parts, one a screen. */
 const STEPS: RolePlace[][] = [
   ['title', 'contractMonths'],
-  ['location', 'yearsFrom', 'yearsTo'],
+  ['location', 'morePlaces', 'yearsFrom', 'yearsTo'],
   ['payFrom', 'payTo'],
   ['description', 'skills'],
   ['applyLink', 'questions'],
@@ -234,10 +258,19 @@ export function RoleForm({
     widePay(initial?.payMinInr ?? null, initial?.payMaxInr ?? null) && roleId ? 'meant' : 'new',
   );
   const set = (change: Partial<TypedRole>) => {
-    setTyped((now) => ({ ...now, ...change }));
+    setTyped((now) => {
+      const next = { ...now, ...change };
+      // Pay is said in the currency of the place, until somebody chooses one or types a figure.
+      const isFree =
+        !next.isCurrencyChosen &&
+        ![next.lakhFrom, next.lakhTo, next.rupeesFrom, next.rupeesTo].some(Boolean);
+      if (isFree && 'location' in change) next.payCurrency = currencyAt(next.location);
+      return next;
+    });
     // What the server said was about the form as it was.
     setError(null);
-    if (Object.keys(change).some((key) => /^(lakh|rupees|payPeriod)/.test(key))) setWide('new');
+    if (Object.keys(change).some((key) => /^(lakh|rupees|payPeriod|payCurrency)/.test(key)))
+      setWide('new');
   };
   const toast = useToast();
   const kept = useKeptDraft({
@@ -279,18 +312,35 @@ export function RoleForm({
     field?.setSelectionRange(text.length, text.length);
   };
 
-  const { engagement, payPeriod, applyMethod } = typed;
-  const [payFromKey, payToKey] =
-    payPeriod === 'year'
-      ? (['lakhFrom', 'lakhTo'] as const)
-      : (['rupeesFrom', 'rupeesTo'] as const);
-  const payMinInr = readPay(payPeriod, typed[payFromKey]);
-  const payMaxInr = readPay(payPeriod, typed[payToKey]);
+  const setCurrency = (payCurrency: string) =>
+    // A figure typed in one currency is never read in another.
+    set({ payCurrency, isCurrencyChosen: true, rupeesFrom: '', rupeesTo: '' });
+  const canAddPlace =
+    typed.location.trim() !== '' &&
+    typed.morePlaces.every((place) => place.trim()) &&
+    typed.morePlaces.length < MAX_ROLE_PLACES - 1;
+  const addPlace = () => {
+    flushSync(() => set({ morePlaces: [...typed.morePlaces, ''] }));
+    const fields = form.current?.querySelectorAll<HTMLElement>('[name="morePlaces"]');
+    fields?.item(fields.length - 1).focus();
+  };
+  const setPlace = (at: number, place: string) =>
+    set({ morePlaces: typed.morePlaces.map((one, index) => (index === at ? place : one)) });
+
+  const { engagement, payPeriod, applyMethod, payCurrency } = typed;
+  const inYears = isInLakh(payPeriod, payCurrency);
+  const inWords = (amount: number) =>
+    moneyInWords({ min: amount, max: amount, currency: payCurrency });
+  const [payFromKey, payToKey] = inYears
+    ? (['lakhFrom', 'lakhTo'] as const)
+    : (['rupeesFrom', 'rupeesTo'] as const);
+  const payMinInr = readPay(payPeriod, typed[payFromKey], payCurrency);
+  const payMaxInr = readPay(payPeriod, typed[payToKey], payCurrency);
 
   // The figures in full, so that a wrong one shows.
   const payText = ([payFromKey, payToKey] as const)
     .filter((key, index) => ([payMinInr, payMaxInr][index] ?? 0) > 0 && typed[key])
-    .map((key) => payReadBack(payPeriod, typed[key]))
+    .map((key) => payReadBack(payPeriod, typed[key], payCurrency))
     .join(' to ');
 
   const range = widePay(payMinInr, payMaxInr);
@@ -365,6 +415,7 @@ export function RoleForm({
       title: typed.title,
       workMode: typed.workMode,
       location: typed.location,
+      morePlaces: typed.morePlaces.filter((place) => place.trim()),
       description: typed.description,
       skills,
       experienceMinYears: numberOf(typed.yearsFrom),
@@ -372,6 +423,7 @@ export function RoleForm({
       engagement,
       contractMonths: engagement === 'contract' ? numberOf(typed.contractMonths) : null,
       payPeriod,
+      payCurrency,
       payMinInr,
       payMaxInr,
       isWidePayMeant: wide === 'meant',
@@ -397,7 +449,6 @@ export function RoleForm({
   };
 
   const part = (at: number) => ({ 'data-step': at, 'data-now': at === step ? '' : undefined });
-  const inYears = payPeriod === 'year';
   /** Each reason once, under the first place it is about. Two places can share one. */
   const reasonAt = new Map<string, RolePlace>();
   for (const place of IN_SENTENCE) {
@@ -416,12 +467,15 @@ export function RoleForm({
   const aboutPay = (
     <>
       {payText ? <p>Pay reads as {payText}.</p> : null}
+      {payText && payCurrency !== HOME ? (
+        <p>It is not compared with what people ask for in rupees. They see it as you type it.</p>
+      ) : null}
       {isWideAsked ? (
         <div ref={wideBox} className={styles.wide} role="group" aria-labelledby={`${id}-wide`}>
           <p id={`${id}-wide`}>
             The top is {range.times} times the bottom.{' '}
             {range.likely
-              ? `Did you mean ${shortRupees(payMinInr ?? 0)} to ${shortRupees(range.likely)} ${PER_PERIOD[payPeriod]}?`
+              ? `Did you mean ${inWords(payMinInr ?? 0)} to ${inWords(range.likely)} ${PER_PERIOD[payPeriod]}?`
               : 'Did you mean a range this wide?'}
           </p>
           <div>
@@ -436,10 +490,10 @@ export function RoleForm({
                 }
               }}
             >
-              {range.likely ? `Yes, up to ${shortRupees(range.likely)}` : 'Change it'}
+              {range.likely ? `Yes, up to ${inWords(range.likely)}` : 'Change it'}
             </Button>
             <Button size="sm" variant="ghost" onClick={() => setWide('meant')}>
-              No, I mean {shortRupees(payMinInr ?? 0)} to {shortRupees(payMaxInr ?? 0)}
+              No, I mean {inWords(payMinInr ?? 0)} to {inWords(payMaxInr ?? 0)}
             </Button>
           </div>
         </div>
@@ -477,7 +531,10 @@ export function RoleForm({
           </p>
         ) : null}
         {isPhone ? (
-          <RoleStartFields {...{ id, typed, set, wrong, payFromKey, payToKey, part }}>
+          <RoleStartFields
+            {...{ id, typed, set, setPlace, setCurrency, wrong, payFromKey, payToKey, part }}
+            addPlace={canAddPlace ? addPlace : null}
+          >
             {aboutPay}
             <p>It may stay empty. What you fill in is shown to candidates.</p>
           </RoleStartFields>
@@ -547,7 +604,7 @@ export function RoleForm({
                 onChange={(workMode) => set({ workMode })}
               />{' '}
               <span>in</span>{' '}
-              <Blank
+              <PlaceBlank
                 id={`${id}-location`}
                 label="Location"
                 name="location"
@@ -555,10 +612,32 @@ export function RoleForm({
                 value={typed.location}
                 onChange={(location) => set({ location })}
                 placeholder={typed.workMode === 'remote' ? 'country' : 'city'}
-                maxLength={200}
                 aria-required
                 {...describe('location')}
               />
+              <span id={`${id}-morePlaces`}>
+                {typed.morePlaces.map((place, index) => (
+                  <Fragment key={index}>
+                    {' '}
+                    <span>or</span>{' '}
+                    <PlaceBlank
+                      label={`Place ${index + 2}`}
+                      name="morePlaces"
+                      size={typed.workMode === 'remote' ? 6 : 10}
+                      value={place}
+                      onChange={(next) => setPlace(index, next)}
+                      placeholder={typed.workMode === 'remote' ? 'country' : 'city'}
+                      {...describe('morePlaces')}
+                    />
+                  </Fragment>
+                ))}
+              </span>{' '}
+              {canAddPlace ? (
+                <Button size="sm" variant="ghost" onClick={addPlace} aria-label="Add another place">
+                  <Icon name="plus" size="sm" />
+                  place
+                </Button>
+              ) : null}
               <span>, with</span>{' '}
               <Blank
                 id={`${id}-yearsFrom`}
@@ -589,7 +668,23 @@ export function RoleForm({
               />{' '}
               <span>years behind them. We can pay</span>{' '}
               <span className={styles.kept}>
-                ₹
+                <CurrencyGap
+                  name="payCurrency"
+                  value={payCurrency}
+                  onChange={setCurrency}
+                  className={styles.place}
+                >
+                  {(own) => (
+                    <input
+                      {...own}
+                      className={styles.blank}
+                      aria-label="Currency"
+                      size={3}
+                      maxLength={60}
+                      onFocus={(event) => event.target.select()}
+                    />
+                  )}
+                </CurrencyGap>{' '}
                 <Blank
                   id={`${id}-payFrom`}
                   label="Pay from"
@@ -605,7 +700,6 @@ export function RoleForm({
               </span>{' '}
               <span>to</span>{' '}
               <span className={styles.kept}>
-                ₹
                 <Blank
                   id={`${id}-payTo`}
                   label="Pay to"
@@ -625,7 +719,9 @@ export function RoleForm({
                 value={payPeriod}
                 options={PAY_PERIODS_FOR[engagement].map((period) => [
                   period as PostedPayPeriod,
-                  PERIOD_WORDS[period as PostedPayPeriod],
+                  `${isInLakh(period as PostedPayPeriod, payCurrency) ? 'lakh ' : ''}${
+                    PERIOD_WORDS[period as PostedPayPeriod]
+                  }`,
                 ])}
                 onChange={(next) => set({ payPeriod: next })}
               />
@@ -750,8 +846,9 @@ export function RoleForm({
         <RolePreview
           typed={typed}
           pay={{
-            min: payProblem(payPeriod, payMinInr) ? null : payMinInr,
-            max: payProblem(payPeriod, payMaxInr) ? null : payMaxInr,
+            currency: payCurrency,
+            min: payProblem(payPeriod, payMinInr, payCurrency) ? null : payMinInr,
+            max: payProblem(payPeriod, payMaxInr, payCurrency) ? null : payMaxInr,
             interval: payPeriod,
           }}
           company={company}

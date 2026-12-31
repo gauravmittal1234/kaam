@@ -1,6 +1,7 @@
 import { MAX_CONTRACT_MONTHS, type Engagement, type PostedPayPeriod } from '@/lib/engagement';
 import { isPlainHttpsLink } from '@/lib/web-link';
-import type { ApplyMethod } from './constants';
+import { rolePlaceProblem } from '@/modules/roles/role-place';
+import type { ApplyMethod, WorkMode } from './constants';
 import { payProblem, readPay } from '@/lib/pay-figures';
 import { questionProblem, type QuestionInput } from './question-rules';
 import { MAX_SKILLS } from './types';
@@ -10,12 +11,16 @@ export interface TypedAnswers {
   title: string;
   engagement: Engagement;
   contractMonths: string;
+  workMode: WorkMode;
   location: string;
+  /** The other places it can be done in. An empty one is a field nobody filled in. */
+  morePlaces: string[];
   description: string;
   skills: string[];
   yearsFrom: string;
   yearsTo: string;
   payPeriod: PostedPayPeriod;
+  payCurrency: string;
   payFrom: string;
   payTo: string;
   applyMethod: ApplyMethod;
@@ -26,6 +31,7 @@ export type RolePlace =
   | 'title'
   | 'contractMonths'
   | 'location'
+  | 'morePlaces'
   | 'yearsFrom'
   | 'yearsTo'
   | 'payFrom'
@@ -52,9 +58,13 @@ export function checkRole(typed: TypedAnswers): Partial<Record<RolePlace, string
   ) {
     found.contractMonths = `Say how long the contract is: 1 to ${MAX_CONTRACT_MONTHS} months.`;
   }
-  if (typed.location.trim().length < 2) {
-    found.location = 'Say where the role is based, for example “Bengaluru” or “India”.';
-  }
+  const isRemote = typed.workMode === 'remote';
+  const place = rolePlaceProblem(typed.location, isRemote);
+  if (place) found.location = place;
+  const other = typed.morePlaces
+    .flatMap((one) => (one.trim() && rolePlaceProblem(one, isRemote)) || [])
+    .at(0);
+  if (other) found.morePlaces = other;
 
   const from = typed.yearsFrom.trim();
   const to = typed.yearsTo.trim();
@@ -65,10 +75,10 @@ export function checkRole(typed: TypedAnswers): Partial<Record<RolePlace, string
     found.yearsTo = 'The second number of years is less than the first.';
   }
 
-  const low = readPay(typed.payPeriod, typed.payFrom);
-  const high = readPay(typed.payPeriod, typed.payTo);
-  const lowProblem = payProblem(typed.payPeriod, low);
-  const highProblem = payProblem(typed.payPeriod, high);
+  const low = readPay(typed.payPeriod, typed.payFrom, typed.payCurrency);
+  const high = readPay(typed.payPeriod, typed.payTo, typed.payCurrency);
+  const lowProblem = payProblem(typed.payPeriod, low, typed.payCurrency);
+  const highProblem = payProblem(typed.payPeriod, high, typed.payCurrency);
   if (lowProblem) found.payFrom = lowProblem;
   if (highProblem) found.payTo = highProblem;
   if (!lowProblem && !highProblem && low !== null && high !== null && low > high) {

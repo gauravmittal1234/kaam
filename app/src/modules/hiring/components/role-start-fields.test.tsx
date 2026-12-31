@@ -14,6 +14,9 @@ const render = (change: Partial<TypedRole>) => {
       id="r"
       typed={typed}
       set={() => undefined}
+      setPlace={() => undefined}
+      addPlace={() => undefined}
+      setCurrency={() => undefined}
       wrong={checkRole({ ...typed, payFrom: typed[payFromKey], payTo: typed[payToKey] })}
       payFromKey={payFromKey}
       payToKey={payToKey}
@@ -33,7 +36,7 @@ describe('the first parts of a new role on a phone', () => {
     expect(html.map(names)).toEqual([
       ['title', 'engagement', 'contractMonths'],
       ['workMode', 'location', 'experienceMinYears', 'experienceMaxYears'],
-      ['payPeriod', 'payFrom', 'payTo'],
+      ['payCurrencyWords', 'payCurrency', 'payPeriod', 'payFrom', 'payTo'],
     ]);
     expect(names(render({}))).not.toContain('contractMonths');
   });

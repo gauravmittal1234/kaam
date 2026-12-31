@@ -61,6 +61,18 @@ describe('pay typed for a role', () => {
   });
 });
 
+describe('pay in another currency', () => {
+  it('is typed in full, never in lakh', () => {
+    expect(readPay('year', 'AED 300,000', 'AED')).toBe(300_000);
+    expect(readPay('year', '$90k', 'USD')).toBe(90_000);
+    expect(readPay('year', '42.5', 'USD')).toBeNaN();
+    expect(readPay('year', '', 'USD')).toBeNull();
+    expect(payProblem('year', 300_000, 'AED')).toBeNull();
+    expect(payProblem('year', 90, 'USD')).toMatch(/^That is US\$90 a year\. Enter it in full/);
+    expect(payReadBack('year', '300000', 'AED')).toMatch(/^AED\s300,000 a year$/);
+  });
+});
+
 describe('a very wide range', () => {
   it('is asked about, with the likely figure when a nought is too many', () => {
     expect(widePay(1_200_000, 18_000_000)).toEqual({ times: 15, likely: 1_800_000 });

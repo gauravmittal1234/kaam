@@ -1,10 +1,19 @@
 import type { PostedPayPeriod } from '@/lib/engagement';
-import { formatRupees, parseLakh, parseRupees, rupeesSpelled, shortRupees } from '@/lib/rupees';
+import { HOME } from '@/lib/currency';
+import {
+  formatRupees,
+  fullAmount,
+  parseAmount,
+  parseLakh,
+  parseRupees,
+  rupeesSpelled,
+  shortRupees,
+} from '@/lib/rupees';
 
 /**
  * Pay as people type it here, wherever they type it: a role, an offer, a figure somebody
- * found. A year's pay is typed in lakh, everything else in rupees; whole rupees are what is
- * sent and kept. Forms and the server ask the same questions here. Safe to import from client
+ * found. A year's pay in rupees is typed in lakh, everything else in whole units of its
+ * currency; whole units are what is sent and kept. Forms and the server ask the same questions here. Safe to import from client
  * components.
  */
 
@@ -31,13 +40,41 @@ export const LEAST_POSTED_PAY: Record<PostedPayPeriod, number> = {
   project: 1_000,
 };
 
-/** What was typed, in whole rupees. Null when empty, NaN when it is not a figure. */
-export const readPay = (period: PostedPayPeriod, typed: string): number | null =>
-  period === 'year' ? parseLakh(typed) : parseRupees(typed);
+/** Lakh is a unit of rupees only. */
+export const isInLakh = (period: PostedPayPeriod, currency = HOME) =>
+  period === 'year' && currency === HOME;
+
+/** What was typed, in whole units. Null when empty, NaN when it is not a figure. */
+export const readPay = (period: PostedPayPeriod, typed: string, currency = HOME): number | null =>
+  isInLakh(period, currency)
+    ? parseLakh(typed)
+    : currency === HOME
+      ? parseRupees(typed)
+      : parseAmount(typed, currency);
+
+/** Under this it is a slip in any currency, most often "90" for ninety thousand. */
+const LEAST_ABROAD: Record<PostedPayPeriod, number> = {
+  year: 1_000,
+  month: 100,
+  day: 5,
+  project: 20,
+};
+const MOST_ABROAD = 2_000_000_000;
 
 /** What is wrong with one figure, in words for the person who typed it. Null when nothing is. */
-export function payProblem(period: PostedPayPeriod, rupees: number | null): string | null {
+export function payProblem(
+  period: PostedPayPeriod,
+  rupees: number | null,
+  currency = HOME,
+): string | null {
   if (rupees === null) return null;
+  if (currency !== HOME) {
+    if (!Number.isInteger(rupees) || rupees < 1) return 'Enter pay in full, like 90,000.';
+    if (rupees > MOST_ABROAD) return 'That is too much. Check the figure.';
+    return rupees < LEAST_ABROAD[period]
+      ? `That is ${fullAmount(rupees, currency)} ${PER_PERIOD[period]}. Enter it in full, like 90,000.`
+      : null;
+  }
   const inLakh = period === 'year';
   if (!Number.isInteger(rupees) || rupees < 1) {
     return inLakh
@@ -78,8 +115,13 @@ export function widePay(
 }
 
 /** The figure read back in full, so that a wrong one shows. */
-export function payReadBack(period: PostedPayPeriod, typed: string): string {
-  const rupees = readPay(period, typed);
+export function payReadBack(period: PostedPayPeriod, typed: string, currency = HOME): string {
+  const rupees = readPay(period, typed, currency);
+  if (currency !== HOME) {
+    return rupees !== null && rupees > 0
+      ? `${fullAmount(rupees, currency)} ${PER_PERIOD[period]}`
+      : `In ${currency}, like 90,000`;
+  }
   if (rupees !== null && rupees > 0) return `${formatRupees(rupees)} ${PER_PERIOD[period]}`;
   return period === 'year' ? 'In ₹ lakh, like 42' : 'In ₹, like 9,000';
 }

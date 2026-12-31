@@ -5,8 +5,10 @@ import {
   type Engagement,
   type PostedPayPeriod,
 } from '@/lib/engagement';
-import { payProblem } from '@/lib/pay-figures';
+import { HOME, isCurrency } from '@/lib/currency';
+import { isInLakh, payProblem } from '@/lib/pay-figures';
 import { lakhOf } from '@/lib/rupees';
+import { currencyAt, MAX_ROLE_PLACES, readRolePlace } from '@/modules/roles/role-place';
 import { MAX_QUESTIONS, QUESTION_KINDS, type QuestionInput } from './question-rules';
 import { APPLY_METHODS, type ApplyMethod, type WorkMode } from './constants';
 import type { CompanyRoleDetail } from './roles';
@@ -19,6 +21,8 @@ export interface RoleFormValues {
   title: string;
   workMode: WorkMode;
   location: string;
+  /** The other places it can be done in. */
+  morePlaces?: string[];
   description: string;
   skills: string[];
   experienceMinYears: number | null;
@@ -26,6 +30,9 @@ export interface RoleFormValues {
   engagement: Engagement;
   contractMonths: number | null;
   payPeriod: PostedPayPeriod;
+  /** Not said: rupees. */
+  payCurrency?: string;
+  /** In whole units of that currency. The names are from when there were only rupees. */
   payMinInr: number | null;
   payMaxInr: number | null;
   applyMethod: ApplyMethod;
@@ -40,7 +47,8 @@ const textOf = (value: number | null | undefined) => (value == null ? '' : Strin
 
 /** Everything as it is typed, so that nothing is lost when the server says no. */
 export function startFrom(initial: RoleFormValues | undefined) {
-  const inLakh = !initial || initial.payPeriod === 'year';
+  const payCurrency = initial?.payCurrency ?? HOME;
+  const inLakh = !initial || isInLakh(initial.payPeriod, payCurrency);
   const pay = [initial?.payMinInr ?? null, initial?.payMaxInr ?? null] as const;
   return {
     title: initial?.title ?? '',
@@ -48,11 +56,15 @@ export function startFrom(initial: RoleFormValues | undefined) {
     workMode: initial?.workMode ?? ('onsite' as WorkMode),
     contractMonths: textOf(initial?.contractMonths),
     location: initial?.location ?? '',
+    morePlaces: initial?.morePlaces ?? [],
     description: initial?.description ?? '',
     skills: initial?.skills ?? [],
     yearsFrom: textOf(initial?.experienceMinYears),
     yearsTo: textOf(initial?.experienceMaxYears),
     payPeriod: initial?.payPeriod ?? ('year' as PostedPayPeriod),
+    payCurrency,
+    /** Until somebody chooses one, the currency is that of the place. */
+    isCurrencyChosen: initial !== undefined,
     // Lakh and rupees are kept apart: a figure typed as one is never read as the other.
     lakhFrom: inLakh && pay[0] !== null ? lakhOf(pay[0]) : '',
     lakhTo: inLakh && pay[1] !== null ? lakhOf(pay[1]) : '',
@@ -89,8 +101,16 @@ const isQuestion = (value: unknown): value is QuestionInput => {
 /** What was kept in the browser, if it still is a role form. Anything else is left. */
 export function readTypedRole(value: unknown): TypedRole | null {
   if (typeof value !== 'object' || value === null) return null;
-  // A draft from before a role could ask anything, or be listed, is still a draft.
-  const kept: Record<string, unknown> = { questions: [], mayBeListed: true, ...value };
+  // A draft from before a role could ask anything, be listed, be in several places or be paid in
+  // another currency is still a draft.
+  const kept: Record<string, unknown> = {
+    questions: [],
+    mayBeListed: true,
+    morePlaces: [],
+    payCurrency: HOME,
+    isCurrencyChosen: false,
+    ...value,
+  };
   const { questions } = kept;
   if (!Array.isArray(questions) || questions.length > MAX_QUESTIONS || !questions.every(isQuestion))
     return null;
@@ -106,6 +126,8 @@ export function readTypedRole(value: unknown): TypedRole | null {
     ENGAGEMENTS.includes(typed.engagement) &&
     WORK_MODES.includes(typed.workMode) &&
     APPLY_METHODS.includes(typed.applyMethod) &&
+    isCurrency(typed.payCurrency) &&
+    typed.morePlaces.length < MAX_ROLE_PLACES &&
     PAY_PERIODS_FOR[typed.engagement].includes(typed.payPeriod);
   return isKnown ? typed : null;
 }
@@ -123,7 +145,7 @@ export const roleDraftHref = (name: string) =>
  * not a mistake, and neither is a description that has only begun.
  */
 export function wrongAsTyped(typed: TypedRole): RolePlace[] {
-  const inYears = typed.payPeriod === 'year';
+  const inYears = isInLakh(typed.payPeriod, typed.payCurrency);
   const payFrom = inYears ? typed.lakhFrom : typed.rupeesFrom;
   const payTo = inYears ? typed.lakhTo : typed.rupeesTo;
   const words = { ...typed, payFrom, payTo };
@@ -134,7 +156,7 @@ export function wrongAsTyped(typed: TypedRole): RolePlace[] {
 
 /**
  * A role read from the company's own job board, as a start for posting it here. Only what the
- * board says: pay in another currency or for another time is left out, not converted.
+ * board says: pay for another time is left out, not converted.
  */
 export function valuesFromListed(
   role: Pick<
@@ -145,14 +167,14 @@ export function valuesFromListed(
   const engagement = role.engagement ?? 'full_time';
   const periods: readonly string[] = PAY_PERIODS_FOR[engagement];
   const { pay } = role;
-  const period = (
-    pay?.currency === 'INR' && periods.includes(pay.interval) ? pay.interval : periods[0]
-  ) as PostedPayPeriod;
-  const figure = (rupees: number | null | undefined) =>
-    pay?.currency === 'INR' && pay.interval === period && rupees && !payProblem(period, rupees)
-      ? rupees
-      : null;
-  const [first = ''] = role.places;
+  const isSame = pay !== null && isCurrency(pay.currency) && periods.includes(pay.interval);
+  const period = (isSame ? pay.interval : periods[0]) as PostedPayPeriod;
+  const [first = '', ...others] = [
+    ...new Set(role.places.map((place) => readRolePlace(place)?.name ?? place.slice(0, 200))),
+  ];
+  const payCurrency = isSame ? pay.currency : currencyAt(first);
+  const figure = (amount: number | null | undefined) =>
+    isSame && amount && !payProblem(period, amount, payCurrency) ? amount : null;
   const words = `${role.title} ${role.places.join(' ')}`;
   return {
     title: role.title.slice(0, 200),
@@ -161,7 +183,8 @@ export function valuesFromListed(
       : /\bremote\b/i.test(words)
         ? 'remote'
         : 'onsite',
-    location: first.slice(0, 200),
+    location: first,
+    morePlaces: others.slice(0, MAX_ROLE_PLACES - 1),
     description: role.descriptionText.slice(0, DESCRIPTION_LIMIT),
     skills: [],
     experienceMinYears: null,
@@ -169,6 +192,7 @@ export function valuesFromListed(
     engagement,
     contractMonths: engagement === 'contract' ? role.contractMonths : null,
     payPeriod: period,
+    payCurrency,
     payMinInr: figure(pay?.min),
     payMaxInr: figure(pay?.max),
     applyMethod: 'kaam',

@@ -17,6 +17,19 @@ describe('indiaCityOf', () => {
     ['Remote, India', null],
     ['Indianapolis, Indiana', null],
     ['San Francisco', null],
+    ['Whitefield', 'Bengaluru'],
+    ['Andheri East', 'Mumbai'],
+    ['Bhiwandi', 'Mumbai'],
+    ['Manesar', 'Delhi NCR'],
+    ['Sriperumbudur', 'Chennai'],
+    ['Hosur', 'Hosur'],
+    ['Rourkela, Odisha', 'Rourkela'],
+    ['Belgaum', 'Belagavi'],
+    ['Salem, Tamil Nadu', 'Salem'],
+    ['Salem', null],
+    ['Salem, Oregon', null],
+    ['Whitefield, New Hampshire', null],
+    ['Karnataka', null],
   ])('%s → %s', (text, city) => {
     expect(indiaCityOf(text)).toBe(city);
   });
@@ -29,6 +42,12 @@ describe('placeLocation', () => {
     expect(placeLocation('multiple', 'IN')).toMatchObject({ indiaCity: null, isIndia: true });
     expect(placeLocation('Indiana, USA')).toMatchObject({ isIndia: false });
     expect(placeLocation('London', 'GB')).toMatchObject({ isIndia: false });
+  });
+
+  it('knows India by the state', () => {
+    expect(placeLocation('Karnataka')).toMatchObject({ indiaCity: null, isIndia: true });
+    expect(placeLocation('Punjab')).toMatchObject({ isIndia: true });
+    expect(placeLocation('Lahore, Punjab, Pakistan')).toMatchObject({ isIndia: false });
   });
 });
 

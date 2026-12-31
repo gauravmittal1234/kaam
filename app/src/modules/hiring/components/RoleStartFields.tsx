@@ -1,5 +1,8 @@
 import type { ReactNode } from 'react';
-import { Field, SelectField } from '@/components/ui';
+import { CurrencyField } from '@/components/forms';
+import { Button, Field, Icon, SelectField, SuggestField } from '@/components/ui';
+import { isInLakh } from '@/lib/pay-figures';
+import { rolePlacesLike } from '@/modules/roles/role-place';
 import {
   ENGAGEMENT_LABEL,
   ENGAGEMENTS,
@@ -14,7 +17,7 @@ import { WORK_MODE_LABEL } from '../types';
 import styles from './role-form.module.css';
 
 const PERIOD_LABEL: Record<PostedPayPeriod, string> = {
-  year: 'A year, in lakh',
+  year: 'A year',
   month: 'A month',
   day: 'A day',
   project: 'The whole project',
@@ -28,6 +31,9 @@ export function RoleStartFields({
   id,
   typed,
   set,
+  setPlace,
+  addPlace,
+  setCurrency,
   wrong,
   payFromKey,
   payToKey,
@@ -37,6 +43,10 @@ export function RoleStartFields({
   id: string;
   typed: TypedRole;
   set: (change: Partial<TypedRole>) => void;
+  setPlace: (at: number, place: string) => void;
+  /** Null: there is no room for another yet. */
+  addPlace: (() => void) | null;
+  setCurrency: (currency: string) => void;
   wrong: ReturnType<typeof checkRole>;
   payFromKey: 'lakhFrom' | 'rupeesFrom';
   payToKey: 'lakhTo' | 'rupeesTo';
@@ -45,12 +55,17 @@ export function RoleStartFields({
   /** Under the figures of the pay. */
   children: ReactNode;
 }) {
-  const { engagement, payPeriod } = typed;
-  const inYears = payPeriod === 'year';
+  const { engagement, payPeriod, payCurrency } = typed;
+  const inYears = isInLakh(payPeriod, payCurrency);
+  const place = {
+    placeholder: typed.workMode === 'remote' ? 'Country' : 'City',
+    maxLength: 200,
+    find: rolePlacesLike,
+  };
   const figure = {
     inputMode: inYears ? ('decimal' as const) : ('numeric' as const),
     maxLength: 20,
-    before: '₹',
+    before: payCurrency === 'INR' ? '₹' : payCurrency,
     after: inYears ? 'lakh' : undefined,
     autoComplete: 'off',
   };
@@ -126,18 +141,35 @@ export function RoleStartFields({
             </option>
           ))}
         </SelectField>
-        <Field
+        <SuggestField
+          {...place}
           id={`${id}-location`}
           label="Location"
           name="location"
           value={typed.location}
-          onChange={(event) => set({ location: event.target.value })}
-          placeholder={typed.workMode === 'remote' ? 'Country' : 'City'}
-          maxLength={200}
-          autoComplete="off"
+          onChange={(location) => set({ location })}
           aria-required
           error={wrong.location}
         />
+        <div id={`${id}-morePlaces`} className={styles.places}>
+          {typed.morePlaces.map((other, index) => (
+            <SuggestField
+              {...place}
+              key={index}
+              label={`Place ${index + 2}`}
+              name="morePlaces"
+              value={other}
+              onChange={(next) => setPlace(index, next)}
+              error={index === typed.morePlaces.length - 1 ? wrong.morePlaces : undefined}
+            />
+          ))}
+          {addPlace ? (
+            <Button size="sm" variant="ghost" onClick={addPlace}>
+              <Icon name="plus" size="sm" />
+              Add another place
+            </Button>
+          ) : null}
+        </div>
         <div className={styles.range}>
           <Field
             {...years}
@@ -163,6 +195,7 @@ export function RoleStartFields({
         <h2 id={`${id}-pay`} tabIndex={-1}>
           Pay
         </h2>
+        <CurrencyField name="payCurrency" value={payCurrency} onChange={setCurrency} />
         <SelectField
           label="Pay is for"
           name="payPeriod"
@@ -171,7 +204,9 @@ export function RoleStartFields({
         >
           {PAY_PERIODS_FOR[engagement].map((period) => (
             <option key={period} value={period}>
-              {PERIOD_LABEL[period as PostedPayPeriod]}
+              {`${PERIOD_LABEL[period as PostedPayPeriod]}${
+                isInLakh(period as PostedPayPeriod, payCurrency) ? ', in lakh' : ''
+              }`}
             </option>
           ))}
         </SelectField>

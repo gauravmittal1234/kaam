@@ -69,6 +69,59 @@ describe('posting a role', () => {
     expect((await getRole(roleId))?.pay).toMatchObject({ min: 1_200_000, max: 18_000_000 });
   });
 
+  it('asks about a place it does not know, and never posts it to nobody', async () => {
+    for (const change of [
+      { location: 'Podunk' },
+      { location: 'Remote' },
+      { location: 'Remote', workMode: 'remote' as const },
+      { morePlaces: ['Podunk'] },
+    ]) {
+      await expect(postRole(meera.actor, { ...ROLE, ...change })).rejects.toMatchObject({
+        code: 'validation',
+      });
+    }
+    expect((await getPool().query('SELECT id FROM roles')).rowCount).toBe(0);
+  });
+
+  it('reads an area with its city, and a town by its state', async () => {
+    const { roleId } = await postRole(meera.actor, {
+      ...ROLE,
+      location: 'whitefield',
+      morePlaces: ['Hosur', '', 'Whitefield, Bengaluru'],
+    });
+    expect(await getRole(roleId)).toMatchObject({
+      indiaFit: 'india',
+      locations: [
+        { name: 'Whitefield, Bengaluru', indiaCity: 'Bengaluru', isIndia: true },
+        { name: 'Hosur, Tamil Nadu', indiaCity: 'Hosur', isIndia: true },
+      ],
+    });
+    const asha = await addCandidate('asha');
+    await recomputeMatchesForUser(asha, { explain: false });
+    expect((await listMatches(asha, {})).items.map((item) => item.roleId)).toContain(roleId);
+    expect((await getCompanyRole(meera.actor, roleId))?.posted?.location).toBe(
+      'Whitefield, Bengaluru',
+    );
+  });
+
+  it('takes a role abroad with its country, and pay in its own currency', async () => {
+    const { roleId } = await postRole(meera.actor, {
+      ...ROLE,
+      location: 'Dubai',
+      payCurrency: 'AED',
+      payMinInr: 240_000,
+      payMaxInr: 300_000,
+    });
+    expect(await getRole(roleId)).toMatchObject({
+      indiaFit: 'elsewhere',
+      locations: [{ name: 'Dubai, United Arab Emirates', isIndia: false }],
+      pay: { min: 240_000, max: 300_000, currency: 'AED', interval: 'year' },
+    });
+    await expect(
+      postRole(meera.actor, { ...ROLE, payCurrency: 'XYZ' }, { now: NOW }),
+    ).rejects.toMatchObject({ code: 'validation' });
+  });
+
   it('stores it as a role posted on Rolish, exactly as typed, and queues matching', async () => {
     const { roleId } = await postRole(meera.actor, ROLE, { now: NOW });
     const role = await getRole(roleId);
@@ -325,14 +378,14 @@ describe('editing, closing and reopening', () => {
     const { roleId } = await postRole(meera.actor, ROLE, { now: NOW });
     // The second of the two writes fails.
     await getPool().query(
-      `ALTER TABLE posted_roles ADD CONSTRAINT test_refuse CHECK (location <> 'Nowhere')`,
+      `ALTER TABLE posted_roles ADD CONSTRAINT test_refuse CHECK (location <> 'Kochi')`,
     );
     try {
       await expect(
         updatePostedRole(meera.actor, roleId, {
           ...ROLE,
           title: 'Edited title',
-          location: 'Nowhere',
+          location: 'Kochi',
         }),
       ).rejects.toThrow();
     } finally {

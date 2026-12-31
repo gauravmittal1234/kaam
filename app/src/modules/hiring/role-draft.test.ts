@@ -23,6 +23,11 @@ describe('a role form kept in the browser', () => {
     const typed = { ...startFrom(undefined), title: 'Half a ro', skills: ['SQL'], lakhFrom: '12' };
     expect(readTypedRole(JSON.parse(JSON.stringify(typed)))).toEqual(typed);
   });
+  it('comes back from before there were several places and currencies', () => {
+    const { morePlaces, payCurrency, isCurrencyChosen, ...old } = startFrom(undefined);
+    expect(readTypedRole(old)).toEqual({ ...old, morePlaces, payCurrency, isCurrencyChosen });
+    expect(readTypedRole({ ...old, payCurrency: 'XXX' })).toBeNull();
+  });
   it('keeps its marks on what was typed wrong, and none on what is still empty', () => {
     const blank = startFrom(undefined);
     expect(wrongAsTyped(blank)).toEqual([]);
@@ -67,9 +72,20 @@ describe('a listed role as a start for posting it here', () => {
       applyMethod: 'kaam',
     });
   });
+  it('keeps every place, and pay in the currency the board gives', () => {
+    const pay = { min: 90_000, max: 120_000, currency: 'USD', interval: 'year' as const };
+    const places = ['New York', 'Bangalore', 'New York'];
+    expect(valuesFromListed({ ...LISTED, places, pay })).toMatchObject({
+      location: 'New York, United States',
+      morePlaces: ['Bengaluru'],
+      payCurrency: 'USD',
+      payMinInr: 90_000,
+      payMaxInr: 120_000,
+    });
+  });
   it('leaves out pay it cannot say as it is', () => {
     const nothing = { payMinInr: null, payMaxInr: null };
-    const pay = { min: 90_000, max: 120_000, currency: 'USD', interval: 'year' as const };
+    const pay = { min: 40, max: 60, currency: 'USD', interval: 'hour' as const };
     expect(valuesFromListed({ ...LISTED, pay })).toMatchObject(nothing);
     expect(valuesFromListed({ ...LISTED, pay: null })).toMatchObject(nothing);
   });

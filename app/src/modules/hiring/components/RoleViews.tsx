@@ -17,6 +17,7 @@ import {
   TipSlot,
   type Column,
 } from '@/components/ui';
+import { placesText } from '@/lib/places-text';
 import { descriptionBlocks } from '@/lib/description-blocks';
 import { workText } from '@/lib/engagement';
 import { APPLICATION_STAGES } from '../constants';
@@ -160,7 +161,10 @@ export function RolesTable({
         <>
           {role.title}
           {isPlaceUnder ? (
-            <span className={styles.placeUnder}> {role.places.join(', ') || 'No place given'}</span>
+            <span className={styles.placeUnder}>
+              {' '}
+              {placesText(role.places) || 'No place given'}
+            </span>
           ) : null}
         </>
       ),
@@ -171,7 +175,7 @@ export function RolesTable({
       header: 'Place',
       cell: (role) => (
         <>
-          {role.places.join(', ') || 'Not given'}
+          {placesText(role.places) || 'Not given'}
           <span className={styles.phoneOnly}>
             {role.total > 0 ? ` · ${plural(role.total, 'applicant')}` : ` · ${nobody(role)}`}
             {role.total > 0 ? (
@@ -626,7 +630,7 @@ export function RoleDetailView({
   // The skills and the experience stand beside it: the text is the one that was typed.
   const text = posted?.description ?? role.descriptionText;
   const facts: [string, string | null][] = [
-    ['Place', role.places.join(', ') || null],
+    ['Place', placesText(role.places) || null],
     ['Work', workText({ ...role, workMode: posted?.workMode }) || null],
     ['Published pay', publishedPay(role.pay) ?? 'None published'],
     [

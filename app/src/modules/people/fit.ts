@@ -12,7 +12,8 @@ import type { Fit, FitLine, PersonCard } from './types';
 export interface AskingRole {
   title: string;
   workMode: WorkMode;
-  location: string;
+  /** Every place it can be done in, as written. */
+  places: string[];
   skills: string[];
   experienceMinYears: number | null;
   experienceMaxYears: number | null;
@@ -88,18 +89,20 @@ export function fitOf(card: PersonCard, role: AskingRole): Fit {
     );
   }
 
-  const city = indiaCityOf(role.location);
+  const cities = [...new Set(role.places.flatMap((place) => indiaCityOf(place) ?? []))];
   if (role.workMode === 'remote') {
     add(
       'place',
       card.isOpenToRemote ? 'yes' : 'unknown',
       card.isOpenToRemote ? 'Open to remote work' : 'Has not said they want remote work',
     );
-  } else if (city) {
-    if (card.city === city) add('place', 'yes', `Lives in ${city}`);
-    else if (card.places.includes(city)) add('place', 'yes', `Would work in ${city}`);
-    else if (card.city) add('place', 'no', `Lives in ${card.city}. This role is in ${city}`);
-    else add('place', 'unknown', 'Has not said which city');
+  } else if (cities.length > 0) {
+    const wanted = cities.find((city) => card.places.includes(city));
+    if (card.city && cities.includes(card.city)) add('place', 'yes', `Lives in ${card.city}`);
+    else if (wanted) add('place', 'yes', `Would work in ${wanted}`);
+    else if (card.city) {
+      add('place', 'no', `Lives in ${card.city}. This role is in ${listed(cities)}`);
+    } else add('place', 'unknown', 'Has not said which city');
   }
 
   if (role.engagement && card.engagements.length > 0) {

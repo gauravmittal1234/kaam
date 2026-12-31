@@ -1,3 +1,5 @@
+import { abroadOf } from './abroad';
+import { areaIn, stateIn, townIn } from './india-places';
 import type { IndiaFit } from './schema';
 
 /**
@@ -79,12 +81,25 @@ const VAGUE =
   /remote|anywhere|worldwide|global|work from home|wfh|apac|asia(?:[\s-]pacific)?|distributed|multiple|various|flexible|hybrid|locations?/gi;
 
 export const INDIA_CITIES = CITIES.map(([city]) => city);
+/** Each name a city goes by, with its one spelling: "gurgaon" and "Delhi NCR". */
+export const INDIA_NAMES: [name: string, city: string][] = CITIES.flatMap(([city, names]) =>
+  names.map((name): [string, string] => [name, city]),
+);
 
-/** The Indian city a piece of text names, in its one fixed spelling; null when none. */
+/** "Whitefield, New Hampshire" is not in Bengaluru. */
+const isAbroad = (text: string) => abroadOf(text).countries.length > 0;
+
+/**
+ * The Indian city a piece of text names, in its one fixed spelling; null when none. An area is
+ * read as its city, "Whitefield" as Bengaluru, and a smaller town as itself.
+ */
 export function indiaCityOf(text: string): string | null {
   for (const [city, pattern] of CITY_PATTERNS) if (pattern.test(text)) return city;
-  return null;
+  const city = areaIn(text)?.city ?? townIn(text)?.name ?? null;
+  return city && !isAbroad(text) ? city : null;
 }
+
+const isInState = (text: string) => stateIn(text) !== null && !isAbroad(text);
 
 export interface PlacedLocation {
   /** As the posting wrote it. */
@@ -97,7 +112,9 @@ export function placeLocation(name: string, countryCode: string | null = null): 
   const indiaCity = indiaCityOf(name);
   const code = (countryCode ?? '').toUpperCase();
   // A feed's country code decides when present; a city name alone otherwise.
-  const isIndia = code ? code === 'IN' : indiaCity !== null || INDIA_WORD.test(name);
+  const isIndia = code
+    ? code === 'IN'
+    : indiaCity !== null || INDIA_WORD.test(name) || isInState(name);
   return { name, indiaCity: isIndia ? indiaCity : null, isIndia };
 }
 

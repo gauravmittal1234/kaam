@@ -4,17 +4,21 @@ import { descriptionBlocks } from '@/lib/description-blocks';
 import { workNote } from '@/lib/engagement';
 import type { MoneyRange } from '@/lib/rupees';
 import { detectIndiaFit } from '@/modules/roles/location';
+import { readRolePlace } from '@/modules/roles/role-place';
 import styles from './role-form.module.css';
 import type { TypedRole } from '../role-draft';
 
 /** The place as the Jobs list will write it, read by the same rules. */
-function placeOf({ location, workMode }: TypedRole): string {
+function placeOf({ location, morePlaces, workMode }: TypedRole): string {
+  const typed = [location, ...morePlaces].map((place) => place.trim()).filter(Boolean);
+  const places = typed.map((place) => readRolePlace(place));
+  const names = typed.map((place, index) => places[index]?.name ?? place);
   const { indiaFit, locations } = detectIndiaFit({
-    locations: [location],
-    countryCode: null,
+    locations: names,
+    countryCode: places.every((place) => place?.country === 'IN') ? 'IN' : null,
     isRemote: workMode === 'remote',
   });
-  if (indiaFit === 'elsewhere') return location.trim();
+  if (indiaFit === 'elsewhere') return names.join(', ');
   const cities = locations.flatMap((place) => place.indiaCity ?? []).join(', ');
   if (indiaFit === 'remote_india')
     return cities ? `${cities} or remote in India` : 'Remote in India';

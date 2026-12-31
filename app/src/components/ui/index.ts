@@ -66,7 +66,7 @@ export { Enter, SuccessMark, useReorder } from './Motion';
 export { StatusPage, type StatusPageProps } from './StatusPage';
 export { shortWhen } from './when';
 export { TipProvider, TipSlot, type OpenTip } from './TipSlot';
-export { SuggestField, type SuggestFieldProps } from './SuggestField';
+export { Suggest, SuggestField, type SuggestFieldProps } from './SuggestField';
 export { FilterRow, SortPill, type Filtering } from './Filters';
 export type { FilterCounts, FilterGroup, FilterOption, FilterPart, Picked } from './filtering';
 export { PageDeck, type DeckPlace } from './PageDeck';
