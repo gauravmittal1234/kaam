@@ -7,10 +7,10 @@ import { randomBytes } from 'node:crypto';
 import { z } from 'zod';
 import { errors } from '@/lib/errors';
 import { LEVEL_NAMES, getOwnScores } from '@/modules/matching';
-import { getCatalogue, type CatalogueJob } from './catalogue';
+import { getCatalogue, plainWords, type CatalogueJob } from './catalogue';
 import { filtersOn, fromQuery, searchOf, type JobFilters } from './filters';
 import { newSince } from './mail';
-import { NOBODY, searchAll, suggest, type Suggestion, type Viewer } from './search';
+import { jobsNamed, NOBODY, searchAll, suggest, type Suggestion, type Viewer } from './search';
 import {
   deleteFollow,
   deleteSearch,
@@ -62,6 +62,12 @@ export async function getViewer(userId: number): Promise<Viewer> {
 export async function suggestJobs(typed: unknown): Promise<Suggestion[]> {
   const words = z.string().max(100).safeParse(typed);
   return words.success ? suggest((await getCatalogue()).open, words.data) : [];
+}
+
+/** Open jobs named by these words, for somebody who says which one they mean. */
+export async function findJobsNamed(typed: string, most: number): Promise<CatalogueJob[]> {
+  if (plainWords(typed).trim().length < 3) return [];
+  return jobsNamed((await getCatalogue()).open, typed, most);
 }
 
 /** What a search would show, for the numbers in the filters before they are applied. */

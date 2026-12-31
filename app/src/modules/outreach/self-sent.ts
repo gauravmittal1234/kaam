@@ -111,6 +111,13 @@ const appliedSchema = z.object({
   site: z.string().trim().max(60).nullable(),
 });
 
+/** Before anything is kept for it: is this a day and a place that can be? */
+export function checkApplied(input: unknown, now: Date): { on: string; site: string | null } {
+  const { on, site } = readInput(appliedSchema, input);
+  if (on > indiaDate(now)) throw errors.validation('That day has not come yet. Check the date.');
+  return { on, site: site || null };
+}
+
 /**
  * The candidate applied on another site: Naukri, a company's own page. The application is on the
  * tracker and in the funnel from now on, with or without a pitch. Rolish sent nothing.
@@ -121,10 +128,9 @@ export async function markApplied(
   input: unknown,
   { now = new Date() }: { now?: Date } = {},
 ): Promise<{ pitchId: number }> {
-  const { on, site } = readInput(appliedSchema, input);
-  if (on > indiaDate(now)) throw errors.validation('That day has not come yet. Check the date.');
+  const { on, site } = checkApplied(input, now);
   return inTransaction(async (tx) => {
-    const { pitchId, isFirst } = await recordApplied(tx, userId, role, { on, site: site || null });
+    const { pitchId, isFirst } = await recordApplied(tx, userId, role, { on, site });
     if (isFirst) {
       await insertEvent(tx, {
         pitchId,

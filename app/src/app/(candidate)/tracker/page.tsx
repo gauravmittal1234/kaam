@@ -15,7 +15,7 @@ import {
 } from '@/components/ui';
 import phone from '@/components/ui/phone.module.css';
 import { requirePageUser } from '@/lib/auth';
-import { writeDay } from '@/lib/india-time';
+import { indiaDate, writeDay } from '@/lib/india-time';
 import { shownName } from '@/lib/shown-name';
 import { getCompanyLogos, type CompanyLogos } from '@/modules/companies';
 import { getFunnelView, type FunnelView } from '@/modules/funnel';
@@ -41,7 +41,7 @@ import {
   type TrackerStage,
 } from '@/modules/outreach';
 import { applicationKey } from '@/modules/outreach/application-choice';
-import { MoveCard, StageTrack } from '@/modules/outreach/components';
+import { AddApplication, MoveCard, StageTrack } from '@/modules/outreach/components';
 import { formatDay, plural } from '@/modules/outreach/format';
 import { listPitches, SELF_SENT_TEXT, type PitchStatus } from '@/modules/pitch';
 import { isReadyForOwnAi } from '@/modules/pitch/format';
@@ -177,7 +177,8 @@ export default async function ApplicationsPage({
         current={isBoard ? 'board' : 'list'}
         aside={<WeekGoal sent={funnel.weeks.at(-1)?.count ?? 0} goal={funnel.weeklyGoal} />}
         actions={
-          <Tucked icon="plus" word="Add" label="Add an interview or an offer">
+          <Tucked icon="plus" word="Add" label="Add an application, an interview or an offer">
+            <AddApplication today={indiaDate(now)} />
             <AddOutsideInterview applications={current} />
             <AddOutsideOffer applications={current} />
           </Tucked>
@@ -192,9 +193,12 @@ export default async function ApplicationsPage({
             tall
             action={
               hasProfile ? (
-                <ButtonLink href="/matches" variant="primary">
-                  See jobs that fit you
-                </ButtonLink>
+                <>
+                  <ButtonLink href="/matches" variant="primary">
+                    See jobs that fit you
+                  </ButtonLink>
+                  <AddApplication today={indiaDate(now)} label="I applied somewhere already" />
+                </>
               ) : (
                 <SetUpLink userId={user.id} />
               )

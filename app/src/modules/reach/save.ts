@@ -9,6 +9,7 @@ import { findCompanyToWriteTo, savePrivateCompany } from '@/modules/companies';
 import { isPersonalOrDisposable, registrableDomain } from '@/modules/hiring';
 import {
   getMatchForRole,
+  getMatchReadiness,
   lockCandidateMatches,
   matchAddedRole,
   scoreUnsaved,
@@ -74,6 +75,9 @@ const jobSchema = z.object({
   link: oneLine(1000, 'the link').default(''),
 });
 
+/** An application made elsewhere: what the job was, without its post. */
+const appliedSchema = jobSchema.pick({ title: true, company: true, link: true });
+
 const hash = (...parts: string[]) =>
   createHash('sha256').update(JSON.stringify(parts)).digest('hex').slice(0, 32);
 
@@ -88,15 +92,16 @@ function readJobInput(input: unknown) {
     );
   }
   const domain = job.website ? websiteDomainOf(job.website) : null;
-  let link = '';
-  if (job.link) {
-    const read = readLink(job.link);
-    if (read.kind === 'invalid' || read.kind === 'chat' || !isPlainHttpsLink(read.url)) {
-      throw errors.validation('Check the link to the job, or leave it empty.');
-    }
-    link = read.url;
+  return { job, pay, domain, link: checkedLink(job.link) };
+}
+
+function checkedLink(text: string): string {
+  if (!text) return '';
+  const read = readLink(text);
+  if (read.kind === 'invalid' || read.kind === 'chat' || !isPlainHttpsLink(read.url)) {
+    throw errors.validation('Check the link to the job, or leave it empty.');
   }
-  return { job, pay, domain, link };
+  return read.url;
 }
 type CheckedJob = ReturnType<typeof readJobInput>;
 
@@ -145,14 +150,43 @@ export async function addJob(
   options: { now?: Date } = {},
 ): Promise<{ roleId: number; isNew: boolean }> {
   const checked = readJobInput(input);
-  const { job, domain, link } = checked;
-  const now = options.now ?? new Date();
+  const { link } = checked;
   if (link) {
     const shared = await findSharedRole({ applyUrl: link });
     if (shared !== null && (await getMatchForRole(userId, shared))) {
       return { roleId: shared, isNew: false };
     }
   }
+  return keepJob(userId, checked, options);
+}
+
+/**
+ * The job of an application they made elsewhere: the one on Rolish when the link is that of one,
+ * or else a row only they see. No post is asked for, and no profile: they have applied already.
+ */
+export async function keepAppliedJob(
+  userId: number,
+  input: unknown,
+  options: { now?: Date } = {},
+): Promise<{ roleId: number }> {
+  const { title, company, link: typed } = readInput(appliedSchema, input);
+  const link = checkedLink(typed);
+  const shared = link ? await findSharedRole({ applyUrl: link }) : null;
+  if (shared !== null) return { roleId: shared };
+  const job = {
+    ...jobSchema.omit({ description: true }).parse({ title, company, link }),
+    description: '',
+  };
+  return keepJob(userId, { job, pay: null, domain: null, link }, options);
+}
+
+async function keepJob(
+  userId: number,
+  checked: CheckedJob,
+  options: { now?: Date },
+): Promise<{ roleId: number; isNew: boolean }> {
+  const { job, domain, link } = checked;
+  const now = options.now ?? new Date();
   const company = await findCompanyToWriteTo({ name: job.company, domain });
 
   return getDb().transaction(async (tx) => {
@@ -181,7 +215,7 @@ export async function addJob(
     });
     const role = (await listAddedRoles(userId, tx)).find((item) => item.id === roleId);
     if (!role) throw errors.internal('The added job was not stored.');
-    await matchAddedRole(tx, userId, role, now);
+    if (job.description || (await canBeScored(userId))) await matchAddedRole(tx, userId, role, now);
     if (created) {
       await recordAudit(
         { actorUserId: userId, action: 'job.added', subjectType: 'role', subjectId: roleId },
@@ -191,6 +225,9 @@ export async function addJob(
     return { roleId, isNew: created };
   });
 }
+
+const canBeScored = async (userId: number) =>
+  !['no_profile', 'no_preferences'].includes((await getMatchReadiness(userId)).status);
 
 /** Take a job the candidate added off their list. Adding it again brings it back. */
 export async function removeJob(userId: number, roleId: number): Promise<void> {

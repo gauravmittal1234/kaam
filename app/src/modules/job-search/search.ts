@@ -57,6 +57,16 @@ function namedBy(q: string): (job: CatalogueJob) => boolean {
   return (job) => ways.some((words) => hasAll(job, words));
 }
 
+export function jobsNamed(jobs: CatalogueJob[], typed: string, most: number): CatalogueJob[] {
+  const isNamed = namedBy(typed);
+  const found: CatalogueJob[] = [];
+  for (const job of jobs) {
+    if (isNamed(job)) found.push(job);
+    if (found.length === most) break;
+  }
+  return found;
+}
+
 /** Open jobs whose posting has all these words anywhere, in any form of them. */
 export async function findInPostings(q: string): Promise<Set<number>> {
   const { rows } = await sqlPool().query<{ id: number }>(

@@ -854,7 +854,10 @@ export async function findAddedRole(
         sql`lower(${roles.title}) = lower(${job.title})`,
         or(
           job.applyUrl ? eq(roles.applyUrl, job.applyUrl) : undefined,
-          sql`md5(${roles.descriptionText}) = md5(${job.descriptionText})`,
+          // Two without a text are one job only when neither has a link that tells them apart.
+          job.descriptionText || !job.applyUrl
+            ? sql`md5(${roles.descriptionText}) = md5(${job.descriptionText})`
+            : undefined,
         ),
       ),
     )

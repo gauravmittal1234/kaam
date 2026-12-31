@@ -687,3 +687,44 @@
     animation: none;
   }
 }
+
+/* ---- An application made elsewhere ---- */
+.chosenJob,
+.foundJobs button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  min-height: 52px;
+  padding: 8px 14px;
+  border: 1px solid var(--line2);
+  border-radius: var(--r-md);
+  text-align: left;
+}
+.chosenJob {
+  border-color: var(--ind);
+  background: var(--ind-soft);
+}
+.chosenJob span,
+.foundJobs span {
+  display: grid;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.chosenJob b,
+.foundJobs b {
+  font: var(--t-label);
+}
+.chosenJob small,
+.foundJobs small {
+  font: var(--t-meta);
+  color: var(--mute);
+}
+.foundJobs {
+  display: grid;
+  gap: 8px;
+}
+.foundJobs button:hover {
+  background: var(--tint);
+}

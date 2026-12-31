@@ -55,6 +55,8 @@ import { canHavePage, getPageForRole } from '@/modules/fit';
 import { MakePageButton } from '@/modules/fit/components';
 import { getCatalogue } from '@/modules/job-search';
 import { listConnectionsAtCompany } from '@/modules/network';
+import { listAppliedRoleIds } from '@/modules/outreach';
+import { IApplied } from '@/modules/outreach/components';
 import { getPayView } from '@/modules/pay';
 import { PayCard } from '@/modules/pay/components';
 import { getAppliedForRoles, getPitchIdsForRoles, isPitchDraftingOn } from '@/modules/pitch';
@@ -330,6 +332,12 @@ export async function RoleDetail({
             text: 'They take applications on Rolish. Read your pitch, then apply with it.',
           }
         : null;
+  // Once: their pitch may have gone by now, and then it is an application already.
+  const canSayApplied =
+    appliedThere === null &&
+    (preview?.applicationId ?? null) === null &&
+    (pitchId === null || !(await listAppliedRoleIds(userId)).includes(role.id));
+  const foundOn = source && !source.isPost ? source.site : null;
   const jobPage = isScored ? await getPageForRole(userId, role.id) : null;
   const actions = (
     <div className={own.do} data-corner={(!inPane && match.state !== 'dismissed') || undefined}>
@@ -346,6 +354,9 @@ export async function RoleDetail({
             state={match.state}
             isIconOnPhone={!inPane}
           />
+        ) : null}
+        {canSayApplied ? (
+          <IApplied roleId={role.id} title={role.title} today={indiaDate(now)} site={foundOn} />
         ) : null}
         <MoreMenu about={role.title} isIconOnPhone={!inPane}>
           {canPitch ? applyLink : null}
