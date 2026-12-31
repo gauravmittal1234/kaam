@@ -10,7 +10,7 @@ import {
   getSessionNote,
   isBookingOn,
   PAYMENT_RESULTS,
-  paymentsMode,
+  bookingMode,
   type PaymentResult,
   type SessionDetail,
 } from '@/modules/insiders';
@@ -220,7 +220,7 @@ export default async function SessionPage({
   const ended = outcome(session);
   const waiting = waitingFor(session);
   const isOn = isBookingOn();
-  const mode = paymentsMode();
+  const mode = bookingMode();
   const payment = (await searchParams).payment;
   const news = isCandidate ? newsOf(payment, session.status) : null;
   const now = new Date();

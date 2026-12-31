@@ -6,7 +6,7 @@ import { hostOfLink, isPlainHttpsLink } from '@/lib/web-link';
 import { assertCandidate, firstNameOf, SESSION_NOT_FOUND } from './access';
 import {
   assertSlotFree,
-  isBookingOn,
+  arePaymentsOn,
   isPaidElsewhere,
   lockPeople,
   overlapError,
@@ -261,7 +261,7 @@ export async function getSession(
     isPaymentChecking:
       session.status === 'held' && session.paymentStartedAt !== null && !isPaidElsewhere(),
     isPaymentCheckPaused:
-      session.status === 'held' && session.paymentStartedAt !== null && !isBookingOn(),
+      session.status === 'held' && session.paymentStartedAt !== null && !arePaymentsOn(),
     isMoveRequested: session.status === 'confirmed' && session.moveRequestedAt !== null,
     movesLeft: Math.max(0, MAX_MOVES - session.moveCount),
     canCancel,

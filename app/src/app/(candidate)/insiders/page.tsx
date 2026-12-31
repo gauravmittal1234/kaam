@@ -3,7 +3,7 @@ import { ButtonLink, Icon, PageHeader, Stack, Tucked } from '@/components/ui';
 import phone from '@/components/ui/phone.module.css';
 import { requirePageUser } from '@/lib/auth';
 import { getCompanyLogos } from '@/modules/companies';
-import { getOwnInsider, isBookingOn, listInsiders, paymentsMode } from '@/modules/insiders';
+import { getOwnInsider, isBookingOn, listInsiders, bookingMode } from '@/modules/insiders';
 import {
   ExampleCall,
   FindInsiders,
@@ -30,7 +30,7 @@ export default async function InsidersPage({
   const { insiders, hasMore, filters, companies } = await listInsiders(user.id, await searchParams);
   const own = await getOwnInsider(user.id);
   const isOn = isBookingOn();
-  const mode = paymentsMode();
+  const mode = bookingMode();
   const isFiltered =
     filters.companyId || filters.topic || filters.language || filters.minutes || filters.mine;
   const pageLink = (page: number) => {

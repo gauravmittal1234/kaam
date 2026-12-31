@@ -9,7 +9,7 @@ import { resetDatabase } from '@/test/db';
 import { captureNotices } from '@/test/hiring';
 import { paymentsWith } from '@/test/payments';
 import { createTestUser } from '@/test/users';
-import { holdSlot, isBookingOn, payForSession, releaseHold } from './booking';
+import { bookingModeOf, holdSlot, isBookingOn, payForSession, releaseHold } from './booking';
 import {
   addInsider,
   book,
@@ -267,4 +267,12 @@ it('nothing can be booked while payments are off, and the reason is said', async
   expect((await rejection(hold(w.ben))).message).toMatch(/cannot take payments/i);
   expect((await rejection(pay(w.asha, sessionId))).message).toMatch(/cannot take payments/i);
   expect((await sessionRow(sessionId)).status).toBe('held');
+});
+
+it('is open on the live site only with real money, and elsewhere to be tried', () => {
+  for (const mode of ['off', 'stand_in', 'test'] as const) {
+    expect(bookingModeOf(mode, true)).toBe('off');
+    expect(bookingModeOf(mode, false)).toBe(mode);
+  }
+  expect(bookingModeOf('live', true)).toBe('live');
 });

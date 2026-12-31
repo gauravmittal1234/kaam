@@ -54,7 +54,7 @@ const STAFF = [
   'suspendInsider',
 ];
 /** Reads configuration only. */
-const PURE = ['isBookingOn', 'paymentsMode', 'payoutsMode'];
+const PURE = ['bookingMode', 'isBookingOn', 'paymentsMode', 'payoutsMode'];
 /** The payment service speaking, not a person: what it may say is in `razorpay-flow.test.ts`. */
 const SERVICE = ['acceptPaymentNotice', 'finishReturn'];
 

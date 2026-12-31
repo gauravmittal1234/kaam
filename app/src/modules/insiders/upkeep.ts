@@ -1,7 +1,7 @@
 import { inSqlTransaction } from '@/lib/db/tx';
 import { getLogger } from '@/lib/logger';
 import { forgetCandidateWorkEmails, listHiringWorkEmails } from '@/modules/hiring';
-import { checkPayment, isBookingOn, isPaidElsewhere } from './booking';
+import { checkPayment, arePaymentsOn, isPaidElsewhere } from './booking';
 import { checkedSince } from './access';
 import { CHECK_NOTICE_DAYS, SETTLE_AFTER_HOURS } from './constants';
 import { sendRefunds, settle } from './money';
@@ -58,7 +58,7 @@ async function endHold(id: number, now: Date): Promise<boolean> {
   if (session.paymentStartedAt) {
     // With payments off there is nobody to ask. The hold waits until they are back, or until
     // a person lets it go: it is on their list (`listWaitingSessions`).
-    if (!isBookingOn()) return false;
+    if (!arePaymentsOn()) return false;
     if ((await checkPayment(id, { now })) !== 'none') return true;
   }
   await inSqlTransaction(async (tx) => {

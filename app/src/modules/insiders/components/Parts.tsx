@@ -56,20 +56,17 @@ export function NetworkTabs({
 }
 
 /**
- * One small line, wherever a price is shown or something is booked. No payment is real: with the
- * stand-in payment service a booking can be tried and nobody is charged; without one, nothing can
- * be booked at all.
+ * One small line, wherever a price is shown or something is booked, until money is real. While
+ * nothing can be booked it says that. With a stand-in for payments a booking can be tried, so it
+ * says that it is a test, and never that booking is not open.
  */
 export function NotOpenYet({
   mode,
   isShort,
-  isBooking,
 }: {
   mode: PaymentsMode;
   /** Where people are only looked at: the one line. The rest is said before anything is booked. */
   isShort?: boolean;
-  /** Over the times themselves, which can be tried: that it is a test, and what that means. */
-  isBooking?: boolean;
 }) {
   const note = PAYMENTS_NOTE[mode];
   if (!note) return null;
@@ -82,8 +79,8 @@ export function NotOpenYet({
     >
       <Icon name={isOff ? 'lock' : 'info'} size="sm" />
       <span>
-        {isBooking ? null : <strong>Booking is not open yet.</strong>}
-        {isShort ? null : ` ${note}`}
+        {isOff ? <strong>Booking is not open yet.</strong> : null}
+        {isShort ? (isOff ? null : 'This is a test. Nobody is charged.') : ` ${note}`}
       </span>
     </p>
   );

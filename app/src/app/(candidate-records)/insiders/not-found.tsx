@@ -1,12 +1,12 @@
 import { ButtonLink, Stack, StatusPage } from '@/components/ui';
-import { paymentsMode } from '@/modules/insiders';
+import { bookingMode } from '@/modules/insiders';
 import { NotOpenYet } from '@/modules/insiders/components';
 
 /** One answer for what does not exist, what is not the caller's, and an insider they may not see. */
 export default function InsiderNotFound() {
   return (
     <Stack>
-      <NotOpenYet mode={paymentsMode()} />
+      <NotOpenYet mode={bookingMode()} />
       <StatusPage
         title="This is not here"
         art="lost"

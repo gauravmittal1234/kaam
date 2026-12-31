@@ -5,7 +5,7 @@ import phone from '@/components/ui/phone.module.css';
 import { requirePageUser } from '@/lib/auth';
 import { shownName } from '@/lib/shown-name';
 import { getCompanyLogos } from '@/modules/companies';
-import { getInsider, isBookingOn, paymentsMode } from '@/modules/insiders';
+import { getInsider, isBookingOn, bookingMode } from '@/modules/insiders';
 import {
   AskAbout,
   BookingBar,
@@ -54,7 +54,7 @@ export default async function InsiderPage({
   const insider = insiderId ? await getInsider(user.id, insiderId) : null;
   if (!insider) notFound();
   const isOn = isBookingOn();
-  const mode = paymentsMode();
+  const mode = bookingMode();
   const logo = (await getCompanyLogos([insider.companyId])).get(insider.companyId) ?? null;
   const kinds = SESSION_KINDS.filter((kind) => insider.sessionMinutes.includes(kind.minutes));
   const freeDays = new Set(

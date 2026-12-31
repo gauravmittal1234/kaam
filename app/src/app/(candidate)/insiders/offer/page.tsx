@@ -15,7 +15,7 @@ import {
 import phone from '@/components/ui/phone.module.css';
 import { requirePageUser } from '@/lib/auth';
 import { shownName } from '@/lib/shown-name';
-import { getOwnInsider, getPayoutBalance, paymentsMode, type OwnInsider } from '@/modules/insiders';
+import { getOwnInsider, getPayoutBalance, bookingMode, type OwnInsider } from '@/modules/insiders';
 import {
   BecomeInsider,
   HoursForm,
@@ -98,7 +98,7 @@ export default async function OfferPage() {
         <NetworkTabs current="/insiders" hasInsiders />
         <div className={phone.phone}>{privacy}</div>
         <BecomeInsider />
-        <NotOpenYet mode={paymentsMode()} />
+        <NotOpenYet mode={bookingMode()} />
         {balance.lines.length > 0 ? payouts : null}
       </Stack>
     );
@@ -215,7 +215,7 @@ export default async function OfferPage() {
               </>
             )}
           </div>
-          <NotOpenYet mode={paymentsMode()} />
+          <NotOpenYet mode={bookingMode()} />
         </Stack>
       </div>
     </Stack>

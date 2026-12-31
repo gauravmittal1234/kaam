@@ -4,7 +4,7 @@ import { getConfig } from '@/lib/config';
 import { inSqlTransaction, lockKey, type Sql } from '@/lib/db/tx';
 import { errors } from '@/lib/errors';
 import { getLogger } from '@/lib/logger';
-import { isPaidElsewhere, paymentsMode } from '@/lib/payments-mode';
+import { isPaidElsewhere, paymentsMode, type PaymentsMode } from '@/lib/payments-mode';
 import type { Charge, Checkout, NeedsBuyer } from '@/ports/payments';
 import { getPorts } from '@/ports/registry';
 import {
@@ -59,8 +59,20 @@ const INSIDER_GONE =
   'This insider is no longer taking sessions, so this one was not booked. If a payment went through, all of it goes back to you.';
 const HOLD_OVER = 'The time to pay ran out, so the slot was let go. Pick a time again.';
 
-/** Can anyone book? Not where no payment service is set up, which includes production today. */
-export const isBookingOn = (): boolean => getConfig().adapters.payments !== 'off';
+/**
+ * How a session can be booked. On the live site only with real money: a real person must not hold
+ * the time of a real insider with a pretend payment. Elsewhere the stand-ins are there to be tried.
+ */
+export const bookingModeOf = (mode: PaymentsMode, isProduction: boolean): PaymentsMode =>
+  isProduction && mode !== 'live' ? 'off' : mode;
+export const bookingMode = (): PaymentsMode =>
+  bookingModeOf(paymentsMode(), getConfig().isProduction);
+
+/** Can anyone book? While not, no time is held and nothing is paid for. */
+export const isBookingOn = (): boolean => bookingMode() !== 'off';
+
+/** Is there a payment service to ask about what was paid before? */
+export const arePaymentsOn = (): boolean => paymentsMode() !== 'off';
 
 export { isPaidElsewhere, paymentsMode };
 
@@ -206,7 +218,7 @@ export async function checkPayment(
   sessionId: number,
   { now = new Date() }: At = {},
 ): Promise<'confirmed' | 'returned' | 'already' | 'none'> {
-  if (!isBookingOn()) return 'none';
+  if (!arePaymentsOn()) return 'none';
   const charge = await getPorts().payments.findCharge(referenceOf(sessionId));
   return charge?.status === 'succeeded' ? recordCharge(sessionId, charge, now) : 'none';
 }

@@ -71,7 +71,7 @@ export function BookingBar({ isOn, ...props }: BookingProps & { isOn: boolean })
       </ActionBar>
       <Drawer title="Pick a time" isOpen={isOpen && isPhone} onClose={() => setOpen(false)}>
         <div className={styles.sheet}>
-          <NotOpenYet mode={props.mode} isBooking />
+          <NotOpenYet mode={props.mode} />
           <p className={styles.small}>It is not a referral, an interview or a job.</p>
           <Times {...props} />
         </div>
