@@ -286,7 +286,7 @@ function PlanForm({
               <legend>
                 Exact times
                 <Popover isIconOnly label="About exact times">
-                  For a time that is not on the half hour, or is before 9 am or after 7 pm.
+                  For a time that is not on the half hour, or is before 9 am or after 8:30 pm.
                 </Popover>
               </legend>
               {options.map((option, index) => (
