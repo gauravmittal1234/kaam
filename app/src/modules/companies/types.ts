@@ -117,6 +117,8 @@ export interface CompanyRecord {
   id: number;
   name: string;
   websiteDomain: string | null;
+  /** From the curated list or a public job board, not added by a hiring user. */
+  isListedByRolish: boolean;
   /** A few words by its own hiring team. Null: nothing was written. */
   about: string | null;
   board: { provider: BoardProvider; token: string } | null;

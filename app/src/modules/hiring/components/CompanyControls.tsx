@@ -13,18 +13,21 @@ import {
   saveCompanyFactsAction,
   saveHiringProfileAction,
 } from '@/app/actions/hiring';
-import { ConfirmButton, useRun, reach } from '@/components/forms';
+import { ConfirmButton, PickField, useRun, reach } from '@/components/forms';
 import {
   Button,
   Card,
+  CompanyMark,
   Dialog,
   Field,
   Icon,
-  SelectField,
+  SuggestField,
   TextAreaField,
   useToast,
 } from '@/components/ui';
+import { isSameCompanyName } from '@/lib/company-name';
 import { shownName } from '@/lib/shown-name';
+import { rolePlacesLike } from '@/modules/roles/role-place';
 import type { HiringAccount } from '../verify';
 import phone from '@/components/ui/phone.module.css';
 import styles from './settings.module.css';
@@ -359,6 +362,15 @@ export function AddWebsite({ domain }: { domain: string }) {
 }
 
 export interface OwnFacts {
+  name: string;
+  website: string | null;
+  /** The one its people's work emails were checked at. */
+  domain: string | null;
+  place: string | null;
+  /** Rolish listed the company itself: its team does not rename it. */
+  isListedByRolish: boolean;
+  /** A new name or website then goes back to be checked. */
+  isReviewed: boolean;
   about: string | null;
   industry: string | null;
   fundingStage: string | null;
@@ -376,6 +388,13 @@ export function EditCompany({ facts }: { facts: OwnFacts }) {
     setOpen(false);
     setError(null);
   };
+  const [name, setName] = useState(facts.name);
+  const [website, setWebsite] = useState(facts.website ?? '');
+  const [place, setPlace] = useState(facts.place ?? '');
+  const site = website.trim().toLowerCase();
+  const isCheckedAgain =
+    facts.isReviewed &&
+    (!isSameCompanyName(name, facts.name) || !['', facts.website, facts.domain].includes(site));
   const choices = [
     { name: 'industry', label: 'Industry', list: facts.choices.industry, now: facts.industry },
     {
@@ -388,7 +407,16 @@ export function EditCompany({ facts }: { facts: OwnFacts }) {
   ];
   return (
     <>
-      <Button size="sm" aria-haspopup="dialog" onClick={() => setOpen(true)}>
+      <Button
+        size="sm"
+        aria-haspopup="dialog"
+        onClick={() => {
+          setName(facts.name);
+          setWebsite(facts.website ?? '');
+          setPlace(facts.place ?? '');
+          setOpen(true);
+        }}
+      >
         <Icon name="edit" size="sm" />
         Edit company
       </Button>
@@ -418,13 +446,57 @@ export function EditCompany({ facts }: { facts: OwnFacts }) {
             const values = Object.fromEntries(new FormData(event.currentTarget));
             run(
               () => saveCompanyFactsAction(values),
-              () => {
+              ({ isBackInReview }) => {
                 close();
-                toast('Saved');
+                toast(isBackInReview ? 'Saved. Rolish checks your company again.' : 'Saved');
               },
             );
           }}
         >
+          {facts.isListedByRolish ? (
+            <p className={styles.marked}>
+              Rolish listed your company itself. To change its name or website, write to us.
+            </p>
+          ) : (
+            <>
+              <Field
+                label="Company name"
+                name="name"
+                value={name}
+                onChange={(event) => setName(event.target.value)}
+                maxLength={200}
+                required
+              />
+              <Field
+                label="Website"
+                name="website"
+                value={website}
+                onChange={(event) => setWebsite(event.target.value)}
+                placeholder="example.com"
+                inputMode="url"
+                autoCapitalize="none"
+                spellCheck={false}
+                maxLength={300}
+              />
+              {isCheckedAgain ? (
+                <p className={styles.notice} data-tone="needs" role="status">
+                  <Icon name="shield" size="sm" />
+                  <span>
+                    Rolish checks a new name or website first. Until then nobody new can apply, and
+                    you do not see your applicants.
+                  </span>
+                </p>
+              ) : null}
+            </>
+          )}
+          <SuggestField
+            label="Based in"
+            name="hqLocation"
+            value={place}
+            onChange={setPlace}
+            find={rolePlacesLike}
+            maxLength={120}
+          />
           <TextAreaField
             label="What you do"
             hint="Two or three sentences. Candidates read them on your roles."
@@ -434,20 +506,68 @@ export function EditCompany({ facts }: { facts: OwnFacts }) {
             defaultValue={facts.about ?? ''}
           />
           {choices.map(({ name, label, list, now }) => (
-            <SelectField key={name} name={name} label={label} defaultValue={now ?? ''}>
-              <option value="">Not given</option>
-              {list.map((each) => (
-                <option key={each} value={each}>
-                  {each}
-                </option>
-              ))}
-            </SelectField>
+            <PickField
+              key={name}
+              name={name}
+              label={label}
+              defaultValue={now ?? ''}
+              options={list}
+            />
           ))}
           <p className={styles.marked}>
             What you change is marked “Added by the company’s own hiring team”.
           </p>
           <Problem error={error} />
         </form>
+      </Dialog>
+    </>
+  );
+}
+
+/** What a candidate reads about the company, in one look. */
+export function SeeAsCandidate({
+  company,
+  logo,
+  website,
+  about,
+  facts,
+}: {
+  company: { name: string; isReviewed: boolean };
+  logo?: string | null;
+  website: string | null;
+  about: string | null;
+  facts: { label: string; value: string }[];
+}) {
+  const [isOpen, setOpen] = useState(false);
+  return (
+    <>
+      <Button size="sm" variant="quiet" aria-haspopup="dialog" onClick={() => setOpen(true)}>
+        See it as a candidate
+      </Button>
+      <Dialog
+        title="What candidates see"
+        size="small"
+        isOpen={isOpen}
+        onClose={() => setOpen(false)}
+      >
+        <div className={styles.seen}>
+          <CompanyMark name={company.name} size="lg" logo={company.isReviewed ? logo : null} />
+          <p>
+            <b>{shownName(company.name)}</b>
+            {company.isReviewed ? 'Reviewed by Rolish' : 'Not reviewed by Rolish'}
+          </p>
+          {about && company.isReviewed ? <p data-wide>{about}</p> : null}
+          <dl>
+            {[...facts, ...(website ? [{ label: 'Website', value: website }] : [])].map(
+              ({ label, value }) => (
+                <div key={label}>
+                  <dt>{label}</dt>
+                  <dd>{value}</dd>
+                </div>
+              ),
+            )}
+          </dl>
+        </div>
       </Dialog>
     </>
   );

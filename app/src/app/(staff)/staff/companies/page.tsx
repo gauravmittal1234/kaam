@@ -158,7 +158,11 @@ export default async function StaffCompaniesPage({ searchParams }: PageProps<'/s
                     <Cell kind="actions">
                       <DecisionForm
                         action={approveCompanyAction}
-                        values={{ companyId: company.id }}
+                        values={{
+                          companyId: company.id,
+                          name: company.name,
+                          website: company.websiteDomain ?? '',
+                        }}
                         submit="Approve"
                         about={company.name}
                       />

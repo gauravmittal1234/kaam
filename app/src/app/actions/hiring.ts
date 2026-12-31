@@ -143,11 +143,13 @@ export async function addCompanyWebsiteAction(): Promise<ActionResult> {
   });
 }
 
-export async function saveCompanyFactsAction(input: unknown): Promise<ActionResult> {
+export async function saveCompanyFactsAction(
+  input: unknown,
+): Promise<ActionResult<{ isBackInReview: boolean }>> {
   return asVerifiedHiring('hiring.company_facts_failed', async (actor) => {
-    await saveCompanyFacts(actor, input);
+    const saved = await saveCompanyFacts(actor, input);
     refresh(['/hiring/verify']);
-    return {};
+    return saved;
   });
 }
 

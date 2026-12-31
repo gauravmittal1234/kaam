@@ -140,6 +140,15 @@ describe('everyone else', () => {
   });
 });
 
+/** Approves what the screen showed. */
+async function approve(companyId: number) {
+  const { rows } = await getPool().query(
+    `SELECT name, coalesce(website_domain, '') AS website FROM companies WHERE id = $1`,
+    [companyId],
+  );
+  return act(actions.approveCompanyAction, { companyId, ...rows[0] });
+}
+
 describe('companies', () => {
   const added = async () =>
     (
@@ -150,7 +159,7 @@ describe('companies', () => {
 
   it('are approved, and an approval can be taken back', async () => {
     const companyId = await added();
-    expect((await act(actions.approveCompanyAction, { companyId })).ok).toBeTruthy();
+    expect((await approve(companyId)).ok).toBeTruthy();
     expect((await getCompanyStanding(companyId))?.isReviewed).toBe(true);
     expect(await lastAction()).toMatchObject({
       staffName: 'Desk One',
@@ -159,9 +168,7 @@ describe('companies', () => {
       outcome: 'done',
     });
     // Pressed twice: nothing changes, and staff are told so.
-    expect((await act(actions.approveCompanyAction, { companyId })).ok).toMatch(
-      /already counts as reviewed/,
-    );
+    expect((await approve(companyId)).ok).toMatch(/already counts as reviewed/);
   });
 
   it('a stopped job board is tried again when a person says so, and only then', async () => {
@@ -237,7 +244,7 @@ describe('companies', () => {
         { id: companyId, by: `staff:${staff.id}`, reason: 'identity' },
       ]);
       // Approving does not get round a hold, and a second hold changes nothing.
-      expect((await act(actions.approveCompanyAction, { companyId })).error).toMatch(/on hold/);
+      expect((await approve(companyId)).error).toMatch(/on hold/);
       expect((await act(actions.holdCompanyAction, { ...hold, ...YES })).error).toMatch(/already/);
       expect((await act(actions.liftHoldAction, { companyId })).ok).toBeTruthy();
       expect(await getCompanyStanding(companyId)).toEqual(before);
@@ -251,7 +258,7 @@ describe('companies', () => {
     expect((await act(actions.declineCompanyAction, { companyId, ...YES })).ok).toMatch(/declined/);
     expect(await lastAction()).toMatchObject({ action: 'company.decline', subjectId: companyId });
     expect(await getCompanyStanding(companyId)).toMatchObject({ isOnHold: true, isDeclined: true });
-    expect((await act(actions.approveCompanyAction, { companyId })).error).toMatch(/on hold/);
+    expect((await approve(companyId)).error).toMatch(/on hold/);
     const { rows } = await getPool().query(
       `INSERT INTO companies (name) VALUES ('Curated (fictional)') RETURNING id`,
     );

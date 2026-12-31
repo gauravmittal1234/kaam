@@ -429,6 +429,32 @@
   font: var(--t-meta);
   color: var(--mute);
 }
+.seen {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 16px;
+}
+.seen p > b {
+  display: block;
+}
+.seen > :is([data-wide], dl) {
+  grid-column: 1 / -1;
+  margin: 0;
+}
+.seen dl {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px 16px;
+}
+.seen dt {
+  font: var(--t-meta);
+  color: var(--mute);
+}
+.seen dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
 .end {
   display: grid;
   justify-items: end;

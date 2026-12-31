@@ -74,19 +74,22 @@ const rupees = z
 // --- companies -------------------------------------------------------------------
 
 const company = z.object({ companyId: id });
+/** With what was on the screen: its team may have changed it since. */
+const seenCompany = company.extend({ name: z.string(), website: z.string() });
 
 export async function approveCompanyAction(
   _previous: StaffFormState,
   formData: FormData,
 ): Promise<StaffFormState> {
-  return runDecision(company, formData, {
+  return runDecision(seenCompany, formData, {
     entry: ({ companyId }) => ({
       action: 'company.approve',
       subjectType: 'company',
       subjectId: companyId,
     }),
-    work: async ({ companyId }) => {
-      return (await markCompanyReviewed(companyId, true))
+    work: async ({ companyId, name, website }) => {
+      const seen = { name, website: website || null };
+      return (await markCompanyReviewed(companyId, true, { seen }))
         ? `Company ${companyId} is approved.`
         : `Company ${companyId} already counts as reviewed. Nothing was changed.`;
     },

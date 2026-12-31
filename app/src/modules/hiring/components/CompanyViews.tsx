@@ -27,6 +27,7 @@ import {
   LeaveButton,
   LetColleagueBack,
   RemoveColleague,
+  SeeAsCandidate,
   VerifyForm,
   type OwnFacts,
 } from './CompanyControls';
@@ -290,6 +291,9 @@ export function CompanyView({
                 </span>
                 {plural(team.length, 'person', 'people')}
               </Link>
+            ) : null}
+            {own ? (
+              <SeeAsCandidate {...{ company, logo, website, facts }} about={own.about} />
             ) : null}
             {own ? <EditCompany facts={own} /> : null}
           </>

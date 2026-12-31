@@ -668,11 +668,19 @@ export async function canReceiveOnRolish(companyId: number): Promise<boolean> {
 export async function markCompanyReviewed(
   companyId: number,
   isReviewed: boolean,
-  options: { now?: Date } = {},
+  options: {
+    now?: Date;
+    /** What the person who decides had before them: a team can change both at any moment. */
+    seen?: { name: string; website: string | null };
+  } = {},
 ): Promise<boolean> {
   return inTransaction(async (tx) => {
     const company = await lockCompany(tx, companyId);
     if (!company) throw errors.notFound('That company does not exist.');
+    const { seen } = options;
+    if (seen && (seen.name !== company.name || seen.website !== company.websiteDomain)) {
+      throw errors.conflict('Its team has just changed its name or website. Open it again.');
+    }
     if (company.heldAt) throw errors.conflict('That company is on hold. Lift the hold first.');
     // One that Rolish listed itself always counts as reviewed.
     if (company.createdByUserId === null || (company.reviewedAt !== null) === isReviewed) {

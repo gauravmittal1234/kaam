@@ -2,7 +2,7 @@ import { notFound } from 'next/navigation';
 import { Avatar, BackLink, Badge, CompanyMark, Stack } from '@/components/ui';
 import { requireStaff } from '@/lib/auth/staff-request';
 import { isAppError } from '@/lib/errors';
-import { getCompanyLogos } from '@/modules/companies';
+import { getCompany, getCompanyLogos } from '@/modules/companies';
 import { listCompanyPeople, listRolesForStaff } from '@/modules/hiring';
 import { listStaffActions, recordOpened } from '@/modules/staff';
 import { approveCompanyAction, letPersonBackAction, removePersonAction } from '../../../actions';
@@ -38,11 +38,13 @@ export default async function StaffCompanyPage({
   });
   // Names and work emails: who read them is on the record.
   await recordOpened(staff, { action: 'company.open_people', type: 'company', id });
-  const [logos, history, roles] = await Promise.all([
+  const [logos, history, roles, record] = await Promise.all([
     getCompanyLogos([id]),
     listStaffActions({ subject: { type: 'company', id }, limit: 20 }),
     listRolesForStaff(id),
+    getCompany(id),
   ]);
+  const website = record?.websiteDomain ?? null;
   const open = roles.filter((role) => role.isOpen);
   const applicants = roles.reduce((sum, role) => sum + role.applicants, 0);
   const isWaiting = !company.isReviewed && !company.isOnHold;
@@ -64,7 +66,7 @@ export default async function StaffCompanyPage({
             {isWaiting ? (
               <DecisionForm
                 action={approveCompanyAction}
-                values={{ companyId: id }}
+                values={{ companyId: id, name: company.name, website: website ?? '' }}
                 submit="Approve"
                 variant="primary"
                 about={company.name}
@@ -95,6 +97,17 @@ export default async function StaffCompanyPage({
             <a href={`https://${company.domain}`} target="_blank" rel="noreferrer noopener">
               Open {company.domain}
             </a>
+          ) : null}
+          {website && website !== company.domain ? (
+            <>
+              <p>
+                Its team gave {website} as its website. Once you approve, its logo is read there and
+                people with an address there can act for it too.
+              </p>
+              <a href={`https://${website}`} target="_blank" rel="noreferrer noopener">
+                Open {website}
+              </a>
+            </>
           ) : null}
         </section>
       ) : null}

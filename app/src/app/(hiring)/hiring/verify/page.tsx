@@ -32,6 +32,12 @@ export default async function VerifyPage() {
       own={
         actor && !isOnHold && company
           ? {
+              name: company.name,
+              website: company.websiteDomain,
+              domain: account.company?.domain ?? null,
+              place: company.facts.hqLocation.value,
+              isListedByRolish: company.isListedByRolish,
+              isReviewed: account.company?.isReviewed ?? false,
               about: company.about,
               industry: company.facts.industry.value,
               fundingStage: company.facts.fundingStage.value,

@@ -198,6 +198,7 @@ export async function loadCompany(id: number): Promise<CompanyRecord | null> {
       hqLocation: companies.hqLocation,
       hasIndiaPresence: companies.hasIndiaPresence,
       about: companies.about,
+      createdByUserId: companies.createdByUserId,
       boardProvider: companies.boardProvider,
       boardToken: companies.boardToken,
     })
@@ -227,6 +228,7 @@ export async function loadCompany(id: number): Promise<CompanyRecord | null> {
     id: row.id,
     name: row.name,
     websiteDomain: row.websiteDomain,
+    isListedByRolish: row.createdByUserId === null,
     about: row.about,
     board:
       row.boardProvider && row.boardToken

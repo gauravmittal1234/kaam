@@ -1,7 +1,7 @@
 import { and, asc, desc, eq, gt, inArray, isNotNull, isNull, like, or, sql } from 'drizzle-orm';
 import { getDb, type DbOrTx } from '@/lib/db';
 import { companies, sessions, users } from '@/lib/db/schema';
-import { COMPANY_IS_REVIEWED } from '@/modules/companies';
+import { COMPANY_IS_REVIEWED, OWN_TEAM_SOURCE } from '@/modules/companies';
 import {
   heldCompanies,
   hiringProfiles,
@@ -63,10 +63,15 @@ export async function loadCompanyIdentity(
   return row ?? null;
 }
 
+/** Built on each use: the tables may still be loading when this file is read. */
+const websiteCounts = () => sql`(${companies.emailDomain} IS NULL
+  OR ${companies.websiteDomain} = ${companies.emailDomain} OR ${COMPANY_IS_REVIEWED})`;
+
 /**
  * The company whose stored domain is one of `domains` (a mail domain and its parents,
  * most specific first). Its email domain and its website's both count, the email domain
- * first; `domain` in the answer is the one that matched.
+ * first; `domain` in the answer is the one that matched. A website that its team typed and nobody
+ * at Rolish has looked at does not count: it would let one company keep another's people out.
  */
 export async function findCompanyByDomains(
   domains: string[],
@@ -77,14 +82,19 @@ export async function findCompanyByDomains(
     .select({
       ...companyIdentity,
       emailDomain: companies.emailDomain,
-      websiteDomain: companies.websiteDomain,
+      websiteDomain: sql<
+        string | null
+      >`CASE WHEN ${websiteCounts()} THEN ${companies.websiteDomain} END`,
     })
     .from(companies)
     .where(
       and(
         isNull(companies.deletedAt),
         SHARED,
-        or(inArray(companies.emailDomain, domains), inArray(companies.websiteDomain, domains)),
+        or(
+          inArray(companies.emailDomain, domains),
+          and(inArray(companies.websiteDomain, domains), websiteCounts()),
+        ),
       ),
     )
     .orderBy(asc(companies.id))
@@ -140,6 +150,9 @@ export async function insertCompany(
 export async function lockCompany(tx: DbOrTx, id: number) {
   const [row] = await tx
     .select({
+      name: companies.name,
+      emailDomain: companies.emailDomain,
+      websiteDomain: companies.websiteDomain,
       createdByUserId: companies.createdByUserId,
       reviewedAt: companies.reviewedAt,
       heldAt: companies.heldAt,
@@ -157,6 +170,29 @@ export async function setCompanyReviewedAt(
   reviewedAt: Date | null,
 ): Promise<void> {
   await tx.update(companies).set({ reviewedAt, updatedAt: new Date() }).where(eq(companies.id, id));
+}
+
+/** A new name or website. Whether that needs a new review is the caller's to decide. */
+export async function setCompanyIdentity(
+  tx: DbOrTx,
+  id: number,
+  values: { name: string; websiteDomain: string | null },
+): Promise<void> {
+  await tx
+    .update(companies)
+    .set({ ...values, updatedAt: new Date() })
+    .where(eq(companies.id, id));
+  await tx.execute(sql`DELETE FROM company_fact_sources
+    WHERE company_id = ${id} AND field = 'website_domain'`);
+  if (values.websiteDomain === null) return;
+  await tx.execute(sql`INSERT INTO company_fact_sources (company_id, field, source_text)
+    VALUES (${id}, 'website_domain', ${OWN_TEAM_SOURCE})`);
+}
+
+/** Back among those that wait, and staff are told of it as of a new one. */
+export async function askForReviewAgain(tx: DbOrTx, id: number): Promise<void> {
+  await setCompanyReviewedAt(tx, id, null);
+  await tx.execute(sql`DELETE FROM staff_alerts WHERE queue = 'companies' AND item_id = ${id}`);
 }
 
 /** Give a company its email domain. False when it already has one: that is never replaced. */
@@ -181,6 +217,7 @@ export async function loadUnreviewedCompanies() {
       id: companies.id,
       name: companies.name,
       emailDomain: companies.emailDomain,
+      websiteDomain: companies.websiteDomain,
       createdAt: companies.createdAt,
       verifiedPeople: sql<number>`(SELECT count(*)::int FROM users u
         WHERE u.company_id = "companies"."id" AND u.is_work_email_verified
