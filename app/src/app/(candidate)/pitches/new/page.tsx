@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import { notFound, redirect } from 'next/navigation';
 import { requirePageUser } from '@/lib/auth';
-import { getMatchOrScore } from '@/modules/matching';
+import { getMatchOrScore, getMatchReadiness } from '@/modules/matching';
 import { listConnectionsAtCompany } from '@/modules/network';
 import {
   getPitchIdsForRoles,
@@ -17,6 +17,9 @@ import { LimitNote, PassLine } from '@/modules/plans/components';
 import { getPitchRoute } from '@/modules/pitch-routes';
 import { StartStep } from '@/modules/pitch-routes/components';
 import { getRole } from '@/modules/roles';
+import { shownName } from '@/lib/shown-name';
+import { ButtonLink, StatusPage } from '@/components/ui';
+import { SetUpLink } from '../../SetUpLink';
 
 export const metadata: Metadata = { title: 'Start a pitch' };
 export const dynamic = 'force-dynamic';
@@ -38,6 +41,11 @@ export default async function NewPitchPage({
     getRole(roleId, user.id),
     getPitchRoute(user.id, roleId),
   ]);
+  if (role && !match) {
+    const { status } = await getMatchReadiness(user.id);
+    if (status === 'no_profile' || status === 'no_preferences')
+      return <SetUpFirst userId={user.id} role={role} needs={status} />;
+  }
   if (!match || !role || !route) notFound();
   const [known, allowance, chosen] = await Promise.all([
     listConnectionsAtCompany(user.id, role.companyId),
@@ -67,5 +75,39 @@ export default async function NewPitchPage({
         )
       }
     />
+  );
+}
+
+/** The job is there; what a pitch is written from is not. */
+function SetUpFirst({
+  userId,
+  role,
+  needs,
+}: {
+  userId: number;
+  role: { id: number; title: string; companyName: string };
+  needs: 'no_profile' | 'no_preferences';
+}) {
+  return (
+    <StatusPage
+      title={needs === 'no_profile' ? 'Your resume comes first' : 'Set your preferences first'}
+      art="resume"
+      action={
+        <>
+          {needs === 'no_profile' ? (
+            <SetUpLink userId={userId} />
+          ) : (
+            <ButtonLink href="/preferences" variant="primary">
+              Set your preferences
+            </ButtonLink>
+          )}
+          <ButtonLink href={`/matches/${role.id}`}>See the job</ButtonLink>
+        </>
+      }
+    >
+      {needs === 'no_profile'
+        ? `Your pitch for ${role.title} at ${shownName(role.companyName)} is written from it.`
+        : `Then you can pitch for ${role.title} at ${shownName(role.companyName)}.`}
+    </StatusPage>
   );
 }

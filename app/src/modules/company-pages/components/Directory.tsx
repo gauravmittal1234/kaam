@@ -239,7 +239,9 @@ function Skyline({
     <section className={styles.sky} aria-labelledby="skyline">
       <div className={styles.skyWords}>
         <h2 id="skyline">
-          {hiring.toLocaleString('en-IN')} companies are hiring in India or remote
+          {hiring.toLocaleString('en-IN')}
+          {hiring < companies.length ? ` of ${companies.length.toLocaleString('en-IN')}` : ''}{' '}
+          companies are hiring in India or remote
         </h2>
         <p>
           {isScored ? (

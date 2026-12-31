@@ -63,7 +63,7 @@ export async function loadHolds(userId: number): Promise<Held[]> {
       title: 'Interviews and offers',
       count: both(some(interviews.length, 'interview'), some(offers.length, 'offer')),
       reads: 'company',
-      href: '/prep',
+      href: '/offers',
     },
     {
       icon: 'idea',
