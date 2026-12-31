@@ -180,12 +180,11 @@ test('a candidate pastes a resume, checks what was read, confirms, and sets pref
   await expect(confirmed.getByText('“Cut checkout drop-off')).toBeVisible();
   await expectNoSidewaysScroll(page);
 
-  // The top bar says where we are, and home greets them by name now that they are set up.
+  // The top bar says where we are, and home starts with what to do, not with a greeting.
   await expect(nav.getByRole('link', { name: 'Resume' })).toHaveAttribute('aria-current', 'page');
   await nav.getByRole('link', { name: 'Home' }).click();
-  await expect(
-    page.getByRole('heading', { level: 1, name: /^Good (morning|afternoon|evening), Asha$/ }),
-  ).toBeVisible();
+  await expect(page).toHaveURL(/\/home$/);
+  await expect(page.getByRole('heading', { level: 1, name: 'Home' })).toHaveCount(1);
   await expect(
     // The last one: this file run alone, before any company's jobs were read.
     page.getByRole('heading', {
