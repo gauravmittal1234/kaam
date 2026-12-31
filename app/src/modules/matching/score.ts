@@ -1,4 +1,4 @@
-import { ENGAGEMENT_LABEL, engagementText, workKindOf, type Engagement } from '@/lib/engagement';
+import { engagementText, TERM_LABEL, termOf, workKindOf, type WorkTerm } from '@/lib/engagement';
 import { remember } from '@/lib/remember';
 import { LEVEL_NAMES, levelOf, roleFamilyOf, spacedTitle } from '@/lib/title-kind';
 import { isSameWork } from '@/lib/title-words';
@@ -544,7 +544,17 @@ export function scoreRole(input: ScoreInput): ScoreResult {
   }
 
   // --- Kind of work: only what the posting says --------------------------------
-  const stated = role.engagement ? engagementText(role.engagement, role.contractMonths) : null;
+  // Part time and internships are named in words only, and looked for only when asked for.
+  const isTermAsked = preferences.engagements.some(
+    (kind) => kind === 'part_time' || kind === 'internship',
+  );
+  const term = isTermAsked ? termOf(role) : role.engagement;
+  const stated =
+    term === 'part_time' || term === 'internship'
+      ? TERM_LABEL[term]
+      : term
+        ? engagementText(term, role.contractMonths)
+        : null;
   const isRateWork = role.engagement === 'contract' || role.engagement === 'project';
   if (preferences.engagements.length === 0) {
     if (role.engagement === 'contract') {
@@ -562,13 +572,15 @@ export function scoreRole(input: ScoreInput): ScoreResult {
       'engagement',
       null,
       'note',
-      'The posting does not say if it is full time, a contract or a project. Check before you apply.',
+      isTermAsked
+        ? 'The posting does not say what kind of work it is. Check before you apply.'
+        : 'The posting does not say if it is full time, a contract or a project. Check before you apply.',
     );
-  } else if (preferences.engagements.includes(role.engagement as Engagement)) {
+  } else if (preferences.engagements.includes(term as WorkTerm)) {
     add('engagement', 1, 'fit', `${stated}, a kind of work you asked for.`);
   } else {
     const wanted = preferences.engagements
-      .map((kind) => ENGAGEMENT_LABEL[kind as Engagement].toLowerCase())
+      .map((kind) => TERM_LABEL[kind as WorkTerm].toLowerCase())
       .join(' or ');
     add('engagement', 0, 'outside', `${stated}. You asked for ${wanted}.`);
   }

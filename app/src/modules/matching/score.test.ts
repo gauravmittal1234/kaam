@@ -320,6 +320,16 @@ describe('scoreRole', () => {
     expect(texts(unsaid, 'note')).toEqual([
       'The posting does not say if it is full time, a contract or a project. Check before you apply.',
     ]);
+    // Part time and internships, once they are asked for, are read from the words of the job.
+    const intern = role({ title: 'Product Intern', engagement: null });
+    const wantsIntern = prefs({ engagements: ['internship'] });
+    expect(texts(of(wantsIntern, intern), 'fit')).toContain(
+      'Internship, a kind of work you asked for.',
+    );
+    expect(texts(of(wantsIntern, role()), 'outside')).toContain(
+      'Full time. You asked for internship.',
+    );
+    expect(of(wantsFullTime, intern).isOutsidePreferences).toBe(false);
     // No choice made: a contract is pointed out and nothing is held against it.
     const none = of(prefs({}), contract);
     expect(none.score).toBe(scoreRole(input()).score);

@@ -1,4 +1,4 @@
-import type { Engagement } from '@/lib/engagement';
+import type { WorkTerm } from '@/lib/engagement';
 import { companyKey } from '@/lib/company-name';
 import { yearsWorked } from '@/lib/work-years';
 import { LEVEL_NAMES, levelOf, roleFamilyOf } from '@/modules/matching';
@@ -149,7 +149,7 @@ export function cardOf(
     city: home,
     places: [...new Set(places)].slice(0, 5),
     isOpenToRemote: preferences.isOpenToRemote,
-    engagements: preferences.engagements as Engagement[],
+    engagements: preferences.engagements as WorkTerm[],
     noticeDays: isNoticeShown ? preferences.noticePeriodDays : null,
     skills: plainSkills(
       profile.skills.map((skill) => skill.name),

@@ -10,7 +10,7 @@ import {
   Frame,
   Icon,
 } from '@/components/ui';
-import { ENGAGEMENT_LABEL, type Engagement } from '@/lib/engagement';
+import { TERM_LABEL, type WorkTerm } from '@/lib/engagement';
 import type {
   ConfirmedProfile,
   Preferences,
@@ -308,7 +308,7 @@ function Wanted({ preferences }: { preferences: Preferences }) {
     ],
     [
       'Kind of work',
-      preferences.engagements.map((kind) => ENGAGEMENT_LABEL[kind as Engagement]).join(', '),
+      preferences.engagements.map((kind) => TERM_LABEL[kind as WorkTerm]).join(', '),
     ],
     [
       'Notice period',

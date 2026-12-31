@@ -1,4 +1,4 @@
-import type { Engagement } from '@/lib/engagement';
+import type { WorkTerm } from '@/lib/engagement';
 import type { ShownVouch } from '@/modules/growth';
 
 /** Words, limits and shapes for being found and being invited. Safe in client components. */
@@ -18,7 +18,7 @@ export interface PersonCard {
   /** Other cities they said they would work in. */
   places: string[];
   isOpenToRemote: boolean;
-  engagements: Engagement[];
+  engagements: WorkTerm[];
   /** Null: not shared, or not on their preferences. */
   noticeDays: number | null;
   skills: string[];

@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { Badge, Icon } from '@/components/ui';
-import { ENGAGEMENT_LABEL } from '@/lib/engagement';
+import { TERM_LABEL } from '@/lib/engagement';
 import { noticeText } from '@/lib/shared-facts';
 import { VouchNote } from '@/modules/growth/components/VouchNote';
 import { familyName } from '../card';
@@ -46,7 +46,7 @@ export function PersonView({
   const asked = new Set(fit?.skills.map(({ name }) => name.toLowerCase()));
   const other = card.skills.filter((name) => !asked.has(name.toLowerCase()));
   const wants = [
-    ...card.engagements.map((kind) => ENGAGEMENT_LABEL[kind]),
+    ...card.engagements.map((kind) => TERM_LABEL[kind]),
     ...(card.isOpenToRemote ? ['Remote'] : []),
     ...card.places.filter((place) => place !== card.city),
   ];

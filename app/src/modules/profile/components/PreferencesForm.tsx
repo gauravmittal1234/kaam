@@ -6,6 +6,8 @@ import { savePreferencesAction } from '@/app/actions/profile';
 import { takeSharedJobAction } from '@/app/actions/shared-job';
 import { flushSync } from 'react-dom';
 import { reach } from '@/components/forms';
+import { UnsavedNote } from '@/components/forms/UnsavedNote';
+import { unsavedAt, useUnsaved } from '@/components/forms/unsaved';
 import {
   ActionBar,
   Button,
@@ -28,7 +30,7 @@ import { knownPlace, PLACE_WORDS, unknownPlace } from '@/modules/roles/place';
 import { SettingsFrame } from '@/modules/accounts/components';
 import { MOST_POSTED_PAY, payProblem, payReadBack } from '@/lib/pay-figures';
 import { lakhOf, parseLakh } from '@/lib/rupees';
-import { ENGAGEMENT_LABEL, ENGAGEMENTS, type Engagement } from '@/lib/engagement';
+import { TERM_LABEL, WORK_TERMS, type WorkTerm } from '@/lib/engagement';
 import {
   COMPANY_SIZE_BANDS,
   FUNDING_STAGES,
@@ -110,6 +112,20 @@ function Toggles<T extends string>({
     </div>
   );
 }
+
+/** All of the form, in the order it is kept in. */
+type Answers = [
+  roles: string[],
+  places: string[],
+  isOpenToRemote: boolean,
+  industries: PreferencesInput['industries'],
+  fundingStages: PreferencesInput['fundingStages'],
+  companySizes: PreferencesInput['companySizes'],
+  engagements: WorkTerm[],
+  notice: string,
+  minimumPay: string,
+  currentPay: string,
+];
 
 /** What stopped a save, at the group or field it is about, in the order of the page. */
 type Place = 'roles' | 'places' | 'minimum' | 'current';
@@ -215,7 +231,7 @@ export function PreferencesForm({
   const [companySizes, setSizes] = useState(
     initial.companySizes as PreferencesInput['companySizes'],
   );
-  const [engagements, setEngagements] = useState(initial.engagements as Engagement[]);
+  const [engagements, setEngagements] = useState(initial.engagements as WorkTerm[]);
   const [notice, setNotice] = useState(
     initial.noticePeriodDays === null ? '' : String(initial.noticePeriodDays),
   );
@@ -245,9 +261,46 @@ export function PreferencesForm({
     notice,
     minimumPay,
     currentPay,
-  ]);
+  ] satisfies Answers);
   const [saved, setSaved] = useState(answers);
   const isEdited = answers !== saved;
+  function put(text: string) {
+    const [roles, places, remote, ofIndustry, stages, sizes, kinds, days, least, now] = JSON.parse(
+      text,
+    ) as Answers;
+    setRoleTitles(roles);
+    setLocations(places);
+    setRemote(remote);
+    setIndustries(ofIndustry);
+    setStages(stages);
+    setSizes(sizes);
+    setEngagements(kinds);
+    setNotice(days);
+    setMinimumPay(least);
+    setCurrentPay(now);
+    setTypedRole('');
+    setTypedCity('');
+    setWrong({});
+  }
+  // Changes that were not saved are here again when they come back.
+  const { kept, keep, drop } = useUnsaved('preferences');
+  const [isLookedFor, setLookedFor] = useState(false);
+  const [backFrom, setBackFrom] = useState<string | null>(null);
+  const keptAnswers = kept?.texts.answers;
+  const isKeptOlder = !!kept && kept.base !== saved;
+  if (!isLookedFor && kept !== undefined) {
+    setLookedFor(true);
+    if (kept && keptAnswers && !isKeptOlder) {
+      put(keptAnswers);
+      setBackFrom(unsavedAt(kept));
+    }
+  }
+  useEffect(() => {
+    if (!isLookedFor) return;
+    if (isEdited) {
+      if (keptAnswers !== answers) keep({ answers }, saved);
+    } else if (kept && !isKeptOlder) drop();
+  }, [isLookedFor, isEdited, answers, saved, kept, keptAnswers, isKeptOlder, keep, drop]);
   /** What was typed becomes an entry like the others. */
   function keepTyped() {
     setRoleTitles(roleAnswers);
@@ -356,6 +409,8 @@ export function PreferencesForm({
         setError(result.error);
         return;
       }
+      drop();
+      setBackFrom(null);
       setSaved(answers);
       setOpened([]);
       setSheet(null);
@@ -395,8 +450,8 @@ export function PreferencesForm({
   const kinds = (
     <Toggles
       label="Kind of work"
-      options={ENGAGEMENTS}
-      names={ENGAGEMENT_LABEL}
+      options={WORK_TERMS}
+      names={TERM_LABEL}
       chosen={engagements}
       onChange={setEngagements}
     />
@@ -653,6 +708,16 @@ export function PreferencesForm({
       aside={fit ? <JobsThatFit fit={fit} isEdited={isEdited} /> : null}
     >
       {isMailboxFirst ? mailbox : null}
+      {kept && keptAnswers && isKeptOlder && !isEdited ? (
+        <UnsavedNote
+          when={unsavedAt(kept)}
+          what="your preferences"
+          text={keptAnswers}
+          isOlder
+          onOpen={() => put(keptAnswers)}
+          onDrop={drop}
+        />
+      ) : null}
       <form
         className={styles.form}
         noValidate
@@ -667,7 +732,7 @@ export function PreferencesForm({
             title="Roles"
             says={[
               roleTitles.join(', ') || 'No role yet',
-              engagements.map((it) => ENGAGEMENT_LABEL[it]).join(', '),
+              engagements.map((it) => TERM_LABEL[it]).join(', '),
               notice === '' ? '' : `${notice === '0' ? 'No' : `${notice} days’`} notice`,
             ]}
             {...part('roles')}
@@ -727,12 +792,27 @@ export function PreferencesForm({
                   {toFix === 1 ? 'One answer needs' : `${toFix} answers need`} a look
                 </p>
               ) : isEdited ? (
-                'Not saved yet.'
+                <span data-testid="preferences-unsaved">
+                  {backFrom ? `Your changes from ${backFrom} are not saved yet.` : 'Not saved yet.'}
+                </span>
               ) : (
                 'A role and a place are enough.'
               ))
             }
           >
+            {isEdited && initial.isSaved ? (
+              <Button
+                variant="quiet"
+                disabled={pending}
+                onClick={() => {
+                  put(saved);
+                  setBackFrom(null);
+                  setError(null);
+                }}
+              >
+                Undo
+              </Button>
+            ) : null}
             <Button type="submit" variant="primary" busy={pending}>
               {pending ? 'Saving' : 'Save preferences'}
             </Button>
