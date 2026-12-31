@@ -11,6 +11,7 @@ import {
   clientAddress,
   getCurrentUser,
   homePathFor,
+  otherSidePath,
   readCameBy,
   readDeviceToken,
   readSessionToken,
@@ -144,7 +145,7 @@ export async function signInAction(
           ? sharedJobPath(jobId)
           : isNextPlans(formData.get('next')) && arePlansOn()
             ? choosePath(kind)
-            : (onwards ?? homePathFor(kind)));
+            : (onwards ?? (kind === accountKind ? homePathFor(kind) : otherSidePath(kind))));
     }
     await setDeviceToken(signedIn.deviceToken);
     await clearSignInToken();

@@ -17,7 +17,7 @@ import {
   upgradeClosedCookie,
   type SessionCookie,
 } from './cookies';
-import { assertRole, assertUser, homePathFor } from './guards';
+import { assertRole, assertUser, otherSidePath } from './guards';
 import { getSessionUser } from './sessions';
 import { PATH_HEADER, sharedJobId, signInPathFrom } from './shared-job';
 
@@ -56,7 +56,7 @@ export async function requireRole(kind: AccountKind): Promise<User> {
 export async function requirePageUser(kind?: AccountKind): Promise<User> {
   const user = await getCurrentUser();
   if (!user) redirect(signInPathFrom((await headers()).get(PATH_HEADER)));
-  if (kind && user.kind !== kind) redirect(homePathFor(user.kind));
+  if (kind && user.kind !== kind) redirect(otherSidePath(user.kind));
   return user;
 }
 
@@ -140,6 +140,6 @@ export async function clientAddress(): Promise<string | null> {
   return clientAddressFrom((await headers()).get('x-forwarded-for'), getConfig().trustedProxyHops);
 }
 
-export { SIGN_IN_PATH, homePathFor } from './guards';
+export { SIGN_IN_PATH, homePathFor, otherSidePath } from './guards';
 export { sharedJobId, sharedJobPath } from './shared-job';
 export type { User, AccountKind };

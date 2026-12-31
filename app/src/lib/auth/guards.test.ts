@@ -4,7 +4,7 @@ import type { User } from '@/lib/db/schema';
 import type { AppError } from '@/lib/errors';
 import { PRODUCTION_ENV } from '@/test/config';
 import { deviceCookie, sessionCookie, signInCookie } from './cookies';
-import { assertRole, assertUser, homePathFor } from './guards';
+import { assertRole, assertUser, homePathFor, otherSidePath } from './guards';
 
 const user = (kind: User['kind']): User => ({
   id: 101,
@@ -47,6 +47,11 @@ describe('assertRole', () => {
       expect.objectContaining({ code: 'unauthenticated' }) as AppError,
     );
   });
+});
+
+it('says why at home, to somebody who asked for the other side', () => {
+  expect(otherSidePath('hiring')).toBe('/hiring?side=other');
+  expect(otherSidePath('candidate')).toBe('/home?side=other');
 });
 
 describe('homePathFor', () => {

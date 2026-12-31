@@ -31,7 +31,7 @@ export default async function TeamPage() {
       domain={account.company?.domain ?? null}
       team={team}
       removed={removed}
-      joinUrl={`${getConfig().appUrl}/sign-in`}
+      joinUrl={`${getConfig().appUrl}/sign-in?as=hiring`}
     />
   );
 }

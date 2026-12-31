@@ -34,6 +34,12 @@
   z-index: 1;
   background: var(--surface);
 }
+/* A line, not a door: there is nothing to press for it. */
+.other {
+  padding: 8px 16px 4px;
+  font: var(--t-meta);
+  color: var(--mute);
+}
 /* A phone shows all of it at once: smaller tiles, and what a tile is for only when it is news. */
 @media (max-width: 640px) {
   .person.person {

@@ -187,7 +187,7 @@ test.describe('Groups: candidates share with each other, and hiring teams cannot
       '/network',
     ]) {
       await hira.page.goto(target);
-      await expect(hira.page, target).toHaveURL(/\/hiring(\/verify)?$/);
+      await expect(hira.page, target).toHaveURL(/\/hiring(\/verify)?(\?side=other)?$/);
       const body = await hira.page.locator('body').innerText();
       expect(body, target).not.toContain(groupName);
       expect(body, target).not.toContain('Tidewater Pay (fictional) is hiring');

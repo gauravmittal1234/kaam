@@ -8,6 +8,7 @@ import { candidateFactsOf, getTour, listTips, tourHref } from '@/modules/guide';
 import { TourHost } from '@/modules/guide/components';
 import { countSteps, listNextSteps } from '@/modules/next-steps';
 import { arePlansOn, getUpgrade } from '@/modules/plans';
+import { OtherSideNote } from './OtherSideNote';
 import { Shell } from './Shell';
 import { isCheckOn } from '@/modules/check';
 import { HELP_WORDS } from './find-places';
@@ -134,12 +135,14 @@ export async function CandidateFrame({ children }: { children: ReactNode }) {
           displayName: user.displayName,
           email: user.email,
           roleLabel: 'Candidate',
+          otherSide: 'Hiring too? Sign in with your work email.',
           page: { href: '/profile', label: 'Profile' },
         }}
       />
       {upgrade && !isClosed ? <UpgradeBar {...upgrade} place="under" /> : null}
       <TourHost tour={tour} tips={tips}>
         <Shell tabs>
+          <OtherSideNote kind="candidate" />
           <UnsavedOwner id={user.id}>{children}</UnsavedOwner>
         </Shell>
       </TourHost>

@@ -19,3 +19,6 @@ export const SIGN_IN_PATH = '/sign-in';
 export function homePathFor(kind: AccountKind): '/home' | '/hiring' {
   return kind === 'hiring' ? '/hiring' : '/home';
 }
+
+/** Home for somebody who asked for the other side, where they are told why they are here. */
+export const otherSidePath = (kind: AccountKind): string => `${homePathFor(kind)}?side=other`;

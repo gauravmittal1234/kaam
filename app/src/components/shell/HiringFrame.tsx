@@ -3,11 +3,13 @@ import { findInHiringAction } from '@/app/actions/hiring';
 import { UnsavedOwner } from '@/components/forms/unsaved';
 import { isUpgradeClosed } from '@/lib/auth';
 import { getConfig } from '@/lib/config';
+import { loadCompanyStanding } from '@/modules/companies';
 import { getTour, hiringFactsOf, listTips, tourHref } from '@/modules/guide';
 import { TourHost } from '@/modules/guide/components';
 import { countHiringWaiting, getHiringPageActor } from '@/modules/hiring';
 import { countInvitedUnread } from '@/modules/people';
 import { arePlansOn, getUpgrade } from '@/modules/plans';
+import { OtherSideNote } from './OtherSideNote';
 import { Shell } from './Shell';
 import { HELP_WORDS } from './find-places';
 import { TopBar } from './TopBar';
@@ -16,6 +18,7 @@ import { UpgradeBar } from './UpgradeBar';
 /** Every hiring screen: signed in, and a hiring member, inside the hiring navigation. */
 export async function HiringFrame({ children }: { children: ReactNode }) {
   const { user, actor, isOnHold } = await getHiringPageActor();
+  const isReviewed = actor ? (await loadCompanyStanding(actor.companyId))?.isReviewed : false;
   // Nothing waits for someone who cannot act yet, or while the company is on hold.
   const [[waiting, invited, tips], tour, upgrade, isClosed] = await Promise.all([
     actor && !isOnHold
@@ -27,7 +30,8 @@ export async function HiringFrame({ children }: { children: ReactNode }) {
       : ([null, 0, []] satisfies [null, 0, never[]]),
     // There is nothing to show around in while the company is on hold.
     isOnHold ? null : getTour(user, { facts: hiringFactsOf(actor) }),
-    actor && !isOnHold ? getUpgrade({ companyId: actor.companyId }) : null,
+    // Not before the company is reviewed: nothing that is sold does anything until then.
+    actor && isReviewed ? getUpgrade({ companyId: actor.companyId }) : null,
     isUpgradeClosed(user.id),
   ]);
   return (
@@ -126,11 +130,17 @@ export async function HiringFrame({ children }: { children: ReactNode }) {
             : undefined
         }
         upgradeHref={upgrade?.href}
-        user={{ displayName: user.displayName, email: user.email, roleLabel: 'Hiring' }}
+        user={{
+          displayName: user.displayName,
+          email: user.email,
+          roleLabel: 'Hiring',
+          otherSide: 'To look for a job, use another email.',
+        }}
       />
       {upgrade && !isClosed ? <UpgradeBar {...upgrade} place="under" /> : null}
       <TourHost tour={tour} tips={tips}>
         <Shell tabs>
+          <OtherSideNote kind="hiring" />
           <UnsavedOwner id={user.id}>{children}</UnsavedOwner>
         </Shell>
       </TourHost>

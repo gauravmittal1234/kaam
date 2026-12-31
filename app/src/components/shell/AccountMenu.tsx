@@ -29,6 +29,8 @@ export interface AccountMenuProps {
     displayName: string | null;
     email: string;
     roleLabel: string;
+    /** One email is on one side: what to do for the other. */
+    otherSide?: string;
     /** Their own page, which their name at the top of the menu leads to. */
     page?: { href: string; label: string };
   };
@@ -185,6 +187,7 @@ export function AccountMenu({ user, groups = [], tabs = [], signOut }: AccountMe
           onSubmit={forgetUnsaved}
           className={`${styles.group} ${own.signOut}`}
         >
+          {user.otherSide ? <p className={own.other}>{user.otherSide}</p> : null}
           <button type="submit">
             <Icon name="exit" />
             Sign out
