@@ -14,6 +14,7 @@ import {
   TabRow,
 } from '@/components/ui';
 import { shownName } from '@/lib/shown-name';
+import { SUPPORT_EMAIL, writeToUs } from '@/lib/support';
 import { Room, RoomItem, Rooms } from '@/modules/accounts/components';
 import { formatDay, plural } from '../format';
 import { IN_REVIEW } from '../types';
@@ -21,6 +22,7 @@ import type { RemovedColleague } from '../team';
 import type { HiringAccount, TeamMember } from '../verify';
 import {
   AddWebsite,
+  AlertsSwitch,
   EditCompany,
   EditName,
   Invite,
@@ -319,6 +321,40 @@ export function CompanyView({
           </div>
         </Card>
       ) : null}
+      {company.isOnHold || company.isDeclined ? (
+        <Card data-testid="hold-steps">
+          <ol className={styles.path}>
+            <li aria-current="step">
+              <b>
+                {company.isDeclined ? 'We did not accept your company' : 'We check your company'}
+              </b>
+              {company.isDeclined
+                ? 'Your open roles are closed. If you think this is wrong, ask us to look again.'
+                : 'Nobody new can apply, and you cannot see applicants or post roles. Nothing is deleted.'}
+            </li>
+            <li>
+              <b>Write to us</b>
+              Use your work email. Say who you are, what the company does, and its website.
+              <ButtonLink size="sm" href={writeToUs(`Company on Rolish: ${company.name}`)}>
+                Write to {SUPPORT_EMAIL}
+              </ButtonLink>
+            </li>
+            <li>
+              <b>{company.isDeclined ? 'Or use another company' : 'Everything opens again'}</b>
+              {company.isDeclined ? (
+                <>
+                  Leave this one on your Account page, then check your address there.
+                  <ButtonLink size="sm" href="/hiring/account">
+                    Open Account
+                  </ButtonLink>
+                </>
+              ) : (
+                'As soon as we are done, your roles and applicants are back as they were.'
+              )}
+            </li>
+          </ol>
+        </Card>
+      ) : null}
       {isWaiting ? (
         <Card>
           <ol className={styles.path}>
@@ -388,9 +424,12 @@ export function HiringAccountView({
   signOut,
   deletion,
   plan = null,
+  areEmailsOn,
   logo,
 }: {
   account: HiringAccount;
+  /** The emails about waiting applicants and messages. */
+  areEmailsOn: boolean;
   logo?: string | null;
   /** Where their sign-in codes go. */
   signInEmail: string;
@@ -446,6 +485,15 @@ export function HiringAccountView({
                   time. There is no password.
                 </p>
                 {signOut}
+              </section>
+            </Card>
+            <Card id="emails">
+              <section className={styles.proof}>
+                <h2>
+                  <Icon name="send" />
+                  Emails
+                </h2>
+                <AlertsSwitch isOn={areEmailsOn} />
               </section>
             </Card>
             {plan ? (

@@ -1,7 +1,7 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
-import { useId, useState, useTransition, type FormEvent } from 'react';
+import { useId, useOptimistic, useState, useTransition, type FormEvent } from 'react';
 import {
   addCompanyWebsiteAction,
   confirmBySignInAction,
@@ -12,6 +12,7 @@ import {
   requestWorkEmailCodeAction,
   saveCompanyFactsAction,
   saveHiringProfileAction,
+  setAlertsOnAction,
 } from '@/app/actions/hiring';
 import { ConfirmButton, PickField, useRun, reach } from '@/components/forms';
 import {
@@ -66,6 +67,14 @@ export function VerifyForm({
   const [error, setError] = useState<string | null>(null);
   const [sentTo, setSentTo] = useState<string | null>(pendingEmail);
   const [needsCompany, setNeedsCompany] = useState<string | null>(null);
+  /** What was asked with, to ask with again. */
+  const [asked, setAsked] = useState({
+    fullName: displayName,
+    jobTitle,
+    email: pendingEmail ?? email ?? '',
+    companyName: undefined as string | undefined,
+  });
+  const toast = useToast();
 
   const [isOther, setOther] = useState(false);
   const known = isOther || email ? null : signIn;
@@ -99,20 +108,27 @@ export function VerifyForm({
     event.preventDefault();
     const form = new FormData(event.currentTarget);
     const text = (name: string) => String(form.get(name) ?? '');
+    send({
+      fullName: text('fullName'),
+      jobTitle: text('jobTitle'),
+      email: text('email'),
+      companyName: needsCompany ? text('companyName') : undefined,
+    });
+  };
+  const send = (values: typeof asked, isAgain = false) => {
     setError(null);
+    setAsked(values);
     start(async () => {
-      const result = await reach(() =>
-        requestWorkEmailCodeAction({
-          fullName: text('fullName'),
-          jobTitle: text('jobTitle'),
-          email: text('email'),
-          companyName: needsCompany ? text('companyName') : undefined,
-        }),
-      );
+      const result = await reach(() => requestWorkEmailCodeAction(values));
       if (!result.ok) return setError(result.error);
-      if (result.status === 'needs_company') return setNeedsCompany(result.domain);
+      if (result.status === 'needs_company') {
+        // Asked again after the page was left: only the name of the company is missing.
+        setSentTo(null);
+        return setNeedsCompany(result.domain);
+      }
       setNeedsCompany(null);
       setSentTo(result.email);
+      if (isAgain) toast('New code sent. Only the newest one works.');
     });
   };
 
@@ -160,6 +176,9 @@ export function VerifyForm({
           <Button type="submit" variant="primary" busy={pending}>
             Check my work email
           </Button>
+          <Button variant="quiet" onClick={() => send(asked, true)} disabled={pending}>
+            Send a new code
+          </Button>
           <Button variant="ghost" onClick={() => setSentTo(null)} disabled={pending}>
             Use a different address
           </Button>
@@ -172,7 +191,7 @@ export function VerifyForm({
       <Field
         label="Your name"
         name="fullName"
-        defaultValue={displayName}
+        defaultValue={asked.fullName}
         autoComplete="name"
         maxLength={120}
         required
@@ -180,7 +199,7 @@ export function VerifyForm({
       <Field
         label="Your job title"
         name="jobTitle"
-        defaultValue={jobTitle}
+        defaultValue={asked.jobTitle}
         autoComplete="organization-title"
         maxLength={120}
         required
@@ -256,7 +275,7 @@ export function VerifyForm({
         label="Work email"
         name="email"
         type="email"
-        defaultValue={email}
+        defaultValue={asked.email}
         autoComplete="email"
         maxLength={320}
         required
@@ -520,6 +539,40 @@ export function EditCompany({ facts }: { facts: OwnFacts }) {
           <Problem error={error} />
         </form>
       </Dialog>
+    </>
+  );
+}
+
+/** The switch saves by itself. */
+export function AlertsSwitch({ isOn }: { isOn: boolean }) {
+  const { error, setError } = useRun();
+  const router = useRouter();
+  const toast = useToast();
+  const [, start] = useTransition();
+  const [shown, show] = useOptimistic(isOn);
+  const change = (next: boolean) =>
+    start(async () => {
+      show(next);
+      setError(null);
+      const result = await reach(() => setAlertsOnAction(next));
+      if (!result.ok) return setError(result.error);
+      toast(next ? 'Emails on' : 'Emails off');
+      router.refresh();
+    });
+  return (
+    <>
+      <label className={styles.switch}>
+        <span>New applicants and messages</span>
+        <input
+          type="checkbox"
+          role="switch"
+          checked={shown}
+          onChange={(event) => change(event.target.checked)}
+        />
+        <i aria-hidden="true" />
+      </label>
+      <p>At most once in 3 hours. Answers about interviews and offers always come.</p>
+      <Problem error={error} />
     </>
   );
 }

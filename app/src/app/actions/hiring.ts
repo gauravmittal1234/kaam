@@ -25,6 +25,7 @@ import {
   saveHiringProfile,
   searchWords,
   sendHiringMessage,
+  setAlertsOn,
   setRoleOpen,
   undoStageMove,
   updatePostedRole,
@@ -165,6 +166,15 @@ export async function letColleagueBackAction(userId: unknown): Promise<ActionRes
   return asVerifiedHiring('hiring.colleague_failed', async (actor) => {
     await letColleagueBack(actor, idOf(userId, 'That person was not taken off by your team.'));
     refresh(['/hiring/team']);
+    return {};
+  });
+}
+
+/** The emails about waiting applicants and messages, for the one who asks. */
+export async function setAlertsOnAction(isOn: unknown): Promise<ActionResult> {
+  return asVerifiedHiring('hiring.alerts_failed', async (actor) => {
+    await setAlertsOn(actor.userId, isOn === true);
+    refresh(['/hiring/account']);
     return {};
   });
 }

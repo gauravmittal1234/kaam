@@ -33,6 +33,18 @@ describe('emails to a hiring team', () => {
     expect(await runHiringAlerts(after(400))).toEqual({ sent: 0 });
   });
 
+  it('leaves alone who switched them off, and nobody else', async () => {
+    const { priya, ravi } = world;
+    await hiring.setAlertsOn(priya.user.id, false);
+    expect(await hiring.areAlertsOn(priya.user.id)).toBe(false);
+    expect(await hiring.areAlertsOn(ravi.user.id)).toBe(true);
+    expect(await runHiringAlerts(after(5))).toEqual({ sent: 1 });
+    expect(world.notices.map((notice) => notice.to)).toEqual([ravi.user.email]);
+    expect(world.notices[0]!.body).toContain('/hiring/account#emails');
+    await hiring.setAlertsOn(priya.user.id, true);
+    expect(await runHiringAlerts(after(10))).toEqual({ sent: 1 });
+  });
+
   it('two runs at once do not tell anyone twice', async () => {
     const runs = await Promise.all([runHiringAlerts(after(5)), runHiringAlerts(after(5))]);
     expect(runs[0]!.sent + runs[1]!.sent).toBe(2);

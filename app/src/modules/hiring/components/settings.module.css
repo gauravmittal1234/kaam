@@ -429,6 +429,9 @@
   font: var(--t-meta);
   color: var(--mute);
 }
+.switch {
+  composes: remote from '../../profile/components/preferences.module.css';
+}
 .seen {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);

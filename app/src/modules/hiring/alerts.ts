@@ -1,5 +1,5 @@
 import { getConfig } from '@/lib/config';
-import { inSqlTransaction, lockKey } from '@/lib/db/tx';
+import { inSqlTransaction, lockKey, sqlPool } from '@/lib/db/tx';
 import { companyIsReviewedSql } from '@/modules/companies';
 import { getLogger } from '@/lib/logger';
 import { getPorts } from '@/ports/registry';
@@ -9,7 +9,7 @@ import { getPorts } from '@/ports/registry';
  * a link, nothing else: no names, no roles, nothing a candidate wrote.
  *
  * Each person hears at most once in three hours, and only about what came since the last
- * email. Nobody is told about a company that is on hold or not reviewed: they could not look.
+ * email. Anyone can switch theirs off on their Account page. Nobody is told about a company that is on hold or not reviewed: they could not look.
  */
 
 export const HIRING_ALERTS_JOB = 'hiring.alerts';
@@ -40,7 +40,7 @@ async function claimWaiting(now: Date): Promise<Waiting[]> {
          JOIN companies c ON c.id = u.company_id
          LEFT JOIN hiring_alerts a ON a.user_id = u.id
          WHERE u.kind = 'hiring' AND u.is_work_email_verified AND u.deleted_at IS NULL
-           AND ${companyIsReviewedSql('c')}
+           AND ${companyIsReviewedSql('c')} AND NOT coalesce(a.is_off, false)
            AND (a.notified_at IS NULL OR a.notified_at <= $1::timestamptz - make_interval(hours => $3))
        ), counted AS (
          SELECT p.id AS "userId", p.email,
@@ -68,6 +68,23 @@ async function claimWaiting(now: Date): Promise<Waiting[]> {
   });
 }
 
+/** Their own choice, whatever their colleagues chose. */
+export async function areAlertsOn(userId: number): Promise<boolean> {
+  const { rows } = await sqlPool().query<{ isOff: boolean }>(
+    'SELECT is_off AS "isOff" FROM hiring_alerts WHERE user_id = $1',
+    [userId],
+  );
+  return !rows[0]?.isOff;
+}
+
+export async function setAlertsOn(userId: number, isOn: boolean): Promise<void> {
+  await sqlPool().query(
+    `INSERT INTO hiring_alerts (user_id, is_off) VALUES ($1, $2)
+     ON CONFLICT (user_id) DO UPDATE SET is_off = $2, updated_at = now()`,
+    [userId, !isOn],
+  );
+}
+
 const some = (count: number, one: string) => `${count} ${one}${count === 1 ? '' : 's'}`;
 
 /** Run by the worker. A failed email is logged and not repeated: the screens show the same counts. */
@@ -87,7 +104,7 @@ export async function runHiringAlerts(options: { now?: Date } = {}): Promise<{ s
         channel: 'email',
         to: email,
         subject: `${appName}: ${what}`,
-        body: `${what} waiting for your company on ${appName}.\n\n${appUrl}/hiring\n\nYou get this at most once in ${QUIET_HOURS} hours, and only when something new came in.`,
+        body: `${what} waiting for your company on ${appName}.\n\n${appUrl}/hiring\n\nYou get this at most once in ${QUIET_HOURS} hours, and only when something new came in. To switch it off: ${appUrl}/hiring/account#emails`,
       });
       sent += 1;
     } catch (error) {

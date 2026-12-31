@@ -12,7 +12,7 @@
 export { findForCompany, type Found } from './find';
 export { getSharedRole, type SharedRole } from './shared-role';
 export { splitPosted } from './posted-text';
-export { HIRING_ALERTS_EVERY_MS, HIRING_ALERTS_JOB } from './alerts';
+export { areAlertsOn, HIRING_ALERTS_EVERY_MS, HIRING_ALERTS_JOB, setAlertsOn } from './alerts';
 export { assertVerifiedHiring, VERIFY_FIRST, type HiringActor } from './access';
 export {
   getHiringPageActor,

@@ -4,7 +4,7 @@ import { AccountView } from '@/modules/account-deletion/components';
 import { DeleteAccount } from '@/modules/account-deletion/components/DeleteAccount';
 import { SignOutButton } from '@/modules/account-deletion/components/SignOutButton';
 import { getCompanyLogos } from '@/modules/companies';
-import { getHiringAccount, getHiringPageActor } from '@/modules/hiring';
+import { areAlertsOn, getHiringAccount, getHiringPageActor } from '@/modules/hiring';
 import { CompanyFrame, HiringAccountView } from '@/modules/hiring/components';
 import { loadPlanLine } from '@/modules/plans';
 
@@ -22,6 +22,7 @@ export default async function HiringAccountPage() {
         logo={logos.get(user.companyId)}
         account={await getHiringAccount(user)}
         signInEmail={user.email}
+        areEmailsOn={await areAlertsOn(user.id)}
         plan={isHeld ? null : await loadPlanLine({ companyId: user.companyId })}
         signOut={<SignOutButton />}
         deletion={<DeleteAccount email={user.email} kind="hiring" hasComingBooking={false} />}
