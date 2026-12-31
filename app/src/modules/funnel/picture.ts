@@ -53,15 +53,7 @@ export function pictureWords({ counts, streak, today, name }: PictureFacts) {
 
 /** Widest at what they sent, by their own counts alone: nothing on it to fall short of. */
 export const pictureShape = (counts: Counts): number[] =>
-  fillOf(counts, {
-    applied: Math.max(1, counts.applied),
-    interview: 1,
-    toInterview: 0,
-    toOffer: 0,
-    isOwnRate: true,
-    perInterview: 1,
-    basis: '',
-  });
+  fillOf(counts, { applied: Math.max(1, counts.applied) });
 
 const COLOR = {
   ground: '#12142b',

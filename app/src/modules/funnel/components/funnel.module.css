@@ -1,7 +1,7 @@
 /* ---- the shape ---- */
 .stage {
   position: relative;
-  --shape: 220px;
+  --shape: 132px;
 }
 .steps {
   list-style: none;
@@ -83,8 +83,7 @@
   fill-opacity: 0.2;
 }
 .fill {
-  fill: var(--ind);
-  fill-opacity: 0.55;
+  fill: var(--ind-band);
 }
 .fillOn {
   fill: var(--ind);
@@ -216,7 +215,7 @@
 
 @media (max-width: 640px) {
   .stage {
-    --shape: 168px;
+    --shape: 112px;
   }
   .steps button {
     padding: 12px 0 calc(var(--shape) + 24px) 8px;

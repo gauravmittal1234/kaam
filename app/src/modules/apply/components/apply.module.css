@@ -61,47 +61,52 @@
   align-items: center;
 }
 
-/* ---- which site ---- */
-.chips {
+/* ---- the jobs: rows of the one job card ---- */
+@media (min-width: 961px) {
+  .jobs {
+    --lead-w: 164px;
+    --act-w: 116px;
+    --row-gap: 16px;
+  }
+}
+.jobs {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.more {
+  padding: 4px 8px;
+  border-top: 1px solid var(--line);
+}
+.why {
   display: flex;
+  align-items: center;
   gap: 8px;
-  min-width: 0;
-  overflow-x: auto;
-  scrollbar-width: none;
+  font: var(--t-meta);
+  color: var(--ink2);
 }
-.chips[data-wrap] {
-  flex-wrap: wrap;
-}
-.chips button {
+.why svg {
   flex: none;
+  color: var(--green);
+}
+/* It looks like what it does. The press is on the whole row, which opens the job. */
+.go {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  height: 36px;
-  padding: 0 14px;
-  border: 1px solid var(--line2);
+  gap: 4px;
+  min-height: 32px;
+  padding: 0 10px 0 14px;
   border-radius: var(--r-full);
-  background: var(--surface);
-  font: var(--t-label);
-  color: var(--ink2);
-  transition:
-    background-color var(--fast),
-    border-color var(--fast);
-}
-.chips button:hover {
-  border-color: var(--control);
-}
-.chips button[aria-pressed='true'] {
-  border-color: var(--ind);
   background: var(--ind-soft);
+  font: var(--t-label);
+  font-size: 13px;
   color: var(--ind-press);
+  white-space: nowrap;
 }
-.chips button b {
-  font-weight: 500;
-  color: var(--mute);
-}
-.chips button:focus-visible {
-  outline-offset: -2px;
+.state {
+  font: var(--t-label);
+  font-size: 13px;
+  color: var(--ink2);
 }
 
 /* ---- a tick at the end of a row: the row itself opens the job ---- */
@@ -122,6 +127,20 @@
   height: 20px;
   accent-color: var(--ind);
   cursor: inherit;
+}
+/* Little room: the tick stands at the end of the title, and a row that only opens says so by itself. */
+@container (max-width: 719px) {
+  .go[data-plain] {
+    display: none;
+  }
+}
+@media (max-width: 960px) {
+  @container (max-width: 599px) {
+    .go,
+    .state {
+      margin-left: 56px;
+    }
+  }
 }
 .receipt {
   position: relative;
@@ -204,7 +223,7 @@
 .answers > div > :last-child {
   grid-column: 2;
   grid-row: 1 / 3;
-  margin-right: -10px;
+  justify-self: end;
 }
 .words {
   display: grid;
@@ -223,8 +242,10 @@
   justify-content: space-between;
   gap: 12px;
   padding: 14px 16px;
-  border-radius: var(--r-lg);
-  background: var(--mar-soft);
+  border: 1px solid var(--ind-band);
+  border-radius: var(--r-xl);
+  background: var(--surface);
+  box-shadow: var(--shadow-card);
 }
 .ask .asks {
   display: grid;
@@ -487,16 +508,24 @@
 .switches button:focus-visible {
   outline-offset: -2px;
 }
-.switches em {
-  padding: 3px 12px;
-  border-radius: var(--r-full);
-  background: var(--sunken);
-  font: var(--t-label);
-  color: var(--ink2);
+/* The row opens the site. Its switch stands on the row, before the arrow, and is its own press. */
+.switches li {
+  position: relative;
 }
-.switches em[data-on] {
-  background: var(--green-soft);
-  color: var(--green);
+.switches button > svg {
+  flex: none;
+  color: var(--mute);
+}
+.switches button:not(:only-child) > svg {
+  margin-left: 52px;
+}
+.switches li > label {
+  position: absolute;
+  top: 50%;
+  right: calc(var(--pad) + 28px);
+  min-width: 44px;
+  justify-content: center;
+  transform: translateY(-50%);
 }
 @media (max-width: 640px) {
   .pair {

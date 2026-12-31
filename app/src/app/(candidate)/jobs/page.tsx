@@ -21,6 +21,7 @@ import {
   getCatalogue,
   getFollowEmail,
   getViewer,
+  listFollowedCompanies,
   listSearches,
   PAGE_JOBS,
   payOrder,
@@ -127,6 +128,14 @@ export default async function AllJobsPage({
     getCompanyLogos(items.map((job) => job.companyId)),
     flagsFor(user.id, items),
   ]);
+
+  const theirs = await listFollowedCompanies(user.id, { now });
+  const theirLogos = await getCompanyLogos(theirs.map((company) => company.id));
+  const followed = theirs.map((company) => ({
+    ...company,
+    logo: theirLogos.get(company.id) ?? null,
+    href: `/jobs${toQuery({ ...NO_FILTERS, company: [String(company.id)] })}`,
+  }));
 
   const askedRole = Number(raw.role);
   const picked = (items.find((job) => job.id === askedRole) ?? items[0])?.id;
@@ -235,6 +244,7 @@ export default async function AllJobsPage({
               }))}
               currentId={kept?.id ?? null}
               followEmail={followEmail}
+              followed={followed}
               followedCount={viewer.followed.size}
             />
           </div>
@@ -319,13 +329,11 @@ export default async function AllJobsPage({
               ) : null}
               <div className={jobStyles.foot}>
                 <p>
-                  {readiness.status === 'no_profile' ? (
-                    <Link href="/profile">Confirm your profile to see how each job fits.</Link>
-                  ) : readiness.status === 'ready' && readiness.lastSyncAt ? (
-                    `Job boards last read ${formatDay(readiness.lastSyncAt)}.`
-                  ) : (
-                    'Read from the companies’ own job boards.'
-                  )}
+                  {readiness.status === 'no_profile'
+                    ? 'Confirm your profile to see how each job fits.'
+                    : readiness.status === 'ready' && readiness.lastSyncAt
+                      ? `Job boards last read ${formatDay(readiness.lastSyncAt)}.`
+                      : 'Read from the companies’ own job boards.'}
                 </p>
                 <Popover label="Where these come from">
                   Every open job on the public job boards of the companies Rolish reads, and those

@@ -12,6 +12,7 @@ import {
   Icon,
   PageDeck,
   PageHeader,
+  Popover,
   RecordList,
   RecordRow,
   SplitList,
@@ -32,7 +33,7 @@ import type { Applicant, ApplicantList } from '../inbox';
 import { isNarrowed, NARROW_FROM } from '../narrow';
 import { nextMove, type NextMove } from '../next-move';
 import { headlineOf, ideaOf } from '../sent-text';
-import { APPLICANTS_SHOWN, IN_REVIEW, STAGE_LABEL, toldBy } from '../types';
+import { APPLICANTS_SHOWN, IN_REVIEW, STAGE_LABEL, told } from '../types';
 import { ApplicantFilters, ShowEveryone } from './ApplicantFilters';
 import phone from '@/components/ui/phone.module.css';
 import { actionHref, applicantsHref, type ApplicantsPlace } from './applicants-place';
@@ -42,7 +43,7 @@ import { StartWith } from './StartWith';
 import { CompareButton } from './CompareButton';
 import { BackgroundLine } from './BackgroundLine';
 import { Documents } from './Documents';
-import { MoveButton, PassButton, RoleFilter, StageFilter, StageMover } from './HiringControls';
+import { MoveButton, PassButton, StageMover } from './HiringControls';
 import { NEED } from './needs';
 
 /** Everyone who applied: a list with the chosen person beside it, or a board by stage. */
@@ -156,23 +157,7 @@ export function ApplicantsView({
             </Tucked>
           }
         />
-        {/* A phone: the role and the stage, each as one choice. */}
-        <div className={styles.choose}>
-          {list.roles.length > 1 || place.roleId !== null ? (
-            <RoleFilter roles={list.roles} place={place} />
-          ) : null}
-          {place.view === 'list' ? (
-            <StageFilter
-              value={applicantsHref(place)}
-              options={stageOptions(list, place).map(({ label, href, count }) => ({
-                href,
-                label: `${label} (${count})`,
-              }))}
-            />
-          ) : null}
-        </div>
         {place.view === 'list' ? (
-          // On a phone `StageFilter` stands in for these.
           <ChoiceChips
             className={styles.stages}
             label="Stage"
@@ -281,7 +266,11 @@ function MoreApplicants({ roleId, count }: { roleId: number | null; count: numbe
 
 /** Everybody, then each stage with someone in it. */
 function stageOptions(list: ApplicantList, place: ApplicantsPlace) {
-  const stages = APPLICATION_STAGES.filter((item) => list.counts[item] > 0 || item === place.stage);
+  // While something narrows the list every stage keeps its place, also with nobody in it now.
+  const isAll = isNarrowed(place.narrowing);
+  const stages = APPLICATION_STAGES.filter(
+    (item) => isAll || list.counts[item] > 0 || item === place.stage,
+  );
   return [
     {
       value: 'all' as ApplicationStage | 'all',
@@ -297,6 +286,8 @@ function stageOptions(list: ApplicantList, place: ApplicantsPlace) {
     })),
   ];
 }
+
+const countOf = (count: number) => (count === 1 ? '1 person' : `${count} people`);
 
 function ApplicantRows({
   list,
@@ -390,10 +381,14 @@ function ApplicantRows({
       />
     );
   };
+  // Narrowed: how many of all of them this is.
+  const ofAll = isNarrowed(place.narrowing)
+    ? ` · ${list.items.length} of ${list.everyone} shown`
+    : '';
   if (place.narrowing.sort !== 'waiting') {
     return (
       <div className={styles.rows} data-testid="applicants-list">
-        <RecordList label="Everyone who applied">{list.items.map(row)}</RecordList>
+        <RecordList title={countOf(list.items.length) + ofAll}>{list.items.map(row)}</RecordList>
       </div>
     );
   }
@@ -402,12 +397,13 @@ function ApplicantRows({
   return (
     <div className={styles.rows} data-testid="applicants-list">
       {waiting.length > 0 ? (
-        <RecordList title="Waiting for you">{waiting.map(row)}</RecordList>
+        <RecordList title={`${waiting.length} waiting for you${ofAll}`}>
+          {waiting.map(row)}
+        </RecordList>
       ) : null}
       {others.length > 0 ? (
         <RecordList
-          title={waiting.length > 0 ? 'Everyone else' : undefined}
-          label="Everyone who applied"
+          title={waiting.length > 0 ? `${others.length} more` : countOf(others.length) + ofAll}
         >
           {others.map(row)}
         </RecordList>
@@ -440,7 +436,7 @@ function ApplicantsBoard({ list, place }: { list: ApplicantList; place: Applican
                     {item.candidateName}
                   </Link>
                 }
-                lead={<BackgroundLine isCard background={item.background} />}
+                lead={<BackgroundLine isYearsOnly background={item.background} />}
                 detail={
                   <>
                     <span className={styles.about} data-card>
@@ -524,15 +520,28 @@ function ApplicantPane({
         <div className={styles.answer}>
           <TipSlot id="applicant-answer" />
           <div className={styles.foot}>
-            <p
+            <div
               className={`${styles.next} ${move.action ? phone.wide : ''}`}
               data-yours={move.isYours || undefined}
             >
-              {move.text}
-              {move.action && 'stage' in move.action ? (
-                <span className={phone.wide}>{toldBy(move.action.label, move.action.stage)}</span>
-              ) : null}
-            </p>
+              <b className={phone.wide}>{candidateName}</b>
+              <span>
+                {move.action && 'stage' in move.action ? (
+                  // What they are told by the main button says more than that it is to be decided.
+                  <>
+                    <span className={`${styles.told} ${phone.wide}`}>
+                      They read it at once
+                      <Popover label="What they read" isIconOnly>
+                        <p>{told(move.action.stage)}</p>
+                      </Popover>
+                    </span>
+                    <span className={phone.phone}>{move.text}</span>
+                  </>
+                ) : (
+                  move.text
+                )}
+              </span>
+            </div>
             <div className={styles.actions} data-tip="applicant-answer">
               {move.action ? (
                 <PaneAction applicationId={applicationId} action={move.action} />

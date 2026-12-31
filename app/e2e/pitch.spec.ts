@@ -100,7 +100,7 @@ test('a candidate drafts a pitch from a match, checks its claims, edits, picks r
   const source = aboutThem.getByTestId('claim-source');
   await expect(source.getByRole('link')).toHaveAttribute('href', 'https://tidewater.example/');
   await expect(source.getByRole('link')).toHaveAttribute('rel', /noopener/);
-  await expect(source).toContainText(/read \d{1,2} \w{3} \d{4}/);
+  await expect(source).toContainText(/read \d{1,2} \w{3}/);
   await closeSheet(page);
   await fold(page, 'Case study').click();
   await expect(page.getByTestId('case-study-body')).toBeHidden();

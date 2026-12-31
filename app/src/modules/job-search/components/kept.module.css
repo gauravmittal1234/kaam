@@ -32,6 +32,13 @@
 .open > svg:last-child {
   color: var(--mute);
 }
+/* It points up while the panel is open. */
+.open:has(+ .kept:popover-open) {
+  border-color: var(--ind);
+}
+.open:has(+ .kept:popover-open) > svg:last-child {
+  transform: rotate(180deg);
+}
 .open:hover {
   border-color: var(--ind);
   background: var(--chosen);
@@ -163,6 +170,7 @@
     gap: 0;
   }
   .kept :is(h2, p),
+  .theirs,
   .followed {
     display: none;
   }
@@ -235,15 +243,20 @@
   .kept h2 {
     padding: 0 12px;
   }
+  .followed > ul,
   .kept > ul {
+    list-style: none;
+    margin: 0;
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     gap: 2px;
-    max-height: 300px;
+    max-height: 240px;
     padding: 0;
     overflow-y: auto;
   }
   .kept li a {
     justify-content: space-between;
+    width: 100%;
     max-width: none;
     min-height: 44px;
     padding: 0 8px 0 12px;
@@ -274,28 +287,21 @@
     padding-top: 12px;
     border-top: 1px solid var(--line);
   }
-  .followed a {
-    display: grid;
-    grid-template-columns: auto minmax(0, 1fr) auto;
-    align-items: center;
-    gap: 10px;
-    min-height: 44px;
-    padding: 0 12px;
-    border-radius: 10px;
-    font: var(--t-label);
+  .kept li {
+    min-width: 0;
   }
-  .followed a:hover {
-    background: var(--tint);
-    text-decoration: none;
+  .followed a > span:nth-child(2) {
+    flex: 1;
   }
-  .followed svg {
-    color: var(--ind);
-  }
-  .followed small {
-    color: var(--mute);
-    font: 500 13px/20px var(--body);
+  .followed > p {
+    padding: 0 12px 8px;
+    color: var(--ink2);
   }
   .kept > footer {
+    display: flex;
+    justify-content: space-between;
+    flex-direction: row-reverse;
+    gap: 8px;
     margin: 4px -8px 0;
     padding: 12px 16px;
     border-top: 1px solid var(--line);

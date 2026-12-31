@@ -5,7 +5,7 @@ import { proposeInterviewAction, proposeNewTimesAction } from '@/app/actions/int
 import { Problem, useRun } from '@/components/forms';
 import { Button, Dialog, Field, Fieldset, Icon, Popover, useToast } from '@/components/ui';
 import { OFFER_TIMES, openDeskPart } from '@/lib/desk-part';
-import { writeDay } from '@/lib/india-time';
+import { writeNearDay } from '@/lib/india-time';
 import { clashesWith, durationText, MAX_DAYS_AHEAD, MAX_SLOTS, type TeamBusy } from '../types';
 import { addDays, addMinutes, clockWords, dayParts } from '../week';
 import { DetailFields, EMPTY, valuesFrom, type InterviewFormValues } from './DetailFields';
@@ -366,7 +366,7 @@ function Overlaps({ overlaps }: { overlaps: { time: string; with: TeamBusy[] }[]
             <Icon name="info" size="sm" />
             <span>
               <b>
-                {writeDay(time.slice(0, 10))}, {clockWords(time.slice(11))}
+                {writeNearDay(time.slice(0, 10))}, {clockWords(time.slice(11))}
               </b>{' '}
               {others
                 .map(
@@ -407,7 +407,7 @@ function Preview({ times, minutes }: { times: string[]; minutes: number }) {
               const { weekday, date, month } = dayParts(time.slice(0, 10));
               return (
                 <li key={time}>
-                  <span className="visually-hidden">{writeDay(time.slice(0, 10))}</span>
+                  <span className="visually-hidden">{writeNearDay(time.slice(0, 10))}</span>
                   <span aria-hidden="true">
                     {weekday} {date} {month}
                   </span>

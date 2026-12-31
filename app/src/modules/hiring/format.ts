@@ -1,15 +1,10 @@
+import { indiaDate, writeShortDay } from '@/lib/india-time';
 import { moneyInWords } from '@/lib/rupees';
 import type { BadgeTone } from '@/components/ui';
 import type { ApplicationSource, ApplicationStage } from './constants';
 
 /** Words for the hiring screens. Dates are shown in India time, whatever the server's zone. */
 
-const day = new Intl.DateTimeFormat('en-IN', {
-  day: 'numeric',
-  month: 'short',
-  year: 'numeric',
-  timeZone: 'Asia/Kolkata',
-});
 const dayTime = new Intl.DateTimeFormat('en-IN', {
   day: 'numeric',
   month: 'short',
@@ -19,7 +14,7 @@ const dayTime = new Intl.DateTimeFormat('en-IN', {
   timeZone: 'Asia/Kolkata',
 });
 
-export const formatDay = (date: Date) => day.format(date);
+export const formatDay = (date: Date) => writeShortDay(indiaDate(date));
 export const formatDayTime = (date: Date) => dayTime.format(date);
 
 export const STAGE_TONE: Record<ApplicationStage, BadgeTone> = {

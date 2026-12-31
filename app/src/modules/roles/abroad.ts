@@ -142,6 +142,14 @@ for (const [code, all] of Object.entries(CITIES)) {
   }
 }
 
+/** Every name a country or a city goes by: "usa u.s." for the United States. */
+export function abroadNamesOf(place: string): string {
+  const code = COUNTRY.get(place.toLowerCase());
+  if (code) return [...COUNTRY].flatMap(([name, own]) => (own === code ? name : [])).join(' ');
+  const city = place.replace(/, [^,]+$/, '');
+  return [...CITY].flatMap(([name, own]) => (own.name === city ? name : [])).join(' ');
+}
+
 const REMOTE = /(?<![a-z])(?:remote|anywhere|work from home|wfh|home[- ]based|virtual)(?![a-z])/i;
 /** Words that say how or roughly where, and never name a city. */
 const NOT_A_CITY =

@@ -129,10 +129,13 @@ export function CompanyFrame({
 export function VerifyFirst({
   title,
   account,
+  steps,
   children,
 }: {
   title: string;
   account?: HiringAccount;
+  /** The way to a first applicant, on the top edge of the card. */
+  steps?: ReactNode;
   /** Under it: what comes after. */
   children?: ReactNode;
 }) {
@@ -140,9 +143,10 @@ export function VerifyFirst({
   const signIn = account?.pending ? null : (account?.signIn ?? null);
   return (
     <Stack>
-      <PageHeader title={title} />
+      <PageHeader title={title} isInMenu />
       {held ? <Held {...held} /> : null}
       <Card>
+        {steps ? <div className={styles.steps}>{steps}</div> : null}
         <div className={styles.welcome}>
           <div className={styles.start}>
             <div>
@@ -167,7 +171,7 @@ export function VerifyFirst({
             )}
             <ul className={styles.after}>
               {/* Where the steps are shown, they say it. */}
-              {children ? null : (
+              {steps ? null : (
                 <li>
                   <Icon name="briefcase" size="sm" />
                   Then post a role. Candidates it fits see it in their jobs.

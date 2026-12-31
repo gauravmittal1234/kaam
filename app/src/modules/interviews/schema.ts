@@ -1,5 +1,5 @@
 import { boolean, integer, pgTable, smallint, timestamp, varchar } from 'drizzle-orm/pg-core';
-import type { InterviewFormat, InterviewSource, InterviewStatus } from './types';
+import type { InterviewFormat, InterviewOutcome, InterviewSource, InterviewStatus } from './types';
 
 /** Drizzle definitions for interviews. The SQL in `drizzle/` is the source of truth. */
 
@@ -33,6 +33,9 @@ export const interviews = pgTable('interviews', {
   givenUpEndsAt: ts('given_up_ends_at'),
   changeNote: varchar('change_note', { length: 500 }).notNull().default(''),
   cancelledBy: varchar('cancelled_by', { length: 10 }).$type<'hiring' | 'candidate'>(),
+  /** What the candidate said of it once it was over. No company sees it. */
+  outcome: varchar('outcome', { length: 10 }).$type<InterviewOutcome>(),
+  outcomeAt: ts('outcome_at'),
   remindedDayAt: ts('reminded_day_at'),
   remindedHourAt: ts('reminded_hour_at'),
   createdAt: ts('created_at').notNull().defaultNow(),

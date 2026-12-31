@@ -237,6 +237,33 @@ export async function listNewAtFollowed(
     .sort((a, b) => b.firstSeenAt - a.firstSeenAt);
 }
 
+/** Those they follow with jobs open now: the ones with something new first, then by name. */
+export async function listFollowedCompanies(
+  userId: number,
+  { now = new Date() }: { now?: Date } = {},
+): Promise<{ id: number; name: string; newCount: number; total: number }[]> {
+  const follows = await loadFollows(userId);
+  if (follows.length === 0) return [];
+  const seen = new Map(follows.map((follow) => [follow.companyId, follow.seenAt.getTime()]));
+  const found = new Map<number, { id: number; name: string; newCount: number; total: number }>();
+  for (const job of (await getCatalogue(now)).open) {
+    const seenAt = seen.get(job.companyId);
+    if (seenAt === undefined) continue;
+    const one = found.get(job.companyId) ?? {
+      id: job.companyId,
+      name: job.companyName,
+      newCount: 0,
+      total: 0,
+    };
+    one.total += 1;
+    if (job.firstSeenAt > seenAt) one.newCount += 1;
+    found.set(job.companyId, one);
+  }
+  return [...found.values()].sort(
+    (a, b) => Number(b.newCount > 0) - Number(a.newCount > 0) || a.name.localeCompare(b.name),
+  );
+}
+
 export async function sawFollowed(
   userId: number,
   companyId: unknown = null,

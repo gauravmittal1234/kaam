@@ -70,6 +70,10 @@ const CITIES: [string, string[]][] = [
   ['Warangal', ['warangal']],
 ];
 
+/** Every name an Indian city goes by: "bengaluru bangalore". */
+export const indiaNamesOf = (city: string): string =>
+  CITIES.find(([name]) => name === city)?.[1].join(' ') ?? '';
+
 const escape = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 const CITY_PATTERNS: [string, RegExp][] = CITIES.map(([city, names]) => [
   city,

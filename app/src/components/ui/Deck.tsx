@@ -19,7 +19,16 @@ export function DeckHead({ children, className }: { children: ReactNode; classNa
  * and comes back under the top bar at the first turn back up, so a search is never far. Put it
  * straight into the `Stack` of the page, right after the `DeckHead`: it stays as long as that does.
  */
-export function DeckRow({ children, className }: { children: ReactNode; className?: string }) {
+export function DeckRow({
+  children,
+  className,
+  isBusy,
+}: {
+  children: ReactNode;
+  className?: string;
+  /** What it was just told is not in the list yet. */
+  isBusy?: boolean;
+}) {
   const row = useRef<HTMLDivElement>(null);
   useEffect(() => {
     let was = window.scrollY;
@@ -48,7 +57,7 @@ export function DeckRow({ children, className }: { children: ReactNode; classNam
     return () => window.removeEventListener('scroll', look);
   }, []);
   return (
-    <div ref={row} className={join(styles.row, className)}>
+    <div ref={row} className={join(styles.row, className)} data-busy={isBusy || undefined}>
       {children}
     </div>
   );
@@ -78,6 +87,7 @@ export function BarPart({
   isGrowing,
   hasLine,
   isAtEnd,
+  isNamed,
   children,
 }: {
   /** What it is about: read out before the answer. */
@@ -92,6 +102,8 @@ export function BarPart({
   /** A line before it, after something that is not a part. */
   hasLine?: boolean;
   isAtEnd?: boolean;
+  /** It stands alone: the name is seen, and the answer is in what it opens. */
+  isNamed?: boolean;
   children: ReactNode;
 }) {
   const id = useId();
@@ -101,6 +113,7 @@ export function BarPart({
       data-bar-part
       data-grow={isGrowing || undefined}
       data-line={hasLine || undefined}
+      data-alone={isNamed || undefined}
     >
       <button
         type="button"
@@ -110,8 +123,11 @@ export function BarPart({
       >
         <Icon name={icon} size="sm" />
         <span>
-          <span className="visually-hidden">{name}: </span>
-          {value}
+          {isNamed ? name : null}
+          <span className="visually-hidden">
+            {isNamed ? null : name}:{isNamed ? ` ${value}` : ' '}
+          </span>
+          {isNamed ? null : value}
         </span>
         {more > 0 ? (
           <b>
@@ -181,7 +197,9 @@ export function ChipLink({
 export interface Choice {
   value: string;
   label: string;
-  href: string;
+  /** Where it leads. Left out: the list is on the page already, and `onPick` narrows it. */
+  href?: string;
+  onPick?: () => void;
   count?: number;
   testId?: string;
 }
@@ -212,23 +230,35 @@ export function ChoiceChips({
       className={join(styles.sideways, styles.choices, className)}
       {...rest}
     >
-      {options.map((option) => (
-        <Link
-          key={option.value}
-          href={option.href}
-          scroll={false}
-          aria-current={option.value === current ? 'page' : undefined}
-          data-testid={option.testId}
-        >
-          {option.label}
-          {option.count === undefined ? null : (
-            <>
-              {' '}
-              <b>{option.count.toLocaleString('en-IN')}</b>
-            </>
-          )}
-        </Link>
-      ))}
+      {options.map((option) => {
+        const words = (
+          <>
+            {option.label}
+            {option.count === undefined ? null : (
+              <>
+                {' '}
+                <b>{option.count.toLocaleString('en-IN')}</b>
+              </>
+            )}
+          </>
+        );
+        const isOn = option.value === current;
+        return option.href === undefined ? (
+          <button key={option.value} type="button" aria-pressed={isOn} onClick={option.onPick}>
+            {words}
+          </button>
+        ) : (
+          <Link
+            key={option.value}
+            href={option.href}
+            scroll={false}
+            aria-current={isOn ? 'page' : undefined}
+            data-testid={option.testId}
+          >
+            {words}
+          </Link>
+        );
+      })}
     </nav>
   );
 }

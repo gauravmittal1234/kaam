@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import type { MoneyRange } from '@/lib/rupees';
 import type { ResumeSource } from '@/modules/resumes';
 import type { Need, RunnerSite, TaskState } from './runner-contract';
 
@@ -31,6 +32,10 @@ export interface ReadyRow {
   why: string;
   /** "Company’s page", or the name of the job site it is applied for on. */
   where: string;
+  /** Null: the posting states none. */
+  pay: MoneyRange | null;
+  /** How well it fits, out of 100. Null: applied already, or outside what they want. */
+  score: number | null;
   /** Every site this job came from or is on, by its key. */
   sites: string[];
   state: ReadyState;

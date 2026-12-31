@@ -51,12 +51,33 @@ describe('what somebody on the free plan is offered', () => {
     expect(await getUpgrade({ userId: asha }, { now: NOW })).toEqual({
       href: '/plans/choose',
       adds: `${planOf('candidate-30')?.extras.pitch} more pitches`,
+      news: null,
     });
     expect(await getUpgrade({ companyId: lantern }, { now: NOW })).toEqual({
       href: '/hiring/plans/choose',
       adds: `${planOf('hiring-30')?.extras.role_post} new roles`,
+      news: null,
     });
     expect(mainExtra('candidate')).not.toMatch(/undefined|^0/);
+  });
+
+  it('has news only when the free ones run out', async () => {
+    const use = (count: number) =>
+      getPool().query(
+        `INSERT INTO plan_uses (user_id, feature, reference, used_at)
+         SELECT $1, 'pitch', 'pitch:' || random(), $2 FROM generate_series(1, $3)`,
+        [asha, NOW, count],
+      );
+    await use(3);
+    expect((await getUpgrade({ userId: asha }, { now: NOW }))?.news).toBeNull();
+    await use(1);
+    expect((await getUpgrade({ userId: asha }, { now: NOW }))?.news).toBe(
+      '1 pitch left this month.',
+    );
+    await use(1);
+    expect((await getUpgrade({ userId: asha }, { now: NOW }))?.news).toBe(
+      'This month’s 5 free pitches are used.',
+    );
   });
 
   it('is nothing while a pass runs, and is back the moment it ends', async () => {

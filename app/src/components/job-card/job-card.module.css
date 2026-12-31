@@ -243,6 +243,20 @@
     grid-column: 1 / -1;
   }
 }
+/* A tick, to choose several: at the end of the row, and of its title where the row is lines. */
+@container (max-width: 719px) {
+  .actions:has(> [data-corner='tick']) {
+    position: absolute;
+    top: 6px;
+    right: 10px;
+  }
+  .last:has(> .actions > [data-corner='tick']) {
+    margin: 0;
+  }
+  .job:has([data-corner='tick']) .title {
+    padding-right: 32px;
+  }
+}
 /* In little room the strongest one is enough to see. The others are read out. */
 @container (max-width: 599px) {
   .reasons > :nth-child(n + 2) {
@@ -560,12 +574,8 @@
     content: 'fit';
     content: 'fit' / '';
   }
-  /* Nothing to see before it: the verdict starts the line. */
   .first > .lead:not(:has(p:not(.noAmount))) {
     position: absolute;
-  }
-  .first > .lead:not(:has(p:not(.noAmount))) ~ .fit {
-    margin-left: 0;
   }
   /* Nothing to see on the whole line: it takes no room. */
   .first:has(> .lead:only-child > .noAmount:only-child) {
@@ -646,7 +656,7 @@
     display: contents;
   }
   .job[data-look='card'] > .body {
-    grid-template-columns: 48px minmax(200px, auto) minmax(0, 1fr) 148px 216px;
+    grid-template-columns: 48px minmax(200px, auto) minmax(0, 1fr) auto auto;
     align-items: center;
     padding: 16px 20px;
   }
@@ -672,6 +682,7 @@
   .job[data-look='card'] .status {
     grid-area: 2 / 4;
     justify-self: end;
+    white-space: nowrap;
     margin-top: 6px;
   }
   .job[data-look='card'] > .body:has(.status) .fit {
@@ -706,7 +717,8 @@
     flex: 0 0 240px;
   }
   .job[data-look='row'] .lead {
-    flex-basis: 250px;
+    /* A list beside something else gives the names more of the row. */
+    flex-basis: var(--lead-w, 250px);
     text-wrap: balance;
   }
   /* A row with no verdict keeps the place of one, so the reasons stay under each other. */
@@ -716,6 +728,14 @@
   .job[data-look='row'] .fit {
     justify-content: center;
     min-width: 112px;
+  }
+  .job[data-look='row'] > .body {
+    column-gap: var(--row-gap, 24px);
+  }
+  /* A list whose buttons say different things gives them one width, so that nothing before them moves. */
+  .job[data-look='row'] .actions {
+    flex: 0 0 var(--act-w, auto);
+    justify-content: flex-end;
   }
   .job:not([data-look='card']) .track {
     flex: 0 1 340px;
@@ -786,12 +806,12 @@
     outline-offset: -2px;
     border-radius: var(--r-md);
   }
-  /* Who, where and when on one line: the name and the place give way together. */
+  /* Who, where and when on one line: a long name gives way before the place. */
   .job[data-beside] .meta:not(:has(> .domain)) {
     flex-wrap: nowrap;
   }
   .job[data-beside] .meta > .name.name {
-    flex: 0 2 auto;
+    flex: 0 20 auto;
     max-width: 62%;
   }
   .job[data-beside] .meta:not(:has(> .domain)) > span {
@@ -872,6 +892,9 @@
   }
   .job[data-picked]::before {
     transform: none;
+  }
+  .job[data-picked] [data-badge='indigo'] {
+    background: var(--surface);
   }
   .job[data-picked] .title a {
     color: var(--ind-press);

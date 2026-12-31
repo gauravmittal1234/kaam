@@ -17,12 +17,25 @@ export interface PageHeaderProps {
    * then shows both in the page. Any other title stands in the top bar there, without its line.
    */
   isRecord?: boolean;
+  /** The top bar already says it: with room it is only heard, and the page starts with its content. */
+  isInMenu?: boolean;
 }
 
 /** The title of a page. It sits on the ground, not in a card. */
-export function PageHeader({ title, subtitle, actions, back, isRecord }: PageHeaderProps) {
+export function PageHeader({
+  title,
+  subtitle,
+  actions,
+  back,
+  isRecord,
+  isInMenu,
+}: PageHeaderProps) {
   return (
-    <header className={styles.head} data-bar={isRecord ? undefined : ''}>
+    <header
+      className={styles.head}
+      data-bar={isRecord ? undefined : ''}
+      data-heard={isInMenu || undefined}
+    >
       {back ? <BackLink {...back} /> : null}
       <div className={styles.headIn}>
         <div className={styles.titles}>
@@ -41,7 +54,7 @@ export function PageHeader({ title, subtitle, actions, back, isRecord }: PageHea
 
 export function BackLink({ href, label }: { href: string; label: string }) {
   return (
-    <Link href={href} className={styles.back} data-back>
+    <Link href={href} className={styles.back} data-back title={`Back to ${label}`}>
       <Icon name="back" size="sm" />
       <span>{label}</span>
     </Link>

@@ -29,6 +29,7 @@ import {
 } from '../tour/stops';
 import type { TipView } from '../types';
 import { TipHost } from './TipHost';
+import { useTourPlace } from './TourPlace';
 import { TourPicture, WelcomePicture } from './TourPictures';
 import styles from './tour.module.css';
 import { bringIntoView, findAnchor, isLoading, place, type Lit } from './tour-light';
@@ -292,12 +293,23 @@ function Tour({
     }
   };
   const isBusy = mode === 'on' && shown !== null && shown.at !== to;
+  const tourPlace = useTourPlace();
+  const [isRoomy] = useState(() => window.matchMedia('(min-width: 961px)').matches);
 
   const isOffered = mode === 'offer' && pathname === home && !isAsked;
   if (isOffered || (mode === 'on' && !shown && isFromWelcome)) {
     const isQuiet = !tour.isSetUp;
+    const slot = isQuiet && isRoomy ? tourPlace : null;
+    if (isQuiet && isRoomy && !slot) return null;
     return (
-      <TourDialog key="tour" isModal={!isQuiet} lit={null} stop={WELCOME} onClose={close}>
+      <TourDialog
+        key="tour"
+        isModal={!isQuiet}
+        slot={slot}
+        lit={null}
+        stop={WELCOME}
+        onClose={close}
+      >
         <Welcome
           tour={tour}
           isQuiet={isQuiet}
@@ -413,6 +425,7 @@ function Tour({
 
 function TourDialog({
   isModal,
+  slot = null,
   lit,
   stop,
   onClose,
@@ -422,6 +435,8 @@ function TourDialog({
 }: {
   /** False: a small card at the foot, with the page free to use. */
   isModal: boolean;
+  /** A place in the page itself to stand in, as one line of it. */
+  slot?: HTMLElement | null;
   lit: Lit | null;
   stop?: string;
   onClose: () => void;
@@ -492,7 +507,8 @@ function TourDialog({
       data-tour-dialog=""
       data-testid="tour"
       data-stop={stop}
-      data-quiet={!isModal || undefined}
+      data-quiet={(!isModal && !slot) || undefined}
+      data-in-page={slot ? true : undefined}
       data-lit={lit ? true : undefined}
       aria-labelledby={title}
       onCancel={(event) => {
@@ -518,7 +534,7 @@ function TourDialog({
         <TitleId.Provider value={title}>{children}</TitleId.Provider>
       </div>
     </dialog>,
-    document.body,
+    slot ?? document.body,
   );
 }
 
@@ -645,7 +661,7 @@ function Welcome({
           {minutes === 1 ? 'minute' : 'minutes'}
         </p>
       </div>
-      {isQuiet ? <Said>A short tour is ready, at the end of the page.</Said> : null}
+      {isQuiet ? <Said>A short tour is ready on this page.</Said> : null}
     </div>
   );
 }

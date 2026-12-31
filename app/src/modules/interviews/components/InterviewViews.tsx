@@ -20,6 +20,7 @@ import { hostOfLink } from '@/lib/web-link';
 import {
   durationText,
   FORMAT_LABEL,
+  OUTCOME_LABEL,
   MIN_NOTICE_MINUTES,
   type Interview,
   type OwnInterview,
@@ -32,6 +33,7 @@ import { CancelInterview, RemoveOutsideInterview } from './InterviewActions';
 import { dayParts, daysFrom } from '../week';
 import { ChooseSlot, JustBooked, type SlotDay } from './ChooseSlot';
 import { AddOutsideInterview, AskForTimes, EditDetails } from './InterviewForms';
+import { HowItWent } from './HowItWent';
 import { ProposeTimes, TimesOnArrival } from './PlanInterview';
 
 const SHORT_DAY = new Intl.DateTimeFormat('en-IN', {
@@ -291,6 +293,7 @@ export function OwnInterviewList({
   canRecord = false,
   others = interviews,
   applications,
+  now = new Date(),
 }: {
   interviews: OwnInterview[];
   withTitle: boolean;
@@ -301,12 +304,22 @@ export function OwnInterviewList({
   others?: OwnInterview[];
   /** The current applications, so that one added by hand can be put with one of them. */
   applications?: ApplicationChoice[];
+  now?: Date;
 }) {
   return interviews.map((interview) => {
     const isOnHold = interview.isOnHold && interview.status !== 'cancelled';
     const badge = isOnHold
       ? ({ text: 'On hold', tone: 'neutral' } as const)
-      : statusOf(interview, 'candidate');
+      : interview.outcome && interview.status === 'booked'
+        ? ({ text: OUTCOME_LABEL[interview.outcome], tone: 'neutral' } as const)
+        : statusOf(interview, 'candidate');
+    // Said once and it stays; one they still wait to hear about can be answered again.
+    const isAsked =
+      interview.status === 'booked' &&
+      !isOnHold &&
+      interview.endsAt !== null &&
+      interview.endsAt <= now &&
+      (!interview.outcome || interview.outcome === 'waiting');
     const isOpen = interview.status !== 'cancelled' && !interview.hasStarted;
     const isChoosing = interview.status === 'proposed' && !isOnHold;
     return (
@@ -377,6 +390,16 @@ export function OwnInterviewList({
             <Meeting interview={interview} />
           )}
           <GivenUpTime interview={interview} />
+          {isAsked ? (
+            <div className={own.went}>
+              <b>How did it go?</b>
+              <HowItWent
+                interviewId={interview.id}
+                about={`${interview.roleTitle}, ${shownName(interview.companyName)}`}
+                hasApplication={interview.pitchId !== null}
+              />
+            </div>
+          ) : null}
           {interview.source === 'outside' || isOpen || (canRecord && interview.canBeRecorded) ? (
             <div className={own.actions}>
               {isOnHold ? null : <CalendarLink interview={interview} />}

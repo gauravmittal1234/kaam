@@ -204,13 +204,11 @@ describe('recomputeMatchesForUser', () => {
     const list = await listMatches(asha, {}, { leaveOut });
     expect(list.items.map((item) => item.roleId)).toEqual([second!.roleId]);
     expect(list).toMatchObject({ total: 1, counts: { fits: 1, outside: 2 } });
-    expect(await listMatchIds(asha, { view: 'fits', search: '' }, { leaveOut })).toHaveLength(1);
+    expect((await listMatchIds(asha, { leaveOut })).fits).toHaveLength(1);
     // Looked for by name, and kept on purpose: both still show it.
     const found = await listMatches(asha, { q: 'checkout' }, { leaveOut });
     expect(found.items.map((item) => item.roleId)).toEqual(leaveOut);
-    expect(
-      await listMatchIds(asha, { view: 'fits', search: 'checkout' }, { leaveOut }),
-    ).toHaveLength(1);
+    expect((await listMatchIds(asha, { search: 'checkout', leaveOut })).fits).toHaveLength(1);
     await setMatchState(asha, first!.roleId, 'saved');
     expect((await listMatches(asha, { view: 'saved' }, { leaveOut })).total).toBe(1);
     // Applied with through its posting for another city: the same job.

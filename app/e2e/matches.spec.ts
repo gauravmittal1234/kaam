@@ -131,7 +131,7 @@ test('a candidate sees ranked matches with reasons, filters, saves, dismisses wi
   );
   await expect(row(page, RANKED[2] as string)).not.toContainText('Strong fit');
   await expect(best).not.toContainText('Few details');
-  await expect(page.getByText('No company job board has been read yet.')).toBeVisible({
+  await expect(page.getByText('Jobs come from the companies’ own job boards.')).toBeVisible({
     visible: !isPhone(page),
   });
   // One pitch button for the best one, never two: in the job open beside the list. On a phone a
@@ -146,7 +146,7 @@ test('a candidate sees ranked matches with reasons, filters, saves, dismisses wi
   // Filter by city, then clear.
   let sheet = await openFilters(page);
   // Each choice says how many jobs it leaves, and one that leaves none is not offered.
-  await expect(sheet.getByRole('checkbox', { name: 'Pune 2' })).not.toBeChecked();
+  await expect(sheet.getByRole('checkbox', { name: /^Pune\s*2/ })).not.toBeChecked();
   await expect(sheet.getByRole('checkbox', { name: /^Mumbai/ })).toHaveCount(0);
   await sheet.getByRole('checkbox', { name: /^Pune/ }).check();
   await sheet.getByRole('button', { name: 'Show 2 jobs' }).click();
@@ -179,17 +179,25 @@ test('a candidate sees ranked matches with reasons, filters, saves, dismisses wi
   await expect(page).toHaveURL(/\bq=quillstack(&|$)/);
   if (isPhone(page)) await page.keyboard.press('Escape');
   await expect(rows(page)).toHaveCount(2);
-  sheet = await openFilters(page);
-  await sheet.getByRole('radio', { name: 'Newest' }).check();
-  await sheet.getByRole('button', { name: /^Show 2/ }).click();
+  if (isPhone(page)) {
+    sheet = await openFilters(page);
+    await sheet.getByRole('radio', { name: 'Newest' }).check();
+    await sheet.getByRole('button', { name: /^Show 2/ }).click();
+  } else {
+    // One choice in a panel of its own applies at the press.
+    // Without the short slide: a click tried again while it moves would scroll the page.
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.getByRole('button', { name: /^Sort/ }).click();
+    await page.getByRole('dialog', { name: 'Sort by' }).getByText('Newest').click();
+  }
   await expect(page).toHaveURL(/\bsort=newest(&|$)/);
   await expect(titles(page)).toHaveText([RANKED[1], RANKED[4]] as string[]);
   if (isPhone(page)) {
     await page.getByRole('link', { name: 'Clear', exact: true }).click();
   } else {
-    // With room the order is said by its own pill, and the words have a way off beside the list.
+    // With room the order is said by its own pill, and the words are cleared in their field.
     await expect(page.getByRole('button', { name: /Sort: Newest/ })).toBeVisible();
-    await page.getByRole('link', { name: /quillstack/ }).click();
+    await page.getByRole('link', { name: 'Clear the search' }).click();
     await expect(rows(page)).toHaveCount(7);
     await page.goto('/matches');
   }
@@ -214,7 +222,7 @@ test('a candidate sees ranked matches with reasons, filters, saves, dismisses wi
   await expect(page.getByRole('heading', { name: 'No job for “astronaut”' })).toBeVisible();
   await expect(rows(page)).toHaveCount(0);
   await expect(page.getByRole('complementary', { name: 'The job' })).toHaveCount(0);
-  await page.getByRole('link', { name: 'Clear the search' }).click();
+  await page.getByRole('link', { name: 'Clear the search' }).last().click();
   await expect(rows(page)).toHaveCount(7);
 
   // Save one.
@@ -312,8 +320,8 @@ test('a candidate sees ranked matches with reasons, filters, saves, dismisses wi
   await page.keyboard.press('Escape');
   await expect(meta).toContainText(/ · Posted /);
   // Said in one line with the facts, each with its own day.
-  await expect(meta).toContainText(/First seen by us \d{1,2} \w{3,4} \d{4}/);
-  await expect(meta).toContainText(/Last checked \d{1,2} \w{3,4} \d{4}/);
+  await expect(meta).toContainText(/First seen by us \d{1,2} \w{3,4}/);
+  await expect(meta).toContainText(/Last checked \d{1,2} \w{3,4}/);
   // The description, as text.
   await expect(page.getByTestId('role-description').getByRole('listitem').first()).toHaveText(
     'Decide what the checkout team builds next and why',
@@ -434,7 +442,7 @@ test('with nothing that fits, the jobs that come close are there with one press 
   await expect(
     isPhone(page)
       ? page.getByText(/ in Kochi/).filter({ visible: true })
-      : page.getByRole('button', { name: 'Where: Kochi' }),
+      : page.getByRole('button', { name: /^Preferences.*Kochi/ }),
   ).toBeVisible();
   await expect(page.getByTestId('close-jobs').getByTestId('match-row')).toHaveCount(3, {
     timeout: 20_000,

@@ -1,3 +1,51 @@
+.about {
+  padding: 0 8px 8px;
+  font: var(--t-meta);
+  color: var(--mute);
+}
+.part {
+  border-top: 1px solid var(--line);
+}
+.part summary {
+  display: grid;
+  grid-template-columns: 76px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  min-height: 48px;
+  padding: 0 8px;
+  border-radius: 8px;
+  list-style: none;
+  font: var(--t-body);
+  cursor: pointer;
+}
+.part summary::-webkit-details-marker {
+  display: none;
+}
+.part summary:hover {
+  background: var(--tint);
+}
+.part summary span {
+  color: var(--mute);
+}
+.part summary b {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 600;
+}
+.part summary svg {
+  color: var(--mute);
+  transition: transform var(--menu) var(--ease);
+}
+.part[open] summary svg {
+  transform: rotate(180deg);
+}
+.part > form {
+  padding: 4px 8px 16px;
+}
+.every {
+  margin-top: 8px;
+}
 .ask {
   display: grid;
   gap: 16px;
@@ -7,8 +55,6 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 4px;
-  padding-top: 12px;
-  border-top: 1px solid var(--line);
 }
 .private {
   display: flex;
@@ -20,4 +66,9 @@
 .private svg {
   flex: none;
   margin-top: 1px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .part summary svg {
+    transition: none;
+  }
 }

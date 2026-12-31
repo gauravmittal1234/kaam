@@ -39,7 +39,7 @@ import {
   type PlanStep,
 } from '../format';
 import { BrokenRules } from '@/modules/email-rules/components';
-import { writeDay } from '@/lib/india-time';
+import { writeNearDay } from '@/lib/india-time';
 import { parseStudy, plainStudy } from '@/modules/study/read';
 import { freeDay } from '../limits';
 import { RECIPIENT_LABELS, SIZE_TIER_LABELS } from '../recipients';
@@ -568,7 +568,7 @@ function Head({
       {pitch.selfSent ? (
         <p className={styles.headNote}>
           You sent this yourself {SELF_SENT_TEXT[pitch.selfSent.via]} on{' '}
-          {writeDay(pitch.selfSent.on)}. Rolish did not send it. It is kept as it was then.{' '}
+          {writeNearDay(pitch.selfSent.on)}. Rolish did not send it. It is kept as it was then.{' '}
           <Link href={`/tracker/${pitch.id}`}>Follow this application</Link>
         </p>
       ) : appliedAt && !pitch.sentAt ? (

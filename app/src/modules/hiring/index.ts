@@ -126,7 +126,7 @@ export {
   type HiringHome,
   type Need,
 } from './inbox';
-export { narrowingFrom, searchWords } from './narrow';
+export { byName, narrowingFrom, searchWords } from './narrow';
 export { hasWordStarting } from './word-start';
 export { nextMove } from './next-move';
 export {

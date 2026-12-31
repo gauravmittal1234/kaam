@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  byName,
   choicesFor,
   narrowingFrom,
   narrowingQuery,
@@ -47,11 +48,11 @@ describe('narrowing the people who applied', () => {
       sort: 'years',
       words: 'asha payments',
       minYears: 4,
-      city: 'new delhi',
+      cities: ['new delhi', 'pune'],
       maxNotice: 0,
       answer: { questionId: 12, value: 'yes' },
     };
-    const address = Object.fromEntries(narrowingQuery(narrowing));
+    const address = byName(narrowingQuery(narrowing));
     expect(JSON.stringify(address)).not.toContain('asha');
     expect(narrowingFrom(address, narrowing.words)).toEqual(narrowing);
     expect(narrowingFrom({ q: 'asha' }).words).toBe('');

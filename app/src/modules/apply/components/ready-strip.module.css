@@ -41,5 +41,5 @@
 }
 .words small[data-needs] {
   font-weight: 600;
-  color: var(--mar-text);
+  color: var(--ask-text);
 }

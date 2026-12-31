@@ -7,6 +7,8 @@ import {
   isDay,
   writeDay,
   writeMoment,
+  writeNearDay,
+  writeShortDay,
 } from './india-time';
 
 describe('India time', () => {
@@ -35,6 +37,15 @@ describe('India time', () => {
     expect(daysAway(new Date('2026-12-29T18:20:00Z'), now)).toBe('today');
     expect(daysAway(new Date('2026-12-29T19:00:00Z'), now)).toBe('tomorrow');
     expect(daysAway(new Date('2027-01-08T05:00:00Z'), now)).toBe('in 10 days');
+  });
+
+  it('leaves the year out where no other could be meant', () => {
+    const now = new Date('2026-12-31T06:00:00Z');
+    expect(writeShortDay('2026-02-03', now)).toBe('3 Feb');
+    expect(writeShortDay('2027-01-04', now)).toBe('4 Jan');
+    expect(writeShortDay('2025-12-30', now)).toBe('30 Dec 2025');
+    expect(writeNearDay('2027-01-04', now)).toBe('Mon 4 Jan');
+    expect(writeNearDay('2027-09-01', now)).toBe('Wed 1 Sep 2027');
   });
 
   it('knows which days exist', () => {

@@ -40,6 +40,43 @@
   font: var(--t-meta);
   color: var(--mute);
 }
+/* With room: each tool is one line with what it is for, and the settings stand two by two, so that
+   all of it is seen at once on a small laptop too. */
+@media (min-width: 641px) {
+  .wide {
+    width: 400px;
+  }
+  .wide .go svg {
+    display: none;
+  }
+  .wide .go {
+    padding-left: 14px;
+  }
+  .tiles.tiles[data-tiles] {
+    gap: 4px;
+    padding: 0 12px 12px;
+  }
+  .tiles.tiles[data-tiles] a {
+    flex-direction: row;
+    align-items: center;
+    gap: 10px;
+    min-height: 56px;
+    padding: 8px 10px;
+  }
+  .tiles.tiles[data-tiles] a > span {
+    min-width: 0;
+  }
+  .tiles.tiles[data-tiles] small {
+    margin-top: 0;
+    font-size: 12px;
+    line-height: 16px;
+  }
+  .settings {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    padding: 8px 12px;
+  }
+}
 /* A phone shows all of it at once: smaller tiles, and what a tile is for only when it is news. */
 @media (max-width: 640px) {
   .person.person {

@@ -36,7 +36,9 @@ export async function HiringFrame({ children }: { children: ReactNode }) {
   ]);
   return (
     <>
-      {upgrade && !isClosed ? <UpgradeBar {...upgrade} place="over" /> : null}
+      {upgrade?.news && !isClosed ? (
+        <UpgradeBar {...upgrade} news={upgrade.news} place="over" />
+      ) : null}
       <TopBar
         appName={getConfig().appName}
         homeHref="/hiring"
@@ -137,7 +139,9 @@ export async function HiringFrame({ children }: { children: ReactNode }) {
           otherSide: 'To look for a job, use another email.',
         }}
       />
-      {upgrade && !isClosed ? <UpgradeBar {...upgrade} place="under" /> : null}
+      {upgrade?.news && !isClosed ? (
+        <UpgradeBar {...upgrade} news={upgrade.news} place="under" />
+      ) : null}
       <TourHost tour={tour} tips={tips}>
         <Shell tabs>
           <OtherSideNote kind="hiring" />

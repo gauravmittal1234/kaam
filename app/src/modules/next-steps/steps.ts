@@ -1,5 +1,5 @@
 import type { IconName } from '@/components/ui';
-import { daysAway, indiaDate, writeDay, writeMoment } from '@/lib/india-time';
+import { daysAway, indiaDate, writeNearDay, writeNearMoment } from '@/lib/india-time';
 import type { DuePromise } from '@/modules/debrief';
 import type { OwnApplication } from '@/modules/hiring';
 import type { OwnInterview } from '@/modules/interviews';
@@ -36,6 +36,8 @@ export interface NextStep {
   isUrgent: boolean;
   action: string;
   href: string;
+  /** An interview that is over: it is answered where it stands, with one of three buttons. */
+  asksAbout?: number;
 }
 
 export interface Facts {
@@ -90,6 +92,10 @@ export const isStanding = (step: Pick<NextStep, 'key'>): boolean =>
 const SOON_MS = 10 * 60_000;
 /** This long after it began, the way to the recorder still stands on Home. */
 const JUST_BEGUN_MS = 15 * 60_000;
+
+/** How long an interview that is over is asked about, and when "Waiting" is asked again. */
+const ASKED_FOR_MS = 30 * 24 * 60 * 60 * 1000;
+const ASKED_AGAIN_MS = 7 * 24 * 60 * 60 * 1000;
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 /** The last moment of a day in India, "2026-12-28". */
@@ -166,7 +172,7 @@ export function nextSteps(facts: Facts, now: Date): NextStep[] {
         icon: 'star',
         title: `Answer the offer from ${offer.companyName}`,
         about: aboutOf(offer),
-        when: offer.answerBy ? `Answer by ${writeDay(offer.answerBy)}` : null,
+        when: offer.answerBy ? `Answer by ${writeNearDay(offer.answerBy, now)}` : null,
         isUrgent:
           offer.answerBy !== null &&
           offer.answerBy <= indiaDate(new Date(now.getTime() + 2 * DAY_MS)),
@@ -190,7 +196,7 @@ export function nextSteps(facts: Facts, now: Date): NextStep[] {
         icon: 'calendar',
         title: 'Choose a time for your interview',
         about: aboutOf(interview),
-        when: `${slots.length} ${slots.length === 1 ? 'time' : 'times'} offered, the first ${writeMoment(slots[0]?.startsAt as Date)}`,
+        when: `${slots.length} ${slots.length === 1 ? 'time' : 'times'} offered, the first ${writeNearMoment(slots[0]?.startsAt as Date, now)}`,
         isUrgent: (slots[0]?.startsAt.getTime() ?? 0) - now.getTime() < 2 * DAY_MS,
         action: 'Choose a time',
         href: own(interview),
@@ -215,7 +221,7 @@ export function nextSteps(facts: Facts, now: Date): NextStep[] {
             ? `${interview.companyName} in ${minutes === 1 ? '1 minute' : `${minutes} minutes`}`
             : `Your interview with ${interview.companyName} has begun`,
         about: aboutOf(interview),
-        when: writeMoment(interview.startsAt as Date),
+        when: writeNearMoment(interview.startsAt as Date, now),
         isUrgent: true,
         action: facts.canRecord ? 'Get the recorder ready' : 'See the details',
         href: facts.canRecord ? `/notetaker/record?interview=${interview.id}` : own(interview),
@@ -248,7 +254,7 @@ export function nextSteps(facts: Facts, now: Date): NextStep[] {
           ? `Prepare for your interview with ${interview.companyName}`
           : `Interview with ${interview.companyName}`,
         about: aboutOf(interview),
-        when: `${writeMoment(interview.startsAt as Date)}, ${daysAway(interview.startsAt as Date, now)}`,
+        when: `${writeNearMoment(interview.startsAt as Date, now)}, ${daysAway(interview.startsAt as Date, now)}`,
         isUrgent: (interview.startsAt as Date).getTime() - now.getTime() < 2 * DAY_MS,
         action: prep ? 'Open your preparation' : canStart ? 'Prepare' : 'See the details',
         href: prep
@@ -260,7 +266,54 @@ export function nextSteps(facts: Facts, now: Date): NextStep[] {
     });
   }
 
-  steps.push(...dated.sort((a, b) => a.at - b.at).map(({ step }) => step));
+  const isOver = (pitchId: number | null) =>
+    pitchId !== null &&
+    (facts.tracked.some(
+      (item) => item.pitchId === pitchId && (isEnded(item.stage) || item.stage === 'offer'),
+    ) ||
+      facts.offers.some((offer) => offer.pitchId === pitchId));
+  for (const interview of facts.interviews) {
+    if (interview.status !== 'booked' || interview.isOnHold || !interview.startsAt) continue;
+    const since = now.getTime() - (interview.endsAt ?? interview.startsAt).getTime();
+    if (since < 0 || since > ASKED_FOR_MS || isOver(interview.pitchId)) continue;
+    const isAnswered =
+      interview.outcome === 'waiting' && interview.outcomeAt
+        ? now.getTime() - interview.outcomeAt.getTime() < ASKED_AGAIN_MS
+        : Boolean(interview.outcome);
+    // A later one with them says by itself that it moved on.
+    const isFollowed = facts.interviews.some(
+      (other) =>
+        other.id !== interview.id &&
+        other.status !== 'cancelled' &&
+        aboutOf(other) === aboutOf(interview) &&
+        (other.startsAt === null || other.startsAt > (interview.startsAt as Date)),
+    );
+    if (isAnswered || isFollowed) continue;
+    dated.push({
+      at: interview.startsAt.getTime(),
+      step: {
+        key: `went-${interview.id}`,
+        section: 'applications',
+        pitchId: interview.pitchId,
+        icon: 'calendar',
+        title: `How did it go with ${interview.companyName}?`,
+        about: aboutOf(interview),
+        when: `Interview on ${writeNearDay(indiaDate(interview.startsAt), now)}`,
+        isUrgent: false,
+        action: 'Say how it went',
+        href: own(interview),
+        asksAbout: interview.id,
+      },
+    });
+  }
+
+  // What is over is asked about after what is still to come.
+  const isPast = (step: NextStep) => step.asksAbout !== undefined;
+  steps.push(
+    ...dated
+      .sort((a, b) => Number(isPast(a.step)) - Number(isPast(b.step)) || a.at - b.at)
+      .map(({ step }) => step),
+  );
 
   for (const item of facts.invitations ?? []) {
     if (!item.needsAnswer) continue;
@@ -376,7 +429,10 @@ export function nextSteps(facts: Facts, now: Date): NextStep[] {
         ? `You promised ${promise.companyName}`
         : `${promise.companyName} promised you`,
       about: promise.what,
-      when: promise.dueOn && promise.dueOn < today ? `Since ${writeDay(promise.dueOn)}` : 'Today',
+      when:
+        promise.dueOn && promise.dueOn < today
+          ? `Since ${writeNearDay(promise.dueOn, now)}`
+          : 'Today',
       isUrgent: promise.isMine,
       action: 'See your notes',
       href: `/notetaker/notes/${promise.debriefId}`,

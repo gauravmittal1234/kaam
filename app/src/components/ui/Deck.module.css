@@ -195,7 +195,7 @@
   margin: -2px;
   padding: 2px;
 }
-.choices a {
+.choices :is(a, button) {
   flex: none;
   display: inline-flex;
   align-items: center;
@@ -211,13 +211,13 @@
     background-color var(--fast),
     box-shadow var(--fast);
 }
-.choices a:hover {
+.choices :is(a, button):hover {
   box-shadow: 0 0 0 1px var(--ind);
   color: var(--ink);
   text-decoration: none;
 }
 /* The one that is on: an edge and weight, so that it never looks like the button to press. */
-.choices a[aria-current] {
+.choices :is([aria-current], [aria-pressed='true']) {
   box-shadow: 0 0 0 1.5px var(--ind);
   color: var(--ind-press);
   font-weight: 600;
@@ -227,14 +227,14 @@
   font-weight: 500;
   font-variant-numeric: tabular-nums;
 }
-.choices a[aria-current] b {
+.choices :is([aria-current], [aria-pressed='true']) b {
   color: inherit;
 }
-.choices a:focus-visible {
+.choices :is(a, button):focus-visible {
   outline-offset: -2px;
 }
 @media (max-width: 960px) {
-  .choices a {
+  .choices :is(a, button) {
     min-height: 40px;
   }
 }
@@ -326,6 +326,20 @@
     inset: 10px auto 10px 0;
     width: 1px;
     background: var(--line2);
+  }
+  /* Alone in the head: one round pill, away from those that only narrow a list. */
+  .part[data-alone] {
+    flex: 0 1 auto;
+  }
+  .part[data-alone] > .partButton {
+    border: 1px solid var(--line2);
+    height: 36px;
+    border-radius: var(--r-full);
+    background: var(--surface);
+  }
+  .part[data-alone] > .partButton:hover,
+  .part[data-alone]:has(> .pop:popover-open) > .partButton {
+    background: var(--ind-soft);
   }
   .part[data-grow] {
     flex: 1 1 0;

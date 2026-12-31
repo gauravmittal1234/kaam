@@ -15,9 +15,6 @@
   flex: 1 0 100%;
   min-width: 0;
 }
-.choose {
-  display: none;
-}
 .stages {
   flex: 1 1 0;
 }
@@ -52,6 +49,18 @@
     order: 2;
   }
 }
+/* Too little room for every stage beside the rest: a line of their own, so that none is cut. */
+@media (min-width: 961px) and (max-width: 1180px) {
+  .bar:has(> .stages) > div:first-child::before {
+    height: 92px;
+  }
+  .bar > .stages {
+    order: 1;
+    flex: 1 0 100%;
+    padding: 0 2px 2px;
+    border-left: 0;
+  }
+}
 /* What they do and for how long, then their idea, which is what they are chosen by. */
 .about {
   display: -webkit-box;
@@ -62,7 +71,7 @@
   text-wrap: pretty;
 }
 .about[data-card] {
-  -webkit-line-clamp: 4;
+  -webkit-line-clamp: 3;
   color: var(--ink);
 }
 .forRole {
@@ -88,16 +97,10 @@
   flex: none;
   font-weight: 600;
 }
-/* On a card there is room for two lines of it, and the years stand under them. */
 .background[data-card] {
-  display: grid;
-  gap: 0;
-}
-.background[data-card] > span {
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  white-space: normal;
+  gap: 8px;
+  font: var(--t-meta);
+  color: var(--ink2);
 }
 .person {
   flex: 1;
@@ -160,10 +163,35 @@
   font-weight: 600;
   color: var(--ink);
 }
-.next > span {
+.next > b {
   display: block;
-  font: var(--t-meta);
-  color: var(--mute);
+  font: var(--t-label);
+  color: var(--ink);
+}
+@media (min-width: 961px) {
+  /* Who it is about, and one line on what comes next: the bar is low, and always there. */
+  .next,
+  .next[data-yours] {
+    font: var(--t-meta);
+    color: var(--ink2);
+  }
+  .next > b {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .next > span {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    overflow: hidden;
+    font: 400 12px/16px var(--body);
+  }
+}
+.told {
+  display: flex;
+  align-items: center;
+  gap: 4px;
 }
 .actions {
   flex: none;
@@ -171,7 +199,12 @@
   align-items: center;
   gap: 8px;
 }
-@media (max-width: 1100px) {
+@media (min-width: 961px) and (max-width: 1100px) {
+  .next > span {
+    display: none;
+  }
+}
+@media (max-width: 960px) {
   .foot {
     flex-wrap: wrap;
   }
@@ -205,19 +238,9 @@
   .bar > div:first-child {
     flex-basis: calc(100% + 2 * var(--gutter));
   }
-  /* The title and what else there is, then one row: the role, the stage, and the search. */
+  /* The title and what else there is, then one row: the stages, and one button for the filters. */
   .stages {
-    display: none;
-  }
-  .choose {
     order: 2;
-    display: flex;
-    gap: 8px;
-    flex: 1;
-    min-width: 0;
-  }
-  .choose > * {
-    flex: 1 1 0;
     min-width: 0;
   }
   .next {
@@ -265,16 +288,10 @@
 /* A phone: the name is the loud line. The job is quieter, and the idea quieter again. */
 @media (max-width: 640px) {
   .background[data-card] {
-    display: flex;
-    gap: 12px;
     font: var(--t-meta);
     color: var(--ink2);
   }
-  .background[data-card] > span {
-    -webkit-line-clamp: 1;
-  }
   .about[data-card] {
-    -webkit-line-clamp: 2;
     font: var(--t-meta);
   }
 }

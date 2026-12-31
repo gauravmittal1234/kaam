@@ -12,6 +12,7 @@ import {
   or,
   sql,
   type SQL,
+  inArray,
 } from 'drizzle-orm';
 import { getDb, type DbOrTx } from '@/lib/db';
 import { companies, interviews, offers, pitches, roles, users } from '@/lib/db/schema';
@@ -702,7 +703,7 @@ function applicantsThat(
   companyId: number,
   { roleId, stage, isWaiting, narrowing = NOT_NARROWED, questions, now }: ApplicantFilter,
 ) {
-  const { words, minYears, city, maxNotice, answer } = narrowing;
+  const { words, minYears, cities, maxNotice, answer } = narrowing;
   const question = answer && questions?.find(({ id }) => id === answer.questionId);
   return and(
     eq(applications.companyId, companyId),
@@ -711,7 +712,7 @@ function applicantsThat(
     stage ? eq(applications.stage, stage) : undefined,
     isWaiting ? isIn(WAITING, now) : undefined,
     minYears === null ? undefined : sql`${yearsWorked(now)} >= ${minYears}`,
-    city === null ? undefined : sql`lower(${applications.sharedCity}) = ${city}`,
+    cities.length === 0 ? undefined : inArray(sql`lower(${applications.sharedCity})`, cities),
     maxNotice === null ? undefined : lte(applications.sharedNoticeDays, maxNotice),
     question ? hasAnswered(question, answer.value) : undefined,
     // Each word has to begin a word somewhere in what they sent.

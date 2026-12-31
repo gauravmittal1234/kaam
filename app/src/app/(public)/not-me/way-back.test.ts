@@ -311,3 +311,51 @@ it('keeps the old address no longer than the seven days, or than the account', a
   await eraseClosedAccount(asha.id, { now: later });
   expect(await sql('SELECT 1 FROM email_changes')).toEqual([]);
 });
+
+describe('what else is kept under the address before', () => {
+  const join = (email: string) =>
+    sql(
+      `INSERT INTO waitlist_entries (email, name, kind, notice_version, consented_at,
+         confirm_expires_at, created_at) VALUES ($1, 'Asha', 'candidate', 'v1', $2, $2, $2)`,
+      [email, after(-DAY)],
+    );
+  const kept = async (email: string) => [
+    (await sql('SELECT 1 FROM login_codes WHERE email = $1', [email])).length,
+    (await sql('SELECT 1 FROM waitlist_entries WHERE email = $1', [email])).length,
+  ];
+  beforeEach(async () => {
+    await requestSignInCode(
+      { email: asha.email, accountKind: 'candidate', ip: null },
+      { now: NOW },
+    );
+    await join(asha.email);
+  });
+
+  it('goes when the way back ends, and not before', async () => {
+    await move(THIEF);
+    await runAccountUpkeep({ now: after(6 * DAY) });
+    expect(await kept(asha.email)).toEqual([1, 1]);
+    await runAccountUpkeep({ now: after(7 * DAY) });
+    expect(await kept(asha.email)).toEqual([0, 0]);
+  });
+
+  it('goes with a deleted account, though its way back was never tidied away', async () => {
+    await move(THIEF);
+    // An account closed while the way back still ran, however that came about.
+    await sql('UPDATE users SET deleted_at = $2 WHERE id = $1', [asha.id, NOW]);
+    await sql(
+      `INSERT INTO closed_accounts (user_id, kind, email, closed_at, keep_until)
+       VALUES ($1, 'candidate', $2, $3::timestamptz, $3::timestamptz + interval '180 days')`,
+      [asha.id, THIEF, NOW],
+    );
+    await eraseClosedAccount(asha.id, { now: after(DAY) });
+    expect(await kept(asha.email)).toEqual([0, 0]);
+  });
+
+  it('stays when the address opens an account again', async () => {
+    const { link } = await move(THIEF);
+    expect(await putAccountBack(link, { now: NOW })).toBe('done');
+    await runAccountUpkeep({ now: after(7 * DAY) });
+    expect(await kept(asha.email)).toEqual([1, 1]);
+  });
+});

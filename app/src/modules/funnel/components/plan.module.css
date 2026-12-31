@@ -1,40 +1,28 @@
 /* ---- this week, and the one job to go on with ---- */
 .hero {
-  padding: 24px var(--pad);
-}
-.week {
-  font: var(--t-label);
-  color: var(--mute);
+  padding: 20px var(--pad);
 }
 .head {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 340px;
-  gap: 16px 48px;
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+.head h2 {
+  font: var(--t-section);
+}
+.head span {
+  font: var(--t-meta);
+  color: var(--mute);
 }
 .say h2 {
   font: var(--t-page);
   letter-spacing: -0.02em;
   text-wrap: balance;
 }
-.pace {
-  font: var(--t-body);
-  color: var(--ink2);
-  text-wrap: balance;
-}
-.quicker {
-  display: inline-flex;
-  align-items: flex-start;
-  gap: 8px;
-  margin: 12px 0;
-  padding: 8px 14px;
-  border-radius: var(--r-md);
-  background: var(--ind-soft);
-  color: var(--ind-press);
-  font: var(--t-label);
-}
-.quicker svg {
-  flex: none;
-  margin-top: 2px;
+.say p {
+  margin-top: 4px;
+  color: var(--mute);
 }
 .goalHead {
   display: flex;
@@ -119,14 +107,17 @@
 }
 .under {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  justify-content: space-between;
-  gap: 12px 24px;
-  margin-top: 12px;
+  gap: 8px 20px;
+  margin-top: 16px;
 }
-.role {
-  flex: none;
-  width: 220px;
+.under > p {
+  font: var(--t-meta);
+  color: var(--mute);
+}
+.under > :last-child:not(:first-child):not(label) {
+  margin-left: auto;
 }
 
 /* ---- the funnel ---- */
@@ -134,28 +125,11 @@
   padding: 20px var(--pad) var(--pad);
 }
 .forecast header {
-  display: flex;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 300px;
   align-items: center;
-  justify-content: space-between;
-  gap: 12px 24px;
+  gap: 12px 48px;
   margin-bottom: 12px;
-}
-.forecast h2 {
-  font: var(--t-section);
-}
-.forecast header .quicker {
-  flex: none;
-  margin: 0;
-  border-radius: var(--r-full);
-}
-@media (max-width: 960px) {
-  .forecast header {
-    flex-wrap: wrap;
-  }
-  .forecast header .quicker {
-    flex: 0 1 auto;
-    border-radius: var(--r-md);
-  }
 }
 
 /* ---- the next job ---- */
@@ -313,16 +287,12 @@
 }
 
 @media (max-width: 960px) {
-  .head,
+  .forecast header,
   .two {
     grid-template-columns: minmax(0, 1fr);
   }
-  .under {
-    flex-direction: column;
-    align-items: stretch;
-  }
-  .role {
-    width: auto;
+  .under > :last-child:not(:first-child):not(label) {
+    margin-left: 0;
   }
 }
 @media (max-width: 640px) {

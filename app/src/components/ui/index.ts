@@ -67,6 +67,7 @@ export { StatusPage, type StatusPageProps } from './StatusPage';
 export { shortWhen } from './when';
 export { TipProvider, TipSlot, type OpenTip } from './TipSlot';
 export { Suggest, SuggestField, type SuggestFieldProps } from './SuggestField';
-export { FilterRow, SortPill, type Filtering } from './Filters';
+export { FilterRow, PickPill, SortPill, type Filtering } from './Filters';
+export { Switch } from './Switch';
 export type { FilterCounts, FilterGroup, FilterOption, FilterPart, Picked } from './filtering';
 export { PageDeck, type DeckPlace } from './PageDeck';

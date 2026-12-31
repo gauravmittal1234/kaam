@@ -1,7 +1,7 @@
 export { FilterBar, SortMenu, type Choices } from './FilterBar';
 export { JobRow, type OwnVerdict } from './JobRow';
 export { JobsHead, WaysIn, type JobsPlace } from './JobsHead';
-export { FollowedNews } from './FollowedNews';
+export { FOLLOWED_SHOWN, FollowedNews } from './FollowedNews';
 export { FollowButton } from './FollowButton';
 export {
   FollowEmailButton,

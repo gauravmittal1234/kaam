@@ -18,7 +18,7 @@ import {
   type PointKind,
   type TranscriptEntry,
 } from '@/modules/notetaker';
-import { indiaDate, writeDay } from '@/lib/india-time';
+import { indiaDate, writeNearDay } from '@/lib/india-time';
 import { formatDayTime } from '@/modules/outreach/format';
 import { KIND_ORDER, KIND_TITLE } from '../copy';
 import { RemindOnDay } from './AfterCall';
@@ -219,7 +219,7 @@ function DueDay({ point, remindOn }: { point: PointInput; remindOn: number | nul
   const isAhead = point.dueOn > indiaDate(new Date());
   return (
     <div className={own.due}>
-      <b>{writeDay(point.dueOn)}</b>
+      <b>{writeNearDay(point.dueOn)}</b>
       {isAhead && remindOn ? (
         <RemindOnDay pitchId={remindOn} day={point.dueOn} text={point.text} />
       ) : null}
@@ -357,7 +357,7 @@ export function DoNext({ notes, remindOn }: { notes: NotesView; remindOn: number
 
 /** What a closed row tells: the first thing said, with its day in front. */
 const factOf = ([first]: PointInput[]): string | null =>
-  first ? (first.dueOn ? `${writeDay(first.dueOn)}: ${first.text}` : first.text) : null;
+  first ? (first.dueOn ? `${writeNearDay(first.dueOn)}: ${first.text}` : first.text) : null;
 
 /** Everything else that was said. What `DoNext` shows is not said twice. */
 export function Summary({ notes, remindOn }: { notes: NotesView; remindOn: number | null }) {

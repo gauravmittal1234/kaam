@@ -44,10 +44,7 @@ export default async function ApplicantsPage({
       ? (rawStage as ApplicationStage)
       : null,
     view: one(query.view) === 'board' ? 'board' : 'list',
-    narrowing: narrowingFrom(
-      Object.fromEntries(Object.entries(query).map(([name, value]) => [name, one(value)])),
-      await readApplicantSearch(),
-    ),
+    narrowing: narrowingFrom(query, await readApplicantSearch()),
   };
   // Only people who applied to the caller's own company, whatever the address says.
   const [account, list, interviews, cameWith] = await Promise.all([

@@ -530,6 +530,14 @@
 }
 
 /* ---- the first visit ---- */
+/* The steps are part of the card they stand on. */
+.steps {
+  border-bottom: 1px solid var(--line);
+}
+.steps > div {
+  border: 0;
+  border-radius: 0;
+}
 .welcome {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
@@ -610,8 +618,8 @@
   display: grid;
   place-items: center;
   border-radius: 50%;
-  background: var(--mar);
-  color: var(--ink);
+  background: var(--ind);
+  color: #fff;
 }
 .lines {
   display: grid;

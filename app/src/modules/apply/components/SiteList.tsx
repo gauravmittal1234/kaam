@@ -19,6 +19,7 @@ import {
   Drawer,
   Field,
   Icon,
+  Switch,
   useToast,
 } from '@/components/ui';
 import type { SiteCounts } from '../list';
@@ -142,7 +143,7 @@ export function SiteList({
         title="Your sites"
         subtitle="On: Rolish applies there, after you approve each job."
         actions={
-          <Button size="sm" variant="ghost" onClick={() => setAdding(true)}>
+          <Button size="sm" variant="tonal" onClick={() => setAdding(true)}>
             <Icon name="plus" size="sm" />
             Add a site
           </Button>
@@ -166,20 +167,22 @@ export function SiteList({
                   <small>{standing(one)}</small>
                   {counts ? <small>{counts}</small> : null}
                 </span>
-                {one.choice ? (
-                  <em data-on={one.choice.isOn || undefined}>{one.choice.isOn ? 'On' : 'Off'}</em>
-                ) : null}
+                <Icon name="next" size="sm" />
               </button>
+              {one.choice ? (
+                <SiteSwitch name={one.name} choice={one.choice} onRules={() => setOpen(one.key)} />
+              ) : null}
             </li>
           );
         })}
       </ul>
       {shown.length < rows.length ? (
-        <CardBody>
-          <Button variant="quiet" onClick={() => setAll(true)}>
+        <div className={styles.more}>
+          <Button block variant="ghost" onClick={() => setAll(true)}>
             Show {rows.length - shown.length} more
+            <Icon name="down" size="sm" />
           </Button>
-        </CardBody>
+        </div>
       ) : null}
 
       <Drawer title="Add a site" isOpen={isAdding} isLocked={pending} onClose={closeAdding}>
@@ -215,7 +218,40 @@ export function SiteList({
   );
 }
 
-/** Whether Rolish applies there, with the site's rules above the switch. */
+/** Off is off at once. On first shows what is allowed there, with "Allow" under it. */
+function SiteSwitch({
+  name,
+  choice,
+  onRules,
+}: {
+  name: string;
+  choice: ChoiceView;
+  onRules: () => void;
+}) {
+  const toast = useToast();
+  const { pending, error, run } = useRun();
+  return (
+    <>
+      <Switch
+        label={`Rolish applies on ${name}`}
+        isLabelHidden
+        isOn={choice.isOn}
+        disabled={pending}
+        onChange={(isOn) =>
+          isOn
+            ? onRules()
+            : run(
+                () => forbidSiteAction(choice.group),
+                () => toast('Off. Nothing more goes out there.'),
+              )
+        }
+      />
+      <Problem error={error} />
+    </>
+  );
+}
+
+/** Whether Rolish applies there, with the site's rules above the button. */
 function Applying({
   choice,
   naukri,

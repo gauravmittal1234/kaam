@@ -44,6 +44,7 @@ import {
   type MatchReadiness,
   type MatchReason,
   type MatchState,
+  type MatchView,
   type MatchWithoutPay,
 } from './types';
 
@@ -123,7 +124,7 @@ const filtersSchema = z.object({
   view: z.enum(MATCH_VIEWS).catch(DEFAULT_FILTERS.view),
   sort: z.enum(MATCH_SORTS).catch(DEFAULT_FILTERS.sort),
   q: z.string().trim().max(80).catch(''),
-  city: oneOf(INDIA_CITIES),
+  city: z.array(oneOf(INDIA_CITIES)),
   remote: z.literal('1').nullable().catch(null),
   work: oneOf(ENGAGEMENTS),
   stage: oneOf(FUNDING_STAGES),
@@ -140,12 +141,13 @@ const filtersSchema = z.object({
 /** Read filters from query-string style input: view, sort, q, city, remote, work, stage, size, industry, posted, page. */
 export function parseMatchFilters(raw: unknown): MatchFilters {
   const input = typeof raw === 'object' && raw !== null ? (raw as Record<string, unknown>) : {};
-  const first = (value: unknown) => (Array.isArray(value) ? value[0] : value);
+  const all = (value: unknown): unknown[] => (Array.isArray(value) ? value : [value]);
+  const first = (value: unknown) => all(value)[0];
   const parsed = filtersSchema.parse({
     view: first(input.view),
     sort: first(input.sort),
     q: first(input.q) ?? '',
-    city: first(input.city) ?? null,
+    city: all(input.city ?? []),
     remote: first(input.remote) ?? null,
     work: first(input.work) ?? null,
     stage: first(input.stage) ?? null,
@@ -158,8 +160,8 @@ export function parseMatchFilters(raw: unknown): MatchFilters {
     view: parsed.view,
     sort: parsed.sort,
     search: parsed.q,
-    city: parsed.city,
-    remoteOnly: parsed.remote === '1',
+    cities: [...new Set(parsed.city.flatMap((city) => city ?? []))],
+    isRemote: parsed.remote === '1',
     engagement: parsed.work,
     fundingStage: parsed.stage,
     companySize: parsed.size,
@@ -169,13 +171,12 @@ export function parseMatchFilters(raw: unknown): MatchFilters {
   };
 }
 
-/** Every role of one view that the search finds, for the filters over it. */
+/** Every role of each view that the search finds, for the filters over them. */
 export async function listMatchIds(
   userId: number,
-  filters: Pick<MatchFilters, 'view' | 'search'>,
-  { leaveOut }: { leaveOut?: number[] } = {},
-): Promise<number[]> {
-  return loadMatchIds(userId, filters, leaveOut);
+  { search = '', leaveOut }: { search?: string; leaveOut?: number[] } = {},
+): Promise<Record<MatchView, number[]>> {
+  return loadMatchIds(userId, search, leaveOut);
 }
 
 /**

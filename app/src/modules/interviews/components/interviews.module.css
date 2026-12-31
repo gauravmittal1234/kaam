@@ -178,3 +178,15 @@
     font: var(--t-meta);
   }
 }
+
+/* One that is over: a question, and its three answers beside it. */
+.went {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  margin-top: 12px;
+}
+.went > b {
+  font: var(--t-label);
+}

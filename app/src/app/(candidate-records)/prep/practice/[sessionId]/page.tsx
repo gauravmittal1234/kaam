@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import { notFound, redirect } from 'next/navigation';
 import { PageHeader, Stack } from '@/components/ui';
 import { requirePageUser } from '@/lib/auth';
-import { indiaDate, writeDay } from '@/lib/india-time';
+import { indiaDate, writeNearDay } from '@/lib/india-time';
 import { canReadAgain, getPractice } from '@/modules/practice';
 import { Report } from '@/modules/practice/components';
 import { KIND_LABEL } from '@/modules/practice/types';
@@ -29,7 +29,7 @@ export default async function PracticePage({ params }: { params: Promise<{ sessi
             : { href: '/prep', label: 'Interview prep' }
         }
         title={`Practice: ${KIND_LABEL[session.kind].toLowerCase()}`}
-        subtitle={[about, writeDay(indiaDate(session.createdAt))].filter(Boolean).join(' · ')}
+        subtitle={[about, writeNearDay(indiaDate(session.createdAt))].filter(Boolean).join(' · ')}
       />
       <Report session={session} canRead={canReadAgain(session)} />
     </Stack>

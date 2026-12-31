@@ -4,10 +4,9 @@ import Link from 'next/link';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { saveFunnelGoalsAction } from '@/app/actions/funnel';
 import { reach } from '@/components/forms';
-import { Art, ButtonLink, Card, CardHeader, Icon, SelectField } from '@/components/ui';
-import phone from '@/components/ui/phone.module.css';
+import { Art, ButtonLink, Card, CardHeader, PickPill, Switch } from '@/components/ui';
 import { JobCard } from '@/components/job-card';
-import { writeDay } from '@/lib/india-time';
+import { writeShortDay } from '@/lib/india-time';
 import { ROLE_TYPE_LABEL, ROLE_TYPES, WEEKLY_GOAL, type RoleType } from '../rates';
 import type { Reached } from '../reached';
 import {
@@ -32,7 +31,6 @@ import { StreakCalendar } from './StreakCalendar';
 
 const AHEAD_MONTHS = 3;
 const SAVE_AFTER_MS = 500;
-const FUNNEL_TITLE = 'From sent to an offer';
 
 const LIST_TITLE: Record<Step, string> = {
   applied: 'Newest applications',
@@ -90,8 +88,9 @@ export function Plan(props: PlanProps) {
     [weekly, counts, target],
   );
   const pace = paceOf(weekly, counts, target);
-  const more = Math.min(WEEKLY_GOAL.max, weekly + 2);
-  const quicker = more > weekly ? paceOf(more, counts, target) : null;
+  // With nothing sent there is only the usual way to show.
+  const [wantsUsual, setWantsUsual] = useState(false);
+  const isCompared = wantsUsual || counts.applied === 0;
 
   const save = async (goals: { roleType?: RoleType; weeklyGoal?: number }) => {
     const result = await reach(() => saveFunnelGoalsAction(goals));
@@ -135,69 +134,11 @@ export function Plan(props: PlanProps) {
     <>
       <Card className={styles.forecast} data-edge data-testid="funnel-forecast">
         <header>
-          <div>
-            <h2>{FUNNEL_TITLE}</h2>
-            <p className={styles.pace} data-testid="funnel-pace">
-              {isStarted ? `${pace.interviews}, and ${pace.offer}` : headline(counts, target)}
-            </p>
-          </div>
-          {quicker ? (
-            <p className={styles.quicker} data-testid="funnel-quicker">
-              <Icon name="send" size="sm" />
-              <span>
-                Send {more - weekly} more a week:{' '}
-                {quicker.interviews === pace.interviews
-                  ? quicker.offer
-                  : `${quicker.interviews.toLowerCase()}, and ${quicker.offer}`}
-              </span>
-            </p>
-          ) : null}
-        </header>
-        <Funnel
-          counts={counts}
-          target={target}
-          ahead={ahead}
-          actions={actions}
-          outside={unlinked}
-          step={step}
-          onStep={setStep}
-          handles={{
-            labels: paceLabels(weekly, counts, target),
-            onDrag: (by) => changeWeekly((value) => value + by),
-          }}
-        />
-        <div className={styles.under}>
-          <FunnelKey target={target} ahead={`In ${AHEAD_MONTHS} months at your pace`} />
-          <SelectField
-            label="Role type"
-            name="roleType"
-            className={styles.role}
-            value={roleType}
-            hint={
-              props.isRoleTypeKnown || roleType !== props.roleType
-                ? undefined
-                : 'We could not tell this from the roles you want. Choose the nearest one.'
-            }
-            onChange={(event) => {
-              const next = event.target.value as RoleType;
-              setRoleType(next);
-              setNote(null);
-              void save({ roleType: next });
-            }}
-          >
-            {ROLE_TYPES.map((type) => (
-              <option key={type} value={type}>
-                {ROLE_TYPE_LABEL[type]}
-              </option>
-            ))}
-          </SelectField>
-        </div>
-      </Card>
-      <Card className={styles.hero} data-edge>
-        <div className={styles.head}>
           <div className={styles.say}>
-            <p className={`${styles.week} ${phone.wide}`}>Your weekly goal</p>
-            <h2 data-testid="funnel-headline">{weekHeadline(sentThisWeek, weekly)}</h2>
+            <h2 data-testid="funnel-pace">
+              {isStarted ? `${pace.interviews}, and ${pace.offer}` : headline(counts, target)}
+            </h2>
+            {isStarted ? <p>If you keep sending {weekly} a week</p> : null}
           </div>
           <div>
             <GoalSlider value={weekly} onChange={changeWeekly} />
@@ -210,6 +151,52 @@ export function Plan(props: PlanProps) {
               {note?.text}
             </p>
           </div>
+        </header>
+        <Funnel
+          counts={counts}
+          target={target}
+          ahead={ahead}
+          actions={actions}
+          outside={unlinked}
+          step={step}
+          onStep={setStep}
+          isCompared={isCompared}
+          {...(isCompared
+            ? {
+                handles: {
+                  labels: paceLabels(weekly, counts, target),
+                  onDrag: (by: number) => changeWeekly((value) => value + by),
+                },
+              }
+            : {})}
+        />
+        <div className={styles.under}>
+          <PickPill
+            name="Role type"
+            value={roleType}
+            options={ROLE_TYPES.map((type) => ({ value: type, label: ROLE_TYPE_LABEL[type] }))}
+            onPick={(value) => {
+              const next = value as RoleType;
+              setRoleType(next);
+              setNote(null);
+              void save({ roleType: next });
+            }}
+          />
+          {counts.applied > 0 ? (
+            <Switch label="Compare with usual rates" isOn={wantsUsual} onChange={setWantsUsual} />
+          ) : null}
+          {props.isRoleTypeKnown || roleType !== props.roleType ? null : (
+            <p>We could not tell your role type. Choose the nearest one.</p>
+          )}
+          {isCompared ? (
+            <FunnelKey target={target} ahead={`In ${AHEAD_MONTHS} months at your pace`} />
+          ) : null}
+        </div>
+      </Card>
+      <Card className={styles.hero} data-edge>
+        <div className={styles.head}>
+          <h2 data-testid="funnel-headline">{weekHeadline(sentThisWeek, weekly)}</h2>
+          <span>this week</span>
         </div>
         {props.next}
       </Card>
@@ -252,7 +239,7 @@ export function Plan(props: PlanProps) {
                   company={item.companyName}
                   logo={props.logos[item.pitchId]}
                   title={<Link href={`/tracker/${item.pitchId}`}>{item.roleTitle}</Link>}
-                  detail={`Sent ${writeDay(item.day)}`}
+                  detail={`Sent ${writeShortDay(item.day)}`}
                   status={
                     item.steps.length > 1 ? <p className={styles.reached}>{nameOf(item)}</p> : null
                   }

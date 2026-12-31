@@ -23,7 +23,8 @@
   border-radius: var(--r-xl);
   background: var(--surface);
   box-shadow: var(--shadow-card);
-  overflow: hidden;
+  /* Cut at the round corners, and no box that scrolls: the foot then holds to the window. */
+  overflow: clip;
 }
 .side,
 .pane,
@@ -98,6 +99,14 @@
     gap: 12px;
     height: auto;
   }
+  /* Before the page has moved, the end of the parts is below the window: what to do is not. */
+  .foot {
+    position: sticky;
+    z-index: 2;
+    bottom: 0;
+    border-radius: 0 0 var(--r-xl);
+    background: var(--surface);
+  }
   .split:has(> .toolbar) > .panes {
     flex: none;
     height: calc(100dvh - var(--nav-h) - 40px);
@@ -161,6 +170,7 @@
   /* None is open yet: a mark in the list would say otherwise. */
   .split:not([data-open]) .side [data-current] {
     background: none;
+    box-shadow: none;
   }
   /* The chosen one is the whole screen; the shell takes its bars away. */
   .split[data-open] {
@@ -208,4 +218,10 @@
   .listHead:has([data-bar]) h1 {
     font: 600 18px/52px var(--disp);
   }
+}
+
+/* On its way: what stands there is the list before the last choice. */
+:global(#main):has([data-busy='true']) .side {
+  opacity: 0.5;
+  transition: opacity var(--menu) 120ms;
 }

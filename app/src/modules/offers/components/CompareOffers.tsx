@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { ButtonLink, Card, CardHeader, CompanyMark } from '@/components/ui';
-import { writeDay } from '@/lib/india-time';
+import { writeNearDay } from '@/lib/india-time';
 import { shownName } from '@/lib/shown-name';
 import type { CompanyLogos } from '@/modules/companies';
 import { breakdownOf, offerMoney, offerMonthly, type OwnOffer } from '../types';
@@ -41,10 +41,13 @@ export function CompareOffers({
     { name: 'Variable, not guaranteed', cell: (offer) => text(offer, offer.variableYearly) },
     { name: 'Joining, once', cell: (offer) => text(offer, offer.joiningBonus) },
     { name: 'ESOP', cell: (offer) => (offer.esopText ? 'Yes, not valued' : 'None') },
-    { name: 'Start', cell: (offer) => (offer.startDate ? writeDay(offer.startDate) : 'Not given') },
+    {
+      name: 'Start',
+      cell: (offer) => (offer.startDate ? writeNearDay(offer.startDate) : 'Not given'),
+    },
     {
       name: 'Answer by',
-      cell: (offer) => (offer.answerBy ? writeDay(offer.answerBy) : 'Not given'),
+      cell: (offer) => (offer.answerBy ? writeNearDay(offer.answerBy) : 'Not given'),
     },
   ];
   return (

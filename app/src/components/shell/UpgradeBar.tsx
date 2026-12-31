@@ -11,17 +11,19 @@ import styles from './UpgradeBar.module.css';
 const isAboutPlans = (pathname: string) => /^(\/hiring)?\/plans(\/|$)/.test(pathname);
 
 /**
- * One quiet line for who is on the free plan. Closed, it stays away two weeks. It stands over the
+ * One quiet line when a free plan runs out, and not before. Closed, it stays away two weeks. It stands over the
  * top bar; on a phone, where the title of the page is in that bar, right under it. So it is put
  * on the page twice, and one of the two is shown.
  */
 export function UpgradeBar({
   href,
   adds,
+  news,
   place,
 }: {
   href: string;
   adds: string;
+  news: string;
   place: 'over' | 'under';
 }) {
   const pathname = usePathname();
@@ -31,7 +33,7 @@ export function UpgradeBar({
     <aside className={styles.bar} data-upgrade-bar={place} aria-label="Your plan">
       <div className={styles.in}>
         <p>
-          <span className={styles.free}>You are on the free plan. </span>A pass adds {adds}.
+          <b>{news}</b> <span className={styles.adds}>A pass adds {adds}.</span>
         </p>
         <ButtonLink href={href} size="sm" className={styles.see}>
           See plans

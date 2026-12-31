@@ -17,8 +17,8 @@ export interface Narrowing {
   words: string;
   /** At least this many years, by the dates on the resume they sent. */
   minYears: number | null;
-  /** In lower case. Only people who shared it can match. */
-  city: string | null;
+  /** In lower case, any of them. Only people who shared it can match. */
+  cities: string[];
   /** At most this many days, of those who shared it. */
   maxNotice: number | null;
   /**
@@ -32,7 +32,7 @@ export const NOT_NARROWED: Narrowing = {
   sort: 'waiting',
   words: '',
   minYears: null,
-  city: null,
+  cities: [],
   maxNotice: null,
   answer: null,
 };
@@ -58,15 +58,29 @@ function answerFrom(raw: string | undefined): Narrowing['answer'] {
   return questionId && value ? { questionId: Number(questionId), value } : null;
 }
 
-export function narrowingFrom(query: Record<string, string | undefined>, words = ''): Narrowing {
+/** As an address is read: a name may stand in it more than once. */
+export type Query = Record<string, string | string[] | undefined>;
+const allOf = (value: string | string[] | undefined) =>
+  value === undefined ? [] : Array.isArray(value) ? value : [value];
+
+/** The pairs of `narrowingQuery` as an address is read. */
+export function byName(pairs: [name: string, value: string][]): Query {
+  const query: Record<string, string[]> = {};
+  for (const [name, value] of pairs) (query[name] ??= []).push(value);
+  return query;
+}
+
+export function narrowingFrom(query: Query, words = ''): Narrowing {
+  const one = (key: string) => allOf(query[key])[0];
+  const cities = allOf(query.city).map((city) => city.trim().toLowerCase().slice(0, 80));
   return {
-    sort: APPLICANT_SORTS.find((sort) => sort === query.sort) ?? 'waiting',
+    sort: APPLICANT_SORTS.find((sort) => sort === one('sort')) ?? 'waiting',
     // Kept words count only where the address says that this list is searched.
-    words: query.search === '1' ? searchWords(words) : '',
-    minYears: whole(query.years, 60) || null,
-    city: query.city?.trim().toLowerCase().slice(0, 80) || null,
-    maxNotice: whole(query.notice, 365),
-    answer: answerFrom(query.answer),
+    words: one('search') === '1' ? searchWords(words) : '',
+    minYears: whole(one('years'), 60) || null,
+    cities: [...new Set(cities.filter(Boolean))].slice(0, 12),
+    maxNotice: whole(one('notice'), 365),
+    answer: answerFrom(one('answer')),
   };
 }
 
@@ -74,20 +88,28 @@ export function narrowingFrom(query: Record<string, string | undefined>, words =
  * The part of the address that holds it: never the words, only that there are some, and nothing
  * for what is as usual. A link from another page has none, so an old search does not come back.
  */
-export function narrowingQuery({ sort, words, minYears, city, maxNotice, answer }: Narrowing) {
-  return Object.entries({
-    search: words === '' ? '' : '1',
-    years: minYears === null ? '' : String(minYears),
-    city: city ?? '',
-    notice: maxNotice === null ? '' : String(maxNotice),
-    answer: answer ? `${answer.questionId}.${answer.value}` : '',
-    sort: sort === 'waiting' ? '' : sort,
-  }).filter(([, value]) => value !== '');
+export function narrowingQuery({
+  sort,
+  words,
+  minYears,
+  cities,
+  maxNotice,
+  answer,
+}: Narrowing): [name: string, value: string][] {
+  const all: [string, string][] = [
+    ['search', words === '' ? '' : '1'],
+    ['years', minYears === null ? '' : String(minYears)],
+    ...cities.map((city): [string, string] => ['city', city]),
+    ['notice', maxNotice === null ? '' : String(maxNotice)],
+    ['answer', answer ? `${answer.questionId}.${answer.value}` : ''],
+    ['sort', sort === 'waiting' ? '' : sort],
+  ];
+  return all.filter(([, value]) => value !== '');
 }
 
 /** Somebody may be left out. An order leaves out nobody. */
-export const isNarrowed = ({ words, minYears, city, maxNotice, answer }: Narrowing) =>
-  words !== '' || minYears !== null || city !== null || maxNotice !== null || answer !== null;
+export const isNarrowed = ({ words, minYears, cities, maxNotice, answer }: Narrowing) =>
+  words !== '' || minYears !== null || cities.length > 0 || maxNotice !== null || answer !== null;
 
 /** People who are the same in what can be chosen by, and how many they are. */
 export interface Alike {

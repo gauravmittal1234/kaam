@@ -58,7 +58,7 @@ test('a candidate searches every job, keeps the search, follows a company and tr
     const place = page.getByRole('button', { name: 'Place', exact: true });
     await place.click();
     const panel = page.getByRole('dialog', { name: 'Place' });
-    await panel.getByRole('searchbox', { name: 'Find a country or a city' }).fill('beng');
+    await panel.getByRole('searchbox', { name: 'Find a city or a country' }).fill('beng');
     await panel.getByRole('checkbox', { name: /^Bengaluru/ }).click();
     await expect(panel.getByRole('checkbox', { name: /^India/ })).toHaveCount(0);
     await page.keyboard.press('Escape');
@@ -74,9 +74,9 @@ test('a candidate searches every job, keeps the search, follows a company and tr
   await dialog.getByLabel('Name').fill('Product, paid');
   await dialog.getByRole('button', { name: 'Save search' }).click();
   // With room they are behind one button, with how many jobs are new.
-  const mine = page.getByRole('button', { name: /^Saved/ });
+  const mine = page.getByRole('button', { name: /^Saved searches/ });
   if ((page.viewportSize()?.width ?? 0) > 960) await mine.click();
-  const kept = page.getByRole('region', { name: 'Saved' });
+  const kept = page.getByRole('region', { name: 'Saved searches' });
   await expect(kept.getByRole('link', { name: /Product, paid/ })).toBeVisible();
 
   // A company from the directory: followed, and its page lists its jobs.

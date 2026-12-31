@@ -81,14 +81,18 @@
     display: flex;
     align-items: center;
     order: 1;
+    flex: none;
     margin-left: auto;
   }
   .head :global([data-page-actions]) {
-    order: 1;
+    order: 2;
     margin-left: auto;
   }
   .head:has(.aside) {
     column-gap: 12px;
+  }
+  .head:has(.aside) .places {
+    flex: none;
   }
   .head:has(.aside) :global([data-page-actions]) {
     margin-left: 0;

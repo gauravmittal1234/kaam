@@ -7,10 +7,21 @@
   min-width: 0;
 }
 .pills {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  overflow: hidden;
   flex: 0 1 auto;
   /* Room for the ring round a pill, which would be cut off at the edge. */
   margin: -3px;
   padding: 3px;
+}
+.one {
+  flex: none;
+}
+.one[hidden] {
+  display: none;
 }
 .pill {
   flex: none;
@@ -100,6 +111,11 @@
 .sort {
   flex: none;
 }
+.failed {
+  margin-right: auto;
+  font: var(--t-label);
+  color: var(--ink);
+}
 
 /* ---- what a pill opens ---- */
 .panel {
@@ -117,7 +133,7 @@
   opacity: 0;
   transform: translateY(-6px);
   position-area: block-end span-inline-end;
-  position-try-fallbacks: flip-inline;
+  position-try-fallbacks: flip-inline, flip-block;
   transition:
     opacity var(--menu) var(--ease),
     transform var(--menu) var(--ease),
@@ -157,7 +173,59 @@
   overscroll-behavior: contain;
   scrollbar-width: thin;
 }
-.body > .note {
+.body > /* Something within it is on. */
+.choice[data-partly] i {
+  border-color: var(--ind);
+  background: linear-gradient(var(--ind), var(--ind)) center / 10px 2px no-repeat;
+}
+.choice small {
+  margin-left: 6px;
+  font: var(--t-meta);
+  color: var(--mute);
+}
+.opening > div:first-child {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 32px;
+  align-items: center;
+}
+.opening > div:first-child > button {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  color: var(--mute);
+}
+.opening > div:first-child > button:hover {
+  background: var(--tint);
+  color: var(--ink);
+}
+.opening > div:first-child > button svg {
+  transition: transform var(--menu) var(--ease);
+}
+.opening > div:first-child > button[aria-expanded='true'] svg {
+  transform: rotate(180deg);
+}
+.opening > div + div {
+  margin-left: 30px;
+  padding-right: 32px;
+}
+.group > .choice {
+  padding-right: 40px;
+}
+.abroad {
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--line);
+}
+.abroad > .choice {
+  padding-right: 40px;
+}
+.abroad > button,
+.opening > div + div > button {
+  margin: 6px 8px;
+}
+.note {
   padding: 0 8px;
 }
 .panel > footer {
@@ -175,12 +243,45 @@
 .show {
   margin-left: auto;
 }
-.none:disabled {
-  background: none;
-}
 .says {
   color: var(--mute);
   font-weight: 400;
+}
+
+/* One of a few: the press is the answer, and a tick says which it is. */
+.pick {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 40px;
+  padding: 4px 10px;
+  border-radius: 8px;
+  font: 400 14px/20px var(--body);
+  text-align: left;
+}
+.pick:hover {
+  background: var(--tint);
+}
+.pick > span {
+  flex: 1;
+  min-width: 0;
+}
+.pick > b {
+  color: var(--mute);
+  font: 500 13px/20px var(--body);
+  font-variant-numeric: tabular-nums;
+}
+.pick > svg {
+  flex: none;
+  color: var(--ind);
+  visibility: hidden;
+}
+.pick[aria-checked='true'] {
+  font-weight: 600;
+}
+.pick[aria-checked='true'] > svg {
+  visibility: visible;
 }
 
 /* ---- the choices: the same row everywhere ---- */
@@ -210,6 +311,9 @@
 }
 .sheet .find {
   margin-inline: 0;
+}
+.sheet .group .find {
+  margin-inline: 8px;
 }
 .find > svg {
   position: absolute;
@@ -297,6 +401,9 @@
 }
 
 /* ---- all of them, at the side ---- */
+.sheet:focus {
+  outline: 0;
+}
 .sheet {
   display: grid;
   gap: 24px;

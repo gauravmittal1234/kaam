@@ -1,10 +1,10 @@
 import { createHash, randomBytes } from 'node:crypto';
-import { and, eq, gt, isNull, lte, max } from 'drizzle-orm';
+import { and, eq, gt, isNull, max } from 'drizzle-orm';
 import { recordAudit } from '@/lib/audit';
 import { getConfig } from '@/lib/config';
 import { getDb, type DbOrTx } from '@/lib/db';
 import { emailChanges, type User } from '@/lib/db/schema';
-import { builderOn, first, inSqlTransaction, lockKey, type Sql } from '@/lib/db/tx';
+import { builderOn, first, inSqlTransaction, lockKey, sqlPool, type Sql } from '@/lib/db/tx';
 import { getLogger } from '@/lib/logger';
 import { getPorts } from '@/ports/registry';
 import { revokeSessionsOf } from './sessions';
@@ -64,9 +64,34 @@ export async function wayBackUntil(tx: DbOrTx, userId: number, now: Date): Promi
   return row?.until ?? null;
 }
 
-/** The old address is kept only while it can be used. */
-export async function dropEndedWaysBack(now: Date): Promise<void> {
-  await getDb().delete(emailChanges).where(lte(emailChanges.expiresAt, now));
+/**
+ * An address before is kept only while it can be used: then the change goes, and with it what else
+ * Rolish still knows the address by, its sign-in codes and its place on the waitlist. An address
+ * that opens an account, or can still take one back, keeps them. `erased`: a deleted account,
+ * whose ways back end now.
+ */
+export async function dropEndedWaysBack(now: Date, erased: number | null = null): Promise<void> {
+  await sqlPool().query(
+    `WITH ended AS (
+       DELETE FROM email_changes WHERE expires_at <= $1 OR user_id = $2
+       RETURNING from_email, created_at, expires_at
+     ), gone AS (
+       SELECT * FROM ended e
+       WHERE NOT EXISTS (SELECT 1 FROM users u WHERE u.email = e.from_email AND u.deleted_at IS NULL)
+         AND NOT EXISTS (
+           SELECT 1 FROM email_changes c WHERE c.from_email = e.from_email AND c.used_at IS NULL
+             AND c.expires_at > $1 AND c.user_id IS DISTINCT FROM $2)
+     ), codes AS (
+       DELETE FROM login_codes l USING gone g
+       WHERE l.email = g.from_email AND l.created_at <= g.expires_at
+     ), mail AS (
+       DELETE FROM dev_mail m USING gone g
+       WHERE m.to_address = g.from_email AND m.created_at <= g.expires_at
+     )
+     DELETE FROM waitlist_entries w USING gone g
+     WHERE w.email = g.from_email AND w.created_at <= g.created_at`,
+    [now, erased],
+  );
 }
 
 /** For the page the link opens. It only looks. */

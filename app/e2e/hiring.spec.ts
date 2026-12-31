@@ -297,7 +297,7 @@ test('a hiring user checks their work email, posts a role, and a candidate finds
   await page.goto('/tracker');
   const tracked = page.getByTestId('tracker-row').filter({ hasText: title });
   await expect(tracked).toHaveAttribute('data-stage', 'sent');
-  await expect(tracked).toContainText('Applied through Rolish');
+  await expect(tracked).toContainText('Rolish ·');
   await expect(page.getByText('Nothing has been sent yet')).toHaveCount(0);
   await expectNoSidewaysScroll(page);
   await page.goto(`/tracker/${pitchId}`);

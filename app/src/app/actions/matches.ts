@@ -43,8 +43,8 @@ export async function countMatchesAction(
   return asCandidate('matches.count_failed', async (user) => {
     const asked = z.string().max(16_000).safeParse(query);
     if (!asked.success) throw errors.validation('Check the filters, and try again.');
-    const { ids, counts } = await ownListFor(user.id, readOwnQuery(asked.data));
-    return { total: ids.length, counts };
+    const { total, counts } = await ownListFor(user.id, readOwnQuery(asked.data));
+    return { total, counts };
   });
 }
 

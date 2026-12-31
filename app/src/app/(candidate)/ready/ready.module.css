@@ -8,7 +8,7 @@
   display: flex;
   align-items: center;
   gap: 12px;
-  min-height: 48px;
+  min-height: 56px;
   padding: 0 12px;
   border-radius: 10px;
   color: var(--ink);
@@ -17,21 +17,39 @@
 .links a:hover {
   background: var(--tint);
 }
-.links svg {
+.links i {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: var(--r-full);
+  background: var(--ind-soft);
+  color: var(--ind-press);
+}
+.links a[data-done] i {
+  background: var(--green-soft);
+  color: var(--green);
+}
+.links a > svg {
   flex: none;
   color: var(--mute);
 }
 .links span {
   flex: 1;
+  min-width: 0;
+  display: grid;
+}
+.links b {
   font: var(--t-label);
 }
 .links small {
   font: var(--t-meta);
   color: var(--mute);
 }
-.links small[data-missing] {
-  color: var(--mar-text);
-  font-weight: 600;
+.progress {
+  font: var(--t-meta);
+  color: var(--mute);
 }
 /* A resume as its page. On a phone it can be made large enough to read. */
 .sheet {
