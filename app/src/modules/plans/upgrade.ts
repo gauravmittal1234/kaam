@@ -1,6 +1,6 @@
 import { sqlPool } from '@/lib/db/tx';
 import { paymentsMode } from '@/lib/payments-mode';
-import { arePlansOn, audienceOf, type Owner } from './allowance';
+import { arePlansOn, audienceOf, getAllowance, type Allowance, type Owner } from './allowance';
 import { choosePath, plansFor, readyFeatures, type Audience } from './plans';
 
 export interface Upgrade {
@@ -8,6 +8,15 @@ export interface Upgrade {
   href: string;
   /** What the shortest pass adds, "12 more pitches". */
   adds: string;
+  /** What is new about their free plan: the last one is left, or none is. Null most of the time. */
+  news: string | null;
+}
+
+/** Said when little is left. While there is enough, the button beside the menu says it all. */
+export function newsOf({ feature, free, left }: Pick<Allowance, 'feature' | 'free' | 'left'>) {
+  if (left === 0) return `This month’s ${free.limit} free ${feature.many} are used.`;
+  if (left === 1 && free.limit > 2) return `1 ${feature.one} left this month.`;
+  return null;
 }
 
 /** The first thing on the price page, and how many of it the shortest pass adds. */
@@ -34,5 +43,10 @@ export async function getUpgrade(
   );
   if (rowCount) return null;
   const audience = audienceOf(owner);
-  return { href: choosePath(audience), adds: mainExtra(audience) };
+  const [main] = readyFeatures(audience);
+  return {
+    href: choosePath(audience),
+    adds: mainExtra(audience),
+    news: main ? newsOf(await getAllowance(owner, main.key, { now })) : null,
+  };
 }

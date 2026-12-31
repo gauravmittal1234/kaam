@@ -27,7 +27,9 @@ export async function HiringFrame({ children }: { children: ReactNode }) {
   ]);
   return (
     <>
-      {upgrade && !isClosed ? <UpgradeBar {...upgrade} place="over" /> : null}
+      {upgrade?.news && !isClosed ? (
+        <UpgradeBar {...upgrade} news={upgrade.news} place="over" />
+      ) : null}
       <TopBar
         appName={getConfig().appName}
         homeHref="/hiring"
@@ -108,7 +110,9 @@ export async function HiringFrame({ children }: { children: ReactNode }) {
         upgradeHref={upgrade?.href}
         user={{ displayName: user.displayName, email: user.email, roleLabel: 'Hiring' }}
       />
-      {upgrade && !isClosed ? <UpgradeBar {...upgrade} place="under" /> : null}
+      {upgrade?.news && !isClosed ? (
+        <UpgradeBar {...upgrade} news={upgrade.news} place="under" />
+      ) : null}
       <TourHost tour={tour} tips={tips}>
         <Shell tabs>
           <UnsavedOwner id={user.id}>{children}</UnsavedOwner>

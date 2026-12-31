@@ -120,7 +120,7 @@
   :global(body):has([data-back]):not(:has([data-fill]:not([data-open]) [data-back])) .upgrade {
     display: none;
   }
-  .free {
+  .adds {
     display: none;
   }
 }
