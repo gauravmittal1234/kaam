@@ -195,9 +195,9 @@ test('a candidate sees ranked matches with reasons, filters, saves, dismisses wi
   if (isPhone(page)) {
     await page.getByRole('link', { name: 'Clear', exact: true }).click();
   } else {
-    // With room the order is said by its own pill, and the words have a way off beside the list.
+    // With room the order is said by its own pill, and the words are cleared in their field.
     await expect(page.getByRole('button', { name: /Sort: Newest/ })).toBeVisible();
-    await page.getByRole('link', { name: /quillstack/ }).click();
+    await page.getByRole('link', { name: 'Clear the search' }).click();
     await expect(rows(page)).toHaveCount(7);
     await page.goto('/matches');
   }
@@ -222,7 +222,7 @@ test('a candidate sees ranked matches with reasons, filters, saves, dismisses wi
   await expect(page.getByRole('heading', { name: 'No job for “astronaut”' })).toBeVisible();
   await expect(rows(page)).toHaveCount(0);
   await expect(page.getByRole('complementary', { name: 'The job' })).toHaveCount(0);
-  await page.getByRole('link', { name: 'Clear the search' }).click();
+  await page.getByRole('link', { name: 'Clear the search' }).last().click();
   await expect(rows(page)).toHaveCount(7);
 
   // Save one.
