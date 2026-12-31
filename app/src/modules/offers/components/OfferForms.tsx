@@ -1,6 +1,14 @@
 'use client';
 
-import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from 'react';
+import {
+  Fragment,
+  useEffect,
+  useId,
+  useRef,
+  useState,
+  type FormEvent,
+  type ReactNode,
+} from 'react';
 import {
   addOutsideOfferAction,
   answerOfferAction,
@@ -9,7 +17,14 @@ import {
   updateOutsideOfferAction,
   withdrawOfferAction,
 } from '@/app/actions/offers';
-import { ConfirmButton, LakhField, Problem, RupeeField, useRun } from '@/components/forms';
+import {
+  ConfirmButton,
+  CurrencyField,
+  LakhField,
+  Problem,
+  RupeeField,
+  useRun,
+} from '@/components/forms';
 import {
   Button,
   Dialog,
@@ -32,7 +47,8 @@ import {
   type RatePeriod,
 } from '@/lib/engagement';
 import { indiaDate } from '@/lib/india-time';
-import { parseLakh, parseRupees } from '@/lib/rupees';
+import { HOME } from '@/lib/currency';
+import { moneyInWords, parseAmount, parseLakh, parseRupees } from '@/lib/rupees';
 import type { ApplicationChoice } from '@/modules/outreach/application-choice';
 import {
   useWhichApplication,
@@ -44,6 +60,7 @@ import {
   answerByProblem,
   ESOP_LIMIT,
   isSameOffer,
+  missingFixed,
   NOTE_LIMIT,
   partProblem,
   sharesProblem,
@@ -108,6 +125,8 @@ function TermFields({
   posted?: PostedTerms | null;
 }) {
   const [engagement, setEngagement] = useState(initial?.engagement ?? startWith);
+  const [currency, setCurrency] = useState(initial?.currency ?? posted?.currency ?? HOME);
+  const isRupees = currency === HOME;
   const [fixed, setFixed] = useState(initial?.fixedYearly ?? null);
   const [period, setPeriod] = useState(initial?.ratePeriod ?? null);
   const [start, setStart] = useState(initial?.startDate ?? '');
@@ -116,9 +135,10 @@ function TermFields({
   const isTeam = side === 'hiring';
   /** A part beside the fixed pay: a figure of its own, and in proportion to it. */
   const checkPart = (part: 'variableYearly' | 'joiningBonus') => (rupees: number | null) =>
-    partProblem(part === 'joiningBonus' ? 'joining bonus' : 'variable pay', rupees) ??
+    partProblem(part === 'joiningBonus' ? 'joining bonus' : 'variable pay', rupees, currency) ??
     (isTeam
       ? sharesProblem({
+          currency,
           fixedYearly: fixed,
           variableYearly: null,
           joiningBonus: null,
@@ -166,6 +186,20 @@ function TermFields({
       defaultValue={initial?.note}
     />
   );
+  const postedYear = posted?.currency === currency ? postedForAYear(posted) : null;
+  /** A figure typed in one currency never stands in another. */
+  const from = (amount: number | null | undefined) =>
+    currency === (initial?.currency ?? HOME) ? amount : null;
+  const chooseCurrency = (
+    <CurrencyField
+      name="currency"
+      value={currency}
+      onChange={(code) => {
+        setCurrency(code);
+        setFixed(null);
+      }}
+    />
+  );
   const periods = engagement === 'full_time' ? [] : PERIODS[engagement];
   const ratePeriod = period && periods.includes(period) ? period : (periods[0] ?? 'month');
   return (
@@ -182,21 +216,56 @@ function TermFields({
         onChange={setEngagement}
       />
       <input type="hidden" name="engagement" value={engagement} />
-      {engagement === 'full_time' ? (
+      {chooseCurrency}
+      {engagement === 'full_time' && !isRupees ? (
+        <Fragment key={currency}>
+          <RupeeField
+            label="Fixed pay for a year"
+            name="fixedYearly"
+            required
+            missing={missingFixed(currency)}
+            period="year"
+            currency={currency}
+            defaultValue={from(fixed) ?? ''}
+            onAmount={setFixed}
+            hint={
+              postedYear
+                ? `You posted ${moneyInWords({ min: postedYear.low, max: postedYear.high, currency })}`
+                : undefined
+            }
+          />
+          <div className={styles.pair}>
+            <RupeeField
+              label="Variable for a year"
+              name="variableYearly"
+              hint="If all targets are met"
+              period="year"
+              currency={currency}
+              check={checkPart('variableYearly')}
+              defaultValue={from(initial?.variableYearly) ?? ''}
+            />
+            <RupeeField
+              label="Joining bonus"
+              name="joiningBonus"
+              hint="Paid once"
+              period="once"
+              currency={currency}
+              check={checkPart('joiningBonus')}
+              defaultValue={from(initial?.joiningBonus) ?? ''}
+            />
+          </div>
+        </Fragment>
+      ) : engagement === 'full_time' ? (
         <>
           {side === 'hiring' ? (
-            <PayBar
-              posted={posted ? postedForAYear(posted) : null}
-              defaultValue={fixed}
-              onAmount={setFixed}
-            />
+            <PayBar posted={postedYear} defaultValue={fixed} onAmount={setFixed} />
           ) : (
             <LakhField
               label="Fixed pay for a year"
               name="fixedYearly"
               required
-              missing="Enter the fixed pay for a year, in lakh."
-              rupees={initial?.fixedYearly}
+              missing={missingFixed(HOME)}
+              rupees={from(initial?.fixedYearly)}
             />
           )}
           <div className={styles.pair}>
@@ -205,7 +274,7 @@ function TermFields({
               name="variableYearly"
               hint="In lakh, if all targets are met"
               check={checkPart('variableYearly')}
-              rupees={initial?.variableYearly}
+              rupees={from(initial?.variableYearly)}
             />
             <LakhField
               label="Joining bonus"
@@ -213,7 +282,7 @@ function TermFields({
               hint="In lakh, paid once"
               period="once"
               check={checkPart('joiningBonus')}
-              rupees={initial?.joiningBonus}
+              rupees={from(initial?.joiningBonus)}
             />
           </div>
         </>
@@ -221,12 +290,14 @@ function TermFields({
         <>
           <div className={styles.pair}>
             <RupeeField
-              label="Rate (₹)"
+              key={currency}
+              label="Rate"
               name="rate"
               required
-              missing="Enter the rate, in rupees."
+              missing="Enter the rate."
               period={ratePeriod}
-              defaultValue={initial?.rate ?? ''}
+              currency={currency}
+              defaultValue={from(initial?.rate) ?? ''}
             />
             <SelectField
               label="The rate is"
@@ -288,14 +359,18 @@ function TermFields({
 function termsFrom(form: FormData) {
   const text = (name: string) => String(form.get(name) ?? '');
   // A figure that is not a number goes through as it is, and the server says so.
-  const lakh = (name: string) => parseLakh(text(name));
+  const currency = text('currency') || HOME;
+  const whole = (name: string) =>
+    currency === HOME ? parseRupees(text(name)) : parseAmount(text(name), currency);
+  const yearly = (name: string) => (currency === HOME ? parseLakh(text(name)) : whole(name));
   return {
     engagement: text('engagement') as Engagement,
-    fixedYearly: lakh('fixedYearly'),
-    variableYearly: lakh('variableYearly'),
-    joiningBonus: lakh('joiningBonus'),
+    currency,
+    fixedYearly: yearly('fixedYearly'),
+    variableYearly: yearly('variableYearly'),
+    joiningBonus: yearly('joiningBonus'),
     esopText: text('esopText'),
-    rate: parseRupees(text('rate')),
+    rate: whole('rate'),
     ratePeriod: (text('ratePeriod') || null) as RatePeriod | null,
     lengthMonths: text('lengthMonths') ? Number(text('lengthMonths')) : null,
     startDate: text('startDate') || null,
@@ -305,7 +380,7 @@ function termsFrom(form: FormData) {
 }
 
 type Typed = ReturnType<typeof termsFrom>;
-const NOTHING_POSTED: PostedTerms = { engagement: null, pay: null };
+const NOTHING_POSTED: PostedTerms = { engagement: null, currency: HOME, pay: null };
 
 /**
  * The hiring team records an offer, or changes the terms of the open one. Two steps: the terms,
@@ -717,12 +792,14 @@ function OutsideFields({
       };
       for (const [name, value] of Object.entries(typed)) if (isFigure(value)) values[name] = value;
     }
+    // A letter is read in rupees only.
+    const isRupees = !values.currency || values.currency === HOME;
     const isYearly = !values.engagement || values.engagement === 'full_time';
     const filled: LetterFact[] = [];
     let hasChanged = false;
     for (const fact of FILLS) {
       if (isKnown && (fact === 'company' || fact === 'role')) continue;
-      if (!isYearly && typeof facts[fact] === 'number') continue;
+      if (!(isYearly && isRupees) && typeof facts[fact] === 'number') continue;
       const was = values[fact] || null;
       if (was && was !== read.facts[fact]) continue;
       values[fact] = facts[fact] ?? null;

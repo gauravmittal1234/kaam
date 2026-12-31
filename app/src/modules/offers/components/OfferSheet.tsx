@@ -1,7 +1,7 @@
 import { Badge, Icon, Popover, type BadgeTone } from '@/components/ui';
 import { ENGAGEMENT_LABEL, monthsText } from '@/lib/engagement';
 import { writeDay } from '@/lib/india-time';
-import { formatRupees, shortRupees } from '@/lib/rupees';
+import { fullAmount, shortAmount } from '@/lib/rupees';
 import {
   breakdownOf,
   NOT_A_CONTRACT,
@@ -70,7 +70,7 @@ export function OfferSheet({
             <>
               <p className={own.small}>{total.label}, before tax</p>
               <p className={own.amount} data-testid="offer-total">
-                {shortRupees(total.amount)}
+                {shortAmount(total.amount, offer.currency)}
               </p>
             </>
           ) : (
@@ -103,7 +103,7 @@ export function OfferSheet({
             <span className={own.figure}>
               {line.text}
               {line.monthly !== null && line.yearly !== null ? (
-                <small>About {formatRupees(line.monthly)} a month</small>
+                <small>About {fullAmount(line.monthly, offer.currency)} a month</small>
               ) : null}
             </span>
           </li>

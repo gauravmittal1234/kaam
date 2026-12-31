@@ -64,7 +64,11 @@ export default async function ApplicationPage({
     candidateName: application.candidateName,
     openInterview: openInterviewText(interviews),
     startWith: role?.engagement ?? undefined,
-    posted: postedTerms({ engagement: role?.engagement ?? null, pay: role?.pay ?? null }),
+    posted: postedTerms({
+      engagement: role?.engagement ?? null,
+      pay: role?.pay ?? null,
+      places: role?.places,
+    }),
   };
   const hasLiveOffer = offers.some(({ status }) => status === 'open' || status === 'accepted');
   return (

@@ -4,6 +4,7 @@ import type { OfferTerms } from './types';
 
 const YEAR: OfferTerms = {
   engagement: 'full_time',
+  currency: 'INR',
   fixedYearly: 4_800_000,
   variableYearly: 600_000,
   joiningBonus: 200_000,
@@ -22,12 +23,12 @@ const MONTH: OfferTerms = {
   ratePeriod: 'month',
   lengthMonths: 3,
 };
-const NOTHING: PostedTerms = { engagement: null, pay: null };
+const NOTHING: PostedTerms = { engagement: null, currency: 'INR', pay: null };
 const pay = (
   low: number,
   high: number,
   interval: 'year' | 'month' | 'day' | 'project' = 'year',
-) => ({ engagement: null, pay: { low, high, interval } });
+) => ({ engagement: null, currency: 'INR', pay: { low, high, interval } });
 const keys = (...args: Parameters<typeof doubtsOf>) => doubtsOf(...args).map(({ key }) => key);
 
 describe('what is asked about once more before an offer goes', () => {
@@ -62,7 +63,7 @@ describe('what is asked about once more before an offer goes', () => {
   });
 
   it('asks when the kind of work is not the one posted', () => {
-    const posted = { engagement: 'full_time' as const, pay: null };
+    const posted = { engagement: 'full_time' as const, currency: 'INR', pay: null };
     expect(doubtsOf(MONTH, { posted })[0]).toMatchObject({
       text: 'The role was posted as full time. This offer is a contract.',
       meant: 'Yes, I mean to offer a contract',
@@ -87,6 +88,30 @@ describe('what is asked about once more before an offer goes', () => {
   it('reads a month posted for full-time work as a year, and nothing in another currency', () => {
     expect(postedForAYear(pay(50_000, 70_000, 'month'))).toEqual({ low: 600_000, high: 840_000 });
     const foreign = { min: 90_000, max: 120_000, currency: 'USD', interval: 'year' };
-    expect(postedTerms({ engagement: null, pay: foreign }).pay).toBeNull();
+    expect(postedTerms({ engagement: null, pay: foreign })).toEqual({
+      engagement: null,
+      currency: 'USD',
+      pay: { low: 90_000, high: 120_000, interval: 'year' },
+    });
+  });
+
+  it('never compares two currencies, and asks when they differ', () => {
+    const posted = postedTerms({
+      engagement: 'full_time',
+      pay: { min: 240_000, max: 300_000, currency: 'AED', interval: 'year' },
+    });
+    const small = { variableYearly: null, joiningBonus: null };
+    const dirhams = { ...YEAR, ...small, currency: 'AED' };
+    expect(keys({ ...dirhams, fixedYearly: 280_000 }, { posted })).toEqual([]);
+    expect(keys({ ...dirhams, fixedYearly: 400_000 }, { posted })).toEqual(['posted']);
+    expect(keys({ ...YEAR, ...small }, { posted })).toEqual(['currency']);
+    expect(keys({ ...dirhams, fixedYearly: 200_000 }, { posted: NOTHING, current: YEAR })).toEqual(
+      [],
+    );
+  });
+
+  it('starts in the currency of the place where no pay is posted', () => {
+    expect(postedTerms({ engagement: null, pay: null, places: ['Dubai'] }).currency).toBe('AED');
+    expect(postedTerms({ engagement: null, pay: null, places: ['Hosur'] }).currency).toBe('INR');
   });
 });

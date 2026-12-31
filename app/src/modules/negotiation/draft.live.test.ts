@@ -20,6 +20,7 @@ const OFFER: OwnOffer = {
   companyName: 'Tidewater Pay (fictional)',
   roleTitle: 'Senior Product Manager, Checkout',
   engagement: 'full_time',
+  currency: 'INR',
   fixedYearly: 4_800_000,
   variableYearly: 600_000,
   joiningBonus: null,

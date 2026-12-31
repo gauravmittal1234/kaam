@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { HOME, isCurrency } from '@/lib/currency';
 import { ENGAGEMENTS, MAX_CONTRACT_MONTHS } from '@/lib/engagement';
 import { errors } from '@/lib/errors';
 import { indiaDate, isDay } from '@/lib/india-time';
@@ -6,14 +7,14 @@ import { readInput, typedText } from '@/lib/typed-text';
 import { DOUBTS } from './doubts';
 import { ESOP_LIMIT, MAX_AMOUNT, NOTE_LIMIT, amountsProblem, teamOfferProblem } from './types';
 
-/** What people type about an offer, checked. Amounts are whole rupees. */
+/** What people type about an offer, checked. Amounts are whole units of its currency. */
 
 const amount = (what: string) =>
   z
-    .number({ message: `Enter ${what} in whole rupees.` })
-    .int(`Enter ${what} in whole rupees.`)
-    .min(0, `Enter ${what} in whole rupees.`)
-    .max(MAX_AMOUNT, `Check ${what}: it is over ₹100 crore.`)
+    .number({ message: `Enter ${what} as a whole number.` })
+    .int(`Enter ${what} as a whole number.`)
+    .min(0, `Enter ${what} as a whole number.`)
+    .max(MAX_AMOUNT, `Check ${what}: it is too much.`)
     .nullable();
 const day = (what: string) =>
   z
@@ -24,6 +25,7 @@ const day = (what: string) =>
 const NOT_READ = { message: 'Check the offer details and try again.' };
 const terms = {
   engagement: z.enum(ENGAGEMENTS, { message: 'Choose the kind of work.' }),
+  currency: z.string().refine(isCurrency, 'Choose the currency.').default(HOME),
   fixedYearly: amount('the fixed pay'),
   variableYearly: amount('the variable pay'),
   joiningBonus: amount('the joining bonus'),

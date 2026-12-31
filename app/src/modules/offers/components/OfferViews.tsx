@@ -4,7 +4,7 @@ import { JobCard } from '@/components/job-card';
 import { Badge, Icon, type BadgeTone } from '@/components/ui';
 import { ENGAGEMENT_LABEL, monthsText, type Engagement } from '@/lib/engagement';
 import { writeDay } from '@/lib/india-time';
-import { shortRupees } from '@/lib/rupees';
+import { shortAmount } from '@/lib/rupees';
 import type { CompanyLogos } from '@/modules/companies';
 import { breakdownOf, type Offer, type OwnOffer, type TeamOffer } from '../types';
 import { OfferForm, WithdrawOffer } from './OfferForms';
@@ -34,7 +34,7 @@ function stateOf(offer: Offer, side: 'hiring' | 'candidate'): { text: string; to
 /** The main figure in a line: "₹48 lakh fixed a year", "₹2,50,000 a month for 3 months". */
 export function offerLine(offer: Offer): string {
   if (offer.engagement === 'full_time') {
-    return `${shortRupees(offer.fixedYearly ?? 0)} fixed a year`;
+    return `${shortAmount(offer.fixedYearly ?? 0, offer.currency)} fixed a year`;
   }
   const rate = breakdownOf(offer).lines[0]?.text ?? '';
   return offer.lengthMonths ? `${rate}, ${monthsText(offer.lengthMonths)}` : rate;

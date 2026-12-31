@@ -10,16 +10,19 @@ import {
 import { saveReplyDraftAction } from '@/app/actions/outreach';
 import { ConfirmButton, Problem, useRun } from '@/components/forms';
 import { Button, Card, Field, Icon, Popover, TextAreaField } from '@/components/ui';
-import type { RatePeriod } from '@/lib/engagement';
-import { MOST_POSTED_PAY, payProblem, payReadBack, readPay } from '@/lib/pay-figures';
-import { formatRupees, lakhOf, moneyInWords, parseLakh, shortRupees } from '@/lib/rupees';
+import type { PostedPayPeriod, RatePeriod } from '@/lib/engagement';
+import { isInLakh, MOST_POSTED_PAY, payProblem, payReadBack, readPay } from '@/lib/pay-figures';
+import { HOME } from '@/lib/currency';
+import { fullAmount, lakhOf, moneyInWords, shortAmount } from '@/lib/rupees';
 import { COUNTER_LIMIT, REASONS_LIMIT, type OfferQuestion } from '../types';
 import { composeCounter, plainAsk, type PayFact } from '../words';
 import styles from './ask.module.css';
 
-/** What the bar and the message need. Whole rupees; no private figure is ever in here. */
+/** What the bar and the message need. Whole units; no private figure is ever in here. */
 export interface AskSetup {
   offerId: number;
+  /** What every figure here is in. */
+  currency: string;
   asksFor: 'year' | 'rate';
   ratePeriod: RatePeriod | null;
   /** The fixed pay or the rate on offer. */
@@ -73,8 +76,16 @@ export function AskProvider({ setup, children }: { setup: AskSetup; children: Re
         joining,
         setPay,
         setJoining,
-        wanted: more(readPay(period(setup), pay), setup.offered, MOST_POSTED_PAY[period(setup)]),
-        wantedJoining: more(parseLakh(joining), setup.offeredJoining, MOST_POSTED_PAY.year),
+        wanted: more(
+          readPay(period(setup), pay, setup.currency),
+          setup.offered,
+          most(setup, period(setup)),
+        ),
+        wantedJoining: more(
+          readPay('year', joining, setup.currency),
+          setup.offeredJoining,
+          most(setup, 'year'),
+        ),
       }}
     >
       {children}
@@ -82,6 +93,8 @@ export function AskProvider({ setup, children }: { setup: AskSetup; children: Re
   );
 }
 
+const most = ({ currency }: AskSetup, each: PostedPayPeriod) =>
+  currency === HOME ? MOST_POSTED_PAY[each] : 1_000_000_000;
 const period = ({ asksFor, ratePeriod }: AskSetup) =>
   asksFor === 'year' ? 'year' : (ratePeriod ?? 'month');
 
@@ -104,12 +117,15 @@ function scaleOf({ offered, postedRange, similarRange }: AskSetup) {
 /** Slide to the pay to ask for. The marks under it are what postings state. */
 export function AskBar() {
   const { setup, pay, setPay, joining, setJoining, wanted, wantedJoining } = useAsk();
-  const { offered, offeredJoining, postedRange, similarRange, asksFor } = setup;
+  const { offered, offeredJoining, postedRange, similarRange, asksFor, currency } = setup;
+  const say = (amount: number) => shortAmount(amount, currency);
+  const isRupees = currency === HOME;
   const { from, to, step } = scaleOf(setup);
   const at = (amount: number) =>
     Math.round(Math.min(1, Math.max(0, (amount - from) / (to - from))) * 10_000) / 100;
   const each = period(setup);
-  const typed = readPay(each, pay);
+  const inLakh = isInLakh(each, currency);
+  const typed = readPay(each, pay, currency);
   const isTooLow = pay.trim() !== '' && wanted === null;
   const shown = wanted ?? offered;
   const marks = [
@@ -118,8 +134,8 @@ export function AskBar() {
   ].filter((mark) => mark !== null);
   /** As the box beside the bar is typed: a year in lakh, a rate in rupees. */
   const write = (rupees: number) =>
-    each === 'year' ? lakhOf(rupees) : formatRupees(rupees).slice(1);
-  const unit = each === 'year' ? { before: '₹', after: 'lakh' } : { before: '₹' };
+    inLakh ? lakhOf(rupees) : rupees.toLocaleString(isRupees ? 'en-IN' : 'en-GB');
+  const unit = { before: isRupees ? '₹' : currency, ...(inLakh ? { after: 'lakh' } : {}) };
   return (
     <section className={styles.ask} aria-label="What you would ask for">
       <div className={styles.now}>
@@ -127,14 +143,14 @@ export function AskBar() {
         <p aria-live="polite">
           {wanted ? (
             <>
-              <b>{shortRupees(wanted)}</b>
+              <b>{say(wanted)}</b>
               <span className={styles.plus}>
-                +{shortRupees(wanted - offered)}
+                +{say(wanted - offered)}
                 {`, ${Math.max(1, Math.round(((wanted - offered) / offered) * 100))}%`}
               </span>
             </>
           ) : (
-            <span>As offered, {shortRupees(offered)}</span>
+            <span>As offered, {say(offered)}</span>
           )}
         </p>
       </div>
@@ -157,8 +173,8 @@ export function AskBar() {
           aria-label="Slide to your ask"
           aria-valuetext={
             wanted
-              ? moneyInWords({ min: wanted, max: wanted, interval: each })
-              : `As offered, ${shortRupees(offered)}`
+              ? moneyInWords({ min: wanted, max: wanted, currency, interval: each })
+              : `As offered, ${say(offered)}`
           }
           min={from}
           max={to}
@@ -188,7 +204,7 @@ export function AskBar() {
                     className={styles.range}
                   />
                 </svg>
-                <b>{moneyInWords({ min: low, max: high })}</b>
+                <b>{moneyInWords({ min: low, max: high, currency })}</b>
               </li>
             );
           })}
@@ -203,17 +219,17 @@ export function AskBar() {
           autoComplete="off"
           maxLength={16}
           placeholder={write(offered)}
-          hint={payReadBack(each, pay)}
+          hint={payReadBack(each, pay, currency)}
           value={pay}
           error={
             isTooLow
               ? Number.isNaN(typed)
-                ? each === 'year'
+                ? inLakh
                   ? 'Enter it in lakh, like 52 or 52.5'
-                  : 'Enter whole rupees, digits only'
+                  : 'Enter a whole number, digits only'
                 : (typed ?? 0) > offered
-                  ? payProblem(each, typed)
-                  : `More than ${shortRupees(offered)}, or leave it empty`
+                  ? payProblem(each, typed, currency)
+                  : `More than ${say(offered)}, or leave it empty`
               : null
           }
           onChange={(event) => setPay(event.target.value)}
@@ -222,17 +238,25 @@ export function AskBar() {
           <Field
             label="Joining bonus you want"
             name="askJoining"
-            before="₹"
-            after="lakh"
+            before={isRupees ? '₹' : currency}
+            after={isRupees ? 'lakh' : undefined}
             inputMode="decimal"
             autoComplete="off"
             maxLength={16}
-            placeholder={offeredJoining ? lakhOf(offeredJoining) : 'None'}
-            hint={wantedJoining === null ? 'In lakh, paid once' : formatRupees(wantedJoining)}
+            placeholder={
+              offeredJoining ? (isRupees ? lakhOf(offeredJoining) : write(offeredJoining)) : 'None'
+            }
+            hint={
+              wantedJoining === null
+                ? isRupees
+                  ? 'In lakh, paid once'
+                  : 'Paid once'
+                : fullAmount(wantedJoining, currency)
+            }
             value={joining}
             error={
               joining.trim() !== '' && wantedJoining === null
-                ? 'More than is offered, in lakh'
+                ? `More than is offered${isRupees ? ', in lakh' : ''}`
                 : null
             }
             onChange={(event) => setJoining(event.target.value)}

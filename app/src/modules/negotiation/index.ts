@@ -5,6 +5,7 @@
  */
 import { z } from 'zod';
 import { recordAudit } from '@/lib/audit';
+import { HOME } from '@/lib/currency';
 import { errors } from '@/lib/errors';
 import { getLogger } from '@/lib/logger';
 import { readInput, typedText } from '@/lib/typed-text';
@@ -98,7 +99,8 @@ export async function getOfferHelp(
   const posted = pay?.posted;
   const times = postedTimes(offer, pay);
   const scaled = (figure: number | null) => (figure === null ? null : figure * (times ?? 1));
-  const similar = pay?.range?.period === period ? pay.range : null;
+  const isRupees = offer.currency === HOME;
+  const similar = isRupees && pay?.range?.period === period ? pay.range : null;
   return {
     offer,
     pay,
@@ -108,11 +110,9 @@ export async function getOfferHelp(
         ? against(amount, scaled(posted.min), scaled(posted.max))
         : null,
     againstSimilar:
-      amount !== null && pay?.range?.period === period && pay.range
-        ? against(amount, pay.range.lowInr, pay.range.highInr)
-        : null,
+      amount !== null && similar ? against(amount, similar.lowInr, similar.highInr) : null,
     goal:
-      isFullTime && offer.fixedYearly !== null
+      isFullTime && isRupees && offer.fixedYearly !== null
         ? await compareWithOwnMinimum(userId, offer.fixedYearly)
         : null,
     postedRange:
@@ -133,10 +133,10 @@ export async function getOfferHelp(
 
 const ask = (what: string) =>
   z
-    .number({ message: `Enter ${what} in whole rupees.` })
-    .int(`Enter ${what} in whole rupees.`)
-    .positive(`Enter ${what} in whole rupees.`)
-    .max(1_000_000_000, `Check ${what}: it is over ₹100 crore.`)
+    .number({ message: `Enter ${what} as a whole number.` })
+    .int(`Enter ${what} as a whole number.`)
+    .positive(`Enter ${what} as a whole number.`)
+    .max(1_000_000_000, `Check ${what}: it is too much.`)
     .nullable();
 const askSchema = z.strictObject(
   {

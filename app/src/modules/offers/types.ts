@@ -1,33 +1,43 @@
+import { HOME } from '@/lib/currency';
 import { payProblem } from '@/lib/pay-figures';
 import { monthsText, type Engagement, type RatePeriod } from '@/lib/engagement';
-import { moneyInWords, shortRupees } from '@/lib/rupees';
+import { moneyInWords, shortAmount, shortRupees } from '@/lib/rupees';
 
-/** Shapes, limits and sums for offers. Whole rupees. Safe to import from client components. */
+/** Shapes, limits and sums for offers. Whole units of its currency. Safe to import from client components. */
 
 export type OfferSource = 'rolish' | 'outside';
 export type OfferStatus = 'open' | 'accepted' | 'declined' | 'withdrawn' | 'replaced';
 
-export const MAX_AMOUNT = 1_000_000_000;
+export const MAX_AMOUNT = 2_000_000_000;
 /** A part of a year's pay other than the fixed one: small sums are real, tiny ones are a slip. */
 const PART_LIMITS = { least: 1_000, most: 100_000_000 };
-export function partProblem(what: string, rupees: number | null): string | null {
+export function partProblem(what: string, rupees: number | null, currency = HOME): string | null {
   if (rupees === null || rupees === 0) return null;
+  if (currency !== HOME) {
+    return Number.isInteger(rupees) && rupees <= MAX_AMOUNT
+      ? null
+      : `Enter the ${what} in full, like 9,000.`;
+  }
   if (!Number.isInteger(rupees)) return `Enter the ${what} in lakh as a number, like 6 or 1.5.`;
   if (rupees >= PART_LIMITS.least && rupees <= PART_LIMITS.most) return null;
   return `Check the ${what}: ${shortRupees(rupees)} does not look right. Enter it in lakh: 6 means ₹6,00,000.`;
 }
 
+export const missingFixed = (currency: string) =>
+  `Enter the fixed pay for a year${currency === HOME ? ', in lakh' : ''}.`;
+
 /** What is wrong with the figures of an offer. The form and the server ask the same question. */
 export function amountsProblem(terms: OfferTerms): string | null {
+  const { currency } = terms;
   if (terms.engagement !== 'full_time') {
     if (!terms.rate || !terms.ratePeriod) return 'Enter the rate and what it is for.';
-    return payProblem(terms.ratePeriod, terms.rate);
+    return payProblem(terms.ratePeriod, terms.rate, currency);
   }
-  if (!terms.fixedYearly) return 'Enter the fixed pay for a year, in lakh.';
+  if (!terms.fixedYearly) return missingFixed(currency);
   return (
-    payProblem('year', terms.fixedYearly) ??
-    partProblem('variable pay', terms.variableYearly) ??
-    partProblem('joining bonus', terms.joiningBonus)
+    payProblem('year', terms.fixedYearly, currency) ??
+    partProblem('variable pay', terms.variableYearly, currency) ??
+    partProblem('joining bonus', terms.joiningBonus, currency)
   );
 }
 
@@ -37,15 +47,17 @@ export function amountsProblem(terms: OfferTerms): string | null {
  * candidate writes down about an offer from elsewhere.
  */
 export function sharesProblem(
-  terms: Pick<OfferTerms, 'fixedYearly' | 'variableYearly' | 'joiningBonus'>,
+  terms: Pick<OfferTerms, 'currency' | 'fixedYearly' | 'variableYearly' | 'joiningBonus'>,
 ): string | null {
-  const { fixedYearly: fixed, variableYearly: variable, joiningBonus: joining } = terms;
+  const { currency, fixedYearly: fixed, variableYearly: variable, joiningBonus: joining } = terms;
   if (!fixed) return null;
+  const say = (amount: number) => shortAmount(amount, currency);
+  const inLakh = (example: string) => (currency === HOME ? ` Enter it in lakh: ${example}.` : '');
   if (variable && variable > fixed * 2) {
-    return `Check the variable pay: ${shortRupees(variable)} is more than twice the fixed pay, ${shortRupees(fixed)}. Enter it in lakh: 6 means ₹6,00,000.`;
+    return `Check the variable pay: ${say(variable)} is more than twice the fixed pay, ${say(fixed)}.${inLakh('6 means ₹6,00,000')}`;
   }
   if (joining && joining > fixed) {
-    return `Check the joining bonus: ${shortRupees(joining)} is more than a whole year of fixed pay, ${shortRupees(fixed)}. Enter it in lakh: 2 means ₹2,00,000.`;
+    return `Check the joining bonus: ${say(joining)} is more than a whole year of fixed pay, ${say(fixed)}.${inLakh('2 means ₹2,00,000')}`;
   }
   return null;
 }
@@ -95,6 +107,7 @@ export function isSameOffer(
   return (
     [
       'engagement',
+      'currency',
       'fixedYearly',
       'variableYearly',
       'joiningBonus',
@@ -120,6 +133,8 @@ export const NOT_A_CONTRACT =
 /** What is on offer. Full-time terms are by the year; contract and project terms are a rate. */
 export interface OfferTerms {
   engagement: Engagement;
+  /** What every amount is in. Nothing is ever turned into another one. */
+  currency: string;
   fixedYearly: number | null;
   variableYearly: number | null;
   joiningBonus: number | null;
@@ -183,12 +198,13 @@ export function breakdownOf(terms: OfferTerms): Breakdown {
   if (terms.engagement !== 'full_time') return rateBreakdown(terms);
   const lines: BreakdownLine[] = [];
   const { fixedYearly: fixed, variableYearly: variable, joiningBonus: joining, esopText } = terms;
+  const say = (amount: number) => shortAmount(amount, terms.currency);
   if (fixed !== null) {
     lines.push({
       key: 'fixed',
       label: 'Fixed pay',
       certainty: 'fixed',
-      text: `${shortRupees(fixed)} a year`,
+      text: `${say(fixed)} a year`,
       yearly: fixed,
       monthly: Math.round(fixed / 12),
       meaning:
@@ -200,7 +216,7 @@ export function breakdownOf(terms: OfferTerms): Breakdown {
       key: 'variable',
       label: 'Variable pay',
       certainty: 'not_guaranteed',
-      text: `${shortRupees(variable)} a year`,
+      text: `${say(variable)} a year`,
       yearly: variable,
       monthly: null,
       meaning: 'Depends on targets. It can pay less than this, or nothing.',
@@ -211,7 +227,7 @@ export function breakdownOf(terms: OfferTerms): Breakdown {
       key: 'joining',
       label: 'Joining bonus',
       certainty: 'once',
-      text: shortRupees(joining),
+      text: say(joining),
       yearly: joining,
       monthly: null,
       meaning: 'Paid once. Ask whether you have to pay it back if you leave early.',
@@ -242,14 +258,20 @@ export function breakdownOf(terms: OfferTerms): Breakdown {
   };
 }
 
-function rateBreakdown({ rate, ratePeriod, lengthMonths, esopText }: OfferTerms): Breakdown {
+function rateBreakdown({
+  currency,
+  rate,
+  ratePeriod,
+  lengthMonths,
+  esopText,
+}: OfferTerms): Breakdown {
   if (rate === null || ratePeriod === null) return { lines: [], total: null };
   const lines: BreakdownLine[] = [
     {
       key: 'rate',
       label: ratePeriod === 'project' ? 'Project fee' : 'Rate',
       certainty: 'while_working',
-      text: moneyInWords({ min: rate, max: rate, interval: ratePeriod }),
+      text: moneyInWords({ min: rate, max: rate, currency, interval: ratePeriod }),
       yearly: null,
       monthly: ratePeriod === 'month' ? rate : null,
       meaning:

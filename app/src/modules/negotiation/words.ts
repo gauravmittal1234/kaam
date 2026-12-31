@@ -1,5 +1,6 @@
 import type { RatePeriod } from '@/lib/engagement';
-import { moneyInWords, shortRupees } from '@/lib/rupees';
+import { HOME } from '@/lib/currency';
+import { moneyInWords, shortAmount } from '@/lib/rupees';
 import type { OwnOffer } from '@/modules/offers';
 import type { PayView } from '@/modules/pay';
 import { postedTimes } from './compare';
@@ -37,12 +38,13 @@ export const CLOSING_TEXT = {
 const ratePeriodText = (period: RatePeriod | null) =>
   period === 'project' ? 'for the project' : `a ${period}`;
 
-export function asksText(offer: Pick<OwnOffer, 'ratePeriod'>, asks: Asks): string {
+export function asksText(offer: Pick<OwnOffer, 'ratePeriod' | 'currency'>, asks: Asks): string {
+  const say = (amount: number) => shortAmount(amount, offer.currency);
   const parts = [
-    asks.fixedYearly && `fixed pay of ${shortRupees(asks.fixedYearly)} a year`,
-    asks.joiningBonus && `a joining bonus of ${shortRupees(asks.joiningBonus)}`,
+    asks.fixedYearly && `fixed pay of ${say(asks.fixedYearly)} a year`,
+    asks.joiningBonus && `a joining bonus of ${say(asks.joiningBonus)}`,
     asks.rate &&
-      `a ${offer.ratePeriod === 'project' ? 'fee' : 'rate'} of ${shortRupees(asks.rate)} ${ratePeriodText(offer.ratePeriod)}`,
+      `a ${offer.ratePeriod === 'project' ? 'fee' : 'rate'} of ${say(asks.rate)} ${ratePeriodText(offer.ratePeriod)}`,
   ].filter(Boolean);
   return parts.join(' and ');
 }
@@ -59,7 +61,8 @@ export function evidenceFor(offer: OwnOffer, pay: PayView | null, asks: Asks) {
           top: pay.posted.max === null ? null : pay.posted.max * times,
         }
       : null;
-  const range = pay?.range?.period === period ? pay?.range : null;
+  // Similar roles are counted in rupees only.
+  const range = offer.currency === HOME && pay?.range?.period === period ? pay?.range : null;
   const similar = range
     ? {
         text: `${range.postingCount} open postings for similar roles at ${range.companyCount} companies state pay of ${moneyInWords({ min: range.lowInr, max: range.highInr, interval: range.period })}.`,
@@ -99,7 +102,7 @@ export function payFactsFor(offer: OwnOffer, pay: PayView | null): PayFact[] {
 
 /** The sentences that ask, in the plainest wording. Every word of the reasons is theirs. */
 export function plainAsk(
-  offer: Pick<OwnOffer, 'ratePeriod'>,
+  offer: Pick<OwnOffer, 'ratePeriod' | 'currency'>,
   asks: Asks,
   fact: string | null,
 ): string {

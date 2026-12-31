@@ -1,4 +1,4 @@
-import { date, integer, pgTable, smallint, timestamp, varchar } from 'drizzle-orm/pg-core';
+import { char, date, integer, pgTable, smallint, timestamp, varchar } from 'drizzle-orm/pg-core';
 import type { Engagement, RatePeriod } from '@/lib/engagement';
 import type { OfferSource, OfferStatus } from './types';
 
@@ -18,6 +18,8 @@ export const offers = pgTable('offers', {
   roleTitle: varchar('role_title', { length: 300 }).notNull(),
   status: varchar('status', { length: 10 }).$type<OfferStatus>().notNull().default('open'),
   engagement: varchar('engagement', { length: 10 }).$type<Engagement>().notNull(),
+  /** What the amounts below are in, whole units of it. */
+  currency: char('currency', { length: 3 }).notNull().default('INR'),
   fixedYearly: integer('fixed_yearly'),
   variableYearly: integer('variable_yearly'),
   joiningBonus: integer('joining_bonus'),

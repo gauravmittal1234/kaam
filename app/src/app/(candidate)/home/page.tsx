@@ -5,7 +5,7 @@ import { ButtonLink, Card, EmptyState, Stack } from '@/components/ui';
 import phone from '@/components/ui/phone.module.css';
 import { requirePageUser } from '@/lib/auth';
 import { indiaDate, writeMoment } from '@/lib/india-time';
-import { shortRupees } from '@/lib/rupees';
+import { shortAmount } from '@/lib/rupees';
 import { shownName } from '@/lib/shown-name';
 import { getCompanyLogos } from '@/modules/companies';
 import { getFunnelView } from '@/modules/funnel';
@@ -362,7 +362,7 @@ function figureOf(step: NextStep, offers: OwnOffer[]): string | null {
   const total = offer ? breakdownOf(offer).total : null;
   if (!offer || !total) return null;
   const what = offer.engagement === 'full_time' ? 'first year on paper' : total.label.toLowerCase();
-  return `${shortRupees(total.amount)}, ${what}`;
+  return `${shortAmount(total.amount, offer.currency)}, ${what}`;
 }
 
 function prepareMove(

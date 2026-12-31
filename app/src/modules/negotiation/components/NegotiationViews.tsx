@@ -72,6 +72,8 @@ export function CompareCard({ help }: { help: OfferHelp }) {
           <span>
             {goal ? (
               <Mark {...GOAL[goal]} />
+            ) : offer.currency !== 'INR' ? (
+              <small>Yours is in rupees, so it is not compared</small>
             ) : offer.engagement === 'full_time' ? (
               <Link href="/preferences#pay">Set one</Link>
             ) : (
@@ -91,6 +93,7 @@ export function askSetup(help: OfferHelp): AskSetup | null {
   if (offered === null) return null;
   return {
     offerId: offer.id,
+    currency: offer.currency,
     asksFor: offer.engagement === 'full_time' ? 'year' : 'rate',
     ratePeriod: offer.ratePeriod,
     offered,

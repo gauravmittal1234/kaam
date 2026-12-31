@@ -1,7 +1,9 @@
 import type { Engagement, PostedPayPeriod, RatePeriod } from '@/lib/engagement';
+import { currencyName, HOME, isCurrency } from '@/lib/currency';
 import { ENGAGEMENT_LABEL } from '@/lib/engagement';
 import { outsidePosted, PER_PERIOD } from '@/lib/pay-figures';
-import { moneyInWords, shortRupees } from '@/lib/rupees';
+import { moneyInWords, shortAmount } from '@/lib/rupees';
+import { currencyAt } from '@/modules/roles/role-place';
 import type { OfferTerms } from './types';
 
 /**
@@ -12,6 +14,7 @@ import type { OfferTerms } from './types';
  */
 export const DOUBTS = [
   'kind',
+  'currency',
   'posted',
   'unusual',
   'variable',
@@ -31,11 +34,13 @@ export interface Doubt {
 /** What the role itself says. Null for whatever the posting does not say. */
 export interface PostedTerms {
   engagement: Engagement | null;
+  /** What its pay is in, or is usually in at its place: what an offer for it starts with. */
+  currency: string;
   pay: { low: number | null; high: number | null; interval: PostedPayPeriod } | null;
 }
 
 const INTERVALS: readonly string[] = ['year', 'month', 'day', 'project'];
-/** A posting's pay as it can be compared here: rupees, for a period an offer can have. */
+/** A posting's pay as it can be compared here: for a period an offer can have. */
 export function postedTerms(role: {
   engagement: Engagement | null;
   pay: {
@@ -44,15 +49,19 @@ export function postedTerms(role: {
     currency: string | null;
     interval: string | null;
   } | null;
+  /** As written on the role. */
+  places?: string[];
 }): PostedTerms {
   const { engagement, pay } = role;
+  const isStated = pay !== null && pay.currency !== null && isCurrency(pay.currency);
   const isComparable =
     pay !== null &&
-    pay.currency === 'INR' &&
+    isStated &&
     (pay.min !== null || pay.max !== null) &&
     INTERVALS.includes(pay.interval ?? '');
   return {
     engagement,
+    currency: (isStated ? pay.currency : null) ?? currencyAt(role.places?.[0] ?? ''),
     pay: isComparable
       ? { low: pay.min, high: pay.max, interval: pay.interval as PostedPayPeriod }
       : null,
@@ -60,7 +69,7 @@ export function postedTerms(role: {
 }
 
 /** The posted pay for a year of full-time work, also where it was posted by the month. */
-export function postedForAYear({ engagement, pay }: PostedTerms) {
+export function postedForAYear({ engagement, pay }: Pick<PostedTerms, 'engagement' | 'pay'>) {
   if (!pay) return null;
   if (pay.interval === 'year') return { low: pay.low, high: pay.high };
   if (pay.interval !== 'month' || (engagement !== null && engagement !== 'full_time')) return null;
@@ -96,27 +105,46 @@ export function doubtsOf(
     });
   }
 
+  if (posted.pay && posted.currency !== terms.currency) {
+    doubts.push({
+      key: 'currency',
+      text: `The pay on the role is in ${currencyName(posted.currency)}. This offer is in ${currencyName(terms.currency)}.`,
+      meant: `Yes, I mean to offer it in ${currencyName(terms.currency)}`,
+    });
+  }
+
   const period = isFullTime ? 'year' : (terms.ratePeriod ?? 'month');
   const main = isFullTime ? terms.fixedYearly : terms.rate;
+  const { currency } = terms;
+  const say = (amount: number) => shortAmount(amount, currency);
+  // Two currencies are never compared: no rate is known here.
+  const comparable = posted.currency === currency ? posted : { ...posted, pay: null };
   const pay = isFullTime
-    ? postedForAYear(posted)
-    : posted.pay?.interval === period
-      ? posted.pay
+    ? postedForAYear(comparable)
+    : comparable.pay?.interval === period
+      ? comparable.pay
       : null;
   const side = outsidePosted(main, pay);
   const what = isFullTime ? 'fixed pay' : period === 'project' ? 'fee' : 'rate';
-  const range = pay ? moneyInWords({ min: pay.low, max: pay.high, interval: period }) : '';
+  const range = pay
+    ? moneyInWords({ min: pay.low, max: pay.high, currency, interval: period })
+    : '';
   if (side) {
     doubts.push({
       key: 'posted',
-      text: `The ${what}, ${shortRupees(main ?? 0)}, is ${side} than the ${range} on the role.`,
+      text: `The ${what}, ${say(main ?? 0)}, is ${side} than the ${range} on the role.`,
       meant: `Yes, I mean to offer ${side} than we posted`,
     });
-  } else if (!pay && main && (main < USUAL[period].least || main > USUAL[period].most)) {
+  } else if (
+    currency === HOME &&
+    !pay &&
+    main &&
+    (main < USUAL[period].least || main > USUAL[period].most)
+  ) {
     doubts.push({
       key: 'unusual',
-      text: `${shortRupees(main)} ${PER_PERIOD[period]} is unusually ${main > USUAL[period].most ? 'high' : 'low'}.`,
-      meant: `Yes, I mean ${shortRupees(main)} ${PER_PERIOD[period]}`,
+      text: `${say(main)} ${PER_PERIOD[period]} is unusually ${main > USUAL[period].most ? 'high' : 'low'}.`,
+      meant: `Yes, I mean ${say(main)} ${PER_PERIOD[period]}`,
     });
   }
 
@@ -129,15 +157,15 @@ export function doubtsOf(
       if (!amount || amount * 2 <= fixed) continue;
       doubts.push({
         key,
-        text: `The ${name}, ${shortRupees(amount)}, is more than half of the fixed pay, ${shortRupees(fixed)}.`,
-        meant: `Yes, I mean a ${name} of ${shortRupees(amount)}`.replace('a variable', 'variable'),
+        text: `The ${name}, ${say(amount)}, is more than half of the fixed pay, ${say(fixed)}.`,
+        meant: `Yes, I mean a ${name} of ${say(amount)}`.replace('a variable', 'variable'),
       });
     }
     // Fixed pay already over the top was asked about: the sum says nothing new.
     if (side !== 'more' && outsidePosted(total(terms), pay) === 'more') {
       doubts.push({
         key: 'total',
-        text: `With everything in it the first year comes to ${shortRupees(total(terms))}. The role says ${range}.`,
+        text: `With everything in it the first year comes to ${say(total(terms))}. The role says ${range}.`,
         meant: 'Yes, I mean the whole offer to be above what we posted',
       });
     }
@@ -146,6 +174,7 @@ export function doubtsOf(
   const isSameKind =
     current !== null &&
     current.engagement === terms.engagement &&
+    current.currency === currency &&
     current.ratePeriod === terms.ratePeriod;
   if (current && isSameKind) {
     const before = isFullTime ? total(current) : (current.rate ?? 0);
@@ -156,9 +185,9 @@ export function doubtsOf(
         after < before ? [before, after] : [current.fixedYearly ?? 0, terms.fixedYearly ?? 0];
       doubts.push({
         key: 'lower',
-        text: `This is less than the offer they have now: ${shortRupees(to)} ${
+        text: `This is less than the offer they have now: ${say(to)} ${
           isFullTime ? (after < before ? 'in the first year' : 'fixed') : PER_PERIOD[period]
-        }, where it was ${shortRupees(from)}.`,
+        }, where it was ${say(from)}.`,
         meant: 'Yes, I mean to offer less than before',
       });
     }

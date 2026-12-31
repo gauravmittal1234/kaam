@@ -69,6 +69,20 @@ const make = async (input: object = {}, options: object = {}) =>
   ).offerId;
 
 describe('making an offer', () => {
+  it('is in the currency it is made in, for both sides', async () => {
+    const id = await make(
+      { currency: 'AED', fixedYearly: 280_000, variableYearly: null, joiningBonus: 9_000 },
+      { choices: { meant: ['currency'] } },
+    );
+    expect(await getOwnOffer(world.asha, id, now)).toMatchObject({
+      currency: 'AED',
+      fixedYearly: 280_000,
+    });
+    await expect(make({ currency: 'dirham' }, { replaces: id })).rejects.toMatchObject({
+      code: 'validation',
+    });
+  });
+
   it('gives the candidate the terms, and moves both stages to Offer', async () => {
     const id = await make();
     expect(await getOwnOffer(world.asha, id, now)).toMatchObject({
@@ -107,11 +121,11 @@ describe('making an offer', () => {
   it.each([
     [{ fixedYearly: null }, /fixed pay/i],
     [{ fixedYearly: 0 }, /fixed pay/i],
-    [{ fixedYearly: 4800000.5 }, /whole rupees/i],
-    [{ variableYearly: -1 }, /whole rupees/i],
+    [{ fixedYearly: 4800000.5 }, /whole number/i],
+    [{ variableYearly: -1 }, /whole number/i],
     // 48 typed as rupees once went out as a real offer of ₹48 a year.
     [{ fixedYearly: 48 }, /less than ₹1 lakh a year.*in lakh/i],
-    [{ fixedYearly: 480_000_000_000 }, /₹100 crore/i],
+    [{ fixedYearly: 480_000_000_000 }, /too much/i],
     [{ fixedYearly: 480_000_000 }, /more than ₹10 crore/i],
     [{ variableYearly: 6 }, /variable pay.*in lakh/i],
     [{ joiningBonus: 2 }, /joining bonus.*in lakh/i],
