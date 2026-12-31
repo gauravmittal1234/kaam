@@ -17,7 +17,7 @@ import { getDb, type DbOrTx } from '@/lib/db';
 import { applications, companies, pitches, roles, users } from '@/lib/db/schema';
 import { CLOSED_STAGES, COMPANY_MAY_ACT } from '@/modules/hiring';
 import { interviews, interviewSlots } from './schema';
-import type { OwnInterview, TeamInterview } from './types';
+import type { InterviewOutcome, OwnInterview, TeamInterview } from './types';
 
 /**
  * Database access for interviews. A read for the hiring side is always for one company
@@ -183,6 +183,29 @@ export async function loadSlot(
   return row ?? null;
 }
 
+/** What they say of one of their own that is over. Null when there is none such. */
+export async function saveOutcome(
+  userId: number,
+  id: number,
+  outcome: InterviewOutcome,
+  now: Date,
+): Promise<{ pitchId: number | null } | null> {
+  const [row] = await getDb()
+    .update(interviews)
+    .set({ outcome, outcomeAt: now, updatedAt: now })
+    .where(
+      and(
+        eq(interviews.id, id),
+        eq(interviews.candidateUserId, userId),
+        eq(interviews.status, 'booked'),
+        isNull(interviews.deletedAt),
+        lte(interviews.endsAt, now),
+      ),
+    )
+    .returning({ pitchId: interviews.pitchId });
+  return row ?? null;
+}
+
 /** The names on one of the candidate's own pitches. Null for anyone else's. */
 export async function loadOwnPitch(tx: DbOrTx, userId: number, pitchId: number) {
   const [row] = await tx
@@ -288,6 +311,8 @@ export async function loadOwn(
       companyId: interview.companyId,
       pitchId: interview.pitchId,
       isOnHold: !mayAct,
+      outcome: interview.outcome,
+      outcomeAt: interview.outcomeAt,
     };
     // Any of these can hold a link, so none of them is given out while the company is on hold.
     return mayAct ? own : { ...own, place: '', attendees: '', note: '' };

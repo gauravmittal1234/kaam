@@ -12,9 +12,13 @@ import {
   proposeInterview,
   proposeNewTimes,
   removeOutsideInterview,
+  sayHowItWent,
   updateDetails,
   updateOutsideInterview,
 } from '@/modules/interviews';
+import { OUTCOMES } from '@/modules/interviews/types';
+import { setStage } from '@/modules/outreach';
+import { clearReminder } from '@/modules/reminders';
 import { asCandidate, type ActionResult } from './as-candidate';
 import { asVerifiedHiring } from './as-hiring';
 
@@ -137,6 +141,25 @@ export async function removeOutsideInterviewAction(interviewId: unknown): Promis
   return asCandidate('interviews.remove_failed', async (user) => {
     await removeOutsideInterview(user.id, idOf(interviewId));
     refreshOwn();
+    return {};
+  });
+}
+
+/** How it went. "Not a fit" also ends the application it belongs to; the company is not told. */
+export async function sayHowItWentAction(
+  interviewId: unknown,
+  outcome: unknown,
+): Promise<ActionResult> {
+  return asCandidate('interviews.outcome_failed', async (user) => {
+    const said = z.enum(OUTCOMES).safeParse(outcome);
+    if (!said.success) throw errors.validation('Choose one of the three answers.');
+    const { pitchId } = await sayHowItWent(user.id, idOf(interviewId), said.data);
+    if (pitchId !== null && said.data === 'not_a_fit') {
+      await setStage(user.id, pitchId, 'not_a_fit');
+      await clearReminder(user.id, pitchId);
+    }
+    refreshOwn();
+    revalidatePath('/home');
     return {};
   });
 }

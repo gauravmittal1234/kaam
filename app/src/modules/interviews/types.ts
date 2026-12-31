@@ -11,6 +11,15 @@ export const FORMAT_LABEL: Record<InterviewFormat, string> = {
 export type InterviewStatus = 'proposed' | 'change_asked' | 'booked' | 'cancelled';
 export type InterviewSource = 'rolish' | 'outside';
 
+/** What the candidate says of an interview that is over. */
+export const OUTCOMES = ['moved_on', 'waiting', 'not_a_fit'] as const;
+export type InterviewOutcome = (typeof OUTCOMES)[number];
+export const OUTCOME_LABEL: Record<InterviewOutcome, string> = {
+  moved_on: 'Moved on',
+  waiting: 'Waiting',
+  not_a_fit: 'Not a fit',
+};
+
 export const DURATIONS = [15, 30, 45, 60, 90, 120, 180] as const;
 export const durationText = (minutes: number): string =>
   minutes < 60
@@ -88,6 +97,9 @@ export interface OwnInterview extends Interview {
   pitchId: number | null;
   /** Rolish has not finished reviewing the company: nothing can be accepted and no link is given. */
   isOnHold: boolean;
+  /** What they said of it once it was over, and when. */
+  outcome?: InterviewOutcome | null;
+  outcomeAt?: Date | null;
 }
 export interface TeamInterview extends Interview {
   candidateName: string;

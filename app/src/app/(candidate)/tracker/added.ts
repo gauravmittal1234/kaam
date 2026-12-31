@@ -68,7 +68,7 @@ export function groupAdded({
   for (const row of rows.values()) {
     const mine = new Set([
       ...row.offerIds.map((id) => `offer-${id}`),
-      ...row.interviewIds.flatMap((id) => [`interview-${id}`, `times-${id}`]),
+      ...row.interviewIds.flatMap((id) => [`interview-${id}`, `times-${id}`, `went-${id}`]),
     ]);
     row.step = steps.find((step) => mine.has(step.key)) ?? null;
   }
