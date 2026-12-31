@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { findInHiringAction } from '@/app/actions/hiring';
+import { UnsavedOwner } from '@/components/forms/unsaved';
 import { isUpgradeClosed } from '@/lib/auth';
 import { getConfig } from '@/lib/config';
 import { getTour, hiringFactsOf, listTips, tourHref } from '@/modules/guide';
@@ -109,7 +110,9 @@ export async function HiringFrame({ children }: { children: ReactNode }) {
       />
       {upgrade && !isClosed ? <UpgradeBar {...upgrade} place="under" /> : null}
       <TourHost tour={tour} tips={tips}>
-        <Shell tabs>{children}</Shell>
+        <Shell tabs>
+          <UnsavedOwner id={user.id}>{children}</UnsavedOwner>
+        </Shell>
       </TourHost>
     </>
   );

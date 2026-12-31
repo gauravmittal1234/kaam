@@ -11,6 +11,8 @@ import {
   withdrawInvitationAction,
 } from '@/app/actions/people';
 import { ConfirmButton, Problem, reach, useRun } from '@/components/forms';
+import { useKeptText } from '@/components/forms/unsaved';
+import { BackAgain } from '@/components/forms/UnsavedNote';
 import { Button, Composer, Dialog, Icon, TextAreaField, useToast } from '@/components/ui';
 import { shownName } from '@/lib/shown-name';
 import { INVITES_PER_DAY, MESSAGE_LIMIT, NOTE_LIMIT, NOTE_SHORTEST } from '../types';
@@ -175,7 +177,7 @@ export function InvitationReply({
   side: 'hiring' | 'candidate';
   otherName: string;
 }) {
-  const [text, setText] = useState('');
+  const { text, setText, clear, backFrom } = useKeptText(`invitation-message:${invitationId}`);
   const { pending, error, run, setError } = useRun();
   const send = side === 'hiring' ? sendTeamMessageAction : sendInvitedMessageAction;
   return (
@@ -183,9 +185,11 @@ export function InvitationReply({
       label={`Write to ${otherName}`}
       testId="invitation-reply"
       note={
-        side === 'hiring'
-          ? 'Your team sees this conversation too.'
-          : `The hiring team at ${otherName} reads it.`
+        <BackAgain when={backFrom} onDrop={clear}>
+          {side === 'hiring'
+            ? 'Your team sees this conversation too.'
+            : `The hiring team at ${otherName} reads it.`}
+        </BackAgain>
       }
       value={text}
       onChange={(typed) => {
@@ -195,12 +199,7 @@ export function InvitationReply({
       limit={MESSAGE_LIMIT}
       isBusy={pending}
       error={error}
-      onSend={() =>
-        run(
-          () => send(invitationId, text),
-          () => setText(''),
-        )
-      }
+      onSend={() => run(() => send(invitationId, text), clear)}
     />
   );
 }
