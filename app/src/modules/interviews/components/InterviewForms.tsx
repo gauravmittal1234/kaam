@@ -367,7 +367,7 @@ function StartFields({ startsAt = '', zone: read }: { startsAt?: string; zone?: 
   const [zone, setZone] = useState(read ?? HOME_ZONE);
   const home = zone === HOME_ZONE ? null : toIndiaClock(typed, zone);
   return (
-    <div className={styles.pair}>
+    <div className={`${styles.pair} ${styles.when}`}>
       <Field
         label="Starts"
         name="startsAt"

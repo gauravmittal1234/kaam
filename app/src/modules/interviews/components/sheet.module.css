@@ -9,6 +9,10 @@
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 12px;
 }
+.when {
+  /* A day with a time needs more room than the name of a country. */
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+}
 .paste {
   padding: 14px 16px 16px;
   border-radius: var(--r-lg);
@@ -67,7 +71,8 @@
   color: var(--ind-press);
 }
 @media (max-width: 420px) {
-  .pair {
+  .pair,
+  .when {
     grid-template-columns: minmax(0, 1fr);
   }
 }
