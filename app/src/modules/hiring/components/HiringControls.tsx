@@ -449,6 +449,20 @@ export function MoveButton({
 }) {
   const { pending, error, run } = useRun();
   const move = useMove(applicationId);
+  // The end of the way, for both: read what they are told before they are told it.
+  if (to === 'hired') {
+    return (
+      <ConfirmButton
+        label={label}
+        variant="primary"
+        size="md"
+        title="Mark them as hired?"
+        question={`${told(to)} Any interview still to come is cancelled.`}
+        confirmLabel="Mark as hired"
+        action={() => move(to)}
+      />
+    );
+  }
   return (
     <>
       <Button variant="primary" block busy={pending} onClick={() => run(() => move(to))}>
