@@ -185,6 +185,8 @@ test('a candidate sees ranked matches with reasons, filters, saves, dismisses wi
     await sheet.getByRole('button', { name: /^Show 2/ }).click();
   } else {
     // One choice in a panel of its own applies at the press.
+    // Without the short slide: a click tried again while it moves would scroll the page.
+    await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.getByRole('button', { name: /^Sort/ }).click();
     await page.getByRole('dialog', { name: 'Sort by' }).getByText('Newest').click();
   }

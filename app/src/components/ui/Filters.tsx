@@ -382,7 +382,7 @@ export function FilterRow({
     >
       <div ref={line} className={styles.pills}>
         {parts
-          .filter((part) => !part.isTucked)
+          .filter((part) => !part.isTucked || countSet(part.groups, filtering.picked) > 0)
           .map((part) => (
             <Pill key={part.name} part={part} filtering={filtering} />
           ))}

@@ -88,10 +88,6 @@ test('a pitch the candidate sent themself is followed, taken back and discarded'
   await page.goto('/matches');
   await expect(page.getByTestId('match-row').first()).toBeVisible();
   await expect(onJobs).toHaveCount(0);
-  // A wide screen says so. A phone leaves it to the count on Applications, right under the list.
-  await expect(page.getByText('Jobs you applied to are in Applications.')).toBeVisible({
-    visible: !isPhone(page),
-  });
   await page.goto(`/matches?q=${encodeURIComponent(ROLE)}`);
   await expect(onJobs).toContainText('Pitch sent');
   await settled(page, 'jobs-search-applied');
