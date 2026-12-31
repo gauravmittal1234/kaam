@@ -5,7 +5,7 @@ import {
   type Engagement,
   type PostedPayPeriod,
 } from '@/lib/engagement';
-import { HOME, isCurrency } from '@/lib/currency';
+import { HOME_CURRENCY, isCurrency } from '@/lib/currencies';
 import { isInLakh, payProblem } from '@/lib/pay-figures';
 import { lakhOf } from '@/lib/rupees';
 import { currencyAt, MAX_ROLE_PLACES, readRolePlace } from '@/modules/roles/role-place';
@@ -47,7 +47,7 @@ const textOf = (value: number | null | undefined) => (value == null ? '' : Strin
 
 /** Everything as it is typed, so that nothing is lost when the server says no. */
 export function startFrom(initial: RoleFormValues | undefined) {
-  const payCurrency = initial?.payCurrency ?? HOME;
+  const payCurrency = initial?.payCurrency ?? HOME_CURRENCY;
   const inLakh = !initial || isInLakh(initial.payPeriod, payCurrency);
   const pay = [initial?.payMinInr ?? null, initial?.payMaxInr ?? null] as const;
   return {
@@ -107,7 +107,7 @@ export function readTypedRole(value: unknown): TypedRole | null {
     questions: [],
     mayBeListed: true,
     morePlaces: [],
-    payCurrency: HOME,
+    payCurrency: HOME_CURRENCY,
     isCurrencyChosen: false,
     ...value,
   };

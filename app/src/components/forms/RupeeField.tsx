@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { Field, type FieldProps } from '@/components/ui';
-import { HOME } from '@/lib/currency';
+import { HOME_CURRENCY } from '@/lib/currencies';
 import type { PostedPayPeriod } from '@/lib/engagement';
 import { payProblem, PER_PERIOD, rupeesInFull } from '@/lib/pay-figures';
 import { fullAmount, parseAmount, parseRupees } from '@/lib/rupees';
@@ -13,8 +13,8 @@ import { fullAmount, parseAmount, parseRupees } from '@/lib/rupees';
  * lakh is a unit of rupees only.
  */
 export function RupeeField({
-  currency = HOME,
-  hint = currency === HOME ? 'In rupees, for example 2,50,000' : `In ${currency}, in full`,
+  currency = HOME_CURRENCY,
+  hint = currency === HOME_CURRENCY ? 'In rupees, for example 2,50,000' : `In ${currency}, in full`,
   defaultValue,
   period,
   check,
@@ -30,7 +30,7 @@ export function RupeeField({
   const [typed, setTyped] = useState(String(defaultValue ?? ''));
   const [isLeft, setLeft] = useState(false);
   const read = (text: string) =>
-    currency === HOME ? parseRupees(text) : parseAmount(text, currency);
+    currency === HOME_CURRENCY ? parseRupees(text) : parseAmount(text, currency);
   const amount = read(typed);
   const problem = check
     ? check(amount)
@@ -38,13 +38,13 @@ export function RupeeField({
       ? null
       : payProblem(period, amount, currency);
   const inFull = (sum: number) =>
-    period !== 'once' && currency === HOME
+    period !== 'once' && currency === HOME_CURRENCY
       ? rupeesInFull(sum, period)
       : `${fullAmount(sum, currency)}${period === 'once' ? ', once' : ` ${PER_PERIOD[period]}`}.`;
   return (
     <Field
       {...rest}
-      before={currency === HOME ? '₹' : currency}
+      before={currency === HOME_CURRENCY ? '₹' : currency}
       inputMode="numeric"
       autoComplete="off"
       maxLength={16}

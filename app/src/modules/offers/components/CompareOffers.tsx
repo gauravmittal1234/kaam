@@ -1,10 +1,9 @@
 import Link from 'next/link';
 import { ButtonLink, Card, CardHeader, CompanyMark } from '@/components/ui';
 import { writeDay } from '@/lib/india-time';
-import { fullAmount, shortAmount } from '@/lib/rupees';
 import { shownName } from '@/lib/shown-name';
 import type { CompanyLogos } from '@/modules/companies';
-import { breakdownOf, type OwnOffer } from '../types';
+import { breakdownOf, offerMoney, offerMonthly, type OwnOffer } from '../types';
 import styles from './compare.module.css';
 
 /** Which of them can stand side by side: open, and for a year of work. */
@@ -30,13 +29,14 @@ export function CompareOffers({
   const isOneCurrency = open.every((offer) => offer.currency === open[0]?.currency);
   const most = Math.max(...totals);
   const text = (offer: OwnOffer, amount: number | null) =>
-    amount ? shortAmount(amount, offer.currency) : 'None';
+    amount ? offerMoney(offer, amount) : 'None';
   const rows: { name: string; cell: (offer: OwnOffer) => string }[] = [
     { name: 'Role', cell: (offer) => offer.roleTitle },
     { name: 'Fixed, a year', cell: (offer) => text(offer, offer.fixedYearly) },
     {
       name: 'Fixed, a month',
-      cell: (offer) => fullAmount((offer.fixedYearly ?? 0) / 12, offer.currency),
+      cell: (offer) =>
+        offer.fixedYearly ? offerMonthly(offer, Math.round(offer.fixedYearly / 12)) : 'None',
     },
     { name: 'Variable, not guaranteed', cell: (offer) => text(offer, offer.variableYearly) },
     { name: 'Joining, once', cell: (offer) => text(offer, offer.joiningBonus) },
@@ -71,7 +71,7 @@ export function CompareOffers({
                     logo={logos?.get(offer.companyId ?? 0)}
                   />
                   <Link href={`/offers/${offer.id}`}>{shownName(offer.companyName)}</Link>
-                  <b>{shortAmount(totals[index] ?? 0, offer.currency)}</b>
+                  <b>{offerMoney(offer, totals[index] ?? 0)}</b>
                   {isOneCurrency ? (
                     <svg aria-hidden="true" width="100%" height="8">
                       <rect width="100%" height="8" rx="4" className={styles.track} />

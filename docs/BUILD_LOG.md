@@ -1203,3 +1203,10 @@ maestro -p web test --headless --screen-size 1440x900 -e APP=http://localhost:31
 - On the server, `JOB_SOURCES=successfactors`, then `successfactors,oracle`. Before: 40 employers, about 7,100 open jobs. After the first morning round and SuccessFactors: 102 employers, 14,928 open jobs, 3,814 in India or remote. Four SuccessFactors employers gave 1,581 of those. Memory stayed above 850 MB, and no board stopped us.
 - **Web resumes:** older jobs in a short list, one question for a resume with no figure, a warning before a page with only a name (decisions 977 to 982). An independent reader gave pages with content 8.5 to 9 and said they may go live.
 - Side panel: package, pictures and texts for the store are ready. The founder sends them in; no tool here can open the store's developer page.
+
+### Later the same day: applying on Naukri
+
+- **Correction: the large employers were switched off again.** We had switched them on before reading the terms of their websites. Several forbid copying, one refused us, and some could not be read. `JOB_SOURCES` now names no such source, and their stored jobs are closed (decisions 983 to 987). Open after that: 13,330 jobs, about 2,220 in India or remote.
+- **Released (`14707d9c`):** applying on Naukri from the person's own Chrome, after they approve each job. Rolish puts the resume for that job on their Naukri profile first, and their usual one back after it (decisions 956 to 976). Tested on copies of Naukri's pages only. **Nobody has tried it on the real site.** The steps are in `extension/MANUAL_TEST.md`.
+- Also in it: words typed for one candidate never show for another, a page for a link to a closed job, and more ways of asking for money are a warning in the job check.
+- Checks: 6,598 unit tests passed before the last three fixes, and 1,168 around those fixes after them. Two browser tests ran out of time on a busy computer and passed when run again.

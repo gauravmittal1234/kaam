@@ -44,11 +44,13 @@ export function DetailFields({
   initial,
   withLength = true,
   noteLabel,
+  lengths = DURATIONS,
   onLength,
 }: {
   initial: InterviewFormValues;
   withLength?: boolean;
   noteLabel: string;
+  lengths?: readonly number[];
   onLength?: (minutes: number) => void;
 }) {
   const [format, setFormat] = useState(initial.format);
@@ -70,7 +72,7 @@ export function DetailFields({
             defaultValue={initial.durationMinutes}
             onChange={(event) => onLength?.(Number(event.target.value))}
           >
-            {DURATIONS.map((minutes) => (
+            {lengths.map((minutes) => (
               <option key={minutes} value={minutes}>
                 {durationText(minutes)}
               </option>

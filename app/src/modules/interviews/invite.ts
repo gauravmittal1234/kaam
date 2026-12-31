@@ -1,5 +1,6 @@
 import { fromIndiaClock, isDay } from '@/lib/india-time';
-import { DURATIONS, type InterviewFormat } from './types';
+import { HOME_ZONE, zoneAfter } from '@/lib/time-zones';
+import { OUTSIDE_DURATIONS, type InterviewFormat } from './types';
 
 /**
  * What can be read, for certain, out of an interview invitation somebody pastes: the day, the
@@ -7,8 +8,10 @@ import { DURATIONS, type InterviewFormat } from './types';
  * what is not plainly there is left out.
  */
 export interface InviteFacts {
-  /** "2026-12-28T10:30", the clock in India. */
+  /** "2026-12-28T10:30", the clock in India, or in `zone`. */
   startsAt?: string;
+  /** One of `ZONE_NAMES`, when the text names another place's clock. */
+  zone?: string;
   durationMinutes?: number;
   format?: InterviewFormat;
   place?: string;
@@ -100,10 +103,18 @@ export function readInvite(typed: string, today: string): InviteFacts {
   const times = timesIn(text);
   if (day && times[0]) {
     const startsAt = `${day}T${two(Math.floor(times[0].minutes / 60))}:${two(times[0].minutes % 60)}`;
-    if (fromIndiaClock(startsAt)) facts.startsAt = startsAt;
+    // "10 am to 11 am EST": the zone stands after the last of them.
+    const [first, second] = times;
+    const isSpan = second !== undefined && second.start - first.end < 8;
+    const zone = zoneAfter(text.slice((isSpan ? second : first).end));
+    if (zone !== null && fromIndiaClock(startsAt)) {
+      facts.startsAt = startsAt;
+      if (zone && zone !== HOME_ZONE) facts.zone = zone;
+    }
   }
   const length = lengthIn(text, times);
-  if (length && (DURATIONS as readonly number[]).includes(length)) facts.durationMinutes = length;
+  if (length && (OUTSIDE_DURATIONS as readonly number[]).includes(length))
+    facts.durationMinutes = length;
   if (link) {
     facts.format = 'video';
     facts.place = link;

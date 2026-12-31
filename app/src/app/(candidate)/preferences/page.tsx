@@ -78,7 +78,7 @@ export default async function PreferencesPage({
       fromProfile={{
         roles: titlesOf(profile),
         hasJob: (profile?.experience.length ?? 0) > 0,
-        city: profile?.location?.split(',')[0]?.trim() || null,
+        city: profile?.location ?? null,
       }}
       fit={firstRun ? null : await countThatFit(user.id)}
       // Not a step of the first run: connecting is asked for when there is a pitch to send.

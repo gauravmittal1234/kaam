@@ -12,6 +12,7 @@ import {
   MAX_SLOTS,
   MIN_NOTICE_MINUTES,
   NOTE_LIMIT,
+  OUTSIDE_DURATIONS,
   PLACE_LIMIT,
   type InterviewFormat,
 } from './types';
@@ -30,12 +31,12 @@ const details = {
   attendees: typedText(ATTENDEES_LIMIT, 'who will be there'),
   note: typedText(NOTE_LIMIT, 'the note'),
 };
-const shape = {
-  durationMinutes: z
+const lengthOf = (lengths: readonly number[]) =>
+  z
     .number({ message: 'Choose how long it will take.' })
-    .refine((value) => (DURATIONS as readonly number[]).includes(value), {
-      message: 'Choose how long it will take.',
-    }),
+    .refine((value) => lengths.includes(value), { message: 'Choose how long it will take.' });
+const shape = {
+  durationMinutes: lengthOf(DURATIONS),
   format: z.enum(FORMATS, { message: 'Choose how you will meet.' }),
   ...details,
 };
@@ -61,6 +62,7 @@ const outsideSchema = z.strictObject(
     roleTitle: typedText(300, 'the role'),
     startsAt: moment,
     ...shape,
+    durationMinutes: lengthOf(OUTSIDE_DURATIONS),
   },
   NOT_READ,
 );

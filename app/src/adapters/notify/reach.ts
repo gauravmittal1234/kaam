@@ -8,6 +8,9 @@ const NEVER_LEFT = new Set([
   'UND_ERR_CONNECT_TIMEOUT',
 ]);
 
+/** `.invalid` names nobody: the address of an account that is closed or set aside. */
+export const isNobody = (address: string): boolean => /\.invalid$/i.test(address.trim());
+
 export function neverLeft(error: unknown): boolean {
   const cause = error instanceof Error ? error.cause : undefined;
   return (

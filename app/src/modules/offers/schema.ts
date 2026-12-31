@@ -1,5 +1,5 @@
-import { char, date, integer, pgTable, smallint, timestamp, varchar } from 'drizzle-orm/pg-core';
-import type { Engagement, RatePeriod } from '@/lib/engagement';
+import { date, integer, pgTable, smallint, timestamp, varchar } from 'drizzle-orm/pg-core';
+import type { RatePeriod, WorkTerm } from '@/lib/engagement';
 import type { OfferSource, OfferStatus } from './types';
 
 /** Drizzle definition for offers. The SQL in `drizzle/` is the source of truth. */
@@ -17,9 +17,9 @@ export const offers = pgTable('offers', {
   companyName: varchar('company_name', { length: 200 }).notNull(),
   roleTitle: varchar('role_title', { length: 300 }).notNull(),
   status: varchar('status', { length: 10 }).$type<OfferStatus>().notNull().default('open'),
-  engagement: varchar('engagement', { length: 10 }).$type<Engagement>().notNull(),
+  engagement: varchar('engagement', { length: 10 }).$type<WorkTerm>().notNull(),
   /** What the amounts below are in, whole units of it. */
-  currency: char('currency', { length: 3 }).notNull().default('INR'),
+  currency: varchar('currency', { length: 3 }).notNull().default('INR'),
   fixedYearly: integer('fixed_yearly'),
   variableYearly: integer('variable_yearly'),
   joiningBonus: integer('joining_bonus'),

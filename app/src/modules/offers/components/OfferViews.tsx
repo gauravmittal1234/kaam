@@ -2,11 +2,10 @@ import Link from 'next/link';
 import { panelStyles as styles } from '@/components/forms';
 import { JobCard } from '@/components/job-card';
 import { Badge, Icon, type BadgeTone } from '@/components/ui';
-import { ENGAGEMENT_LABEL, monthsText, type Engagement } from '@/lib/engagement';
+import { monthsText, TERM_LABEL, type Engagement } from '@/lib/engagement';
 import { writeDay } from '@/lib/india-time';
-import { shortAmount } from '@/lib/rupees';
 import type { CompanyLogos } from '@/modules/companies';
-import { breakdownOf, type Offer, type OwnOffer, type TeamOffer } from '../types';
+import { breakdownOf, offerMoney, type Offer, type OwnOffer, type TeamOffer } from '../types';
 import { OfferForm, WithdrawOffer } from './OfferForms';
 import { OfferSheet } from './OfferSheet';
 import type { PostedTerms } from '../doubts';
@@ -34,7 +33,7 @@ function stateOf(offer: Offer, side: 'hiring' | 'candidate'): { text: string; to
 /** The main figure in a line: "₹48 lakh fixed a year", "₹2,50,000 a month for 3 months". */
 export function offerLine(offer: Offer): string {
   if (offer.engagement === 'full_time') {
-    return `${shortAmount(offer.fixedYearly ?? 0, offer.currency)} fixed a year`;
+    return `${offerMoney(offer, offer.fixedYearly ?? 0)} fixed a year`;
   }
   const rate = breakdownOf(offer).lines[0]?.text ?? '';
   return offer.lengthMonths ? `${rate}, ${monthsText(offer.lengthMonths)}` : rate;
@@ -91,7 +90,7 @@ export function OwnOfferList({
       offer.isOnHold && offer.status === 'open'
         ? ({ text: 'On hold', tone: 'neutral' } as const)
         : stateOf(offer, 'candidate');
-    const rest = `${ENGAGEMENT_LABEL[offer.engagement]}${
+    const rest = `${TERM_LABEL[offer.engagement]}${
       offer.answerBy && offer.status === 'open' ? ` · Answer by ${writeDay(offer.answerBy)}` : ''
     }`;
     if (withTitle) {

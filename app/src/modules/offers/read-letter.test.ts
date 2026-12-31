@@ -130,3 +130,18 @@ describe('what is said about it', () => {
     ]);
   });
 });
+
+describe('another currency', () => {
+  it('is named once for the whole letter, and two of them leave the pay to the person', () => {
+    expect(readLetter('Base salary: USD 150,000. Signing bonus $10,000')).toMatchObject({
+      currency: 'USD',
+    });
+    expect(readLetter('Fixed pay: ₹42 lakh. Relocation of $5,000')).toEqual({});
+    expect(readLetter('Fixed pay: ₹42 lakh')).toEqual({ fixedYearly: 4_200_000 });
+  });
+  it('reads the figures beside its code or its sign', () => {
+    expect(readLetter('Base salary: USD 150,000')).toMatchObject({ fixedYearly: 150_000 });
+    expect(readLetter('Base salary: $150,000')).toMatchObject({ fixedYearly: 150_000 });
+    expect(readLetter('Base salary: AED 300,000')).toMatchObject({ fixedYearly: 300_000 });
+  });
+});

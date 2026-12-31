@@ -95,6 +95,7 @@ export async function makeCopy(
       company: one.companyName,
       role: one.roleTitle,
       status: one.status,
+      kindOfWork: one.engagement,
       currency: one.currency,
       fixedYearly: one.fixedYearly,
       variableYearly: one.variableYearly,

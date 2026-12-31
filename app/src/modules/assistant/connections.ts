@@ -1,4 +1,4 @@
-import { first, inSqlTransaction, sqlPool } from '@/lib/db/tx';
+import { first, inSqlTransaction, sqlPool, type Sql } from '@/lib/db/tx';
 import { errors } from '@/lib/errors';
 import { redirectHost } from './clients';
 import {
@@ -57,6 +57,17 @@ export async function removeConnection(
     if (!row) throw errors.notFound('That connection was not found.');
     await endGrant(tx, { id: row.id, userId }, 'removed', now);
   });
+}
+
+/** End them all, with what was approved and not collected yet. For an account taken back. */
+export async function endAllConnections(tx: Sql, userId: number, now: Date): Promise<void> {
+  // Codes first: one being exchanged this moment is waited for, and its connection found below.
+  await tx.query('DELETE FROM oauth_codes WHERE user_id = $1', [userId]);
+  const { rows } = await tx.query<{ id: number }>(
+    'SELECT id FROM oauth_grants WHERE user_id = $1 AND revoked_at IS NULL FOR UPDATE',
+    [userId],
+  );
+  for (const { id } of rows) await endGrant(tx, { id, userId }, 'removed', now);
 }
 
 const HREF: Record<string, (id: number) => string> = {

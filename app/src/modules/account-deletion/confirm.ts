@@ -10,10 +10,12 @@ import {
   isCodeUsable,
 } from '@/lib/auth/codes';
 import { RATE_WINDOW_MS, codeSchema } from '@/lib/auth/service';
+import { wayBackUntil } from '@/lib/auth/way-back';
 import { getConfig } from '@/lib/config';
 import { getDb, type DbOrTx } from '@/lib/db';
 import { loginCodes, type User } from '@/lib/db/schema';
 import { errors } from '@/lib/errors';
+import { indiaDate, writeDay } from '@/lib/india-time';
 import { getPorts } from '@/ports/registry';
 
 /**
@@ -31,6 +33,19 @@ const subject = (email: string) => `${PURPOSE}:${email}`;
 const lock = (tx: DbOrTx, userId: number) =>
   tx.execute(sql`SELECT pg_advisory_xact_lock(hashtextextended(${`account:${userId}`}, 0))`);
 
+/**
+ * After a change of the sign-in email the code goes to the new address, which whoever holds an open
+ * session can choose. So nothing is deleted while the address before can take the account back.
+ */
+export async function assertNoWayBack(tx: DbOrTx, userId: number, now: Date): Promise<void> {
+  const until = await wayBackUntil(tx, userId, now);
+  if (until) {
+    throw errors.conflict(
+      `Your sign-in email changed this week. To keep you safe, the account can be deleted after ${writeDay(indiaDate(until))}.`,
+    );
+  }
+}
+
 export async function requestDeletionCode(
   user: Pick<User, 'id' | 'email' | 'kind'>,
   { now = new Date() }: { now?: Date } = {},
@@ -38,6 +53,7 @@ export async function requestDeletionCode(
   const { authSecret, appName } = getConfig();
   const code = generateCode();
   const own = and(eq(loginCodes.email, user.email), eq(loginCodes.purpose, PURPOSE));
+  await assertNoWayBack(getDb(), user.id, now);
   await getDb().transaction(async (tx) => {
     await lock(tx, user.id);
     const [row] = await tx

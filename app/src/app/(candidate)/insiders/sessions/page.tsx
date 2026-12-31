@@ -9,7 +9,7 @@ import {
   isBookingOn,
   listInsiders,
   listSessions,
-  paymentsMode,
+  bookingMode,
   type SessionView,
 } from '@/modules/insiders';
 import {
@@ -57,7 +57,7 @@ function Next({ session, now }: { session: SessionView; now: Date }) {
           <span className="visually-hidden">{formatWhen(session.startsAt)} IST. </span>
           {session.minutes} minutes, India time. {session.side === 'candidate' ? '' : 'You get '}
           {formatPaise(price)}
-          {testMark(paymentsMode())}
+          {testMark(bookingMode())}
         </p>
         {line ? <p>{line}</p> : null}
         <div>
@@ -220,7 +220,7 @@ export default async function SessionsPage() {
             </h2>
             <Link href="/insiders">See all</Link>
           </header>
-          <PeopleRows people={others} logos={logos} isBookingOn={isOn} mode={paymentsMode()} />
+          <PeopleRows people={others} logos={logos} isBookingOn={isOn} mode={bookingMode()} />
         </section>
       ) : null}
     </Stack>

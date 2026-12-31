@@ -83,15 +83,30 @@ export const loginCodes = pgTable('login_codes', {
   codeHash: char('code_hash', { length: 64 }).notNull(),
   accountKind: varchar('account_kind', { length: 20 }).$type<AccountKind>().notNull(),
   purpose: varchar('purpose', { length: 20 })
-    .$type<'sign_in' | 'delete_account'>()
+    .$type<'sign_in' | 'delete_account' | 'change_email'>()
     .notNull()
     .default('sign_in'),
   ipHash: char('ip_hash', { length: 64 }),
   requestTokenHash: char('request_token_hash', { length: 64 }),
+  userId: integer('user_id').references(() => users.id),
   isKnownDevice: boolean('is_known_device').notNull().default(false),
   attemptCount: smallint('attempt_count').notNull().default(0),
   expiresAt: ts('expires_at').notNull(),
   consumedAt: ts('consumed_at'),
+  createdAt: createdAt(),
+  updatedAt: updatedAt(),
+});
+
+/** Changes of a sign-in email that the address before can take back. See lib/auth/way-back.ts. */
+export const emailChanges = pgTable('email_changes', {
+  id: id(),
+  userId: integer('user_id')
+    .notNull()
+    .references(() => users.id),
+  fromEmail: varchar('from_email', { length: 320 }).notNull(),
+  tokenHash: char('token_hash', { length: 64 }).notNull().unique('email_changes_token_hash_unique'),
+  expiresAt: ts('expires_at').notNull(),
+  usedAt: ts('used_at'),
   createdAt: createdAt(),
   updatedAt: updatedAt(),
 });

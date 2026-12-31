@@ -8,6 +8,30 @@ export const ENGAGEMENT_LABEL: Record<Engagement, string> = {
   contract: 'Contract',
   project: 'One-off project',
 };
+
+/** Two more that postings name in words only. A person can look for them and be offered them. */
+export const WORK_TERMS = [...ENGAGEMENTS, 'part_time', 'internship'] as const;
+export type WorkTerm = (typeof WORK_TERMS)[number];
+export const TERM_LABEL: Record<WorkTerm, string> = {
+  ...ENGAGEMENT_LABEL,
+  part_time: 'Part time',
+  internship: 'Internship',
+};
+const INTERN = /\bintern(?:ship)?s?\b/i;
+const PART_TIME = /\bpart[\s-]?time\b/i;
+
+/** Which of them a posting is, by its title and what its board calls it. Null: it does not say. */
+export function termOf(job: {
+  title: string;
+  employmentType: string | null;
+  engagement: Engagement | null;
+}): WorkTerm | null {
+  const said = `${job.title} | ${job.employmentType ?? ''}`;
+  if (INTERN.test(said)) return 'internship';
+  if (PART_TIME.test(said) && !/full[\s-]?time/i.test(said)) return 'part_time';
+  return job.engagement;
+}
+
 export const MAX_CONTRACT_MONTHS = 60;
 export const monthsText = (months: number): string =>
   months === 1 ? '1 month' : `${months} months`;

@@ -21,7 +21,7 @@ import {
 } from '@/modules/roles';
 import type { FeedPay, FeedRole } from '@/ports/job-feed';
 import type { HiringActor } from './access';
-import { HOME, isCurrency } from '@/lib/currency';
+import { HOME_CURRENCY, isCurrency } from '@/lib/currencies';
 import { payProblem, widePay } from '@/lib/pay-figures';
 import { MAX_ROLE_PLACES, readRolePlace, rolePlaceProblem } from '@/modules/roles/role-place';
 import { composeDescription } from './posted-text';
@@ -132,7 +132,10 @@ export const roleInputSchema = z
     payPeriod: z
       .enum(['year', 'month', 'day', 'project'], { message: 'Choose what the pay is for.' })
       .default('year'),
-    payCurrency: z.string().refine(isCurrency, 'Choose the currency the pay is in.').default(HOME),
+    payCurrency: z
+      .string()
+      .refine(isCurrency, 'Choose the currency the pay is in.')
+      .default(HOME_CURRENCY),
     /** In whole units of `payCurrency`. The names are from when there were only rupees. */
     payMinInr: rupees,
     payMaxInr: rupees,

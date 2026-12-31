@@ -1,4 +1,4 @@
-import { currencyOf, HOME } from '@/lib/currency';
+import { currencyOfCountry, HOME_CURRENCY } from '@/lib/currencies';
 import { abroadOf, CITY, COUNTRY, COUNTRY_NAMES, nameOf } from './abroad';
 import {
   areaNamed,
@@ -71,7 +71,7 @@ export function readRolePlace(typed: string): RolePlace | null {
 
 /** What pay is usually said in at a place. Rupees where we do not know. */
 export const currencyAt = (place: string): string =>
-  currencyOf(readRolePlace(place)?.country ?? 'IN') ?? HOME;
+  currencyOfCountry(readRolePlace(place)?.country ?? 'IN') ?? HOME_CURRENCY;
 
 const withCountry = (city: string, code: string) =>
   city === nameOf(code) ? city : `${city}, ${nameOf(code)}`;

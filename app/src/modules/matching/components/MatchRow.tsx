@@ -71,7 +71,7 @@ export function MatchRow({
           <Link href={href}>{item.title}</Link>
         )
       }
-      place={whereText(item.cities, item.remote)}
+      place={whereText(item.cities, item.remote, item.isInIndia)}
       // Full time is what people expect; anything else is said up front.
       kind={workNote(item)}
       detail={

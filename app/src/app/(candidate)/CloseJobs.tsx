@@ -10,7 +10,7 @@ import {
   WidenButton,
 } from '@/modules/matching/components';
 import { listAppliedRoleIds } from '@/modules/outreach';
-import { INDIA_CITIES } from '@/modules/roles';
+import { knownPlace } from '@/modules/roles';
 import { widenAction } from './matches/widen';
 
 const SHOWN = 3;
@@ -77,7 +77,7 @@ export async function CloseJobs({
 /** Only where the place is the one thing in the way: then adding it brings the job in. */
 function addPlace({ misses, cities, remote }: MatchListItem): ReactNode {
   if (misses.length !== 1 || misses[0] !== 'location') return null;
-  const city = cities.find((each) => INDIA_CITIES.includes(each));
+  const city = cities.find((each) => knownPlace(each) !== null);
   if (city) {
     return (
       <WidenButton

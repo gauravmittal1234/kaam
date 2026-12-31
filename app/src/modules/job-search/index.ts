@@ -7,10 +7,10 @@ import { randomBytes } from 'node:crypto';
 import { z } from 'zod';
 import { errors } from '@/lib/errors';
 import { LEVEL_NAMES, getOwnScores } from '@/modules/matching';
-import { getCatalogue, type CatalogueJob } from './catalogue';
+import { getCatalogue, plainWords, type CatalogueJob } from './catalogue';
 import { filtersOn, fromQuery, searchOf, type JobFilters } from './filters';
 import { newSince } from './mail';
-import { NOBODY, searchAll, suggest, type Suggestion, type Viewer } from './search';
+import { jobsNamed, NOBODY, searchAll, suggest, type Suggestion, type Viewer } from './search';
 import {
   deleteFollow,
   deleteSearch,
@@ -36,19 +36,24 @@ export { placeOf } from './mail';
 export {
   NOBODY,
   PAGE_JOBS,
+  payOrder,
+  placeInWords,
   plainTitle,
   searchAll,
+  withKnownPlaces,
   type Counts,
   type SearchResult,
   type Suggestion,
   type Viewer,
 } from './search';
+export { filterOwnList, type OwnList } from './own-list';
 export { EMAIL_EVERY, type EmailEvery } from './store';
 
 export const READ_POSTINGS_JOB = 'job_search.read_postings';
 export const JOB_MAIL_JOB = 'job_search.mail';
 
 const STOP_TOKEN = /^[\w-]{43}$/;
+const querySchema = z.string().max(2000, 'Too many choices to keep. Take some out.');
 const newToken = () => randomBytes(32).toString('base64url');
 
 export async function getViewer(userId: number): Promise<Viewer> {
@@ -61,9 +66,15 @@ export async function suggestJobs(typed: unknown): Promise<Suggestion[]> {
   return words.success ? suggest((await getCatalogue()).open, words.data) : [];
 }
 
+/** Open jobs named by these words, for somebody who says which one they mean. */
+export async function findJobsNamed(typed: string, most: number): Promise<CatalogueJob[]> {
+  if (plainWords(typed).trim().length < 3) return [];
+  return jobsNamed((await getCatalogue()).open, typed, most);
+}
+
 /** What a search would show, for the numbers in the filters before they are applied. */
 export async function countJobs(userId: number, query: unknown) {
-  const asked = z.string().max(4000).safeParse(query);
+  const asked = z.string().max(16_000).safeParse(query);
   if (!asked.success) throw errors.validation('Check the filters, and try again.');
   const now = new Date();
   const [catalogue, viewer] = await Promise.all([getCatalogue(now), getViewer(userId)]);
@@ -123,7 +134,7 @@ export async function saveSearch(
   { now = new Date() }: { now?: Date } = {},
 ): Promise<{ id: number }> {
   const parsed = z
-    .object({ name: nameSchema, query: z.string().max(2000), email: emailSchema })
+    .object({ name: nameSchema, query: querySchema, email: emailSchema })
     .safeParse(raw);
   if (!parsed.success)
     throw errors.validation(parsed.error.issues[0]?.message ?? 'Give the search a name.');
@@ -147,7 +158,7 @@ export async function changeSearch(
   const parsed = z
     .object({
       name: nameSchema.optional(),
-      query: z.string().max(2000).optional(),
+      query: querySchema.optional(),
       email: emailSchema.optional(),
       isPaused: z.boolean().optional(),
     })

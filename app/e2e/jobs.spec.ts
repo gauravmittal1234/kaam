@@ -96,8 +96,8 @@ test('a candidate searches every job, keeps the search, follows a company and tr
   await page.goto('/market');
   await expect(page.getByText(/open jobs? fits?$/)).toBeVisible();
   await openMore(page, 'Change');
-  await page.getByRole('button', { name: 'city', exact: true }).click();
-  await page.getByRole('combobox', { name: 'A city in India' }).fill('mumb');
+  await page.getByRole('button', { name: 'place', exact: true }).click();
+  await page.getByRole('combobox', { name: 'A city or a country' }).fill('mumb');
   await page.keyboard.press('Enter');
   await expect(page).toHaveURL(/city=Mumbai/);
   expect(page.url()).not.toMatch(/pay|\d{6}/i);

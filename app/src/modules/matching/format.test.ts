@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { descriptionBlocks } from '@/lib/description-blocks';
-import { fewDetails, filtersToQuery, formatDay, postedAgo, postedWhen, whereText } from './format';
-import { DEFAULT_FILTERS } from './types';
+import { fewDetails, formatDay, postedAgo, postedWhen, whereText } from './format';
 
 describe('dates', () => {
   const now = new Date('2026-12-26T06:00:00Z');
@@ -52,34 +51,6 @@ describe('descriptionBlocks', () => {
       { kind: 'list', items: ['<b>x</b>'] },
     ]);
     expect(descriptionBlocks('  ')).toEqual([]);
-  });
-});
-
-describe('filtersToQuery', () => {
-  it('writes only what differs from the defaults', () => {
-    expect(filtersToQuery(DEFAULT_FILTERS)).toBe('');
-    expect(
-      filtersToQuery({
-        ...DEFAULT_FILTERS,
-        view: 'outside',
-        sort: 'newest',
-        search: 'pay & co',
-        city: 'Delhi NCR',
-        remoteOnly: true,
-        fundingStage: 'Series A',
-        companySize: '51-200',
-        industry: 'Fintech',
-        postedWithinDays: 7,
-        page: 3,
-      }),
-    ).toBe(
-      '?view=outside&sort=newest&q=pay+%26+co&city=Delhi+NCR&remote=1&stage=Series+A&size=51-200&industry=Fintech&posted=7&page=3',
-    );
-  });
-  it('lets one part be changed', () => {
-    expect(filtersToQuery({ ...DEFAULT_FILTERS, page: 4 }, { view: 'saved', page: 1 })).toBe(
-      '?view=saved',
-    );
   });
 });
 

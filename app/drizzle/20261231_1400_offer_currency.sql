@@ -1,13 +1,12 @@
 -- Migration: 20261231_1400_offer_currency
 -- Author: rolish-build
 -- Database: postgres/primary
--- Purpose: An offer for work abroad is made in the currency it is paid in. Every offer until now was in rupees
--- Rollback: ALTER TABLE offers DROP COLUMN currency;
+-- Purpose: A team can make an offer in the currency the work is paid in, not only a candidate who types one in
+-- Rollback: put the check of 20261231_1210 back, once no offer of a team is in another currency
 
 ALTER TABLE offers
-  -- What the amounts are in. The amounts are whole units of it.
-  ADD COLUMN currency char(3) NOT NULL DEFAULT 'INR'
-    CONSTRAINT offers_currency_check CHECK (currency ~ '^[A-Z]{3}$');
+  DROP CONSTRAINT offers_currency_valid,
+  ADD CONSTRAINT offers_currency_valid CHECK (currency ~ '^[A-Z]{3}$');
 
 INSERT INTO schema_migrations (version, applied_at, applied_by)
 VALUES ('20261231_1400_offer_currency.sql', now(), 'rolish-build@localhost');

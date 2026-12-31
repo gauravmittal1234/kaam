@@ -161,9 +161,7 @@ test.describe('Insider sessions', () => {
     if (!isPhone(candidate)) {
       await expect(candidate.getByText('Referrals are never sold')).toBeVisible();
     }
-    await expect(candidate.getByTestId('payments-not-live')).toContainText(
-      'Booking is not open yet',
-    );
+    await expect(candidate.getByTestId('payments-not-live')).toContainText('This is a test.');
     // On a phone these are in a sheet behind one button. The topics stay in the open.
     if (isPhone(candidate)) await candidate.getByRole('button', { name: /^Filters/ }).click();
     await candidate

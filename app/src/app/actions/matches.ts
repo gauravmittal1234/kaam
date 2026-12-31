@@ -6,18 +6,12 @@ import type { FoundItem } from '@/components/shell/find-places';
 import { errors } from '@/lib/errors';
 import { indiaDate, writeDay } from '@/lib/india-time';
 import { listOwnInterviews, type OwnInterview } from '@/modules/interviews';
-import {
-  countFacets,
-  findJobsByName,
-  listFilterFacts,
-  listMatches,
-  parseMatchFilters,
-  setMatchState,
-  type FacetCounts,
-  type MatchState,
-} from '@/modules/matching';
-import { listAppliedRoleIds, listTracker, stageName, type TrackerItem } from '@/modules/outreach';
+import type { Counts } from '@/modules/job-search';
+import { readOwnQuery } from '@/modules/job-search/own-filters';
+import { findJobsByName, setMatchState, type MatchState } from '@/modules/matching';
+import { listTracker, stageName, type TrackerItem } from '@/modules/outreach';
 import { getPitchIdsForRoles } from '@/modules/pitch';
+import { ownListFor } from '../(candidate)/matches/own-list';
 import { asCandidate, type ActionResult } from './as-candidate';
 
 /**
@@ -45,19 +39,12 @@ export async function setMatchStateAction(
 /** How many matches these filters would show, and each further choice, before they are applied. */
 export async function countMatchesAction(
   query: unknown,
-): Promise<ActionResult<{ total: number; counts: FacetCounts }>> {
+): Promise<ActionResult<{ total: number; counts: Counts }>> {
   return asCandidate('matches.count_failed', async (user) => {
-    const asked = z.string().max(2000).safeParse(query);
+    const asked = z.string().max(16_000).safeParse(query);
     if (!asked.success) throw errors.validation('Check the filters, and try again.');
-    const raw = Object.fromEntries(new URLSearchParams(asked.data));
-    const filters = parseMatchFilters(raw);
-    const now = new Date();
-    const leaveOut = await listAppliedRoleIds(user.id);
-    const [{ total }, facts] = await Promise.all([
-      listMatches(user.id, raw, { now, leaveOut }),
-      listFilterFacts(user.id, filters, { leaveOut }),
-    ]);
-    return { total, counts: countFacets(facts, filters, now) };
+    const { ids, counts } = await ownListFor(user.id, readOwnQuery(asked.data));
+    return { total: ids.length, counts };
   });
 }
 

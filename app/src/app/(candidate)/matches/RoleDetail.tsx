@@ -55,6 +55,8 @@ import { canHavePage, getPageForRole } from '@/modules/fit';
 import { MakePageButton } from '@/modules/fit/components';
 import { getCatalogue } from '@/modules/job-search';
 import { listConnectionsAtCompany } from '@/modules/network';
+import { listAppliedRoleIds } from '@/modules/outreach';
+import { IApplied } from '@/modules/outreach/components';
 import { getPayView } from '@/modules/pay';
 import { PayCard } from '@/modules/pay/components';
 import { getAppliedForRoles, getPitchIdsForRoles, isPitchDraftingOn } from '@/modules/pitch';
@@ -72,6 +74,7 @@ import { PhoneFold } from './PhoneFold';
 import { SlimHead } from './SlimHead';
 import { WhoAnswers } from './WhoAnswers';
 import { WordIn } from './WordIn';
+import phone from '@/components/ui/phone.module.css';
 import own from './role.module.css';
 
 /** Up to about this many letters, a posting leaves room under it for the people. */
@@ -335,6 +338,15 @@ export async function RoleDetail({
             text: 'They take applications on Rolish. Read your pitch, then apply with it.',
           }
         : null;
+  // Once: their pitch may have gone by now, and then it is an application already.
+  const canSayApplied =
+    appliedThere === null &&
+    (preview?.applicationId ?? null) === null &&
+    (pitchId === null || !(await listAppliedRoleIds(userId)).includes(role.id));
+  const foundOn = source && !source.isPost ? source.site : null;
+  const applied = canSayApplied ? (
+    <IApplied roleId={role.id} title={role.title} today={indiaDate(now)} site={foundOn} />
+  ) : null;
   const jobPage = isScored ? await getPageForRole(userId, role.id) : null;
   const actions = (
     <div className={own.do} data-corner={(!inPane && match.state !== 'dismissed') || undefined}>
@@ -352,8 +364,11 @@ export async function RoleDetail({
             isIconOnPhone={!inPane}
           />
         ) : null}
+        {applied ? <span className={inPane ? undefined : phone.wide}>{applied}</span> : null}
         <MoreMenu about={role.title} isIconOnPhone={!inPane}>
           {canPitch ? applyLink : null}
+          {/* The corner of a phone has room for two icons, so there it is in the menu. */}
+          {applied && !inPane ? <div className={phone.phone}>{applied}</div> : null}
           {isScored && (jobPage || (role.isOpen && canHavePage(role))) ? (
             <MakePageButton roleId={role.id} pageId={jobPage?.id ?? null} />
           ) : null}

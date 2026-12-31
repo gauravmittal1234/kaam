@@ -23,8 +23,12 @@ import {
   getViewer,
   listSearches,
   PAGE_JOBS,
+  payOrder,
+  placeInWords,
   searchAll,
+  withKnownPlaces,
   type CatalogueJob,
+  type Counts,
   type KeptSearch,
   type Viewer,
 } from '@/modules/job-search';
@@ -44,6 +48,7 @@ import {
 import {
   FAMILY_LABEL,
   filtersOn,
+  currencyName,
   NO_FILTERS,
   readFilters,
   fromQuery,
@@ -63,6 +68,7 @@ import { formatDay } from '@/modules/matching/format';
 import { listTracker } from '@/modules/outreach';
 import { getPitchIdsForRoles } from '@/modules/pitch';
 import { COMPANY_SIZE_BANDS, FUNDING_STAGES, getPreferences } from '@/modules/profile';
+import { knownPlace } from '@/modules/roles';
 import { PaneLoading, pitchFlag } from '../matches/beside';
 import { RoleDetail } from '../matches/RoleDetail';
 
@@ -80,7 +86,7 @@ export default async function AllJobsPage({
   const user = await requirePageUser('candidate');
   const raw = await searchParams;
   const now = new Date();
-  const asked = readFilters(raw);
+  const asked = withKnownPlaces(readFilters(raw));
   const searches = await listSearches(user.id, { now });
   const kept = searches.find((search) => search.id === asked.saved) ?? null;
   // A link that only names the search, as in an email: its filters are put in the address.
@@ -94,6 +100,16 @@ export default async function AllJobsPage({
     getMatchReadiness(user.id),
     getFollowEmail(user.id),
   ]);
+  // A place that was typed is a filter, which can be seen and taken off.
+  const typedPlace = asked.isDeep ? null : placeInWords(asked.q, catalogue.open);
+  if (typedPlace) {
+    const { q, place } = typedPlace;
+    const change =
+      'city' in place
+        ? { city: [...new Set([...asked.city, place.city])] }
+        : { country: [...new Set([...asked.country, place.country])] };
+    redirect(`/jobs${toQuery(asked, { q, ...change, page: 1 })}`);
+  }
   const found = await searchAll(catalogue, asked, viewer, now);
   const pageCount = Math.max(1, Math.ceil(found.total / PAGE_JOBS));
   const page = Math.min(asked.page, pageCount);
@@ -186,7 +202,13 @@ export default async function AllJobsPage({
                 ) : null}
               </ul>
             ) : null}
-            <Starts userId={user.id} jobs={found.jobs} filters={filters} isPlain={isPlain} />
+            <Starts
+              userId={user.id}
+              jobs={found.jobs}
+              counts={found.counts}
+              filters={filters}
+              isPlain={isPlain}
+            />
           </Sideways>
           <div className={styles.tools}>
             {kept && search !== kept.query ? (
@@ -219,6 +241,7 @@ export default async function AllJobsPage({
           <SortMenu filters={filters} counts={found.counts} total={found.total} />
         </Strip>
 
+        {filters.sort === 'pay' ? <PayNote jobs={found.jobs} filters={filters} /> : null}
         {found.isWidened ? (
           <p className={styles.deep}>
             No job title, team or company has “{filters.q}”. These {many(found.total, 'posting')}{' '}
@@ -361,21 +384,44 @@ async function flagsFor(userId: number, jobs: CatalogueJob[]) {
   return new Map([...pitches].map(([roleId, pitch]) => [roleId, pitchFlag(items.get(pitch))]));
 }
 
+/** What "Highest pay" can put in order, and what it cannot. */
+function PayNote({ jobs, filters }: { jobs: CatalogueJob[]; filters: JobFilters }) {
+  const paid = payOrder(jobs, filters);
+  const rest = jobs.length - paid.reduce((sum, { count }) => sum + count, 0);
+  const [first, second, ...more] = paid;
+  if (!first) return <p className={styles.deep}>None of these states what it pays a year.</p>;
+  const after = second
+    ? `, then ${more.length > 0 ? 'each other currency' : currencyName(second.currency)}`
+    : '';
+  return (
+    <p className={styles.deep}>
+      {`${currencyName(first.currency)} first${after}.`}
+      {rest > 0
+        ? ` ${many(rest, 'job')} without yearly pay ${rest === 1 ? 'is' : 'are'} last.`
+        : null}
+    </p>
+  );
+}
+
 /** A few ways to narrow what is here, made from their own wishes, each with what it leaves. */
 async function Starts({
   userId,
   jobs,
+  counts,
   filters,
   isPlain,
 }: {
   userId: number;
   jobs: CatalogueJob[];
+  counts: Counts;
   filters: JobFilters;
   /** Nothing is searched for yet. */
   isPlain: boolean;
 }) {
   const wants = await getPreferences(userId);
-  const [city] = wants.locations;
+  const [place] = wants.locations.flatMap((each) => knownPlace(each) ?? []);
+  const isCountry = place?.abroad?.kind === 'country';
+  const placeName = place ? (place.abroad?.as ?? place.name) : '';
   const count = (test: (job: CatalogueJob) => boolean) => jobs.filter(test).length;
   const week = new Date().getTime() - 7 * 86_400_000;
   const families = [...new Set(jobs.flatMap((job) => (job.family ? [job.family] : [])))]
@@ -388,12 +434,13 @@ async function Starts({
       return typeof now === 'boolean' || typeof now === 'number' ? Boolean(now) : false;
     });
   const starts: { label: string; change: Partial<JobFilters>; count: number }[] = [
-    ...(city && filters.city.length === 0
+    ...(place && filters.city.length === 0 && filters.country.length === 0
       ? [
           {
-            label: `In ${city}`,
-            change: { city: [city] },
-            count: count((job) => job.cities.includes(city)),
+            label: `In ${place.name}`,
+            change: isCountry ? { country: [placeName] } : { city: [placeName] },
+            // One abroad is not among what is shown until it is asked for by name.
+            count: (isCountry ? counts.country : counts.city)[placeName] ?? 0,
           },
         ]
       : []),
@@ -409,7 +456,7 @@ async function Starts({
       change: { kind: [each.family] },
       count: each.count,
     })),
-  ].filter((start) => start.count > 0 && start.count < jobs.length && !isSet(start.change));
+  ].filter((start) => start.count > 0 && start.count !== jobs.length && !isSet(start.change));
   if (starts.length === 0) return null;
   return (
     <section

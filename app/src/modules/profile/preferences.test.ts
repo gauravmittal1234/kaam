@@ -76,6 +76,14 @@ describe('preferences', () => {
     });
   });
 
+  it('take part time, internships and a long notice', async () => {
+    const change = {
+      engagements: ['internship' as const, 'part_time' as const],
+      noticePeriodDays: 180,
+    };
+    expect(await savePreferences(userId, { ...valid, ...change })).toMatchObject(change);
+  });
+
   it('replace the earlier choices when saved again', async () => {
     await savePreferences(userId, valid);
     await savePreferences(userId, {

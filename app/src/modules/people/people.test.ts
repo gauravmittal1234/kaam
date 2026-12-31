@@ -175,7 +175,7 @@ describe('who is found', () => {
     expect(await found({ skill: 'Reconciliation' })).toBe(0);
     // Somebody abroad is found by where they live, and by nothing they typed.
     await addPerson('omar', { location: '12 Elm Street, Dubai' });
-    const dubai = 'Dubai, United Arab Emirates';
+    const dubai = 'Dubai';
     expect(await found({ city: dubai })).toBe(1);
     expect((await findPeople(meera.actor, roleId, {})).cities).toEqual(['Bengaluru', dubai]);
     expect(await found({ city: '12 Elm Street, Dubai', skill: 'SQL' })).toBe(2);

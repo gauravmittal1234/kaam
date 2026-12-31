@@ -1,9 +1,9 @@
-import type { Engagement } from '@/lib/engagement';
+import type { WorkTerm } from '@/lib/engagement';
 import { companyKey } from '@/lib/company-name';
 import { yearsWorked } from '@/lib/work-years';
 import { LEVEL_NAMES, levelOf, roleFamilyOf } from '@/modules/matching';
 import type { ConfirmedProfile, Preferences } from '@/modules/profile';
-import { knownPlaceOf } from '@/modules/roles/known-place';
+import { broadPlace } from '@/modules/roles/place';
 import type { PersonCard } from './types';
 
 /**
@@ -136,9 +136,9 @@ export function cardOf(
       (b.startMonth ?? 0) - (a.startMonth ?? 0),
   );
   const latest = jobs[0];
-  const home = profile.location ? knownPlaceOf(profile.location) : null;
+  const home = profile.location ? broadPlace(profile.location) : null;
   const places = preferences.locations
-    .map((place) => knownPlaceOf(place))
+    .map((place) => broadPlace(place))
     .filter((city): city is string => city !== null && city !== home);
   return {
     title: latest ? plainTitle(latest.title, employers) : 'No job on the profile yet',
@@ -151,7 +151,7 @@ export function cardOf(
     city: home,
     places: [...new Set(places)].slice(0, 5),
     isOpenToRemote: preferences.isOpenToRemote,
-    engagements: preferences.engagements as Engagement[],
+    engagements: preferences.engagements as WorkTerm[],
     noticeDays: isNoticeShown ? preferences.noticePeriodDays : null,
     skills: plainSkills(
       profile.skills.map((skill) => skill.name),

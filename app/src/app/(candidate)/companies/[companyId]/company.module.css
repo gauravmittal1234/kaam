@@ -527,12 +527,7 @@
   .id h1 {
     font: 600 24px/30px var(--disp);
   }
-  .facts {
-    flex-wrap: nowrap;
-    white-space: nowrap;
-  }
   .facts > [data-fact] {
-    flex: none;
     padding-left: 14px;
   }
   .facts > [data-fact]::before {

@@ -13,6 +13,7 @@ import { addCandidate } from '@/test/pitch';
 import {
   addOutsideOffer,
   answerOffer,
+  breakdownOf,
   getOwnOffer,
   joinOutsideOffer,
   listOffersForApplication,
@@ -514,6 +515,41 @@ describe('an offer from elsewhere', () => {
       fixedYearly: 4_800_000,
     });
     expect((await getTrackerPitch(world.asha, world.pitchId))?.stage).toBe('offer');
+  });
+
+  it('can be in another currency, never converted and never compared in rupees', async () => {
+    const abroad = { ...OUTSIDE, currency: 'USD', fixedYearly: 150_000, joiningBonus: 10_000 };
+    const { offerId } = await addOutsideOffer(world.asha, { ...abroad, variableYearly: null }, now);
+    const offer = (await getOwnOffer(world.asha, offerId, now))!;
+    expect(offer).toMatchObject({ currency: 'USD', fixedYearly: 150_000 });
+    expect(breakdownOf(offer).lines.map(({ text }) => text)).toEqual(
+      expect.arrayContaining(['US$150,000 a year', 'US$10,000']),
+    );
+    await expect(
+      addOutsideOffer(world.asha, { ...abroad, currency: 'gold' }, now),
+    ).rejects.toMatchObject({ code: 'validation' });
+  });
+
+  it.each(['part_time', 'internship'])('can be %s, paid by the month', async (engagement) => {
+    const terms = { ...OUTSIDE, ...CONTRACT, engagement, rate: 40_000, lengthMonths: null };
+    const { offerId } = await addOutsideOffer(world.asha, terms, now);
+    expect(await getOwnOffer(world.asha, offerId, now)).toMatchObject({ engagement, rate: 40_000 });
+    await expect(
+      addOutsideOffer(world.asha, { ...terms, ratePeriod: 'project' }, now),
+    ).rejects.toMatchObject({ code: 'validation' });
+  });
+
+  it('a hiring team offers in any currency we know, and the three kinds of work it had', async () => {
+    for (const odd of [{ currency: 'XXX' }, { ...CONTRACT, engagement: 'internship' }]) {
+      await expect(
+        makeOffer(world.priya.actor, world.applicationId, { ...TERMS, ...odd }, now),
+      ).rejects.toMatchObject({ code: 'validation' });
+    }
+    const abroad = { ...TERMS, currency: 'AED' };
+    await makeOffer(world.priya.actor, world.applicationId, abroad, now);
+    expect((await getPool().query('SELECT currency FROM offers')).rows).toEqual([
+      { currency: 'AED' },
+    ]);
   });
 
   it('needs a company and a role', async () => {

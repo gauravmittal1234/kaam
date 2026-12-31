@@ -33,8 +33,8 @@ export function proxy(request: NextRequest): NextResponse {
   // secret it has) is never passed on to another site.
   // So is a page made for one job, under /for/, and a friend's invite, under /i/.
   // The same holds for a waitlist link, whose address is what lets someone confirm or leave,
-  // and for the link that stops the morning email.
-  if (/^\/(p|for|i|waitlist|stop-picks|stop-job-emails)\//.test(request.nextUrl.pathname)) {
+  // for the link that stops the morning email, and for the one that takes an account back.
+  if (/^\/(p|for|i|waitlist|stop-picks|stop-job-emails|not-me)\//.test(request.nextUrl.pathname)) {
     response.headers.set('X-Robots-Tag', 'noindex, nofollow, noarchive');
     response.headers.set('Referrer-Policy', 'no-referrer');
     response.headers.set('Cache-Control', 'private, no-store');

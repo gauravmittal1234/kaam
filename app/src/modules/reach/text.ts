@@ -1,3 +1,4 @@
+import { currencyOf, isOtherCode, MONEY_SIGN, OTHER_CODES } from '@/lib/currencies';
 import { linesOf } from '@/lib/posting-signs';
 import { indiaCityOf } from '@/modules/roles/location';
 import type { FeedPay, PayInterval } from '@/ports/job-feed';
@@ -20,9 +21,8 @@ export { linesOf } from '@/lib/posting-signs';
 
 // --- pay ---------------------------------------------------------------------------------
 
-const SIGN = '(?:₹|\\brs\\.?|\\binr\\b|us\\$|\\$|\\busd\\b|€|\\beur\\b|£|\\bgbp\\b)';
 const UNIT = '(?:lpa|lakhs?|lacs?|crores?|cr|l|k|लाख|करोड़|हज़ार|हजार)(?![a-z])';
-const FIGURE = `(${SIGN})?\\s*(\\d[\\d,]*(?:\\.\\d+)?)\\s*(${UNIT})?(?:\\s*/-)?`;
+const FIGURE = `(${MONEY_SIGN})?\\s*(\\d[\\d,]*(?:\\.\\d+)?)\\s*(${UNIT})?(?:\\s*/-)?`;
 const PER =
   '(?:\\s*(?:/|\\bper\\b|\\ban?\\b|\\bp\\.?\\s?(?=[am]\\b))\\s*(annum|year|yr|a\\b|month|mo\\b|m\\b|week|day|hour|hr)\\b\\.?|\\s*(yearly|annually|monthly|daily|hourly|weekly|प्रति माह|महीना|सालाना))?';
 const PAY = new RegExp(
@@ -45,21 +45,17 @@ const PERIODS: [RegExp, PayInterval][] = [
 const timesOf = (unit: string | undefined) =>
   TIMES.find(([pattern]) => unit && pattern.test(unit))?.[1] ?? 1;
 
-function currencyOf(sign: string | undefined): string {
-  if (!sign) return 'INR';
-  if (/\$|usd/i.test(sign)) return 'USD';
-  if (/€|eur/i.test(sign)) return 'EUR';
-  if (/£|gbp/i.test(sign)) return 'GBP';
-  return 'INR';
-}
-
-function payOf(match: RegExpMatchArray, before: string): FeedPay | null {
+function payOf(match: RegExpMatchArray, before: string, isTyped: boolean): FeedPay | null {
   const [, lead, signA, first, unitA, signB, second, unitB, per, perWord] = match;
   const sign = signA ?? signB;
   const unit = unitB ?? unitA;
   const period = per ?? perWord;
   // A bare number is an age, a year or a headcount.
-  if (!sign && !unit) return null;
+  if (!sign && !unit && !(isTyped && period && Number(first?.replace(/,/g, '')) >= 1000))
+    return null;
+  // "CAD 2020" is a program and a year; as pay it has a period.
+  if (sign && isOtherCode(sign) && !isTyped && (sign !== sign.toUpperCase() || !period))
+    return null;
   if (!sign && /^(l|k|cr)$/i.test(unit ?? '') && !period) return null;
   const amount = (text: string | undefined, own: string | undefined) =>
     text === undefined ? null : Math.round(Number(text.replace(/,/g, '')) * timesOf(own ?? unit));
@@ -79,15 +75,26 @@ function payOf(match: RegExpMatchArray, before: string): FeedPay | null {
   };
 }
 
-function paysIn(line: string): { pay: FeedPay; text: string }[] {
+function paysIn(line: string, isTyped = false): { pay: FeedPay; text: string }[] {
   return [...line.matchAll(PAY)].flatMap((match) => {
-    const pay = payOf(match, line.slice(0, match.index));
+    const pay = payOf(match, line.slice(0, match.index), isTyped);
     return pay ? [{ pay, text: match[0].trim() }] : [];
   });
 }
 
-/** Pay as somebody wrote it: "18 to 25 LPA", "₹40,000 a month". Null when it is no figure. */
-export const readPay = (text: string): FeedPay | null => paysIn(text)[0]?.pay ?? null;
+/**
+ * Pay as somebody typed it into the box for pay: "18 to 25 LPA", "AED 25,000 a month". A figure
+ * with a period and no currency is rupees, which is shown to them. Null when it is no figure.
+ */
+export const readPay = (text: string): FeedPay | null => {
+  // "25,000 AED a month" is written both ways round.
+  const turned = text.replace(CODE_AFTER, '$2 $1');
+  return paysIn(turned, true)[0]?.pay ?? null;
+};
+const CODE_AFTER = new RegExp(
+  `(\\d[\\d,.]*\\s*(?:k\\b)?)\\s*\\b(${OTHER_CODES}|usd|eur|gbp|inr)\\b`,
+  'gi',
+);
 
 const PAY_WORD =
   /\b(salary|ctc|pay|package|compensation|stipend|remuneration|budget|earn(ings)?)\b|वेतन|सैलरी|तनख्वाह/i;

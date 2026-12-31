@@ -23,18 +23,43 @@ export interface TagInputProps {
    */
   typed?: string;
   onTyped?: (typed: string) => void;
+  /** The box takes only what is known, in one spelling, and offers it while somebody types. */
+  known?: KnownWords;
 }
 
-/** The values with what is typed among them: words with commas between are several. */
-export function withTyped(values: string[], typed: string, max: number): string[] {
+/** A list of things that have a name, such as places. */
+export interface KnownWords {
+  /** The one spelling of what was typed. Null: not known. */
+  read: (typed: string) => string | null;
+  offer: (typed: string) => { name: string; note: string | null }[];
+  /** What to say of one that is not known. */
+  unknown: (typed: string) => string;
+}
+
+/**
+ * The values with what is typed among them: words with commas between are several. `left`: what
+ * is not known, and so was not taken.
+ */
+export function takeTyped(
+  values: string[],
+  typed: string,
+  max: number,
+  known?: KnownWords,
+): { values: string[]; left: string } {
   const all = [...values];
-  for (const part of typed.split(/[,\n]/)) {
-    const value = part.trim().slice(0, 120);
-    const isThere = all.some((one) => one.toLowerCase() === value.toLowerCase());
+  const left: string[] = [];
+  // "London, UK" is one place, and "Pune, Mumbai" two.
+  for (const part of known?.read(typed) ? [typed] : typed.split(/[,\n]/)) {
+    const words = part.trim().slice(0, 120);
+    const value = known ? known.read(words) : words;
+    if (value === null && words) left.push(words);
+    const isThere = all.some((one) => one.toLowerCase() === value?.toLowerCase());
     if (value && !isThere && all.length < max) all.push(value);
   }
-  return all.length === values.length ? values : all;
+  return { values: all.length === values.length ? values : all, left: left.join(', ') };
 }
+export const withTyped = (...given: Parameters<typeof takeTyped>): string[] =>
+  takeTyped(...given).values;
 
 /** A short list of free-text values in one box: type one, press Enter or Add; remove with its ×. */
 export function TagInput({
@@ -49,27 +74,40 @@ export function TagInput({
   error,
   typed,
   onTyped,
+  known,
 }: TagInputProps) {
   const id = useId();
   const [own, setOwn] = useState('');
+  const [refused, setRefused] = useState('');
   const draft = typed ?? own;
   const setDraft = onTyped ?? setOwn;
   const has = (value: string) =>
     values.some((existing) => existing.toLowerCase() === value.toLowerCase());
 
   function addDraft() {
-    const next = withTyped(values, draft, max);
+    const { values: next, left } = takeTyped(values, draft, max, known);
     if (next !== values) onChange(next);
-    setDraft('');
+    setDraft(left);
+    setRefused(left);
   }
 
   const isFull = values.length >= max;
-  const offered = isFull ? [] : suggestions.filter((suggestion) => !has(suggestion));
+  const isLooking = known !== undefined && draft.trim().length > 1;
+  const offered = isFull
+    ? []
+    : isLooking
+      ? known.offer(draft).filter(({ name }) => !has(name))
+      : suggestions.flatMap((name) => (has(name) ? [] : [{ name, note: null }]));
+  const strange = known ? values.filter((value) => known.read(value) === null) : [];
+  // Said until they change what they typed.
+  const problem = error ?? (refused && refused === draft ? known?.unknown(refused) : null);
+  const said =
+    hint ?? (strange[0] ? `We do not know “${strange[0]}”, so it finds no job.` : undefined);
   return (
     <div className={styles.tags}>
       <label htmlFor={id}>{label}</label>
       <div className={styles.addRow}>
-        <div className={styles.tagBox} data-invalid={error ? '' : undefined}>
+        <div className={styles.tagBox} data-invalid={problem ? '' : undefined}>
           {values.length > 0 ? (
             <ul className={styles.chips} role="list" aria-label={`Added ${noun}s`}>
               {values.map((value) => (
@@ -92,7 +130,8 @@ export function TagInput({
             value={draft}
             onChange={(event) => setDraft(event.target.value)}
             onKeyDown={(event) => {
-              if (event.key === 'Enter' || event.key === ',') {
+              // A comma can be part of a place: "London, UK".
+              if (event.key === 'Enter' || (event.key === ',' && !known)) {
                 event.preventDefault();
                 addDraft();
               }
@@ -101,34 +140,38 @@ export function TagInput({
             disabled={isFull}
             maxLength={120}
             autoComplete="off"
-            aria-invalid={error ? true : undefined}
-            aria-describedby={error ? `${id}-error` : hint ? `${id}-hint` : undefined}
+            aria-invalid={problem ? true : undefined}
+            aria-describedby={problem ? `${id}-error` : said ? `${id}-hint` : undefined}
           />
         </div>
         <Button onClick={addDraft} disabled={isFull} aria-label={`Add ${noun}`}>
           Add
         </Button>
       </div>
-      {error ? (
+      {problem ? (
         <p id={`${id}-error`} role="alert" className={styles.error}>
-          {error}
+          {problem}
         </p>
-      ) : hint ? (
+      ) : said ? (
         <p id={`${id}-hint`} className={styles.hint}>
-          {hint}
+          {said}
         </p>
       ) : null}
       {offered.length > 0 ? (
         <div className={styles.offered}>
-          {offered.map((suggestion) => (
+          {offered.map(({ name, note }) => (
             <button
-              key={suggestion}
+              key={name}
               type="button"
-              aria-label={`Add ${suggestion}`}
-              onClick={() => onChange([...values, suggestion])}
+              aria-label={`Add ${name}${note ? `, ${note}` : ''}`}
+              onClick={() => {
+                onChange([...values, name]);
+                if (isLooking) setDraft('');
+              }}
             >
               <Icon name="plus" size="sm" />
-              {suggestion}
+              {name}
+              {note ? <small>{note}</small> : null}
             </button>
           ))}
         </div>

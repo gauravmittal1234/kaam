@@ -16,6 +16,8 @@ export const TOPIC_ICON: Record<GroupTopic, IconName> = {
   operations: 'gear',
   finance: 'rupee',
   people_hr: 'people',
+  legal: 'file',
+  support: 'chat',
   freshers: 'star',
   career_switch: 'external',
   interview_prep: 'chat',

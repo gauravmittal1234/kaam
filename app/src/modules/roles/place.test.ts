@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { knownPlace, nearestPlace, placesLike, tidyPlaces, unknownPlace } from './place';
+import {
+  broadPlace,
+  isBroadPlace,
+  knownPlace,
+  nearestPlace,
+  placesLike,
+  tidyPlaces,
+  unknownPlace,
+} from './place';
 
 const name = (text: string) => knownPlace(text)?.name ?? null;
 
@@ -58,4 +66,19 @@ describe('a place somebody asks for', () => {
     expect(unknownPlace('Salem')).toMatch(/^We do not know “Salem” yet\./);
     expect(unknownPlace('India')).toBe('Name a city in India, or choose remote.');
   });
+});
+
+it('says a place many people live in, and never the words somebody typed', () => {
+  expect(broadPlace('HSR Layout, Bangalore')).toBe('Bengaluru');
+  expect(broadPlace('Hosur')).toBe('Tamil Nadu');
+  expect(broadPlace('Karnataka')).toBe('Karnataka');
+  expect(broadPlace('Dubai')).toBe('Dubai');
+  expect(broadPlace('Flat 5, 12 Elm Street, Smallham, United Kingdom')).toBe('United Kingdom');
+  expect(broadPlace('12 Elm Street, Dubai')).toBe('Dubai');
+  expect(broadPlace('12 Elm Street, London, Ontario, Canada')).toBe('Canada');
+  expect(broadPlace('Nowhere Hill')).toBeNull();
+  for (const name of ['Pune', 'Tamil Nadu', 'Dubai', 'Germany'])
+    expect(isBroadPlace(name), name).toBe(true);
+  for (const name of ['Asha', 'Hosur', 'dubai', 'Elm Street, United Kingdom', 'pune'])
+    expect(isBroadPlace(name), name).toBe(false);
 });

@@ -50,7 +50,7 @@ import {
   type TeamOffer,
 } from './types';
 
-export { breakdownOf, NOT_A_CONTRACT } from './types';
+export { breakdownOf, NOT_A_CONTRACT, offerMoney } from './types';
 export { postedTerms, type PostedTerms } from './doubts';
 export type { OfferChoices } from './input';
 export type { Breakdown, Offer, OfferTerms, OwnOffer, TeamOffer } from './types';

@@ -394,10 +394,10 @@ test('heard back by phone: the candidate says so, takes it back, and adds the in
   await page.getByTestId('next-step').getByRole('button', { name: 'Add the time' }).click();
   await page.getByRole('button', { name: 'Fill it in by hand' }).click();
   await page
-    .getByLabel('Starts, India time')
+    .getByLabel('Starts')
     .fill(`${new Date(Date.now() + 10 * 86_400_000).toISOString().slice(0, 10)}T16:00`);
   await page.getByRole('button', { name: 'Save interview' }).click();
-  await expect(page.getByText(/^Interview saved: .* 4:00 pm\.$/)).toBeVisible();
+  await expect(page.getByText(/^Interview saved: .* 4:00 pm India time\.$/)).toBeVisible();
   await expect(page.getByText('Moved to Interview.')).toHaveCount(0);
   await expect(page.getByTestId('next-step')).toContainText('4:00 pm');
   await expectNoSidewaysScroll(page);

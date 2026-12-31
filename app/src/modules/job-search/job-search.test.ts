@@ -16,6 +16,7 @@ import {
   listNewAtFollowed,
   listSearches,
   lookedAtSearch,
+  placeInWords,
   removeSearch,
   saveSearch,
   sawFollowed,
@@ -148,6 +149,73 @@ describe('all jobs', () => {
   it('filters by what the posting says of years and skills', async () => {
     expect(await titles('?skill=SQL')).toHaveLength(2);
     expect(await titles('?years=3-5')).toEqual(['Product Manager, Billing']);
+  });
+
+  it('compares pay only within one currency, rupees first unless another is chosen', async () => {
+    const paid = (title: string, pay: object) =>
+      open(tide, title, { city: 'Pune', pay: pay as { min: number; max: number } });
+    await paid('Top', { min: 100_000, max: 200_000, currency: 'USD', interval: 'year' });
+    await paid('Low', { min: 50_000, max: 60_000, currency: 'USD', interval: 'year' });
+    await paid('Hourly', { min: 90, max: 900, currency: 'USD', interval: 'hour' });
+    await paid('Euro', { min: 900_000, max: 900_000, currency: 'EUR', interval: 'year' });
+    const all = await find('?sort=pay');
+    expect(all.jobs.slice(0, 4).map((job) => job.title)).toEqual([
+      'Product Manager, Billing',
+      'Top',
+      'Low',
+      'Euro',
+    ]);
+    expect(await titles('?sort=pay&currency=EUR')).toEqual(['Euro']);
+    expect(all.counts.currency).toEqual({ INR: 1, USD: 3, EUR: 1 });
+    expect(all.counts.payFrom).toMatchObject({ 'INR-20': 1, 'INR-30': 1 });
+    const usd = await find('?currency=USD&from=100');
+    expect(usd.jobs.map((job) => job.title)).toEqual(['Top']);
+    expect(usd.counts.payFrom).toMatchObject({ 'USD-60': 2, 'USD-200': 1 });
+    // A band of another currency is not understood, and a link from before still is.
+    expect(fromQuery('?currency=USD&from=30').payFrom).toBeNull();
+    expect(await titles('?from=30')).toEqual(['Product Manager, Billing']);
+  });
+
+  it('has a choice for the jobs that say nothing of a group', async () => {
+    await open(tide, 'Wizard of Light', { city: 'Pune' });
+    await open(tide, 'Marketing Intern', { city: 'Pune' });
+    await open(tide, 'Teller', { city: 'Pune', employmentType: 'Part time' });
+    await readNewPostings();
+    expect(await titles('?kind=none')).toContain('Wizard of Light');
+    expect(await titles('?work=internship')).toEqual(['Marketing Intern']);
+    expect(await titles('?work=part_time')).toEqual(['Teller']);
+    const { counts, total } = await find('');
+    for (const key of ['kind', 'work', 'years', 'stage', 'size', 'industry'] as const) {
+      expect(Object.values(counts[key]).reduce((sum, each) => sum + each, 0)).toBe(total);
+      expect((await find(`?${key}=none`)).total).toBe(counts[key].none ?? 0);
+    }
+  });
+
+  it('keeps every choice that was ticked, also the thirteenth', () => {
+    const many = Array.from({ length: 13 }, (_, n) => `skill=S${n}`).join('&');
+    expect(fromQuery(`?${many}`).skill).toHaveLength(13);
+  });
+
+  it('reads a place among the words that were typed', async () => {
+    const id = await open(lantern, 'Sales Manager', { abroad: 'London' });
+    const { open: jobs } = await getCatalogue(MORNING);
+    const london = { city: 'London, United Kingdom' };
+    expect(placeInWords('london', jobs)).toEqual({ q: '', place: london });
+    expect(placeInWords('sales manager in London', jobs)).toEqual({
+      q: 'sales manager',
+      place: london,
+    });
+    expect(placeInWords('uk', jobs)).toEqual({ q: '', place: { country: 'United Kingdom' } });
+    expect(placeInWords('Pune', jobs)).toEqual({ q: '', place: { city: 'Pune' } });
+    // The search finds these by their words, or there is no job there.
+    expect(placeInWords('telecaller pune', jobs)).toBeNull();
+    expect(placeInWords('Berlin', jobs)).toBeNull();
+    expect((await suggestJobs('lond'))[0]).toMatchObject({
+      kind: 'place',
+      count: 1,
+      place: london,
+    });
+    expect((await getCatalogue(MORNING)).byId.has(id)).toBe(true);
   });
 
   it('suggests titles, companies and skills there are jobs for', async () => {

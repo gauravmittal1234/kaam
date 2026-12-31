@@ -23,7 +23,14 @@ export {
   type StatementLine,
 } from './earnings';
 export { payoutsMode, removePayoutDetails, savePayoutDetails, type PayoutBlock } from './payouts';
-export { holdSlot, isBookingOn, payForSession, paymentsMode, releaseHold } from './booking';
+export {
+  bookingMode,
+  holdSlot,
+  isBookingOn,
+  payForSession,
+  paymentsMode,
+  releaseHold,
+} from './booking';
 export {
   acceptPaymentNotice,
   finishReturn,

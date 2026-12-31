@@ -122,8 +122,9 @@ export interface MatchListItem {
   savedFrom: string | null;
   /** Its checked domain, when it has one and is not reviewed. */
   unreviewedDomain: string | null;
-  /** Indian cities across the role's postings, in fixed spellings. */
+  /** Its cities, in fixed spellings where they are known. Of a job in India only those there. */
   cities: string[];
+  isInIndia: boolean;
   /** 'india': remote within India. 'unclear': remote, countries not stated. */
   remote: 'india' | 'unclear' | null;
   /** Null: the posting does not say. */
@@ -143,17 +144,6 @@ export interface MatchListItem {
   topReasons: MatchReason[];
   /** What it fails of what the candidate said they need. Empty when it fails nothing. */
   misses: Dimension[];
-}
-
-/** What the filters look at in one role: enough to count every choice in the browser's stead. */
-export interface FilterFacts {
-  cities: string[];
-  isRemote: boolean;
-  engagement: string | null;
-  fundingStage: string | null;
-  companySize: string | null;
-  industry: string | null;
-  postedAt: Date | null;
 }
 
 export interface MatchList {

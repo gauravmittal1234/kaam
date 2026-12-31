@@ -1,5 +1,5 @@
 import type { PostedPayPeriod } from '@/lib/engagement';
-import { HOME } from '@/lib/currency';
+import { HOME_CURRENCY } from '@/lib/currencies';
 import {
   formatRupees,
   fullAmount,
@@ -41,14 +41,18 @@ export const LEAST_POSTED_PAY: Record<PostedPayPeriod, number> = {
 };
 
 /** Lakh is a unit of rupees only. */
-export const isInLakh = (period: PostedPayPeriod, currency = HOME) =>
-  period === 'year' && currency === HOME;
+export const isInLakh = (period: PostedPayPeriod, currency = HOME_CURRENCY) =>
+  period === 'year' && currency === HOME_CURRENCY;
 
 /** What was typed, in whole units. Null when empty, NaN when it is not a figure. */
-export const readPay = (period: PostedPayPeriod, typed: string, currency = HOME): number | null =>
+export const readPay = (
+  period: PostedPayPeriod,
+  typed: string,
+  currency = HOME_CURRENCY,
+): number | null =>
   isInLakh(period, currency)
     ? parseLakh(typed)
-    : currency === HOME
+    : currency === HOME_CURRENCY
       ? parseRupees(typed)
       : parseAmount(typed, currency);
 
@@ -65,10 +69,10 @@ const MOST_ABROAD = 2_000_000_000;
 export function payProblem(
   period: PostedPayPeriod,
   rupees: number | null,
-  currency = HOME,
+  currency = HOME_CURRENCY,
 ): string | null {
   if (rupees === null) return null;
-  if (currency !== HOME) {
+  if (currency !== HOME_CURRENCY) {
     if (!Number.isInteger(rupees) || rupees < 1) return 'Enter pay in full, like 90,000.';
     if (rupees > MOST_ABROAD) return 'That is too much. Check the figure.';
     return rupees < LEAST_ABROAD[period]
@@ -115,9 +119,13 @@ export function widePay(
 }
 
 /** The figure read back in full, so that a wrong one shows. */
-export function payReadBack(period: PostedPayPeriod, typed: string, currency = HOME): string {
+export function payReadBack(
+  period: PostedPayPeriod,
+  typed: string,
+  currency = HOME_CURRENCY,
+): string {
   const rupees = readPay(period, typed, currency);
-  if (currency !== HOME) {
+  if (currency !== HOME_CURRENCY) {
     return rupees !== null && rupees > 0
       ? `${fullAmount(rupees, currency)} ${PER_PERIOD[period]}`
       : `In ${currency}, like 90,000`;

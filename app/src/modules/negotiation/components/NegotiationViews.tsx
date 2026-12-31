@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { HOME_CURRENCY } from '@/lib/currencies';
 import { Badge, Card, CardHeader, Icon, Popover, type BadgeTone } from '@/components/ui';
 import { formatDay } from '@/modules/matching/format';
 import type { AgainstGoal, AgainstRange, OfferHelp } from '../types';
@@ -72,7 +73,7 @@ export function CompareCard({ help }: { help: OfferHelp }) {
           <span>
             {goal ? (
               <Mark {...GOAL[goal]} />
-            ) : offer.currency !== 'INR' ? (
+            ) : offer.currency !== HOME_CURRENCY ? (
               <small>Yours is in rupees, so it is not compared</small>
             ) : offer.engagement === 'full_time' ? (
               <Link href="/preferences#pay">Set one</Link>

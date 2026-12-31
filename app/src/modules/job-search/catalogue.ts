@@ -85,9 +85,13 @@ export const plainWords = (text: string): string =>
     .replace(/\.(?= |$)/g, '')
     .trim()}`;
 
-/** Rupees a year. Pay by the month counts twelve times; anything shorter says nothing of a year. */
-function yearly(pay: CatalogueJob['pay'], engagement: Engagement | null, amount: number | null) {
-  if (!pay || amount === null || pay.currency !== 'INR') return null;
+/** For a year, in the currency it is stated in. Pay by the month counts twelve times; anything shorter says nothing of a year. */
+export function yearly(
+  pay: CatalogueJob['pay'],
+  engagement: Engagement | null,
+  amount: number | null,
+): number | null {
+  if (!pay || amount === null) return null;
   if (engagement === 'contract' || engagement === 'project') return null;
   return pay.interval === 'year' ? amount : pay.interval === 'month' ? amount * 12 : null;
 }
@@ -274,6 +278,8 @@ interface RoleRow {
   funding_stage: string | null;
   size_band: string | null;
   provider: RoleProvider;
+  is_private: boolean;
+  is_remote: boolean | null;
 }
 
 interface PlaceRow {
@@ -314,6 +320,7 @@ async function readJobs(
   now: Date,
   byId: Map<number, CatalogueJob>,
   under: Map<number, number>,
+  { shown, company }: { shown: string; company: string } = { shown: SHOWN, company: COMPANY },
 ): Promise<void> {
   const since = new Date(now.getTime() - WEEKS_KEPT * 7 * 86_400_000);
   const share = sharer();
@@ -327,11 +334,12 @@ async function readJobs(
               r.engagement, r.contract_months, r.employment_type,
               p.work_mode, r.india_fit, r.posted_at, r.first_seen_at, r.closed_at,
               r.pay_min, r.pay_max, r.pay_currency,
-              r.pay_interval, c.industry, c.funding_stage, c.size_band, r.provider
-       FROM roles r ${COMPANY}
+              r.pay_interval, c.industry, c.funding_stage, c.size_band, r.provider,
+              r.owner_user_id IS NOT NULL AS is_private, r.is_remote
+       FROM roles r ${company}
        LEFT JOIN role_facts f ON f.role_id = r.id
        LEFT JOIN posted_roles p ON p.role_id = r.id
-       WHERE ${SHOWN} AND r.id > $2 AND ($3::int[] IS NULL OR r.id = ANY($3::int[]))
+       WHERE ${shown} AND r.id > $2 AND ($3::int[] IS NULL OR r.id = ANY($3::int[]))
          AND (r.closed_at IS NULL OR coalesce(r.posted_at, r.first_seen_at) >= $1)
        ORDER BY r.id LIMIT $4`,
       [since, after, ids, PART],
@@ -364,11 +372,32 @@ async function readJobs(
     for (const row of rows) {
       const group = groups.get(row.id)!;
       const all = group.ids.flatMap((id) => placesOf.get(id) ?? []);
-      byId.set(row.id, toJob(row, all, group.fits, share));
+      // One that a person added is stored as "elsewhere": what it says decides.
+      const fits: IndiaFit[] = row.is_private
+        ? [
+            all.some((place) => place.is_india) ? 'india' : 'elsewhere',
+            row.is_remote ? 'remote_unclear' : 'elsewhere',
+          ]
+        : group.fits;
+      byId.set(row.id, toJob(row, all, fits, share));
     }
     if (rows.length < PART) return;
     after = last.id;
   }
+}
+
+/**
+ * These jobs, also ones that only one person can see: `ids` must have been read as theirs. Never
+ * kept in memory.
+ */
+export async function loadJobsById(ids: number[], now: Date): Promise<CatalogueJob[]> {
+  if (ids.length === 0) return [];
+  const byId = new Map<number, CatalogueJob>();
+  await readJobs(ids, now, byId, new Map(), {
+    shown: 'r.duplicate_of_role_id IS NULL AND r.closed_at IS NULL',
+    company: 'INNER JOIN companies c ON c.id = r.company_id AND c.deleted_at IS NULL',
+  });
+  return [...byId.values()];
 }
 
 function toJob(
@@ -386,6 +415,7 @@ function toJob(
           interval: row.pay_interval,
         }
       : null;
+  const inRupees = pay?.currency === 'INR' ? pay : null;
   const cities = [...new Set(all.flatMap(({ city }) => (city ? [city] : [])))].sort();
   const names = [...new Set(all.map(({ name }) => name))];
   const isInIndia = fits.includes('india') || fits.includes('remote_india');
@@ -432,8 +462,8 @@ function toJob(
     firstSeenAt: row.first_seen_at.getTime(),
     closedAt: row.closed_at?.getTime() ?? null,
     pay,
-    payLowInr: yearly(pay, row.engagement, row.pay_min ?? row.pay_max),
-    payTopInr: yearly(pay, row.engagement, row.pay_max ?? row.pay_min),
+    payLowInr: yearly(inRupees, row.engagement, row.pay_min ?? row.pay_max),
+    payTopInr: yearly(inRupees, row.engagement, row.pay_max ?? row.pay_min),
     industry: share.text(row.industry),
     fundingStage: share.text(row.funding_stage),
     sizeBand: share.text(row.size_band),

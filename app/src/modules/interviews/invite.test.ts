@@ -27,6 +27,20 @@ describe('reading a pasted invitation', () => {
     });
   });
 
+  it('keeps the clock of another place, and leaves out a time whose clock it cannot tell', () => {
+    expect(readInvite('5 Jan 2027, 10 am to 11 am EST', TODAY)).toEqual({
+      startsAt: '2027-01-05T10:00',
+      zone: 'New York (US Eastern)',
+      durationMinutes: 60,
+    });
+    expect(readInvite('5 Jan 2027, 10 am IST', TODAY)).toEqual({ startsAt: '2027-01-05T10:00' });
+    expect(readInvite('5 Jan 2027, 10 am CST', TODAY)).toEqual({});
+  });
+
+  it('reads a full day of rounds', () => {
+    expect(readInvite('5 Jan 2027, 10:00 - 18:00', TODAY).durationMinutes).toBe(480);
+  });
+
   it('takes a phone number only when there is no link', () => {
     expect(readInvite('We will call you on +91 98765 43210', TODAY)).toEqual({
       format: 'phone',

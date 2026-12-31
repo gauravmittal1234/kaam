@@ -1,7 +1,7 @@
-import { HOME } from '@/lib/currency';
+import { HOME_CURRENCY } from '@/lib/currencies';
 import { payProblem } from '@/lib/pay-figures';
-import { monthsText, type Engagement, type RatePeriod } from '@/lib/engagement';
-import { moneyInWords, shortAmount, shortRupees } from '@/lib/rupees';
+import { monthsText, type RatePeriod, type WorkTerm } from '@/lib/engagement';
+import { fullAmount, moneyInWords, shortAmount, shortRupees } from '@/lib/rupees';
 
 /** Shapes, limits and sums for offers. Whole units of its currency. Safe to import from client components. */
 
@@ -11,9 +11,13 @@ export type OfferStatus = 'open' | 'accepted' | 'declined' | 'withdrawn' | 'repl
 export const MAX_AMOUNT = 2_000_000_000;
 /** A part of a year's pay other than the fixed one: small sums are real, tiny ones are a slip. */
 const PART_LIMITS = { least: 1_000, most: 100_000_000 };
-export function partProblem(what: string, rupees: number | null, currency = HOME): string | null {
+export function partProblem(
+  what: string,
+  rupees: number | null,
+  currency = HOME_CURRENCY,
+): string | null {
   if (rupees === null || rupees === 0) return null;
-  if (currency !== HOME) {
+  if (currency !== HOME_CURRENCY) {
     return Number.isInteger(rupees) && rupees <= MAX_AMOUNT
       ? null
       : `Enter the ${what} in full, like 9,000.`;
@@ -24,7 +28,7 @@ export function partProblem(what: string, rupees: number | null, currency = HOME
 }
 
 export const missingFixed = (currency: string) =>
-  `Enter the fixed pay for a year${currency === HOME ? ', in lakh' : ''}.`;
+  `Enter the fixed pay for a year${currency === HOME_CURRENCY ? ', in lakh' : ''}.`;
 
 /** What is wrong with the figures of an offer. The form and the server ask the same question. */
 export function amountsProblem(terms: OfferTerms): string | null {
@@ -41,6 +45,14 @@ export function amountsProblem(terms: OfferTerms): string | null {
   );
 }
 
+/** An amount of an offer in its own currency, never rounded: "₹48 lakh", "US$150,000". */
+export const offerMoney = (terms: Pick<OfferTerms, 'currency'>, amount: number): string =>
+  shortAmount(amount, terms.currency);
+
+/** What a year comes to in a month. Rupees in full, as a salary slip has them: "₹4,00,000". */
+export const offerMonthly = (terms: Pick<OfferTerms, 'currency'>, amount: number): string =>
+  fullAmount(amount, terms.currency);
+
 /**
  * Parts out of all proportion, which no team means: variable pay over twice the fixed pay, a
  * joining bonus over a whole year of it. Asked of what a team offers here, not of what a
@@ -51,8 +63,9 @@ export function sharesProblem(
 ): string | null {
   const { currency, fixedYearly: fixed, variableYearly: variable, joiningBonus: joining } = terms;
   if (!fixed) return null;
-  const say = (amount: number) => shortAmount(amount, currency);
-  const inLakh = (example: string) => (currency === HOME ? ` Enter it in lakh: ${example}.` : '');
+  const say = (amount: number) => offerMoney(terms, amount);
+  const inLakh = (example: string) =>
+    currency === HOME_CURRENCY ? ` Enter it in lakh: ${example}.` : '';
   if (variable && variable > fixed * 2) {
     return `Check the variable pay: ${say(variable)} is more than twice the fixed pay, ${say(fixed)}.${inLakh('6 means ₹6,00,000')}`;
   }
@@ -132,8 +145,8 @@ export const NOT_A_CONTRACT =
 
 /** What is on offer. Full-time terms are by the year; contract and project terms are a rate. */
 export interface OfferTerms {
-  engagement: Engagement;
-  /** What every amount is in. Nothing is ever turned into another one. */
+  engagement: WorkTerm;
+  /** What every amount is in, whole units of it. Nothing is ever turned into another one. */
   currency: string;
   fixedYearly: number | null;
   variableYearly: number | null;
@@ -198,17 +211,18 @@ export function breakdownOf(terms: OfferTerms): Breakdown {
   if (terms.engagement !== 'full_time') return rateBreakdown(terms);
   const lines: BreakdownLine[] = [];
   const { fixedYearly: fixed, variableYearly: variable, joiningBonus: joining, esopText } = terms;
-  const say = (amount: number) => shortAmount(amount, terms.currency);
   if (fixed !== null) {
     lines.push({
       key: 'fixed',
       label: 'Fixed pay',
       certainty: 'fixed',
-      text: `${say(fixed)} a year`,
+      text: `${offerMoney(terms, fixed)} a year`,
       yearly: fixed,
       monthly: Math.round(fixed / 12),
       meaning:
-        'Paid while you work there, before tax. Ask what is inside it: provident fund or gratuity counted here makes the monthly amount you receive smaller.',
+        terms.currency === HOME_CURRENCY
+          ? 'Paid while you work there, before tax. Ask what is inside it: provident fund or gratuity counted here makes the monthly amount you receive smaller.'
+          : 'Paid while you work there, before tax. Ask what is taken off it each month.',
     });
   }
   if (variable) {
@@ -216,7 +230,7 @@ export function breakdownOf(terms: OfferTerms): Breakdown {
       key: 'variable',
       label: 'Variable pay',
       certainty: 'not_guaranteed',
-      text: `${say(variable)} a year`,
+      text: `${offerMoney(terms, variable)} a year`,
       yearly: variable,
       monthly: null,
       meaning: 'Depends on targets. It can pay less than this, or nothing.',
@@ -227,7 +241,7 @@ export function breakdownOf(terms: OfferTerms): Breakdown {
       key: 'joining',
       label: 'Joining bonus',
       certainty: 'once',
-      text: say(joining),
+      text: offerMoney(terms, joining),
       yearly: joining,
       monthly: null,
       meaning: 'Paid once. Ask whether you have to pay it back if you leave early.',
@@ -258,13 +272,8 @@ export function breakdownOf(terms: OfferTerms): Breakdown {
   };
 }
 
-function rateBreakdown({
-  currency,
-  rate,
-  ratePeriod,
-  lengthMonths,
-  esopText,
-}: OfferTerms): Breakdown {
+function rateBreakdown(terms: OfferTerms): Breakdown {
+  const { rate, ratePeriod, lengthMonths, esopText, currency } = terms;
   if (rate === null || ratePeriod === null) return { lines: [], total: null };
   const lines: BreakdownLine[] = [
     {
@@ -279,7 +288,9 @@ function rateBreakdown({
           ? 'Ask when it is paid, and what counts as finished.'
           : ratePeriod === 'day'
             ? 'Paid for days worked. Ask how many days a month they expect.'
-            : 'Paid while the contract runs. Ask what notice ends it early.',
+            : terms.engagement === 'contract'
+              ? 'Paid while the contract runs. Ask what notice ends it early.'
+              : 'Paid while you work there. Ask how many hours a week they expect.',
     },
   ];
   if (esopText) {

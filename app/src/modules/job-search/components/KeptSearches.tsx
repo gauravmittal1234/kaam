@@ -172,6 +172,17 @@ export function KeptSearches({
   useEffect(() => {
     if (currentId !== null) void reach(() => lookedAtSearchAction(currentId));
   }, [currentId]);
+  // The search over the whole site leads here: to the panel itself.
+  useEffect(() => {
+    const show = () => {
+      const panel = document.getElementById(id);
+      if (window.location.hash === '#saved' && !panel?.matches(':popover-open'))
+        panel?.showPopover?.();
+    };
+    show();
+    window.addEventListener('hashchange', show);
+    return () => window.removeEventListener('hashchange', show);
+  }, [id]);
   const isKept = searches.length > 0;
   const hasAny = isKept || followedCount > 0;
   const fresh = searches.reduce(
@@ -211,8 +222,8 @@ export function KeptSearches({
         <h2>Your searches</h2>
         {isKept ? (
           <ul>
-            {searches
-              .filter((search) => !search.isPaused)
+            {[...searches]
+              .sort((a, b) => Number(a.isPaused) - Number(b.isPaused))
               .map((search) => (
                 <li key={search.id}>
                   <Link
@@ -222,7 +233,9 @@ export function KeptSearches({
                     onClick={hide}
                   >
                     <span>{search.name}</span>
-                    {search.newCount > 0 ? (
+                    {search.isPaused ? (
+                      <small>Paused</small>
+                    ) : search.newCount > 0 ? (
                       <b>{search.newCount.toLocaleString('en-IN')} new</b>
                     ) : (
                       <small>{search.total.toLocaleString('en-IN')}</small>

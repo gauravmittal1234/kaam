@@ -442,6 +442,29 @@ const ROLE: Record<RoleType, BankQuestion[]> = {
       'One time you acted on it',
     ],
   ]),
+  legal: make('role', 'legal', [
+    [
+      'A sales team wants a contract signed today. What do you read first?',
+      'That you know where the risk is, and can say it in a few words.',
+      'The three clauses you open first, and why',
+      'What you would accept, and what you would not',
+      'What you tell the team, and by when',
+    ],
+    [
+      'Explain a legal risk to somebody who is not a lawyer.',
+      'Plain words, and a clear view of what to do.',
+      'What could happen, in one sentence',
+      'How likely it is, and what it would cost',
+      'What you advise them to do',
+    ],
+    [
+      'Tell me about a negotiation where the other side would not move.',
+      'What you gave, what you kept, and why.',
+      'What each side needed',
+      'What you offered in its place',
+      'How it was signed, or why you walked away',
+    ],
+  ]),
 };
 /** With no type of role known: what any job asks. */
 const ANY_ROLE = make('role', 'any', [

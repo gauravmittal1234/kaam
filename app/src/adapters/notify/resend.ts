@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { NoticeInDoubt, type Notice, type NotifyPort } from '@/ports/notify';
-import { neverLeft } from './reach';
+import { isNobody, neverLeft } from './reach';
 
 const ENDPOINT = 'https://api.resend.com/emails';
 const TRIES = 3;
@@ -37,6 +37,7 @@ export class ResendNotify implements NotifyPort {
 
   async send(notice: Notice): Promise<void> {
     if (notice.channel !== 'email') throw new Error('Resend sends email only.');
+    if (isNobody(notice.to)) return;
     const key = randomUUID();
     const body = JSON.stringify({
       from: this.options.from,

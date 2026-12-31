@@ -38,7 +38,7 @@ import {
   type PostedPayPeriod,
 } from '@/lib/engagement';
 import { useKeptDraft } from '@/lib/kept-draft';
-import { HOME } from '@/lib/currency';
+import { HOME_CURRENCY } from '@/lib/currencies';
 import { isInLakh, payProblem, payReadBack, PER_PERIOD, readPay, widePay } from '@/lib/pay-figures';
 import { lakhOf, moneyInWords } from '@/lib/rupees';
 import { currencyAt, MAX_ROLE_PLACES, rolePlacesLike } from '@/modules/roles/role-place';
@@ -468,7 +468,7 @@ export function RoleForm({
   const aboutPay = (
     <>
       {payText ? <p>Pay reads as {payText}.</p> : null}
-      {payText && payCurrency !== HOME ? (
+      {payText && payCurrency !== HOME_CURRENCY ? (
         <p>It is not compared with what people ask for in rupees. They see it as you type it.</p>
       ) : null}
       {isWideAsked ? (

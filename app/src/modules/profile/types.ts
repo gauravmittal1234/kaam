@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { ENGAGEMENTS } from '@/lib/engagement';
+import { WORK_TERMS } from '@/lib/engagement';
 import type { ItemOrigin } from './schema';
 
 /** Shapes and limits for the profile module. Safe to import from client components. */
@@ -339,7 +339,7 @@ export const INDUSTRIES = [
   'Consulting and services',
 ] as const;
 
-export const NOTICE_PERIOD_DAYS = [0, 15, 30, 45, 60, 90] as const;
+export const NOTICE_PERIOD_DAYS = [0, 15, 30, 45, 60, 90, 120, 180] as const;
 
 const MAX_PAY_INR = 1_000_000_000;
 const freeList = (label: string) =>
@@ -375,9 +375,9 @@ export const preferencesInputSchema = z
     industries: z.array(z.enum(INDUSTRIES)).transform((list) => [...new Set(list)]),
     fundingStages: z.array(z.enum(FUNDING_STAGES)).transform((list) => [...new Set(list)]),
     companySizes: z.array(z.enum(COMPANY_SIZE_BANDS)).transform((list) => [...new Set(list)]),
-    /** Kinds of work: full time, contract, one-off project. Empty: no preference. */
+    /** Kinds of work, part time and internship included. Empty: no preference. */
     engagements: z
-      .array(z.enum(ENGAGEMENTS))
+      .array(z.enum(WORK_TERMS))
       .default([])
       .transform((list) => [...new Set(list)]),
     noticePeriodDays: z.number().int().min(0).max(365).nullable(),

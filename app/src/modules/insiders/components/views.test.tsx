@@ -2,11 +2,11 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import { NetworkTabs, NotOpenYet } from './Parts';
 
-describe('booking is said not to be open', () => {
-  it('with the stand-in payment service: not open, a test, and nobody is charged', () => {
+describe('what is said until money is real', () => {
+  it('with the stand-in payment service: a test, nobody is charged, and not that it is shut', () => {
     const html = renderToStaticMarkup(<NotOpenYet mode="stand_in" />);
     expect(html).toContain('data-testid="payments-not-live"');
-    expect(html).toContain('Booking is not open yet');
+    expect(html).not.toContain('Booking is not open yet');
     expect(html).toContain('This is a test.');
     expect(html).toContain('nobody is charged or paid');
   });
@@ -16,12 +16,15 @@ describe('booking is said not to be open', () => {
     expect(renderToStaticMarkup(<NotOpenYet mode="live" />)).toBe('');
   });
 
-  it('in one line where people are only looked at, and never as a test without a test payment', () => {
-    for (const mode of ['stand_in', 'test', 'off'] as const) {
+  it('in one line where people are only looked at: shut, or a test, never both', () => {
+    for (const mode of ['stand_in', 'test'] as const) {
       const html = renderToStaticMarkup(<NotOpenYet mode={mode} isShort />);
-      expect(html).toContain('Booking is not open yet.');
-      expect(html).not.toContain('This is a test');
+      expect(html).toContain('This is a test. Nobody is charged.');
+      expect(html).not.toContain('not open');
     }
+    const shut = renderToStaticMarkup(<NotOpenYet mode="off" isShort />);
+    expect(shut).toContain('Booking is not open yet.');
+    expect(shut).not.toContain('This is a test');
   });
 
   it('without a payment service: not open, and nothing about a test', () => {

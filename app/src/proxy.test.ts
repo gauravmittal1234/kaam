@@ -55,7 +55,7 @@ describe('requests a browser makes ahead of time', () => {
   });
 
   it('for a pitch or waitlist link are never stored, and never pass the address on', () => {
-    for (const path of ['/p/abc', '/waitlist/confirm/abc', '/waitlist/leave/abc']) {
+    for (const path of ['/p/abc', '/waitlist/confirm/abc', '/waitlist/leave/abc', '/not-me/abc']) {
       const answer = headersOf(path);
       expect(answer.get('cache-control'), path).toBe('private, no-store');
       expect(answer.get('referrer-policy'), path).toBe('no-referrer');

@@ -4,6 +4,7 @@ import { Avatar, Badge, ButtonLink, Icon, SheetRow, SheetRows } from '@/componen
 import phone from '@/components/ui/phone.module.css';
 import type { AccountKind } from '@/lib/db/schema';
 import { SettingsFrame } from '@/modules/accounts/components';
+import { ChangeEmail } from './ChangeEmail';
 import { DeleteAccount } from './DeleteAccount';
 import { Holds, type Held } from './Holds';
 import { SignOutButton } from './SignOutButton';
@@ -107,7 +108,7 @@ export function AccountView({
         </section>
       ) : null}
       <section className={styles.rest} aria-label="Signing in and leaving">
-        <div className={styles.line}>
+        <div id="email" className={styles.line}>
           <div className={styles.text}>
             <h2>
               <span className={phone.wide}>Signing in</span>
@@ -119,7 +120,10 @@ export function AccountView({
               <span className={phone.wide}>. There is no password to lose.</span>
             </p>
           </div>
-          <SignOutButton />
+          <div className={styles.acts}>
+            {kind === 'candidate' ? <ChangeEmail email={email} /> : null}
+            <SignOutButton />
+          </div>
         </div>
         {held ? (
           <div className={styles.line}>
@@ -135,7 +139,7 @@ export function AccountView({
             </a>
           </div>
         ) : null}
-        <div className={styles.line} data-testid="delete-account">
+        <div id="delete" className={styles.line} data-testid="delete-account">
           <div className={styles.text}>
             <h2>Delete my account</h2>
             <p className={phone.wide}>You see what goes and what stays before anything happens.</p>

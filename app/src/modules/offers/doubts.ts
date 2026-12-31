@@ -1,10 +1,10 @@
 import type { Engagement, PostedPayPeriod, RatePeriod } from '@/lib/engagement';
-import { currencyName, HOME, isCurrency } from '@/lib/currency';
-import { ENGAGEMENT_LABEL } from '@/lib/engagement';
+import { currencyName, HOME_CURRENCY, isCurrency } from '@/lib/currencies';
+import { ENGAGEMENT_LABEL, TERM_LABEL } from '@/lib/engagement';
 import { outsidePosted, PER_PERIOD } from '@/lib/pay-figures';
-import { moneyInWords, shortAmount } from '@/lib/rupees';
+import { moneyInWords } from '@/lib/rupees';
 import { currencyAt } from '@/modules/roles/role-place';
-import type { OfferTerms } from './types';
+import { offerMoney, type OfferTerms } from './types';
 
 /**
  * What a hiring team is asked about once more before an offer goes. Each of these can be right,
@@ -97,7 +97,7 @@ export function doubtsOf(
   const doubts: Doubt[] = [];
   const isFullTime = terms.engagement === 'full_time';
   if (posted.engagement !== null && posted.engagement !== terms.engagement) {
-    const as = ENGAGEMENT_LABEL[terms.engagement].toLowerCase();
+    const as = TERM_LABEL[terms.engagement].toLowerCase();
     doubts.push({
       key: 'kind',
       text: `The role was posted as ${ENGAGEMENT_LABEL[posted.engagement].toLowerCase()}. This offer is ${isFullTime ? '' : 'a '}${as}.`,
@@ -116,7 +116,7 @@ export function doubtsOf(
   const period = isFullTime ? 'year' : (terms.ratePeriod ?? 'month');
   const main = isFullTime ? terms.fixedYearly : terms.rate;
   const { currency } = terms;
-  const say = (amount: number) => shortAmount(amount, currency);
+  const say = (amount: number) => offerMoney(terms, amount);
   // Two currencies are never compared: no rate is known here.
   const comparable = posted.currency === currency ? posted : { ...posted, pay: null };
   const pay = isFullTime
@@ -136,7 +136,7 @@ export function doubtsOf(
       meant: `Yes, I mean to offer ${side} than we posted`,
     });
   } else if (
-    currency === HOME &&
+    currency === HOME_CURRENCY &&
     !pay &&
     main &&
     (main < USUAL[period].least || main > USUAL[period].most)

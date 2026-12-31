@@ -150,6 +150,11 @@
   color: var(--ink2);
   overflow-wrap: anywhere;
 }
+.acts {
+  flex: none;
+  display: flex;
+  gap: 8px;
+}
 .copy {
   display: inline-flex;
   align-items: center;

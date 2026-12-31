@@ -76,7 +76,7 @@ export function proposedTime(
   const facts = readInvite(own, indiaDate(receivedAt));
   const { startsAt } = facts;
   const at = startsAt ? fromIndiaClock(startsAt) : null;
-  if (!startsAt || !at || at <= now) return null;
+  if (!startsAt || facts.zone || !at || at <= now) return null;
   if (at.getTime() - receivedAt.getTime() > FURTHEST_DAYS * DAY_MS) return null;
   const weekday = WEEKDAYS[new Date(`${startsAt.slice(0, 10)}T00:00:00Z`).getUTCDay()];
   const named = [...own.matchAll(WEEKDAY)].map((match) => match[1]!.toLowerCase());

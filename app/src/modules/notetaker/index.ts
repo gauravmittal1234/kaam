@@ -10,6 +10,7 @@ export {
   listInterviews,
   type InterviewChoice,
 } from './interviews';
+export { endAllTokens as endAllBrowsers } from './queries';
 export { createPairingCode, listBrowsers, removeBrowser, type PairedBrowser } from './pairing';
 export { deleteAllForUser, deleteNotes } from './sessions';
 export { NOTETAKER_SUMMARY_JOB, NOTETAKER_TRANSCRIBE_JOB, NOTETAKER_UPKEEP_JOB } from './job-kinds';

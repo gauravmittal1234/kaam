@@ -11,15 +11,26 @@ import {
   Icon,
   TagInput,
   useToast,
-  withTyped,
+  takeTyped,
+  type KnownWords,
 } from '@/components/ui';
 import { payProblem } from '@/lib/pay-figures';
 import { parseLakh } from '@/lib/rupees';
+import { PLACE_WORDS } from '@/modules/roles/place';
 import { changeWishAction } from './change-wish';
 import styles from './wishes.module.css';
 
 const PLACES = ['Bengaluru', 'Mumbai', 'Delhi NCR', 'Hyderabad', 'Pune', 'Chennai', 'Remote'];
 const isRemoteWord = (place: string) => place.trim().toLowerCase() === 'remote';
+/** Remote stands among the places here. */
+const WHERE: KnownWords = {
+  ...PLACE_WORDS,
+  read: (typed) => (isRemoteWord(typed) ? 'Remote' : PLACE_WORDS.read(typed)),
+  offer: (typed) =>
+    typed.length > 1 && 'remote'.startsWith(typed.trim().toLowerCase())
+      ? [{ name: 'Remote', note: null }]
+      : PLACE_WORDS.offer(typed),
+};
 
 type Wish =
   | { roleTitles: string[] }
@@ -80,7 +91,8 @@ export function Wishes({
           noun="place"
           start={where}
           most={most}
-          placeholder="Type a city"
+          placeholder="Type a city or a country"
+          known={WHERE}
           suggestions={PLACES}
           wish={(all) => ({
             locations: all.filter((place) => !isRemoteWord(place)),
@@ -163,6 +175,7 @@ function Words({
   most,
   placeholder,
   suggestions,
+  known,
   wish,
   done,
 }: {
@@ -172,6 +185,7 @@ function Words({
   most: number;
   placeholder: string;
   suggestions?: readonly string[];
+  known?: KnownWords;
   wish: (values: string[]) => Wish;
   done: string;
 }) {
@@ -182,7 +196,8 @@ function Words({
       done={done}
       wish={() => {
         // What still stands in the box counts too.
-        const all = withTyped(values, typed, most);
+        const { values: all, left } = takeTyped(values, typed, most, known);
+        if (left && known) return known.unknown(left);
         return all.length === 0 ? `Add at least one ${noun}.` : wish(all);
       }}
     >
@@ -197,6 +212,7 @@ function Words({
           max={most}
           placeholder={placeholder}
           suggestions={suggestions}
+          known={known}
           error={wrong}
         />
       )}

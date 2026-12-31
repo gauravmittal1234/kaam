@@ -7,7 +7,8 @@ import { errors } from '@/lib/errors';
 import { enqueueIn } from '@/lib/jobs/queue';
 import { getLogger } from '@/lib/logger';
 import { getPorts } from '@/ports/registry';
-import { spendDeletionCode } from './confirm';
+import { lockFor } from '@/lib/auth/service';
+import { assertNoWayBack, spendDeletionCode } from './confirm';
 import { ACCOUNT_ERASE_JOB, REGISTRATION_KEPT_DAYS } from './constants';
 import { closedAccounts } from './schema';
 
@@ -26,6 +27,9 @@ export async function deleteAccount(
 ): Promise<void> {
   await spendDeletionCode(user, code, { now });
   await getDb().transaction(async (tx) => {
+    // Not in the middle of a change of the address, or of taking one back.
+    await lockFor(tx, `change-email:${user.id}`);
+    await assertNoWayBack(tx, user.id, now);
     const [row] = await tx
       .select()
       .from(users)

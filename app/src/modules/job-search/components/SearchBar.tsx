@@ -14,6 +14,7 @@ const KIND: Record<Suggestion['kind'], { icon: IconName; label: string }> = {
   title: { icon: 'briefcase', label: 'Job title' },
   company: { icon: 'people', label: 'Company' },
   skill: { icon: 'star', label: 'Skill' },
+  place: { icon: 'pin', label: 'Place' },
 };
 /** Long enough that a word typed at one go is asked for once. */
 const WAIT_MS = 140;
@@ -84,6 +85,13 @@ export function SearchBar({ filters }: { filters: JobFilters }) {
     }
     // A company or a skill is a filter: the field is free for the next word.
     setTyped('');
+    if (one.place) {
+      const [key, value] =
+        'city' in one.place
+          ? (['city', one.place.city] as const)
+          : (['country', one.place.country] as const);
+      return go({ q: '', [key]: [...new Set([...filters[key], value])] });
+    }
     if (one.kind === 'skill')
       return go({ q: '', skill: [...new Set([...filters.skill, one.label])] });
     return go({ q: '', company: [...new Set([...filters.company, String(one.companyId)])] });
@@ -139,7 +147,7 @@ export function SearchBar({ filters }: { filters: JobFilters }) {
         autoComplete="off"
         enterKeyHint="search"
         maxLength={80}
-        placeholder="Title, company or skill"
+        placeholder="Title, company, skill or place"
         value={typed}
         onChange={(event) => {
           setTyped(event.target.value);

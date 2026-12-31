@@ -1,7 +1,7 @@
 export { MatchActionsProvider, NotForMeButton, SaveButton } from './MatchActions';
 export { JobsUpdating, MatchesComputing } from './MatchesComputing';
 export { ArrowKeys } from './ArrowKeys';
-export { JobsToolbar, type FilterChoices } from './JobsToolbar';
+export { JobsToolbar } from './JobsToolbar';
 export { ComparedJobs, DismissedJobs } from './OtherLists';
 export { WidenButton } from './WidenButton';
 export { default as jobStyles } from './jobs.module.css';

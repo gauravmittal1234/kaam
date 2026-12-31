@@ -1,5 +1,5 @@
 import { NoticeInDoubt, type Notice, type NotifyPort } from '@/ports/notify';
-import { neverLeft } from './reach';
+import { isNobody, neverLeft } from './reach';
 
 export interface WebhookNotifyOptions {
   url: string;
@@ -28,6 +28,7 @@ export class WebhookNotify implements NotifyPort {
   }
 
   async send(notice: Notice): Promise<void> {
+    if (isNobody(notice.to)) return;
     const { url, secret, timeoutMs } = this.options;
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), timeoutMs);

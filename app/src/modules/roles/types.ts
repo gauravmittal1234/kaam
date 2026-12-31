@@ -64,6 +64,8 @@ export interface MatchableRole {
   isRemoteUnclear: boolean;
   /** The places as written. Only for a job the candidate added, which may be anywhere. */
   namedPlaces?: string[];
+  /** Its places outside India as written, of every posting in the group. Only where asked for. */
+  placesAbroad?: string[];
 }
 
 export interface SyncResult {

@@ -9,7 +9,7 @@ import { Button, Field, Icon, TextAreaField } from '@/components/ui';
 import { writeDay } from '@/lib/india-time';
 import { useKeptDraft } from '@/lib/kept-draft';
 import { thankYouFrom } from '../thank-you';
-import { LIMITS, WENT, WENT_LABEL, type Debrief, type Went } from '../types';
+import { LIMITS, WENT, WENT_LABEL, type Debrief, type InterviewToWrite, type Went } from '../types';
 import styles from './debrief.module.css';
 
 interface AskedRow {
@@ -96,6 +96,7 @@ export function Editor({
   note,
   start,
   interviewId,
+  unwritten = [],
   fromNotesId = null,
   person,
   from,
@@ -104,6 +105,8 @@ export function Editor({
   note: Debrief | null;
   start: Start;
   interviewId: number | null;
+  /** What these notes may be about, while no interview is named. */
+  unwritten?: InterviewToWrite[];
   /** The recording it is filled in from. */
   fromNotesId?: number | null;
   person: number;
@@ -119,6 +122,21 @@ export function Editor({
   /** A note that is there is read. It is a form only once they ask to change it. */
   const [isEditing, setEditing] = useState(note === null);
   const [isJustSaved, setJustSaved] = useState(false);
+  const [about, setAbout] = useState(interviewId);
+  /** Its facts are filled in, and only over what nobody typed. */
+  const pick = (next: InterviewToWrite | null) => {
+    const before = unwritten.find(({ id }) => id === about) ?? (note ? null : saved);
+    const facts = next ?? saved;
+    setAbout(next?.id ?? null);
+    const fill = (key: 'companyName' | 'roleTitle' | 'heldOn' | 'met') =>
+      form[key] === '' || form[key] === before?.[key] ? facts[key] : form[key];
+    change({
+      companyName: fill('companyName'),
+      roleTitle: fill('roleTitle'),
+      heldOn: fill('heldOn'),
+      met: fill('met'),
+    });
+  };
   const place = useRef<HTMLDivElement>(null);
   const goTo = (selector: string) =>
     requestAnimationFrame(() => place.current?.querySelector<HTMLElement>(selector)?.focus());
@@ -140,6 +158,7 @@ export function Editor({
   const change = (part: Partial<Form>) => setForm((now) => ({ ...now, ...part }));
   const stop = () => {
     setForm(saved);
+    setAbout(interviewId);
     kept.clear();
     setEditing(false);
     goTo('[data-edit]');
@@ -191,7 +210,7 @@ export function Editor({
             run(
               () =>
                 saveDebriefAction(note?.id ?? null, {
-                  interviewId: note ? null : interviewId,
+                  interviewId: about,
                   companyName: form.companyName,
                   roleTitle: form.roleTitle,
                   heldOn: form.heldOn,
@@ -223,6 +242,22 @@ export function Editor({
           }}
         >
           <Part title="The interview">
+            {interviewId === null && unwritten.length > 0 ? (
+              <fieldset className={styles.which}>
+                <legend>Which interview was it?</legend>
+                {[...unwritten, null].map((each) => (
+                  <label key={each?.id ?? 'none'}>
+                    <input
+                      type="radio"
+                      name="interview"
+                      checked={about === (each?.id ?? null)}
+                      onChange={() => pick(each)}
+                    />
+                    {each ? `${each.companyName}, ${writeDay(each.heldOn)}` : 'Another one'}
+                  </label>
+                ))}
+              </fieldset>
+            ) : null}
             <div className={styles.facts}>
               <Field
                 name="companyName"

@@ -28,6 +28,7 @@ import {
   type JobRead,
   type ReadDraft,
 } from '../types';
+import { moneyInWords } from '@/lib/rupees';
 import { readPay } from '../text';
 import { Cautions } from './Cautions';
 import styles from './reach.module.css';
@@ -242,13 +243,20 @@ const Reading = () => (
   </p>
 );
 
+/** What is typed, as it will be shown. */
+const payHint = (typed: string) => {
+  const pay = readPay(typed);
+  return pay ? `We read: ${moneyInWords(pay)}` : 'Such as 18 to 25 LPA.';
+};
+
 /** What is wrong with what was typed, before anything is sent. */
 export function missingIn(job: JobDraft): Missing {
   const missing: Missing = {};
   if (job.title.trim().length < 2) missing.title = 'Add the job title.';
   if (job.company.trim().length < 2) missing.company = 'Add the company name.';
   if (job.pay.trim() && !readPay(job.pay)) {
-    missing.pay = 'Write it like “18 to 25 LPA” or “₹40,000 a month”, or leave it empty.';
+    missing.pay =
+      'Write it like “18 to 25 LPA”, “₹40,000 a month” or “AED 25,000 a month”, or leave it empty.';
   }
   if (job.description.trim().length < MIN_POSTING_CHARS) {
     missing.description = 'Add what the post says about the work.';
@@ -337,7 +345,7 @@ function CheckJob({
                 hint="More than one? Put ; between them."
                 {...field('places')}
               />
-              <Field label="Pay" maxLength={80} hint="Such as 18 to 25 LPA." {...field('pay')} />
+              <Field label="Pay" maxLength={80} hint={payHint(job.pay)} {...field('pay')} />
             </div>
             <div className={styles.pair}>
               <SelectField label="Office or remote" {...field('workMode')}>

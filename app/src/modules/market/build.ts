@@ -1,3 +1,4 @@
+import { placesTest } from './places';
 import {
   levelOf,
   scoreRole,
@@ -265,14 +266,13 @@ export function trendOf(
   now: Date,
   weeks: number,
 ): Week[] {
-  const places = new Set(preferences.locations);
+  const isThere = placesTest(preferences.locations);
   return byWeek(
     jobs.filter(
       (job) =>
         job.family !== null &&
         families.has(job.family) &&
-        (job.cities.some((city) => places.has(city)) ||
-          (preferences.isOpenToRemote && job.remote !== null)),
+        (isThere(job) || (preferences.isOpenToRemote && job.remote !== null)),
     ),
     now,
     weeks,

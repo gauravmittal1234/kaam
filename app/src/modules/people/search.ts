@@ -12,7 +12,7 @@ import {
 import { listShownVouches } from '@/modules/growth';
 import { getConfirmedProfile, getPreferences } from '@/modules/profile';
 import { INDIA_CITIES } from '@/modules/roles';
-import { isKnownPlace } from '@/modules/roles/known-place';
+import { isBroadPlace } from '@/modules/roles/place';
 import { cardOf, namesOf } from './card';
 import { fitOf, isRelated, metCount, type AskingRole } from './fit';
 import { loadFindable, type FoundPerson } from './gate';
@@ -33,7 +33,7 @@ const whole = (value: Query[string], max: number) => {
   return raw && /^\d{1,3}$/.test(raw) && Number(raw) <= max ? Number(raw) : null;
 };
 
-const placeFrom = (value: string | undefined) => (value && isKnownPlace(value) ? value : null);
+const placeFrom = (value: string | undefined) => (value && isBroadPlace(value) ? value : null);
 
 /** From the address. Only choices we offer are read, so nothing personal can be put in it. */
 export function peopleFiltersFrom(query: Query, roleSkills: string[]): PeopleFilters {

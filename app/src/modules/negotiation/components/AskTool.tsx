@@ -12,7 +12,7 @@ import { ConfirmButton, Problem, useRun } from '@/components/forms';
 import { Button, Card, Field, Icon, Popover, TextAreaField } from '@/components/ui';
 import type { PostedPayPeriod, RatePeriod } from '@/lib/engagement';
 import { isInLakh, MOST_POSTED_PAY, payProblem, payReadBack, readPay } from '@/lib/pay-figures';
-import { HOME } from '@/lib/currency';
+import { HOME_CURRENCY } from '@/lib/currencies';
 import { fullAmount, lakhOf, moneyInWords, shortAmount } from '@/lib/rupees';
 import { COUNTER_LIMIT, REASONS_LIMIT, type OfferQuestion } from '../types';
 import { composeCounter, plainAsk, type PayFact } from '../words';
@@ -94,7 +94,7 @@ export function AskProvider({ setup, children }: { setup: AskSetup; children: Re
 }
 
 const most = ({ currency }: AskSetup, each: PostedPayPeriod) =>
-  currency === HOME ? MOST_POSTED_PAY[each] : 1_000_000_000;
+  currency === HOME_CURRENCY ? MOST_POSTED_PAY[each] : 1_000_000_000;
 const period = ({ asksFor, ratePeriod }: AskSetup) =>
   asksFor === 'year' ? 'year' : (ratePeriod ?? 'month');
 
@@ -119,7 +119,7 @@ export function AskBar() {
   const { setup, pay, setPay, joining, setJoining, wanted, wantedJoining } = useAsk();
   const { offered, offeredJoining, postedRange, similarRange, asksFor, currency } = setup;
   const say = (amount: number) => shortAmount(amount, currency);
-  const isRupees = currency === HOME;
+  const isRupees = currency === HOME_CURRENCY;
   const { from, to, step } = scaleOf(setup);
   const at = (amount: number) =>
     Math.round(Math.min(1, Math.max(0, (amount - from) / (to - from))) * 10_000) / 100;

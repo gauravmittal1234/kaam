@@ -4,7 +4,7 @@ import type { StaffQueue } from '@/modules/staff';
 import { inSqlTransaction, type Sql } from '@/lib/db/tx';
 import { errors } from '@/lib/errors';
 import { SESSION_NOT_FOUND } from './access';
-import { isBookingOn } from './booking';
+import { arePaymentsOn } from './booking';
 import { SETTLE_AFTER_HOURS, type SessionStatus } from './constants';
 import { parseInput } from './input';
 import { correct, settle, settledTotals } from './money';
@@ -73,7 +73,7 @@ export async function listWaitingSessions(
 ): Promise<WaitingSession[]> {
   const now = options.now ?? new Date();
   const silentSince = new Date(now.getTime() - SETTLE_AFTER_HOURS * 60 * 60_000);
-  return loadWaiting({ now, silentSince, arePaymentsOff: !isBookingOn() }, options.limit ?? 200);
+  return loadWaiting({ now, silentSince, arePaymentsOff: !arePaymentsOn() }, options.limit ?? 200);
 }
 
 async function withSession<T>(
@@ -165,7 +165,7 @@ export async function settleSessionByStaff(
 export async function releaseHoldByStaff(sessionId: number, { by }: By): Promise<void> {
   const label = parseInput(labelSchema, by);
   await withSession(sessionId, async (tx, session) => {
-    if (session.status !== 'held' || isBookingOn()) {
+    if (session.status !== 'held' || arePaymentsOn()) {
       throw errors.conflict('Only a held time can be let go, and only while payments are off.');
     }
     await expireSession(tx, sessionId);

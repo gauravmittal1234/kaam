@@ -1,4 +1,5 @@
 import { recordAudit } from '@/lib/audit';
+import { dropEndedWaysBack } from '@/lib/auth/way-back';
 import { sqlPool } from '@/lib/db/tx';
 import { getLogger } from '@/lib/logger';
 import type { AccountKind } from '@/lib/db/schema';
@@ -53,6 +54,7 @@ export async function eraseClosedAccount(
  * while Rolish still owes the person money, or may once a session they gave is settled, since there would be no way to pay it.
  */
 export async function runAccountUpkeep({ now = new Date() }: { now?: Date } = {}): Promise<void> {
+  await dropEndedWaysBack(now);
   const { rows } = await sqlPool().query<{ userId: number }>(
     `SELECT user_id AS "userId" FROM closed_accounts
      WHERE (erased_at IS NULL AND closed_at < $1::timestamptz - interval '5 minutes')

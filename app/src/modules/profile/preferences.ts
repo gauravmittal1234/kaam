@@ -1,5 +1,6 @@
 import { recordAudit } from '@/lib/audit';
 import { getDb } from '@/lib/db';
+import { tidyPlaces } from '@/modules/roles/place';
 import { errors } from '@/lib/errors';
 import { setFormPay, setOwnPay } from './private-pay';
 import { loadPreferences, updateNotice, writePreferences } from './queries';
@@ -15,8 +16,10 @@ export async function savePreferences(userId: number, input: unknown): Promise<P
   const parsed = preferencesInputSchema.safeParse(input);
   if (!parsed.success) throw errors.validation(firstIssue(parsed.error));
   const { minimumPayInr, currentPayInr, ...preferences } = parsed.data;
-  await writePreferences(userId, preferences, (tx) =>
-    setOwnPay(userId, { minimumPayInr, currentPayInr }, tx),
+  await writePreferences(
+    userId,
+    { ...preferences, locations: tidyPlaces(preferences.locations) },
+    (tx) => setOwnPay(userId, { minimumPayInr, currentPayInr }, tx),
   );
   // No figures in the audit trail: only that preferences changed.
   await recordAudit({

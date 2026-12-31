@@ -180,15 +180,17 @@ function Pay(range: MoneyRange) {
   );
   // More than a line has room for beside the verdict, at full size.
   const isLong = text.length > 24 || undefined;
+  // "(the posting does not say per what period)" needs a line of its own.
+  const isNoted = text.includes('(') || undefined;
   if (!exact) {
     return (
-      <p className={styles.pay} data-long={isLong}>
+      <p className={styles.pay} data-long={isLong} data-noted={isNoted}>
         {shown}
       </p>
     );
   }
   return (
-    <p className={styles.pay} data-long={isLong} title={exact}>
+    <p className={styles.pay} data-long={isLong} data-noted={isNoted} title={exact}>
       <span aria-hidden="true">{shown}</span>
       <span className="visually-hidden">{exact}</span>
     </p>

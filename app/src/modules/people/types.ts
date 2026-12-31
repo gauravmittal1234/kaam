@@ -1,4 +1,4 @@
-import type { Engagement } from '@/lib/engagement';
+import type { WorkTerm } from '@/lib/engagement';
 import type { ShownVouch } from '@/modules/growth';
 
 /** Words, limits and shapes for being found and being invited. Safe in client components. */
@@ -13,12 +13,12 @@ export interface PersonCard {
   level: number | null;
   /** Full years worked. Null: a job on the profile has no dates. */
   years: number | null;
-  /** A big city, else a state or a country: `knownPlaceOf`. Or nothing. */
+  /** A big city, else a state or a country: `broadPlace`. Or nothing. */
   city: string | null;
   /** Other places they said they would work in. */
   places: string[];
   isOpenToRemote: boolean;
-  engagements: Engagement[];
+  engagements: WorkTerm[];
   /** Null: not shared, or not on their preferences. */
   noticeDays: number | null;
   skills: string[];

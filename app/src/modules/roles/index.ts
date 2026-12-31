@@ -15,8 +15,9 @@ import {
 } from './queries';
 import type { MatchableRole, RoleDetail, SyncRun, SyncSummary } from './types';
 
-export { chooseRoleIds, type RoleWishes } from './choose';
+export { chooseRoleIds, namesAbroad, type RoleWishes } from './choose';
 export { abroadOf, type Abroad } from './abroad';
+export { knownPlace, placeNamed, placesLike, tidyPlaces, type KnownPlace } from './place';
 export { INDIA_CITIES, indiaCityOf, type PlacedLocation } from './location';
 export { INDIA_FITS, type IndiaFit, type RoleProvider } from './schema';
 export { importManualRoles, syncCompanyRoles } from './sync';
@@ -68,8 +69,11 @@ export async function listMatchableRoles(afterId: number, limit: number): Promis
 /** These open roles as matching reads them, wherever in the world the work is. */
 export const listPostingTexts = loadPostingTexts;
 
-export async function listSharedRolesById(ids: number[]): Promise<MatchableRole[]> {
-  return loadSharedRolesById(ids);
+export async function listSharedRolesById(
+  ids: number[],
+  options: { withPlacesAbroad?: boolean } = {},
+): Promise<MatchableRole[]> {
+  return loadSharedRolesById(ids, options);
 }
 
 export async function listSyncRuns(companyId: number): Promise<SyncRun[]> {

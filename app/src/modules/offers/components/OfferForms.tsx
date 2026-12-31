@@ -37,17 +37,20 @@ import {
   TextAreaField,
   useToast,
 } from '@/components/ui';
+import { HOME_CURRENCY } from '@/lib/currencies';
 import { openDeskPart } from '@/lib/desk-part';
 import {
   ENGAGEMENT_LABEL,
   ENGAGEMENTS,
   MAX_CONTRACT_MONTHS,
   RATE_PERIOD_TEXT,
+  TERM_LABEL,
+  WORK_TERMS,
   type Engagement,
   type RatePeriod,
+  type WorkTerm,
 } from '@/lib/engagement';
 import { indiaDate } from '@/lib/india-time';
-import { HOME } from '@/lib/currency';
 import { moneyInWords, parseAmount, parseLakh, parseRupees } from '@/lib/rupees';
 import type { ApplicationChoice } from '@/modules/outreach/application-choice';
 import {
@@ -78,8 +81,10 @@ export interface OfferFormValues extends OfferTerms {
   note: string;
 }
 
-const PERIODS: Record<Exclude<Engagement, 'full_time'>, RatePeriod[]> = {
+const PERIODS: Record<Exclude<WorkTerm, 'full_time'>, RatePeriod[]> = {
   contract: ['month', 'day'],
+  part_time: ['month', 'day'],
+  internship: ['month', 'day'],
   project: ['project', 'day', 'month'],
 };
 
@@ -112,6 +117,39 @@ function DayField({
   );
 }
 
+/** One of a short row, each read at a glance. */
+function Row<Value extends string>({
+  label,
+  options,
+  current,
+  onChange,
+}: {
+  label: string;
+  options: { value: Value; label: string; name?: string }[];
+  current: Value;
+  onChange: (value: Value) => void;
+}) {
+  const id = useId();
+  return (
+    <div className={styles.row} role="group" aria-labelledby={id}>
+      <p id={id}>{label}</p>
+      <div>
+        {options.map((option) => (
+          <button
+            key={option.value}
+            type="button"
+            aria-pressed={option.value === current}
+            aria-label={option.name}
+            onClick={() => onChange(option.value)}
+          >
+            {option.label}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 function TermFields({
   initial,
   startWith,
@@ -124,9 +162,9 @@ function TermFields({
   /** What the role was posted with. The hiring team only. */
   posted?: PostedTerms | null;
 }) {
-  const [engagement, setEngagement] = useState(initial?.engagement ?? startWith);
-  const [currency, setCurrency] = useState(initial?.currency ?? posted?.currency ?? HOME);
-  const isRupees = currency === HOME;
+  const [engagement, setEngagement] = useState<WorkTerm>(initial?.engagement ?? startWith);
+  const [currency, setCurrency] = useState(initial?.currency ?? posted?.currency ?? HOME_CURRENCY);
+  const isRupees = currency === HOME_CURRENCY;
   const [fixed, setFixed] = useState(initial?.fixedYearly ?? null);
   const [period, setPeriod] = useState(initial?.ratePeriod ?? null);
   const [start, setStart] = useState(initial?.startDate ?? '');
@@ -189,7 +227,7 @@ function TermFields({
   const postedYear = posted?.currency === currency ? postedForAYear(posted) : null;
   /** A figure typed in one currency never stands in another. */
   const from = (amount: number | null | undefined) =>
-    currency === (initial?.currency ?? HOME) ? amount : null;
+    currency === (initial?.currency ?? HOME_CURRENCY) ? amount : null;
   const chooseCurrency = (
     <CurrencyField
       name="currency"
@@ -204,17 +242,26 @@ function TermFields({
   const ratePeriod = period && periods.includes(period) ? period : (periods[0] ?? 'month');
   return (
     <>
-      <Segmented
-        label="Kind of work"
-        isBlock
-        options={ENGAGEMENTS.map((value) => ({
-          value,
-          // The whole label does not fit a third of a small phone.
-          label: value === 'project' ? 'Project' : ENGAGEMENT_LABEL[value],
-        }))}
-        current={engagement}
-        onChange={setEngagement}
-      />
+      {isTeam ? (
+        <Segmented
+          label="Kind of work"
+          isBlock
+          options={ENGAGEMENTS.map((value) => ({
+            value,
+            // The whole label does not fit a third of a small phone.
+            label: value === 'project' ? 'Project' : ENGAGEMENT_LABEL[value],
+          }))}
+          current={engagement as Engagement}
+          onChange={setEngagement}
+        />
+      ) : (
+        <Row
+          label="Kind of work"
+          options={WORK_TERMS.map((value) => ({ value, label: TERM_LABEL[value] }))}
+          current={engagement}
+          onChange={setEngagement}
+        />
+      )}
       <input type="hidden" name="engagement" value={engagement} />
       {chooseCurrency}
       {engagement === 'full_time' && !isRupees ? (
@@ -264,7 +311,7 @@ function TermFields({
               label="Fixed pay for a year"
               name="fixedYearly"
               required
-              missing={missingFixed(HOME)}
+              missing={missingFixed(HOME_CURRENCY)}
               rupees={from(initial?.fixedYearly)}
             />
           )}
@@ -291,7 +338,7 @@ function TermFields({
           <div className={styles.pair}>
             <RupeeField
               key={currency}
-              label="Rate"
+              label={engagement === 'internship' ? 'Stipend' : 'Rate'}
               name="rate"
               required
               missing="Enter the rate."
@@ -300,7 +347,7 @@ function TermFields({
               defaultValue={from(initial?.rate) ?? ''}
             />
             <SelectField
-              label="The rate is"
+              label="Paid"
               name="ratePeriod"
               value={ratePeriod}
               onChange={(event) => setPeriod(event.target.value as RatePeriod)}
@@ -359,12 +406,13 @@ function TermFields({
 function termsFrom(form: FormData) {
   const text = (name: string) => String(form.get(name) ?? '');
   // A figure that is not a number goes through as it is, and the server says so.
-  const currency = text('currency') || HOME;
+  const currency = text('currency') || HOME_CURRENCY;
+  const isRupees = currency === HOME_CURRENCY;
   const whole = (name: string) =>
-    currency === HOME ? parseRupees(text(name)) : parseAmount(text(name), currency);
-  const yearly = (name: string) => (currency === HOME ? parseLakh(text(name)) : whole(name));
+    isRupees ? parseRupees(text(name)) : parseAmount(text(name), currency);
+  const yearly = (name: string) => (isRupees ? parseLakh(text(name)) : whole(name));
   return {
-    engagement: text('engagement') as Engagement,
+    engagement: text('engagement') as WorkTerm,
     currency,
     fixedYearly: yearly('fixedYearly'),
     variableYearly: yearly('variableYearly'),
@@ -380,7 +428,7 @@ function termsFrom(form: FormData) {
 }
 
 type Typed = ReturnType<typeof termsFrom>;
-const NOTHING_POSTED: PostedTerms = { engagement: null, currency: HOME, pay: null };
+const NOTHING_POSTED: PostedTerms = { engagement: null, currency: HOME_CURRENCY, pay: null };
 
 /**
  * The hiring team records an offer, or changes the terms of the open one. Two steps: the terms,
@@ -792,14 +840,17 @@ function OutsideFields({
       };
       for (const [name, value] of Object.entries(typed)) if (isFigure(value)) values[name] = value;
     }
-    // A letter is read in rupees only.
-    const isRupees = !values.currency || values.currency === HOME;
     const isYearly = !values.engagement || values.engagement === 'full_time';
+    const figures = [values.fixedYearly, values.variableYearly, values.joiningBonus, values.rate];
+    // Their own figures keep the currency they were typed in.
+    if (!isOpened || figures.every((figure) => !figure || figure === read.facts.fixedYearly))
+      values.currency = facts.currency ?? HOME_CURRENCY;
+    const isOther = (values.currency ?? HOME_CURRENCY) !== (facts.currency ?? HOME_CURRENCY);
     const filled: LetterFact[] = [];
     let hasChanged = false;
     for (const fact of FILLS) {
       if (isKnown && (fact === 'company' || fact === 'role')) continue;
-      if (!(isYearly && isRupees) && typeof facts[fact] === 'number') continue;
+      if ((!isYearly || isOther) && typeof facts[fact] === 'number') continue;
       const was = values[fact] || null;
       if (was && was !== read.facts[fact]) continue;
       values[fact] = facts[fact] ?? null;

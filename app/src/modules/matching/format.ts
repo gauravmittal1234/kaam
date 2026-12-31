@@ -1,4 +1,4 @@
-import { DEFAULT_FILTERS, OLD_POSTING_DAYS, type MatchFilters, type MatchReason } from './types';
+import { OLD_POSTING_DAYS, type MatchReason } from './types';
 
 /** Words for the Matches screens. Plain functions: safe on the server and in the browser. */
 
@@ -87,32 +87,21 @@ export function fewDetails({
 export const isOldPosting = (postedAt: Date | null, now: Date): boolean =>
   postedAt !== null && now.getTime() - postedAt.getTime() > OLD_POSTING_DAYS * DAY_MS;
 
-/** Where a role is, from the Indian cities its postings name and whether it is remote. */
-export function whereText(cities: string[], remote: 'india' | 'unclear' | null): string {
+/** Where a role is, from the cities its postings name and whether it is remote. */
+export function whereText(
+  cities: string[],
+  remote: 'india' | 'unclear' | null,
+  isInIndia = true,
+): string {
   const shown =
     cities.length > 4
       ? `${cities.slice(0, 3).join(', ')} and ${cities.length - 3} more`
       : cities.join(', ');
   if (remote === 'india') return shown ? `${shown} or remote in India` : 'Remote in India';
   if (shown) return shown;
-  return remote === 'unclear' ? 'Remote, countries not stated' : 'India';
-}
-
-/** The address-bar form of a set of filters; '' when everything is at its default. */
-export function filtersToQuery(filters: MatchFilters, change: Partial<MatchFilters> = {}): string {
-  const next = { ...filters, ...change };
-  const query = new URLSearchParams();
-  if (next.view !== DEFAULT_FILTERS.view) query.set('view', next.view);
-  if (next.sort !== DEFAULT_FILTERS.sort) query.set('sort', next.sort);
-  if (next.search) query.set('q', next.search);
-  if (next.city) query.set('city', next.city);
-  if (next.remoteOnly) query.set('remote', '1');
-  if (next.engagement) query.set('work', next.engagement);
-  if (next.fundingStage) query.set('stage', next.fundingStage);
-  if (next.companySize) query.set('size', next.companySize);
-  if (next.industry) query.set('industry', next.industry);
-  if (next.postedWithinDays) query.set('posted', String(next.postedWithinDays));
-  if (next.page > 1) query.set('page', String(next.page));
-  const text = query.toString();
-  return text ? `?${text}` : '';
+  return remote === 'unclear'
+    ? 'Remote, countries not stated'
+    : isInIndia
+      ? 'India'
+      : 'Place not stated';
 }

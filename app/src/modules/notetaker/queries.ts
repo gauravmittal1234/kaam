@@ -1107,3 +1107,13 @@ export async function purgeOldRecords(cutoffs: {
     cutoffs.tokens,
   ]);
 }
+
+/** Every browser of an account, and a code on its way to one. Codes first: one being used is waited for. */
+export async function endAllTokens(tx: Sql, userId: number, now: Date): Promise<void> {
+  await tx.query('DELETE FROM notetaker_pairing_codes WHERE user_id = $1', [userId]);
+  await tx.query(
+    `UPDATE notetaker_tokens SET revoked_at = $2, updated_at = $2
+     WHERE user_id = $1 AND revoked_at IS NULL`,
+    [userId, now],
+  );
+}

@@ -2,15 +2,15 @@
 
 import { useState, type InputHTMLAttributes, type ReactNode } from 'react';
 import { Suggest, SuggestField } from '@/components/ui';
-import { CURRENCIES, currencyName } from '@/lib/currency';
+import { PAY_CURRENCIES, currencyName } from '@/lib/currencies';
 
 const nameOf = (code: string) => `${currencyName(code)} (${code})`;
-const CHOICES = CURRENCIES.map(nameOf);
+const CHOICES = PAY_CURRENCIES.map(nameOf);
 /** The one meant by its letters or its whole name. */
 const readCurrency = (typed: string): string | null => {
   const text = typed.trim().toLowerCase();
   return (
-    CURRENCIES.find((code) =>
+    PAY_CURRENCIES.find((code) =>
       [code, currencyName(code), nameOf(code)].some((name) => name.toLowerCase() === text),
     ) ?? null
   );

@@ -113,6 +113,10 @@
     background-color var(--fast),
     border-color var(--fast);
 }
+.offered small {
+  font: var(--t-meta);
+  color: var(--mute);
+}
 .offered button:hover {
   background: var(--tint);
   border-color: var(--ink2);

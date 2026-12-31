@@ -1,5 +1,6 @@
 import { remember } from '@/lib/remember';
-import { CITY, COUNTRY, COUNTRY_NAMES, nameOf, STATE } from './abroad';
+import { abroadOf, CITY, COUNTRY, COUNTRY_NAMES, nameOf, STATE } from './abroad';
+import { stateIn, townIn } from './india-places';
 import { INDIA_CITIES, INDIA_NAMES, indiaCityOf } from './location';
 
 /**
@@ -52,6 +53,25 @@ function read(typed: string): KnownPlace | null {
 
 /** The place some words name. Null: none we know. */
 export const knownPlace: (text: string) => KnownPlace | null = remember(read, 5000);
+
+const isBig = ({ name, abroad }: KnownPlace) =>
+  abroad !== null || (INDIA_CITIES as readonly string[]).includes(name);
+
+/**
+ * Where somebody lives, said so that many others live there too: a big city, else the state or
+ * the country. Never as they typed it, which may be an address. Null: not known.
+ */
+export function broadPlace(typed: string): string | null {
+  const known = knownPlace(typed);
+  if (known && isBig(known)) return known.name;
+  const { countries, cities } = abroadOf(typed);
+  const [country, another] = countries;
+  if (!country) return townIn(typed)?.state ?? stateIn(typed) ?? null;
+  if (another) return null;
+  return cities.flatMap((city) => knownPlace(city)?.name ?? [])[0] ?? country;
+}
+/** One of the names above, exactly: a choice in an address, and nothing somebody typed. */
+export const isBroadPlace = (name: string): boolean => broadPlace(name) === name;
 
 const IN_INDIA = new Set([
   ...INDIA_NAMES.map(([name]) => name),

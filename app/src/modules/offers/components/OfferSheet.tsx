@@ -1,10 +1,11 @@
 import { Badge, Icon, Popover, type BadgeTone } from '@/components/ui';
-import { ENGAGEMENT_LABEL, monthsText } from '@/lib/engagement';
+import { monthsText, TERM_LABEL } from '@/lib/engagement';
 import { writeDay } from '@/lib/india-time';
-import { fullAmount, shortAmount } from '@/lib/rupees';
 import {
   breakdownOf,
   NOT_A_CONTRACT,
+  offerMoney,
+  offerMonthly,
   type BreakdownLine,
   type Offer,
   type OfferTerms,
@@ -70,7 +71,7 @@ export function OfferSheet({
             <>
               <p className={own.small}>{total.label}, before tax</p>
               <p className={own.amount} data-testid="offer-total">
-                {shortAmount(total.amount, offer.currency)}
+                {offerMoney(offer, total.amount)}
               </p>
             </>
           ) : (
@@ -103,7 +104,7 @@ export function OfferSheet({
             <span className={own.figure}>
               {line.text}
               {line.monthly !== null && line.yearly !== null ? (
-                <small>About {fullAmount(line.monthly, offer.currency)} a month</small>
+                <small>About {offerMonthly(offer, line.monthly)} a month</small>
               ) : null}
             </span>
           </li>
@@ -113,7 +114,7 @@ export function OfferSheet({
         <div>
           <dt>Kind of work</dt>
           <dd>
-            {ENGAGEMENT_LABEL[offer.engagement]}
+            {TERM_LABEL[offer.engagement]}
             {offer.lengthMonths ? `, ${monthsText(offer.lengthMonths)}` : ''}
           </dd>
         </div>

@@ -29,6 +29,8 @@ export interface FilterGroup {
   rankOf?: (value: string) => number;
   /** The heading a choice stands under, such as the country of a city. */
   sectionOf?: (value: string) => string | undefined;
+  /** Groups that lose their choice when this one changes: a figure goes with its currency. */
+  clears?: string[];
   /** No numbers beside the choices: an order leaves nobody out. */
   hasNoCounts?: boolean;
 }

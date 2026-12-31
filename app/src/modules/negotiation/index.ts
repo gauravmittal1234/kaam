@@ -5,7 +5,7 @@
  */
 import { z } from 'zod';
 import { recordAudit } from '@/lib/audit';
-import { HOME } from '@/lib/currency';
+import { HOME_CURRENCY } from '@/lib/currencies';
 import { errors } from '@/lib/errors';
 import { getLogger } from '@/lib/logger';
 import { readInput, typedText } from '@/lib/typed-text';
@@ -99,7 +99,7 @@ export async function getOfferHelp(
   const posted = pay?.posted;
   const times = postedTimes(offer, pay);
   const scaled = (figure: number | null) => (figure === null ? null : figure * (times ?? 1));
-  const isRupees = offer.currency === HOME;
+  const isRupees = offer.currency === HOME_CURRENCY;
   const similar = isRupees && pay?.range?.period === period ? pay.range : null;
   return {
     offer,

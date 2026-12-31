@@ -10,7 +10,7 @@ import type { Caution } from './caution-text';
 import { closedLineIn } from './text';
 
 export { readJob } from './read';
-export { addJob, removeJob, weighJob } from './save';
+export { addJob, keepAppliedJob, removeJob, weighJob } from './save';
 export { searchCompanies, writeToCompany } from './direct';
 export { CAUTION_TEXT, type Caution, type CautionKind } from './caution-text';
 export { isJobSite, onlyLinkIn, readLink, type JobLink } from './link';

@@ -245,7 +245,7 @@ async function sendPicks(userId: number, day: string, now: Date): Promise<boolea
         ...picks.map(({ item, reason }) =>
           [
             `${oneLine(item.title)}, ${oneLine(item.companyName)}`,
-            whereText(item.cities, item.remote),
+            whereText(item.cities, item.remote, item.isInIndia),
             `Why: ${reason}`,
             waitText(routes.get(item.roleId)),
             `${appUrl}/matches/${item.roleId}`,

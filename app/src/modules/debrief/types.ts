@@ -78,6 +78,14 @@ export interface Debrief {
   liked: string;
   promises: Kept[];
 }
+/** An interview that was held and has no notes yet. */
+export interface InterviewToWrite {
+  id: number;
+  companyName: string;
+  roleTitle: string;
+  heldOn: string;
+  met: string;
+}
 /** Something promised whose day has come. */
 export interface DuePromise extends Kept {
   debriefId: number;

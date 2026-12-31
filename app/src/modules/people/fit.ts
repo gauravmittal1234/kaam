@@ -1,6 +1,6 @@
 import { ENGAGEMENT_LABEL, type Engagement, type WorkMode } from '@/lib/engagement';
 import { LEVEL_NAMES, levelOf, namesSkillUnkept, roleFamilyOf } from '@/modules/matching';
-import { knownPlaceOf } from '@/modules/roles/known-place';
+import { broadPlace } from '@/modules/roles/place';
 import { familyName } from './card';
 import type { Fit, FitLine, PersonCard } from './types';
 
@@ -89,7 +89,7 @@ export function fitOf(card: PersonCard, role: AskingRole): Fit {
     );
   }
 
-  const cities = [...new Set(role.places.flatMap((place) => knownPlaceOf(place) ?? []))];
+  const cities = [...new Set(role.places.flatMap((place) => broadPlace(place) ?? []))];
   if (role.workMode === 'remote') {
     add(
       'place',

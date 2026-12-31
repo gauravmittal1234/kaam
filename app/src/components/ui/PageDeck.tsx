@@ -11,7 +11,7 @@ export interface DeckPlace {
   value: string;
   href: string;
   label: string;
-  /** On a phone, where the whole of it has no room. */
+  /** Its name on a phone, where the row is narrow. */
   short?: string;
   icon: IconName;
 }

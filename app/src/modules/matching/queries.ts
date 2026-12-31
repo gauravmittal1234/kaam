@@ -2,6 +2,8 @@ import type { Engagement, WorkMode } from '@/lib/engagement';
 import { and, eq, lt, ne, sql, type SQL } from 'drizzle-orm';
 import type { AnyPgColumn } from 'drizzle-orm/pg-core';
 import { getDb, type DbOrTx } from '@/lib/db';
+import { remember } from '@/lib/remember';
+import { abroadOf } from '@/modules/roles';
 import { companyIsReviewedSql, companyMayBeWrittenToSql } from '@/modules/companies';
 import { candidateMatchSummaries, roleMatches } from './schema';
 import {
@@ -11,7 +13,6 @@ import {
   PAGE_SIZE,
   SCORE_WHEN_FAR,
   SCORE_WITH_GAP,
-  type FilterFacts,
   type MatchDetail,
   type MatchFilters,
   type MatchList,
@@ -343,6 +344,7 @@ export async function loadMatchList(
   now: Date,
   reader: Reader = 'own',
   leaveOut: number[] = [],
+  among: number[] | null = null,
 ): Promise<MatchList> {
   const db = getDb();
   const VIEW = withoutRoles(viewsFor(reader), leaveOut);
@@ -361,6 +363,7 @@ export async function loadMatchList(
   if (filters.search) {
     where.push(named(filters.search));
   }
+  if (among) where.push(sql`r.id = ANY(${sql.param(among)}::int[])`);
   if (filters.city) {
     where.push(sql`EXISTS (
       SELECT 1 FROM role_locations l INNER JOIN roles g ON g.id = l.role_id
@@ -400,6 +403,12 @@ export async function loadMatchList(
   return { items, total, page, pageCount, counts };
 }
 
+/** "London" for "London, United Kingdom", and what is not known as it was written. */
+const cityIn = remember((written: string) => {
+  const { cities } = abroadOf(written);
+  return cities.length === 1 ? cities[0]!.replace(/, [^,]+$/, '') : written;
+}, 5000);
+
 /** Roles as a list shows them. `rows` starts with LIVE and says which, in what order. */
 async function loadItems(reader: Reader, rows: SQL): Promise<MatchListItem[]> {
   const { score, isOutside } = COLUMNS[reader];
@@ -426,6 +435,7 @@ async function loadItems(reader: Reader, rows: SQL): Promise<MatchListItem[]> {
     pay_currency: string | null;
     pay_interval: string | null;
     cities: string[] | null;
+    is_in_india: boolean;
     is_remote_india: boolean | null;
     is_remote_unclear: boolean | null;
     saved_from: string | null;
@@ -437,11 +447,14 @@ async function loadItems(reader: Reader, rows: SQL): Promise<MatchListItem[]> {
            r.pay_min, r.pay_max, r.pay_currency, r.pay_interval,
            r.owner_user_id IS NOT NULL AS is_private,
            (SELECT p.work_mode FROM posted_roles p WHERE p.role_id = r.id) AS work_mode,
-           -- A job the candidate added may be anywhere: its places are shown as they were written.
+           -- One in India goes by its cities there; one abroad by its places as they were written.
            (SELECT array_agg(DISTINCT coalesce(l.india_city, l.name) ORDER BY coalesce(l.india_city, l.name))
               FROM role_locations l INNER JOIN roles g ON g.id = l.role_id
              WHERE ${GROUP} AND l.deleted_at IS NULL
-               AND (l.india_city IS NOT NULL OR g.owner_user_id IS NOT NULL)) AS cities,
+               AND (l.india_city IS NOT NULL OR g.owner_user_id IS NOT NULL OR NOT EXISTS (
+                 SELECT 1 FROM roles g WHERE ${GROUP} AND g.india_fit <> 'elsewhere'))) AS cities,
+           EXISTS (SELECT 1 FROM role_locations l INNER JOIN roles g ON g.id = l.role_id
+             WHERE ${GROUP} AND l.deleted_at IS NULL AND l.is_india) AS is_in_india,
            (SELECT bool_or(g.india_fit = 'remote_india') FROM roles g WHERE ${GROUP}) AS is_remote_india,
            (SELECT bool_or(g.india_fit = 'remote_unclear' OR (g.owner_user_id IS NOT NULL AND g.is_remote))
               FROM roles g WHERE ${GROUP}) AS is_remote_unclear,
@@ -458,7 +471,8 @@ async function loadItems(reader: Reader, rows: SQL): Promise<MatchListItem[]> {
     isAddedByYou: row.is_private,
     savedFrom: reader === 'own' ? row.saved_from : null,
     unreviewedDomain: row.is_company_reviewed ? null : row.company_domain,
-    cities: row.cities ?? [],
+    cities: [...new Set((row.cities ?? []).map(cityIn))],
+    isInIndia: row.is_in_india,
     remote: row.is_remote_india ? 'india' : row.is_remote_unclear ? 'unclear' : null,
     engagement: row.engagement,
     contractMonths: row.contract_months,
@@ -520,39 +534,18 @@ export async function loadItemsByRole(userId: number, roleIds: number[]): Promis
   );
 }
 
-/** What the filters look at, for every role in one view that the search finds. */
-export async function loadFilterFacts(
+/** Every role of one view that the search finds. The filters of the page work on these. */
+export async function loadMatchIds(
   userId: number,
   filters: Pick<MatchFilters, 'view' | 'search'>,
   leaveOut: number[] = [],
-): Promise<FilterFacts[]> {
+): Promise<number[]> {
   const views = withoutRoles(viewsFor('own'), filters.search ? [] : leaveOut);
   const found = filters.search ? sql` AND ${named(filters.search)}` : sql``;
-  const result = await getDb().execute<{
-    cities: string[] | null;
-    is_remote: boolean | null;
-    engagement: string | null;
-    funding_stage: string | null;
-    size_band: string | null;
-    industry: string | null;
-    posted_at: Date | null;
-  }>(sql`
-    SELECT r.engagement, c.funding_stage, c.size_band, c.industry, r.posted_at,
-           (SELECT array_agg(DISTINCT l.india_city)
-              FROM role_locations l INNER JOIN roles g ON g.id = l.role_id
-             WHERE ${GROUP} AND l.deleted_at IS NULL AND l.india_city IS NOT NULL) AS cities,
-           (SELECT bool_or(${IS_REMOTE})
-              FROM roles g WHERE ${GROUP}) AS is_remote
-    ${LIVE(userId)} AND ${views[filters.view]}${found}`);
-  return result.rows.map((row) => ({
-    cities: row.cities ?? [],
-    isRemote: row.is_remote === true,
-    engagement: row.engagement,
-    fundingStage: row.funding_stage,
-    companySize: row.size_band,
-    industry: row.industry,
-    postedAt: row.posted_at ? new Date(row.posted_at) : null,
-  }));
+  const { rows } = await getDb().execute<{ id: number }>(
+    sql`SELECT r.id ${LIVE(userId)} AND ${views[filters.view]}${found}`,
+  );
+  return rows.map((row) => row.id);
 }
 
 /** Stored reasons are checked on the way out, like anything else read back as JSON. */

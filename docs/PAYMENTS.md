@@ -14,6 +14,10 @@ mode: no money moves. Insiders are not paid out by the system yet, only credited
    `refund.failed`, and a long random secret, also set as `RAZORPAY_WEBHOOK_SECRET`. Without one
    payments still work: the worker finds what nobody told us, only later.
 
+On the live site insider sessions open only with real money: with a test key there the Insiders pages
+say that booking is not open, no time can be held and no pay button shows. Try test payments for
+sessions on a development copy. Payments made before are still looked up.
+
 ## How it works
 
 - **One order for each session.** It is kept in `payment_orders` under a random receipt before

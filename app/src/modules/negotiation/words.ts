@@ -1,5 +1,5 @@
 import type { RatePeriod } from '@/lib/engagement';
-import { HOME } from '@/lib/currency';
+import { HOME_CURRENCY } from '@/lib/currencies';
 import { moneyInWords, shortAmount } from '@/lib/rupees';
 import type { OwnOffer } from '@/modules/offers';
 import type { PayView } from '@/modules/pay';
@@ -62,7 +62,8 @@ export function evidenceFor(offer: OwnOffer, pay: PayView | null, asks: Asks) {
         }
       : null;
   // Similar roles are counted in rupees only.
-  const range = offer.currency === HOME && pay?.range?.period === period ? pay?.range : null;
+  const range =
+    offer.currency === HOME_CURRENCY && pay?.range?.period === period ? pay?.range : null;
   const similar = range
     ? {
         text: `${range.postingCount} open postings for similar roles at ${range.companyCount} companies state pay of ${moneyInWords({ min: range.lowInr, max: range.highInr, interval: range.period })}.`,

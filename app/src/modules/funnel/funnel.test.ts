@@ -105,14 +105,16 @@ describe('the funnel of one person', () => {
     const other = await getFunnelView(await addCandidate('other'));
     expect(other.counts.applied).toBe(0);
     expect(other.applications).toEqual([]);
-    expect(other).toMatchObject({ roleType: 'product', isRoleTypeChosen: false, weeklyGoal: 10 });
+    expect(other).toMatchObject({ roleType: 'product', isRoleTypeChosen: false, weeklyGoal: 5 });
   });
 });
 
 describe('what they set', () => {
   it('is guessed first, then kept, one part at a time', async () => {
-    expect(await getFunnelView(world.asha)).toMatchObject({ roleType: 'product', weeklyGoal: 10 });
-    await saveFunnelGoals(world.asha, { weeklyGoal: 15 });
+    expect(await getFunnelView(world.asha)).toMatchObject({ roleType: 'product', weeklyGoal: 5 });
+    await saveFunnelGoals(world.asha, { roleType: 'legal' });
+    expect((await getFunnelView(world.asha)).roleType).toBe('legal');
+    await saveFunnelGoals(world.asha, { roleType: 'product', weeklyGoal: 15 });
     await saveFunnelGoals(world.asha, { roleType: 'sales' });
     expect(await getFunnelView(world.asha)).toMatchObject({
       roleType: 'sales',
