@@ -65,11 +65,13 @@ test('a candidate changes the address they sign in with', async ({ page, browser
   await dialog.getByLabel('New email').fill(moved);
   await dialog.getByRole('button', { name: 'Send me a code' }).click();
 
-  await page.getByLabel('Code').fill('0000 0000');
+  await page.getByRole('textbox', { name: 'Code' }).fill('0000 0000');
   await page.getByRole('button', { name: 'Change my email' }).click();
   await expect(page.getByText('That code is not right or has expired.')).toBeVisible();
   await expectNoSidewaysScroll(page);
-  await page.getByLabel('Code').fill(await readSignInCode(browser, baseURL!, moved));
+  await page
+    .getByRole('textbox', { name: 'Code' })
+    .fill(await readSignInCode(browser, baseURL!, moved));
   await page.getByRole('button', { name: 'Change my email' }).click();
   await expect(page.getByText(`You now sign in with ${moved}.`)).toBeVisible();
   await expect(page.locator('#email')).toContainText(moved);

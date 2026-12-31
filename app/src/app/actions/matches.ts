@@ -9,7 +9,7 @@ import { listOwnInterviews, type OwnInterview } from '@/modules/interviews';
 import type { Counts } from '@/modules/job-search';
 import { readOwnQuery } from '@/modules/job-search/own-filters';
 import { findJobsByName, setMatchState, type MatchState } from '@/modules/matching';
-import { listAppliedRoleIds, listTracker, stageName, type TrackerItem } from '@/modules/outreach';
+import { listTracker, stageName, type TrackerItem } from '@/modules/outreach';
 import { getPitchIdsForRoles } from '@/modules/pitch';
 import { ownListFor } from '../(candidate)/matches/own-list';
 import { asCandidate, type ActionResult } from './as-candidate';

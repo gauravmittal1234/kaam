@@ -237,7 +237,7 @@ test('an interview and an offer go from the hiring team to the candidate and bac
 
   // One arranged elsewhere is added by hand.
   await page.getByRole('button', { name: 'Add an interview or an offer', exact: true }).click();
-  await page.getByRole('button', { name: 'Add an interview' }).click();
+  await page.getByRole('button', { name: 'Add an interview', exact: true }).click();
   const drawer = page.getByRole('dialog');
   // It could belong to the one application there is. This one does not.
   await expect(drawer.getByLabel('Which application?')).not.toHaveValue('none');

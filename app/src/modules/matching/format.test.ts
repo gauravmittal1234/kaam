@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { descriptionBlocks } from '@/lib/description-blocks';
 import { fewDetails, formatDay, postedAgo, postedWhen, whereText } from './format';
-import { DEFAULT_FILTERS } from './types';
 
 describe('dates', () => {
   const now = new Date('2026-12-26T06:00:00Z');

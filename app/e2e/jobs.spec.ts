@@ -58,9 +58,9 @@ test('a candidate searches every job, keeps the search, follows a company and tr
     const place = page.getByRole('button', { name: 'Place', exact: true });
     await place.click();
     const panel = page.getByRole('dialog', { name: 'Place' });
-    await panel.getByRole('searchbox', { name: 'Find a country or a city' }).fill('pune');
-    await panel.getByRole('checkbox', { name: /^Pune/ }).click();
-    await expect(panel.getByRole('checkbox', { name: /^Bengaluru/ })).toHaveCount(0);
+    await panel.getByRole('searchbox', { name: 'Find a country or a city' }).fill('beng');
+    await panel.getByRole('checkbox', { name: /^Bengaluru/ }).click();
+    await expect(panel.getByRole('checkbox', { name: /^India/ })).toHaveCount(0);
     await page.keyboard.press('Escape');
     await expect(panel).toBeHidden();
     await expect(place).toBeFocused();
@@ -96,8 +96,8 @@ test('a candidate searches every job, keeps the search, follows a company and tr
   await page.goto('/market');
   await expect(page.getByText(/open jobs? fits?$/)).toBeVisible();
   await openMore(page, 'Change');
-  await page.getByRole('button', { name: 'city', exact: true }).click();
-  await page.getByRole('combobox', { name: 'A city in India' }).fill('mumb');
+  await page.getByRole('button', { name: 'place', exact: true }).click();
+  await page.getByRole('combobox', { name: 'A city or a country' }).fill('mumb');
   await page.keyboard.press('Enter');
   await expect(page).toHaveURL(/city=Mumbai/);
   expect(page.url()).not.toMatch(/pay|\d{6}/i);

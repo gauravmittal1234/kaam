@@ -1,4 +1,4 @@
-import { DEFAULT_FILTERS, OLD_POSTING_DAYS, type MatchFilters, type MatchReason } from './types';
+import { OLD_POSTING_DAYS, type MatchReason } from './types';
 
 /** Words for the Matches screens. Plain functions: safe on the server and in the browser. */
 

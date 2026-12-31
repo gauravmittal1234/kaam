@@ -31,7 +31,7 @@ test('the funnel starts empty, fills with what was sent, and moves with the pace
 
   await page.goto('/home');
   const card = page.getByTestId('home-funnel');
-  await expect(card.getByTestId('funnel-week')).toContainText('0 of 10 sent');
+  await expect(card.getByTestId('funnel-week')).toContainText('0 of 5 sent');
   await expect(card.getByRole('link', { name: 'Open your funnel' })).toBeVisible();
   await expectNoSidewaysScroll(page);
 
@@ -46,7 +46,7 @@ test('the funnel starts empty, fills with what was sent, and moves with the pace
   run('e2e-seed-funnel.ts', email, '24', '3', '1', '0');
   await page.goto('/home');
   // Home has the drawing, this week, and the way to all of it.
-  await expect(card.getByTestId('funnel-week')).toContainText(/[1-9]\d* of 10 sent/);
+  await expect(card.getByTestId('funnel-week')).toContainText(/[1-9]\d* of 5 sent/);
   await expect(card.getByTestId('next-interview')).toHaveCount(0);
   await expectNoSidewaysScroll(page);
   await card.getByRole('link', { name: 'Open your funnel' }).click();
@@ -76,9 +76,11 @@ test('the funnel starts empty, fills with what was sent, and moves with the pace
   await expect(page.getByTestId('funnel-action')).toHaveAttribute('href', '/tracker');
 
   const pace = page.getByTestId('funnel-pace');
+  const slider = page.getByRole('slider', { name: 'Applications a week' });
+  await expect(slider).toHaveValue('5');
+  await slider.fill('10');
   await expect(pace).toHaveText('About 2 interviews a month, and an offer in about 8 months');
   await expect(page.getByTestId('funnel-quicker')).toContainText('Send 2 more a week');
-  const slider = page.getByRole('slider', { name: 'Pitches a week' });
   // A handle on the drawing moves the same goal: 50 px up is ten more a week.
   const handle = page.getByTestId('funnel-handles').getByText('10 a week');
   await handle.scrollIntoViewIfNeeded();
