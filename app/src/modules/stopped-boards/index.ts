@@ -17,6 +17,8 @@ export interface StoppedBoard {
   system: string;
   address: string;
   reason: string;
+  /** Every board of this system waits, not only this one. */
+  stopsFamily: boolean;
   since: Date;
 }
 
@@ -32,9 +34,11 @@ export async function listStoppedBoards(): Promise<StoppedBoard[]> {
     provider: JobBoard;
     token: string;
     reason: string;
+    stopsFamily: boolean;
     since: Date;
   }>(
     `SELECT c.id, c.name, c.board_provider AS provider, c.board_token AS token, s.reason,
+       s.stops_family AS "stopsFamily",
        s.updated_at AS since
      ${STOPPED} ORDER BY s.updated_at DESC, c.id LIMIT 200`,
   );

@@ -55,6 +55,8 @@ describe('browser-test fixtures', () => {
       'doors.shorten',
       'practice.review',
       'linkedin.write',
+      'apply.ready',
+      'apply.note',
     ]);
     expect(aiNoteSchema.safeParse(onDisk['matching.explain']).success).toBe(true);
     expect((onDisk['matching.explain'] as { adjustment: number }).adjustment).toBe(0);

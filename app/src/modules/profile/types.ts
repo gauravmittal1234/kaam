@@ -390,6 +390,17 @@ export const preferencesInputSchema = z
     message: 'Add a city, or choose remote.',
     path: ['locations'],
   });
+/** What a form on another site asks for. */
+export const formFactsSchema = z.object({
+  noticePeriodDays: z
+    .number('Notice period: enter a number of days.')
+    .int('Notice period: enter whole days.')
+    .min(0, 'Notice period cannot be negative.')
+    .max(365, 'Notice period: at most 365 days.')
+    .nullable(),
+  currentPayInr: pay('Current pay').nullable(),
+  expectedPayInr: pay('Expected pay').nullable(),
+});
 export type PreferencesInput = z.input<typeof preferencesInputSchema>;
 
 /** What a candidate is looking for. Carries no pay: that is read separately and only for the candidate. */

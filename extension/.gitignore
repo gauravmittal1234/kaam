@@ -2,7 +2,10 @@ dist/
 dist-e2e/
 dist-panel/
 dist-panel-e2e/
+dist-panel-together/
 node_modules/
 test-results/
 playwright-report/
 manual-audio/
+test-results-together/
+dist-panel-live/

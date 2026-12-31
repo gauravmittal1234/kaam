@@ -90,7 +90,9 @@ export class Robots {
     if (!isAllowed(held.rules, `${url.pathname}${url.search}`)) {
       // Nothing asks again until somebody decides so, and then the rules may have changed.
       this.kept.delete(url.host);
-      throw new JobFeedError('refused', `${url.host}: robots.txt does not allow this.`);
+      throw new JobFeedError('refused', `${url.host}: robots.txt does not allow this.`, undefined, {
+        isHostRule: true,
+      });
     }
   }
 

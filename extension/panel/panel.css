@@ -267,6 +267,32 @@ button {
   background: var(--mar);
 }
 
+/* What runs now, on every tab, with Stop. */
+.strip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 44px;
+  padding: 6px 8px 6px 16px;
+  background: var(--mar);
+  color: var(--ink);
+  font-size: 13px;
+}
+.strip span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.strip .btn.quiet,
+.strip .btn.quiet:not(:disabled):hover {
+  flex: none;
+  padding: 0 14px;
+  background: var(--ink);
+  color: #fff;
+}
+
 /* --- the screen -------------------------------------------------------------------------------- */
 #app {
   flex: 1;
@@ -325,6 +351,9 @@ section > * + * {
 .title p {
   margin-top: 4px;
   text-wrap: pretty;
+}
+.title p + .btn {
+  margin-top: 12px;
 }
 .hint {
   color: var(--mute);
@@ -964,6 +993,74 @@ legend {
 }
 .dots .on {
   background: var(--ind);
+}
+
+/* --- apply ------------------------------------------------------------------------------------------------------- */
+.now {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 4px 12px;
+}
+.now .state {
+  grid-column: 1 / -1;
+  margin-top: 8px;
+}
+.asked {
+  margin-top: 8px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: var(--tint);
+}
+.rows .asked li {
+  display: block;
+}
+.rows li > div > .btn.quiet {
+  margin-left: -9px;
+  margin-right: 9px;
+}
+.asked li + li {
+  margin-top: 10px;
+}
+.rows .asked b {
+  display: block;
+  font-size: 13px;
+  line-height: 18px;
+}
+.sites > li + li {
+  margin-top: 4px;
+}
+.site {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 44px;
+}
+.site b,
+.site small {
+  display: block;
+}
+.site .btn {
+  flex: none;
+  min-height: 36px;
+  padding: 0 12px;
+  font-size: 13px;
+  white-space: nowrap;
+}
+.sites + .btn.quiet {
+  margin: 8px 0 -6px -9px;
+}
+.rows .acts {
+  display: flex;
+  gap: 8px;
+  margin-top: 8px;
+}
+.rows .acts .btn + .btn {
+  margin-left: 0;
+}
+.rows .acts > .btn.quiet {
+  margin-left: -9px;
 }
 
 /* --- connecting ------------------------------------------------------------------------------------------------- */

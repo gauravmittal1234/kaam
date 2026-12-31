@@ -97,9 +97,17 @@ export type JobFeedErrorKind =
 export class JobFeedError extends Error {
   readonly kind: JobFeedErrorKind;
   readonly status: number | undefined;
+  /** Refused by the host's robots.txt, not by an answer. */
+  readonly isHostRule: boolean;
 
-  constructor(kind: JobFeedErrorKind, message: string, status?: number) {
+  constructor(
+    kind: JobFeedErrorKind,
+    message: string,
+    status?: number,
+    { isHostRule = false }: { isHostRule?: boolean } = {},
+  ) {
     super(message);
+    this.isHostRule = isHostRule;
     this.name = 'JobFeedError';
     this.kind = kind;
     this.status = status;

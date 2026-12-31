@@ -464,6 +464,10 @@ describe('loadConfig: production', () => {
       ...['greenhouse', 'lever', 'ashby', 'successfactors', 'oracle'],
     ]);
     expect(messageOf({ JOB_SOURCES: 'linkedin' })).toMatch(/JOB_SOURCES/);
+    // Their terms of use ask for written permission first.
+    expect(production({ JOB_SOURCES: 'keka' }).jobSources).toContain('keka');
+    for (const name of ['amazon', 'cognizant'])
+      expect(messageOf({ JOB_SOURCES: `keka,${name}` })).toMatch(/JOB_SOURCES/);
   });
 
   it('reads how often the worker looks for due follow-ups and new replies', () => {

@@ -117,11 +117,11 @@ export function useUnsaved(what: string): {
 export function useKeptText(what: string) {
   const isKept = useContext(Owner) !== null;
   const { kept, keep, drop } = useUnsaved(what);
-  const [local, setLocal] = useState('');
-  const [isTouched, setTouched] = useState(false);
+  // What was typed here belongs to `what`. The same box, shown for something else, has none of it.
+  const [typed, setTyped] = useState({ what, text: '', isTouched: false });
+  const { text: local, isTouched } = typed.what === what ? typed : { text: '', isTouched: false };
   const setText = (text: string) => {
-    setLocal(text);
-    setTouched(true);
+    setTyped({ what, text, isTouched: true });
     if (text.trim()) keep({ body: text }, '');
     else drop();
   };

@@ -90,3 +90,15 @@ export const panelRoute = <T>(
     if ((await countAsk(holder.userId, new Date())) > LIMITS.asksPerHour) throw refuse.tooMany();
     return work(holder, await readJson(request, schema, maxBytes));
   });
+
+/** The same for a route that only reads: no body, the same token and the same hourly limit. */
+export const panelRead = (
+  event: string,
+  request: Request,
+  work: (holder: PanelHolder) => Promise<unknown>,
+) =>
+  answer(event, async () => {
+    const holder = await authenticatePanel(request.headers.get('authorization'));
+    if ((await countAsk(holder.userId, new Date())) > LIMITS.asksPerHour) throw refuse.tooMany();
+    return work(holder);
+  });

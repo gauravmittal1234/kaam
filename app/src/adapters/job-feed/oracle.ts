@@ -1,6 +1,14 @@
 import { z } from 'zod';
 import { JobFeedError, type FeedResult, type FeedRole } from '@/ports/job-feed';
-import { fairShare, Grouper, jobHash, MOST_PER_EMPLOYER, OLDEST_DAYS, placeList } from './giants';
+import {
+  fairShare,
+  Grouper,
+  jobHash,
+  MOST_PER_EMPLOYER,
+  OLDEST_DAYS,
+  placeList,
+  unshouted,
+} from './giants';
 import type { GiantJob } from './giants';
 import { htmlToText } from './html-to-text';
 import { fetchFeedJson, realSleep, type FetchFeedOptions } from './http';
@@ -95,11 +103,7 @@ const townOf = (name: string | null | undefined): string | null => {
     .map((part) => part.trim());
   const [town] = parts;
   if (parts.length < 3 || !town) return null;
-  const isShouted = town === town.toUpperCase();
-  const written = isShouted
-    ? town.toLowerCase().replace(/(?<![\p{L}])\p{L}/gu, (letter) => letter.toUpperCase())
-    : town;
-  return `${written}, India`;
+  return `${unshouted(town)}, India`;
 };
 
 const isIndia = (job: Listed) =>

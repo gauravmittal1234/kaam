@@ -89,6 +89,17 @@ export class MailDeliveryUnknownError extends Error {
   }
 }
 
+/** One email that a job site sent the person. All of it is untrusted. */
+export interface SiteMail {
+  messageId: string;
+  /** The sender's domain, which the mail system itself has checked. */
+  senderDomain: string;
+  receivedAt: Date;
+  bodyText: string;
+  /** The HTML as it came. Read it as characters, never draw it. */
+  bodyHtml: string;
+}
+
 export interface MailPort {
   /**
    * Hand one message to the mailbox. Resolving means the mailbox has it. Throwing
@@ -113,4 +124,15 @@ export interface MailPort {
     threadId: string;
     since?: Date;
   }): Promise<ThreadReply[]>;
+  /**
+   * Emails from these domains, the newest first, and from nobody else. It reads outside the
+   * threads Rolish started, so it is called only where ALERT_MAIL_ENABLED is on and the person
+   * allowed it. An adapter without a real inbox leaves it out.
+   */
+  listSiteMail?(query: {
+    accountId: number;
+    domains: readonly string[];
+    since: Date;
+    limit: number;
+  }): Promise<SiteMail[]>;
 }

@@ -1,15 +1,18 @@
 import { afterAll, afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { resetConfig } from '@/lib/config';
 import { closeDb, getPool } from '@/lib/db';
+import { getCatalogue } from '@/modules/job-search';
 import { readNewPostings } from '@/modules/job-search/facts';
 import { postRole, setRoleOpen, updatePostedRole, type RoleInput } from '@/modules/hiring/roles';
+import { forgetRoles, searchRoles } from '@/modules/preview';
+import { loadPublicPostings, loadStillOpen } from '@/modules/preview/queries';
 import { resetPorts } from '@/ports/registry';
 import { resetDatabase } from '@/test/db';
 import { addVerifiedHiringUser, type VerifiedHiring } from '@/test/hiring';
 import { useTestPorts } from '@/test/ports';
 import { addCompany, addOpenRole } from '@/test/roles';
 import { createTestUser } from '@/test/users';
-import { answerJobPages } from './index';
+import { answerJobPages, similarJobsLink } from './index';
 import { html } from './html';
 import { kindOf } from './kinds';
 import { makeReport, reportFactsOf } from './report';
@@ -110,10 +113,60 @@ describe('the switch', () => {
       expect((await get(path)).status, path).toBe(404);
   });
 
+  it('leads from a closed job to open ones of its kind, and nowhere while it is off', () => {
+    expect(similarJobsLink('Senior Product Manager, Payouts')).toBe(
+      `${SITE}/open-jobs/search?kind=product-manager`,
+    );
+    expect(similarJobsLink('Chief Kite Flyer')).toBe(`${SITE}/open-jobs`);
+    expect(similarJobsLink(null)).toBe(`${SITE}/open-jobs`);
+    delete process.env.JOB_PAGES_ENABLED;
+    resetConfig();
+    expect(similarJobsLink(null)).toBeNull();
+  });
+
   it('sends a reader on the address of the app to the website', async () => {
     const answer = await get('/product-manager?x=1', { host: 'app.example.test' });
     expect(answer.status).toBe(301);
     expect(goesTo(answer)).toBe(`${SITE}/open-jobs/product-manager?x=1`);
+  });
+});
+
+describe('a board that asks search engines to stay out', () => {
+  it('has its jobs nowhere in public, and still shows them to people who are signed in', async () => {
+    await jobs(12, 'Product Manager');
+    const hidden = await addCompany('Quiet Kitchens');
+    await readBoard(hidden);
+    for (let i = 0; i < 12; i += 1)
+      await addOpenRole({
+        companyId: hidden,
+        title: `Data Analyst ${i}`,
+        city: CITY,
+        provider: 'keka',
+      });
+    await realLinks();
+    for (const path of [
+      '',
+      '/product-manager',
+      '/in/bengaluru',
+      '/search?q=analyst',
+      '/sitemap.xml',
+    ])
+      expect((await get(path)).words, path).not.toMatch(
+        /Quiet Kitchens|quiet-kitchens|Data Analyst/,
+      );
+    expect((await getSnapshot(NOW)).open).toHaveLength(12);
+    forgetRoles();
+    process.env.PREVIEW_ENABLED = '1';
+    resetConfig();
+    const answers = { kind: 'data', years: '3', place: CITY };
+    expect(await searchRoles(answers, { now: NOW.getTime() })).toEqual({ roles: [], near: [] });
+    const { rows } = await getPool().query('SELECT id FROM roles WHERE company_id = $1', [hidden]);
+    expect((await loadStillOpen(rows.map((row) => row.id))).size).toBe(0);
+    expect(await loadPublicPostings(rows.map((row) => row.id))).toEqual([]);
+    delete process.env.PREVIEW_ENABLED;
+    // The list signed-in people search has them.
+    const { open } = await getCatalogue(NOW);
+    expect(open.filter((job) => job.companyId === hidden)).toHaveLength(12);
   });
 });
 

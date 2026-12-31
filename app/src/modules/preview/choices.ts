@@ -10,6 +10,7 @@ export const KINDS = {
   operations: 'Operations',
   retail: 'Stores and retail',
   hospitality: 'Hotels and restaurants',
+  health: 'Health care',
   finance: 'Finance',
   people: 'HR and hiring',
   legal: 'Legal and compliance',

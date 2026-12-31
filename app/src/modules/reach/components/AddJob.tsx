@@ -36,7 +36,12 @@ type Step = { kind: 'ask' } | JobRead;
 type Missing = Partial<Record<keyof JobDraft, string>>;
 
 /** A link or a post goes in; what was read comes back to be checked; then it is kept. */
-export function AddJob() {
+export function AddJob({
+  base = '/matches',
+}: {
+  /** The screen a job opens on once it is there: its number is added to this. */
+  base?: '/matches' | '/ready';
+}) {
   const router = useRouter();
   const [step, setStep] = useState<Step>({ kind: 'ask' });
   const [text, setText] = useState('');
@@ -76,7 +81,7 @@ export function AddJob() {
           key={`${step.draft.link} ${step.draft.title}`}
           read={step}
           onStartAgain={startAgain}
-          onSaved={(roleId) => router.push(`/matches/${roleId}`)}
+          onSaved={(roleId) => router.push(`${base}/${roleId}`)}
         />
       </div>
     );
@@ -89,7 +94,7 @@ export function AddJob() {
           <CardBody className={styles.form}>
             <p>It is in your jobs, with how it fits you.</p>
             <div className={styles.acts}>
-              <ButtonLink href={`/matches/${step.roleId}`} variant="primary">
+              <ButtonLink href={`${base}/${step.roleId}`} variant="primary">
                 Open it
               </ButtonLink>
               <Button variant="ghost" onClick={startAgain}>

@@ -1,3 +1,4 @@
+import { getApplyCopy } from '@/modules/apply';
 import { listDebriefs } from '@/modules/debrief';
 import { listOwnInterviews } from '@/modules/interviews';
 import { listSearches } from '@/modules/job-search';
@@ -6,7 +7,7 @@ import { listOwnOffers } from '@/modules/offers';
 import { getPitchDocuments, listPitches } from '@/modules/pitch';
 import { listPractice } from '@/modules/practice';
 import { listPreps } from '@/modules/prep';
-import { getConfirmedProfile, getOwnPay, getPreferences } from '@/modules/profile';
+import { getConfirmedProfile, getExpectedPay, getOwnPay, getPreferences } from '@/modules/profile';
 
 const LEFT_OUT = [
   'What you wrote in groups. It is on the groups’ own pages.',
@@ -79,6 +80,8 @@ export async function makeCopy(
     },
     preferences: isSaved ? wants : null,
     payOnlyYouSee: await getOwnPay(id),
+    expectedPayOnForms: await getExpectedPay(id),
+    applying: await getApplyCopy(id),
     pitches,
     interviews: (await listOwnInterviews(id)).map((one) => ({
       company: one.companyName,

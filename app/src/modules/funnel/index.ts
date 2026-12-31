@@ -42,6 +42,7 @@ const TYPE_OF_FAMILY: Record<string, RoleType> = {
   legal: 'operations',
   retail: 'sales',
   hospitality: 'operations',
+  health: 'operations',
 };
 
 export function guessRoleType(titles: string[]): RoleType | null {

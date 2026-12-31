@@ -189,22 +189,39 @@ export async function saveBoardStamp(
     .onConflictDoUpdate({ target: boardStamps.companyId, set: row });
 }
 
-/** Why a board is left alone. Null: it is not. */
+/** Why a board is left alone: it refused us, or another of its system did. Null: it is not. */
 export async function loadBoardStop(companyId: number, board: string): Promise<string | null> {
+  const [provider = ''] = board.split('/');
+  // A stop counts for as long as staff can see it, and that is while the company has that board.
   const [row] = await getDb()
     .select({ reason: boardStops.reason })
     .from(boardStops)
-    .where(and(eq(boardStops.companyId, companyId), eq(boardStops.board, board)));
+    .innerJoin(
+      companies,
+      and(
+        eq(companies.id, boardStops.companyId),
+        isNull(companies.deletedAt),
+        eq(boardStops.board, sql`${companies.boardProvider} || '/' || ${companies.boardToken}`),
+      ),
+    )
+    .where(
+      or(
+        and(eq(boardStops.companyId, companyId), eq(boardStops.board, board)),
+        and(boardStops.stopsFamily, sql`${companies.boardProvider} = ${provider}`),
+      ),
+    )
+    .orderBy(desc(eq(boardStops.companyId, companyId)))
+    .limit(1);
   return row?.reason ?? null;
 }
 
 export async function saveBoardStop(
   companyId: number,
   board: string,
-  reason: string,
+  { reason, stopsFamily }: { reason: string; stopsFamily: boolean },
   now: Date,
 ): Promise<void> {
-  const row = { board, reason: reason.slice(0, 500), updatedAt: now };
+  const row = { board, reason: reason.slice(0, 500), stopsFamily, updatedAt: now };
   await getDb()
     .insert(boardStops)
     .values({ companyId, ...row })
@@ -886,6 +903,43 @@ export async function closeAddedRole(
     )
     .returning({ id: roles.id });
   return rows.length > 0;
+}
+
+export interface ApplyPlace {
+  roleId: number;
+  companyId: number;
+  provider: RoleProvider;
+  /** Its id on the board it was read from. */
+  externalId: string;
+  applyUrl: string;
+  isOwn: boolean;
+  /** What the posting says, as far as its first line: enough to tell a job with no post. */
+  opening: string;
+}
+
+/** Where each of these open jobs is applied for. Another person's own jobs are left out. */
+export async function loadApplyPlaces(userId: number, roleIds: number[]): Promise<ApplyPlace[]> {
+  if (roleIds.length === 0) return [];
+  return getDb()
+    .select({
+      roleId: roles.id,
+      companyId: roles.companyId,
+      provider: roles.provider,
+      externalId: roles.externalId,
+      applyUrl: roles.applyUrl,
+      isOwn: sql<boolean>`${roles.ownerUserId} IS NOT NULL`,
+      opening: sql<string>`left(${roles.descriptionText}, 160)`,
+    })
+    .from(roles)
+    .innerJoin(companies, eq(companies.id, roles.companyId))
+    .where(
+      and(
+        inArray(roles.id, roleIds),
+        isNull(roles.closedAt),
+        isNull(companies.deletedAt),
+        or(isNull(roles.ownerUserId), eq(roles.ownerUserId, userId)),
+      ),
+    );
 }
 
 /** The shared open role a link leads to, by its board's id or by the link itself. */

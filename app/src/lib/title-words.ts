@@ -379,6 +379,65 @@ const WORK: Work[] = [
       'seo executive',
     ],
   },
+  // Health care. Each of these needs a qualification of its own, so none stands with another.
+  {
+    family: 'health',
+    names: [
+      'nurse',
+      'staff nurse',
+      'nursing officer',
+      'nursing staff',
+      'registered nurse',
+      'icu nurse',
+      'ward nurse',
+      'home nurse',
+      'gnm nurse',
+      'anm nurse',
+      'nursing executive',
+    ],
+  },
+  {
+    family: 'health',
+    names: ['phlebotomist', 'phlebotomy technician', 'sample collection executive'],
+  },
+  { family: 'health', names: ['pharmacist', 'pharmacy executive', 'pharmacy assistant'] },
+  {
+    family: 'health',
+    names: [
+      'lab technician',
+      'laboratory technician',
+      'medical lab technician',
+      'lab technologist',
+      'medical laboratory technologist',
+      'dmlt',
+    ],
+  },
+  {
+    family: 'health',
+    names: [
+      'caregiver',
+      'care giver',
+      'patient care attendant',
+      'patient care assistant',
+      'nursing assistant',
+      'nursing attendant',
+      'general duty assistant',
+      'home care attendant',
+      'ward boy',
+      'ward attendant',
+    ],
+  },
+  {
+    family: 'health',
+    names: [
+      'medical billing executive',
+      'medical billing specialist',
+      'medical biller',
+      'medical billing',
+      'ar caller',
+    ],
+  },
+  { family: 'health', names: ['medical coder', 'medical coding executive', 'medical coding'] },
 ];
 
 /** Every title as " like this ", so that a name is found as whole words. */
@@ -411,6 +470,7 @@ const ALONE = new Set([
   'picker',
   'banker',
   'production specialist',
+  'nurse',
 ]);
 const LEVEL = / (?:senior|sr|junior|jr|lead|assistant|deputy|trainee|fresher|i{1,3}|l?\d+)(?= )/g;
 

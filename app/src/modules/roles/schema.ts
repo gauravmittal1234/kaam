@@ -124,6 +124,8 @@ export const boardStops = pgTable('board_stops', {
   companyId: integer('company_id').primaryKey(),
   board: varchar('board', { length: 130 }).notNull(),
   reason: varchar('reason', { length: 500 }).notNull(),
+  /** No other board of the same system is read either. */
+  stopsFamily: boolean('stops_family').notNull().default(true),
   createdAt: ts('created_at').notNull().defaultNow(),
   updatedAt: ts('updated_at').notNull().defaultNow(),
 });

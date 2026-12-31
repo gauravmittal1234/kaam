@@ -138,6 +138,8 @@ const FOR_FRESHERS =
 /** Open to somebody with a year of work or less: the years it asks for, or else its title. */
 export function isForNewcomers({ title, text }: Pick<GiantPosting, 'title' | 'text'>): boolean {
   const asks = readYears({ title, descriptionText: text ?? '' });
+  // "Senior Manager" with "a year of Excel" is not for them.
+  if (levelOf(title) > 2) return false;
   return asks ? asks.min <= 1 : FOR_FRESHERS.test(title) && levelOf(title) <= 1;
 }
 
@@ -193,6 +195,12 @@ export function fairShare(
   }
   return [...taken];
 }
+
+/** "NAVI MUMBAI" is "Navi Mumbai". A name written normally stays as it is. */
+export const unshouted = (town: string): string =>
+  town === town.toUpperCase()
+    ? town.toLowerCase().replace(/(?<![\p{L}])\p{L}/gu, (letter) => letter.toUpperCase())
+    : town;
 
 /** The places of a job as a role has them: no more than it can hold. */
 export function placeList(

@@ -608,6 +608,20 @@ export async function loadPreferences(userId: number): Promise<Preferences> {
  * Save preferences in one transaction, replacing the earlier choices. `alsoInTx` runs
  * inside the same transaction (used to save the private pay figures alongside).
  */
+/** False when nothing was ever saved for them. */
+export async function updateNotice(
+  tx: DbOrTx,
+  userId: number,
+  noticePeriodDays: number | null,
+): Promise<boolean> {
+  const rows = await tx
+    .update(candidatePreferences)
+    .set({ noticePeriodDays, updatedAt: new Date() })
+    .where(eq(candidatePreferences.userId, userId))
+    .returning({ id: candidatePreferences.id });
+  return rows.length > 0;
+}
+
 export async function writePreferences(
   userId: number,
   values: Omit<Preferences, 'isSaved'>,

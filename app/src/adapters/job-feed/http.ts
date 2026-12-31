@@ -83,6 +83,8 @@ const WALL =
 const refusal = (status?: number) =>
   new JobFeedError('refused', 'The job board shows a page to keep programs out.', status);
 
+const NO_PAGE = /\/40[13](?!\d)/;
+
 /** A page that asks "are you a person?" where data should be. */
 export function assertNotAWall(start: string): void {
   if (/^\s*<(?:!doctype html|html)/i.test(start) && WALL.test(start)) throw refusal();
@@ -127,6 +129,9 @@ async function attempt(
     const { status } = response;
     const says = `The job board answered ${status}.`;
     if (status === 304 && (etag || lastModified)) return { isUnchanged: true };
+    // Some sites say no by leading to a page named 403 that itself answers 200.
+    if (options.isStrict && response.redirected && NO_PAGE.test(new URL(response.url).pathname))
+      throw refusal();
     if (status === 404) throw new JobFeedError('not_found', 'The job board was not found.', 404);
     if (options.isStrict && (status === 401 || status === 403)) {
       throw new JobFeedError('refused', says, status);

@@ -8,7 +8,7 @@ import { commonSkillsIn, readYears } from '@/modules/matching';
  */
 
 /** Raise it when a rule here changes: every posting is then read again. */
-export const READING_RULES = 3;
+export const READING_RULES = 4;
 
 export interface PostingReading {
   yearsMin: number | null;

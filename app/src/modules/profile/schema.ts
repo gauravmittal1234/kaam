@@ -138,6 +138,8 @@ export const candidatePreferences = pgTable('candidate_preferences', {
   userId: integer('user_id').notNull(),
   isOpenToRemote: boolean('is_open_to_remote').notNull().default(false),
   noticePeriodDays: smallint('notice_period_days'),
+  /** Which years of work forms get, where their words and their dates differ. */
+  yearsForForms: varchar('years_for_forms', { length: 7 }).$type<'said' | 'counted'>(),
   createdAt: createdAt(),
   updatedAt: updatedAt(),
 });
