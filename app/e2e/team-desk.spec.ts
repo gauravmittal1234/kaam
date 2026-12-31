@@ -1,7 +1,7 @@
 import { execFileSync } from 'node:child_process';
 import path from 'node:path';
 import { expect, test, type Browser, type Page } from './test';
-import { closeTour, isPhone, readSignInCode, requestCode } from './helpers';
+import { closeRole, closeTour, isPhone, look, readSignInCode, requestCode } from './helpers';
 
 /** A company of its own for each test, with people in every place this looks at. */
 interface Desk {
@@ -91,4 +91,39 @@ test('words typed for one candidate stay with that candidate', async ({
   await page.goto('/hiring');
   await page.goto(invitation);
   await expect(reply).toHaveValue('Could we talk on Friday?');
+});
+
+test('a shared link to a job that is closed, or to none, says so and leads on', async ({
+  page,
+  browser,
+  baseURL,
+}) => {
+  test.setTimeout(180_000);
+  const desk = seedDesk();
+  await signInTo(desk, page, browser, baseURL as string);
+  await page.goto(`/hiring/roles/${desk.roleId}`);
+  const code = /\/j\/([\w-]+)/.exec(await page.content())?.[1] as string;
+  expect(code).toBeTruthy();
+  await closeRole(page);
+
+  const stranger = await (
+    await browser.newContext({ baseURL, viewport: page.viewportSize() })
+  ).newPage();
+  const heading = stranger.getByRole('heading', { level: 1 });
+  await stranger.goto(`/j/${code}`);
+  await expect(heading).toHaveText('This job is closed');
+  // The public job pages are off here, so the way on is to the start.
+  await expect(stranger.getByRole('link', { name: 'Go to Rolish' })).toBeVisible();
+  await look(stranger, 'share-closed');
+  await stranger.goto('/j/nothing-like-this');
+  await expect(heading).toHaveText('We could not find this job');
+  await look(stranger, 'share-wrong');
+  await stranger.context().close();
+
+  // Opened again, the same address leads to the job.
+  await page.getByRole('button', { name: 'Reopen role' }).click();
+  await expect(page.getByText('Open again.')).toBeVisible();
+  const again = await page.request.get(`/j/${code}/closed`, { maxRedirects: 0 });
+  expect(again.status()).toBe(307);
+  expect(again.headers().location).toBe(`/j/${code}`);
 });
