@@ -277,7 +277,8 @@ def job_shell():
     words = words.replace('</head>', '<!--HEAD--></head>', 1).replace('<a href="/open-jobs">Open jobs</a>', '<a href="/open-jobs" aria-current="true">Open jobs</a>')
     write('open-jobs/shell.html', words.replace('Built in India.</span></p>', 'Built in India.</span><span>Jobs come from the companies’ own public postings.</span></p>'))
 
-MORE = [('/recently-funded-startups/', 'Funded startups', 'Who raised money, and how many jobs they have open'), ('/insiders.html', 'Insiders', 'Talk to somebody who works there')]
+PANEL_STORE = 'https://chromewebstore.google.com/detail/rolish-save-and-follow-jo/lngpjhckenhaajmlkohknaalhhbjgkji'
+MORE = [('/recently-funded-startups/', 'Funded startups', 'Who raised money, and how many jobs they have open'), ('/insiders.html', 'Insiders', 'Talk to somebody who works there'), (PANEL_STORE, 'Chrome extension', 'Save a job from any site you are on')]
 NAV = [('/', 'Job seekers'), ('/hiring.html', 'Hiring teams'), *JOB_NAV, ('/trust.html', 'How it works'), ('/pricing.html', 'Pricing')]
 POLICY_PAGES = [('privacy', 'Privacy'), ('terms', 'Terms'), ('refunds', 'Refunds'), ('grievance', 'Complaints')]
 PUBLISHED = POLICY_PAGES if IS_FINAL else POLICY_PAGES[:2] if IS_PRIVACY_ONLY else []
@@ -379,7 +380,7 @@ def page(address, title, desc, body, changed='', trail=(), schema=(), head='', s
   <div class="wrap">
     <div class="foot-g">
       <div class="foot-b"><a class="brand" href="/"><img src="/img/logo-white.svg" alt="Rolish home" width="120" height="26"></a><p class="big-only">Helps people in India apply for jobs with an idea, not just a resume.</p></div>
-      <div><h2>Rolish</h2><a href="/">Job seekers</a><a href="/hiring.html">Hiring teams</a><a href="/insiders.html">Insiders</a><a href="/pricing.html">Pricing</a>{JOB_FOOT}</div>
+      <div><h2>Rolish</h2><a href="/">Job seekers</a><a href="/hiring.html">Hiring teams</a><a href="/insiders.html">Insiders</a><a href="/pricing.html">Pricing</a><a href="{PANEL_STORE}">Chrome extension</a>{JOB_FOOT}</div>
       {resources}<div><h2>Trust</h2><a href="/trust.html">How it works</a><a href="/trust.html#data">Your data</a><a href="/start.html">{'Getting started' if IS_OPEN else 'Early access'}</a>{more}<a href="mailto:{esc(SUPPORT)}">{esc(SUPPORT)}</a></div>
     </div>
     <p class="legal"><span>© 2026 Rolish. Built in India.</span></p>

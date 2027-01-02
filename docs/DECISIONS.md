@@ -970,3 +970,4 @@
 | 1067 | A job row shows the amount alone when the posting names no period; the opened job says "(period not stated)". No period is ever guessed | 127 open jobs, all from Keka, gave an amount and no period, and the note took three bold lines of the row | Yes |
 | 1068 | A Keka pay figure under 1,000 is not shown | Some firms write 4 for 4 lakh, and 1 for nothing. As rupees both are wrong, and turning 4 into 4 lakh would be a guess | Yes |
 | 1069 | The public job pages are on at rolish.in/open-jobs | The founder's yes, 31 December. The boards had been read again: 2,129 jobs at 97 companies. Keka jobs stay out | Yes |
+| 1070 | The side panel in the Chrome Web Store is offered to everybody, with a line that it cannot apply yet | Approved on 2 January 2027. It only saves jobs: applying comes as an update once it has worked on the real Naukri | Yes |

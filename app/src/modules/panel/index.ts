@@ -6,4 +6,5 @@ export { PANEL_UPKEEP_EVERY_MS, PANEL_UPKEEP_JOB } from './job-kinds';
 export { setApplied } from './job';
 export { getAnswers } from './answers';
 export { createPanelCode, listPanelBrowsers, removePanelBrowser } from './pairing';
+export { PANEL_STORE_URL } from './store';
 export { endAllTokens as endAllPanelBrowsers, type PanelBrowser } from './queries';

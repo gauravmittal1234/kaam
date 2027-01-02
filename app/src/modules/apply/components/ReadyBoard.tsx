@@ -132,7 +132,11 @@ export function ReadyBoard({
                 </ButtonLink>
               )
             }
-            about={hasBrowser ? null : 'These go from Chrome on your computer.'}
+            about={
+              hasBrowser
+                ? null
+                : 'These go from Chrome on your computer. The one in the Chrome Web Store cannot send them yet.'
+            }
           >
             {moving.map((row) => (
               <JobRow key={row.roleId} row={row} state={row.task ? stateWord(row.task) : null} />

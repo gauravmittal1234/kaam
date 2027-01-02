@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { Card, Icon } from '@/components/ui';
+import { ButtonLink, Card, Icon } from '@/components/ui';
 import { formatDay, formatDayTime } from '@/modules/outreach/format';
 import styles from './notetaker.module.css';
 
@@ -56,6 +56,7 @@ export function RecorderScenes() {
  */
 export function TesterSetUp({
   storeUrl = null,
+  limit,
   instead,
   add,
   use,
@@ -64,10 +65,12 @@ export function TesterSetUp({
 }: {
   /** Where anybody can add it. Null while it is handed out as files. */
   storeUrl?: string | null;
+  /** What the one in the store does not do yet. */
+  limit?: string;
   /** What somebody without the files can do now. */
-  instead: ReactNode;
+  instead?: ReactNode;
   /** How to add it by hand. */
-  add: ReactNode;
+  add?: ReactNode;
   /** What to do with the code. */
   use: string;
   code: ReactNode;
@@ -91,10 +94,11 @@ export function TesterSetUp({
             <h2>Add it to Chrome</h2>
             {storeUrl ? (
               <>
-                <p>On a computer. It is free.</p>
-                <a href={storeUrl} target="_blank" rel="noreferrer">
-                  Open the Chrome Web Store
-                </a>
+                <p>On a computer. It is free. {limit}</p>
+                <ButtonLink href={storeUrl} variant="primary" target="_blank" rel="noreferrer">
+                  Add to Chrome
+                  <Icon name="external" size="sm" />
+                </ButtonLink>
               </>
             ) : (
               <>

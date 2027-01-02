@@ -362,6 +362,10 @@ async function putThere(runner: Runner, task: { id: number; profileResume: Given
 /** Pair a browser as the extension does, and speak for it. */
 async function connect(page: Page, request: APIRequestContext) {
   await page.goto('/network/side-panel');
+  await expect(page.getByRole('link', { name: 'Add to Chrome' })).toHaveAttribute(
+    'href',
+    /^https:\/\/chromewebstore\.google\.com\/detail\/.+\/[a-p]{32}$/,
+  );
   const made = page.waitForResponse((response) => response.request().method() === 'POST');
   await page.getByRole('button', { name: /code/i }).first().click();
   await made;
